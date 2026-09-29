@@ -429,6 +429,20 @@ package Aclida.CLI.Commands.Root_Command is
    --  Get the built-in version flag
    function Get_Version_Flag (Root : Root_Command_Access) return Aclida.CLI.Arguments.Flag_Access;
 
+   --  Short name of the built-in help flag after conflict resolution: 'h',
+   --  or '?' when a user option anywhere in the tree takes -h.  Same rule as
+   --  the run-time setup, usable before Run (help generation).
+   --  @relation(FUNC-HELP-017) @relation(FUNC-PARSE-027)
+   function Builtin_Help_Short_Name (Root : Root_Command_Access) return Character_Type
+   with Pre => Root /= null;
+
+   --  Short name of the built-in version flag after conflict resolution:
+   --  'V', or Character_Type'Val (0) (long-only) when a user option anywhere
+   --  in the tree takes -V.
+   --  @relation(FUNC-HELP-017) @relation(FUNC-PARSE-027)
+   function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
+   with Pre => Root /= null;
+
    ---------------------------------------------------------------------------
    --  Declaration Checks (FUNC-PARSE-028)
    ---------------------------------------------------------------------------

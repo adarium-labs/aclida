@@ -190,3 +190,5 @@ json
 - And the output contains `-f, --format <FORMAT>`
 - When I run `./bin/completion_demo project build --help`
 - Then the output contains `Usage: completion_demo project build [OPTIONS]`
+- And the output contains `                    (repeatable) Allowed: ['quick', 'slow', 'debug']`
+- And the output does not contain `allowed values:`

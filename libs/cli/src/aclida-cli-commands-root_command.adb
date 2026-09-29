@@ -738,6 +738,12 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Version_Flag;
    end Get_Version_Flag;
 
+   function Builtin_Help_Short_Name (Root : Root_Command_Access) return Character_Type
+   is (if Has_Short_Name_Conflict (Root, 'h') then '?' else 'h');
+
+   function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
+   is (if Has_Short_Name_Conflict (Root, 'V') then Character_Type'Val (0) else 'V');
+
    ---------------------------------------------------------------------------
    --  Argument, Flag, and Option Management
    ---------------------------------------------------------------------------

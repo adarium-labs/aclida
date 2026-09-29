@@ -651,7 +651,7 @@ is
       for I in 1 .. Count loop
          declare
             Def_Entry  : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_Width : constant Natural := Length (Format_Entry (Def_Entry, Config).Left_Text);
+            Left_Width : constant Natural := Aclida.Style.Visible_Width (Format_Entry (Def_Entry, Config).Left_Text);
          begin
             if not Def_Entry.Is_Hidden and then Left_Width > Max_Left then
                Max_Left := Left_Width;
@@ -670,38 +670,63 @@ is
       return Max_Left;
    end Measure_Configured_Left_Width;
 
-   --  Append Prefix, then word-wrap Text to fit Total_Width - Continuation_Indent
-   --  and insert Continuation_Indent spaces after every internal LF, then a
-   --  trailing LF. Iterates the wrapped String_Type by code point so multi-byte
-   --  content survives on Unicode-aware backends.
+   --  Append Prefix, then Text wrapped with a hanging indent at
+   --  Continuation_Indent (FUNC-HELP-016), then a trailing LF.
    procedure Append_Wrapped_Line
      (Acc                 : in out String_Type;
       Prefix              : String_Type;
       Text                : String_Type;
       Total_Width         : Positive;
-      Continuation_Indent : Natural)
-   is
-      Effective_Width : constant Positive :=
-        (if Continuation_Indent < Total_Width then Total_Width - Continuation_Indent else 1);
-      Wrapped         : constant String_Type := Lay.Word_Wrap (Text, Effective_Width, Indent => 0);
-      Wrapped_Len     : constant Natural := Length (Wrapped);
-      Indent_S        : constant String_Type := Spaces (Continuation_Indent);
+      Continuation_Indent : Natural) is
    begin
-      Acc := Acc & Prefix;
-      if Length (Text) > 0 then
-         for I in 1 .. Wrapped_Len loop
-            declare
-               C : constant Character_Type := Element (Wrapped, I);
-            begin
-               Acc := Acc & From_Character (C);
-               if C = LF_CT and then I < Wrapped_Len then
-                  Acc := Acc & Indent_S;
-               end if;
-            end;
-         end loop;
+      Acc := Acc & Prefix & Lay.Hanging_Wrap (Text, Total_Width, Continuation_Indent) & LF_S;
+   end Append_Wrapped_Line;
+
+   --  Append one two-column row: Left_Styled (Left_W display columns) padded
+   --  to Left_Width, then Right_Text and the joined annotations, both wrapped
+   --  with a hanging indent at the description column (FUNC-HELP-016).  The
+   --  annotations follow the text on its line when the whole row fits, else
+   --  start a new line.  A left column wider than Left_Width sits on its own
+   --  line.
+   --  @relation(FUNC-HELP-016)
+   procedure Append_Row
+     (Acc                : in out String_Type;
+      Indent             : Natural;
+      Left_Styled        : String_Type;
+      Left_W             : Natural;
+      Left_Width         : Natural;
+      Width              : Positive;
+      Right_Text         : String_Type;
+      Joined_Annotations : String_Type)
+   is
+      Gap         : constant Natural := 2;
+      Right_Start : constant Natural := Indent + Left_Width + Gap;
+      Right_Width : constant Positive := (if Right_Start < Width then Width - Right_Start else 1);
+      Text_W      : constant Natural := Aclida.Style.Visible_Width (Right_Text);
+      Annot_W     : constant Natural := Aclida.Style.Visible_Width (Joined_Annotations);
+
+      function Wrapped (Text : String_Type) return String_Type
+      is (Lay.Hanging_Wrap (Text, Width, Right_Start));
+   begin
+      Acc := Acc & Spaces (Indent) & Left_Styled;
+      if Left_W <= Left_Width then
+         Acc := Acc & Spaces (Left_Width - Left_W + Gap);
+      elsif Text_W > 0 or else Annot_W > 0 then
+         Acc := Acc & LF_S & Spaces (Right_Start);
+      end if;
+
+      Acc := Acc & Wrapped (Right_Text);
+      if Annot_W > 0 then
+         if Text_W = 0 then
+            Acc := Acc & Wrapped (Joined_Annotations);
+         elsif Text_W + 2 + Annot_W <= Right_Width then
+            Acc := Acc & To_String_Type ("  ") & Joined_Annotations;
+         else
+            Acc := Acc & LF_S & Spaces (Right_Start) & Wrapped (Joined_Annotations);
+         end if;
       end if;
       Acc := Acc & LF_S;
-   end Append_Wrapped_Line;
+   end Append_Row;
 
    function Render_Configured_Entries
      (Entries : Definition_List; Config : Root_RC.Options_Format_Config; Width : Positive; Indent : Natural := 2)
@@ -717,7 +742,7 @@ is
          declare
             Def_Entry : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Formatted : constant Formatted_Entry := Format_Entry (Def_Entry, Config);
-            Left_W    : constant Natural := Length (Formatted.Left_Text);
+            Left_W    : constant Natural := Aclida.Style.Visible_Width (Formatted.Left_Text);
          begin
             if not Def_Entry.Is_Hidden then
                if Length (Formatted.Right_Text) > 0 then
@@ -833,12 +858,11 @@ is
       Gap         : constant Natural := 2;
       Left_Width  : constant Natural := Lay.Measure_Definition_Width (Entries, Width);
       Right_Start : constant Natural := Indent + Left_Width + Gap;
-      Right_Width : constant Positive := (if Right_Start < Width then Width - Right_Start else 1);
    begin
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Length (Def_Entry.Left_Column);
+            Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
             Left_Styled        : constant String_Type := Style_Left_Column (Def_Entry.Left_Column, Caps);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations);
             Joined_Annotations : constant String_Type := Join_Non_Deprecated_Annotations (Def_Entry.Annotations);
@@ -853,45 +877,7 @@ is
                   end if;
                end if;
 
-               if Left_W <= Left_Width then
-                  declare
-                     Prefix : constant String_Type :=
-                       Spaces (Indent) & Left_Styled & Spaces (Left_Width - Left_W + Gap);
-                     Desc_S : constant String_Type := Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0);
-                  begin
-                     Result := Result & Prefix;
-                     Result := Result & Desc_S;
-
-                     if Length (Joined_Annotations) > 0 then
-                        if Length (Right_Text) = 0 then
-                           Result := Result & Joined_Annotations;
-                        elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
-                           Result := Result & To_String_Type ("  ");
-                           Result := Result & Joined_Annotations;
-                        else
-                           Result := Result & LF_S;
-                           Result := Result & Spaces (Right_Start);
-                           Result := Result & Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0);
-                        end if;
-                     end if;
-
-                     Result := Result & LF_S;
-                  end;
-               else
-                  Result := Result & Spaces (Indent);
-                  Result := Result & Left_Styled;
-                  Result := Result & LF_S;
-                  if Length (Right_Text) > 0 then
-                     Result := Result & Spaces (Right_Start);
-                     Result := Result & Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0);
-                     Result := Result & LF_S;
-                  end if;
-                  if Length (Joined_Annotations) > 0 then
-                     Result := Result & Spaces (Right_Start);
-                     Result := Result & Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0);
-                     Result := Result & LF_S;
-                  end if;
-               end if;
+               Append_Row (Result, Indent, Left_Styled, Left_W, Left_Width, Width, Right_Text, Joined_Annotations);
 
                --  Detailed per-value allowed-values block (FUNC-CE-002).
                Result := Result & Detailed_Allowed_Block (Def_Entry.Annotations, Right_Start);
@@ -977,12 +963,11 @@ is
       Gap         : constant Natural := 2;
       Left_Width  : constant Natural := Lay.Measure_Definition_Width (Entries, Width);
       Right_Start : constant Natural := Indent + Left_Width + Gap;
-      Right_Width : constant Positive := (if Right_Start < Width then Width - Right_Start else 1);
    begin
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Length (Def_Entry.Left_Column);
+            Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
             Styled_Name        : constant String_Type :=
               Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Def_Entry.Left_Column, Caps);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations);
@@ -998,44 +983,7 @@ is
                   end if;
                end if;
 
-               if Left_W <= Left_Width then
-                  declare
-                     Padding : constant Natural := Left_Width - Left_W;
-                     Desc_S  : constant String_Type := Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0);
-                  begin
-                     Result := Result & Spaces (Indent);
-                     Result := Result & Styled_Name;
-                     Result := Result & Spaces (Padding + Gap);
-                     Result := Result & Desc_S;
-                     if Length (Joined_Annotations) > 0 then
-                        if Length (Right_Text) = 0 then
-                           Result := Result & Joined_Annotations;
-                        elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
-                           Result := Result & To_String_Type ("  ");
-                           Result := Result & Joined_Annotations;
-                        else
-                           Result := Result & LF_S;
-                           Result := Result & Spaces (Right_Start);
-                           Result := Result & Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0);
-                        end if;
-                     end if;
-                     Result := Result & LF_S;
-                  end;
-               else
-                  Result := Result & Spaces (Indent);
-                  Result := Result & Styled_Name;
-                  Result := Result & LF_S;
-                  if Length (Right_Text) > 0 then
-                     Result := Result & Spaces (Right_Start);
-                     Result := Result & Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0);
-                     Result := Result & LF_S;
-                  end if;
-                  if Length (Joined_Annotations) > 0 then
-                     Result := Result & Spaces (Right_Start);
-                     Result := Result & Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0);
-                     Result := Result & LF_S;
-                  end if;
-               end if;
+               Append_Row (Result, Indent, Styled_Name, Left_W, Left_Width, Width, Right_Text, Joined_Annotations);
 
                --  Detailed per-value allowed-values block (FUNC-CE-002).
                Result := Result & Detailed_Allowed_Block (Def_Entry.Annotations, Right_Start);
@@ -1061,12 +1009,11 @@ is
       Gap         : constant Natural := 2;
       Left_Width  : constant Natural := Lay.Measure_Definition_Width (Entries, Width);
       Right_Start : constant Natural := Indent + Left_Width + Gap;
-      Right_Width : constant Positive := (if Right_Start < Width then Width - Right_Start else 1);
    begin
       for I in 1 .. Count loop
          declare
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
-            Left_W             : constant Natural := Length (Def_Entry.Left_Column);
+            Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
             Left_Styled        : constant String_Type := Style_Placeholder_Token (Def_Entry.Left_Column, Caps);
             Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations);
             Joined_Annotations : constant String_Type := Join_Non_Deprecated_Annotations (Def_Entry.Annotations);
@@ -1081,45 +1028,7 @@ is
                   end if;
                end if;
 
-               if Left_W <= Left_Width then
-                  declare
-                     Prefix : constant String_Type :=
-                       Spaces (Indent) & Left_Styled & Spaces (Left_Width - Left_W + Gap);
-                     Desc_S : constant String_Type := Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0);
-                  begin
-                     Result := Result & Prefix;
-                     Result := Result & Desc_S;
-
-                     if Length (Joined_Annotations) > 0 then
-                        if Length (Right_Text) = 0 then
-                           Result := Result & Joined_Annotations;
-                        elsif Length (Right_Text) + 2 + Length (Joined_Annotations) <= Right_Width then
-                           Result := Result & To_String_Type ("  ");
-                           Result := Result & Joined_Annotations;
-                        else
-                           Result := Result & LF_S;
-                           Result := Result & Spaces (Right_Start);
-                           Result := Result & Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0);
-                        end if;
-                     end if;
-
-                     Result := Result & LF_S;
-                  end;
-               else
-                  Result := Result & Spaces (Indent);
-                  Result := Result & Left_Styled;
-                  Result := Result & LF_S;
-                  if Length (Right_Text) > 0 then
-                     Result := Result & Spaces (Right_Start);
-                     Result := Result & Lay.Word_Wrap (Right_Text, Right_Width, Indent => 0);
-                     Result := Result & LF_S;
-                  end if;
-                  if Length (Joined_Annotations) > 0 then
-                     Result := Result & Spaces (Right_Start);
-                     Result := Result & Lay.Word_Wrap (Joined_Annotations, Right_Width, Indent => 0);
-                     Result := Result & LF_S;
-                  end if;
-               end if;
+               Append_Row (Result, Indent, Left_Styled, Left_W, Left_Width, Width, Right_Text, Joined_Annotations);
 
                --  Detailed per-value allowed-values block (FUNC-CE-002).
                Result := Result & Detailed_Allowed_Block (Def_Entry.Annotations, Right_Start);
@@ -1155,7 +1064,7 @@ is
                Acc := Acc & LF_S;
             end if;
             if Sec.Content.Wrap_On_Render then
-               Acc := Acc & Lay.Word_Wrap (Sec.Content.Text, Width, Indent => 0);
+               Acc := Acc & Lay.Wrap_Lines (Sec.Content.Text, Width);
             else
                Acc := Acc & Sec.Content.Text;
             end if;

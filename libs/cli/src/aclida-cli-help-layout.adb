@@ -16,13 +16,12 @@
 --  user-facing content through To_Latin_1, which previously corrupted
 --  non-Latin-1 codepoints under the wide_string / wide_wide_string /
 --  uxstring anystrings backends. Width tracking uses
---  Aclida.Terminal.Display_Width so the v1 -> v2 width upgrade is
---  transparent to T7's call-sites per ADR-0019 "Width / Wrapping Policy".
+--  Aclida.Style.Visible_Width: terminal display columns, ANSI escapes
+--  ignored, wide characters counted by umwi (FUNC-HELP-016, KI-020).
 
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Defaults;
 with Aclida.Style;
-with Aclida.Terminal;
 with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.Layout
@@ -345,7 +344,7 @@ is
       for I in 1 .. Count loop
          declare
             E   : constant Aclida.CLI.Help.Definition_Entry := Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Len : constant Natural := Aclida.Terminal.Display_Width (E.Left_Column);
+            Len : constant Natural := Aclida.Style.Visible_Width (E.Left_Column);
          begin
             if not E.Is_Hidden and then Len > Max_Left then
                Max_Left := Len;
@@ -396,7 +395,7 @@ is
                if In_Word then
                   declare
                      Word     : constant String_Type := Slice (Text, Word_Start, I - 1);
-                     Word_Len : constant Natural := Aclida.Terminal.Display_Width (Word);
+                     Word_Len : constant Natural := Aclida.Style.Visible_Width (Word);
                   begin
                      if Line_Length = 0 then
                         Result := Result & Indent_S & Word;
@@ -429,7 +428,7 @@ is
       if In_Word then
          declare
             Word     : constant String_Type := Slice (Text, Word_Start, Text_Len);
-            Word_Len : constant Natural := Aclida.Terminal.Display_Width (Word);
+            Word_Len : constant Natural := Aclida.Style.Visible_Width (Word);
          begin
             if Line_Length = 0 then
                Result := Result & Indent_S & Word;
@@ -443,6 +442,69 @@ is
 
       return Result;
    end Word_Wrap;
+
+   ---------------------------------------------------------------------------
+   --  Hanging_Wrap
+   --  @relation(FUNC-HELP-016)
+   ---------------------------------------------------------------------------
+
+   function Hanging_Wrap (Text : String_Type; Width : Positive; Indent : Natural) return String_Type is
+      Wrapped  : constant String_Type := Word_Wrap (Text, (if Indent < Width then Width - Indent else 1));
+      Last     : constant Natural := Length (Wrapped);
+      Indent_S : constant String_Type := Spaces (Indent);
+      Result   : String_Type := Empty_String;
+   begin
+      for I in 1 .. Last loop
+         declare
+            C : constant Character_Type := Element (Wrapped, I);
+         begin
+            Result := Result & From_Character (C);
+            --  Continuation lines start at the cell column; blank lines stay
+            --  empty.
+            if C = LF_CT and then I < Last and then Element (Wrapped, I + 1) /= LF_CT then
+               Result := Result & Indent_S;
+            end if;
+         end;
+      end loop;
+      return Result;
+   end Hanging_Wrap;
+
+   ---------------------------------------------------------------------------
+   --  Wrap_Lines
+   --  @relation(FUNC-HELP-016)
+   ---------------------------------------------------------------------------
+
+   function Wrap_Lines (Text : String_Type; Width : Positive) return String_Type is
+      Text_Len   : constant Natural := Length (Text);
+      Result     : String_Type := Empty_String;
+      Line_Start : Positive := 1;
+
+      --  One source line (no LF): verbatim when it fits, else wrapped with
+      --  its continuation lines indented like the line itself.
+      function Wrap_One (Line : String_Type) return String_Type is
+         Line_Len : constant Natural := Length (Line);
+         Lead     : Natural := 0;
+      begin
+         if Aclida.Style.Visible_Width (Line) <= Width then
+            return Line;
+         end if;
+         while Lead < Line_Len and then Element (Line, Lead + 1) = Space_CT loop
+            Lead := Lead + 1;
+         end loop;
+         return Spaces (Lead) & Hanging_Wrap (Slice (Line, Lead + 1, Line_Len), Width, Lead);
+      end Wrap_One;
+   begin
+      for I in 1 .. Text_Len loop
+         if Element (Text, I) = LF_CT then
+            Result := Result & Wrap_One (Slice (Text, Line_Start, I - 1)) & LF_S;
+            Line_Start := I + 1;
+         end if;
+      end loop;
+      if Line_Start <= Text_Len then
+         Result := Result & Wrap_One (Slice (Text, Line_Start, Text_Len));
+      end if;
+      return Result;
+   end Wrap_Lines;
 
    ---------------------------------------------------------------------------
    --  Render_Definition_List
@@ -460,36 +522,27 @@ is
       --  The gap between left and right columns.
       Gap         : constant Natural := 2;
       Right_Start : constant Natural := Indent + Left_Width + Gap;
-      Right_Width : Natural;
       Indent_S    : constant String_Type := Spaces (Indent);
-      Gap_S       : constant String_Type := Spaces (Gap);
    begin
-      if Right_Start < Total_Width then
-         Right_Width := Total_Width - Right_Start;
-      else
-         Right_Width := 1;
-      end if;
-
       for I in 1 .. Count loop
          declare
-            E       : constant Aclida.CLI.Help.Definition_Entry :=
+            E      : constant Aclida.CLI.Help.Definition_Entry :=
               Aclida.CLI.Help.Definition_Vectors.Element (Entries, I);
-            Left    : constant String_Type := E.Left_Column;
-            Right   : constant String_Type := E.Right_Column;
-            Left_W  : constant Natural := Aclida.Terminal.Display_Width (Left);
-            Wrap_To : constant Positive := (if Right_Width > 0 then Right_Width else 1);
+            Left   : constant String_Type := E.Left_Column;
+            Right  : constant String_Type := E.Right_Column;
+            Left_W : constant Natural := Aclida.Style.Visible_Width (Left);
+            Desc_S : constant String_Type := Hanging_Wrap (Right, Total_Width, Right_Start);
          begin
             if not E.Is_Hidden then
                Result := Result & Indent_S;
 
                if Left_W <= Left_Width then
-                  --  Pad left column to Left_Width (code points), then Gap.
-                  Result := Result & Head (Left, Left_Width, Space_CT) & Gap_S & Word_Wrap (Right, Wrap_To) & LF_S;
+                  --  Pad left column to Left_Width display columns, then Gap.
+                  Result := Result & Left & Spaces (Left_Width - Left_W + Gap) & Desc_S & LF_S;
                else
                   --  Left column overflows: put it on its own line, then
                   --  the right column indented by Indent + Left_Width + Gap.
-                  Result :=
-                    Result & Left & LF_S & Spaces (Indent + Left_Width + Gap) & Word_Wrap (Right, Wrap_To) & LF_S;
+                  Result := Result & Left & LF_S & Spaces (Right_Start) & Desc_S & LF_S;
                end if;
 
                --  Render annotations.

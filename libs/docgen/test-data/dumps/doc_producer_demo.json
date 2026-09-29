@@ -115,7 +115,8 @@
         "aliases": [
           "-h"
         ],
-        "description": "Display this help message and exit"
+        "description": "Display this help message and exit",
+        "x-aclida-no-negation": true
       }
     ],
     "subcommands": [
@@ -148,7 +149,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "subcommands": [
@@ -162,7 +164,8 @@
                 "aliases": [
                   "-h"
                 ],
-                "description": "Display this help message and exit"
+                "description": "Display this help message and exit",
+                "x-aclida-no-negation": true
               }
             ],
             "arguments": [
@@ -202,7 +205,8 @@
                 "aliases": [
                   "-h"
                 ],
-                "description": "Display this help message and exit"
+                "description": "Display this help message and exit",
+                "x-aclida-no-negation": true
               }
             ],
             "arguments": [
@@ -269,7 +273,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "exitCodes": [
@@ -325,7 +330,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -369,7 +375,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "x-aclida-categories": [
@@ -405,7 +412,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ]
       },
@@ -420,7 +428,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "x-aclida-topic": true
@@ -436,7 +445,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -461,7 +471,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ]
       },
@@ -483,7 +494,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -512,7 +524,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [

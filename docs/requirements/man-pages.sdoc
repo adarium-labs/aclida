@@ -1030,7 +1030,8 @@ the same order:
     holder is also variadic) and the Arity token gains ", repeatable":
     "(optional, repeatable)", or "(repeatable)" when the option is
     required.  A repeatable FLAG (no value holder) gets the note only
-    ("(optional, repeatable)" with no placeholder).  ``"last-wins"`` and
+    ("(repeatable)" with no placeholder; flags carry no "optional"
+    token).  ``"last-wins"`` and
     an absent facet (Single) render NO indicator.  A variadic holder
     (arity maximum > 1) keeps its "...", "(optional, multiple values)" /
     "(multiple values)" rendering; variadic AND repeatable renders
@@ -1046,7 +1047,9 @@ Acceptance criteria (occurrence policy):
   * AC-2: a required repeatable option renders "(repeatable)" and no
     "optional" token.
   * AC-3: a repeatable flag renders no placeholder and the tail
-    "(optional, repeatable)".
+    "(repeatable)"; a flag never carries the "optional" token.
+  * AC-7: a flag carrying ``x-aclida-no-negation`` (the built-in help)
+    renders "\-h, \-\-help" without "[no-]".
   * AC-4: a ``"last-wins"`` or Single option renders exactly as before
     (no "..." for a single-valued holder, no "repeatable" token).
   * AC-5: a variadic, non-repeatable option keeps
@@ -1083,6 +1086,14 @@ included; last-wins/Single without indicator) and acceptance criteria
 AC-1..AC-6 added, mirroring the CLI help (FUNC-HELP-005/015: one
 ``<X...>`` placeholder form for variadic or repeatable options plus a
 "(repeatable)" annotation).  Status reset to Draft pending review.
+
+Amended 2026-09-29 for KI-020 (session S2b): like the help, a FLAG carries
+no "optional" token — a flag is never required, so the token says nothing.
+The flag tail is "(repeatable)" for a repeatable flag and absent otherwise
+(AC-3 now reads: a repeatable flag renders no placeholder and the tail
+"(repeatable)"). A flag whose negation is suppressed
+(``x-aclida-no-negation``, REQ-IRJSON-015; the built-in ``--help``) renders
+without "[no-]".
 <<<
 
 [[/SECTION]]

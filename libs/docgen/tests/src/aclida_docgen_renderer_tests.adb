@@ -948,18 +948,24 @@ package body Aclida_Docgen_Renderer_Tests is
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : constant Model.Document := Doc_Of (Root, Title => "app");
       O    : Model.Option_Node := Opt ("--debug", "-d", "Increase debug verbosity");
+      Help : Model.Option_Node := Opt ("--help", "-h", "Display this help message and exit");
    begin
       O.Occurrences := Model.Policy_Repeatable;
       Add_Opt (Root, O);
+      Help.No_Negation := True;
+      Add_Opt (Root, Help);
       declare
          Page_Text : constant String := Body_Of (Render_Ok (D), 1);
       begin
          Assert
+           (Has (Page_Text, "\fB\-h, \-\-help\fR" & NL & "Display this help message and exit" & NL),
+            "a no-negation flag renders without [no-] and without optional (AC-7)");
+         Assert
            (Has (Page_Text, "\fB\-d, \-\-[no-]debug\fR" & NL),
             "a repeatable flag renders no placeholder and no ... suffix (AC-3)");
          Assert
-           (Has (Page_Text, "Increase debug verbosity (optional, repeatable)" & NL),
-            "a repeatable flag carries the repeatable note (AC-3)");
+           (Has (Page_Text, "Increase debug verbosity (repeatable)" & NL),
+            "a repeatable flag carries the repeatable note and no optional token (AC-3)");
       end;
    end Test_Repeatable_Flag_Entry;
 
@@ -983,7 +989,8 @@ package body Aclida_Docgen_Renderer_Tests is
          Assert
            (Has (Page_Text, "\fB\-\-mode\fR \fI<TAG>\fR" & NL & "Pick a mode (optional)" & NL),
             "a last-wins option renders no indicator (AC-4)");
-         Assert (Has (Page_Text, "Plain flag (optional)" & NL), "a Single flag renders no indicator (AC-4)");
+         Assert
+           (Has (Page_Text, "Plain flag" & NL), "a Single flag renders no indicator, no optional token (AC-3, AC-4)");
          Assert
            (Has (Page_Text, "\fB\-\-files\fR \fI<TAG>\fR..." & NL & "Many files (optional, multiple values)" & NL),
             "a variadic, non-repeatable option keeps its rendering (AC-5)");

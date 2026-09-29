@@ -573,6 +573,13 @@ is
    function Build_Constraint_Description (C : String_Constraint_Set) return String_Type is
       Desc : String_Type := Empty_String;
 
+      --  Natural'Image without its leading blank.
+      function Image (N : Natural) return String_Type is
+         S : constant String := Natural'Image (N);
+      begin
+         return To_String_Type (S (S'First + 1 .. S'Last));
+      end Image;
+
       procedure Append (S : String_Type) is
       begin
          if Length (Desc) > 0 then
@@ -589,17 +596,19 @@ is
          if C.Min_Length_Bound > 0 and then C.Max_Length_Bound < Natural'Last then
             Append
               (To_String_Type ("length ")
-               & To_String_Type (Natural'Image (C.Min_Length_Bound))
-               & To_String_Type ("..")
-               & To_String_Type (Natural'Image (C.Max_Length_Bound)));
+               & Image (C.Min_Length_Bound)
+               & To_String_Type (" .. ")
+               & Image (C.Max_Length_Bound));
          elsif C.Min_Length_Bound > 0 then
-            Append (To_String_Type ("length >= ") & To_String_Type (Natural'Image (C.Min_Length_Bound)));
+            Append (To_String_Type ("length >= ") & Image (C.Min_Length_Bound));
          else
-            Append (To_String_Type ("length <= ") & To_String_Type (Natural'Image (C.Max_Length_Bound)));
+            Append (To_String_Type ("length <= ") & Image (C.Max_Length_Bound));
          end if;
       end if;
+      --  The help prints "Allowed: " before this text: the list carries no
+      --  label of its own (FUNC-HELP-017).
       if C.Has_Allowed_Values then
-         Append (To_String_Type ("allowed values: ") & Format_Value_List (C.Allowed_Values));
+         Append (Format_Value_List (C.Allowed_Values));
       end if;
       if C.Has_Forbidden_Values then
          Append (To_String_Type ("forbidden values: ") & Format_Value_List (C.Forbidden_Values));

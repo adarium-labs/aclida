@@ -281,7 +281,8 @@ is
             Annotations : Ada.Strings.Unbounded.Unbounded_String;
          begin
             --  Arity token "(optional[, multiple values][, repeatable])";
-            --  a required option drops "optional" (REQ-MAN-009).
+            --  a required option drops "optional", and so does a flag, which
+            --  is never required (REQ-MAN-009, KI-020).
             declare
                Arity_Tokens : Ada.Strings.Unbounded.Unbounded_String;
                procedure Add_Arity_Token (Token : String) is
@@ -292,7 +293,7 @@ is
                   Arity_Tokens := Arity_Tokens & Token;
                end Add_Arity_Token;
             begin
-               if not O.Required then
+               if O.Has_Value and then not O.Required then
                   Add_Arity_Token ("optional");
                end if;
                if O.Value_Max > 1 then

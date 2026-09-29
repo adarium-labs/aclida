@@ -309,8 +309,13 @@ is
             end if;
          end;
       end if;
-      --  2. Default value annotation (options and visible flag defaults)
-      if not Args.Is_Flag (Arg) or else not Args.Has_Default_Value_Hidden (Arg) then
+      --  2. Default value annotation (options and visible flag defaults).
+      --     A counter (Repeatable flag) has no meaningful default
+      --     (FUNC-HELP-017).
+      if not Args.Is_Flag (Arg)
+        or else not (Args.Has_Default_Value_Hidden (Arg)
+                     or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
+      then
          declare
             Def_S : constant String_Type := Args.Get_Default_Value_As_String (Arg);
             Ann   : Annotation (Annot_Default_Value);
@@ -406,30 +411,22 @@ is
 
       --  Built-in flag descriptions (§4.6.C, ctxt "builtin-description"):
       --  msgid = the canonical en-US source from Aclida.Defaults.Config.
-      Builtin_Help_Short    : constant Character := 'h';
-      Builtin_Help_Long     : constant String_Type := To_String_Type ("help");
-      Builtin_Help_Desc     : constant String_Type :=
+      Builtin_Help_Long    : constant String_Type := To_String_Type ("help");
+      Builtin_Help_Desc    : constant String_Type :=
         I18n_Calls.Tr (Aclida.Defaults.Config.Builtin_Help_Description.all, "builtin-description");
-      Builtin_Version_Short : constant Character := 'V';
-      Builtin_Version_Long  : constant String_Type := To_String_Type ("version");
-      Builtin_Version_Desc  : constant String_Type :=
+      Builtin_Version_Long : constant String_Type := To_String_Type ("version");
+      Builtin_Version_Desc : constant String_Type :=
         I18n_Calls.Tr (Aclida.Defaults.Config.Builtin_Version_Description.all, "builtin-description");
 
-      Actual_Help_Short : Character := Builtin_Help_Short;
-      N                 : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Target);
+      --  Conflict-resolved short names, as the parser accepts them
+      --  (FUNC-HELP-017, FUNC-PARSE-027).
+      Help_Short    : constant Character_Type := Root.Builtin_Help_Short_Name (Root_Cmd);
+      Version_Short : constant Character_Type := Root.Builtin_Version_Short_Name (Root_Cmd);
+      No_Short      : constant Character_Type := Character_Type'Val (0);
+
+      N : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Target);
 
    begin
-      --  Detect if -h was taken by a user option.
-      for I in 1 .. N loop
-         declare
-            A : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Target, I);
-         begin
-            if Args.Get_Short_Name (A) = 'h' then
-               Actual_Help_Short := '?';
-            end if;
-         end;
-      end loop;
-
       --  Collect user-defined options/flags.
       for I in 1 .. N loop
          declare
@@ -472,14 +469,22 @@ is
          Help_E    : Definition_Entry;
          Version_E : Definition_Entry;
       begin
-         Help_E.Left_Column := To_String_Type ("-" & Actual_Help_Short & ", --") & Builtin_Help_Long;
+         Help_E.Left_Column :=
+           To_String_Type ("-") & From_Character (Help_Short) & To_String_Type (", --") & Builtin_Help_Long;
          Help_E.Right_Column := Builtin_Help_Desc;
          Help_E.Is_Hidden := False;
          Help_E.Is_Deprecated := False;
          Append_Group_Entry (Groups, Empty_String, Empty_String, 0, Help_E);
 
          if Is_Root_C then
-            Version_E.Left_Column := To_String_Type ("-" & Builtin_Version_Short & ", --") & Builtin_Version_Long;
+            Version_E.Left_Column :=
+              (if Version_Short = No_Short
+               then To_String_Type ("--") & Builtin_Version_Long
+               else
+                 To_String_Type ("-")
+                 & From_Character (Version_Short)
+                 & To_String_Type (", --")
+                 & Builtin_Version_Long);
             Version_E.Right_Column := Builtin_Version_Desc;
             Version_E.Is_Hidden := False;
             Version_E.Is_Deprecated := False;
@@ -664,7 +669,7 @@ is
                   Title       => Empty_String,
                   Description => Empty_String,
                   Visible     => True,
-                  Content     => (Kind => Content_Free_Text, Text => Text, Wrap_On_Render => False));
+                  Content     => (Kind => Content_Free_Text, Text => Text, Wrap_On_Render => True));
             end;
 
          when Section_Usage                 =>
@@ -919,7 +924,7 @@ is
                   Title       => Empty_String,
                   Description => Empty_String,
                   Visible     => True,
-                  Content     => (Kind => Content_Free_Text, Text => Epi, Wrap_On_Render => False));
+                  Content     => (Kind => Content_Free_Text, Text => Epi, Wrap_On_Render => True));
             end;
 
          when Section_Environment_Variables =>

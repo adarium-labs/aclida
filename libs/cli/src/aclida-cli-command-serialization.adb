@@ -68,6 +68,7 @@ package body Aclida.CLI.Command.Serialization is
 
    use type Comp.Value_Hint_Kind;
    use type Comp.Completion_Provider_Access;
+   use type Aclida.CLI.Occurrences.Occurrence_Policy;
    package Env renames Aclida.CLI.Environment;
    package Prep renames Aclida.CLI.Prerequisites;
 
@@ -684,7 +685,13 @@ package body Aclida.CLI.Command.Serialization is
             Emit_Bool (O_Level, "x-aclida-completion-provider", True);
          end if;
 
-         if not String_Types.Is_Empty (Args.Get_Default_Value_As_String (Handle)) then
+         --  A counter (Repeatable flag) has no meaningful default
+         --  (REQ-IRJSON-015).
+         if not String_Types.Is_Empty (Args.Get_Default_Value_As_String (Handle))
+           and then not (Args.Is_Flag (Handle)
+                         and then Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences)
+                                  = Aclida.CLI.Occurrences.Repeatable)
+         then
             Emit_Str (O_Level, "x-aclida-default", Args.Get_Default_Value_As_String (Handle));
          end if;
 
@@ -768,6 +775,12 @@ package body Aclida.CLI.Command.Serialization is
          --  Registry-only definitions carry no explicit policy: the root
          --  default applies (REQ-IRJSON-014)
          Emit_Occurrences (O_Level, Walk_Input.Default_Occurrences);
+
+         --  The parser offers no --no- form for a registry-only flag (the
+         --  built-in --help) (REQ-IRJSON-015).
+         if not Def_Rec.Requires_Value then
+            Emit_Bool (O_Level, "x-aclida-no-negation", True);
+         end if;
       end Emit_Def_Option;
 
       --  One positional Argument object (feed, registration order).

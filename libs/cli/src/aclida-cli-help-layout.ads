@@ -104,7 +104,42 @@ is
    ---------------------------------------------------------------------------
 
    function Word_Wrap (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type;
-   --  @relation(FUNC-HELP-001)
+   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-016)
+
+   ---------------------------------------------------------------------------
+   --  Hanging Wrap  @relation(FUNC-HELP-016)
+   --
+   --  Word-wrap Text for a cell that starts at column Indent of a Width-wide
+   --  line: the first line (written after Indent columns already emitted by
+   --  the caller) and every continuation line fit in Width - Indent display
+   --  columns, and every continuation line starts with Indent spaces.  Blank
+   --  lines stay empty (no trailing spaces).  No trailing LF.
+   --
+   --  @param Text    The text to wrap
+   --  @param Width   Total line width
+   --  @param Indent  Column where the cell starts (the continuation indent)
+   --  @return        Wrapped text as String_Type
+   ---------------------------------------------------------------------------
+
+   function Hanging_Wrap (Text : String_Type; Width : Positive; Indent : Natural) return String_Type;
+   --  @relation(FUNC-HELP-016)
+
+   ---------------------------------------------------------------------------
+   --  Wrap Lines  @relation(FUNC-HELP-016)
+   --
+   --  Wrap free text (header, description, epilogue) line by line: a source
+   --  line that fits in Width display columns is kept verbatim; a longer
+   --  line is wrapped at word boundaries, its continuation lines indented by
+   --  the line's own leading spaces.  Blank lines are kept.  No trailing LF
+   --  is added.
+   --
+   --  @param Text   The text to wrap
+   --  @param Width  Maximum line width in display columns
+   --  @return       Wrapped text as String_Type
+   ---------------------------------------------------------------------------
+
+   function Wrap_Lines (Text : String_Type; Width : Positive) return String_Type;
+   --  @relation(FUNC-HELP-016)
 
    ---------------------------------------------------------------------------
    --  Pad Right  @relation(FUNC-HELP-001)

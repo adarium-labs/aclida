@@ -51,7 +51,6 @@
         "description": "Increase debug verbosity (repeat for more)",
         "x-aclida-env": "SHOWCASE_DEBUG",
         "x-aclida-occurrences": "repeatable",
-        "x-aclida-default": "false",
         "x-aclida-no-negation": true
       },
       {
@@ -107,7 +106,8 @@
         "aliases": [
           "-h"
         ],
-        "description": "Display this help message and exit"
+        "description": "Display this help message and exit",
+        "x-aclida-no-negation": true
       }
     ],
     "subcommands": [
@@ -276,7 +276,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -368,7 +369,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -430,7 +432,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "subcommands": [
@@ -444,7 +447,8 @@
                 "aliases": [
                   "-h"
                 ],
-                "description": "Display this help message and exit"
+                "description": "Display this help message and exit",
+                "x-aclida-no-negation": true
               }
             ],
             "arguments": [
@@ -496,7 +500,8 @@
                 "aliases": [
                   "-h"
                 ],
-                "description": "Display this help message and exit"
+                "description": "Display this help message and exit",
+                "x-aclida-no-negation": true
               }
             ],
             "arguments": [
@@ -612,7 +617,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -677,7 +683,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -734,7 +741,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "x-aclida-environments": [
@@ -761,7 +769,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "x-aclida-environments": [
@@ -789,7 +798,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "x-aclida-environments": [
@@ -816,7 +826,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "subcommands": [
@@ -830,7 +841,8 @@
                 "aliases": [
                   "-h"
                 ],
-                "description": "Display this help message and exit"
+                "description": "Display this help message and exit",
+                "x-aclida-no-negation": true
               }
             ],
             "arguments": [
@@ -867,7 +879,8 @@
                 "aliases": [
                   "-h"
                 ],
-                "description": "Display this help message and exit"
+                "description": "Display this help message and exit",
+                "x-aclida-no-negation": true
               }
             ],
             "arguments": [
@@ -904,7 +917,8 @@
                 "aliases": [
                   "-h"
                 ],
-                "description": "Display this help message and exit"
+                "description": "Display this help message and exit",
+                "x-aclida-no-negation": true
               }
             ],
             "x-aclida-environments": [
@@ -945,7 +959,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -982,7 +997,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "x-aclida-environments": [
@@ -1016,7 +1032,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -1057,7 +1074,8 @@
             "aliases": [
               "-h"
             ],
-            "description": "Display this help message and exit"
+            "description": "Display this help message and exit",
+            "x-aclida-no-negation": true
           }
         ],
         "arguments": [

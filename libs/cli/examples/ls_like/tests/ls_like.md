@@ -111,6 +111,17 @@ Suggestion lists are not checked (KI-029).
 - And the output contains `Directories to list (default: the current directory)`
 - And the output contains `-a, --[no-]all`
 - And the output contains `-1, --[no-]one-per-line  Force output to be one entry per line`
+- And the output contains
+```
+  [directories…]  Directories to list (default: the current directory)
+                  (optional, multiple values)
+```
+- And the output contains
+```
+  -a, --[no-]all           Include directory entries whose names begin with a
+                           dot (`.`)
+                           [default: false]
+```
 
 ## Scenario: the version flag prints the application version
 

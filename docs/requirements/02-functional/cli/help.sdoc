@@ -447,4 +447,90 @@ RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-PARSE-025
 
+[REQUIREMENT]
+UID: FUNC-HELP-016
+STATUS: Draft
+PRIORITY: Must
+TITLE: Help Text Layout — Wrapping and Display Width
+STATEMENT: >>>
+The generated terminal help SHALL fit the resolved help width
+(FUNC-CONF-010) and keep its columns aligned:
+
+* **Display columns.** Every width used to lay out the help (left-column
+  width, padding, wrapping) SHALL be measured in terminal display columns
+  (FUNC-STYLE-050: ANSI escape sequences count 0, wide characters count 2),
+  never in bytes or in code points. A left column containing ``…``
+  (U+2026, 3 bytes in UTF-8) is padded as one column wide on every string
+  backend.
+* **Hanging indent.** In a two-column row (options, inherited options,
+  positional arguments, sub-commands, environment variables), a
+  description or an annotation line that does not fit SHALL be wrapped at
+  word boundaries, and every continuation line SHALL start at the
+  description column (the column where the first description line
+  starts), never at column 0.
+* **Annotations.** The annotations of a row (FUNC-HELP-005/006/007/015,
+  including the ``Allowed:`` list) follow the description on the same line
+  when the whole row fits, else start on a new line at the description
+  column; they wrap like the description.
+* **Free text.** The header (about and version lines), the long
+  description and the epilogue SHALL be wrapped to the help width. Each
+  line of the source text is wrapped independently: a line that fits is
+  emitted verbatim (spaces and indentation preserved), a longer line is
+  wrapped at word boundaries with its continuation lines indented like the
+  line itself. Blank lines are kept.
+* A single word wider than the available width is emitted unbroken on its
+  own line.
+<<<
+COMMENT: >>>
+KI-020 (session S2b, 2026-09-29). Maintainer decision: continuation lines
+start at the description column (clap, cobra, click convention), not at a
+fixed indent. The left column stays capped at 40 % of the width
+(``Measure_Definition_Width``), so the description keeps at least 60 %.
+Width function: ``Aclida.Style.Visible_Width`` (umwi).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-001
+- TYPE: Parent
+  VALUE: FUNC-STYLE-050
+
+[REQUIREMENT]
+UID: FUNC-HELP-017
+STATUS: Draft
+PRIORITY: Should
+TITLE: Annotation Spelling of Constraints, Counters and Built-in Flags
+STATEMENT: >>>
+The annotations and built-in rows of the generated help SHALL state each
+fact once and match the runtime:
+
+* **Constrained strings.** The allowed-values text of a constrained
+  string (FUNC-HELP-006) SHALL NOT repeat the ``Allowed:`` label and SHALL
+  use the bracketed spellings of the numeric ranges: a value list renders
+  ``['quick', 'slow', 'debug']``; length bounds render ``length 3 .. 32``,
+  ``length >= 3`` or ``length <= 32`` (no stray space inside the bounds);
+  several constraints are joined by ``; `` inside one pair of brackets,
+  e.g. ``Allowed: [non-empty; length 3 .. 32]``. The runtime validation
+  message (``is not in allowed values: 'a', 'b'``) is not affected.
+* **Counters.** A flag whose effective occurrence policy is ``Repeatable``
+  (a counter) SHALL NOT show a default value: its boolean default does not
+  describe the count.
+* **Built-in flags.** The built-in help and version rows SHALL use the
+  conflict-resolved spellings the parser accepts (FUNC-PARSE-027): ``-?``
+  when a user option takes ``-h``, and a long-only ``--version`` when a
+  user option takes ``-V``. The conflict check covers every command of the
+  tree, as at run time.
+<<<
+COMMENT: >>>
+KI-020 (session S2b, 2026-09-29). Maintainer decisions: value lists keep
+their quotes inside brackets (``['a', 'b']``); counters show no default in
+the help, the man page and the Command IR (REQ-IRJSON-015).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-006
+- TYPE: Parent
+  VALUE: FUNC-HELP-007
+- TYPE: Parent
+  VALUE: FUNC-HELP-015
+
 [[/SECTION]]

@@ -816,3 +816,32 @@ becomes the ``Required`` declaration. Golden fixtures will drift for option
 objects previously carrying ``"required": true`` (byte drift reviewed at
 regeneration).
 <<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-015
+STATUS: Draft
+PRIORITY: Should
+TITLE: Flag Facets Match the Runtime — Negation and Counter Defaults
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-003
+- TYPE: Parent
+  VALUE: FUNC-HELP-017
+STATEMENT: >>>
+Flag objects of the dump SHALL describe the flag as the parser accepts it:
+
+  * ``"x-aclida-no-negation": true`` SHALL be emitted on every flag object
+    whose ``--no-`` form the parser rejects, including the flags that exist
+    only as registry definitions (the built-in ``--help`` flag).
+  * ``"x-aclida-default"`` SHALL be omitted on a flag whose effective
+    occurrence policy is ``Repeatable`` (a counter, FUNC-HELP-017).
+  * ``"x-aclida-allowed"`` carries the help pipeline's allowed-values text
+    (FUNC-HELP-017 spellings).
+  * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
+<<<
+COMMENT: >>>
+KI-020 (session S2b, 2026-09-29). The man renderer showed the built-in
+help as ``-h, --[no-]help`` and the counter ``--debug`` with
+``[default: false]`` because the dump did not carry these facts.
+<<<

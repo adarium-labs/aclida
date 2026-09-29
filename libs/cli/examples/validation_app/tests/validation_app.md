@@ -122,6 +122,8 @@ header line and the validator message are checked.
 - And the output contains `-r, --role <ROLE>`
 - And the output contains `[default: regular-user]`
 - And the output contains `(DEPRECATED: use --verbose instead) Old verbose mode`
+- And the output contains `  --version               Display version information and exit`
+- And the output does not contain `-V, --version`
 
 ## Scenario: an unknown option is a usage error
 

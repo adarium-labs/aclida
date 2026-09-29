@@ -237,7 +237,8 @@ default as present); inherited options in sub-command help (KI-022).
 - And the output does not contain `EX_USAGE`
 - And the output does not contain `  64  `
 - And the output does not contain `Internal diagnostics`
-- And the output contains `  showcase_app install ada --port 8443 --host repo.example.com --format json --token s3cr3t`
+- And the output contains `  showcase_app install ada --port 8443 --host repo.example.com --format json`
+- And the output contains `  --token s3cr3t`
 - When I run `./bin/showcase_app help`
 - Then the output contains `Topics:`
 
