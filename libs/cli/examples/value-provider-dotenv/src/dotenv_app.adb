@@ -35,9 +35,9 @@ package body Dotenv_App is
       Ada.Text_IO.Put_Line ("== Resolved values ==");
       Report ("host   ", Host_Opt, Redact => False);
       Report ("port   ", Port_Opt, Redact => False);
-      --  SECURITY: Redact => False is for illustration ONLY.  A real
-      --  application would pass Redact => True here.  @relation(FUNC-SHELL-003-E)
-      Report ("db-pass", Db_Pass_Opt, Redact => False);
+      --  SECURITY: the value is sensitive (Sensitive flag of the provider's
+      --  Found result): only its source is shown.  @relation(FUNC-SHELL-003-E)
+      Report ("db-pass", Db_Pass_Opt, Redact => True);
    end Handle_Show;
 
 end Dotenv_App;

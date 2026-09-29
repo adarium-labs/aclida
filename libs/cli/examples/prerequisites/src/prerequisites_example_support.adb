@@ -7,8 +7,14 @@
 
 with Ada.Text_IO;
 with Ada.Directories;
+with Ada.Environment_Variables;
 
 package body Prerequisites_Example_Support is
+
+   function Session_File_Path return String
+   is (if Ada.Environment_Variables.Exists ("ACLIDA_SESSION_FILE")
+       then Ada.Environment_Variables.Value ("ACLIDA_SESSION_FILE")
+       else "/tmp/aclida_session.txt");
 
    procedure Handle_Login (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);

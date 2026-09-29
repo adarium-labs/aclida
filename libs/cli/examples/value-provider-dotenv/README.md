@@ -50,7 +50,7 @@ With no CLI arguments the output is (exit 0):
 == Resolved values ==
 host    = localhost (source: CONFIGURATION_PROVIDER)
 port    = 8080 (source: CONFIGURATION_PROVIDER)
-db-pass = hunter2 (source: CONFIGURATION_PROVIDER)
+db-pass = <redacted> (source: CONFIGURATION_PROVIDER)
 ```
 
 (CLI-supplied values override the provider: `--host db.local` prints
@@ -65,11 +65,10 @@ the framework stores them. The handler reads each value and its
 
 ## SECURITY
 
-This demo **prints the resolved `db-pass`** so the example is observable. Real
-applications **must not** print sensitive values: honour `Is_Sensitive` (on the
+The demo **never prints `db-pass`**: only its source is shown. Applications
+must not print sensitive values either: honour `Is_Sensitive` (on the
 argument) / the `Sensitive` flag on the Found result and redact the value in all
-output, logs, and error messages. The illustrative `Redact => False` in
-`src/dotenv_app.adb` would be `Redact => True` in production.
+output, logs, and error messages (`Redact => True` in `src/dotenv_app.adb`).
 
 ## References
 

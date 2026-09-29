@@ -14,7 +14,8 @@
 --    * Define the session file path used by the login/logout/publish commands.
 --    * Implement handlers that create, require, and remove the session file.
 --
---  External Effects: Creates and deletes /tmp/aclida_session.txt.
+--  External Effects: Creates and deletes the session file
+--                    ($ACLIDA_SESSION_FILE, default /tmp/aclida_session.txt).
 --  Thread Safety:    Not thread-safe; example-only.
 
 with Aclida.CLI.Context;
@@ -24,8 +25,10 @@ package Prerequisites_Example_Support is
 
    package Ctx renames Aclida.CLI.Context;
 
-   --  Path to the session file created by login and checked by publish.
-   Session_File_Path : constant String := "/tmp/aclida_session.txt";
+   --  Path to the session file created by login and checked by publish:
+   --  $ACLIDA_SESSION_FILE when set (tests point it at a scratch file),
+   --  /tmp/aclida_session.txt otherwise.
+   function Session_File_Path return String;
 
    --  Create a session file so publish can succeed.
    procedure Handle_Login (Context : in out Ctx.Execution_Context);
