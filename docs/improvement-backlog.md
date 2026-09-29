@@ -26,6 +26,18 @@ them).
 | KI-017 | Parsing / Last_Wins      | Overridden `Last_Wins` occurrences are still arity-validated      | S1      | fixed (248f297)            |
 | KI-018 | Code hygiene / AoRTE     | `Get_Custom_Arg` returns `null` for a not-null subtype            | S1      | fixed (d433a61)            |
 | KI-019 | Output / integration     | No structured (JSON) form of terminal messages                   | future  | open (not scheduled)       |
+| KI-020 | Help / rendering         | Wrapping, column width and annotation defects in help output     | —       | open                       |
+| KI-021 | Help / encoding          | Double-encoded ellipsis in an optional variadic positional       | —       | open                       |
+| KI-022 | Help / inheritance       | Inherited options missing from sub-command help                  | —       | open                       |
+| KI-023 | Validation               | Spurious arity error after a positional conversion error         | —       | open                       |
+| KI-024 | API / validation         | Declaration checks ignore built-ins and duplicate positionals    | —       | open                       |
+| KI-025 | Hooks                    | Four hook points never dispatched; no On_Finalize on parse error | —       | open                       |
+| KI-026 | Parsing / direct mode    | Direct mode swallows sub-command words                           | —       | open                       |
+| KI-027 | Completion               | Missing leaf options, re-offered single options, allowed values  | —       | open                       |
+| KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | —       | open                       |
+| KI-029 | Diagnostics / details    | Small message defects found by the examples audit                | S4      | open                       |
+| KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | —       | open                       |
+| KI-031 | Examples                 | Example code defects found by the S1 audit                       | —       | open                       |
 
 Session order: S1 → S2 → S3 → S4 → S5. S2 comes before S4 so the new
 diagnostics are tested byte for byte; S3 comes before S4 so the rewritten
@@ -528,3 +540,184 @@ output) as JSON, or another structured format.
   JSON of ADR-0023 and its `x-aclida-*` conventions), one JSON document per
   message versus one per run (JSON Lines), the stream used (stderr for
   diagnostics), and how application output from handlers is wrapped.
+
+---
+
+## Findings of the S1 examples audit (KI-020 to KI-031)
+
+Found on 2026-09-29 while running every example and its README (KI-013).
+Not yet triaged: no decision and no session yet (except KI-029). Commands
+are relative to the example directory and use the prebuilt `bin/` binary.
+
+## KI-020 — Help rendering defects
+
+* Wrapped description lines restart at column 0 instead of the description
+  column (`ls_like --help`: `dot (`.`)`; `relationships_demo --help`:
+  `--ssl)`; `help_demo` scenario at width 40; seen in most examples). The
+  `Allowed:` list, header and epilogue lines are not wrapped at all.
+* The column width counts bytes, not display columns: after `<TAG…>`,
+  `<INCLUDE…>`, `<SEARCH_PATH…>` (UTF-8 `…` is 3 bytes) the description
+  starts 2 columns to the left (`options_demo`, `showcase_app install`,
+  `env_mapping`, `doc_producer_demo collect`).
+* Annotation text: `Allowed: [allowed values: 'quick', …]` repeats the
+  label (`completion_demo`); `Allowed: [length 3.. 32; …]` has a stray space
+  (`constrained_strings_demo`).
+* Man renderer: the built-in help flag is shown as `-h, --[no-]help`, and
+  flags still carry `(optional)` (`test-data/goldens/man/showcase_app/
+  showcase_app.1`).
+
+## KI-021 — Double-encoded ellipsis in help
+
+`ls_like --help` prints `[directoriesâ…]` in Usage and Arguments: the bytes
+are `c3 a2 c2 80 c2 a6`, the UTF-8 `…` (`e2 80 a6`) encoded a second time as
+Latin-1. It concerns an optional variadic positional of a direct-mode root.
+`positional_args_demo archive --help` (`<sources…>`) and `options_demo`
+(`<INCLUDE…>`) print the right bytes from the same build. The ellipsis
+itself is decoded correctly (`Variadic_Ellipsis`,
+`aclida-cli-help-builder.adb:51`); the second encoding happens later on
+that path. A clean rebuild does not change it.
+
+## KI-022 — Inherited options missing from sub-command help
+
+`Show_Inherited_Options` defaults to True and options are `Inheritable` by
+default, yet no inherited-options section appears: `advanced_parsing build
+--help` (no `-v/--verbose`), `completion_demo project build --help` (no
+`--project-dir`), `doc_producer_demo config get --help` (no `--store`).
+
+## KI-023 — Spurious arity error after a conversion error
+
+A positional whose value fails conversion is also reported as having too
+many values:
+
+```text
+$ positional_args_demo convert a b csv 17
+Validation failed:
+  workers: Invalid integer value: '17'. Expected value in range 1 .. 16
+  workers: accepts at most 1 value, got 2
+```
+
+Same with `advanced_parsing build invalid` (`target: accepts at most 1
+value, got 2`). Related: `advanced_parsing build docker archive` exits 0 and
+silently ignores the extra positional `archive`.
+
+## KI-024 — Declaration checks ignore built-ins and duplicate positionals
+
+KI-016 checks the entries of the registry only; the built-in `--help` /
+`--version` flags are not registry entries.
+
+* `package_manager_app install aunit --version=2.0` → `Error: Unexpected
+  argument '2.0'.` (exit 2); `install aunit --version 2.0` prints the
+  application version. The sub-command's own `--version` option is shadowed
+  by the built-in flag and is not rejected at registration.
+* `git_like_app` registers two positionals named `name` on one command
+  without any error.
+* Not a defect: a user flag `-V` makes the built-in version flag long-only
+  (conflict resolution by design, `validation_app`).
+
+## KI-025 — Hook points never dispatched
+
+`Root_Command` / `Execution` never invoke `On_Pre_Parse`, `On_Post_Parse`,
+`On_Parse_Error` or `On_Command_Not_Found` (checked in the sources:
+only `On_Initialize`, `On_Validation_Success/Failure`, `On_Pre/Post_Handler`
+and `On_Finalize` are called). `showcase_app` registers all four; its
+`--tag a,b` folding hook never runs. `On_Finalize` is documented as
+"guaranteed, fires even on error paths" but does not run after a parse
+error (`hook_points_example`).
+
+## KI-026 — Direct mode swallows sub-command words
+
+On a direct-mode root with sub-commands, the first positional captures the
+sub-command word:
+
+* `hello_world help` prints `Hello, help.` (the listed `help` command is
+  unreachable), while `hello_world version` runs the built-in.
+* `hook_points_example rollback production` → `Error: Unexpected argument
+  'production'.`; `rollback` alone deploys to an environment named
+  `rollback`.
+* `ls_like help` lists a directory named `help` (internal error, see
+  KI-031).
+
+Needs a design decision: forbid sub-commands on a direct-mode root, or
+resolve sub-command words before binding positionals.
+
+## KI-027 — Completion defects
+
+* `completion_demo __complete -- project --project-dir /x build ''` offers
+  `--project-dir --help -h`: the leaf's `--tag` is missing and the
+  non-repeatable `--project-dir` is offered again (FUNC-SHELL-014).
+* `__complete -- project build --tag ''` returns nothing although
+  `Allow_Values` (quick, slow, debug) is declared; `generate --format ''`
+  does return its values.
+* `completion --help` prints literal `<app>` placeholders, an unaligned
+  Examples block and two `Usage:` lines.
+
+## KI-028 — Environment defects
+
+* Standalone environment entities never get their declared default applied
+  as a source: `Apply_Defaults` walks `Custom_Args` only, so their
+  `Value_Source` stays `Unset` (seen while writing the KI-009 regression
+  test).
+* An invalid value read from the environment is not attributed to the
+  variable: `MYAPP_LOG_LEVEL=bogus env_mapping` → `--log-level: Value 'bogus'
+  is not in allowed values…` (the README says the variable is named).
+* `env_vars` with `FORCE_COLOR` unset or empty reports `source=ENVIRONMENT
+  value=FALSE` instead of `UNSET` / `DEFAULT`.
+
+## KI-029 — Diagnostic details (for S4, with KI-005 / KI-007)
+
+* The unknown-option message drops the dashes (`Error: Unknown option
+  'json'.`, `Option 'format' requires a value`) while the repeat message
+  keeps them (`Option '--port' …`).
+* `flags_demo --verbose --no-verbose` → `Error: Option '--no-verbose' cannot
+  be used more than once.`: correct by FUNC-PARSE-025 (same flag), but the
+  wording reads as if `--no-verbose` were repeated.
+* Duplicate suggestions: `git_like_app remote add origin --url x` → `Did
+  you mean one of: --all, --all, --help?`.
+
+## KI-030 — Uninitialised null-excluding component (AoRTE)
+
+GNAT warns at `aclida-cli-validation-concrete_effects.adb:383, 393, 403`:
+"null-excluding component "Arguments" of object "Effect" must be
+initialized / Constraint_Error will be raised at run time" (`Must_Have` and
+its siblings declare `Effect : Must_Have_Effect;` without initialising the
+component). Same class as KI-018: restructure so that no object with a
+not-null component is default-initialised.
+
+## KI-031 — Example code defects
+
+Documentation was fixed in KI-013; these need code changes in the examples
+(printed text included):
+
+* `git_like_app`: the `remote add` / `remote remove` positionals are
+  registered on `remote` (`src/git_like_app.adb:220-223`), so `remote add
+  origin <url>` fails and `remote` alone reports three missing values;
+  `remote list` prints each remote twice.
+* `flags_demo --no-verbose` prints `Verbose mode: ENABLED`: the handler
+  reads `Is_Set` (presence) instead of the flag value.
+* `ls_like nonexist` → `Internal error: An unexpected error occurred`
+  (exit 3, unhandled `Name_Error`).
+* `validation_app` re-parses `--age` / `--port` with `'Value`
+  (`src/validation_app_handler.adb:54, 74`), so radix literals accepted by
+  the framework are refused; missing `--age` exits 1, not 2.
+* `showcase_app`: declares exit code `64 Usage error (EX_USAGE)` while usage
+  errors exit 2 (`showcase_app.adb:370-384`); its epilogue example omits the
+  `--token` that `--format json` requires; `--ratio 1.0` is out of range
+  (GNAT drops the `1.0` bound of `delta 1.0/128.0 range 0.0 .. 1.0`) though
+  the comments promise it.
+* `command-shortcuts` never calls `Root.Run`: only the rewrite trace is
+  printed and the `shortcut` sub-commands are unreachable.
+* `constrained_strings_demo` builds relationship rules but never registers
+  them.
+* `relationships_demo`: the printed "Try these commands" hints omit
+  `--debug`, required by its `Always` rule, so every hint fails.
+* `hook_points_example staging --dry-run` prints "skipping actual
+  deployment" and then deploys.
+* `advanced_parsing run` prints `http://localhost: 3000` (stray space from
+  `'Image`).
+* `completion_demo project build` mentions a `--verbose` option that does
+  not exist; `doc_producer_demo` strings still say `aclida-man` (goldens
+  depend on them).
+* `help_demo` scenario 4 box borders have different widths (74 vs 79).
+* `paragraph_demo` announces "visible LF markers" and prints none.
+* `hyperlink_fallback` writes an invalid URL with its raw NUL byte to
+  standard output.
