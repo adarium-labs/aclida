@@ -5,9 +5,9 @@ Items found while closing KI-003 (`OPTION-OCCURRENCE-POLICY`, ADR-0029,
 Each entry states the problem, the evidence and the decided direction.
 
 **Status of this document:** validated by the maintainer on 2026-09-28;
-scheduled as sessions S1 to S5 below. Session S1 done on 2026-09-29
-(requirements it added or amended stay Draft until the maintainer approves
-them).
+scheduled as sessions S1 to S5 below. Sessions S1, S1b and S2 done on
+2026-09-29 (requirements they added or amended stay Draft until the
+maintainer approves them).
 
 | ID     | Area                     | Summary                                                          | Session | Status                     |
 |--------|--------------------------|------------------------------------------------------------------|---------|----------------------------|
@@ -16,7 +16,7 @@ them).
 | KI-007 | Diagnostics / context    | "Unknown command" where "Unexpected argument" is meant            | S4      | open                       |
 | KI-008 | API / types              | Option and positional arity share one type (runtime-only check)   | S5      | open                       |
 | KI-009 | Runtime / state          | Root command state is not reset at the start of a run            | S1      | fixed (fd4c904, af4c359)   |
-| KI-010 | Tests                    | No output capture, no integration or end-to-end layer            | S2      | open                       |
+| KI-010 | Tests                    | No output capture, no integration or end-to-end layer            | S2      | fixed (1ff89cf, e212530, ff0ef1b) |
 | KI-011 | i18n / tooling           | No generated `.pot`; dynamic msgids escape extraction            | S3      | open                       |
 | KI-012 | docgen / surface         | `aclida-doc` hard-codes constraints in option descriptions       | S5      | open                       |
 | KI-013 | Fixtures / examples      | Fixture regeneration and example output hygiene                  | S1      | fixed (b6d195e)            |
@@ -37,7 +37,13 @@ them).
 | KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | S1b, S4 | partial (ea4ede9), rest S4 |
 | KI-029 | Diagnostics / details    | Small message defects found by the examples audit                | S4      | open                       |
 | KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | S1b     | fixed (fecdca4)            |
-| KI-031 | Examples                 | Example code defects found by the S1 audit                       | S2      | open                       |
+| KI-031 | Examples                 | Example code defects found by the S1 audit                       | S2      | fixed (c1b2a1f)            |
+| KI-032 | Validation / rules       | Relationship conditions count declared defaults as present       | —       | open (not triaged)         |
+| KI-033 | Exit codes               | BSD exit-code style declares 64 (EX_USAGE); usage errors exit 2  | —       | open (not triaged)         |
+| KI-034 | Deprecation              | Deprecated commands and options print no notice at run time      | —       | open (not triaged)         |
+| KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | —       | open (not triaged)         |
+| KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | —       | open (not triaged)         |
+| KI-037 | Runtime / vss            | `__dump-registry` overflows the stack under the vss backend      | S2      | fixed (48b5ef1)            |
 
 Session order: S1 → S1b → S2 → S2b → S3 → S4 → S5. S2 comes before S4 so
 the new diagnostics are tested byte for byte; S3 comes before S4 so the
@@ -272,6 +278,71 @@ smoke-run.
    * Color: forced through the environment (e.g. `CLICOLOR_FORCE` /
      `FORCE_COLOR`, added to Termicap if missing); no PTY (Q-010-3).
    * The Ada runner option (Q-010-1) is satisfied by bbt.
+
+**Resolution (2026-09-29, `1ff89cf` feature, `e212530` tests, `ff0ef1b` scenarios;
+`727c063` and `e99e5bf` found by the new layers) — fixed.**
+
+* *In-process integration.* `Run (Root, Argv, Stdout, Stderr : aliased in
+  out Aclida.Terminal.Terminal)` (FUNC-CMD-022, Draft). Maintainer decision:
+  an overload scoped to one run (not a setter, not an output record). The
+  package sinks became defaults behind two active pointers; the overload
+  points them at its actuals and restores the previous ones on return or
+  exception, so a run nested in a handler keeps its caller's sinks. The
+  parameters are `aliased` because `Terminal` is an untagged limited record.
+* *Test support* `Aclida_Integration_Support`: `Run_Captured` (two Capture
+  sinks, `Color => Never`, returns code, stdout and stderr), environment
+  helpers that record and restore (`Set_Env`, `Clear_Env`, `Restore_Env`,
+  `Use_No_Color`), scratch directories and `Use_Scratch_Home` (HOME set,
+  XDG cleared). Suite `Aclida_Captured_Run_Tests` (11 tests): the exact
+  `Validation failed:` / `--output: required option is missing` lines
+  (FUNC-PARSE-026 AC4–6 and 11, `-o:` for a short-only option; the lines
+  are not indented), help on stdout only, unknown option on stderr, the
+  injection lasts one run, `completion --install bash|zsh|fish` into a
+  scratch HOME / XDG_CONFIG_HOME with the file byte-identical to
+  `completion <shell>`, and `completion --install` without a shell giving
+  the FUNC-SHELL-016 error, not an unknown option (FUNC-PARSE-027 AC14).
+* *Found by the layers, fixed.* (1) The stream sinks of `Aclida.Terminal`
+  wrote line feeds inside an `Emit` through `Put`; Text_IO does not see
+  them and terminated the "unfinished" last line again at exit, so every
+  multi-line output (help, completion scripts, `__dump-registry`) ended
+  with a spurious blank line and no Capture sink could equal the process
+  output. Embedded line feeds now go through `New_Line` (`727c063`); the
+  docgen dumps lost their trailing blank line. (2) `completion --install`
+  wrote the script with Text_IO (extra final line feed, and `-gnatW8`
+  re-encoding of non-ASCII bytes, the KI-021 class): raw bytes through
+  Stream_IO now (`e99e5bf`).
+* *End-to-end.* bbt 0.3.0 installs and runs on macOS arm64
+  (`alr install bbt=0.3.0`, `~/.alire/bin/bbt`). Maintainer decisions:
+  scenarios next to the program they drive —
+  `libs/<lib>/examples/<example>/tests/*.md` (the 25 CLI examples,
+  `paragraph_demo`, `hyperlink_fallback`) and
+  `libs/docgen/tests/e2e/aclida_doc.md` — 28 files, 384 scenarios; runner
+  `tools/run_e2e.sh [--all-backends] [--no-build] [FILTER…]` (builds,
+  runs bbt with `--exec_dir`, wipes and rebuilds between backends);
+  `/validate` gains step 5b (default backend). Exact exit codes, pipes and
+  environment variables go through `sh -c "…; echo exit: $?"` / `env`
+  until the bbt features below land; layer 2 covers exact stderr and codes.
+* *Colour.* Forced through the environment without a PTY: Termicap already
+  honours `FORCE_COLOR` / `CLICOLOR_FORCE` (no change); `hello_world.md`
+  checks both, `NO_COLOR`, and no colour when the output is not a terminal.
+* The scenarios pin correct behaviour only: the known defects (KI-020 to
+  KI-029, KI-032 to KI-036) are asserted in neither direction.
+* *Upstream bbt.* Local branch `feat/stderr-exit-code-env` in `existing/bbt`
+  (`4f04983`, not pushed): `Then the error output is | contains | does not
+  contain …` / `there is no error output` (standard error captured apart
+  when a scenario checks it), `Then the exit code is `n``, `Given the
+  environment variable `X` is `v` | is not set` (restored after the
+  scenario); it also fixes `Then I get [no] error`, which read an
+  uninitialized exit code. 191 feature scenarios pass on macOS.
+* *Validation.* CLI suite 1684/1684 on the five backends; all 28 scenario
+  directories pass on every backend they run on (`paragraph_demo` is pinned
+  to `wide_string` by its manifest and runs there only); docgen 235/235,
+  `check_no_coupling` pass; `aclida_terminal` 27/27. The vss run found
+  KI-037 (fixed, `48b5ef1`).
+* *Limitation, left for the ADR-0019 migration.* Help colours are chosen by
+  the help builder from Termicap (stdout capabilities), not by the sink: a
+  captured help carries ANSI when the environment forces colour. The
+  integration tests set `NO_COLOR`.
 
 ## KI-011 — Generated `.pot` for framework messages
 
@@ -584,6 +655,11 @@ are relative to the example directory and use the prebuilt `bin/` binary.
 * Man renderer: the built-in help flag is shown as `-h, --[no-]help`, and
   flags still carry `(optional)` (`test-data/goldens/man/showcase_app/
   showcase_app.1`).
+* Found while writing the S2 scenarios: `showcase_app --debug` (a counter)
+  shows `[default: false]`; `aclida-doc --help` rows after `<SEE_ALSO…>` /
+  `<NO_SECTION…>` are misaligned (byte width, as above);
+  `validation_app --help` lists `-V, --version` although `-V` belongs to
+  `--old-verbose` (the version flag became long-only).
 
 ## KI-021 — Double-encoded ellipsis in help
 
@@ -676,7 +752,8 @@ built-ins moved to S4.**
   (`pkg --version install` would read `install` as a value). It needs the
   per-level classification that S4 reworks for KI-007 / KI-026.
 * `git_like_app` registers its positionals through `Add_Option`, which this
-  check does not cover; the example is fixed with KI-031 in S2.
+  check does not cover; the example was fixed with KI-031 in S2 (the
+  positionals now go on their own sub-commands with `Add_Argument`).
 
 ## KI-025 — Hook points never dispatched
 
@@ -686,7 +763,10 @@ only `On_Initialize`, `On_Validation_Success/Failure`, `On_Pre/Post_Handler`
 and `On_Finalize` are called). `showcase_app` registers all four; its
 `--tag a,b` folding hook never runs. `On_Finalize` is documented as
 "guaranteed, fires even on error paths" but does not run after a parse
-error (`hook_points_example`).
+error (`hook_points_example`). The S2 scenarios also show it skipped after
+`--help` / `--version` (`hook_points_example`) and after a validation error
+or an unknown command (`telemetry_hook_example deploy`, `bogus`,
+`status --bogus`), against FUNC-HOOK-006.
 
 ## KI-026 — Direct mode swallows sub-command words
 
@@ -714,6 +794,9 @@ resolve sub-command words before binding positionals.
   does return its values.
 * `completion --help` prints literal `<app>` placeholders, an unaligned
   Examples block and two `Usage:` lines.
+* Found while writing the S2 scenarios: `__complete -- completion ''`
+  offers no shell name (bash, zsh, fish, powershell); a partial allowed
+  value (`__complete -- project build --tag q`) returns nothing.
 
 ## KI-028 — Environment defects
 
@@ -748,6 +831,20 @@ S4.**
   wording reads as if `--no-verbose` were repeated.
 * Duplicate suggestions: `git_like_app remote add origin --url x` → `Did
   you mean one of: --all, --all, --help?`.
+* Found while writing the S2 scenarios:
+  * relationship-rule messages call positionals options: `Required option
+    --email is missing [when (option --username is present) and …]`
+    (`constrained_strings_demo`);
+  * a custom-validator failure repeats the header: `Validation failed:` /
+    `--age: Validation failed: Age must be at least 18 …`
+    (`validation_app --age=15`);
+  * mutually-exclusive and conflicting options print a generic
+    `Constraint violation [when …]` (`relationships_demo`);
+  * a float range error shows escaped quotes, `Value out of range:
+    \'0.05\'` (`showcase_app install ada --timeout 0.05`);
+  * `Option 'host' requires a value` drops the dashes too
+    (`value_provider_dotenv --host`);
+  * `aclida-doc --format pdf` suggests `man`.
 
 ## KI-030 — Uninitialised null-excluding component (AoRTE)
 
@@ -806,3 +903,123 @@ Documentation was fixed in KI-013; these need code changes in the examples
 * `paragraph_demo` announces "visible LF markers" and prints none.
 * `hyperlink_fallback` writes an invalid URL with its raw NUL byte to
   standard output.
+
+**Resolution (2026-09-29, `c1b2a1f`) — fixed.** Each example was fixed while
+its bbt scenario was written (the scenarios, `ff0ef1b`, check the fixes):
+
+* `git_like_app`: the `remote add` / `remote remove` positionals are
+  registered with `Add_Argument` on their own sub-commands; `remote list`
+  prints each remote once (fetch / push URLs with `-v`).
+* `flags_demo` (and `ls_like`): handlers read the flag value (`Get_Flag`),
+  not its presence.
+* `ls_like`: an operand that cannot be listed is reported on standard error
+  (`ls_like: cannot access '…'`), the others are still listed, exit 2; no
+  trailing space.
+* `validation_app`: `--age` is `Required`; the handler reads the typed
+  values (radix literals work), every check is the framework's (exit 2).
+* `showcase_app` and `doc_producer_demo`: the declared usage-error code is 2
+  (`Usage error`), not 64 — the framework's `Exit_Usage_Error`; the
+  showcase epilogue example has `--token`; `Completion_Ratio` has
+  `Size => 16` so GNAT keeps the bound `1.0` (RM 3.5.9(13)).
+* `command-shortcuts`: `remote add <name> <url>` and `status` commands, the
+  rewrite trace on standard error, then `Run` (`shortcut list` works).
+* `constrained_strings_demo`: the three rules relate options of one command
+  (`register --format=json` and a 3–5 character username require
+  `--email`; `tag svc-tmp-*` forbids `--output`) and are registered with
+  `Add_Constraint`; `--output` has no default any more (KI-032).
+* `relationships_demo`: every hint (handler, README, header) satisfies the
+  other rules and shows exactly its error; hints for the VCAR rules added.
+* `hook_points_example`: the handler honours the dry-run metadata
+  (`Hook_Short_Circuit` skips hooks, not the handler).
+* `advanced_parsing` (and `validation_app`): integer images without the
+  leading blank.
+* `completion_demo`: texts name the real options (`--tag`, `--project-dir`;
+  `--clean` and `--verbose` did not exist).
+* `doc_producer_demo`: `aclida-doc`, not `aclida-man`; fixtures regenerated
+  (`scripts/regen_fixtures.sh --force`, groff gate clean).
+* `help_demo`: the scenario-4 box is `Width` columns wide with the text
+  wrapped inside.
+* `paragraph_demo`: section 4 shows `\n` markers.
+* `hyperlink_fallback`: control characters shown as `\xNN`; ASCII arrows
+  (the UTF-8 `→` in a `String` literal was re-encoded under `-gnatW8`).
+
+## KI-032 — Relationship conditions count declared defaults as present
+
+Found while writing the S2 scenarios. A `Forbids` / `Requires` condition
+treats an option that only has its declared default as present:
+`constrained_strings_demo tag svc-tmp-x` failed `Forbidden option --output
+is not allowed` while `--output` was not given (it had a default; the
+default was removed in KI-031), and `showcase_app install ada --port 80`
+is rejected without `--use-cache` (its default is true). Clap and picocli
+count explicit occurrences (and environment values) only. Needs a decision
+on what "present" means for defaults, environment and provider values.
+
+## KI-033 — BSD exit-code style declares 64 for usage errors
+
+`Set_Exit_Code_Style` with the BSD style installs `64 Usage error
+(EX_USAGE)` (`aclida-cli-command.adb:310`), while usage errors exit with
+`Exit_Usage_Error` = 2. The declared table (help EXIT STATUS, man pages,
+dump) documents a code the program never returns. Options: map usage
+errors to 64 under that style, or declare 2. The examples declared 64 too
+(fixed in KI-031).
+
+## KI-034 — No deprecation notice at run time
+
+Deprecated commands and options are marked in the help only: `git_like_app
+checkout` / `co`, `validation_app --old-verbose`, `showcase_app -u /
+--use-cache` run without any notice on standard error, and `checkout
+--help` does not mention the deprecation either.
+
+## KI-035 — aclida-doc and dump details
+
+* `--output-dir` is documented "(created if missing)" but only one missing
+  level is created (`Ada.Directories.Create_Directory`,
+  `aclida_docgen-writer.adb:147`): `--output-dir e2e-out/nested/man` fails
+  with exit 3.
+* The dump keeps the heading colon in category names (`"name": "Output
+  options:"` in `x-aclida-categories`, doc_producer_demo).
+* `--format pdf` suggests `man` (see also KI-029, suggestions).
+
+## KI-036 — Example defects found while writing the S2 scenarios
+
+Not in the KI-031 list; the scenarios do not pin them.
+
+* `package_manager_app`: `search json --json` prints text before the JSON
+  and a trailing comma (invalid JSON); `install --dev` is ignored;
+  `list --installed` equals `list`; `Found  1 package(s).`.
+* `subcommands_app get nope.key` prints `Error: Key … not found` and exits 0.
+* `showcase_app`: the `On_Initialize` output is gated on `--verbose`, not
+  yet parsed when the hook runs.
+* `relationships_demo`: `--cert` / `--key` are flags described as paths.
+* `'Image` leading blanks: `telemetry_hook` `exit_code= 0`, `hook_points`
+  `deployments this session:  1`, `help_demo` `priority:  0`.
+* `help_demo`: no blank line after the scenario-4 box.
+* `git_like_app commit -m ""` is rejected as a missing value (framework:
+  an explicit empty value counts as none) — to decide.
+
+Fixed in S2 while reviewing the scenarios (`aa41763`): `prerequisites` reads
+the session file from `ACLIDA_SESSION_FILE` (default
+`/tmp/aclida_session.txt`), so its scenario runs login / publish / logout in
+the example directory; `value_provider_dotenv` redacts `--db-pass`
+(sensitive) instead of printing it.
+
+## KI-037 — `__dump-registry` overflows the stack under vss
+
+Found by the S2 end-to-end run on the vss backend: `doc_producer_demo`,
+`env_mapping` and `showcase_app __dump-registry` printed `Internal error`
+(exit 3), `raised STORAGE_ERROR : stack overflow` in `Process_Early_Exit`.
+Already on `main` before S2. `-fstack-usage` under vss:
+`Handle_Dump_Registry` 13.3 MB, `Serialize_To_JSON` 6.7 MB — a
+`Command_Registry` is about 6.7 MB under vss, and `Dump_Input` held a copy
+of it (the result of `Make_Dump_Input` plus the variable, then the copy
+into `Walk_Input`), above the 8 MB main stack of macOS.
+
+**Resolution (2026-09-29, `48b5ef1`) — fixed.** `Dump_Input.Registry` is an
+`Ada.Containers.Indefinite_Holders.Holder` (the snapshot lives on the heap;
+copies are heap copies, freed automatically); the emitter reads it through
+`Constant_Reference`. Frames under vss: `Handle_Dump_Registry` 57 KB,
+`Serialize_To_JSON` 70 KB. Dump output unchanged (goldens identical); the
+vss scenarios of the three examples pass. Still large under vss, not
+reached by a failure yet: `New_Root_Command` and `Set_Handler` (6.7 MB
+frames, a registry copy each), help generation (3.9 MB) — same remedy
+when needed.
