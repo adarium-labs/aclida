@@ -5,8 +5,8 @@ Items found while closing KI-003 (`OPTION-OCCURRENCE-POLICY`, ADR-0029,
 Each entry states the problem, the evidence and the decided direction.
 
 **Status of this document:** validated by the maintainer on 2026-09-28;
-scheduled as sessions S1 to S5 below. Sessions S1, S1b and S2 done on
-2026-09-29 (requirements they added or amended stay Draft until the
+scheduled as sessions S1 to S5 below. Sessions S1, S1b, S2 and S2b done
+on 2026-09-29 (requirements they added or amended stay Draft until the
 maintainer approves them).
 
 | ID     | Area                     | Summary                                                          | Session | Status                     |
@@ -26,14 +26,14 @@ maintainer approves them).
 | KI-017 | Parsing / Last_Wins      | Overridden `Last_Wins` occurrences are still arity-validated      | S1      | fixed (248f297)            |
 | KI-018 | Code hygiene / AoRTE     | `Get_Custom_Arg` returns `null` for a not-null subtype            | S1      | fixed (d433a61)            |
 | KI-019 | Output / integration     | No structured (JSON) form of terminal messages                   | future  | open (not scheduled)       |
-| KI-020 | Help / rendering         | Wrapping, column width and annotation defects in help output     | S2b     | open                       |
+| KI-020 | Help / rendering         | Wrapping, column width and annotation defects in help output     | S2b     | fixed (2267bb7)            |
 | KI-021 | Help / encoding          | Double-encoded ellipsis in an optional variadic positional       | S1b     | fixed (7c93fbd; anystring 57dc941) |
-| KI-022 | Help / inheritance       | Inherited options missing from sub-command help                  | S2b     | open                       |
+| KI-022 | Help / inheritance       | Inherited options missing from sub-command help                  | S2b     | fixed (45c18f2)            |
 | KI-023 | Validation               | Spurious arity error after a positional conversion error         | S4      | open                       |
 | KI-024 | API / validation         | Declaration checks ignore built-ins and duplicate positionals    | S1b, S4 | partial (95e6285), rest S4 |
 | KI-025 | Hooks                    | Four hook points never dispatched; no On_Finalize on parse error | S4      | open                       |
 | KI-026 | Parsing / direct mode    | Direct mode swallows sub-command words                           | S4      | open                       |
-| KI-027 | Completion               | Missing leaf options, re-offered single options, allowed values  | S2b     | open                       |
+| KI-027 | Completion               | Missing leaf options, re-offered single options, allowed values  | S2b     | fixed (651111d)            |
 | KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | S1b, S4 | partial (ea4ede9), rest S4 |
 | KI-029 | Diagnostics / details    | Small message defects found by the examples audit                | S4      | open                       |
 | KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | S1b     | fixed (fecdca4)            |
@@ -44,6 +44,7 @@ maintainer approves them).
 | KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | S2c, S4 | open                       |
 | KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | S2c, S5 | open                       |
 | KI-037 | Runtime / vss            | `__dump-registry` overflows the stack under the vss backend      | S2      | fixed (48b5ef1)            |
+| KI-038 | docgen / inheritance     | Man and Markdown list non-inheritable ancestor options           | —       | open (not triaged)         |
 
 Session order: S1 → S1b → S2 → S2b → S2c → S3 → S4 → S5. S2 comes before
 S4 so the new diagnostics are tested byte for byte; S3 comes before S4 so
@@ -673,6 +674,38 @@ are relative to the example directory and use the prebuilt `bin/` binary.
   `validation_app --help` lists `-V, --version` although `-V` belongs to
   `--old-verbose` (the version flag became long-only).
 
+**Resolution (2026-09-29, `2267bb7`) — fixed.** Requirements FUNC-HELP-016,
+FUNC-HELP-017, REQ-IRJSON-015 (new) and REQ-MAN-009 (amended), all Draft.
+
+* *Wrapping* (maintainer decision: continuation at the description
+  column). New `Layout.Hanging_Wrap`; one `Append_Row` in the renderer
+  replaces the three copies of the row code (options, positionals,
+  sub-commands / environment), so descriptions and annotations (the
+  `Allowed:` list included) wrap at the description column. Header, long
+  description and epilogue go through the new `Layout.Wrap_Lines`: a line
+  that fits is kept verbatim (indentation preserved), a longer one wraps
+  under its own indentation. The `showcase_app` epilogue example line (86
+  columns) now wraps at 80; its scenario checks both lines.
+* *Display width.* Every layout width uses `Aclida.Style.Visible_Width`
+  (umwi, ANSI ignored) instead of `Length` / the v1 `Display_Width`: the
+  `<TAG…>`, `<INCLUDE…>`, `<SEE_ALSO…>`, `[directories…]` rows align.
+* *Annotations* (maintainer decision): `Allowed: ['quick', 'slow',
+  'debug']`, `[length 3 .. 32]`, `[non-empty; length >= 2]` — no doubled
+  label, no stray blank (`Natural'Image`). The validation message is
+  unchanged.
+* *Counters* (maintainer decision): a Repeatable flag shows no default in
+  the help, and the Command IR omits its `x-aclida-default`.
+* *Built-in rows*: `Builtin_Help_Short_Name` / `Builtin_Version_Short_Name`
+  apply the run-time, tree-wide conflict rule: `-?, --help`, long-only
+  `--version` (`validation_app`).
+* *Man*: registry-only flags (the built-in `--help`) carry
+  `x-aclida-no-negation`, so no `--[no-]help`; flags carry no `optional`
+  token. Dumps and goldens regenerated with `--force` (52 files, diff
+  reviewed: only these three changes).
+* Tests: `Aclida_Help_Layout_Tests` (9, byte-exact), docgen renderer tests
+  (AC-3 amended, AC-7 added); bbt: `ls_like`, `completion_demo`,
+  `validation_app`, `showcase_app`.
+
 ## KI-021 — Double-encoded ellipsis in help
 
 `ls_like --help` prints `[directoriesâ…]` in Usage and Arguments: the bytes
@@ -718,6 +751,25 @@ that path. A clean rebuild does not change it.
 default, yet no inherited-options section appears: `advanced_parsing build
 --help` (no `-v/--verbose`), `completion_demo project build --help` (no
 `--project-dir`), `doc_producer_demo config get --help` (no `--store`).
+
+**Resolution (2026-09-29, `45c18f2`) — fixed.** Requirement FUNC-HELP-018
+(new, Draft).
+
+* *Cause.* The builder never built `Section_Inherited_Options` (it fell
+  into `when others => Invisible_Section`); `Has_Show_Inherited_Options`
+  had no caller.
+* *Fix* (maintainer decision: a separate section). New
+  `Build_Inherited_Options_Section`: the non-hidden `Inheritable` options
+  and flags of the ancestors, nearest first, registration order; a name
+  the command or a nearer ancestor declares is left out (the parse binding
+  of FUNC-PARSE-027); positionals, non-inheritable options and built-ins
+  are never listed. The section follows `Options:` in the default order,
+  and both sections share one left-column width
+  (`Shared_Options_Left_Width`). Hidden for the root, when empty, and with
+  `Set_Show_Inherited_Options (False)`.
+* Tests: `Aclida_Inherited_Help_Tests` (4, byte-exact); bbt:
+  `advanced_parsing build --help`, `completion_demo project build --help`,
+  `doc_producer_demo config get --help`.
 
 ## KI-023 — Spurious arity error after a conversion error
 
@@ -809,6 +861,42 @@ resolve sub-command words before binding positionals.
 * Found while writing the S2 scenarios: `__complete -- completion ''`
   offers no shell name (bash, zsh, fish, powershell); a partial allowed
   value (`__complete -- project build --tag q`) returns nothing.
+
+**Resolution (2026-09-29, `651111d`) — fixed.** Requirements FUNC-SHELL-019,
+FUNC-HELP-019 and REQ-IRJSON-016 (new, Draft).
+
+* *Context.* `Resolve_Partial_Command` skipped option words but not their
+  values, so `/x` stopped the resolution before `build` (and its `out
+  Consumed` was left unset on early returns). The engine now reads option
+  words with the options of the whole chain (`Find_Chain_Option`,
+  `Classify_Option_Word`, inherited ones included): the value of a
+  value-taking option, long or short, is skipped, and `Consumed` counts
+  the words up to the last sub-command name.
+* *Already-used options.* The FUNC-SHELL-014 exclusion was applied only
+  when the cursor word started with `-`; it now applies to every option
+  list and to short-form uses (`-m fast`). Two legacy tests of
+  `aclida_completion_tests` that expected a used Single option to be
+  offered again for an empty cursor word now assert the rule.
+* *Values.* New dispatching `Arguments.Get_Completion_Values` (constrained
+  strings: the `Allow_Values` list; enumerations: every value), used when
+  an option value or a positional has neither provider nor hint; new
+  `Positional_Lookup` callback, so `completion ''` offers the shell names
+  (and `--install`, `--help`).
+* *`completion --help`* (maintainer decision: the dedicated examples API
+  with the program's name, in the help, the IR, the man page and the
+  Markdown page). `Root_Command.Add_Example` / `Get_Examples` record
+  `Help.Example_Entry` values per command and the help renders an
+  `Examples:` section (FUNC-HELP-003 was never wired to this pipeline).
+  The built-in `help` and `completion` commands declare their examples
+  with the program's name; their long descriptions keep the prose only.
+  The Command IR carries `"examples": [{command, description}]`
+  (`Add_Dump_Example`); aclida-doc reads them (object or plain string)
+  and renders a man `EXAMPLES` section (FUNC-MAN-017) and a Markdown
+  `Examples` table. Dumps and goldens regenerated (`--force`, diff
+  reviewed: `<app>` blocks replaced by the new sections).
+* Tests: `Aclida_Completion_Runtime_Tests` (4, byte-exact `__complete`
+  output), `Aclida_Help_Examples_Tests` (5), docgen reader / man /
+  Markdown tests; bbt: `completion_demo` (4 new scenarios).
 
 ## KI-028 — Environment defects
 
@@ -1053,3 +1141,16 @@ vss scenarios of the three examples pass. Still large under vss, not
 reached by a failure yet: `New_Root_Command` and `Set_Handler` (6.7 MB
 frames, a registry copy each), help generation (3.9 MB) — same remedy
 when needed.
+
+## KI-038 — docgen lists non-inheritable ancestor options
+
+Found in S2b while fixing KI-022. The man page (FUNC-MAN-026) and the
+Markdown page (FUNC-MKDN-015) derive the inherited options of a
+sub-command from the dump tree: every non-hidden option of every ancestor,
+de-duplicated against the command's own names
+(`Collect_Ancestor_Options`, in both renderers). The dump carries no
+`Inheritable` fact, so an option declared `Inheritable => False` on an
+ancestor (not accepted by the parser at the sub-command, FUNC-PARSE-027)
+is still listed as inherited, while the help (FUNC-HELP-018) leaves it
+out. Direction to decide: a facet such as `x-aclida-inheritable: false`
+in the Command IR, read by both renderers.
