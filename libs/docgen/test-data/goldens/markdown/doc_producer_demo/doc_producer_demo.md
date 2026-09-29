@@ -1,7 +1,7 @@
 <!-- Generated from the Command IR JSON dump by aclida-doc; do not edit. -->
 # `doc_producer_demo`
 
-Documentation producer reference app (feeds aclida-man)
+Documentation producer reference app (feeds aclida-doc)
 
 Version 0.1.0
 
@@ -17,7 +17,7 @@ doc_producer_demo [COMMAND] [OPTIONS]
 
 doc\_producer\_demo is a documentation producer: its command registry
 exists to be exported, not executed.  Dump it with \_\_dump-registry
-and pipe the document into the external aclida-man renderer to
+and pipe the document into the external aclida-doc renderer to
 obtain one man(7) page per command.
 
 ## Options
@@ -66,4 +66,4 @@ Settings that control how documentation is produced.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
-| 64 | Usage error (EX\_USAGE) |
+| 2 | Usage error |

@@ -11,13 +11,17 @@
 --    - Custom validators beyond range checking
 --    - Validation error output with user-facing enum representations
 --
+--  Every check below is made by the framework before the handler runs; a
+--  failure is a usage error (exit 2).
+--
 --  Usage:
 --    validation_app --age=25 -> Valid age
+--    validation_app --age=0x19 -> Valid age (radix literal, 25)
 --    validation_app --age=200 -> ERROR: out of range (exit 2)
 --    validation_app --age=15 -> ERROR: must be at least 18 (exit 2)
---    validation_app --port=80 -> ERROR: privileged port (exit 2)
+--    validation_app --age=25 --port=80 -> ERROR: privileged port (exit 2)
 --    validation_app --age=25 --port=8080 --role=admin-user -> Valid configuration
---    validation_app --port=8080 --role=admin-user -> ERROR: --age is required (exit 1)
+--    validation_app --port=8080 --role=admin-user -> ERROR: --age is required (exit 2)
 --    validation_app --help -> Shows configured enum values in help
 --
 -------------------------------------------------------------------------------

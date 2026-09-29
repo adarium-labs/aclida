@@ -15,8 +15,8 @@
 #   - Type-level validator via Set_Type_Validator
 #   - Get_Value / Has_Value access through captured handles inside handler
 #   - Constraint_Builder for composing typed conditions
-#   - Relationship helpers (When_Value_Requires / When_Starts_With_Forbids);
-#     the rules are built but not registered on the command tree
+#   - Relationship helpers (When_Value_Requires / When_Starts_With_Forbids /
+#     When_Length_In_Range_Requires) registered with Add_Constraint
 #   - No Execution_Context name/index lookup -- captured handles only
 #
 # Usage:

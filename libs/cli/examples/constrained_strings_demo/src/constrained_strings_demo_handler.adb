@@ -90,7 +90,7 @@ package body Constrained_Strings_Demo_Handler is
       if Output_Set then
          IO.Put_Line ("  output   : " & To_Latin_1 (Types.Strings.Get_Value (Types.Output_Option)));
       else
-         IO.Put_Line ("  output   : /tmp/svc.log (default)");
+         IO.Put_Line ("  output   : (not logged)");
       end if;
 
       IO.New_Line;

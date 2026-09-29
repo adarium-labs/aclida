@@ -34,7 +34,7 @@
 --    - New_Flag with Hide_Default_Value => True
 --    - New_Flag with Short_Name only (no Long_Name)
 --    - Add_Flag to register flags on Root_Command
---    - Handle.Is_Set to access flag values in handler (no Ctx.Get_Flag)
+--    - Args.Get_Flag (Handle) to read flag values in handler (no Ctx.Get_Flag)
 --
 -------------------------------------------------------------------------------
 

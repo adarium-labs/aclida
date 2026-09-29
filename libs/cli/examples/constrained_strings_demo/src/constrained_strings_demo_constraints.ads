@@ -13,16 +13,17 @@
 --    Aclida.CLI.Types.Constrained.Strings.
 --
 --    These helpers are used to compose rules such as:
---      "when format is 'json', the output path is required"
---      "when the tag name starts with 'svc-', the email option is forbidden"
+--      "register: when format is 'json', the e-mail is required"
+--      "tag: when the tag name starts with 'svc-tmp-', --output is forbidden"
 --
 --  Responsibilities:
 --    * Demonstrate Strings.Constraints (handle) builder factory (FUNC-CS-008)
 --    * Demonstrate Strings.Equals, Starts_With, Length_In_Range builder calls
 --    * Demonstrate When_Value_Requires / When_Starts_With_Forbids helpers
 --      (FUNC-CS-009)
---    * Build Typed_Rule values for illustration only: the demo main does not
---      register them, so they are not enforced at runtime
+--    * Build Typed_Rule values that the demo main registers with
+--      Root.Add_Constraint, so they are enforced at runtime (a violation is
+--      a usage error, exit 2). Each rule relates options of one command.
 --
 --  External Effects: None
 --  Thread Safety:    Not thread-safe
@@ -60,16 +61,18 @@ package Constrained_Strings_Demo_Constraints is
    --  Relationship helpers                                            @relation(FUNC-CS-009)
    ---------------------------------------------------------------------------
 
-   --  When format = "json", the output option must be provided.
+   --  register: when format = "json", the email option must be provided.
    --  Uses: Strings.When_Value_Requires
-   function Json_Format_Requires_Output return Typed_Rule;
+   function Json_Format_Requires_Email return Typed_Rule;
 
-   --  When tag name starts with "svc-", the email option must NOT be provided.
+   --  tag: when the tag name starts with "svc-tmp-", the output option must
+   --  NOT be provided (temporary services are not logged).
    --  Uses: Strings.When_Starts_With_Forbids
-   function Svc_Tag_Forbids_Email return Typed_Rule;
+   function Tmp_Tag_Forbids_Output return Typed_Rule;
 
-   --  When username length is in 3..32, the format option is required.
+   --  register: when the username is short (3..5 characters), the email
+   --  option is required.
    --  Uses: Strings.When_Length_In_Range_Requires
-   function Long_Username_Requires_Format return Typed_Rule;
+   function Short_Username_Requires_Email return Typed_Rule;
 
 end Constrained_Strings_Demo_Constraints;

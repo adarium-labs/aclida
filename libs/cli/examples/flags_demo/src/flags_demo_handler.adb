@@ -21,20 +21,22 @@ package body Flags_Demo_Handler is
    procedure Handle_Flags (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
 
-      --  Read flag state through captured handles — no context lookups.
+      --  Read flag values through captured handles — no context lookups.
+      --  Get_Flag is the value (False after --no-verbose); Is_Set only
+      --  tells whether the flag appeared.
       --  @relation(FUNC-HCAA-003)
-      Verbose_Set : constant Boolean := Verbose_Flag.Is_Set;
-      Debug_Set   : constant Boolean := Debug_Flag.Is_Set;
-      Force_Set   : constant Boolean := Force_Flag.Is_Set;
-      Quiet_Set   : constant Boolean := Quiet_Flag.Is_Set;
-      Special_Set : constant Boolean := Short_Only_Flag.Is_Set;
+      Verbose_On : constant Boolean := Args.Get_Flag (Verbose_Flag);
+      Debug_On   : constant Boolean := Args.Get_Flag (Debug_Flag);
+      Force_On   : constant Boolean := Args.Get_Flag (Force_Flag);
+      Quiet_On   : constant Boolean := Args.Get_Flag (Quiet_Flag);
+      Special_On : constant Boolean := Args.Get_Flag (Short_Only_Flag);
    begin
       IO.Put_Line ("=== Flags Demo Output ===");
       IO.New_Line;
 
       --  Show verbose flag state (negatable: --verbose or --no-verbose)
       IO.Put ("Verbose mode: ");
-      if Verbose_Set then
+      if Verbose_On then
          IO.Put_Line ("ENABLED");
       else
          IO.Put_Line ("disabled");
@@ -42,7 +44,7 @@ package body Flags_Demo_Handler is
 
       --  Show debug flag state (negatable: --debug or --no-debug)
       IO.Put ("Debug mode:   ");
-      if Debug_Set then
+      if Debug_On then
          IO.Put_Line ("ENABLED");
       else
          IO.Put_Line ("disabled");
@@ -50,7 +52,7 @@ package body Flags_Demo_Handler is
 
       --  Show force flag state (non-negatable: only --force)
       IO.Put ("Force mode:   ");
-      if Force_Set then
+      if Force_On then
          IO.Put_Line ("ENABLED");
       else
          IO.Put_Line ("disabled");
@@ -58,7 +60,7 @@ package body Flags_Demo_Handler is
 
       --  Show quiet flag state (hidden default)
       IO.Put ("Quiet mode:   ");
-      if Quiet_Set then
+      if Quiet_On then
          IO.Put_Line ("ENABLED");
       else
          IO.Put_Line ("disabled");
@@ -66,7 +68,7 @@ package body Flags_Demo_Handler is
 
       --  Show short-only flag state (-S, no long name)
       IO.Put ("Special mode: ");
-      if Special_Set then
+      if Special_On then
          IO.Put_Line ("ENABLED");
       else
          IO.Put_Line ("disabled");

@@ -5,32 +5,33 @@
 --
 --  Demonstrates end-to-end argv rewriting via the command-shortcut
 --  framework (FUNC-SHELL-011).  The main enables shortcuts, seeds a
---  Static provider with two mappings, registers the provider, and then
---  invokes Bind_Shortcuts explicitly on the runtime argv so the effect
---  is directly observable on stdout.  The same Bind_Shortcuts call is
---  performed automatically inside Root.Run before lexing.
+--  Static provider with two mappings (`radd` -> `remote add`, `st` ->
+--  `status`), registers the provider, wires the built-in `shortcut`
+--  subcommand tree and runs the application.
+--
+--  Before Run, it calls Bind_Shortcuts on the runtime argv itself and
+--  prints the rewrite trace on standard error, so the expansion that Run
+--  performs before lexing is directly observable; standard output carries
+--  the application's own output only.
 --
 --  Example:
 --    $ ./bin/command_shortcuts radd origin url
---    ...
---    Rewritten argv ( 4 ):
---      [ 1 ] remote
---      [ 2 ] add
---      [ 3 ] origin
---      [ 4 ] url
---    Expansion applied: 'radd' ->  2 tokens via provider myapp.static
---
---  Root.Run is never called: every invocation (including --help and
---  `shortcut list`) only prints this rewrite trace and exits 0.
+--    Added remote 'origin' -> url                 (stdout)
+--    Original argv (3): radd origin url           (stderr trace)
+--    Rewritten argv (4): remote add origin url
+--    Expansion applied: 'radd' -> 2 tokens via provider myapp.static
 --
 --  @relation(FUNC-SHELL-011)   @relation(FUNC-SHELL-011-A)
 --  @relation(FUNC-SHELL-011-B) @relation(FUNC-SHELL-011-C)
---  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-G)
+--  @relation(FUNC-SHELL-011-D) @relation(FUNC-SHELL-011-F)
+--  @relation(FUNC-SHELL-011-G)
 
 with Ada.Command_Line;
+with Ada.Strings.Fixed;
 with Ada.Text_IO; use Ada.Text_IO;
 
 with String_Types; use String_Types;
+with Aclida.CLI.Command;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Validation;
@@ -40,22 +41,55 @@ with Shortcut_App;
 
 procedure Command_Shortcuts is
 
+   package Cmd renames Aclida.CLI.Command;
    package SC renames Aclida.CLI.Shortcuts;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Val renames Aclida.CLI.Validation;
    package Vec renames Aclida.Containers.String_Vectors;
+
+   function Image (N : Natural) return String
+   is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
+
+   --  The tokens of V separated by one space.
+   function Joined (V : Vec.Vector) return String is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. Natural (Vec.Length (V)) loop
+         Result := Result & (if I > 1 then To_String_Type (" ") else Empty_String) & Vec.Element (V, I);
+      end loop;
+      return To_Latin_1 (Result);
+   end Joined;
 
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => To_String_Type ("myapp"),
         Description => To_String_Type ("Demo: argv shortcut expansion via pluggable providers"));
 
-   Reg_Result : SC.Result_Type := SC.Make_Success;
-   Add_Result : SC.Result_Type := SC.Make_Success;
+   Remote_Cmd : Cmd.Command :=
+     Cmd.Make_Command (To_String_Type ("remote"), To_String_Type ("Manage set of tracked repositories"));
+   Add_Cmd    : Cmd.Command :=
+     Cmd.Make_Direct_Command (To_String_Type ("add"), To_String_Type ("Add a remote named <name> at <url>"));
+   Status_Cmd : Cmd.Command :=
+     Cmd.Make_Direct_Command (To_String_Type ("status"), To_String_Type ("Show the working tree status"));
+
+   Remote_Id : Cmd.Command_Id;
+   Add_Id    : Cmd.Command_Id;
+   Status_Id : Cmd.Command_Id;
+
+   Reg_Result  : SC.Result_Type := SC.Make_Success;
+   Add_Result  : SC.Result_Type := SC.Make_Success;
+   Exit_Status : Root.Exit_Code;
 
 begin
    Root.Set_Version (App, To_String_Type ("0.1.0"));
    Root.Add_Author (App, To_String_Type ("Aclida Contributors"));
+
+   --  The commands the shortcuts expand to.
+   Root.Add_Subcommand (App, Remote_Cmd, Remote_Id);
+   Root.Add_Subcommand (App, Remote_Id, Add_Cmd, Add_Id, Shortcut_App.Handle_Remote_Add'Access);
+   Root.Add_Argument (App, Add_Id, Shortcut_App.Remote_Name_Arg);
+   Root.Add_Argument (App, Add_Id, Shortcut_App.Remote_URL_Arg);
+   Root.Add_Subcommand (App, Status_Cmd, Status_Id, Shortcut_App.Handle_Status'Access);
 
    --  Opt in to shortcut expansion for this Root_Command.
    --  @relation(FUNC-SHELL-011-A)
@@ -78,23 +112,18 @@ begin
    --  Register the provider on Root.  @relation(FUNC-SHELL-011-B)
    Root.Register_Shortcut_Provider (App, Shortcut_App.Provider_Ref, Reg_Result);
    if SC.Is_Failure (Reg_Result) then
-      Put_Line ("Provider registration failed");
+      Put_Line (Standard_Error, "Provider registration failed");
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
       return;
    end if;
 
    --  Wire the built-in `shortcut add / remove / list` subcommand tree
-   --  onto Root, backed by the same Static provider.  An application that
-   --  calls Root.Run exposes `shortcut list` to enumerate every registered
-   --  shortcut (this demo stops at Bind_Shortcuts).  @relation(FUNC-SHELL-011-F)
+   --  onto Root, backed by the same Static provider (`myapp shortcut list`
+   --  enumerates every registered shortcut).  @relation(FUNC-SHELL-011-F)
    Root.Register_Builtin_Shortcut_Command (App, Shortcut_App.Provider_Ref);
 
-   Put_Line ("Shortcuts enabled: " & Boolean'Image (Root.Are_Shortcuts_Enabled (App)));
-   Put_Line ("Provider name    : " & To_Latin_1 (SC.Shortcut_Provider'Class (Shortcut_App.Provider).Name));
-
-   --  Directly demonstrate argv rewriting on the runtime command line.
-   --  This is exactly what Root.Run performs before lexing.
-   --  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
+   --  Rewrite trace on standard error: exactly what Root.Run performs
+   --  before lexing.  @relation(FUNC-SHELL-011-C) @relation(FUNC-SHELL-011-G)
    declare
       Arg_Count : constant Natural := Ada.Command_Line.Argument_Count;
       Cli       : Vec.Vector := Vec.Empty_Vector (Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
@@ -107,36 +136,32 @@ begin
          Vec.Append (Cli, To_String_Type (Ada.Command_Line.Argument (I)));
       end loop;
 
-      Put_Line ("Original argv (" & Natural'Image (Arg_Count) & " ):");
-      for I in 1 .. Arg_Count loop
-         Put_Line ("  [" & Natural'Image (I) & " ] " & To_Latin_1 (Vec.Element (Cli, I)));
-      end loop;
-
       declare
          Rewritten : constant Vec.Vector := Root.Bind_Shortcuts (App, Cli, Errs, Expanded, Orig, Prov);
          Total     : constant Natural := Natural (Vec.Length (Rewritten));
       begin
-         Put_Line ("Rewritten argv (" & Natural'Image (Total) & " ):");
-         for I in 1 .. Total loop
-            Put_Line ("  [" & Natural'Image (I) & " ] " & To_Latin_1 (Vec.Element (Rewritten, I)));
-         end loop;
-
+         Put_Line (Standard_Error, "Original argv (" & Image (Arg_Count) & "): " & Joined (Cli));
+         Put_Line (Standard_Error, "Rewritten argv (" & Image (Total) & "): " & Joined (Rewritten));
          if Expanded then
             Put_Line
-              ("Expansion applied: '"
+              (Standard_Error,
+               "Expansion applied: '"
                & To_Latin_1 (Orig)
                & "' -> "
-               & Natural'Image (Total - Arg_Count + 1)
+               & Image (Total - Arg_Count + 1)
                & " tokens via provider "
                & To_Latin_1 (Prov));
          else
-            Put_Line ("No expansion applied.");
+            Put_Line (Standard_Error, "No expansion applied.");
          end if;
 
          if Val.Error_Count (Errs) > 0 then
-            Put_Line ("Provider errors during walk:");
-            Put_Line (To_Latin_1 (Val.Get_All_Errors (Errs)));
+            Put_Line (Standard_Error, "Provider errors during walk:");
+            Put_Line (Standard_Error, To_Latin_1 (Val.Get_All_Errors (Errs)));
          end if;
       end;
    end;
+
+   Exit_Status := Root.Run (App);
+   Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));
 end Command_Shortcuts;

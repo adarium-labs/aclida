@@ -3,7 +3,7 @@
   "schema": "aclida-1",
   "info": {
     "title": "doc_producer_demo",
-    "summary": "Documentation producer reference app (feeds aclida-man)",
+    "summary": "Documentation producer reference app (feeds aclida-doc)",
     "version": "0.1.0",
     "x-aclida-env-prefix": "DOCGEN",
     "x-aclida-authors": [
@@ -13,8 +13,8 @@
   },
   "command": {
     "name": "doc_producer_demo",
-    "description": "Documentation producer reference app (feeds aclida-man)",
-    "longDescription": "doc_producer_demo is a documentation producer: its command registry\nexists to be exported, not executed.  Dump it with __dump-registry\nand pipe the document into the external aclida-man renderer to\nobtain one man(7) page per command.",
+    "description": "Documentation producer reference app (feeds aclida-doc)",
+    "longDescription": "doc_producer_demo is a documentation producer: its command registry\nexists to be exported, not executed.  Dump it with __dump-registry\nand pipe the document into the external aclida-doc renderer to\nobtain one man(7) page per command.",
     "parsingMode": "normal",
     "options": [
       {
@@ -183,8 +183,8 @@
                 "description": "Success"
               },
               {
-                "code": 64,
-                "description": "Usage error (EX_USAGE)"
+                "code": 2,
+                "description": "Usage error"
               },
               {
                 "code": 67,
@@ -412,7 +412,7 @@
       {
         "name": "pipeline",
         "description": "How this app feeds the doc renderers",
-        "longDescription": "PIPELINE - how doc_producer_demo feeds the doc renderers\n\ndoc_producer_demo is a documentation producer: its registry exists\nto be exported, not read.  Run\n\n  doc_producer_demo __dump-registry | aclida-man --output-dir man/\n\nto render one man(7) page per command.  The ROFF layer must survive\nthese producer-string shapes (escaping golden coverage):\n- a line that starts with a hyphen\n.a line that starts with a period\n'a line that starts with a single quote\nbackslashes such as \\mnt\\share and a Windows path C:\\Users\\demo\nmatched quotes: \"aclida-man\" plus one stray 'quote'.\n\nRender contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN).",
+        "longDescription": "PIPELINE - how doc_producer_demo feeds the doc renderers\n\ndoc_producer_demo is a documentation producer: its registry exists\nto be exported, not read.  Run\n\n  doc_producer_demo __dump-registry | aclida-doc --output-dir man/\n\nto render one man(7) page per command.  The ROFF layer must survive\nthese producer-string shapes (escaping golden coverage):\n- a line that starts with a hyphen\n.a line that starts with a period\n'a line that starts with a single quote\nbackslashes such as \\mnt\\share and a Windows path C:\\Users\\demo\nmatched quotes: \"aclida-doc\" plus one stray 'quote'.\n\nRender contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN).",
         "parsingMode": "topic",
         "options": [
           {
@@ -535,8 +535,8 @@
         "description": "Success"
       },
       {
-        "code": 64,
-        "description": "Usage error (EX_USAGE)"
+        "code": 2,
+        "description": "Usage error"
       }
     ],
     "x-aclida-categories": [
@@ -555,4 +555,3 @@
     ]
   }
 }
-

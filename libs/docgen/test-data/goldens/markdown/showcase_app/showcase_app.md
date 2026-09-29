@@ -70,4 +70,4 @@ Settings that affect how results are rendered.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
-| 64 | Usage error (EX\_USAGE) |
+| 2 | Usage error |

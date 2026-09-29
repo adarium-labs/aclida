@@ -6,7 +6,7 @@
 #   - Hidden default flags: --quiet (Hide_Default_Value => True)
 #   - Short-only flags: -S (no long name)
 #   - Add_Flag to register flags on Root_Command
-#   - Captured Flag_Access handles read in the handler (Is_Set, no Ctx.Get_Flag)
+#   - Captured Flag_Access handles read in the handler (Get_Flag, no Ctx.Get_Flag)
 #   - A flag may appear only once (-vv, --verbose --verbose: usage error, exit 2)
 #
 # Usage:

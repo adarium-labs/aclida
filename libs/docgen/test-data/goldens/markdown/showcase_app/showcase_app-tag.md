@@ -29,7 +29,7 @@ Settings that affect how results are rendered.
 
 | Option | Description |
 | --- | --- |
-| `--ratio, -r RATIO` | Completion ratio (default: 0.500; allowed: [0.000 .. 0.992]; env: SHOWCASE_RATIO) |
+| `--ratio, -r RATIO` | Completion ratio (default: 0.500; allowed: [0.000 .. 1.000]; env: SHOWCASE_RATIO) |
 
 ## Options inherited from parent commands
 

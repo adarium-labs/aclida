@@ -51,7 +51,7 @@ Print a configuration value
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
-| 64 | Usage error (EX\_USAGE) |
+| 2 | Usage error |
 | 67 | Key not found (EX\_NOTFOUND) |
 
 ## See also

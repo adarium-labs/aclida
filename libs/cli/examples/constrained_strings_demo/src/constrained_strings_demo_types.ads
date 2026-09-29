@@ -99,8 +99,7 @@ package Constrained_Strings_Demo_Types is
      Strings.Create_Option
        (Long_Name   => To_String_Type ("output"),
         Short_Name  => 'o',
-        Description => To_String_Type ("Output log file path (e.g., /tmp/run.log)"),
-        Default     => To_String_Type ("/tmp/svc.log"));
+        Description => To_String_Type ("Output log file path (e.g., /tmp/run.log)"));
 
    ---------------------------------------------------------------------------
    --  Custom Validators                                            @relation(FUNC-CS-007)

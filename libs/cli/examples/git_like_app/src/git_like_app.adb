@@ -124,13 +124,15 @@ procedure Git_Like_App is
    --  Command IDs for per-command option registration and nesting
    ---------------------------------------------------------------------------
 
-   Status_Id      : Cmd.Command_Id;
-   Commit_Id      : Cmd.Command_Id;
-   Branch_Id      : Cmd.Command_Id;
-   Remote_Id      : Cmd.Command_Id;
-   Remote_List_Id : Cmd.Command_Id;
-   Stash_Id       : Cmd.Command_Id;
-   Stash_Push_Id  : Cmd.Command_Id;
+   Status_Id        : Cmd.Command_Id;
+   Commit_Id        : Cmd.Command_Id;
+   Branch_Id        : Cmd.Command_Id;
+   Remote_Id        : Cmd.Command_Id;
+   Remote_Add_Id    : Cmd.Command_Id;
+   Remote_Remove_Id : Cmd.Command_Id;
+   Remote_List_Id   : Cmd.Command_Id;
+   Stash_Id         : Cmd.Command_Id;
+   Stash_Push_Id    : Cmd.Command_Id;
 
    Exit_Status : Root.Exit_Code;
 
@@ -215,12 +217,13 @@ begin
    Root.Add_Subcommand (App, Remote_Cmd, Remote_Id, Handler.Handle_Remote'Access);
    Root.Add_Flag (App, Remote_Id, Handler.Remote_Verbose_Flag);
 
-   --  Add nested subcommands to remote
-   Root.Add_Subcommand (App, Remote_Id, Remote_Add_Cmd, Handler.Handle_Remote_Add'Access);
-   Root.Add_Option (App, Remote_Id, Handler.Remote_Add_Name_Arg);
-   Root.Add_Option (App, Remote_Id, Handler.Remote_Add_URL_Arg);
-   Root.Add_Subcommand (App, Remote_Id, Remote_Remove_Cmd, Handler.Handle_Remote_Remove'Access);
-   Root.Add_Option (App, Remote_Id, Handler.Remote_Remove_Name_Arg);
+   --  Add nested subcommands to remote; each positional belongs to the
+   --  sub-command that takes it
+   Root.Add_Subcommand (App, Remote_Id, Remote_Add_Cmd, Remote_Add_Id, Handler.Handle_Remote_Add'Access);
+   Root.Add_Argument (App, Remote_Add_Id, Handler.Remote_Add_Name_Arg);
+   Root.Add_Argument (App, Remote_Add_Id, Handler.Remote_Add_URL_Arg);
+   Root.Add_Subcommand (App, Remote_Id, Remote_Remove_Cmd, Remote_Remove_Id, Handler.Handle_Remote_Remove'Access);
+   Root.Add_Argument (App, Remote_Remove_Id, Handler.Remote_Remove_Name_Arg);
 
    Root.Add_Subcommand (App, Remote_Id, Remote_List_Cmd, Remote_List_Id, Handler.Handle_Remote_List'Access);
    Root.Add_Flag (App, Remote_List_Id, Handler.Remote_List_Verbose_Flag);

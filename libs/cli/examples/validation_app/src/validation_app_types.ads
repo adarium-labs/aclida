@@ -61,7 +61,8 @@ package Validation_App_Types is
      Age_Options.Create_Option
        (Long_Name   => To_String_Type ("age"),
         Short_Name  => 'a',
-        Description => To_String_Type ("User age (must be 18+)"));
+        Description => To_String_Type ("User age (must be 18+)"),
+        Required    => True);
 
    Port_Option : Aclida.CLI.Arguments.Argument_Access :=
      Port_Options.Create_Option

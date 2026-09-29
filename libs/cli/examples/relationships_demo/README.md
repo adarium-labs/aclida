@@ -37,13 +37,14 @@ alr build
 # Valid usage (--ssl or --debug is always required by the VCAR `Always` rule)
 ./bin/relationships_demo --verbose --from-file --debug
 
-# Test various constraints (exit 2; without --ssl/--debug each also reports
-# "At least one of --ssl and --debug must be present [when always]")
-./bin/relationships_demo --verbose --quiet --from-file           # ERROR: mutually exclusive
-./bin/relationships_demo --encrypt --from-file                   # ERROR: needs --sign
-./bin/relationships_demo --login-method=basic --from-file        # ERROR: needs credentials
-./bin/relationships_demo --age=15 --nightclub --from-file        # ERROR: age < 18
-./bin/relationships_demo --mode=restricted --admin --from-file   # ERROR: admin forbidden
+# Test various constraints (exit 2; each command satisfies the other rules,
+# so it reports exactly the announced error)
+./bin/relationships_demo --verbose --quiet --from-file --ssl --cert --key  # ERROR: mutually exclusive
+./bin/relationships_demo --encrypt --from-file --debug            # ERROR: needs --sign
+./bin/relationships_demo --login-method=basic --from-file --debug # ERROR: needs credentials
+./bin/relationships_demo --age=15 --nightclub --from-file --debug # ERROR: age < 18
+./bin/relationships_demo --mode=restricted --admin --from-file --debug  # ERROR: admin forbidden
+./bin/relationships_demo --from-file                             # ERROR: --ssl or --debug required
 ```
 
 ## API Examples

@@ -200,7 +200,7 @@ begin
       To_String_Type
         ("Examples:"
          & ASCII.LF
-         & "  showcase_app install ada --port 8443 --host repo.example.com --format json"
+         & "  showcase_app install ada --port 8443 --host repo.example.com --format json --token s3cr3t"
          & ASCII.LF
          & "  showcase_app remove pkg-a pkg-b --force"
          & ASCII.LF
@@ -365,23 +365,24 @@ begin
    --  valid (declarations resolve against the registry via Command_Id).
    ---------------------------------------------------------------------------
 
-   --  Root: conventional 0 / 64 pair (strict 0.1 profile: code, description)
+   --  Root: 0 / 2 pair (strict 0.1 profile: code, description); 2 is the
+   --  framework's usage-error code (Exit_Usage_Error), not EX_USAGE (64)
    Root.Add_Exit_Code (App, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, 2, To_String_Type ("Usage error"));
 
-   --  install: 0 / 64 / 69
+   --  install: 0 / 2 / 69
    Root.Add_Exit_Code (App, Install_Id, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, Install_Id, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, Install_Id, 2, To_String_Type ("Usage error"));
    Root.Add_Exit_Code (App, Install_Id, 69, To_String_Type ("Registry unavailable (EX_UNAVAILABLE)"));
 
-   --  remove: 0 / 64 / 66
+   --  remove: 0 / 2 / 66
    Root.Add_Exit_Code (App, Remove_Id, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, Remove_Id, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, Remove_Id, 2, To_String_Type ("Usage error"));
    Root.Add_Exit_Code (App, Remove_Id, 66, To_String_Type ("Package not found (EX_NOINPUT)"));
 
-   --  config get: 0 / 64 / 67
+   --  config get: 0 / 2 / 67
    Root.Add_Exit_Code (App, Config_Get_Id, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, Config_Get_Id, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, Config_Get_Id, 2, To_String_Type ("Usage error"));
    Root.Add_Exit_Code (App, Config_Get_Id, 67, To_String_Type ("Key not found (EX_NOTFOUND)"));
 
    ---------------------------------------------------------------------------

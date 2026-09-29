@@ -142,31 +142,42 @@ package body Relationships_Demo_Handler is
 
       IO.Put_Line ("All relationship constraints validated successfully!");
       IO.New_Line;
+      --  Each hint satisfies every other rule (--ssl or --debug is always
+      --  required, --ssl needs --cert and --key, --debug forbids --quiet),
+      --  so it shows exactly the error it announces.
       IO.Put_Line ("Try these commands to see validation errors:");
       IO.New_Line;
       IO.Put_Line ("  GROUPS:");
-      IO.Put_Line ("    --verbose --quiet --from-file");
+      IO.Put_Line ("    --verbose --quiet --from-file --ssl --cert --key");
       IO.Put_Line ("      -> ERROR: mutually exclusive");
-      IO.Put_Line ("    (no --from-file or --from-stdin)");
+      IO.Put_Line ("    --debug (no --from-file or --from-stdin)");
       IO.Put_Line ("      -> ERROR: one required");
-      IO.Put_Line ("    --encrypt --from-file");
+      IO.Put_Line ("    --encrypt --from-file --debug");
       IO.Put_Line ("      -> ERROR: co-occurring (missing --sign)");
       IO.New_Line;
       IO.Put_Line ("  RULES:");
-      IO.Put_Line ("    --json --xml --from-file");
+      IO.Put_Line ("    --json --xml --from-file --debug");
       IO.Put_Line ("      -> ERROR: conflicts");
-      IO.Put_Line ("    --compress --from-file");
+      IO.Put_Line ("    --compress --from-file --debug");
       IO.Put_Line ("      -> ERROR: requires (missing --output-file)");
       IO.New_Line;
       IO.Put_Line ("  EXTENDED RULES:");
-      IO.Put_Line ("    --login-method=Basic --from-file");
+      IO.Put_Line ("    --login-method=basic --from-file --debug");
       IO.Put_Line ("      -> ERROR: requires_if_all (missing --username and --password)");
-      IO.Put_Line ("    --mode=Restricted --admin --from-file");
+      IO.Put_Line ("    --mode=restricted --admin --from-file --debug");
       IO.Put_Line ("      -> ERROR: conflicts_if");
       IO.New_Line;
       IO.Put_Line ("  CUSTOM VALIDATOR:");
-      IO.Put_Line ("    --age=15 --nightclub --from-file");
+      IO.Put_Line ("    --age=15 --nightclub --from-file --debug");
       IO.Put_Line ("      -> ERROR: custom validator (age < 18)");
+      IO.New_Line;
+      IO.Put_Line ("  CONDITIONS AND EFFECTS (VCAR):");
+      IO.Put_Line ("    --from-file");
+      IO.Put_Line ("      -> ERROR: at least one of --ssl and --debug");
+      IO.Put_Line ("    --ssl --from-file");
+      IO.Put_Line ("      -> ERROR: --ssl requires --cert and --key");
+      IO.Put_Line ("    --debug --quiet --from-file");
+      IO.Put_Line ("      -> ERROR: --debug forbids --quiet");
 
    end Handle_Command;
 

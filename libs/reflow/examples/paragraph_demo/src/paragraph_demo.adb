@@ -56,6 +56,18 @@ procedure Paragraph_Demo is
       Ada.Text_IO.Put_Line ("----------------------------------------");
    end Print_Header;
 
+   --  Text with every line feed shown as a visible "\n" marker before the
+   --  actual line break, so blank-line runs can be counted.
+   function With_LF_Markers (Text : String) return String is
+   begin
+      for I in Text'Range loop
+         if Text (I) = ASCII.LF then
+            return Text (Text'First .. I - 1) & "\n" & ASCII.LF & With_LF_Markers (Text (I + 1 .. Text'Last));
+         end if;
+      end loop;
+      return Text;
+   end With_LF_Markers;
+
 begin
 
    --------------------------------------------------------------------------
@@ -145,7 +157,7 @@ begin
       Output : constant String_Type := Reflow.Fill (Input, (Width => 50, others => <>));
    begin
       Ada.Text_IO.Put_Line ("Input (shown with visible LF markers):");
-      Ada.Text_IO.Put_Line (To_Latin_1 (Input));
+      Ada.Text_IO.Put_Line (With_LF_Markers (To_Latin_1 (Input)));
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("Output:");
       Ada.Text_IO.Put_Line (To_Latin_1 (Output));

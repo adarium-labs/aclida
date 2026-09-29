@@ -32,7 +32,7 @@
 name = "doc_producer_demo"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-description = "Producer reference app whose __dump-registry dump feeds aclida-man"
+description = "Producer reference app whose __dump-registry dump feeds aclida-doc"
 licenses = "Apache-2.0 WITH LLVM-exception"
 
 [[depends-on]]

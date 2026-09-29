@@ -46,37 +46,38 @@ package body Constrained_Strings_Demo_Constraints is
    --  Relationship helpers                                    @relation(FUNC-CS-009)
    --
    --  Each function uses a typed relationship helper from Strings to produce
-   --  a Typed_Rule.  The demo main does not register these rules (API
-   --  illustration only), so they are not enforced at runtime.
+   --  a Typed_Rule, which the demo main registers with Root.Add_Constraint.
+   --  Each rule relates options of one command.
    --  All operands are captured handles (FUNC-CS-010).
    ---------------------------------------------------------------------------
 
-   function Json_Format_Requires_Output return Typed_Rule is
-      --  When format = "json", output must be provided.
+   function Json_Format_Requires_Email return Typed_Rule is
+      --  register: when format = "json", email must be provided.
       --  The Required_Args array lists handles that must be set.
-      Required : constant Strings.Argument_Access_Array := (1 => Types.Output_Option);
+      Required : constant Strings.Argument_Access_Array := (1 => Types.Email_Option);
    begin
       return
         Strings.When_Value_Requires
           (Option_Instance => Types.Format_Option, Expected => To_String_Type ("json"), Required_Args => Required);
-   end Json_Format_Requires_Output;
+   end Json_Format_Requires_Email;
 
-   function Svc_Tag_Forbids_Email return Typed_Rule is
-      --  When tag name starts with "svc-", email must NOT be provided.
-      Forbidden : constant Strings.Argument_Access_Array := (1 => Types.Email_Option);
+   function Tmp_Tag_Forbids_Output return Typed_Rule is
+      --  tag: when the tag name starts with "svc-tmp-", output must NOT be
+      --  provided.
+      Forbidden : constant Strings.Argument_Access_Array := (1 => Types.Output_Option);
    begin
       return
         Strings.When_Starts_With_Forbids
-          (Option_Instance => Types.Tag_Name_Arg, Prefix => To_String_Type ("svc-"), Forbidden_Args => Forbidden);
-   end Svc_Tag_Forbids_Email;
+          (Option_Instance => Types.Tag_Name_Arg, Prefix => To_String_Type ("svc-tmp-"), Forbidden_Args => Forbidden);
+   end Tmp_Tag_Forbids_Output;
 
-   function Long_Username_Requires_Format return Typed_Rule is
-      --  When 3 <= Length (username) <= 32, format must be provided.
-      Required : constant Strings.Argument_Access_Array := (1 => Types.Format_Option);
+   function Short_Username_Requires_Email return Typed_Rule is
+      --  register: when 3 <= Length (username) <= 5, email must be provided.
+      Required : constant Strings.Argument_Access_Array := (1 => Types.Email_Option);
    begin
       return
         Strings.When_Length_In_Range_Requires
-          (Option_Instance => Types.Username_Arg, Min_Length => 3, Max_Length => 32, Required_Args => Required);
-   end Long_Username_Requires_Format;
+          (Option_Instance => Types.Username_Arg, Min_Length => 3, Max_Length => 5, Required_Args => Required);
+   end Short_Username_Requires_Email;
 
 end Constrained_Strings_Demo_Constraints;

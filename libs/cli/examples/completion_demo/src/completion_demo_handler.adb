@@ -89,7 +89,7 @@ package body Completion_Demo_Handler is
       IO.Put_Line ("option is offered when completing options at the end of the chain:");
       IO.Put_Line ("  completion_demo project build --<TAB>");
       IO.Put_Line ("    -> --project-dir (inherited from 'project')");
-      IO.Put_Line ("    -> --clean      (local to 'build')");
+      IO.Put_Line ("    -> --tag        (local to 'build')");
    end Handle_Project;
 
    procedure Handle_Project_Build (Context : in out Ctx.Execution_Context) is
@@ -99,7 +99,7 @@ package body Completion_Demo_Handler is
       IO.Put_Line ("'project build' offers the repeatable --tag option and inherits");
       IO.Put_Line ("--project-dir from its ancestor 'project' (FUNC-SHELL-015).");
       IO.Put_Line ("FUNC-SHELL-014: --tag stays suggested after use (repeatable);");
-      IO.Put_Line ("an already-used non-repeatable --verbose is dropped from TAB.");
+      IO.Put_Line ("an already-used non-repeatable option (--project-dir) is dropped from TAB.");
    end Handle_Project_Build;
 
 end Completion_Demo_Handler;

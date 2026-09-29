@@ -16,6 +16,7 @@
 --
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Aclida.CLI.Parsing.AST;
 with Advanced_Parsing_Types;
@@ -24,6 +25,10 @@ package body Advanced_Parsing_Handlers is
 
    package IO renames Ada.Text_IO;
    package AST renames Aclida.CLI.Parsing.AST;
+
+   --  Integer image without the leading blank of 'Image.
+   function Img (N : Integer) return String
+   is (Ada.Strings.Fixed.Trim (Integer'Image (N), Ada.Strings.Left));
 
    procedure Handle_Root (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
@@ -95,8 +100,7 @@ package body Advanced_Parsing_Handlers is
             declare
                Param : constant AST.Unknown_Parameter := Ctx.Get_Unknown_Parameter (Context, I);
             begin
-               IO.Put
-                 ("  [" & Natural'Image (I) & "] " & (if Param.Is_Long then "--" else "-") & To_Latin_1 (Param.Name));
+               IO.Put ("  [" & Img (I) & "] " & (if Param.Is_Long then "--" else "-") & To_Latin_1 (Param.Name));
                if Length (Param.Value) > 0 then
                   IO.Put ("=" & To_Latin_1 (Param.Value));
                end if;
@@ -139,21 +143,13 @@ package body Advanced_Parsing_Handlers is
          declare
             Port_Value : constant Advanced_Parsing_Types.Port_Range := Port_Opts.Get_Value (Port_Option);
          begin
-            IO.Put_Line ("Port:" & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
+            IO.Put_Line ("Port: " & Img (Integer (Port_Value)));
             IO.New_Line;
             if Verbose then
                IO.Put_Line
-                 ("[verbose] Starting server on "
-                  & To_Latin_1 (Host)
-                  & ":"
-                  & Advanced_Parsing_Types.Port_Range'Image (Port_Value)
-                  & "...");
+                 ("[verbose] Starting server on " & To_Latin_1 (Host) & ":" & Img (Integer (Port_Value)) & "...");
             end if;
-            IO.Put_Line
-              ("Server running on http://"
-               & To_Latin_1 (Host)
-               & ":"
-               & Advanced_Parsing_Types.Port_Range'Image (Port_Value));
+            IO.Put_Line ("Server running on http://" & To_Latin_1 (Host) & ":" & Img (Integer (Port_Value)));
          end;
       else
          IO.Put_Line ("Port: 8080 (default)");

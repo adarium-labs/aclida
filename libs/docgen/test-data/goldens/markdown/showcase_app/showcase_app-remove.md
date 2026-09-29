@@ -55,7 +55,7 @@ Remove one or more installed packages
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
-| 64 | Usage error (EX\_USAGE) |
+| 2 | Usage error |
 | 66 | Package not found (EX\_NOINPUT) |
 
 ## See also

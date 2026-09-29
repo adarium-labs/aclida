@@ -197,18 +197,46 @@ package body Help_Demo_Scenarios is
       IO.Put_Line ("(See_Also section restored via Show_Section)");
    end Scenario_3_Hide_Sections;
 
+   --  A box exactly Width columns wide; the (ASCII) description is word-wrapped
+   --  inside it, one "| ... |" line per wrapped line.
    function Ascii_Box_Description_Renderer (Section : Hlp.Help_Section; Width : Positive) return String_Type is
-      pragma Unreferenced (Width);
+      Title    : constant String := "+--- Description ";
+      Inner    : constant Positive := Positive'Max (Width - 4, 10);
+      Top_Line : constant String := Title & String'(1 .. Inner + 3 - Title'Length => '-') & "+";
+      Bot_Line : constant String := "+" & String'(1 .. Inner + 2 => '-') & "+";
 
-      Top_Line : constant String := "+--- Description " & String'(1 .. 56 => '-') & "+";
-      Bot_Line : constant String := "+" & String'(1 .. 77 => '-') & "+";
+      --  "| " & Line padded to Inner columns & " |" & LF
+      function Boxed (Line : String) return String
+      is ("| " & Line & String'(1 .. Inner - Line'Length => ' ') & " |" & ASCII.LF);
+
+      --  Greedy word wrap of Text into lines of at most Inner columns.
+      function Wrapped (Text : String) return String is
+         First : Positive := Text'First;
+         Last  : Natural;
+      begin
+         while First <= Text'Last and then Text (First) = ' ' loop
+            First := First + 1;
+         end loop;
+         if First > Text'Last then
+            return "";
+         end if;
+         if Text'Last - First + 1 <= Inner then
+            return Boxed (Text (First .. Text'Last));
+         end if;
+         Last := First + Inner - 1;
+         while Last >= First and then Text (Last + 1) /= ' ' loop
+            Last := Last - 1;
+         end loop;
+         if Last < First then
+            Last := First + Inner - 1;
+         end if;
+         return Boxed (Text (First .. Last)) & Wrapped (Text (Last + 1 .. Text'Last));
+      end Wrapped;
    begin
       case Section.Content.Kind is
          when Hlp.Content_Free_Text =>
             return
-              To_String_Type (Top_Line & ASCII.LF & "| ")
-              & Section.Content.Text
-              & To_String_Type (" |" & ASCII.LF & Bot_Line & ASCII.LF);
+              To_String_Type (Top_Line & ASCII.LF & Wrapped (To_Latin_1 (Section.Content.Text)) & Bot_Line & ASCII.LF);
 
          when others                =>
             return Section.Title & To_String_Type ("" & ASCII.LF);

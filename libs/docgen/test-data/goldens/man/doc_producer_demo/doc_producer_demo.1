@@ -1,13 +1,13 @@
 .\" Generated from the Command IR JSON dump by aclida-doc; do not edit.
 .TH DOC_PRODUCER_DEMO 1 "2026-09-24" "doc_producer_demo 0.1.0" "doc_producer_demo"
 .SH NAME
-doc_producer_demo \- Documentation producer reference app (feeds aclida\-man)
+doc_producer_demo \- Documentation producer reference app (feeds aclida\-doc)
 .SH SYNOPSIS
 doc_producer_demo [\fICOMMAND\fR] [\fIOPTIONS\fR]
 .SH DESCRIPTION
 doc_producer_demo is a documentation producer: its command registry
 exists to be exported, not executed.  Dump it with __dump\-registry
-and pipe the document into the external aclida\-man renderer to
+and pipe the document into the external aclida\-doc renderer to
 obtain one man(7) page per command.
 .SH OPTIONS
 .TP
@@ -78,8 +78,8 @@ Read as the fallback value for \fB\-\-use\-legacy\-cache\fR.
 .B 0
 Success
 .TP
-.B 64
-Usage error (EX_USAGE)
+.B 2
+Usage error
 .SH AUTHORS
 Demo Maintainers
 .PP

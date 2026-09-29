@@ -122,10 +122,17 @@ package body Git_Like_App_Handlers is
       pragma Unreferenced (Context);
       Verbose : constant Boolean := Remote_List_Verbose_Flag.Is_Set;
    begin
-      IO.Put_Line ("origin" & (if Verbose then "  https://github.com/user/repo.git (fetch)" else ""));
-      IO.Put_Line ("origin" & (if Verbose then "  https://github.com/user/repo.git (push)" else ""));
-      IO.Put_Line ("upstream" & (if Verbose then "  https://github.com/org/repo.git (fetch)" else ""));
-      IO.Put_Line ("upstream" & (if Verbose then "  https://github.com/org/repo.git (push)" else ""));
+      --  Like `git remote`: one line per remote, or its fetch and push URLs
+      --  with --verbose
+      if Verbose then
+         IO.Put_Line ("origin  https://github.com/user/repo.git (fetch)");
+         IO.Put_Line ("origin  https://github.com/user/repo.git (push)");
+         IO.Put_Line ("upstream  https://github.com/org/repo.git (fetch)");
+         IO.Put_Line ("upstream  https://github.com/org/repo.git (push)");
+      else
+         IO.Put_Line ("origin");
+         IO.Put_Line ("upstream");
+      end if;
    end Handle_Remote_List;
 
    procedure Handle_Stash (Context : in out Ctx.Execution_Context) is

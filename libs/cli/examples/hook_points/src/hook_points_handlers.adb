@@ -192,6 +192,14 @@ package body Hook_Points_Handlers is
    --  Handler for 'deploy' command -- the main deployment action
    procedure Handle_Deploy (Context : in out Ctx.Execution_Context) is
    begin
+      --  Hook_Short_Circuit skips the remaining On_Pre_Handler hooks, not
+      --  the handler: the dry-run hook leaves "dry_run" in the metadata and
+      --  the handler honours it.
+      if Ctx.Has_Metadata (Context, To_String_Type ("dry_run")) then
+         IO.Put_Line ("[Handler:deploy] Dry run: nothing deployed.");
+         return;
+      end if;
+
       IO.Put_Line ("[Handler:deploy] Executing deployment...");
 
       if Strings.Has_Value (Environment_Arg) then

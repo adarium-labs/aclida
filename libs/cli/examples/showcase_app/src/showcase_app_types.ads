@@ -49,7 +49,10 @@ package Showcase_App_Types is
    --  Fixed_Point: completion ratio (ordinary fixed-point — Constrained.Fixed_Point
    --  expects `type T is delta <>`).  Using a small that divides 1.0 exactly
    --  (delta = 1/128) so the upper bound 1.0 is representable without rounding.
-   type Completion_Ratio is delta 1.0 / 128.0 range 0.0 .. 1.0;
+   --  Without the size clause GNAT may drop the bound 1.0 (RM 3.5.9(13): a
+   --  bound that is a power-of-two multiple of small can be excluded when it
+   --  would need one more bit), so `--ratio 1.0` would be out of range.
+   type Completion_Ratio is delta 1.0 / 128.0 range 0.0 .. 1.0 with Size => 16;
 
    --  Modular: 32-bit checksum (covers full unsigned 32-bit range)
    type Checksum_32 is mod 2**32;

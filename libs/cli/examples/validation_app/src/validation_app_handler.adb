@@ -11,100 +11,36 @@
 --
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed; use Ada.Strings.Fixed;
 with Ada.Text_IO;
-with Aclida.CLI.Arguments;
-with Aclida.CLI.Types;
-with Aclida.Errors;
-with String_Types; use String_Types;
+with String_Types;      use String_Types;
 with Validation_App_Types;
 
 package body Validation_App_Handler is
 
    package IO renames Ada.Text_IO;
-   package Args renames Aclida.CLI.Arguments;
-   package CLI_Types renames Aclida.CLI.Types;
    package Types renames Validation_App_Types;
 
+   --  The handler runs only after the framework has converted every value
+   --  (radix literals included), checked the ranges, run the custom
+   --  validators and checked that the required --age is present; any
+   --  failure is a usage error (exit 2) reported under "Validation failed:".
+   --  So it only reads the typed values (defaults apply to --port / --role).
    procedure Handle_Registration (Context : in out Ctx.Execution_Context) is
-      Age_Str  : constant String :=
-        (if Types.Age_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Age_Option)) else "");
-      Port_Str : constant String :=
-        (if Types.Port_Option.Is_Set then To_Latin_1 (Args.Get_Value (Types.Port_Option)) else "8080");
+      pragma Unreferenced (Context);
 
-      Role_Value : constant Types.User_Role :=
-        (if Types.Role_Options.Has_Value (Types.Role_Option)
-         then Types.Role_Options.Get_Value (Types.Role_Option)
-         else Types.Role_Regular_User_Enum);
-
-      Role_Str : constant String := To_Latin_1 (Types.Role_Options.Representation_Of (Role_Value));
-
-      Age_Value  : Types.Age_Type;
-      Port_Value : Types.Port_Number;
-
-      Has_Errors : Boolean := False;
+      Age_Value  : constant Types.Age_Type := Types.Age_Options.Get_Value (Types.Age_Option);
+      Port_Value : constant Types.Port_Number := Types.Port_Options.Get_Value (Types.Port_Option);
+      Role_Value : constant Types.User_Role := Types.Role_Options.Get_Value (Types.Role_Option);
+      Role_Str   : constant String := To_Latin_1 (Types.Role_Options.Representation_Of (Role_Value));
    begin
-      IO.Put_Line ("=== Validating Input ===");
+      IO.Put_Line ("All validations PASSED!");
       IO.New_Line;
-
-      if Age_Str = "" then
-         IO.Put_Line ("ERROR: --age is required");
-         Has_Errors := True;
-      else
-         begin
-            Age_Value := Types.Age_Type'Value (Age_Str);
-            IO.Put_Line ("Age:  " & Types.Age_Type'Image (Age_Value) & " (valid, range 0..150)");
-
-            declare
-               Result : constant CLI_Types.Validation_Result := Types.Validate_Adult_Age (Age_Value);
-            begin
-               if CLI_Types.Validation_Results.Is_Failure (Result) then
-                  IO.Put_Line
-                    ("  WARNING: "
-                     & To_Latin_1 (Aclida.Errors.Get_Message (CLI_Types.Validation_Results.Get_Error (Result))));
-               end if;
-            end;
-         exception
-            when Constraint_Error =>
-               IO.Put_Line ("ERROR: --age '" & Age_Str & "' is invalid (must be 0..150)");
-               Has_Errors := True;
-         end;
-      end if;
-
-      begin
-         Port_Value := Types.Port_Number'Value (Port_Str);
-         IO.Put_Line ("Port: " & Types.Port_Number'Image (Port_Value) & " (valid, range 1..65_535)");
-
-         declare
-            Result : constant CLI_Types.Validation_Result := Types.Validate_Non_Privileged_Port (Port_Value);
-         begin
-            if CLI_Types.Validation_Results.Is_Failure (Result) then
-               IO.Put_Line
-                 ("  WARNING: "
-                  & To_Latin_1 (Aclida.Errors.Get_Message (CLI_Types.Validation_Results.Get_Error (Result))));
-            end if;
-         end;
-      exception
-         when Constraint_Error =>
-            IO.Put_Line ("ERROR: --port '" & Port_Str & "' is invalid (must be 1..65_535)");
-            Has_Errors := True;
-      end;
-
-      IO.Put_Line ("Role: " & Types.User_Role'Image (Role_Value) & " (CLI value: " & Role_Str & ")");
-      IO.Put_Line ("  Allowed: regular-user, admin-user, guest-mode");
-      IO.New_Line;
-
-      if Has_Errors then
-         IO.Put_Line ("Validation FAILED. Please correct errors above.");
-         Ctx.Set_Exit_Code (Context, 1);
-      else
-         IO.Put_Line ("All validations PASSED!");
-         IO.New_Line;
-         IO.Put_Line ("=== Registration Summary ===");
-         IO.Put_Line ("  Age:  " & Types.Age_Type'Image (Age_Value));
-         IO.Put_Line ("  Port: " & Types.Port_Number'Image (Port_Value));
-         IO.Put_Line ("  Role literal: " & Types.User_Role'Image (Role_Value));
-         IO.Put_Line ("  Role CLI value: " & Role_Str);
-      end if;
+      IO.Put_Line ("=== Registration Summary ===");
+      IO.Put_Line ("  Age:  " & Trim (Types.Age_Type'Image (Age_Value), Ada.Strings.Left));
+      IO.Put_Line ("  Port: " & Trim (Types.Port_Number'Image (Port_Value), Ada.Strings.Left));
+      IO.Put_Line ("  Role literal: " & Types.User_Role'Image (Role_Value));
+      IO.Put_Line ("  Role CLI value: " & Role_Str);
    end Handle_Registration;
 
 end Validation_App_Handler;

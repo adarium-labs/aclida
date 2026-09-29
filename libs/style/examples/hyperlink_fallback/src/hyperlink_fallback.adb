@@ -78,6 +78,28 @@ procedure Hyperlink_Fallback is
       Ada.Text_IO.Put_Line (Description & ": " & To_Latin_1 (Output));
    end Show;
 
+   ---------------------------------------------------------------------------
+   --  Helper: Text with every C0 control character except ESC written as a
+   --  visible \xNN escape, so a fallback that carries an invalid URL never
+   --  puts a raw control byte (here NUL) on standard output.
+   ---------------------------------------------------------------------------
+
+   function Escaped (Text : String) return String is
+      Hex : constant String := "0123456789ABCDEF";
+   begin
+      for I in Text'Range loop
+         if Character'Pos (Text (I)) < 32 and then Text (I) /= ASCII.ESC then
+            return
+              Text (Text'First .. I - 1)
+              & "\x"
+              & Hex (Character'Pos (Text (I)) / 16 + 1)
+              & Hex (Character'Pos (Text (I)) mod 16 + 1)
+              & Escaped (Text (I + 1 .. Text'Last));
+         end if;
+      end loop;
+      return Text;
+   end Escaped;
+
 begin
    ---------------------------------------------------------------------------
    --  1. Hyperlink — total form (FUNC-STYLE-031)
@@ -110,7 +132,7 @@ begin
       R : constant Hyperlink_Result := Try_Hyperlink (URL, Label, Caps_Supported, Plain_Text);
    begin
       if Hyperlink_Results.Is_Ok (R) then
-         Ada.Text_IO.Put_Line ("Valid URL + Supported → Ok: " & To_Latin_1 (Hyperlink_Results.Unwrap (R)));
+         Ada.Text_IO.Put_Line ("Valid URL + Supported -> Ok: " & To_Latin_1 (Hyperlink_Results.Unwrap (R)));
       end if;
    end;
 
@@ -119,7 +141,7 @@ begin
       R : constant Hyperlink_Result := Try_Hyperlink (URL, Label, Caps_Unknown, Text_Then_URL);
    begin
       if Hyperlink_Results.Is_Ok (R) then
-         Ada.Text_IO.Put_Line ("Valid URL + Unknown → Ok (fallback): " & To_Latin_1 (Hyperlink_Results.Unwrap (R)));
+         Ada.Text_IO.Put_Line ("Valid URL + Unknown -> Ok (fallback): " & To_Latin_1 (Hyperlink_Results.Unwrap (R)));
       end if;
    end;
 
@@ -133,7 +155,7 @@ begin
             Err : constant Hyperlink_Error_Record := Hyperlink_Results.Unwrap_Err (R);
          begin
             Ada.Text_IO.Put_Line
-              ("Control-char URL → Err, Kind = " & Err.Kind'Image & ", Index = " & Err.Offending_Index'Image);
+              ("Control-char URL -> Err, Kind = " & Err.Kind'Image & ", Index =" & Err.Offending_Index'Image);
          end;
       end if;
    end;
@@ -143,6 +165,7 @@ begin
       Bad_URL  : constant String_Type := To_String_Type ("https://example.com/" & ASCII.NUL & "bad");
       Fallback : constant String_Type := Hyperlink (Bad_URL, Label, Caps_Supported, Text_Then_URL);
    begin
-      Ada.Text_IO.Put_Line ("Control-char URL via Hyperlink (total), Text_Then_URL: " & To_Latin_1 (Fallback));
+      Ada.Text_IO.Put_Line
+        ("Control-char URL via Hyperlink (total), Text_Then_URL: " & Escaped (To_Latin_1 (Fallback)));
    end;
 end Hyperlink_Fallback;

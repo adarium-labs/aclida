@@ -17,7 +17,8 @@
 --    FUNC-CS-007  Add_Validator (instance) + Set_Type_Validator (type-level)
 --    FUNC-CS-008  Constraint_Builder (.Equals, .Starts_With, .Length_In_Range)
 --    FUNC-CS-009  When_Value_Requires, When_Starts_With_Forbids,
---                 When_Length_In_Range_Requires
+--                 When_Length_In_Range_Requires, registered with
+--                 Add_Constraint (enforced before the handler runs)
 --    FUNC-CS-010  All runtime ops via captured handles — no context lookup
 --
 --  Command Structure:
@@ -44,6 +45,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Constrained_Strings_Demo_Types;
 with Constrained_Strings_Demo_Handler;
+with Constrained_Strings_Demo_Constraints;
 
 procedure Constrained_Strings_Demo is
 
@@ -51,6 +53,7 @@ procedure Constrained_Strings_Demo is
    package Cmd renames Aclida.CLI.Command;
    package Types renames Constrained_Strings_Demo_Types;
    package Handler renames Constrained_Strings_Demo_Handler;
+   package Rules renames Constrained_Strings_Demo_Constraints;
 
    use String_Types;
 
@@ -121,6 +124,17 @@ begin
    ---------------------------------------------------------------------------
    Root.Add_Argument (App, Tag_Id, Types.Tag_Name_Arg);
    Root.Add_Option (App, Tag_Id, Types.Output_Option);
+
+   ---------------------------------------------------------------------------
+   --  Relationship rules (FUNC-CS-009), enforced before the handler runs
+   --
+   --  register --format=json          requires --email
+   --  register <3..5-char username>   requires --email
+   --  tag svc-tmp-*                   forbids  --output
+   ---------------------------------------------------------------------------
+   Root.Add_Constraint (App, Rules.Json_Format_Requires_Email);
+   Root.Add_Constraint (App, Rules.Short_Username_Requires_Email);
+   Root.Add_Constraint (App, Rules.Tmp_Tag_Forbids_Output);
 
    ---------------------------------------------------------------------------
    --  Run

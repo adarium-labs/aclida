@@ -26,13 +26,13 @@
 --
 --  USAGE EXAMPLES (--ssl or --debug is always required, see Relationships_Demo_Vcar):
 --    $ relationships_demo --verbose --from-file --debug
---    $ relationships_demo --verbose --quiet --from-file
---    $ relationships_demo --json --xml --from-file
---    $ relationships_demo --encrypt --from-file
---    $ relationships_demo --compress --from-file
---    $ relationships_demo --login-method=basic --from-file
---    $ relationships_demo --mode=restricted --admin --from-file
---    $ relationships_demo --age=15 --nightclub --from-file
+--    $ relationships_demo --verbose --quiet --from-file --ssl --cert --key
+--    $ relationships_demo --json --xml --from-file --debug
+--    $ relationships_demo --encrypt --from-file --debug
+--    $ relationships_demo --compress --from-file --debug
+--    $ relationships_demo --login-method=basic --from-file --debug
+--    $ relationships_demo --mode=restricted --admin --from-file --debug
+--    $ relationships_demo --age=15 --nightclub --from-file --debug
 --
 -------------------------------------------------------------------------------
 

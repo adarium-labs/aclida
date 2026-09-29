@@ -60,7 +60,7 @@ procedure Doc_Producer_Demo is
    App : constant Root.Root_Command_Access :=
      Root.New_Root_Command
        (Name        => To_String_Type ("doc_producer_demo"),
-        Description => To_String_Type ("Documentation producer reference app (feeds aclida-man)"),
+        Description => To_String_Type ("Documentation producer reference app (feeds aclida-doc)"),
         Handler     => H.Handle_Root'Access);
 
    ---------------------------------------------------------------------------
@@ -113,7 +113,7 @@ procedure Doc_Producer_Demo is
              & "to be exported, not read.  Run"
              & ASCII.LF
              & ASCII.LF
-             & "  doc_producer_demo __dump-registry | aclida-man --output-dir man/"
+             & "  doc_producer_demo __dump-registry | aclida-doc --output-dir man/"
              & ASCII.LF
              & ASCII.LF
              & "to render one man(7) page per command.  The ROFF layer must survive"
@@ -128,7 +128,7 @@ procedure Doc_Producer_Demo is
              & ASCII.LF
              & "backslashes such as \mnt\share and a Windows path C:\Users\demo"
              & ASCII.LF
-             & "matched quotes: ""aclida-man"" plus one stray 'quote'."
+             & "matched quotes: ""aclida-doc"" plus one stray 'quote'."
              & ASCII.LF
              & ASCII.LF
              & "Render contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN)."));
@@ -162,7 +162,7 @@ begin
          & ASCII.LF
          & "exists to be exported, not executed.  Dump it with __dump-registry"
          & ASCII.LF
-         & "and pipe the document into the external aclida-man renderer to"
+         & "and pipe the document into the external aclida-doc renderer to"
          & ASCII.LF
          & "obtain one man(7) page per command."));
 
@@ -171,7 +171,7 @@ begin
       To_String_Type
         ("Examples:"
          & ASCII.LF
-         & "  doc_producer_demo __dump-registry | aclida-man --output-dir man/"
+         & "  doc_producer_demo __dump-registry | aclida-doc --output-dir man/"
          & ASCII.LF
          & "  doc_producer_demo config get render.allow_tokens"
          & ASCII.LF
@@ -285,14 +285,14 @@ begin
    ---------------------------------------------------------------------------
 
    Root.Add_Exit_Code (App, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, 2, To_String_Type ("Usage error"));
 
    Root.Add_Exit_Code (App, Serve_Id, 0, To_String_Type ("Success"));
    Root.Add_Exit_Code (App, Serve_Id, 69, To_String_Type ("Document store unavailable (EX_UNAVAILABLE)"));
    Root.Add_Exit_Code (App, Serve_Id, 74, To_String_Type ("I/O error while writing documents (EX_IOERR)"));
 
    Root.Add_Exit_Code (App, Config_Get_Id, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, Config_Get_Id, 64, To_String_Type ("Usage error (EX_USAGE)"));
+   Root.Add_Exit_Code (App, Config_Get_Id, 2, To_String_Type ("Usage error"));
    Root.Add_Exit_Code (App, Config_Get_Id, 67, To_String_Type ("Key not found (EX_NOTFOUND)"));
 
    pragma Unreferenced (Introspect_Id);

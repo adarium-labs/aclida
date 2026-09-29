@@ -265,7 +265,8 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      --  On_Parse_Error hooks report before the framework aborts with EX_USAGE.
+      --  On_Parse_Error hooks report before the framework aborts with a usage
+      --  error (exit 2).
       Result := Hks.Hook_Continue;
    end Report_Parse_Error;
 

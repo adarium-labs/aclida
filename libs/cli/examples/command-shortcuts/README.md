@@ -2,12 +2,12 @@
 
 Demonstrates the developer-facing API for **command shortcut expansion** (FUNC-SHELL-011): opt in with `Enable_Shortcuts`, register one or more `Shortcut_Provider` instances, and let Aclida rewrite `argv[1]` before parsing so `myapp radd origin ...` reaches the parser as `myapp remote add origin ...`. The main also wires the built-in `shortcut add | remove | list` subcommand tree via `Register_Builtin_Shortcut_Command`, so end-users can inspect and mutate the registered mappings without a bespoke CLI surface.
 
-The demo does not call `Run`: it calls `Bind_Shortcuts` (the same step `Run` performs before lexing) on the runtime argv and prints the original and rewritten token lists, so every invocation (including `--help` and `shortcut list`) just prints that trace and exits 0.
+The application has the two commands the shortcuts expand to (`remote add <name> <url>` and `status`). Before `Run`, the main calls `Bind_Shortcuts` (the same step `Run` performs before lexing) on the runtime argv and prints the original and rewritten token lists on standard error; standard output carries the application's own output.
 
 ## Files
 
-- `src/command_shortcuts.adb` — main procedure. Enables shortcuts, seeds two entries on the Static provider (`radd` → `remote add`, `st` → `status`), registers the provider on the Root_Command, wires the built-in `shortcut` tree, and prints the `Bind_Shortcuts` rewrite of the runtime argv.
-- `src/shortcut_app.ads` — library-level home for the `Static_Shortcut_Provider` instance and its `Shortcut_Provider_Access` reference. Placement here (rather than inside `main`) satisfies the **ADR-0015 captured-handle accessibility rule**: the framework stores providers as class-wide access values, so the underlying object MUST outlive the root command.
+- `src/command_shortcuts.adb` — main procedure. Declares the `remote add` and `status` commands, enables shortcuts, seeds two entries on the Static provider (`radd` → `remote add`, `st` → `status`), registers the provider on the Root_Command, wires the built-in `shortcut` tree, prints the `Bind_Shortcuts` rewrite of the runtime argv on standard error, then calls `Run`.
+- `src/shortcut_app.ads` / `.adb` — library-level home for the `Static_Shortcut_Provider` instance and its `Shortcut_Provider_Access` reference, the `remote add` argument handles and the two command handlers. Placement here (rather than inside `main`) satisfies the **ADR-0015 captured-handle accessibility rule**: the framework stores providers as class-wide access values, so the underlying object MUST outlive the root command.
 
 ## Provider convention
 
@@ -17,10 +17,14 @@ The single-package `Aclida.CLI.Shortcuts` hosts both the abstract `Shortcut_Prov
 
 ```bash
 alr build
-./bin/command_shortcuts                   # No expansion applied.
-./bin/command_shortcuts radd origin url   # Rewritten argv: remote add origin url
-./bin/command_shortcuts st                # Rewritten argv: status
+./bin/command_shortcuts radd origin url   # Added remote 'origin' -> url
+                                          #   (stderr: Rewritten argv (4): remote add origin url)
+./bin/command_shortcuts st                # On branch main, nothing to commit
+./bin/command_shortcuts shortcut list     # radd  remote add / st  status
+./bin/command_shortcuts --help            # help lists remote, status, shortcut
 ```
+
+The end-to-end scenarios in `tests/command_shortcuts.md` run these commands.
 
 ## Requirements coverage
 

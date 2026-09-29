@@ -297,8 +297,8 @@
             "description": "Success"
           },
           {
-            "code": 64,
-            "description": "Usage error (EX_USAGE)"
+            "code": 2,
+            "description": "Usage error"
           },
           {
             "code": 69,
@@ -389,8 +389,8 @@
             "description": "Success"
           },
           {
-            "code": 64,
-            "description": "Usage error (EX_USAGE)"
+            "code": 2,
+            "description": "Usage error"
           },
           {
             "code": 66,
@@ -465,8 +465,8 @@
                 "description": "Success"
               },
               {
-                "code": 64,
-                "description": "Usage error (EX_USAGE)"
+                "code": 2,
+                "description": "Usage error"
               },
               {
                 "code": 67,
@@ -605,7 +605,7 @@
             },
             "x-aclida-env": "SHOWCASE_RATIO",
             "x-aclida-default": "0.500",
-            "x-aclida-allowed": "[0.000 .. 0.992]"
+            "x-aclida-allowed": "[0.000 .. 1.000]"
           },
           {
             "name": "--help",
@@ -1092,8 +1092,8 @@
         "description": "Success"
       },
       {
-        "code": 64,
-        "description": "Usage error (EX_USAGE)"
+        "code": 2,
+        "description": "Usage error"
       }
     ],
     "x-aclida-categories": [
@@ -1124,4 +1124,3 @@
     ]
   }
 }
-

@@ -15,7 +15,7 @@ doc\_producer\_demo is a documentation producer: its registry exists
 to be exported, not read.  Run
 
 ```
-  doc_producer_demo __dump-registry | aclida-man --output-dir man/
+  doc_producer_demo __dump-registry | aclida-doc --output-dir man/
 ```
 
 to render one man(7) page per command.  The ROFF layer must survive
@@ -24,7 +24,7 @@ these producer-string shapes (escaping golden coverage):
 .a line that starts with a period
 'a line that starts with a single quote
 backslashes such as \\mnt\\share and a Windows path C:\\Users\\demo
-matched quotes: "aclida-man" plus one stray 'quote'.
+matched quotes: "aclida-doc" plus one stray 'quote'.
 
 Render contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN).
 
