@@ -44,7 +44,7 @@ maintainer approves them).
 | KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | S2c, S4 | open                       |
 | KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | S2c, S5 | open                       |
 | KI-037 | Runtime / vss            | `__dump-registry` overflows the stack under the vss backend      | S2      | fixed (48b5ef1)            |
-| KI-038 | docgen / inheritance     | Man and Markdown list non-inheritable ancestor options           | —       | open (not triaged)         |
+| KI-038 | docgen / inheritance     | Man and Markdown list non-inheritable ancestor options           | S2c     | open                       |
 
 Session order: S1 → S1b → S2 → S2b → S2c → S3 → S4 → S5. S2 comes before
 S4 so the new diagnostics are tested byte for byte; S3 comes before S4 so
@@ -56,6 +56,8 @@ Placement of the S2 findings (KI-032 to KI-036, maintainer decision
 * S2c (short, between S2b and S3): clean-up of the examples and of
   aclida-doc — KI-036 (all but the empty-value point) and KI-035 points 1–2
   (`--output-dir` creates the whole tree; no colon in category names).
+  KI-038 (found in S2b) joined it on 2026-09-29: same dump / docgen
+  surface and golden regeneration, no msgid involved.
 * S4: KI-032 (a declared default does not make an option present), KI-033
   (under the BSD style, usage errors exit 64), KI-034 (deprecation notice
   on standard error), KI-035 point 3 (suggestion algorithm, with KI-029).
@@ -1152,5 +1154,12 @@ de-duplicated against the command's own names
 `Inheritable` fact, so an option declared `Inheritable => False` on an
 ancestor (not accepted by the parser at the sub-command, FUNC-PARSE-027)
 is still listed as inherited, while the help (FUNC-HELP-018) leaves it
-out. Direction to decide: a facet such as `x-aclida-inheritable: false`
-in the Command IR, read by both renderers.
+out.
+
+**Decision (maintainer, 2026-09-29): session S2c.** Direction: the dump
+emits `x-aclida-inheritable: false` on an option or flag object declared
+non-inheritable (emit-when-non-default, like the other `x-aclida-*`
+facets; new REQ-IRJSON requirement), the reader keeps it, and both
+`Collect_Ancestor_Options` skip such options (FUNC-MAN-026 and
+FUNC-MKDN-015 amended to the FUNC-HELP-018 selection). Goldens regenerated
+with the other S2c changes.
