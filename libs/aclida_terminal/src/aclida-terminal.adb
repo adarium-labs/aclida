@@ -83,18 +83,56 @@ is
    --  Capture buffer based on T.Kind. Never calls Ada.Text_IO -- see
    --  ADR-0019 anti-pattern #7.
    procedure Put_To_Sink (T : in out Terminal; Item : String_Types.String_Type) is
+
+      procedure Put_Run (Run : String_Types.String_Type) is
+      begin
+         if T.Kind = Stdout then
+            STIO.Put (STIO.Standard_Output, Run);
+         else
+            STIO.Put (STIO.Standard_Error, Run);
+         end if;
+      end Put_Run;
+
+      procedure Put_LF is
+      begin
+         if T.Kind = Stdout then
+            STIO.New_Line (STIO.Standard_Output);
+         else
+            STIO.New_Line (STIO.Standard_Error);
+         end if;
+      end Put_LF;
+
+      --  Embedded line feeds go out through New_Line: Text_IO tracks the
+      --  column and would otherwise terminate the "unfinished" last line
+      --  once more when the stream is closed at program end, so a stream
+      --  would get one byte more than a Capture sink (FUNC-CMD-022).
+      procedure Put_Lines is
+         Rest : String_Types.String_Type := Item;
+         Pos  : Natural;
+      begin
+         loop
+            Pos := String_Types.Index (Rest, LF_S);
+            exit when Pos = 0;
+            if Pos > 1 then
+               Put_Run (String_Types.Slice (Rest, 1, Pos - 1));
+            end if;
+            Put_LF;
+            Rest := String_Types.Slice (Rest, Pos + 1, String_Types.Length (Rest));
+         end loop;
+         if String_Types.Length (Rest) > 0 then
+            Put_Run (Rest);
+         end if;
+      end Put_Lines;
+
    begin
       if String_Types.Length (Item) = 0 then
          return;
       end if;
       case T.Kind is
-         when Stdout  =>
-            STIO.Put (STIO.Standard_Output, Item);
+         when Stdout | Stderr =>
+            Put_Lines;
 
-         when Stderr  =>
-            STIO.Put (STIO.Standard_Error, Item);
-
-         when Capture =>
+         when Capture         =>
             T.Buffer := T.Buffer & Item;
       end case;
    end Put_To_Sink;
