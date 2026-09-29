@@ -165,6 +165,25 @@ package body Aclida_Run_Reset_Tests is
       Assert (Args.Get_Value_Source (Token) = VS.Unset, "run 2: the source must be Unset");
    end Test_Standalone_Environment_Entity_Cleared;
 
+   --  A declared default is declaration data: it survives the per-run reset
+   --  (the IR dump, run after the reset, still shows it).
+   --  @relation(FUNC-CMD-011) @relation(FUNC-ENV-004)
+   procedure Test_Declared_Default_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Mirror : constant Args.Argument_Access :=
+        String_Args.Create_Environment_Variable (Name => +ENV_TOKEN, Default => +"dflt");
+   begin
+      Root.Add_Environment_Variable (App, Mirror);
+      for Run_Number in 1 .. 2 loop
+         Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run" & Run_Number'Image & " must succeed");
+         Assert (Mirror.Default_Count = 1, "run" & Run_Number'Image & ": the declared default is kept");
+         Assert
+           (To_Latin_1 (Mirror.Get_Default_Value_As_String) = "dflt",
+            "run" & Run_Number'Image & ": the default is still 'dflt'");
+      end loop;
+   end Test_Declared_Default_Kept;
+
    --  Flag counts and values restart from zero on every run.
    --  @relation(FUNC-CMD-011) @relation(FUNC-PARSE-025)
    procedure Test_Flag_Count_And_Value_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -257,6 +276,8 @@ package body Aclida_Run_Reset_Tests is
         (T,
          (Test_Standalone_Environment_Entity_Cleared'Access,
           AUnit.Format ("Standalone environment variable entity cleared")));
+      Add_Routine
+        (T, (Test_Declared_Default_Kept'Access, AUnit.Format ("Declared environment default kept across runs")));
       Add_Routine (T, (Test_Flag_Count_And_Value_Cleared'Access, AUnit.Format ("Flag count and value cleared")));
       Add_Routine (T, (Test_Positional_Values_Cleared'Access, AUnit.Format ("Positional values cleared")));
       Add_Routine (T, (Test_Builtins_Installed_Once'Access, AUnit.Format ("Built-in surface installed once")));

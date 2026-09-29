@@ -1059,7 +1059,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    procedure Reset (Arg : in out Float_Environment_Variable) is
    begin
       Arg.Typed_Values := Value_Vectors.Empty_Vector;
-      Arg.Default_Values := Value_Vectors.Empty_Vector;
+   --  Default_Values are declaration data: a per-run reset keeps them (KI-009)
    end Reset;
 
    overriding
