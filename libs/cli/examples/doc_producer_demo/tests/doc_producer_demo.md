@@ -1,0 +1,129 @@
+# Feature: doc_producer_demo — documentation producer and registry dump
+
+End-to-end scenarios for `doc_producer_demo` (run by `tools/run_e2e.sh` in the
+example directory). bbt 0.3.0 merges standard error into the output.
+
+## Scenario: the root command points to the registry dump
+
+- When I run `./bin/doc_producer_demo`
+- Then I get no error
+- And the output contains `doc_producer_demo is a documentation producer; nothing to execute.`
+- And the output contains `Export the registry with: doc_producer_demo __dump-registry`
+
+## Scenario: the registry dump is an aclida-1 JSON document
+
+- When I run `sh -c "./bin/doc_producer_demo __dump-registry | head -n 1"`
+- Then the output is `{`
+- When I run `./bin/doc_producer_demo __dump-registry`
+- Then I get no error
+- And the output contains `"schema": "aclida-1"`
+- And the output contains `"title": "doc_producer_demo"`
+- And the output contains `"version": "0.1.0"`
+
+## Scenario: the registry dump mentions aclida-doc, not aclida-man
+
+- When I run `./bin/doc_producer_demo __dump-registry`
+- Then the output contains `"summary": "Documentation producer reference app (feeds aclida-doc)"`
+- And the output does not contain `aclida-man`
+
+## Scenario: the registry dump declares exit code 2 as a usage error
+
+- When I run `./bin/doc_producer_demo __dump-registry`
+- Then the output contains
+```
+        "code": 2,
+        "description": "Usage error"
+```
+- And the output contains
+```
+            "code": 69,
+            "description": "Document store unavailable (EX_UNAVAILABLE)"
+```
+
+## Scenario: the registry dump carries env bindings, deprecation and hidden entities
+
+- When I run `./bin/doc_producer_demo __dump-registry`
+- Then the output contains `"x-aclida-env-prefix": "DOCGEN"`
+- And the output contains `"x-aclida-env": "DOCPROD_CONFIG"`
+- And the output contains `"x-aclida-deprecation-message": "the cache layout is always current since 1.1; drop the flag"`
+- And the output contains `"name": "--internal-census"`
+- And the output contains `"name": "_introspect"`
+- And the output contains `"hidden": true`
+
+## Scenario: the help shows the doc-rich metadata
+
+- When I run `./bin/doc_producer_demo --help`
+- Then I get no error
+- And the output contains `doc_producer_demo: Documentation producer reference app (feeds aclida-doc)`
+- And the output contains `authors: Demo Maintainers, Demo Contributors`
+- And the output contains `Usage: doc_producer_demo [OPTIONS] [COMMAND]`
+- And the output contains `[env: DOCPROD_CONFIG]`
+- And the output contains `[env: DOCGEN_TOKEN, sensitive]`
+- And the output contains `pipeline  How this app feeds the doc renderers`
+- And the output contains `2  Usage error`
+- And the output contains `doc_producer_demo __dump-registry | aclida-doc --output-dir man/`
+- And the output does not contain `aclida-man`
+
+## Scenario: hidden entities stay out of the help
+
+- When I run `./bin/doc_producer_demo --help`
+- Then the output does not contain `_introspect`
+- And the output does not contain `--internal-census`
+
+## Scenario: the sub-commands run their stand-in handlers
+
+- When I run `./bin/doc_producer_demo config get render.allow_tokens`
+- Then I get no error
+- And the output is `config get: stand-in handler (would print the configuration value).`
+- When I run `./bin/doc_producer_demo config set k v`
+- Then the output is `config set: stand-in handler (would store the configuration value).`
+- When I run `./bin/doc_producer_demo serve`
+- Then the output is `serve: stand-in handler (would run the demo document server).`
+- When I run `./bin/doc_producer_demo collect ./out ./man --exclude *.tmp`
+- Then the output is `collect: stand-in handler (would gather the given paths).`
+
+## Scenario: collect requires at least one path
+
+- When I run `sh -c "./bin/doc_producer_demo collect; echo exit: $?"`
+- Then the output contains `paths: requires at least 1 value`
+- And the output contains `exit: 2`
+
+## Scenario: sync stops on an unmet prerequisite
+
+The staging directory `/var/tmp/docprod` and `DOCPROD_SYNC_TOKEN` are not
+provided, so a prerequisite fails with exit code 1.
+
+- When I run `sh -c "env -u DOCPROD_SYNC_TOKEN ./bin/doc_producer_demo sync; echo exit: $?"`
+- Then the output contains `Error: `
+- And the output does not contain `stand-in handler`
+- And the output contains `exit: 1`
+
+## Scenario: the pipeline topic prints its text
+
+- When I run `./bin/doc_producer_demo pipeline`
+- Then I get no error
+- And the output contains `PIPELINE - how doc_producer_demo feeds the doc renderers`
+- And the output contains `doc_producer_demo __dump-registry | aclida-doc --output-dir man/`
+- And the output contains `backslashes such as \mnt\share and a Windows path C:\Users\demo`
+
+## Scenario: sub-command help shows options and exit codes
+
+- When I run `./bin/doc_producer_demo serve --help`
+- Then I get no error
+- And the output contains `Usage: doc_producer_demo serve [OPTIONS]`
+- And the output contains `-b, --bind <BIND>`
+- And the output contains `69  Document store unavailable (EX_UNAVAILABLE)`
+- When I run `./bin/doc_producer_demo config --help`
+- Then the output contains `-s, --store <STORE>`
+- And the output contains `get  Print a configuration value`
+
+## Scenario: an unknown command is a usage error
+
+- When I run `sh -c "./bin/doc_producer_demo bogus; echo exit: $?"`
+- Then the output contains `Error: Unknown command 'bogus'.`
+- And the output contains `exit: 2`
+
+## Scenario: the version flag prints the application version
+
+- When I run `./bin/doc_producer_demo --version`
+- Then the output is `doc_producer_demo 0.1.0`

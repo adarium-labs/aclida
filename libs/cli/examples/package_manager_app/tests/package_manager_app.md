@@ -1,0 +1,180 @@
+# Feature: package_manager_app — production-like package manager CLI
+
+End-to-end scenarios for `package_manager_app` (program name `pkg`, run by
+`tools/run_e2e.sh` in the example directory). bbt 0.3.0 merges standard error
+into the output.
+
+The sub-command option `install --version` is not exercised: it is shadowed by
+the built-in version flag (KI-024).
+
+## Scenario: without a command the root handler prints an overview
+
+- When I run `./bin/package_manager_app`
+- Then I get no error
+- And the output contains `pkg - A package manager for Ada libraries`
+- And the output contains `Usage: pkg <command> [options] [args]`
+- And the output contains `Run 'pkg <command> --help' for command help.`
+
+## Scenario: install a package
+
+- When I run `./bin/package_manager_app install aunit`
+- Then I get no error
+- And the output is
+
+```
+Resolving dependencies...
+Installing aunit...
+Successfully installed aunit
+```
+
+## Scenario: the global verbose and quiet flags change the install output
+
+- When I run `./bin/package_manager_app install aunit --verbose`
+- Then the output contains `  Checking aunit...`
+- When I run `./bin/package_manager_app -v install aunit`
+- Then the output contains `  Checking aunit...`
+- When I run `./bin/package_manager_app install aunit --quiet`
+- Then the output does not contain `Resolving dependencies...`
+- And the output contains `Successfully installed aunit`
+
+## Scenario: install accepts the dev flag
+
+- When I run `./bin/package_manager_app install gnatcoll --dev`
+- Then I get no error
+- And the output contains `Successfully installed gnatcoll`
+
+## Scenario: remove a package
+
+- When I run `./bin/package_manager_app remove aunit`
+- Then I get no error
+- And the output contains `Removing aunit...`
+- And the output contains `Successfully removed aunit`
+
+## Scenario: a missing required package argument is a usage error
+
+- When I run `sh -c "./bin/package_manager_app install; echo exit: $?"`
+- Then the output contains `Validation failed:`
+- And the output contains `package: expected exactly 1 value, got 0`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/package_manager_app remove; echo exit: $?"`
+- Then the output contains `package: expected exactly 1 value, got 0`
+- And the output contains `exit: 2`
+
+## Scenario: search with a limit, in both spellings
+
+- When I run `./bin/package_manager_app search json --limit 5`
+- Then I get no error
+- And the output contains `Searching for 'json'...`
+- And the output contains `json-ada (0.1.0)`
+- And the output contains `  JSON parser for Ada`
+- When I run `./bin/package_manager_app search json --limit=5`
+- Then the output contains `json-ada (0.1.0)`
+
+## Scenario: the limit caps the number of results
+
+- When I run `./bin/package_manager_app search a --limit 1`
+- Then I get no error
+- And the output contains `aunit (26.0.0)`
+- And the output does not contain `gnatcoll (24.0.0)`
+
+## Scenario: a limit outside 1 .. 100 is a validation error
+
+- When I run `sh -c "./bin/package_manager_app search json --limit 0; echo exit: $?"`
+- Then the output contains `--limit: Invalid integer value: '0'. Expected value in range 1 .. 100`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/package_manager_app search json --limit abc; echo exit: $?"`
+- Then the output contains `--limit: Invalid integer value: 'abc'`
+- And the output contains `exit: 2`
+
+## Scenario: search results in JSON
+
+- When I run `./bin/package_manager_app search json --json`
+- Then I get no error
+- And the output contains `{"results": [`
+- And the output contains `{"name": "json-ada", "version": "0.1.0", "description": "JSON parser for Ada"}`
+
+## Scenario: list the available and the installed packages
+
+- When I run `./bin/package_manager_app list`
+- Then I get no error
+- And the output contains `Available packages:`
+- And the output contains `  aunit 26.0.0`
+- And the output contains `  xmlada 24.0.0`
+- When I run `./bin/package_manager_app list --installed`
+- Then the output contains `Installed packages:`
+
+## Scenario: list in JSON
+
+- When I run `./bin/package_manager_app list --json`
+- Then I get no error
+- And the output contains `{"packages": [`
+- And the output contains `  {"name": "aunit", "version": "26.0.0"},`
+- And the output contains `  {"name": "xmlada", "version": "24.0.0"}`
+- And the output contains `]}`
+
+## Scenario: package information in text and in JSON
+
+- When I run `./bin/package_manager_app info gnatcoll`
+- Then I get no error
+- And the output contains `Name:        gnatcoll`
+- And the output contains `Version:     24.0.0`
+- And the output contains `Description: GNAT component collection`
+- When I run `./bin/package_manager_app info gnatcoll --json`
+- Then the output contains `  "name": "gnatcoll",`
+- And the output contains `  "maintainers": ["ada@example.com"]`
+- When I run `./bin/package_manager_app --json info aunit`
+- Then the output contains `  "version": "26.0.0",`
+
+## Scenario: information on an unknown package fails with exit 1
+
+- When I run `sh -c "./bin/package_manager_app info nope; echo exit: $?"`
+- Then the output contains `error: package 'nope' not found`
+- And the output contains `exit: 1`
+
+## Scenario: update the package index
+
+- When I run `./bin/package_manager_app update`
+- Then I get no error
+- And the output contains `Updating package index...`
+- And the output contains `Package index updated successfully.`
+- And the output contains `6 packages available.`
+- When I run `./bin/package_manager_app --verbose update`
+- Then the output contains `  Fetching from https://alire.ada.dev/index/...`
+- When I run `./bin/package_manager_app --quiet update`
+- Then the output does not contain `Updating package index...`
+
+## Scenario: an unknown command is a usage error
+
+- When I run `sh -c "./bin/package_manager_app bogus; echo exit: $?"`
+- Then the output contains `Error: Unknown command 'bogus'.`
+- And the output contains `exit: 2`
+
+## Scenario: the version flag prints the application version
+
+- When I run `./bin/package_manager_app --version`
+- Then the output is `pkg 1.0.0`
+
+## Scenario: the help shows categories, global options and the epilogue
+
+- When I run `./bin/package_manager_app --help`
+- Then I get no error
+- And the output contains `Usage: pkg [OPTIONS] [COMMAND]`
+- And the output contains `Format Options:`
+- And the output contains `--[no-]json`
+- And the output contains `-v, --[no-]verbose`
+- And the output contains `-q, --[no-]quiet`
+- And the output contains `Discovery Commands:`
+- And the output contains `Package Commands:`
+- And the output contains `pkg search json --limit=5`
+- And the output contains `For more information, visit: https://example.com/pkg/docs`
+
+## Scenario: sub-command help shows its argument and options
+
+- When I run `./bin/package_manager_app install --help`
+- Then I get no error
+- And the output contains `Usage: pkg install [OPTIONS] <package>`
+- And the output contains `<package>`
+- And the output contains `--[no-]dev`
+- When I run `./bin/package_manager_app search --help`
+- Then the output contains `Usage: pkg search [OPTIONS] <query>`
+- And the output contains `-l, --limit <LIMIT>`

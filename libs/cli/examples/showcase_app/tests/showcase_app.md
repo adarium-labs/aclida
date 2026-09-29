@@ -1,0 +1,268 @@
+# Feature: showcase_app — exhaustive framework demonstration
+
+End-to-end scenarios for `showcase_app` (run by `tools/run_e2e.sh` in the
+example directory). bbt 0.3.0 merges standard error into the output, and the
+program prints an "i18n demo" block on standard error before every run: the
+checks use `output contains`, never `output is`.
+
+Not checked here: the On_Pre_Parse / On_Post_Parse / On_Parse_Error /
+On_Command_Not_Found hooks and the `--tag a,b` folding hook (KI-025); the
+`install --port` values below 1024 (a Forbids rule treats the `--use-cache`
+default as present); inherited options in sub-command help (KI-022).
+
+## Scenario: without a command the root handler prints a hint
+
+- When I run `./bin/showcase_app`
+- Then I get no error
+- And the output contains `showcase_app — pick a subcommand. Try --help.`
+
+## Scenario: the i18n demo block goes to standard error only
+
+- When I run `sh -c "./bin/showcase_app --version 2>&1 >/dev/null"`
+- Then the output contains `--- i18n demo: French stub seam (FUNC-I18N-003/004) ---`
+- And the output contains `simple               : Installe un paquet depuis le registre`
+- And the output contains `parameterized        : Voulez-vous dire 'instal' ?`
+- And the output contains `untranslated msgid   : Remove one or more installed packages`
+- When I run `sh -c "./bin/showcase_app --version 2>/dev/null"`
+- Then the output is `showcase_app 0.1.0`
+
+## Scenario: install with the defaults
+
+- When I run `./bin/showcase_app install ada`
+- Then I get no error
+- And the output contains `install: package         = ada`
+- And the output contains `install: host            = registry.local`
+- And the output contains `install: port            =  8443`
+- And the output contains `install: format          = TEXT`
+- And the output contains `install: token supplied  = no`
+
+## Scenario: the epilogue example succeeds
+
+- When I run `sh -c "./bin/showcase_app install ada --port 8443 --host repo.example.com --format json --token s3cr3t; echo exit: $?"`
+- Then the output contains `install: host            = repo.example.com`
+- And the output contains `install: format          = JSON`
+- And the output contains `install: token supplied  = yes (redacted)`
+- And the output does not contain `s3cr3t`
+- And the output contains `exit: 0`
+
+## Scenario: the json format requires a token
+
+- When I run `sh -c "./bin/showcase_app install ada --format json; echo exit: $?"`
+- Then the output contains `Validation failed:`
+- And the output contains `Required option --token is missing [when option --format = json]`
+- And the output contains `exit: 2`
+- And the output does not contain `install: package`
+
+## Scenario: repeatable options append and count
+
+- When I run `./bin/showcase_app install ada --tag stable -g lts -ddd`
+- Then I get no error
+- And the output contains `install: tag             = stable`
+- And the output contains `install: tag             = lts`
+- And the output contains `install: debug verbosity =  3`
+- When I run `./bin/showcase_app install ada -d -d`
+- Then the output contains `install: debug verbosity =  2`
+
+## Scenario: the last format wins and the yml alias selects YAML
+
+- When I run `./bin/showcase_app install ada --format json --format yaml`
+- Then I get no error
+- And the output contains `install: format          = YAML`
+- When I run `./bin/showcase_app install ada --format=yaml --format=text`
+- Then the output contains `install: format          = TEXT`
+- When I run `./bin/showcase_app install ada --format yml`
+- Then the output contains `install: format          = YAML`
+
+## Scenario: a single-occurrence option given twice is a usage error
+
+- When I run `sh -c "./bin/showcase_app install ada --port 1 --port 2; echo exit: $?"`
+- Then the output contains `Error: Option '--port' cannot be used more than once.`
+- And the output contains `exit: 2`
+
+## Scenario: typed option values are range-checked
+
+- When I run `sh -c "./bin/showcase_app install ada --port 70000; echo exit: $?"`
+- Then the output contains `--port: Invalid integer value: '70000'. Expected value in range 1 .. 65535`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/showcase_app install ada --format xml; echo exit: $?"`
+- Then the output contains `--format: Invalid value: 'xml'.`
+- And the output contains `exit: 2`
+
+## Scenario: install requires its package argument
+
+- When I run `sh -c "./bin/showcase_app install; echo exit: $?"`
+- Then the output contains `package: expected exactly 1 value, got 0`
+- And the output contains `exit: 2`
+
+## Scenario: option values come from SHOWCASE_* environment variables
+
+- When I run `env SHOWCASE_HOST=repo.example.com ./bin/showcase_app install ada`
+- Then I get no error
+- And the output contains `install: host            = repo.example.com`
+- When I run `env SHOWCASE_PORT=9000 SHOWCASE_FORMAT=yaml ./bin/showcase_app install ada`
+- Then the output contains `install: port            =  9000`
+- And the output contains `install: format          = YAML`
+
+## Scenario: the command line overrides the environment
+
+- When I run `env SHOWCASE_HOST=envhost ./bin/showcase_app install ada --host cli.example.com`
+- Then I get no error
+- And the output contains `install: host            = cli.example.com`
+- And the output does not contain `envhost`
+
+## Scenario: verbose mode runs the handler hooks
+
+- When I run `./bin/showcase_app --verbose install ada`
+- Then I get no error
+- And the output contains `install: verbose mode enabled`
+- And the output contains `[hook on_validation_success] resolved value set logged`
+- And the output contains `[hook on_pre_handler] resolved command: install`
+- And the output contains `[hook on_post_handler/install] audit log entry written`
+- And the output contains `[hook on_finalize] audit log flushed`
+
+## Scenario: verbose and quiet are mutually exclusive
+
+- When I run `sh -c "./bin/showcase_app --verbose --quiet install ada; echo exit: $?"`
+- Then the output contains `Validation failed:`
+- And the output contains `[when (option --verbose is present) and (option --quiet is present)]`
+- And the output contains `exit: 2`
+
+## Scenario: tag with a checksum, a ratio and a format
+
+- When I run `./bin/showcase_app tag svc-backend --ratio 0.75 --checksum 0xCAFEBABE`
+- Then I get no error
+- And the output contains `tag: name     = svc-backend`
+- And the output contains `tag: checksum = 16#CAFEBABE#`
+- And the output contains `tag: ratio    =  0.750`
+- And the output contains `tag: format   = TEXT`
+- When I run `./bin/showcase_app tag svc-backend --ratio 0.75 --checksum 0xDEADBEEF json`
+- Then the output contains `tag: checksum = 16#DEADBEEF#`
+- And the output contains `tag: format   = JSON`
+
+## Scenario: the upper bound of the ratio range is accepted
+
+- When I run `sh -c "./bin/showcase_app tag svc-x --ratio 1.0 --checksum 0x1 json; echo exit: $?"`
+- Then the output contains `tag: ratio    =  1.000`
+- And the output contains `exit: 0`
+
+## Scenario: tag rejects a missing checksum, a bad ratio and a bad name
+
+- When I run `sh -c "./bin/showcase_app tag svc-backend; echo exit: $?"`
+- Then the output contains `--checksum: required option is missing`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/showcase_app tag svc-x --ratio 1.5 --checksum 0x1; echo exit: $?"`
+- Then the output contains `--ratio: Invalid fixed-point value: '1.5'`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/showcase_app tag svc-x --checksum zz; echo exit: $?"`
+- Then the output contains `--checksum: Invalid modular value: 'zz'. Expected value in range 0 .. 4294967295`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/showcase_app tag bad --checksum 0x1; echo exit: $?"`
+- Then the output contains `tag-name: Value must start with 'svc-'`
+- And the output contains `exit: 2`
+
+## Scenario: remove several packages
+
+- When I run `./bin/showcase_app remove pkg1 pkg2 pkg3 --force`
+- Then I get no error
+- And the output contains `package(s)  force=yes  dry-run=no`
+- And the output contains `  - pkg1`
+- And the output contains `  - pkg3`
+- When I run `./bin/showcase_app remove pkg1 --dry-run`
+- Then the output contains `force=no  dry-run=yes`
+
+## Scenario: remove rejects force with dry-run and an empty list
+
+- When I run `sh -c "./bin/showcase_app remove pkg1 --force --dry-run; echo exit: $?"`
+- Then the output contains `[when (option --force is present) and (option --dry-run is present)]`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/showcase_app remove; echo exit: $?"`
+- Then the output contains `packages: requires at least 1 value`
+- And the output contains `exit: 2`
+
+## Scenario: nested config get and set
+
+- When I run `./bin/showcase_app config get database.url`
+- Then I get no error
+- And the output contains `config get database.url`
+- When I run `./bin/showcase_app config set database.url postgres://db.example/aclida`
+- Then the output contains `config set database.url = postgres://db.example/aclida`
+
+## Scenario: shortcuts expand to the nested config commands
+
+- When I run `./bin/showcase_app cg database.url`
+- Then I get no error
+- And the output contains `config get database.url`
+- When I run `./bin/showcase_app set-host repo.local`
+- Then the output contains `config set host = repo.local`
+- When I run `./bin/showcase_app shortcut list`
+- Then the output contains `cg  config get`
+- And the output contains `set-host  config set host`
+
+## Scenario: stats inspects every path and needs at least one
+
+- When I run `./bin/showcase_app stats src bin`
+- Then I get no error
+- And the output contains `path(s) inspected`
+- And the output contains `  src`
+- And the output contains `  bin`
+- When I run `sh -c "./bin/showcase_app stats; echo exit: $?"`
+- Then the output contains `paths: requires at least 1 value`
+- And the output contains `exit: 2`
+
+## Scenario: help topics print their long description
+
+- When I run `./bin/showcase_app concepts`
+- Then I get no error
+- And the output contains `CONCEPTS - the showcase domain model`
+- And the output contains `See also: the recipes topic for step-by-step walkthroughs.`
+- And the output does not contain `Usage:`
+- When I run `./bin/showcase_app help recipes`
+- Then I get no error
+- And the output contains `RECIPES - step-by-step task walkthroughs`
+- And the output contains `  2. Inspect shortcuts with: showcase_app shortcut list`
+
+## Scenario: the root help shows categories, topics, environment and exit codes
+
+- When I run `./bin/showcase_app --help`
+- Then I get no error
+- And the output contains `Usage: showcase_app [OPTIONS] [COMMAND]`
+- And the output contains `Diagnostic commands:`
+- And the output contains `Lifecycle commands:`
+- And the output contains `Topics:`
+- And the output contains `  concepts  Background reading on the domain model`
+- And the output contains `Environment variables:`
+- And the output contains `Exit status:`
+- And the output contains `  0  Success`
+- And the output contains `  2  Usage error`
+- And the output does not contain `EX_USAGE`
+- And the output does not contain `  64  `
+- And the output does not contain `Internal diagnostics`
+- And the output contains `  showcase_app install ada --port 8443 --host repo.example.com --format json --token s3cr3t`
+- When I run `./bin/showcase_app help`
+- Then the output contains `Topics:`
+
+## Scenario: the install help shows its options and exit codes
+
+- When I run `./bin/showcase_app install --help`
+- Then I get no error
+- And the output contains `Usage: showcase_app install [OPTIONS] <package>`
+- And the output contains `-p, --port <PORT>`
+- And the output contains `-T, --token <TOKEN>`
+- And the output contains `text   Human-readable plain text`
+- And the output contains `69  Registry unavailable (EX_UNAVAILABLE)`
+
+## Scenario: the registry dump is JSON on standard output with the declared exit codes
+
+- When I run `sh -c "./bin/showcase_app __dump-registry 2>/dev/null; echo exit: $?"`
+- Then the output contains `  "schema": "aclida-1",`
+- And the output contains `"description": "Usage error"`
+- And the output does not contain `"code": 64`
+- And the output does not contain `EX_USAGE`
+- And the output does not contain `i18n demo`
+- And the output contains `exit: 0`
+
+## Scenario: an unknown command is a usage error
+
+- When I run `sh -c "./bin/showcase_app bogus; echo exit: $?"`
+- Then the output contains `Error: Unknown command 'bogus'.`
+- And the output contains `exit: 2`

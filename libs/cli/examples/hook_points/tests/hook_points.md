@@ -1,0 +1,108 @@
+# Feature: hook_points — named hook points around a deploy command
+
+End-to-end scenarios for `hook_points` (binary `hook_points_example`, the
+`deploy` command, run by `tools/run_e2e.sh` in the example directory).
+bbt 0.3.0 merges standard error into the output.
+
+Not covered on purpose: the On_Pre_Parse / On_Post_Parse / On_Parse_Error /
+On_Command_Not_Found hooks and On_Finalize after a parse error (KI-025), and
+the `rollback` / `status` sub-commands, whose words the direct mode swallows
+(KI-026).
+
+## Scenario: a deployment runs the hooks around the handler in order
+
+- When I run `./bin/hook_points_example production`
+- Then I get no error
+- And the output contains
+```
+[On_Initialize] Loading configuration...
+[On_Initialize] Configuration loaded successfully.
+[On_Validation_Success] Command validated: deploy
+[On_Pre_Handler] Authentication check...
+[On_Pre_Handler] Authentication verified.
+[On_Pre_Handler] Proceeding with real deployment...
+[Handler:deploy] Executing deployment...
+[Handler:deploy] Deploying to: production
+[Handler:deploy] Deployment complete.
+[On_Post_Handler] Post-deployment reporting...
+[On_Post_Handler] Deploy result: success
+[On_Finalize] Cleaning up resources...
+```
+- And the output contains `[On_Finalize] Total deployments this session:`
+- And the output contains `[On_Finalize] Last environment: production`
+- And the output contains `[On_Finalize] Shutdown complete.`
+
+## Scenario: staging without --dry-run deploys
+
+- When I run `./bin/hook_points_example staging`
+- Then I get no error
+- And the output contains `[Handler:deploy] Deploying to: staging`
+- And the output contains `[Handler:deploy] Deployment complete.`
+- And the output contains `[On_Finalize] Last environment: staging`
+- And the output does not contain `Dry run`
+
+## Scenario: --dry-run short-circuits the deployment
+
+- When I run `./bin/hook_points_example staging --dry-run`
+- Then I get no error
+- And the output contains `[On_Pre_Handler] Authentication verified.`
+- And the output contains `[On_Pre_Handler] --dry-run flag set; skipping actual deployment.`
+- And the output contains `[On_Pre_Handler] Would deploy to: staging`
+- And the output contains `[Handler:deploy] Dry run: nothing deployed.`
+- And the output contains `[On_Finalize] Shutdown complete.`
+- And the output does not contain `Executing deployment`
+- And the output does not contain `Deployment complete.`
+- And the output does not contain `Deploy result:`
+
+## Scenario: the short -d flag is a dry run too
+
+- When I run `./bin/hook_points_example -d dev`
+- Then I get no error
+- And the output contains `[On_Pre_Handler] Would deploy to: dev`
+- And the output contains `[Handler:deploy] Dry run: nothing deployed.`
+- And the output does not contain `Executing deployment`
+
+## Scenario: the verbose flag is accepted
+
+- When I run `./bin/hook_points_example --verbose production`
+- Then I get no error
+- And the output contains `[Handler:deploy] Deployment complete.`
+
+## Scenario: a missing environment is a usage error
+
+- When I run `sh -c "./bin/hook_points_example; echo exit: $?"`
+- Then the output contains `[On_Initialize] Loading configuration...`
+- And the output contains `env: expected exactly 1 value, got 0`
+- And the output contains `exit: 2`
+- And the output does not contain `[Handler:deploy]`
+
+## Scenario: a second environment is a usage error
+
+- When I run `sh -c "./bin/hook_points_example production staging; echo exit: $?"`
+- Then the output contains `Error: Unexpected argument 'staging'.`
+- And the output contains `exit: 2`
+- And the output does not contain `[Handler:deploy]`
+
+## Scenario: an unknown option is a usage error
+
+- When I run `sh -c "./bin/hook_points_example --bogus production; echo exit: $?"`
+- Then the output contains `Error: Unknown option`
+- And the output contains `exit: 2`
+- And the output does not contain `[Handler:deploy]`
+
+## Scenario: the help lists the argument, the options and the commands
+
+- When I run `./bin/hook_points_example --help`
+- Then I get no error
+- And the output contains `Usage: deploy [OPTIONS] [COMMAND] <env>`
+- And the output contains `<env>  Target environment (production, staging, dev)  (required)`
+- And the output contains `-d, --[no-]dry-run`
+- And the output contains `-v, --[no-]verbose`
+- And the output contains `rollback    Roll back a deployment`
+- And the output contains `status      Check deployment status`
+
+## Scenario: the version flag prints the application version
+
+- When I run `./bin/hook_points_example --version`
+- Then I get no error
+- And the output contains `deploy 1.0.0`

@@ -1,0 +1,264 @@
+# Feature: aclida-doc — man and Markdown pages from the Command IR JSON dump
+
+End-to-end scenarios for the `aclida-doc` tool (run by `tools/run_e2e.sh`
+with `libs/docgen` as the working directory). bbt 0.3.0 merges standard
+error into the output.
+
+Pages are written into the scratch directory `e2e-out`, recreated empty by
+each scenario and removed by its last step. The goldens under
+`test-data/goldens/` are rendered with `--date 2026-09-24`
+(`scripts/regen_fixtures.sh`), so every golden comparison pins that date.
+
+Exit codes (README): 0 pages written, 1 usage error, 2 invalid dump,
+3 write failure.
+
+## Scenario: the help lists the shared and the man-only options
+
+- When I run `./bin/aclida-doc --help`
+- Then I get no error
+- And the output contains `Usage: aclida-doc [OPTIONS]`
+- And the output contains `--output-dir <OUTPUT_DIR>`
+- And the output contains `--input <INPUT>`
+- And the output contains `--format <FORMAT>`
+- And the output contains `Allowed: man, markdown`
+- And the output contains `--section <SECTION>`
+- And the output contains `--date <DATE>`
+
+## Scenario: the version flag prints the tool version
+
+- When I run `./bin/aclida-doc --version`
+- Then the output is `aclida-doc 0.1.0-dev`
+- And I get no error
+
+## Scenario: man pages rendered from a dump file equal the goldens
+
+- Given the new directory `e2e-out`
+- When I run `./bin/aclida-doc --input test-data/dumps/showcase_app.json --output-dir e2e-out --date 2026-09-24`
+- Then I get no error
+- And file `e2e-out/showcase_app.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app.1`
+- And file `e2e-out/showcase_app-install.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app-install.1`
+- And file `e2e-out/showcase_app-remove.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app-remove.1`
+- And file `e2e-out/showcase_app-config.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app-config.1`
+- And file `e2e-out/showcase_app-config-get.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app-config-get.1`
+- And file `e2e-out/showcase_app-tag.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app-tag.1`
+- And file `e2e-out/showcase_app-stats.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app-stats.1`
+- And file `e2e-out/showcase_app-shortcut-add.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app-shortcut-add.1`
+- And file `e2e-out/showcase_app-concepts.1` is equal to file `test-data/goldens/man/showcase_app/showcase_app-concepts.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: the explicit man format gives the same pages
+
+- Given the new directory `e2e-out`
+- When I run `./bin/aclida-doc --format man --input test-data/dumps/doc_producer_demo.json --output-dir e2e-out --date 2026-09-24`
+- Then I get no error
+- And file `e2e-out/doc_producer_demo.1` is equal to file `test-data/goldens/man/doc_producer_demo/doc_producer_demo.1`
+- And file `e2e-out/doc_producer_demo-pipeline.1` is equal to file `test-data/goldens/man/doc_producer_demo/doc_producer_demo-pipeline.1`
+- And file `e2e-out/doc_producer_demo-config-set.1` is equal to file `test-data/goldens/man/doc_producer_demo/doc_producer_demo-config-set.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: Markdown pages rendered from a dump file equal the goldens
+
+- Given the new directory `e2e-out`
+- When I run `./bin/aclida-doc --format markdown --input test-data/dumps/showcase_app.json --output-dir e2e-out --date 2026-09-24`
+- Then I get no error
+- And file `e2e-out/showcase_app.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app.md`
+- And file `e2e-out/showcase_app-install.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app-install.md`
+- And file `e2e-out/showcase_app-remove.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app-remove.md`
+- And file `e2e-out/showcase_app-config.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app-config.md`
+- And file `e2e-out/showcase_app-config-get.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app-config-get.md`
+- And file `e2e-out/showcase_app-tag.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app-tag.md`
+- And file `e2e-out/showcase_app-stats.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app-stats.md`
+- And file `e2e-out/showcase_app-shortcut-add.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app-shortcut-add.md`
+- And file `e2e-out/showcase_app-concepts.md` is equal to file `test-data/goldens/markdown/showcase_app/showcase_app-concepts.md`
+- And there is no file `e2e-out/index.md`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: the dump is read from standard input when --input is absent
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "cat test-data/dumps/hello_world.json | ./bin/aclida-doc --output-dir e2e-out --date 2026-09-24"`
+- Then I get no error
+- And file `e2e-out/hello_world.1` is equal to file `test-data/goldens/man/hello_world/hello_world.1`
+- And file `e2e-out/hello_world-help.1` is equal to file `test-data/goldens/man/hello_world/hello_world-help.1`
+- And file `e2e-out/hello_world-version.1` is equal to file `test-data/goldens/man/hello_world/hello_world-version.1`
+- And file `e2e-out/hello_world-completion.1` is equal to file `test-data/goldens/man/hello_world/hello_world-completion.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: Markdown pages can be rendered from standard input
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --format markdown --output-dir e2e-out < test-data/dumps/hello_world.json"`
+- Then I get no error
+- And file `e2e-out/hello_world.md` is equal to file `test-data/goldens/markdown/hello_world/hello_world.md`
+- And file `e2e-out/hello_world-help.md` is equal to file `test-data/goldens/markdown/hello_world/hello_world-help.md`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: the output directory is created when missing
+
+- Given the new directory `e2e-out`
+- When I run `./bin/aclida-doc --input test-data/dumps/hello_world.json --output-dir e2e-out/man --date 2026-09-24`
+- Then I get no error
+- And there is a file `e2e-out/man/hello_world.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: --section changes the page extension and the .TH section
+
+- Given the new directory `e2e-out`
+- When I run `./bin/aclida-doc --section 7 --input test-data/dumps/hello_world.json --output-dir e2e-out --date 2026-09-24`
+- Then I get no error
+- And there is a file `e2e-out/hello_world-help.7`
+- And there is no file `e2e-out/hello_world.1`
+- And file `e2e-out/hello_world.7` contains `.TH HELLO_WORLD 7 "2026-09-24" "hello_world 2.0.0" "hello_world"`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: --separator changes the page file names
+
+- Given the new directory `e2e-out`
+- When I run `./bin/aclida-doc --format markdown --separator _ --input test-data/dumps/hello_world.json --output-dir e2e-out`
+- Then I get no error
+- And there is a file `e2e-out/hello_world_help.md`
+- And there is a file `e2e-out/hello_world_version.md`
+- And there is no file `e2e-out/hello_world-help.md`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: SOURCE_DATE_EPOCH sets the reproducibility date
+
+- Given the new directory `e2e-out`
+- When I run `env SOURCE_DATE_EPOCH=1790208000 ./bin/aclida-doc --input test-data/dumps/hello_world.json --output-dir e2e-out`
+- Then I get no error
+- And file `e2e-out/hello_world.1` is equal to file `test-data/goldens/man/hello_world/hello_world.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a missing --output-dir is a usage error
+
+- When I run `sh -c "./bin/aclida-doc --input test-data/dumps/hello_world.json; echo exit: $?"`
+- Then the output contains `aclida-doc: missing required --output-dir`
+- And the output contains `exit: 1`
+
+## Scenario: an unknown --format value is a usage error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --format pdf --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `--format: Invalid value: 'pdf'.`
+- And the output contains `exit: 1`
+- And there is no file `e2e-out/hello_world.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a man-only flag under --format markdown is a usage error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --format markdown --section 3 --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `aclida-doc: man-only flags (--section, --title, --source, --manual, --see-also, --no-section) are not valid with --format markdown`
+- And the output contains `exit: 1`
+- And there is no file `e2e-out/hello_world.md`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a --section out of 1..9 is a usage error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --section 10 --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `--section: Invalid integer value: '10'. Expected value in range 1 .. 9`
+- And the output contains `exit: 1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a malformed --date is a usage error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --date 2026-13-45 --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `aclida-doc: --date must be YYYY-MM-DD: 2026-13-45`
+- And the output contains `exit: 1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a forbidden --separator is a usage error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --separator / --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `aclida-doc: --separator must be 1..4 printable characters`
+- And the output contains `exit: 1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: an invalid SOURCE_DATE_EPOCH is a usage error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "SOURCE_DATE_EPOCH=abc ./bin/aclida-doc --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `aclida-doc: invalid SOURCE_DATE_EPOCH value`
+- And the output contains `exit: 1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a repeated option is a usage error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --format man --format man --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `Error: Option '--format' cannot be used more than once.`
+- And the output contains `exit: 1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: an unknown option is a usage error
+
+The quoted spelling is not checked: the message drops the dashes (KI-029).
+
+- When I run `sh -c "./bin/aclida-doc --bogus --input test-data/dumps/hello_world.json; echo exit: $?"`
+- Then the output contains `Error: Unknown option`
+- And the output contains `exit: 1`
+
+## Scenario: an unreadable input file is a usage error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --input e2e-no-such-dump.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `aclida-doc: cannot read dump from input at e2e-no-such-dump.json`
+- And the output contains `exit: 1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a malformed JSON dump is an invalid-dump error
+
+- Given the new directory `e2e-out`
+- Given the new file `e2e-malformed.json` containing `{"opencli": "0.1", `
+- When I run `sh -c "./bin/aclida-doc --input e2e-malformed.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `aclida-doc: expected a JSON string value at $`
+- And the output contains `exit: 2`
+- And there is no file `e2e-out/hello_world.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a JSON document that is not an object is an invalid-dump error
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "echo '[1, 2]' | ./bin/aclida-doc --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `aclida-doc: the dump document must be a JSON object (aclida-1 envelope) at $`
+- And the output contains `exit: 2`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: an envelope with foreign members is an invalid-dump error
+
+- Given the new directory `e2e-out`
+- Given the new file `e2e-envelope.json` containing `{"foo": 1}`
+- When I run `sh -c "./bin/aclida-doc --input e2e-envelope.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains `aclida-doc: envelope must carry exactly the opencli, schema, info and command members at $`
+- And the output contains `exit: 2`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: an output directory that cannot be created is a write failure
+
+- Given the new file `e2e-blocker` containing `not a directory`
+- When I run `sh -c "./bin/aclida-doc --input test-data/dumps/hello_world.json --output-dir e2e-blocker/man; echo exit: $?"`
+- Then the output contains `aclida-doc: cannot create output directory at e2e-blocker/man`
+- And the output contains `exit: 3`
