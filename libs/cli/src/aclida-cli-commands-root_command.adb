@@ -1893,22 +1893,41 @@ package body Aclida.CLI.Commands.Root_Command is
       return Count;
    end Get_Custom_Arg_Count;
 
-   function Get_Custom_Arg
-     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive)
-      return Args.Argument_Access
+   --  Registry slot of the Index-th custom arg registered under Command_Id.
+   --  Under the precondition the loop always returns; the fall-through is
+   --  unreachable but still yields a valid in-range slot of Command_Id (the
+   --  last match seen), so no path returns an invalid value (AoRTE, KI-018).
+   --  @relation(FUNC-HELP-001)
+   function Custom_Arg_Slot
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive) return Positive
+   with
+     Pre  => Index <= Get_Custom_Arg_Count (Root, Command_Id),
+     Post =>
+       Custom_Arg_Slot'Result <= Root.Custom_Args.Count
+       and then Root.Custom_Args.Args (Custom_Arg_Slot'Result).Command_Id = Cmd.Command_Id_Extended (Command_Id)
    is
-      Target : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
-      Count  : Natural := 0;
+      Target     : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
+      Count      : Natural := 0;
+      Last_Match : Positive := 1;
    begin
       for I in 1 .. Root.Custom_Args.Count loop
          if Root.Custom_Args.Args (I).Command_Id = Target then
             Count := Count + 1;
+            Last_Match := I;
             if Count = Index then
-               return Root.Custom_Args.Args (I).Arg;
+               return I;
             end if;
          end if;
+         pragma Loop_Invariant (Count < Index);
       end loop;
-      return null;
+      return Last_Match;
+   end Custom_Arg_Slot;
+
+   function Get_Custom_Arg
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Index : Positive)
+      return Args.Argument_Access is
+   begin
+      return Root.Custom_Args.Args (Custom_Arg_Slot (Root, Command_Id, Index)).Arg;
    end Get_Custom_Arg;
 
    ---------------------------------------------------------------------------
