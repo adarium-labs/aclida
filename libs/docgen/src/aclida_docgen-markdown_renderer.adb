@@ -144,6 +144,7 @@ is
       --  dropped.  Also reused for the Environment option-bound set.
       ---------------------------------------------------------------------
 
+      --  @relation(FUNC-MKDN-015)
       procedure Collect_Ancestor_Options
         (Chain : Command_Ptr_Vectors.Vector; Own_Node : Command_Ptr; Inherited_Set : in out Option_Vectors.Vector)
       is
@@ -179,6 +180,7 @@ is
       --  Option cells (FUNC-MKDN-008).
       ---------------------------------------------------------------------
 
+      --  @relation(FUNC-MKDN-008)
       function Option_Cell (O : Option_Node) return String is
          Spellings : Unbounded_String := O.Name;
       begin
@@ -196,6 +198,7 @@ is
          return Code_Span (To_String (Spellings));
       end Option_Cell;
 
+      --  @relation(FUNC-MKDN-008)
       function Option_Description_Cell (O : Option_Node) return String is
          Parts : Unbounded_String;
 
@@ -251,6 +254,7 @@ is
       --  Page sections.
       ---------------------------------------------------------------------
 
+      --  @relation(FUNC-MKDN-005)
       procedure Emit_Header (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector; Is_Root_Page : Boolean) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
       begin
@@ -359,6 +363,7 @@ is
          end if;
       end Emit_Description;
 
+      --  @relation(FUNC-MKDN-008)
       procedure Emit_Options (B : in out Buffer; Node : Command_Ptr) is
          Have_Option : constant Boolean := (for some Option_It of Node.all.Options => not Option_It.Hidden);
       begin
@@ -414,6 +419,7 @@ is
          end;
       end Emit_Options;
 
+      --  @relation(FUNC-MKDN-015)
       procedure Emit_Inherited (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node      : constant Command_Ptr := Chain.Element (Chain.Last_Index);
          Inherited : Option_Vectors.Vector;
@@ -429,6 +435,7 @@ is
          end loop;
       end Emit_Inherited;
 
+      --  @relation(FUNC-MKDN-009)
       procedure Emit_Arguments (B : in out Buffer; Node : Command_Ptr) is
          Have_Argument : constant Boolean := (for some Arg_It of Node.all.Arguments => not Arg_It.Hidden);
       begin
@@ -480,6 +487,7 @@ is
          end loop;
       end Emit_Arguments;
 
+      --  @relation(FUNC-MKDN-013) ("(topic)" marker on topic-command rows)
       procedure Emit_Commands (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node     : constant Command_Ptr := Chain.Element (Chain.Last_Index);
          Children : constant Command_Ptr_Vectors.Vector := Visible_Subcommands (Node);
@@ -558,6 +566,7 @@ is
          end;
       end Emit_Commands;
 
+      --  @relation(FUNC-MKDN-012)
       procedure Emit_Environment (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node     : constant Command_Ptr := Chain.Element (Chain.Last_Index);
          Root_Cmd : constant Command_Ptr := Chain.Element (Chain.First_Index);
@@ -647,6 +656,7 @@ is
          end loop;
       end Emit_Environment;
 
+      --  @relation(FUNC-MKDN-011)
       procedure Emit_Exit_Status (B : in out Buffer; Node : Command_Ptr) is
       begin
          if Natural (Exit_Code_Vectors.Length (Node.all.Exit_Codes)) = 0 then
@@ -693,6 +703,7 @@ is
       --  One page.
       ---------------------------------------------------------------------
 
+      --  @relation(FUNC-MKDN-019) (every Emit_* but Usage omits its absent facet)
       procedure Render_Page (Chain : Command_Ptr_Vectors.Vector; Is_Root_Page : Boolean) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
          B    : Buffer;
@@ -718,6 +729,8 @@ is
       --  Page walk: level-order, hidden subtrees pruned.
       ---------------------------------------------------------------------
 
+      --  @relation(FUNC-MKDN-004)
+      --  @relation(FUNC-MKDN-013) (topic commands get pages through the same walk)
       procedure Render_Level (Layer : Command_Ptr_Vectors.Vector) is
          Next_Layer : Command_Ptr_Vectors.Vector;
       begin

@@ -1336,6 +1336,7 @@ is
       --  Exit-code entry object ({code, description})
       ---------------------------------------------------------------------
 
+      --  @relation(FUNC-MAN-025)
       procedure Parse_Exit_Code_Value (Entry_Node : out Model.Exit_Code_Node) is
          Seen_Keys  : Key_Vectors.Vector;
          Key_Img    : Unbounded_String;

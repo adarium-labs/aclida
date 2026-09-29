@@ -17,7 +17,7 @@
 #   Callbacks take (Argument_Ref : not null Argument_Access); no name lookup.
 #
 # Usage:
-#   alr build && ./bin/relationships_demo --from-file
+#   alr build && ./bin/relationships_demo --from-file --debug   (--ssl or --debug always required)
 #   alr build && ./bin/relationships_demo --verbose --quiet --from-file
 #   alr build && ./bin/relationships_demo --ssl --from-file
 #   alr build && ./bin/relationships_demo --debug --quiet --from-file

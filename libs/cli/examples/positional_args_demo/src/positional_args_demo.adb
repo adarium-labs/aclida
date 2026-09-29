@@ -15,7 +15,7 @@
 --  1. Typed string positional argument (Create_Argument):
 --       converter convert input.txt ...
 --     Value stored as String_Type; accessed via the captured Argument_Access
---     handle (Types.Input_Arg.Is_Set / Args.Get_Value (Types.Input_Arg)).
+--     handle (Strings.Has_Value / Strings.Get_Value (Types.Input_Arg)).
 --
 --  2. Typed string positional argument (Create_Argument):
 --       converter convert ... output.bin ...

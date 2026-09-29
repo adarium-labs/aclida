@@ -9,7 +9,7 @@
 --  declared here as a library-level constant (FUNC-HCAA-001, ADR-0015
 --  captured-handle pattern).  This app exists to BE EXPORTED: its registry is
 --  dumped via `__dump-registry` and rendered to man pages by the external
---  `aclida-man` tool (MAN-PAGE-GEN, REQ-MAN-006), so each handle below is
+--  `aclida-doc` tool (MAN-PAGE-GEN, REQ-MAN-006), so each handle below is
 --  chosen to land a specific doc-relevant facet in the dump document:
 --
 --    Log_Level_Opt         prefix-derived env binding   (DOCGEN_LOG_LEVEL)
@@ -23,7 +23,7 @@
 --    Collect_Exclude_Opt   repeatable option (Occurrences => Repeatable)
 --
 --  All root-level handles keep Inheritable => True (the default) so every
---  subcommand page rendered by aclida-man shows the "OPTIONS INHERITED FROM
+--  subcommand page rendered by aclida-doc shows the "OPTIONS INHERITED FROM
 --  PARENT COMMANDS" subsection with data (FUNC-MAN-026).
 --
 -------------------------------------------------------------------------------

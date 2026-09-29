@@ -21,7 +21,7 @@
 #
 # Usage:
 #   alr build
-#   ./bin/command_shortcuts --help
+#   ./bin/command_shortcuts radd origin url   # prints the rewritten argv
 
 name = "command_shortcuts"
 version = "0.1.0-dev"

@@ -6,6 +6,7 @@
 #   LOG_LEVEL     Enumeration_Environment_Variable (with Add_Alias_For "verbose" -> Debug)
 #   API_TOKEN     String_Environment_Variable      (Sensitive => True, redacted in help)
 #   FORCE_COLOR   Boolean Create_Presence_Environment_Variable (Presence_Means => True)
+#   ENABLE_CACHE  Boolean Create_Environment_Variable (value mode: true/yes/1/on, false/no/0/off)
 #
 # Captured-handle pattern (ADR-0015): factories return Argument_Access values
 # captured as library-level constants in Env_Vars_Handler. The same handles
@@ -19,12 +20,9 @@
 #   LOG_LEVEL=warn ./bin/env_vars                   # canonical enum image
 #   LOG_LEVEL=verbose ./bin/env_vars                # registered alias -> Debug
 #   FORCE_COLOR=1 ./bin/env_vars                    # presence-mode: any value -> True
-#   API_TOKEN=s3cret ./bin/env_vars                 # value redacted in --help
+#   API_TOKEN=s3cret ./bin/env_vars                 # value printed as <redacted>
+#   PORT=99999 ./bin/env_vars                       # out of range: usage error, exit 2
 #   ./bin/env_vars --help                           # env section auto-rendered
-#
-# NOTE: Until Phase 6 of TYPED-ENV-VARS lands, factory bodies are Phase-3
-# stubs (return new <Type> ignoring params); runtime values will be empty
-# until setters are wired in. This example validates API SHAPE.
 
 name = "env_vars"
 version = "0.1.0-dev"

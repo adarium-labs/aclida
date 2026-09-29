@@ -10,6 +10,7 @@ This directory contains example applications demonstrating the Aclida Style lib.
 | `colors_and_downsampling` | `Hex` `#RRGGBB` / `#RGB` parsing; named 16-color helpers; `Render` at three `Color_Level` values | FUNC-STYLE-005, 006, 007, 022, 028 |
 | `hyperlink_fallback` | `Hyperlink` (total) vs `Try_Hyperlink` (Result); `Plain_Text` and `Text_Then_URL` fallbacks; URL validation error | FUNC-STYLE-030..037 |
 | `ansi_and_width` | `Strip_Ansi` round-trip, idempotency, lone-ESC tolerance; `Visible_Width` on ASCII / CJK / emoji / styled | FUNC-STYLE-040..046, 050, 051, 052 |
+| `adaptive_and_profile` | `Color_Profile` (`With_True_Color` RGB / hex, `With_Color_256`); `Adaptive_Color_For`; `With_Unknown_Background_Fallback`; background-detection cache (`Current_Background_Mode`, strategy, refresh) | FUNC-STYLE-060, 061, 063, 070..087, 091 |
 
 ## Building
 
@@ -26,6 +27,7 @@ cd basic_fluent && alr build && ./bin/basic_fluent
 cd colors_and_downsampling && alr build && ./bin/colors_and_downsampling
 cd hyperlink_fallback && alr build && ./bin/hyperlink_fallback
 cd ansi_and_width && alr build && ./bin/ansi_and_width
+cd adaptive_and_profile && alr build && ./bin/adaptive_and_profile_main
 ```
 
 ## License

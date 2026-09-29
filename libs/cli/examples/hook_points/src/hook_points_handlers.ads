@@ -100,8 +100,9 @@ package Hook_Points_Handlers is
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result);
 
    --  (e) On_Pre_Handler: Dry-run short-circuit for 'deploy'.
-   --  Returns Hook_Short_Circuit when --dry-run is set, demonstrating
-   --  how to skip handler execution from a lifecycle hook.
+   --  Returns Hook_Short_Circuit when --dry-run is set, demonstrating how
+   --  to skip the remaining hooks at a lifecycle point (the handler still
+   --  runs; Short_Circuit does not cancel the next phase).
    --  @relation(FUNC-HOOK-004)
    procedure On_Pre_Handler_Dry_Run_Check
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result);

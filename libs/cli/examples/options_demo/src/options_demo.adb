@@ -20,7 +20,9 @@
 --    options_demo --include="*.txt" --include="*.md" -> Repeatable string option
 --    options_demo --port=9000 --format=xml-doc --profile=safe_mode -> Multiple options
 --    options_demo --help -> Shows configured values in help
---    options_demo --port=99999 -> Error: value out of range
+--    options_demo --port=99999 -> "Validation failed:" value out of range (exit 2)
+--    options_demo --port=0x1F90 -> Radix literal accepted (port=8080)
+--    options_demo --port=1 --port=2 -> Usage error: --port given twice (exit 2)
 --
 --  Key API Features Demonstrated:
 --    - Constrained.Integers generic for type-safe integer options

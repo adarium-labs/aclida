@@ -15,7 +15,7 @@
 #
 # Usage:
 #   alr build
-#   ./bin/help_styles_demo           # renders palette with ANSI colours on TTY
+#   ./bin/help_styles_demo_main      # renders palette with ANSI colours on TTY
 
 name = "help_styles_demo"
 version = "0.1.0-dev"

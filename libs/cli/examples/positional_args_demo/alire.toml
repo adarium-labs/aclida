@@ -1,14 +1,16 @@
 # Positional Arguments Demo - Typed and String Positional Args with Aclida CLI
 #
 # Demonstrates all positional argument kinds side by side:
-#   - String (untyped) positional args via New_Argument
+#   - String positional args via Constrained.Strings.Create_Argument
 #   - Typed enum positional args via Constrained.Enumerations.Create_Argument
 #   - Typed integer positional args via Constrained.Integers.Create_Argument
-#   - Optional vs required arity, defaults, name-based handler access
+#   - Required variadic positional (archive <output> <sources...>)
+#   - Optional vs required arity, defaults, captured-handle handler access
 #
 # Usage:
 #   alr build && ./bin/positional_args_demo --help
-#   alr build && ./bin/positional_args_demo input.txt output.bin binary 4
+#   alr build && ./bin/positional_args_demo convert input.txt output.bin binary 4
+#   alr build && ./bin/positional_args_demo archive out.tar file1.txt file2.txt
 
 name = "positional_args_demo"
 version = "0.1.0-dev"

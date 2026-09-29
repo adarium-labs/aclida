@@ -46,7 +46,8 @@ package body Constrained_Strings_Demo_Constraints is
    --  Relationship helpers                                    @relation(FUNC-CS-009)
    --
    --  Each function uses a typed relationship helper from Strings to produce
-   --  a Typed_Rule.  Rules are registered on the command at startup.
+   --  a Typed_Rule.  The demo main does not register these rules (API
+   --  illustration only), so they are not enforced at runtime.
    --  All operands are captured handles (FUNC-CS-010).
    ---------------------------------------------------------------------------
 

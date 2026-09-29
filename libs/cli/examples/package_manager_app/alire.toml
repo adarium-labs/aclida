@@ -7,9 +7,9 @@
 #   - Multiple output formats
 #
 # Usage:
-#   alr build && ./bin/pkg install aunit
-#   alr build && ./bin/pkg search json --limit 5
-#   alr build && ./bin/pkg list --installed
+#   alr build && ./bin/package_manager_app install aunit
+#   alr build && ./bin/package_manager_app search json --limit 5
+#   alr build && ./bin/package_manager_app list --installed
 
 name = "package_manager_app"
 version = "0.1.0-dev"

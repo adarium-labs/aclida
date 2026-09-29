@@ -146,17 +146,20 @@ begin
 
    Ada.Text_IO.Put_Line ("=== Visible_Width: CJK + emoji (umwi delegation) ===");
    declare
+      --  The source text is UTF-8: decode it (To_String_Type would read the
+      --  bytes as Latin-1) and write it back with To_UTF_8.
+      function Decoded (UTF_8 : String) return String_Type
+      is (Get_Value_Or (From_UTF_8 (UTF_8), Empty_String));
+
       --  "日本語" — three CJK ideographs, each 2 columns wide → width 6
-      CJK_Text   : constant String_Type := To_String_Type ("日本語");
+      CJK_Text   : constant String_Type := Decoded ("日本語");
       --  U+1F600 GRINNING FACE — typically 2 columns wide → width 2
-      Emoji_Text : constant String_Type := To_String_Type ("😀");
-      Mixed_Text : constant String_Type := To_String_Type ("Hi日本語😀");
+      Emoji_Text : constant String_Type := Decoded ("😀");
+      Mixed_Text : constant String_Type := Decoded ("Hi日本語😀");
    begin
-      Ada.Text_IO.Put_Line ("  CJK   : """ & To_Latin_1 (CJK_Text) & """ → width " & Visible_Width (CJK_Text)'Image);
-      Ada.Text_IO.Put_Line
-        ("  Emoji : """ & To_Latin_1 (Emoji_Text) & """ → width " & Visible_Width (Emoji_Text)'Image);
-      Ada.Text_IO.Put_Line
-        ("  Mixed : """ & To_Latin_1 (Mixed_Text) & """ → width " & Visible_Width (Mixed_Text)'Image);
+      Ada.Text_IO.Put_Line ("  CJK   : """ & To_UTF_8 (CJK_Text) & """ → width " & Visible_Width (CJK_Text)'Image);
+      Ada.Text_IO.Put_Line ("  Emoji : """ & To_UTF_8 (Emoji_Text) & """ → width " & Visible_Width (Emoji_Text)'Image);
+      Ada.Text_IO.Put_Line ("  Mixed : """ & To_UTF_8 (Mixed_Text) & """ → width " & Visible_Width (Mixed_Text)'Image);
    end;
    Ada.Text_IO.New_Line;
 

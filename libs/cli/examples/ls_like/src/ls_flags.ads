@@ -18,14 +18,9 @@
 --  Design Notes:
 --    Per FUNC-HCAA-001..005 and ADR-0015, argument / flag values are read
 --    through the captured handle, not through Ctx.Get_Flag (Name).  This
---    package is the shared registration site for the two flags.
---
---    NOTE for ls_like.adb maintainers (batch 2 scope):
---      ls_like.adb must be updated to pass Ls_Flags.All_Flag and
---      Ls_Flags.List_Flag to Root.Add_Flag instead of re-declaring its own
---      local Flag_Access variables.  Until that update lands the example
---      will compile (ls_handler reads from Ls_Flags) but ls_like.adb will
---      register different handle objects from those read by the handler.
+--    package is the shared registration site for the two flags and the
+--    variadic Directories_Arg positional; ls_like.adb registers these same
+--    handles with Root.Add_Flag / Root.Add_Argument.
 --
 --  External Effects: None
 --  Thread Safety:    Not applicable

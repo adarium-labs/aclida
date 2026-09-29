@@ -1,7 +1,7 @@
 <!-- Generated from the Command IR JSON dump by aclida-doc; do not edit. -->
 # `hello_world`
 
-Captured-handle pattern reference â greet a name
+Captured-handle pattern reference — greet a name
 
 Version 2.0.0
 
@@ -15,7 +15,7 @@ hello_world [COMMAND] [NAME]
 
 ## Description
 
-Captured-handle pattern reference â greet a name
+Captured-handle pattern reference — greet a name
 
 ## Options
 

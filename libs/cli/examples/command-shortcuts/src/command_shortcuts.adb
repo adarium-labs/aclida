@@ -12,7 +12,16 @@
 --
 --  Example:
 --    $ ./bin/command_shortcuts radd origin url
---    ... expanded argv: [remote, add, origin, url] ...
+--    ...
+--    Rewritten argv ( 4 ):
+--      [ 1 ] remote
+--      [ 2 ] add
+--      [ 3 ] origin
+--      [ 4 ] url
+--    Expansion applied: 'radd' ->  2 tokens via provider myapp.static
+--
+--  Root.Run is never called: every invocation (including --help and
+--  `shortcut list`) only prints this rewrite trace and exits 0.
 --
 --  @relation(FUNC-SHELL-011)   @relation(FUNC-SHELL-011-A)
 --  @relation(FUNC-SHELL-011-B) @relation(FUNC-SHELL-011-C)
@@ -75,9 +84,9 @@ begin
    end if;
 
    --  Wire the built-in `shortcut add / remove / list` subcommand tree
-   --  onto Root, backed by the same Static provider.  Once wired, users
-   --  can call `./command_shortcuts shortcut list` via Root.Run to
-   --  enumerate every registered shortcut.  @relation(FUNC-SHELL-011-F)
+   --  onto Root, backed by the same Static provider.  An application that
+   --  calls Root.Run exposes `shortcut list` to enumerate every registered
+   --  shortcut (this demo stops at Bind_Shortcuts).  @relation(FUNC-SHELL-011-F)
    Root.Register_Builtin_Shortcut_Command (App, Shortcut_App.Provider_Ref);
 
    Put_Line ("Shortcuts enabled: " & Boolean'Image (Root.Are_Shortcuts_Enabled (App)));

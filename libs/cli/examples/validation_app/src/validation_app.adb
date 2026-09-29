@@ -13,10 +13,11 @@
 --
 --  Usage:
 --    validation_app --age=25 -> Valid age
---    validation_app --age=200 -> ERROR: out of range
---    validation_app --age=15 -> WARNING: under 18
---    validation_app --port=80 -> WARNING: privileged port
---    validation_app --port=8080 --role=admin-user -> Valid configuration
+--    validation_app --age=200 -> ERROR: out of range (exit 2)
+--    validation_app --age=15 -> ERROR: must be at least 18 (exit 2)
+--    validation_app --port=80 -> ERROR: privileged port (exit 2)
+--    validation_app --age=25 --port=8080 --role=admin-user -> Valid configuration
+--    validation_app --port=8080 --role=admin-user -> ERROR: --age is required (exit 1)
 --    validation_app --help -> Shows configured enum values in help
 --
 -------------------------------------------------------------------------------

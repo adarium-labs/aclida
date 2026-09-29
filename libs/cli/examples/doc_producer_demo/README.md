@@ -75,7 +75,7 @@ doc_producer_demo/
 ├── doc_producer_demo.gpr               # own .gpr (examples pattern, REQ-MAN-003)
 └── src/
     ├── doc_producer_demo.adb           # registration — every facet documented inline
-    ├── doc_producer_demo_args.ads/.adb # captured handles + categories (ADR-0015)
+    ├── doc_producer_demo_args.ads      # captured handles + categories (ADR-0015)
     └── doc_producer_demo_handlers.ads/.adb # minimal stand-in handlers
 ```
 

@@ -346,7 +346,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  @relation(REQ-IRJSON-011) @relation(REQ-IRJSON-009)
    procedure Test_Author_Strings_Escaped_Uniformly (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Accent : constant String_Type := String_Types.From_Character (Character_Type'Val (16#C9#));
+      Accent : constant String_Type :=
+        String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#89#)));
       Elodie : constant String_Type := String_Types."&" (Accent, To_String_Type ("lodie"));
       Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Input  : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));

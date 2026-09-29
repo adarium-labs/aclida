@@ -170,6 +170,14 @@ procedure Showcase_App is
 
    Exit_Status : Root.Exit_Code;
 
+   --  Demo traces go to standard error, so standard output stays clean for
+   --  the machine-readable subcommands (__dump-registry, __complete).
+   procedure Put_Demo_Line (Line : String);
+   procedure Put_Demo_Line (Line : String) is
+   begin
+      Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, Line);
+   end Put_Demo_Line;
+
 begin
    ---------------------------------------------------------------------------
    --  1. Application metadata + epilogue + env prefix + extensible metadata
@@ -460,16 +468,19 @@ begin
    ---------------------------------------------------------------------------
    --
    --  Enable per-Root_Command shortcut expansion, seed the library-level
-   --  Static provider with two shortcuts (`ci` -> `install`, `rm` -> `remove`),
-   --  register it on Root, and wire the built-in
-   --  `shortcut add | remove | list` subcommand tree onto the same provider.
+   --  Static provider with two shortcuts (`cg` -> `config get`,
+   --  `set-host` -> `config set host`), register it on Root, and wire the
+   --  built-in `shortcut add | remove | list` subcommand tree onto the same
+   --  provider.
    --
    --  Users can then run:
-   --    ./bin/showcase_app ci ada         --  argv rewritten to `install ada`
-   --    ./bin/showcase_app rm pkg1 pkg2   --  argv rewritten to `remove pkg1 pkg2`
-   --    ./bin/showcase_app shortcut list  --  enumerate every registered shortcut
+   --    ./bin/showcase_app cg database.url     --  argv rewritten to `config get database.url`
+   --    ./bin/showcase_app set-host repo.local --  argv rewritten to `config set host repo.local`
+   --    ./bin/showcase_app shortcut list       --  enumerate every registered shortcut
    --    ./bin/showcase_app shortcut add greet install
-   --    ./bin/showcase_app shortcut remove greet
+   --    ./bin/showcase_app shortcut remove cg
+   --  The Static provider is in-memory: `shortcut add` / `remove` only affect
+   --  the current process (a later `shortcut remove greet` fails, exit 1).
 
    Root.Enable_Shortcuts (App);
 
@@ -520,14 +531,14 @@ begin
    Root.Set_Translation_Function (App, Showcase_App_I18n.French_Translate'Access);
    Root.Set_Locale (App, To_String_Type ("fr"));
 
-   Ada.Text_IO.Put_Line ("--- i18n demo: French stub seam (FUNC-I18N-003/004) ---");
+   Put_Demo_Line ("--- i18n demo: French stub seam (FUNC-I18N-003/004) ---");
 
    --  Locale metadata (FUNC-I18N-002): the explicit override wins over
    --  environment detection and is readable at any time — but it is
    --  NEVER passed to the callback.  Normalize_Locale is the pure
    --  primary-subtag helper ("C"/"POSIX" -> "").
-   Ada.Text_IO.Put_Line ("root locale override : " & To_Latin_1 (Root.Get_Locale (App)));
-   Ada.Text_IO.Put_Line
+   Put_Demo_Line ("root locale override : " & To_Latin_1 (Root.Get_Locale (App)));
+   Put_Demo_Line
      ("Normalize_Locale     : 'fr_FR.UTF-8' -> '"
       & To_Latin_1 (I18n.Normalize_Locale (To_String_Type ("fr_FR.UTF-8")))
       & "', 'C' -> '"
@@ -542,7 +553,7 @@ begin
    I18n.Activate (Showcase_App_I18n.French_Translate'Access, Root.Get_Locale (App));
 
    --  (1) Simple message — application-owned msgid, plain gettext lookup.
-   Ada.Text_IO.Put_Line
+   Put_Demo_Line
      ("simple               : "
       & To_Latin_1
           (I18n.Translate
@@ -553,7 +564,7 @@ begin
 
    --  (2) Contextual message — msgctxt disambiguates framework-owned
    --  labels (pgettext(msgctxt, msgid)).
-   Ada.Text_IO.Put_Line
+   Put_Demo_Line
      ("contextual           : "
       & To_Latin_1
           (I18n.Translate
@@ -566,7 +577,7 @@ begin
    --  (3) Parameterized message — the parameters travel AS-IS in the
    --  fixed documented per-msgid order (FUNC-I18N-004); expanding the
    --  "{0}" slot is the host's job (done inside the callback).
-   Ada.Text_IO.Put_Line
+   Put_Demo_Line
      ("parameterized        : "
       & To_Latin_1
           (I18n.Translate
@@ -579,7 +590,7 @@ begin
 
    --  (4) Untranslated msgid — a gettext host returns the msgid verbatim;
    --  the framework renders that result unchanged (identity fallback).
-   Ada.Text_IO.Put_Line
+   Put_Demo_Line
      ("untranslated msgid   : "
       & To_Latin_1
           (I18n.Translate
@@ -588,7 +599,7 @@ begin
                  Msgid  => To_String_Type ("Remove one or more installed packages"),
                  others => <>))));
 
-   Ada.Text_IO.Put_Line
+   Put_Demo_Line
      ("seam active/locale   : "
       & Boolean'Image (I18n.Active_Translation_Installed)
       & " / '"
@@ -602,7 +613,7 @@ begin
    I18n.Deactivate;
    Root.Clear_Translation_Function (App);
    Root.Set_Locale (App, Empty_String);
-   Ada.Text_IO.Put_Line
+   Put_Demo_Line
      ("after clear/detect   : seam="
       & Boolean'Image (I18n.Active_Translation_Installed)
       & " locale='"

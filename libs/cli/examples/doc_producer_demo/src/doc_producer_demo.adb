@@ -8,10 +8,10 @@
 --  doc_producer_demo is the REQ-MAN-006 producer vehicle: a normal Aclida
 --  application whose registry is doc-rich on purpose.  Its hidden built-in
 --  `__dump-registry` subcommand (REQ-IRJSON-008) exports the Command IR JSON
---  dump, and the external `aclida-man` tool (MAN-PAGE-GEN, ADR-0024) renders
+--  dump, and the external `aclida-doc` tool (MAN-PAGE-GEN, ADR-0024) renders
 --  one man(7) page per non-hidden command from that document:
 --
---     doc_producer_demo __dump-registry | aclida-man --output-dir man/
+--     doc_producer_demo __dump-registry | aclida-doc --output-dir man/
 --
 --  Facet checklist (which registration lands which dump facet):
 --

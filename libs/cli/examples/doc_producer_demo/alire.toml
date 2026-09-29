@@ -3,7 +3,7 @@
 # Demonstrates: the doc-relevant facets of the Command IR JSON dump
 # (docs/requirements/02-functional/cli/command-ir-json-dump.sdoc).  This app is
 # the purpose-built producer whose `__dump-registry` output feeds the
-# `aclida-man` renderer's golden fixtures (REQ-MAN-006) and teaches app authors
+# `aclida-doc` renderer's golden fixtures (REQ-MAN-006) and teaches app authors
 # how to prepare a doc-rich CLI:
 #
 #   info.x-aclida-authors   - Set_Authors (2 authors -> AUTHORS + .TH)
@@ -25,7 +25,8 @@
 #   alr build
 #   ./bin/doc_producer_demo --help                       # rendered help
 #   ./bin/doc_producer_demo __dump-registry              # Command IR JSON dump
-#   ./bin/doc_producer_demo __dump-registry | aclida-man --output-dir man/
+#   ./bin/doc_producer_demo __dump-registry | aclida-doc --output-dir man/
+#   ./bin/doc_producer_demo __dump-registry | aclida-doc --format markdown --output-dir docs/
 #   man man/doc_producer_demo.1                          # after installation
 
 name = "doc_producer_demo"

@@ -445,16 +445,15 @@ package body Aclida.CLI.Command.Serialization is
          Put (U_Prefix & Hex);
       end Put_U;
 
-      --  One literal (printable-ASCII) code point.
-      procedure Put_Ch (Char : Character_Type) is
-      begin
-         Out_Buf := String_Types."&" (Out_Buf, Char);
-      end Put_Ch;
+      --  Code points on every backend: Element walks the UTF-8 bytes of the
+      --  standard backend, which escaped each byte of a non-ASCII character
+      --  (an em dash came out as three escapes, one per byte) instead of its code point.
+      Code_Points : constant Wide_Wide_String := To_Wide_Wide_String (Value);
 
    begin
-      for I in 1 .. String_Types.Length (Value) loop
+      for Code_Point of Code_Points loop
          declare
-            Cp : constant Natural := Natural'(Character_Type'Pos (String_Types.Element (Value, I)));
+            Cp : constant Natural := Wide_Wide_Character'Pos (Code_Point);
          begin
             if Cp = 16#22# then
                Put (Quote_Escape);
@@ -473,7 +472,7 @@ package body Aclida.CLI.Command.Serialization is
             elsif Cp < 16#20# then
                Put_U (Cp);
             elsif Cp <= 16#7E# then
-               Put_Ch (String_Types.Element (Value, I));
+               Put (String'(1 => Character'Val (Cp)));
             elsif Cp <= 16#FFFF# then
                Put_U (Cp);
             elsif Cp <= 16#10FFFF# then

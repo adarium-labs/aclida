@@ -69,7 +69,7 @@ package Telemetry_Handlers is
    ---------------------------------------------------------------------------
 
    --  Handler for 'deploy' command -- reads captured handles and stores
-   --  argument values in Execution_Context metadata for telemetry hooks.
+   --  only the computed deployment result in Execution_Context metadata.
    procedure Handle_Deploy (Context : in out Ctx.Execution_Context);
 
    --  Handler for 'status' command

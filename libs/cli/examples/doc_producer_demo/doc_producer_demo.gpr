@@ -1,7 +1,7 @@
 --  Doc Producer Demo Example Project
 --
 --  Demonstrates the doc-relevant Command IR facets (MAN-PAGE-GEN, REQ-MAN-006):
---  this app exists to be dumped (`__dump-registry`) and fed into aclida-man.
+--  this app exists to be dumped (`__dump-registry`) and fed into aclida-doc.
 
 with "aclida_cli.gpr";
 

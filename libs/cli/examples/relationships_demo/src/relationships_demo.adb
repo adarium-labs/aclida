@@ -24,8 +24,8 @@
 --    - When_Value_Forbids: mode=Restricted => NOT admin
 --    - When_Less_Than_Forbids: age < 18 => NOT nightclub
 --
---  USAGE EXAMPLES:
---    $ relationships_demo --verbose --from-file
+--  USAGE EXAMPLES (--ssl or --debug is always required, see Relationships_Demo_Vcar):
+--    $ relationships_demo --verbose --from-file --debug
 --    $ relationships_demo --verbose --quiet --from-file
 --    $ relationships_demo --json --xml --from-file
 --    $ relationships_demo --encrypt --from-file

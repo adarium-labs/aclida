@@ -1169,7 +1169,8 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Non_Ascii_Normalization (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      E_Acute : constant String_Type := String_Types.From_Character (Character_Type'Val (16#E9#));
+      E_Acute : constant String_Type :=
+        String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#A9#)));
       Del     : constant String_Type := String_Types.From_Character (Character_Type'Val (16#7F#));
    begin
       --  Uniform policy (D7): every non-ASCII code point becomes a lowercase
@@ -1195,6 +1196,28 @@ package body Aclida_Command_Serialization_Tests is
                "An astral code point must escape as a surrogate pair");
          end;
       end if;
+
+      --  Text decoded from UTF-8 escapes one code point at a time on every
+      --  backend (the standard backend stores UTF-8 bytes: an em dash was
+      --  emitted as three escapes, one per byte, KI-013).
+      declare
+         Em_Dash_Text : constant String_Type :=
+           Get_Value
+             (From_UTF_8 ("a" & Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#94#) & "b"));
+         Emoji_Bytes  : constant String :=
+           Character'Val (16#F0#) & Character'Val (16#9F#) & Character'Val (16#98#) & Character'Val (16#80#);
+      begin
+         Assert
+           (To_Latin_1 (Ser.To_Json_String (Em_Dash_Text)) = "a\u2014b",
+            "an em dash decoded from UTF-8 must be one \\u2014 escape, got "
+            & To_Latin_1 (Ser.To_Json_String (Em_Dash_Text)));
+         --  U+1F600 only where the backend can hold it (not wide_string)
+         if Natural (Character_Type'Pos (Character_Type'Last)) >= 16#1F600# then
+            Assert
+              (To_Latin_1 (Ser.To_Json_String (Get_Value (From_UTF_8 (Emoji_Bytes)))) = "\ud83d\ude00",
+               "U+1F600 decoded from UTF-8 must be a surrogate pair");
+         end if;
+      end;
    end Test_Non_Ascii_Normalization;
 
    ---------------------------------------------------------------------------

@@ -619,7 +619,7 @@
           {
             "name": "tag-name",
             "required": true,
-            "description": "Tag identifier \u00e2\u0080\u0094 lowercase ASCII, prefix 'svc-'",
+            "description": "Tag identifier \u2014 lowercase ASCII, prefix 'svc-'",
             "arity": {
               "minimum": 1,
               "maximum": 1

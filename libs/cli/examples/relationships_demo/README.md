@@ -34,10 +34,11 @@ cd libs/cli/examples/relationships_demo
 alr build
 ./bin/relationships_demo --help
 
-# Valid usage
-./bin/relationships_demo --verbose --from-file
+# Valid usage (--ssl or --debug is always required by the VCAR `Always` rule)
+./bin/relationships_demo --verbose --from-file --debug
 
-# Test various constraints
+# Test various constraints (exit 2; without --ssl/--debug each also reports
+# "At least one of --ssl and --debug must be present [when always]")
 ./bin/relationships_demo --verbose --quiet --from-file           # ERROR: mutually exclusive
 ./bin/relationships_demo --encrypt --from-file                   # ERROR: needs --sign
 ./bin/relationships_demo --login-method=basic --from-file        # ERROR: needs credentials
@@ -160,7 +161,8 @@ Age_Options.When_Less_Than_Forbids(
 ```ada
 -- Constraint generates clear error messages automatically
 Age_Options.When_Less_Than_Forbids(Age_Option, 18, [Argument_Access(Nightclub_Flag)])
--- Generates: "Forbidden option --nightclub is not allowed [when age < 18]"
+-- Generates: "Forbidden option --nightclub is not allowed
+--             [when (option --age is present) and (option --age < 18)]"
 ```
 
 ### Concise Syntax

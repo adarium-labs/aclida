@@ -9,14 +9,9 @@
 --  declared in Showcase_App_Args.  No Ctx.Get_Argument / Get_Option / Get_Flag
 --  calls are made — ADR-0015 compliant.
 --
---  Note on the current runtime: as documented in Hello_World_Handler.adb, the
---  parser still propagates some flag state through the execution-context
---  option vector rather than the captured Flag_Access objects.  The code
---  below is architecturally correct for the captured-handle pattern and will
---  match runtime behaviour once the flag write-back gap is closed.
---
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Aclida.CLI.Arguments;
 with Showcase_App_Args;
@@ -172,9 +167,14 @@ package body Showcase_App_Handlers is
         (if T.Output_Format_Enums.Has_Value (A.Tag_Format_Arg)
          then T.Output_Format_Enums.Get_Value (A.Tag_Format_Arg)
          else T.Text);
+
+      --  Checksum in hexadecimal, as an Ada based literal ("16#CAFEBABE#")
+      package Checksum_IO is new IO.Modular_IO (T.Checksum_32);
+      Hex : String (1 .. 12);
    begin
+      Checksum_IO.Put (Hex, Checksum, Base => 16);
       Echo ("tag: name     = " & Tag_Name);
-      Echo ("tag: checksum = 0x" & T.Checksum_32'Image (Checksum));
+      Echo ("tag: checksum = " & Ada.Strings.Fixed.Trim (Hex, Ada.Strings.Left));
       Echo ("tag: ratio    = " & T.Completion_Ratio'Image (Ratio));
       Echo ("tag: format   = " & T.Output_Format'Image (Fmt));
    end Handle_Tag;
@@ -204,7 +204,9 @@ package body Showcase_App_Handlers is
    begin
       if A.Verbose_Flag.Is_Set then
          --  XXX(t3): lossy Ada.Text_IO boundary, migrate via T3/T8
-         IO.Put_Line ("[hook on_pre_handler] resolved command: " & To_Latin_1 (Ctx.Get_Command_Name (Context)));
+         IO.Put_Line
+           (IO.Standard_Error,
+            "[hook on_pre_handler] resolved command: " & To_Latin_1 (Ctx.Get_Command_Name (Context)));
       end if;
       Result := Hks.Hook_Continue;
    end Log_Before_Handler;
@@ -216,7 +218,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_post_handler/install] audit log entry written");
+         IO.Put_Line (IO.Standard_Error, "[hook on_post_handler/install] audit log entry written");
       end if;
       Result := Hks.Hook_Continue;
    end Install_Audit_Hook;
@@ -228,7 +230,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_post_parse/install] delimiter-separated tag values folded");
+         IO.Put_Line (IO.Standard_Error, "[hook on_post_parse/install] delimiter-separated tag values folded");
       end if;
       Result := Hks.Hook_Continue;
    end Install_Fold_Tags;
@@ -240,7 +242,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_initialize] audit-log resources loaded");
+         IO.Put_Line (IO.Standard_Error, "[hook on_initialize] audit-log resources loaded");
       end if;
       Result := Hks.Hook_Continue;
    end Setup_Audit_Log;
@@ -252,7 +254,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_pre_parse] argv shortcuts expanded");
+         IO.Put_Line (IO.Standard_Error, "[hook on_pre_parse] argv shortcuts expanded");
       end if;
       Result := Hks.Hook_Continue;
    end Expand_Shortcuts_Pre_Parse;
@@ -274,7 +276,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_validation_success] resolved value set logged");
+         IO.Put_Line (IO.Standard_Error, "[hook on_validation_success] resolved value set logged");
       end if;
       Result := Hks.Hook_Continue;
    end Log_Validation_Success;
@@ -286,7 +288,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_validation_failure] rendering typed-rule violations");
+         IO.Put_Line (IO.Standard_Error, "[hook on_validation_failure] rendering typed-rule violations");
       end if;
       Result := Hks.Hook_Continue;
    end Render_Validation_Failure;
@@ -298,7 +300,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_command_not_found] nearest-command suggestion surface");
+         IO.Put_Line (IO.Standard_Error, "[hook on_command_not_found] nearest-command suggestion surface");
       end if;
       Result := Hks.Hook_Continue;
    end Suggest_Command_On_Not_Found;
@@ -310,7 +312,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Hook_Ctx);
    begin
       if A.Verbose_Flag.Is_Set then
-         IO.Put_Line ("[hook on_finalize] audit log flushed");
+         IO.Put_Line (IO.Standard_Error, "[hook on_finalize] audit log flushed");
       end if;
       Result := Hks.Hook_Continue;
    end Flush_Audit_Log;

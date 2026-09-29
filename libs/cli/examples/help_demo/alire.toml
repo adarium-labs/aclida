@@ -2,12 +2,13 @@
 #
 # Demonstrates (HELP-PIPELINE-REDESIGN, Phase 3 API):
 #   - Default rendering: Generate_Help (Width => 80) -> String_Type
-#   - Custom section order: Set_Section_Order puts Examples before Options
-#   - Hiding sections: Hide_Section (Section_See_Also), Show_Section
+#   - Custom section order: Set_Section_Order puts Usage before Description
+#     and Examples before Options (the demo app declares no examples)
+#   - Hiding sections: Hide_Section (See_Also, Inherited_Options), Show_Section
 #   - Custom section renderer: Set_Section_Renderer with ASCII-box Renderer_Func
 #   - Group display priority: Set_Option_Category_Display_Priority
 #   - Width variation: Generate_Help at Width => 40 and Width => 120
-#   - Legacy overload: backward-compatible String-returning Generate_Help
+#   - String_Type output: Generate_Help at the resolved terminal width
 #
 # Also demonstrates (FUNC-CE-002, enum per-value descriptions):
 #   - Set_Value_Description on the --log-level enum option, so --help renders
@@ -21,10 +22,7 @@
 #
 # Usage:
 #   alr -n build
-#   ./bin/help_demo       # will Program_Error until Phase 6 bodies land
-#
-# NOTE: The example compiles cleanly against Phase 3 public specs.
-# Runtime Program_Error is expected (Phase 6 stubs not yet implemented).
+#   ./bin/help_demo       # prints the seven scenarios (ignores arguments, exit 0)
 
 name = "help_demo"
 version = "0.1.0-dev"

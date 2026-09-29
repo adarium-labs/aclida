@@ -9,8 +9,9 @@
 --  perspective, with an emphasis on the shell-completion polish features:
 --
 --    - FUNC-SHELL-016: built-in "completion <shell>" script generation with the
---      single positional shell selector. XDG-path install guidance is emitted
---      when no shell is selected.
+--      single positional shell selector. When omitted, the shell is
+--      auto-detected from $SHELL (exit 1 if it cannot be determined);
+--      --install writes the script to the per-shell XDG path.
 --    - FUNC-SHELL-014: a Repeatable option (--tag) stays in TAB suggestions
 --      after it has been used; a non-repeatable option/flag is dropped once
 --      already matched on the command line.
@@ -23,7 +24,7 @@
 --  Usage:
 --    completion_demo completion bash                 # positional shell selector
 --    completion_demo completion zsh                  # positional shell selector
---    completion_demo completion                      # XDG install guidance
+--    completion_demo completion                      # shell auto-detected from $SHELL
 --    completion_demo generate --output ./completion_demo.sh --format json
 --    completion_demo inspect --config-dir ~/.config/completion_demo
 --    completion_demo project build                   # nested chain (FUNC-SHELL-015)

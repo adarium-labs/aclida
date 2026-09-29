@@ -10,7 +10,7 @@
 #   - Four-state Lookup_Result: Make_Found / Make_Absent / Make_Skipped /
 #     Make_Failed (FUNC-SHELL-003-A, -D)
 #   - Self-filtering on Command_Path (root scope only) -> Make_Skipped
-#   - Sensitive Found results (DB_PASS) redacted from output (FUNC-SHELL-003-E)
+#   - Sensitive Found results (DB_PASS) flagged for redaction (FUNC-SHELL-003-E)
 #   - Registering the provider via Register_Value_Provider (FUNC-SHELL-003-B)
 #   - The Configuration_Provider precedence slot (FUNC-SHELL-003-C):
 #       CLI > Environment > Configuration_Provider > Default

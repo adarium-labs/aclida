@@ -130,7 +130,8 @@ package body Hook_Points_Handlers is
    -------------------------------------------------------------------------
    --  (e) On_Pre_Handler_Dry_Run_Check
    --  Per-command hook for 'deploy'. Lifecycle category.
-   --  Demonstrates: Hook_Short_Circuit to skip handler execution,
+   --  Demonstrates: Hook_Short_Circuit to skip the remaining On_Pre_Handler
+   --  hooks (the handler itself still runs),
    --  Hook_Continue to proceed normally, Execution_Context metadata.
    --  @relation(FUNC-HOOK-004)
    -------------------------------------------------------------------------

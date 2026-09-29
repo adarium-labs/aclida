@@ -20,8 +20,9 @@
 --
 --  This example demonstrates three telemetry hooks:
 --    1. On_Validation_Success - reads command name early in pipeline
---    2. On_Post_Handler       - reads command name, options (verbose, format),
---                               phase, and error state after handler completes
+--    2. On_Post_Handler       - reads command name, phase, error state and (for
+--                               deploy) env / --dry-run / --verbose after the
+--                               handler completes
 --    3. On_Finalize           - reads exit code and final error status
 --
 --  The telemetry configuration (endpoint, event names, verbosity) is
@@ -115,8 +116,8 @@ begin
    Root.Add_Subcommand (App, Deploy_Cmd, Deploy_Id, Handler.Handle_Deploy'Access);
 
    --  Register captured handles for the deploy subcommand.
-   --  These are read by the handler and reported by telemetry hooks via
-   --  Execution_Context metadata (FUNC-HCAA-001..005, FUNC-HOOK-004).
+   --  These are read by the handler and by the telemetry hooks through the
+   --  same handles, not through metadata (FUNC-HCAA-001..005, FUNC-HOOK-004).
    Root.Add_Option (App, Deploy_Id, Handler.Environment_Arg);
    Root.Add_Flag (App, Deploy_Id, Handler.Dry_Run_Flag);
    Root.Add_Flag (App, Deploy_Id, Handler.Verbose_Flag);

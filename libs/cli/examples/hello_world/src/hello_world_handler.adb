@@ -48,14 +48,6 @@ package body Hello_World_Handler is
 
       --  Read the exclamation flag from the captured flag handle.
       --  No context lookup -- read directly through Excited_Flag.
-      --
-      --  NOTE (Implementation State): The parser currently writes flag state
-      --  into the execution context's option vector but does not yet call
-      --  Add_Value_From_String on the registered Flag object.  As a result
-      --  Excited_Flag.Is_Set will return False until the flag write-back is
-      --  wired up in the execution layer (follow-up to FUNC-HCAA-003).
-      --  The code below is architecturally correct for the captured-handle
-      --  pattern; the runtime behaviour will match once the gap is closed.
       Punctuation : constant String := (if Excited_Flag.Is_Set then "!" else ".");
 
    begin

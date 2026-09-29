@@ -5,7 +5,8 @@
 #
 #   FUNC-SHELL-016  built-in 'completion <shell>' script generation with the
 #                    single positional shell selector (completion bash);
-#                    XDG-path install guidance when no shell is selected.
+#                    the shell is auto-detected from $SHELL when omitted;
+#                    --install writes the script to the per-shell XDG path.
 #   FUNC-SHELL-014  repeatable options (--tag, Occurrences => Repeatable) stay in TAB
 #                    suggestions after use; non-repeatable options/flags are
 #                    dropped once already matched.

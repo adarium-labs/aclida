@@ -14,14 +14,15 @@
 --
 --    These helpers are used to compose rules such as:
 --      "when format is 'json', the output path is required"
---      "when the tag name starts with 'svc-', the output option is forbidden"
+--      "when the tag name starts with 'svc-', the email option is forbidden"
 --
 --  Responsibilities:
 --    * Demonstrate Strings.Constraints (handle) builder factory (FUNC-CS-008)
 --    * Demonstrate Strings.Equals, Starts_With, Length_In_Range builder calls
 --    * Demonstrate When_Value_Requires / When_Starts_With_Forbids helpers
 --      (FUNC-CS-009)
---    * Provide Build_Relationship_Rules to create Typed_Rule values at startup
+--    * Build Typed_Rule values for illustration only: the demo main does not
+--      register them, so they are not enforced at runtime
 --
 --  External Effects: None
 --  Thread Safety:    Not thread-safe

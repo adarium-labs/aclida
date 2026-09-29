@@ -33,13 +33,12 @@
 --    Three capability levels are demonstrated: True_Color, Extended_256, and
 --    the host terminal (via the default Capabilities parameter of Render).
 --
---  NOTE — Phase 5 state of adaptive rendering:
---    Color_Profile and Adaptive_Color values are stored in Channel_Profile /
---    Channel_Adaptive channels and reach Render correctly.  The body-level
---    background-detection cache (tech-spec §4.4) is completed in Phase 6.
---    Until Phase 6 lands, Render resolves adaptive channels via the Unknown
---    path, falling back to the Light profile per With_Unknown_Background_Fallback.
---    Re-run after Phase 6 to observe genuine dark/light profile selection.
+--  NOTE — background detection:
+--    Current_Background_Mode probes the terminal (OSC 11, $COLORFGBG) and
+--    caches the result (tech-spec §4.4).  When the probe fails (piped output,
+--    no COLORFGBG) the mode is Unknown and Render falls back to the Light
+--    profile per With_Unknown_Background_Fallback.  COLORFGBG='15;0' selects
+--    the Dark profile, COLORFGBG='0;15' the Light one.
 --
 --  Usage:
 --    alr build

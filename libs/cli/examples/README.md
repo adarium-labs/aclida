@@ -69,11 +69,11 @@ cd validation_app && alr build && ./bin/validation_app --age=25 --port=8080 --ro
     `Require_Substring`
   - Custom instance-level validator via `Add_Validator` (simulated email check)
   - Type-level validator via `Set_Type_Validator` (no leading/trailing spaces)
-  - `Has_Value` / `Get_Value` / `Get_Values` / `Get_Value_At` in handlers —
+  - `Has_Value` / `Get_Value` in handlers —
     no `Execution_Context` name/index lookup
   - `Constraint_Builder` API: `Equals`, `Starts_With`, `Length_In_Range`
   - Relationship helpers: `When_Value_Requires`, `When_Starts_With_Forbids`,
-    `When_Length_In_Range_Requires`
+    `When_Length_In_Range_Requires` (rules built but not registered)
 
 ```bash
 cd constrained_strings_demo && alr build
@@ -115,9 +115,9 @@ cd git_like_app && alr build && ./bin/git_like_app status
 - Features: Package manager (install, remove, search, list, info, update)
 
 ```bash
-cd package_manager_app && alr build && ./bin/pkg install aunit
-./bin/pkg search json --limit=5
-./bin/pkg list --installed
+cd package_manager_app && alr build && ./bin/package_manager_app install aunit
+./bin/package_manager_app search json --limit=5
+./bin/package_manager_app list --installed
 ```
 
 ### 9. completion_demo
@@ -142,7 +142,8 @@ cd completion_demo && alr build && ./bin/completion_demo --help
   - Help section title and annotation functions (`Title_Options_Default`, etc.)
   - Runtime override of string defaults via `Config.<field>` function pointers
   - Error message template functions and suggestion threshold constants
-  - Compile-time capacity bounds via `Aclida_Cli_Config` (Alire-generated)
+  - Crate metadata (name, version, build profile) from the Alire-generated
+    `Aclida_Cli_Config` unit
   - Built-in flag name/description function defaults
   - Named `Exit_Code` constants instead of magic numbers
 
@@ -185,11 +186,16 @@ Exit_Status := Root.Run (App);
 ```
 
 ### Handler Pattern
+Handlers read values through library-level captured handles (ADR-0015),
+never by name or index through `Execution_Context`:
 ```ada
+--  Library level (registered with Root.Add_Flag / Root.Add_Option)
+Verbose_Flag : constant Args.Flag_Access := Args.New_Flag (...);
+Key_Arg      : constant Args.Argument_Access := Strings.Create_Argument (...);
+
 procedure Handle_Command (Context : in out Ctx.Execution_Context) is
-   Flag_Value : constant Boolean := Ctx.Get_Flag (Context, "verbose");
-   Opt_Value  : constant String := Ctx.Get_Option_Or (Context, "port", "8080");
-   Arg_Count  : constant Natural := Ctx.Argument_Count (Context);
+   Verbose : constant Boolean := Verbose_Flag.Is_Set;
+   Key     : constant String_Type := Strings.Get_Value (Key_Arg);
 begin
    --  Handler implementation
 end Handle_Command;

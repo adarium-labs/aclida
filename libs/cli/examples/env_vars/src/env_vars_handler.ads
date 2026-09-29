@@ -40,9 +40,9 @@ package Env_Vars_Handler is
    Performance_Cat_Storage   : aliased constant Aclida.CLI.Arguments.Category_Description :=
      (Name => To_String_Type ("Performance"), Description => To_String_Type ("Cache and concurrency tuning."));
 
-   --  Captured handles. Bodies of these factories are Phase-3 stubs in the
-   --  current codebase; Phase 6 will wire setters. The API SHAPE shown here
-   --  is what every Aclida CLI app uses for standalone env vars.
+   --  Captured handles. The run pipeline binds each variable from the process
+   --  environment; this is the shape every Aclida CLI app uses for
+   --  standalone env vars.
    PORT_Var : constant Aclida.CLI.Arguments.Argument_Access :=
      Port_Ints.Create_Environment_Variable
        (Name        => To_String_Type ("PORT"),
@@ -78,9 +78,8 @@ package Env_Vars_Handler is
         Description => To_String_Type ("Enable response caching"),
         Category    => Performance_Cat_Storage'Access);
 
-   --  Handler: prints one line per env var summarising Value_Source and the
-   --  Is_Sensitive redaction policy. Real typed-value retrieval (Get_Value)
-   --  is left for Phase 6 once Has_Value becomes True against real bodies.
+   --  Handler: prints one line per env var summarising Value_Source, the
+   --  typed value (Has_Value / Get_Value) and the Is_Sensitive redaction policy.
    procedure Handle_Report (Context : in out Aclida.CLI.Context.Execution_Context);
 
 end Env_Vars_Handler;

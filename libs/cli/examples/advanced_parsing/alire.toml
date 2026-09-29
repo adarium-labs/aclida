@@ -5,10 +5,11 @@
 #   - Conflict resolution strategy (Local_Priority) for overlapping option names
 #   - Per-command option registration via Root.Add_Flag / Root.Add_Option
 #   - Typed integer options (port range validation)
-#   - Level-aware option access (Get_Local_Option, Get_Root_Option, Get_Option_Chain)
+#   - Typed enum / string positional arguments (build <target>, run <host>)
+#   - Captured-handle value access (no by-name lookup)
 #
 # Usage:
-#   alr build && ./bin/advanced_parsing build --env staging --output dist/
+#   alr build && ./bin/advanced_parsing build docker
 #   alr build && ./bin/advanced_parsing push --force --docker-tag=v2.0
 #   alr build && ./bin/advanced_parsing run --port 3000
 

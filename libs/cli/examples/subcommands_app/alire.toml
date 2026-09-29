@@ -3,9 +3,9 @@
 # Demonstrates the HANDLER PATTERN for command dispatch:
 #   - Root_Command with automatic --help/-h and --version/-V
 #   - Add_Subcommand with handler registration
-#   - Get_Argument for positional args in handlers
-#   - Get_Flag for command-specific flags
-#   - Command-specific options (--all on list)
+#   - Captured argument handles (Strings.Get_Value) for positional args
+#   - Captured Flag_Access handles (Is_Set) for command-specific flags
+#   - Command-specific flags (--all on list)
 #
 # Usage:
 #   alr build && ./bin/subcommands_app get database.host

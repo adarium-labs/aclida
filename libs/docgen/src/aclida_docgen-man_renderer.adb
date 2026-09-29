@@ -50,6 +50,7 @@ is
    --  Heading vocabulary (FUNC-MAN-024 seam — the single English origin)
    ---------------------------------------------------------------------------
 
+   --  @relation(FUNC-MAN-024)
    function Heading_Image (Kind : Heading_Kind) return String
    is (case Kind is
          when H_Name              => "NAME",
@@ -511,6 +512,7 @@ is
 
          -------------------------------------------------------------------
          --  NAME (FUNC-MAN-005): never-empty line (makewhatis index).
+         --  @relation(FUNC-MAN-005)
          -------------------------------------------------------------------
          declare
             Name_Description : constant String :=
@@ -730,6 +732,7 @@ is
 
          -------------------------------------------------------------------
          --  ENVIRONMENT (FUNC-MAN-016 + REQ-MAN-007).
+         --  @relation(FUNC-MAN-016)
          -------------------------------------------------------------------
          if not Tool_Overrides.Suppress_Section (Sec_Environment) then
             declare
@@ -807,6 +810,7 @@ is
 
          -------------------------------------------------------------------
          --  EXIT STATUS (FUNC-MAN-018 + REQ-MAN-008).
+         --  @relation(FUNC-MAN-025) (consumes the IR exit-code metadata)
          -------------------------------------------------------------------
          if not Tool_Overrides.Suppress_Section (Sec_Exit_Status)
            and then Exit_Code_Vectors.Length (Node.all.Exit_Codes) > 0
@@ -821,6 +825,7 @@ is
 
          -------------------------------------------------------------------
          --  AUTHORS (FUNC-MAN-020 + REQ-IRJSON-011): ROOT page only.
+         --  @relation(FUNC-MAN-020)
          -------------------------------------------------------------------
          if not Tool_Overrides.Suppress_Section (Sec_Authors)
            and then Is_Root_Page

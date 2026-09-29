@@ -22,10 +22,10 @@
 #
 # Usage:
 #   alr build
-#   ./bin/hook_points_example deploy production
-#   ./bin/hook_points_example deploy staging --dry-run
-#   ./bin/hook_points_example deploy rollback production
-#   ./bin/hook_points_example deploy status staging
+#   ./bin/hook_points_example production
+#   ./bin/hook_points_example staging --dry-run
+#   ./bin/hook_points_example rollback production
+#   ./bin/hook_points_example status staging
 #   ./bin/hook_points_example --help
 
 name = "hook_points_example"

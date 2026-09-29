@@ -269,7 +269,11 @@ package Showcase_App_Args is
    Tag_Name_Arg : constant Args.Argument_Access :=
      T.Strings_Pkg.Create_Argument
        (Name        => To_String_Type ("tag-name"),
-        Description => To_String_Type ("Tag identifier — lowercase ASCII, prefix 'svc-'"),
+        --  UTF-8 source text: decoded, not read as Latin-1 by To_String_Type
+        Description =>
+          Get_Value_Or
+            (From_UTF_8 (String'("Tag identifier — lowercase ASCII, prefix 'svc-'")),
+             To_String_Type ("Tag identifier - lowercase ASCII, prefix 'svc-'")),
         Arity_In    => Args.Required_Single_Arity);
 
    --  Modular checksum — accepts 0 .. 2**32 - 1.  Required option: omitting

@@ -46,7 +46,7 @@ Settings that affect how results are rendered.
 
 | Argument | Description |
 | --- | --- |
-| `tag-name` | Tag identifier â lowercase ASCII, prefix 'svc-' (required) |
+| `tag-name` | Tag identifier — lowercase ASCII, prefix 'svc-' (required) |
 | `format` | Rendering format for the printed tag |
 
 ## Environment

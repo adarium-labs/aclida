@@ -216,10 +216,20 @@ showcase_app [\fICOMMAND\fR] [\fIOPTIONS\fR]
 showcase_app is a synthetic command\-line tool whose only purpose is to
 exercise every public feature of the Aclida CLI framework in a single example.
 .SH OPTIONS
-.SS "Output options:"
 .TP
-.B \fB\-\-verbose, \-v\fR
-Enable verbose diagnostics [default: false; env: SHOWCASE_VERBOSE]
+.B \fB\-d, \-\-debug\fR
+Increase debug verbosity (repeat for more) (optional, repeatable) [default: false] [env: SHOWCASE_DEBUG]
+.TP
+.B \fB\-\-[no-]use-cache\fR
+(DEPRECATED: on by default since 0.4.0 drop the flag) Use the on\-disk cache (optional) [default: true] [env: SHOWCASE_USE_CACHE]
+.TP
+.B \fB\-h, \-\-[no-]help\fR
+Display this help message and exit (optional)
+.SS "Output options:"
+Settings that affect how results are rendered.
+.TP
+.B \fB\-v, \-\-[no-]verbose\fR
+Enable verbose diagnostics (optional) [default: false] [env: SHOWCASE_VERBOSE]
 ```
 
 The full page then carries `SUBCOMMANDS` (`.BR` cross-references to every

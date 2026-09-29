@@ -8,7 +8,7 @@
 --  This example demonstrates the HANDLER PATTERN for command dispatch:
 --    - Root_Command with automatic --help/-h and --version/-V flags
 --    - Handler procedures attached to commands
---    - Execution_Context for accessing parsed arguments and flags
+--    - Execution_Context passed to every handler (values are read via handles)
 --    - Automatic handler invocation (no if/elsif dispatch needed)
 --    - Captured-handle pattern (FUNC-HCAA-001..005): argument/flag handles
 --      are declared in Subcommands_App_Handlers and passed to Add_Option /

@@ -74,6 +74,18 @@ producer_dir () {
   esac
 }
 
+#  True when the file holds exactly one JSON document (jq, else python3).
+is_json_document () {
+  if command -v jq > /dev/null 2>&1; then
+    [[ "$(jq -s 'length' "$1" 2> /dev/null)" == "1" ]]
+  elif command -v python3 > /dev/null 2>&1; then
+    python3 -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$1" 2> /dev/null
+  else
+    echo "ERROR: neither jq nor python3 is available to check the dumps." >&2
+    return 1
+  fi
+}
+
 dump_failed=0
 for Producer in showcase_app doc_producer_demo hello_world; do
   Example="$(producer_dir "${Producer}")"
@@ -100,10 +112,19 @@ for Producer in showcase_app doc_producer_demo hello_world; do
   Dump_File="${DUMPS_DIR}/${Producer}.json"
   "${Prod_Bin}" __dump-registry > "${Dump_File}"
   echo "  wrote ${Dump_File} ($(wc -c < "${Dump_File}") bytes)"
+
+  #  The dump must be ONE JSON document: anything else the producer printed
+  #  on standard output (a demo, a trace) makes it invalid.  Fail loudly; the
+  #  file is kept as written for inspection, never cleaned up silently.
+  if ! is_json_document "${Dump_File}"; then
+    echo "  ERROR: ${Dump_File} is not a JSON document: ${Producer} wrote" >&2
+    echo "         something else on standard output before or after the dump." >&2
+    dump_failed=1
+  fi
 done
 
 if [[ ${dump_failed} -ne 0 ]]; then
-  echo "ERROR: one or more producers are missing; dumps are incomplete." >&2
+  echo "ERROR: one or more producers are missing or wrote an invalid dump; dumps are incomplete." >&2
   exit 1
 fi
 

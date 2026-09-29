@@ -49,8 +49,9 @@ export MYAPP_SEARCH_PATH="/bin:/usr/bin:/usr/local/bin"
 # CLI overrides env (FUNC-SHELL-002-C precedence)
 ./bin/env_mapping --token=override --output-dir=/custom
 
-# Show help (annotations and the Environment variables: section list the
-# same names the runtime actually reads)
+# Show help (the per-option [env: ...] annotations list the same names the
+# runtime actually reads; the Environment variables: section is turned off
+# here via Set_Env_Section_In_Help (App, False))
 ./bin/env_mapping --help
 ```
 

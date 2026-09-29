@@ -44,16 +44,17 @@ alr build
 ./bin/value_provider_dotenv --help
 ```
 
-Once the provider→argument binding is wired in the framework, the
-provider-sourced output is:
+With no CLI arguments the output is (exit 0):
 
 ```
+== Resolved values ==
 host    = localhost (source: CONFIGURATION_PROVIDER)
 port    = 8080 (source: CONFIGURATION_PROVIDER)
 db-pass = hunter2 (source: CONFIGURATION_PROVIDER)
 ```
 
-(CLI-supplied values, e.g. `--host db.local`, override the provider.)
+(CLI-supplied values override the provider: `--host db.local` prints
+`host    = db.local (source: CLI)`.)
 
 ## Structure
 
@@ -68,7 +69,7 @@ This demo **prints the resolved `db-pass`** so the example is observable. Real
 applications **must not** print sensitive values: honour `Is_Sensitive` (on the
 argument) / the `Sensitive` flag on the Found result and redact the value in all
 output, logs, and error messages. The illustrative `Redact => False` in
-`main.adb` would be `Redact => True` in production.
+`src/dotenv_app.adb` would be `Redact => True` in production.
 
 ## References
 

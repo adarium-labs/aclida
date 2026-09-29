@@ -52,6 +52,7 @@ is
 
    --  @relation(FUNC-MAN-026)
    --  @relation(FUNC-MAN-004)
+   --  @relation(FUNC-MKDN-015)
    function Chain_Of (Dump : Document; Node : Command_Ptr) return Command_Ptr_Vectors.Vector is
       --  Depth-first search from Current towards Target; returns the chain
       --  Current..Target (empty when Target is not reachable from Current).
@@ -85,6 +86,7 @@ is
 
    --  @relation(FUNC-MAN-004)
    --  @relation(FUNC-MAN-010)
+   --  @relation(FUNC-MKDN-004)
    function Visible_Subcommands (Node : Command_Ptr) return Command_Ptr_Vectors.Vector is
       Result : Command_Ptr_Vectors.Vector;
    begin
@@ -102,6 +104,7 @@ is
 
    --  @relation(FUNC-MAN-006)
    --  @relation(FUNC-MAN-008)
+   --  @relation(FUNC-MKDN-008)
    function Option_Value_Placeholder (Option : Option_Node) return Unbounded_String is
    begin
       --  2026-09-24 amendment (REQ-IRJSON-012): the dump's value holder
@@ -114,6 +117,7 @@ is
    end Option_Value_Placeholder;
 
    --  @relation(FUNC-MAN-006)
+   --  @relation(FUNC-MKDN-009)
    function Argument_Placeholder (Argument : Argument_Node) return Unbounded_String is
    begin
       return Placeholder_Of (Argument.Name);

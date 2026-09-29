@@ -4,8 +4,10 @@
 #   - Negatable flags: --[no-]verbose, --[no-]debug (default behavior)
 #   - Non-negatable flags: --force (No_Negation => True)
 #   - Hidden default flags: --quiet (Hide_Default_Value => True)
+#   - Short-only flags: -S (no long name)
 #   - Add_Flag to register flags on Root_Command
-#   - Get_Flag to access flag values in handler
+#   - Captured Flag_Access handles read in the handler (Is_Set, no Ctx.Get_Flag)
+#   - A flag may appear only once (-vv, --verbose --verbose: usage error, exit 2)
 #
 # Usage:
 #   alr build && ./bin/flags_demo --verbose --debug

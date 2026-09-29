@@ -15,12 +15,12 @@
 --
 --  Scenarios (implemented in Help_Demo_Scenarios):
 --    1. Default rendering -- basic app, Generate_Help (Width => 80)
---    2. Custom section order -- Examples before Options
---    3. Hide section -- Section_See_Also hidden before rendering
+--    2. Custom section order -- Usage before Description, Examples before Options
+--    3. Hide sections -- See_Also and Inherited_Options hidden before rendering
 --    4. Custom renderer -- ASCII-box around Section_Description
 --    5. Group display priority -- option category ordering
 --    6. Width variation -- render at 40 and 120 chars
---    7. Legacy overload -- backward-compatible String return
+--    7. String_Type output -- Generate_Help at the resolved terminal width
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)

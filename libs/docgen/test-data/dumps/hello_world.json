@@ -3,7 +3,7 @@
   "schema": "aclida-1",
   "info": {
     "title": "hello_world",
-    "summary": "Captured-handle pattern reference \u00e2\u0080\u0094 greet a name",
+    "summary": "Captured-handle pattern reference \u2014 greet a name",
     "version": "2.0.0",
     "x-aclida-authors": [
       "Aclida Contributors"
@@ -11,7 +11,7 @@
   },
   "command": {
     "name": "hello_world",
-    "description": "Captured-handle pattern reference \u00e2\u0080\u0094 greet a name",
+    "description": "Captured-handle pattern reference \u2014 greet a name",
     "parsingMode": "direct",
     "options": [
       {

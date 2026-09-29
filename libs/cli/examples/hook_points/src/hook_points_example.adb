@@ -30,10 +30,10 @@
 --                FUNC-HOOK-004, FUNC-HOOK-005, FUNC-HOOK-006, FUNC-HOOK-007
 --
 --  Usage:
---    alr build && ./bin/hook_points_example deploy production
---    alr build && ./bin/hook_points_example deploy staging --dry-run
---    alr build && ./bin/hook_points_example deploy rollback production
---    alr build && ./bin/hook_points_example deploy status staging
+--    alr build && ./bin/hook_points_example production
+--    alr build && ./bin/hook_points_example staging --dry-run
+--    alr build && ./bin/hook_points_example rollback production
+--    alr build && ./bin/hook_points_example status staging
 --    alr build && ./bin/hook_points_example --help
 --
 --------------------------------------------------------------------------------

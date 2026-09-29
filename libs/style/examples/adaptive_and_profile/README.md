@@ -35,10 +35,11 @@ alr build
 ./bin/adaptive_and_profile_main
 ```
 
-## Phase note
+## Background detection
 
-The background-detection cache (tech-spec §4.4) is completed in **Phase 6**.
-Until that lands, `Render` resolves adaptive channels via the `Unknown` path,
-selecting the Light profile as configured by `With_Unknown_Background_Fallback`.
-The `Color_Profile` and `Adaptive_Color` construction paths and all
-`Style_Type` builder calls are fully exercised in Phase 5.
+`Current_Background_Mode` probes the terminal (OSC 11, `$COLORFGBG`) and caches
+the result (tech-spec §4.4). When the probe fails (e.g. output piped, no
+`COLORFGBG`) the mode is `UNKNOWN` and `Render` resolves adaptive channels via
+the Light profile, as configured by `With_Unknown_Background_Fallback`. Try
+`COLORFGBG='15;0' ./bin/adaptive_and_profile_main` (Dark → gold) or
+`COLORFGBG='0;15'` (Light → amber).

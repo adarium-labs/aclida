@@ -16,7 +16,7 @@
 # Usage:
 #   alr build
 #   ./bin/telemetry_hook_example deploy production --verbose
-#   ./bin/telemetry_hook_example status --json
+#   ./bin/telemetry_hook_example status
 #   ./bin/telemetry_hook_example deploy staging --dry-run
 
 name = "telemetry_hook_example"
