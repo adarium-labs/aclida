@@ -149,15 +149,11 @@ private
    --  Internal Effect Implementations
    ---------------------------------------------------------------------------
 
-   --  Maximum number of arguments in an effect
-   Max_Effect_Arguments : constant := 16;
-
    --  Must_Have effect (all arguments required)
    --  Stores captured Argument_Access handles for runtime identity dispatch.
    --  @relation(FUNC-VCAR-003)
-   type Must_Have_Effect is new Eff_If.Effect_Interface with record
-      Arguments : Argument_Access_Array (1 .. Max_Effect_Arguments);
-      Count     : Natural := 0;
+   type Must_Have_Effect (Count : Natural) is new Eff_If.Effect_Interface with record
+      Arguments : Argument_Access_Array (1 .. Count);
    end record;
 
    overriding
@@ -175,9 +171,8 @@ private
    --  Must_Have_One effect (at least one argument required)
    --  Stores captured Argument_Access handles for runtime identity dispatch.
    --  @relation(FUNC-VCAR-003)
-   type Must_Have_One_Effect is new Eff_If.Effect_Interface with record
-      Arguments : Argument_Access_Array (1 .. Max_Effect_Arguments);
-      Count     : Natural := 0;
+   type Must_Have_One_Effect (Count : Natural) is new Eff_If.Effect_Interface with record
+      Arguments : Argument_Access_Array (1 .. Count);
    end record;
 
    overriding
@@ -195,9 +190,8 @@ private
    --  Must_Not_Have effect (all arguments forbidden)
    --  Stores captured Argument_Access handles for runtime identity dispatch.
    --  @relation(FUNC-VCAR-003)
-   type Must_Not_Have_Effect is new Eff_If.Effect_Interface with record
-      Arguments : Argument_Access_Array (1 .. Max_Effect_Arguments);
-      Count     : Natural := 0;
+   type Must_Not_Have_Effect (Count : Natural) is new Eff_If.Effect_Interface with record
+      Arguments : Argument_Access_Array (1 .. Count);
    end record;
 
    overriding

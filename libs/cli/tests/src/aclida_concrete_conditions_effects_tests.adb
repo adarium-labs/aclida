@@ -377,6 +377,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Or_Effect_Both_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Or_Effect_To_String (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Or_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Effects_Of_Any_Size (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Effect_Test) return AUnit.Message_String is
@@ -389,6 +390,8 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Register_Tests (T : in out Effect_Test) is
    begin
       AUnit.Test_Cases.Add_Routine (T, (Test_Must_Have_Success'Access, AUnit.Format ("Must have effect succeeds")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Effects_Of_Any_Size'Access, AUnit.Format ("Effects of 0 and 17 arguments (KI-030)")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Must_Have_Failure'Access, AUnit.Format ("Must have effect fails")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Must_Have_One_Success'Access, AUnit.Format ("Must have one effect succeeds")));
@@ -612,6 +615,25 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         (Val.Single_Results.Is_Failure (Result),
          "Must not have should fail when multiple forbidden arguments are present");
    end Test_Must_Not_Have_Multiple_Present;
+
+   --  Effects are sized by their argument count: no default-initialised
+   --  not-null component, and no 16-argument limit any more (KI-030).
+   --  @relation(FUNC-VCAR-003)
+   procedure Test_Effects_Of_Any_Size (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Many  : constant Eff.Argument_Access_Array (1 .. 17) := [others => Verbose_Arg];
+      None  : constant Eff.Argument_Access_Array (1 .. 0) := [others => Verbose_Arg];
+      Slice : constant Eff.Argument_Access_Array := Many (3 .. 5);
+   begin
+      Assert (Eff.Must_Have (Many).Get_Referenced_Arguments'Length = 17, "Must_Have keeps its 17 arguments");
+      Assert (Eff.Must_Have_One (Many).Get_Referenced_Arguments'Length = 17, "Must_Have_One keeps its 17 arguments");
+      Assert (Eff.Must_Not_Have (Many).Get_Referenced_Arguments'Length = 17, "Must_Not_Have keeps its 17 arguments");
+      Assert (Eff.Must_Have (None).Get_Referenced_Arguments'Length = 0, "an empty Must_Have holds no argument");
+      Assert
+        (Val.Single_Results.Is_Success (Eff.Must_Have (Many).Evaluate (Is_Present'Access, Get_Value'Access)),
+         "17 present arguments satisfy Must_Have");
+      Assert (Eff.Must_Have (Slice).Get_Referenced_Arguments'Length = 3, "a slice (3 .. 5) slides to 1 .. 3");
+   end Test_Effects_Of_Any_Size;
 
    procedure Test_Must_Have_To_String_Multi (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

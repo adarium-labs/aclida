@@ -379,35 +379,18 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  Factory Functions
    ---------------------------------------------------------------------------
 
-   function Must_Have (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref is
-      Effect : Must_Have_Effect;
-   begin
-      Effect.Count := Required_Arguments'Length;
-      for I in Required_Arguments'Range loop
-         Effect.Arguments (I - Required_Arguments'First + 1) := Required_Arguments (I);
-      end loop;
-      return new Must_Have_Effect'(Effect);
-   end Must_Have;
+   --  The effects are sized by their argument count and built in one
+   --  aggregate: no object with a not-null component is default-initialised
+   --  (AoRTE, KI-030).  The aggregate slides the argument array to 1 .. Count.
 
-   function Must_Have_One (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref is
-      Effect : Must_Have_One_Effect;
-   begin
-      Effect.Count := Required_Arguments'Length;
-      for I in Required_Arguments'Range loop
-         Effect.Arguments (I - Required_Arguments'First + 1) := Required_Arguments (I);
-      end loop;
-      return new Must_Have_One_Effect'(Effect);
-   end Must_Have_One;
+   function Must_Have (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref
+   is (new Must_Have_Effect'(Count => Required_Arguments'Length, Arguments => Required_Arguments));
 
-   function Must_Not_Have (Forbidden_Arguments : Argument_Access_Array) return Effect_Interface_Ref is
-      Effect : Must_Not_Have_Effect;
-   begin
-      Effect.Count := Forbidden_Arguments'Length;
-      for I in Forbidden_Arguments'Range loop
-         Effect.Arguments (I - Forbidden_Arguments'First + 1) := Forbidden_Arguments (I);
-      end loop;
-      return new Must_Not_Have_Effect'(Effect);
-   end Must_Not_Have;
+   function Must_Have_One (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref
+   is (new Must_Have_One_Effect'(Count => Required_Arguments'Length, Arguments => Required_Arguments));
+
+   function Must_Not_Have (Forbidden_Arguments : Argument_Access_Array) return Effect_Interface_Ref
+   is (new Must_Not_Have_Effect'(Count => Forbidden_Arguments'Length, Arguments => Forbidden_Arguments));
 
    function Fail return Effect_Interface_Ref is
    begin
