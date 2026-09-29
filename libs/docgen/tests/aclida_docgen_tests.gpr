@@ -24,15 +24,15 @@ project Aclida_Docgen_Tests is
          "-gnatwa",
          "-gnatyM120",
          "-g");
+      --  Configuration pragmas for this project's sources (../aclida_docgen.adc,
+      --  see that file for the Discriminant_Check justification); the
+      --  aclida_docgen project applies the same file to its own sources.
+      --  Local, so the shared libraries of the closure are not recompiled.
+      for Local_Configuration_Pragmas use "../aclida_docgen.adc";
    end Compiler;
 
    package Builder is
       for Executable ("aclida_docgen_tests.adb") use "aclida_docgen_tests";
-      --  Crate-scoped configuration pragmas (../aclida_docgen.adc) - see
-      --  that file for the Discriminant_Check justification (Result
-      --  variant + AUnit eager assert messages; REQ-MAN-001's Result
-      --  pattern is unaffected).
-      for Global_Configuration_Pragmas use "../aclida_docgen.adc";
    end Builder;
 
    package Binder is

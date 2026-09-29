@@ -14,7 +14,8 @@
 --  misread bytes defensively, so the suppression is inert for the
 --  library contract while keeping the pinned suite applicable as-is.
 --
---  Scope: this tool crate's build closure only.  libs/common and
---  libs/cli compile the same generic under their own projects with
---  default policy and are unaffected by this file.
+--  Scope: the sources of the aclida_docgen project and of its test
+--  project only (Local_Configuration_Pragmas in both .gpr files; the
+--  instantiations live in those sources).  libs/common and libs/cli keep
+--  the default policy.
 pragma Suppress (Discriminant_Check);
