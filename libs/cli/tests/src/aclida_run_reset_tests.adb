@@ -181,6 +181,12 @@ package body Aclida_Run_Reset_Tests is
          Assert
            (To_Latin_1 (Mirror.Get_Default_Value_As_String) = "dflt",
             "run" & Run_Number'Image & ": the default is still 'dflt'");
+         --  FUNC-ENV-004: an unset variable with a default records the
+         --  Default source and reads as set (KI-028).
+         Assert
+           (Args.Get_Value_Source (Mirror) = VS.Default,
+            "run" & Run_Number'Image & ": the source is Default, got " & Args.Get_Value_Source (Mirror)'Image);
+         Assert (Mirror.Is_Set, "run" & Run_Number'Image & ": the entity reads as set from its default");
       end loop;
    end Test_Declared_Default_Kept;
 

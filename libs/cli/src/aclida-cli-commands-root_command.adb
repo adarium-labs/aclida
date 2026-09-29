@@ -3172,33 +3172,38 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Apply each entity's declared default value(s) when no higher-priority
    --  source (CLI, Environment, Configuration_Provider) has supplied a value.
    --  Defaults re-enter the standard coercion path via Add_Value_From_String
-   --  and stamp the Default source.
-   --  @relation(FUNC-SHELL-002-C)
+   --  and stamp the Default source.  Covers the registered options, flags and
+   --  positionals and the standalone environment entities (FUNC-ENV-004:
+   --  an unset variable with a default records Value_Source.Default, KI-028).
+   --  @relation(FUNC-SHELL-002-C) @relation(FUNC-ENV-004)
    procedure Apply_Defaults (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result) is
       use type Aclida.CLI.Value_Source.Value_Source;
+
+      procedure Apply (Entity : Args.Argument_Access) is
+      begin
+         if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Args.Default_Count (Entity) > 0 then
+            for I in 1 .. Args.Default_Count (Entity) loop
+               begin
+                  Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I));
+               exception
+                  when E : others =>
+                     Val.Add_Error
+                       (Validation_Errors,
+                        To_String_Type ("default for '")
+                        & Args.Get_Long_Name (Entity)
+                        & To_String_Type ("': ")
+                        & Message_Of (E));
+               end;
+            end loop;
+            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
+         end if;
+      end Apply;
    begin
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
-         declare
-            Entity : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-         begin
-            if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Args.Default_Count (Entity) > 0
-            then
-               for I in 1 .. Args.Default_Count (Entity) loop
-                  begin
-                     Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I));
-                  exception
-                     when E : others =>
-                        Val.Add_Error
-                          (Validation_Errors,
-                           To_String_Type ("default for '")
-                           & Args.Get_Long_Name (Entity)
-                           & To_String_Type ("': ")
-                           & Message_Of (E));
-                  end;
-               end loop;
-               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
-            end if;
-         end;
+         Apply (Root_Cmd.Custom_Args.Args (J).Arg);
+      end loop;
+      for J in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
+         Apply (Get_Env_Entity (Root_Cmd, J));
       end loop;
    end Apply_Defaults;
 
