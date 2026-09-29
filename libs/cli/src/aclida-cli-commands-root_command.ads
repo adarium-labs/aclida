@@ -675,12 +675,14 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @param Enabled True to show inherited options, False to hide them
+   --  @relation(FUNC-HELP-018)
    procedure Set_Show_Inherited_Options (Root : Root_Command_Access; Enabled : Boolean);
 
    --  Check whether inherited options are shown in subcommand help.
    --
    --  @param Root The root command
    --  @return True if inherited options are displayed in subcommand help
+   --  @relation(FUNC-HELP-018)
    function Has_Show_Inherited_Options (Root : Root_Command_Access) return Boolean;
 
    ---------------------------------------------------------------------------

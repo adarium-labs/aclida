@@ -113,6 +113,11 @@
 --    - REQ-IRJSON-014: "x-aclida-occurrences" member on option/flag objects
 --      and declaration-based "required" (Dump_Input.Default_Occurrences)
 --      @relation(REQ-IRJSON-014)
+--    - REQ-IRJSON-015: flag facets match the runtime ("x-aclida-no-negation"
+--      on registry-only flags, no "x-aclida-default" on counters)
+--      @relation(REQ-IRJSON-015)
+--    - REQ-IRJSON-016: "examples" member on command objects
+--      (Add_Dump_Example) @relation(REQ-IRJSON-016)
 
 pragma SPARK_Mode (Off);
 
