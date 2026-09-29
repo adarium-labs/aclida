@@ -420,11 +420,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Current root command being executed (set during Run, used by handlers)
    Current_Root : Root_Command_Access := null;
 
-   --  Captured Id of the built-in hidden __dump-registry subcommand
-   --  (0 = not yet added).  Set by Add_Builtin_Dump_Subcommand; consulted
-   --  by Handle_Dump_Registry to exclude the dump command from its own
-   --  emitted document (REQ-IRJSON-008).
-   Dump_Subcommand_Id : Cmd.Command_Id_Extended := Cmd.No_Command;
+   --  Built-in surface of the running root, read by the built-in handlers
+   --  (an empty surface when no root is running).
+   function Running_Builtins return Builtin_Surface
+   is (if Current_Root = null then (others => <>) else Current_Root.Builtins);
 
    --  Built-in shortcut management subcommand state.  Set by
    --  Register_Builtin_Shortcut_Command; consulted by Handle_Shortcut_*.
@@ -1313,8 +1312,8 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Cmd.Command_Id_Extended;
 
       Path_Values : constant Args.String_Type_Vectors.Vector :=
-        (if Help_Command_Path_Arg /= null
-         then Args.Get_Values (Help_Command_Path_Arg)
+        (if Running_Builtins.Help_Command_Path_Arg /= null
+         then Args.Get_Values (Running_Builtins.Help_Command_Path_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Path_Values));
    begin
@@ -1654,11 +1653,8 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Register handler
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Help'Access);
 
-      --  Store the ID for future reference
-      Help_Subcommand_Id := Child_Id;
-
       --  Register captured variadic command-path argument for the built-in handler.
-      Help_Command_Path_Arg :=
+      Root.Builtins.Help_Command_Path_Arg :=
         String_Args.Create_Argument
           (Name        => To_String_Type ("command"),
            Description => To_String_Type ("Command path to show help for"),
@@ -1667,7 +1663,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Help_Command_Path_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
+           (Arg => Root.Builtins.Help_Command_Path_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
       end if;
    end Add_Builtin_Help_Subcommand;
 
@@ -1684,7 +1680,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Version'Access);
 
       --  Store the ID for future reference
-      Version_Subcommand_Id := Child_Id;
+      Root.Builtins.Version_Id := Child_Id;
    end Add_Builtin_Version_Subcommand;
 
    ---------------------------------------------------------------------------
@@ -3152,6 +3148,27 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
    end Apply_Defaults;
 
+   --  Clear what a previous Run bound on this root: the values, Value_Source,
+   --  flag state and occurrence count of every registered option, flag and
+   --  positional (built-in ones included) and of every standalone
+   --  environment entity.  The parse, the occurrence counters and the
+   --  execution context are already local to each Run (KI-009).
+   --  @relation(FUNC-CMD-011)
+   procedure Reset_Run_State (Root_Cmd : Root_Command_Access) is
+      procedure Clear (Arg : Args.Argument_Access) is
+      begin
+         Args.Reset (Arg.all);
+         Args.Set_Value_Source (Arg.all, Aclida.CLI.Value_Source.Unset);
+      end Clear;
+   begin
+      for I in 1 .. Root_Cmd.Custom_Args.Count loop
+         Clear (Root_Cmd.Custom_Args.Args (I).Arg);
+      end loop;
+      for I in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
+         Clear (Get_Env_Entity (Root_Cmd, I));
+      end loop;
+   end Reset_Run_State;
+
    --  Run core shared by the two public Run overloads: dispatches Raw_Argv
    --  (user tokens only, no program-name slot) through shortcut expansion,
    --  early exits, lexing, parsing, resolution, and handler dispatch.
@@ -3234,30 +3251,39 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-002)
       Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
 
-      --  Step 0: Setup built-in flags with conflict resolution
-      --  This must happen BEFORE early-exit checks so we know which
-      --  short names to check for (-h or -? for help, -V or none for version)
-      Setup_Builtin_Flags (Root_Cmd);
+      --  Steps 0 to 0.2 install the built-in surface on the first Run of
+      --  this root only; a later Run reuses it (KI-009).
+      if not Root_Cmd.Builtins.Installed then
+         --  Step 0: Setup built-in flags with conflict resolution
+         --  This must happen BEFORE early-exit checks so we know which
+         --  short names to check for (-h or -? for help, -V or none for version)
+         Setup_Builtin_Flags (Root_Cmd);
 
-      --  Step 0.1: Add built-in subcommands (help and version)
-      --  These are added at Run() time so they don't interfere with user setup
-      Add_Builtin_Help_Subcommand (Root_Cmd);
-      Add_Builtin_Version_Subcommand (Root_Cmd);
+         --  Step 0.1: Add built-in subcommands (help and version)
+         --  These are added at Run() time so they don't interfere with user setup
+         Add_Builtin_Help_Subcommand (Root_Cmd);
+         Add_Builtin_Version_Subcommand (Root_Cmd);
 
-      --  Step 0.1.1: Add built-in completion subcommands if enabled
-      if Root_Cmd.Completion_Enabled then
-         Add_Builtin_Completion_Subcommand (Root_Cmd);
+         --  Step 0.1.1: Add built-in completion subcommands if enabled
+         if Root_Cmd.Completion_Enabled then
+            Add_Builtin_Completion_Subcommand (Root_Cmd);
+         end if;
+
+         --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
+         --  unconditionally (dev doc surface, not gated by Completion_Enabled;
+         --  hidden registration keeps it out of help/completions).
+         --  @relation(REQ-IRJSON-008)
+         Add_Builtin_Dump_Subcommand (Root_Cmd);
+
+         --  Step 0.2: Add help flag definitions to all commands in the tree
+         --  Uses the conflict-resolved short name from Setup_Builtin_Flags
+         Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
+
+         Root_Cmd.Builtins.Installed := True;
       end if;
 
-      --  Step 0.1.2: Add the hidden __dump-registry dev subcommand
-      --  unconditionally (dev doc surface, not gated by Completion_Enabled;
-      --  hidden registration keeps it out of help/completions).
-      --  @relation(REQ-IRJSON-008)
-      Add_Builtin_Dump_Subcommand (Root_Cmd);
-
-      --  Step 0.2: Add help flag definitions to all commands in the tree
-      --  Uses the conflict-resolved short name from Setup_Builtin_Flags
-      Add_Builtin_Help_Arg_Recursive (Root_Cmd, Root_Cmd.Root_Id);
+      --  Step 0.3: Start from a clean per-run state (KI-009)
+      Reset_Run_State (Root_Cmd);
 
       --  Get the actual short names from the created flags
       Help_Short :=
@@ -3537,9 +3563,9 @@ package body Aclida.CLI.Commands.Root_Command is
                        and then String_Types."="
                                   (AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args),
                                    To_String_Type ("version"))
-                       and then Version_Subcommand_Id /= Cmd.No_Command
+                       and then Root_Cmd.Builtins.Version_Id /= Cmd.No_Command
                      then
-                        Cmd.Path_Vectors.Append (Resolution.Path, Cmd.Command_Id (Version_Subcommand_Id));
+                        Cmd.Path_Vectors.Append (Resolution.Path, Cmd.Command_Id (Root_Cmd.Builtins.Version_Id));
                         Resolution.Remaining_Args := Resolution.Remaining_Args + 1;
                      end if;
                   end;
@@ -4172,23 +4198,22 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Add_Subcommand
         (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Completion_Cmd, Child_Id => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Completion'Access);
-      Completion_Subcommand_Id := Child_Id;
 
       --  FUNC-SHELL-009: the shell selector is a typed enumeration argument
       --  derived from the shell catalog — invalid shells are rejected by the
       --  parser with the supported-values listing, the "pwsh" alias parses,
       --  and --help lists the allowed values with their descriptions.
-      Completion_Shell_Arg :=
+      Root.Builtins.Completion_Shell_Arg :=
         Shell_Args.Shell_Enums.Create_Argument
           (Name        => To_String_Type ("shell"),
            Description => To_String_Type ("Shell to generate completions for (auto-detected when omitted)"),
            Arity_In    => Ari.Optional);
-      Shell_Args.Register_Catalog_Aliases (Completion_Shell_Arg);
+      Shell_Args.Register_Catalog_Aliases (Root.Builtins.Completion_Shell_Arg);
 
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Completion_Shell_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
+           (Arg => Root.Builtins.Completion_Shell_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
       end if;
 
       --  FUNC-SHELL-016: the --install mode auto-installs the generated script
@@ -4203,7 +4228,7 @@ package body Aclida.CLI.Commands.Root_Command is
               Hide_Default_Value => True,
               Inheritable        => False);
       begin
-         Completion_Install_Flag := Args.To_Argument_Access (Install_Flag);
+         Root.Builtins.Completion_Install_Flag := Args.To_Argument_Access (Install_Flag);
 
          if Root.Custom_Args.Count < Max_Custom_Args then
             Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
@@ -4218,9 +4243,8 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Add_Subcommand
         (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Complete_Cmd, Child_Id => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Complete'Access);
-      Complete_Subcommand_Id := Child_Id;
 
-      Complete_Words_Arg :=
+      Root.Builtins.Complete_Words_Arg :=
         String_Args.Create_Argument
           (Name        => To_String_Type ("words"),
            Description => To_String_Type ("Command-line words to complete"),
@@ -4230,7 +4254,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Root.Custom_Args.Count < Max_Custom_Args then
          Root.Custom_Args.Count := Root.Custom_Args.Count + 1;
          Root.Custom_Args.Args (Root.Custom_Args.Count) :=
-           (Arg => Complete_Words_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
+           (Arg => Root.Builtins.Complete_Words_Arg, Command_Id => Cmd.Command_Id_Extended (Child_Id));
       end if;
    end Add_Builtin_Completion_Subcommand;
 
@@ -4242,7 +4266,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Register the hidden '__dump-registry' dev subcommand, mirroring the
    --  '__complete' registration above (Make_Direct_Command + Set_Hidden +
    --  Add_Subcommand + Attach_Handler).  The captured child Id is kept in
-   --  Dump_Subcommand_Id so Handle_Dump_Registry can exclude the dump
+   --  Root.Builtins.Dump_Id so Handle_Dump_Registry can exclude the dump
    --  command from its own emitted document via Add_Excluded_Command.
    --  @relation(REQ-IRJSON-008)
    procedure Add_Builtin_Dump_Subcommand (Root : Root_Command_Access) is
@@ -4255,7 +4279,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Set_Hidden (Dump_Cmd);
       Cmd.Add_Subcommand (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Dump_Cmd, Child_Id => Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Dump_Registry'Access);
-      Dump_Subcommand_Id := Child_Id;
+      Root.Builtins.Dump_Id := Child_Id;
    end Add_Builtin_Dump_Subcommand;
 
    procedure Handle_Completion (Context : in out Aclida.CLI.Context.Execution_Context) is
@@ -4263,11 +4287,13 @@ package body Aclida.CLI.Commands.Root_Command is
       use Shell_Detect;
       use type Aclida.CLI.Completion.Install.Install_Status;
 
-      Shell_Set         : constant Boolean := Completion_Shell_Arg /= null and then Args.Is_Set (Completion_Shell_Arg);
+      Shell_Set         : constant Boolean :=
+        Running_Builtins.Completion_Shell_Arg /= null and then Args.Is_Set (Running_Builtins.Completion_Shell_Arg);
       App_Name          : constant String_Type :=
         (if Current_Root /= null then Get_Name (Current_Root) else To_String_Type ("app"));
       Install_Requested : constant Boolean :=
-        Completion_Install_Flag /= null and then Args.Is_Set (Completion_Install_Flag);
+        Running_Builtins.Completion_Install_Flag /= null
+        and then Args.Is_Set (Running_Builtins.Completion_Install_Flag);
       --  FUNC-SHELL-016: the shell backend is selected by the single positional
       --  argument; there is no redundant output-format selector.
 
@@ -4381,7 +4407,7 @@ package body Aclida.CLI.Commands.Root_Command is
          --  invalid shells were already rejected by the parser with the
          --  supported-values listing, so the typed value is authoritative here.
          declare
-            Shell : constant Shell_Kind := Shell_Args.Shell_Enums.Get_Value (Completion_Shell_Arg);
+            Shell : constant Shell_Kind := Shell_Args.Shell_Enums.Get_Value (Running_Builtins.Completion_Shell_Arg);
          begin
             if not Install_Requested then
                --  Default mode: emit the script to stdout.
@@ -4422,8 +4448,8 @@ package body Aclida.CLI.Commands.Root_Command is
       use Aclida.CLI.Completion.Shells;
 
       Word_Values : constant Args.String_Type_Vectors.Vector :=
-        (if Complete_Words_Arg /= null
-         then Args.Get_Values (Complete_Words_Arg)
+        (if Running_Builtins.Complete_Words_Arg /= null
+         then Args.Get_Values (Running_Builtins.Complete_Words_Arg)
          else Args.String_Type_Vectors.Empty_Vector);
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Word_Values));
    begin
@@ -4558,8 +4584,8 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Self-exclusion (REQ-IRJSON-008): the emitted document never
       --  contains __dump-registry itself.
-      if Dump_Subcommand_Id /= Cmd.No_Command then
-         Ser.Add_Excluded_Command (Input, Dump_Subcommand_Id, To_String_Type (Ser.Dump_Command_Name));
+      if Current_Root.Builtins.Dump_Id /= Cmd.No_Command then
+         Ser.Add_Excluded_Command (Input, Current_Root.Builtins.Dump_Id, To_String_Type (Ser.Dump_Command_Name));
       end if;
 
       --  Captured-handle supplemental feed in registration order (D1).

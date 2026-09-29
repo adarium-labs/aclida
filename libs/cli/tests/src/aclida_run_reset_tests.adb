@@ -1,0 +1,273 @@
+-------------------------------------------------------------------------------
+--  Aclida_Run_Reset_Tests - Per-run state reset of a Root_Command (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-CMD-011) @relation(FUNC-PARSE-026) @relation(FUNC-SHELL-002-C)
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.I18n;
+with Aclida.CLI.Occurrences;
+with Aclida.CLI.Value_Source;
+
+with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
+
+package body Aclida_Run_Reset_Tests is
+
+   package Occ renames Aclida.CLI.Occurrences;
+   package VS renames Aclida.CLI.Value_Source;
+
+   use type Root.Exit_Code;
+   use type VS.Value_Source;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   ENV_NAME  : constant String := "APP_NAME";
+   ENV_TOKEN : constant String := "APP_RESET_TOKEN";
+
+   --  --name / -n, arity exactly 1, optional.
+   function New_Name return Args.Argument_Access
+   is (String_Args.Create_Option (Long_Name => +"name", Short_Name => 'n', Description => +"A name"));
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Run_Reset_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Run_Reset_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Run_Reset_Test);
+   overriding
+   procedure Set_Up (T : in out Run_Reset_Test);
+   overriding
+   procedure Tear_Down (T : in out Run_Reset_Test);
+
+   overriding
+   function Name (T : Run_Reset_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Per-run state reset: two runs on one root (KI-009)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Run_Reset_Test) is
+      pragma Unreferenced (T);
+   begin
+      Reset_Spies;
+      Clear_Env (ENV_NAME);
+      Clear_Env (ENV_TOKEN);
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Run_Reset_Test) is
+      pragma Unreferenced (T);
+   begin
+      Aclida.CLI.I18n.Deactivate;
+      Reset_Spies;
+      Clear_Env (ENV_NAME);
+      Clear_Env (ENV_TOKEN);
+   end Tear_Down;
+
+   ---------------------------------------------------------------------------
+   --  Tests
+   ---------------------------------------------------------------------------
+
+   --  A Required option supplied in run 1 and missing in run 2 is reported
+   --  in run 2.
+   --  @relation(FUNC-CMD-011) @relation(FUNC-PARSE-026)
+   procedure Test_Required_Option_Missing_In_Second_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"output", Description => +"Output", Required => True);
+   begin
+      Root.Add_Option (App, Opt);
+
+      Assert (Root.Run (App, Argv ("--output a")) = Root.Exit_Success, "run 1: --output a must succeed");
+      Assert (Required_Calls = 0, "run 1: no required-option error");
+
+      Reset_Spies;
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Usage_Error, "run 2: a missing --output is a usage error");
+      Assert (Required_Calls = 1, "run 2: the required-option error must be reported, got" & Required_Calls'Image);
+      Assert (No_Handler_Ran, "run 2: no handler may run");
+   end Test_Required_Option_Missing_In_Second_Run;
+
+   --  An option value and its Value_Source do not survive into the next run.
+   --  @relation(FUNC-CMD-011) @relation(FUNC-SHELL-002-C)
+   procedure Test_Option_Value_And_Source_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Opt : constant Args.Argument_Access := New_Name;
+   begin
+      Root.Add_Option (App, Opt);
+
+      Assert (Root.Run (App, Argv ("--name a")) = Root.Exit_Success, "run 1 must succeed");
+      Assert (Values_Image (Opt) = "a", "run 1: --name is 'a', got '" & Values_Image (Opt) & "'");
+      Assert (Args.Get_Value_Source (Opt) = VS.CLI, "run 1: the source is CLI");
+
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 2 must succeed");
+      Assert (not Opt.Is_Set, "run 2: --name must be unset, got '" & Values_Image (Opt) & "'");
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Unset,
+         "run 2: the source must be Unset, got " & Args.Get_Value_Source (Opt)'Image);
+
+      Assert (Root.Run (App, Argv ("--name b")) = Root.Exit_Success, "run 3 must succeed");
+      Assert (Values_Image (Opt) = "b", "run 3: only 'b' is bound, got '" & Values_Image (Opt) & "'");
+   end Test_Option_Value_And_Source_Cleared;
+
+   --  A value read from the environment in run 1 is gone in run 2 once the
+   --  variable is unset.
+   --  @relation(FUNC-CMD-011) @relation(FUNC-SHELL-002-C)
+   procedure Test_Environment_Value_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Opt : constant Args.Argument_Access := New_Name;
+   begin
+      Root.Set_Env_Prefix (App, +ENV_PREFIX);
+      Root.Add_Option (App, Opt);
+
+      Set_Env (ENV_NAME, "e");
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+      Assert (Values_Image (Opt) = "e", "run 1: --name comes from APP_NAME, got '" & Values_Image (Opt) & "'");
+      Assert (Args.Get_Value_Source (Opt) = VS.Environment, "run 1: the source is Environment");
+
+      Clear_Env (ENV_NAME);
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 2 must succeed");
+      Assert (not Opt.Is_Set, "run 2: --name must be unset, got '" & Values_Image (Opt) & "'");
+      Assert (Args.Get_Value_Source (Opt) = VS.Unset, "run 2: the source must be Unset");
+   end Test_Environment_Value_Cleared;
+
+   --  A standalone environment variable entity is cleared too.
+   --  @relation(FUNC-CMD-011) @relation(FUNC-ENV-013)
+   procedure Test_Standalone_Environment_Entity_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Token : constant Args.Argument_Access := String_Args.Create_Environment_Variable (Name => +ENV_TOKEN);
+   begin
+      Root.Add_Environment_Variable (App, Token);
+
+      Set_Env (ENV_TOKEN, "secret");
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+      Assert (Token.Is_Set, "run 1: the entity is bound from the environment");
+
+      Clear_Env (ENV_TOKEN);
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 2 must succeed");
+      Assert (not Token.Is_Set, "run 2: the entity must be unset");
+      Assert (Args.Get_Value_Source (Token) = VS.Unset, "run 2: the source must be Unset");
+   end Test_Standalone_Environment_Entity_Cleared;
+
+   --  Flag counts and values restart from zero on every run.
+   --  @relation(FUNC-CMD-011) @relation(FUNC-PARSE-025)
+   procedure Test_Flag_Count_And_Value_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Verbose : constant Args.Flag_Access :=
+        Args.New_Flag
+          (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbosity", Occurrences => Occ.Repeatable);
+      Handle  : constant Args.Argument_Access := Args.Argument_Access (Verbose);
+   begin
+      Root.Add_Flag (App, Verbose);
+
+      Assert (Root.Run (App, Argv ("-vv")) = Root.Exit_Success, "run 1 must succeed");
+      Assert (Args.Get_Flag_Count (Verbose) = 2, "run 1: -vv counts 2");
+
+      Assert (Root.Run (App, Argv ("-v")) = Root.Exit_Success, "run 2 must succeed");
+      Assert (Args.Get_Flag_Count (Verbose) = 1, "run 2: -v counts 1, got" & Args.Get_Flag_Count (Verbose)'Image);
+
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 3 must succeed");
+      Assert (Args.Get_Flag_Count (Verbose) = 0, "run 3: no occurrence counts 0");
+      Assert (not Handle.Is_Set, "run 3: the flag must be unset");
+      Assert (Args.Get_Value_Source (Handle) = VS.Unset, "run 3: the source must be Unset");
+   end Test_Flag_Count_And_Value_Cleared;
+
+   --  Positional values do not accumulate across runs.
+   --  @relation(FUNC-CMD-011)
+   procedure Test_Positional_Values_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Files : constant Args.Argument_Access := New_Variadic_Pos ("files");
+   begin
+      Root.Set_Direct_Mode (App);
+      Root.Add_Argument (App, Files);
+
+      Assert (Root.Run (App, Argv ("a b")) = Root.Exit_Success, "run 1 must succeed");
+      Assert (Values_Image (Files) = "a, b", "run 1: files are 'a, b', got '" & Values_Image (Files) & "'");
+
+      Assert (Root.Run (App, Argv ("c")) = Root.Exit_Success, "run 2 must succeed");
+      Assert (Values_Image (Files) = "c", "run 2: files are 'c', got '" & Values_Image (Files) & "'");
+
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 3 must succeed");
+      Assert (Values_Image (Files) = "", "run 3: no file, got '" & Values_Image (Files) & "'");
+   end Test_Positional_Values_Cleared;
+
+   --  The built-in surface installed by Run (help / version / completion /
+   --  dump sub-commands and their captured arguments) is installed once.
+   --  @relation(FUNC-CMD-011)
+   procedure Test_Builtins_Installed_Once (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Add_Option (App, New_Name);
+
+      Assert (Root.Run (App, Argv ("")) = Root.Exit_Success, "run 1 must succeed");
+      declare
+         Subcommands : constant Natural := Root.Subcommand_Count (App);
+         Help_Id     : constant Cmd.Command_Id_Extended := Root.Find_Subcommand (App, +"help");
+      begin
+         Assert (Help_Id /= Cmd.No_Command, "run 1: the built-in help sub-command exists");
+         Assert (Root.Run (App, Argv ("--name a")) = Root.Exit_Success, "run 2 must succeed");
+         Assert
+           (Root.Subcommand_Count (App) = Subcommands,
+            "run 2: no built-in sub-command may be added again, got"
+            & Root.Subcommand_Count (App)'Image
+            & " instead of"
+            & Subcommands'Image);
+         Assert
+           (Root.Get_Custom_Arg_Count (App, Cmd.Command_Id (Help_Id)) = 1,
+            "run 2: the help command-path argument is registered once, got"
+            & Root.Get_Custom_Arg_Count (App, Cmd.Command_Id (Help_Id))'Image);
+      end;
+   end Test_Builtins_Installed_Once;
+
+   ---------------------------------------------------------------------------
+   --  Registration
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Register_Tests (T : in out Run_Reset_Test) is
+      use AUnit.Test_Cases;
+   begin
+      Add_Routine
+        (T,
+         (Test_Required_Option_Missing_In_Second_Run'Access,
+          AUnit.Format ("Required option supplied in run 1, missing in run 2")));
+      Add_Routine
+        (T, (Test_Option_Value_And_Source_Cleared'Access, AUnit.Format ("Option value and Value_Source cleared")));
+      Add_Routine (T, (Test_Environment_Value_Cleared'Access, AUnit.Format ("Environment value cleared")));
+      Add_Routine
+        (T,
+         (Test_Standalone_Environment_Entity_Cleared'Access,
+          AUnit.Format ("Standalone environment variable entity cleared")));
+      Add_Routine (T, (Test_Flag_Count_And_Value_Cleared'Access, AUnit.Format ("Flag count and value cleared")));
+      Add_Routine (T, (Test_Positional_Values_Cleared'Access, AUnit.Format ("Positional values cleared")));
+      Add_Routine (T, (Test_Builtins_Installed_Once'Access, AUnit.Format ("Built-in surface installed once")));
+   end Register_Tests;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Run_Reset_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Run_Reset_Tests;

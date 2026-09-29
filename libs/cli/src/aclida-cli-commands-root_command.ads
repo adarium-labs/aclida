@@ -1494,6 +1494,37 @@ private
      SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Shortcut_Provider_Handle);
 
    ---------------------------------------------------------------------------
+   --  Built-in Surface (installed once per root by the first Run)
+   ---------------------------------------------------------------------------
+
+   --  Built-in sub-commands and the handles their handlers read.  Run
+   --  installs them on its first call only, so a second Run on the same
+   --  root neither duplicates them nor sees another root's handles (KI-009).
+   type Builtin_Surface is record
+      --  True once the first Run has installed the built-in surface
+      Installed : Boolean := False;
+
+      --  ID of the built-in version subcommand (No_Command until installed)
+      Version_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+
+      --  ID of the hidden __dump-registry subcommand, excluded from its own
+      --  dump (REQ-IRJSON-008)
+      Dump_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+
+      --  Captured variadic command path for the built-in help subcommand.
+      Help_Command_Path_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+
+      --  Captured handle for the optional shell argument of the built-in completion subcommand.
+      Completion_Shell_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+
+      --  Captured handle for the --install flag of the built-in completion subcommand.
+      Completion_Install_Flag : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+
+      --  Captured variadic words for the built-in hidden __complete subcommand.
+      Complete_Words_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+   end record;
+
+   ---------------------------------------------------------------------------
    --  Root Command Type - Private Part
    ---------------------------------------------------------------------------
 
@@ -1506,6 +1537,9 @@ private
       --  Built-in flags (stored for later access)
       Help_Flag    : Aclida.CLI.Arguments.Flag_Access;
       Version_Flag : Aclida.CLI.Arguments.Flag_Access;
+
+      --  Built-in sub-commands and their captured handles (KI-009)
+      Builtins : Builtin_Surface;
 
       --  Custom flags and options
       Custom_Args : Custom_Args_Record;
@@ -1603,34 +1637,6 @@ private
 
    --  Recursively add help flag to all subcommands in the command tree
    procedure Add_Builtin_Help_Arg_Recursive (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id);
-
-   ---------------------------------------------------------------------------
-   --  Built-in Subcommand IDs
-   ---------------------------------------------------------------------------
-
-   --  ID of the built-in help subcommand (0 if not yet added)
-   Help_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
-
-   --  ID of the built-in version subcommand (0 if not yet added)
-   Version_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
-
-   --  ID of the built-in 'completion' subcommand (0 if not yet added)
-   Completion_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
-
-   --  ID of the built-in '__complete' hidden subcommand (0 if not yet added)
-   Complete_Subcommand_Id : Aclida.CLI.Command.Command_Id_Extended := 0;
-
-   --  Captured variadic command path for the built-in help subcommand.
-   Help_Command_Path_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-
-   --  Captured handle for the optional shell argument of the built-in completion subcommand.
-   Completion_Shell_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-
-   --  Captured handle for the --install flag of the built-in completion subcommand.
-   Completion_Install_Flag : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
-
-   --  Captured variadic words for the built-in hidden __complete subcommand.
-   Complete_Words_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
 
    ---------------------------------------------------------------------------
    --  Built-in Handlers
