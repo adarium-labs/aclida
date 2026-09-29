@@ -7,7 +7,7 @@ with "aclida_cli.gpr";
 project Positional_Args_Demo is
 
    for Source_Dirs use ("src");
-   for Object_Dir use "obj";
+   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard");  --  per anystrings backend
    for Exec_Dir use "bin";
    for Main use ("positional_args_demo.adb");
 

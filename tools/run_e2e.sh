@@ -13,9 +13,11 @@
 #                                        current backend (STRING_TYPE, default
 #                                        standard)
 #   tools/run_e2e.sh --all-backends      same on the five anystrings backends
-#                                        (wipes and rebuilds between backends;
-#                                        a crate that pins STRING_TYPE in its
-#                                        manifest runs on that backend only)
+#                                        (one object tree per backend; the
+#                                        programs are relinked when the
+#                                        backend changes; a crate
+#                                        that pins STRING_TYPE in its manifest
+#                                        runs on that backend only)
 #   tools/run_e2e.sh --no-build          run against the binaries in place
 #   tools/run_e2e.sh FILTER...           only the scenario directories whose
 #                                        path contains one of the FILTERs
@@ -120,27 +122,28 @@ select_active () {
 }
 
 # --- build -------------------------------------------------------------------
+# The libraries (obj/ and lib/), the example programs, aclida-doc and
+# aclida_common keep one object tree per backend (obj/<STRING_TYPE>...), so
+# no object is ever wiped. bin/ is shared (the scenarios call ./bin/<name>)
+# and gprbuild does not relink an executable that is newer than the objects
+# of the backend it switches back to: bin/.string_type records the backend
+# the executables were linked with, and bin/ is dropped when it differs.
 build_all () {
-   local suite dir
+   local suite dir backend marker
    for suite in "${active[@]}"; do
       dir="${suite%%|*}"
+      backend="$(pinned_backend "$dir")"
+      backend="${backend:-${STRING_TYPE:-standard}}"
+      marker="$dir/bin/.string_type"
+      if [[ -d "$dir/bin" && "$(cat "$marker" 2>/dev/null)" != "$backend" ]]; then
+         rm -rf "$dir/bin"
+      fi
       if ! (cd "$dir" && alr -q build >"$TMP_DIR/build.log" 2>&1); then
          echo "run_e2e: build failed in ${dir#"$REPO_ROOT"/}" >&2
          tail -20 "$TMP_DIR/build.log" >&2
          return 1
       fi
-   done
-}
-
-# The libs are not partitioned per backend (only anystrings is): wipe them
-# and the example objects so that the next build really uses the backend.
-wipe_objects () {
-   local suite dir
-   rm -rf "$REPO_ROOT"/libs/*/obj "$REPO_ROOT"/libs/*/lib
-   for suite in "${selected[@]}"; do
-      dir="${suite%%|*}"
-      [[ "$dir" == "$REPO_ROOT/libs/docgen" ]] && continue
-      rm -rf "$dir/obj" "$dir/bin"
+      echo "$backend" >"$marker"
    done
 }
 
@@ -171,7 +174,6 @@ if (( all_backends )); then
       export STRING_TYPE="$backend"
       echo "=== backend: $backend ==="
       select_active "$backend"
-      wipe_objects
       if ! build_all; then overall=1; continue; fi
       run_all "$backend" || overall=1
    done
@@ -179,7 +181,6 @@ if (( all_backends )); then
    unset STRING_TYPE
    echo "=== rebuilding with the default backends ==="
    select_active ""
-   wipe_objects
    build_all || overall=1
 else
    select_active ""

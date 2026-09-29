@@ -6,7 +6,23 @@ project Aclida_Reflow is
    for Library_Version use "0.1.0";
 
    for Source_Dirs use ("src");
-   for Library_Dir use "lib";
+   --  Build artefacts are partitioned per anystrings backend (STRING_TYPE,
+   --  plus the environment encoding of the wide backends), like the test
+   --  projects: switching backend reuses that backend's objects instead of
+   --  forcing a full rebuild, and objects of two backends never mix.
+   type String_Type_Choice is
+     ("standard", "wide_string", "wide_wide_string", "uxstring", "vss", "custom");
+   String_Type : String_Type_Choice := external ("STRING_TYPE", "standard");
+
+   Backend_Dir := external ("STRING_TYPE", "standard");
+   case String_Type is
+      when "wide_string" | "wide_wide_string" =>
+         Backend_Dir := Backend_Dir & "/" & external ("ANYSTRING_WIDE_ENV_ENCODING", "utf_8");
+      when others =>
+         null;
+   end case;
+
+   for Library_Dir use "lib/" & Backend_Dir;
 
    type Build_Mode_Type is ("debug", "release");
    Build_Mode : Build_Mode_Type := external ("ACLIDA_BUILD_MODE", "debug");
@@ -18,9 +34,9 @@ project Aclida_Reflow is
    --  Object directory varies based on coverage mode
    case Coverage_Mode is
       when "disabled" =>
-         for Object_Dir use "obj";
+         for Object_Dir use "obj/" & Backend_Dir;
       when "enabled" =>
-         for Object_Dir use "obj/coverage";
+         for Object_Dir use "obj/coverage/" & Backend_Dir;
    end case;
 
    --  Coverage compiler flags for gcov

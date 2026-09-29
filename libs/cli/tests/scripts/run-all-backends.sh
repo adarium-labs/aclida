@@ -16,12 +16,14 @@
 # * Each run mutates libs/cli/alire.toml and libs/cli/tests/alire.toml
 #   in-place (the STRING_TYPE build switch). The original manifests are
 #   restored on exit (via trap), unless KEEP_PINS=1.
-# * The aclida_cli library is not yet partitioned per backend, so its obj/lib
-#   are wiped between backends to defeat the swap-source-directory mechanism
-#   in anystrings (invisible to gprbuild's dependency tracker).
-# * The aclida_cli_tests project IS partitioned per backend (obj/<backend>
-#   [/<encoding>]/<profile> and bin/<backend>[/<encoding>]) so it does not
-#   need wiping between runs.
+# * The Aclida libraries (aclida_cli, aclida_style, aclida_terminal, ...)
+#   and the aclida_cli_tests project are partitioned per backend
+#   (obj/<backend>[/<encoding>], lib/<backend>[/<encoding>]; the tests add
+#   /<profile> and use bin/<backend>[/<encoding>]), so nothing is wiped
+#   between backends: each backend's objects are only ever compiled against
+#   that backend's anystrings sources (the swap-source-directory mechanism
+#   of anystrings is invisible to gprbuild's dependency tracker), and a
+#   second run is incremental.
 
 set -euo pipefail
 
@@ -106,12 +108,10 @@ run_backend () {
    pin_cli_manifest "$backend"
    pin_tests_manifest "$backend"
 
-   (
-      cd "$CLI_DIR"
-      rm -rf obj lib config
-      alr build
-   )
-
+   #  The test build compiles the aclida_cli library as a dependency (into
+   #  its per-backend obj/lib), so no separate root build: a root build of
+   #  libs/cli regenerates its config with the development profile and
+   #  forces the next dependent build to recompile the whole library.
    (
       cd "$TESTS_DIR"
       alr build

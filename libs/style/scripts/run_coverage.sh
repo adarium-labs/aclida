@@ -24,7 +24,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLI_DIR="$(dirname "$SCRIPT_DIR")"
 TESTS_DIR="$CLI_DIR/tests"
 COVERAGE_DIR="$CLI_DIR/coverage"
-OBJ_DIR="$CLI_DIR/obj/coverage"
+OBJ_DIR="$CLI_DIR/obj/coverage/${STRING_TYPE:-standard}"  # partitioned per backend (library .gpr)
 TESTS_OBJ_DIR="$TESTS_DIR/obj/coverage"
 SRC_DIR="$CLI_DIR/src"
 

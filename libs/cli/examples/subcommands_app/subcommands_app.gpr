@@ -3,7 +3,7 @@ with "aclida_cli.gpr";
 project Subcommands_App is
 
    for Source_Dirs use ("src");
-   for Object_Dir use "obj";
+   for Object_Dir use "obj/" & external ("STRING_TYPE", "standard");  --  per anystrings backend
    for Exec_Dir use "bin";
    for Main use ("subcommands_app.adb");
 
