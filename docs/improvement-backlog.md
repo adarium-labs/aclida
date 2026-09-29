@@ -26,22 +26,39 @@ them).
 | KI-017 | Parsing / Last_Wins      | Overridden `Last_Wins` occurrences are still arity-validated      | S1      | fixed (248f297)            |
 | KI-018 | Code hygiene / AoRTE     | `Get_Custom_Arg` returns `null` for a not-null subtype            | S1      | fixed (d433a61)            |
 | KI-019 | Output / integration     | No structured (JSON) form of terminal messages                   | future  | open (not scheduled)       |
-| KI-020 | Help / rendering         | Wrapping, column width and annotation defects in help output     | —       | open                       |
-| KI-021 | Help / encoding          | Double-encoded ellipsis in an optional variadic positional       | —       | open                       |
-| KI-022 | Help / inheritance       | Inherited options missing from sub-command help                  | —       | open                       |
-| KI-023 | Validation               | Spurious arity error after a positional conversion error         | —       | open                       |
-| KI-024 | API / validation         | Declaration checks ignore built-ins and duplicate positionals    | —       | open                       |
-| KI-025 | Hooks                    | Four hook points never dispatched; no On_Finalize on parse error | —       | open                       |
-| KI-026 | Parsing / direct mode    | Direct mode swallows sub-command words                           | —       | open                       |
-| KI-027 | Completion               | Missing leaf options, re-offered single options, allowed values  | —       | open                       |
-| KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | —       | open                       |
+| KI-020 | Help / rendering         | Wrapping, column width and annotation defects in help output     | S2b     | open                       |
+| KI-021 | Help / encoding          | Double-encoded ellipsis in an optional variadic positional       | S1b     | open                       |
+| KI-022 | Help / inheritance       | Inherited options missing from sub-command help                  | S2b     | open                       |
+| KI-023 | Validation               | Spurious arity error after a positional conversion error         | S4      | open                       |
+| KI-024 | API / validation         | Declaration checks ignore built-ins and duplicate positionals    | S1b     | open                       |
+| KI-025 | Hooks                    | Four hook points never dispatched; no On_Finalize on parse error | S4      | open                       |
+| KI-026 | Parsing / direct mode    | Direct mode swallows sub-command words                           | S4      | open                       |
+| KI-027 | Completion               | Missing leaf options, re-offered single options, allowed values  | S2b     | open                       |
+| KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | S1b, S4 | open                       |
 | KI-029 | Diagnostics / details    | Small message defects found by the examples audit                | S4      | open                       |
-| KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | —       | open                       |
-| KI-031 | Examples                 | Example code defects found by the S1 audit                       | —       | open                       |
+| KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | S1b     | open                       |
+| KI-031 | Examples                 | Example code defects found by the S1 audit                       | S2      | open                       |
 
-Session order: S1 → S2 → S3 → S4 → S5. S2 comes before S4 so the new
-diagnostics are tested byte for byte; S3 comes before S4 so the rewritten
-msgids are reviewed in the generated `.pot`.
+Session order: S1 → S1b → S2 → S2b → S3 → S4 → S5. S2 comes before S4 so
+the new diagnostics are tested byte for byte; S3 comes before S4 so the
+rewritten msgids are reviewed in the generated `.pot`.
+
+Placement of the audit findings (KI-020 to KI-031, maintainer decision
+2026-09-29):
+
+* S1b (short, before S2): correctness bugs in code S1 touched, testable
+  with the current unit tests — KI-030, KI-021, KI-024, and KI-028 point 1
+  (standalone environment defaults).
+* S2: KI-031 — each example is fixed while its bbt scenario is written, so
+  the scenarios never pin wrong behaviour.
+* S2b (between S2 and S3): help and completion output — KI-020, KI-022,
+  KI-027. After S2 so the output is checked byte for byte through the
+  Capture sinks; before S3 so the reworded help msgids enter the `.pot`
+  once.
+* S4: KI-023, KI-025, KI-026, KI-028 points 2–3, KI-029 — they belong to
+  the error flow and the token classification S4 rewrites (KI-026 changes
+  the same resolution code as KI-007; `On_Parse_Error` and
+  `On_Command_Not_Found` sit on the new diagnostic path).
 
 Accepted as-is for now (no entry): StrictDoc not run locally (structural
 checks only), GNATprove deferred to the SPARK phase, `markdownlint` not
