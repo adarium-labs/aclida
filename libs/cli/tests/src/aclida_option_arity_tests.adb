@@ -665,26 +665,61 @@ package body Aclida_Option_Arity_Tests is
       end;
    end Test_AC9_Attached_Form_Carries_One_Value;
 
-   --  "validated for every occurrence": one bad occurrence among good ones,
-   --  for Repeatable and for an overridden Last_Wins occurrence.
-   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
+   --  "validated for every occurrence": one bad occurrence among good ones
+   --  (Repeatable).
+   --  @relation(FUNC-PARSE-024)
    procedure Test_Every_Occurrence_Is_Validated (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
    begin
+      Root.Add_Option (App, New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Repeatable));
+      Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair a b --pair c")), "Repeatable second occurrence short");
+   end Test_Every_Occurrence_Is_Validated;
+
+   --  Last_Wins: only the surviving occurrence is arity-checked (FUNC-PARSE-025
+   --  AC20/AC21); a replaced occurrence is still converted (AC22).
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
+   procedure Test_Last_Wins_Validates_Surviving_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  AC20: the replaced occurrence is short, the surviving one is right
       declare
-         App : constant Root.Root_Command_Access := New_App;
+         App  : constant Root.Root_Command_Access := New_App;
+         Pair : constant Args.Argument_Access := New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Last_Wins);
       begin
-         Root.Add_Option (App, New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Repeatable));
-         Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair a b --pair c")), "Repeatable second occurrence short");
+         Root.Add_Option (App, Pair);
+         Assert_Ok (Root.Run (App, Argv ("--pair a --pair b c")), "025-AC20");
+         Assert (Values_Image (Pair) = "b, c", "025-AC20: the handler sees 'b, c', got '" & Values_Image (Pair) & "'");
       end;
       Reset_Spies;
+
+      --  AC21: the surviving occurrence is short
       declare
          App : constant Root.Root_Command_Access := New_App;
       begin
          Root.Add_Option (App, New_Opt ("pair", Arity_In => Ari.Exactly (2), Policy => Occ.Last_Wins));
-         Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair a --pair c d")), "Last_Wins overridden occurrence");
+         Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair a b --pair c")), "025-AC21");
+         Assert (Arity_Calls = 1, "025-AC21: one arity error, got" & Arity_Calls'Image);
+         Assert
+           (Arity_Param_1 = +"2" and then Arity_Param_2 = +"1",
+            "025-AC21: expected 2, got 1 (the surviving occurrence)");
       end;
-   end Test_Every_Occurrence_Is_Validated;
+      Reset_Spies;
+
+      --  AC22: a conversion error of a replaced occurrence is still reported
+      declare
+         App   : constant Root.Root_Command_Access := New_App;
+         Count : constant Args.Argument_Access :=
+           Int_Args.Create_Option (Long_Name => +"count", Description => +"count", Occurrences => Occ.Last_Wins);
+      begin
+         Root.Add_Option (App, Count);
+         Assert
+           (Root.Run (App, Argv ("--count x --count 3")) = Root.Exit_Usage_Error,
+            "025-AC22: the invalid replaced value is a usage error");
+         Assert (No_Handler_Ran, "025-AC22: no handler may run");
+         Assert (Arity_Calls = 0, "025-AC22: the error is a conversion error, not an arity error");
+      end;
+   end Test_Last_Wins_Validates_Surviving_Occurrence;
 
    --  AC10 + FUNC-SHELL-002-H AC1: env / provider list validated as ONE
    --  occurrence for a Single option.
@@ -1030,8 +1065,11 @@ package body Aclida_Option_Arity_Tests is
           AUnit.Format ("024-AC9: attached form carries exactly one value")));
       Add_Routine
         (T,
-         (Test_Every_Occurrence_Is_Validated'Access,
-          AUnit.Format ("024: every occurrence is validated (Repeatable, Last_Wins)")));
+         (Test_Every_Occurrence_Is_Validated'Access, AUnit.Format ("024: every occurrence is validated (Repeatable)")));
+      Add_Routine
+        (T,
+         (Test_Last_Wins_Validates_Surviving_Occurrence'Access,
+          AUnit.Format ("025-AC20..22: Last_Wins validates only the surviving occurrence's arity")));
       Add_Routine
         (T,
          (Test_AC10_Source_List_Is_One_Occurrence'Access,

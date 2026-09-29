@@ -1,6 +1,6 @@
 # Option Occurrence Policy: Arity per Occurrence, Single by Default
 
-* Status: accepted
+* Status: accepted (amended 2026-09-29, KI-017: `Last_Wins` arity check)
 * Deciders: Project maintainers
 * Date: 2026-09-28
 
@@ -174,7 +174,12 @@ type Occurrence_Policy is (Single, Repeatable, Last_Wins);
   capture beyond the per-occurrence arity); `Value_Count` is the total.
 * **`Last_Wins`.** A later occurrence replaces **all** values of the earlier
   ones, whatever the arity (clap's self-override semantics); `Value_Count`
-  is the value count of the last occurrence.
+  is the value count of the last occurrence. *Amended 2026-09-29 (KI-017):*
+  only the surviving occurrence is checked against the per-occurrence arity,
+  as clap validates what remains after the override (`--x a --x b c` with
+  arity exactly 2 binds `b c` without error). The values of a replaced
+  occurrence are still converted and validated when bound, like clap's
+  value parser that runs on every occurrence.
 
 ### 3. Occurrence counting rules
 

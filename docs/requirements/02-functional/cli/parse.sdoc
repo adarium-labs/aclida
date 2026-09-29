@@ -654,7 +654,10 @@ governed separately by the occurrence policy (FUNC-PARSE-025).
   (no greedy continuation). Its per-occurrence arity is validated like any
   other occurrence.
 * The per-occurrence arity SHALL be validated for every occurrence of every
-  option before the command handler runs. A violation SHALL be reported
+  option before the command handler runs, except an occurrence replaced
+  under the ``Last_Wins`` policy, whose values are discarded
+  (FUNC-PARSE-025): only the surviving occurrence of a ``Last_Wins`` option
+  is arity-checked. A violation SHALL be reported
   like a positional-argument arity violation: an error line under the
   ``Validation failed:`` header carrying the existing arity-mismatch
   fragments, and the usage-error exit code (``Exit_Usage_Error``).
@@ -799,7 +802,12 @@ values ``Single``, ``Repeatable`` and ``Last_Wins``.
   over all occurrences.
 * **Last_Wins.** A later occurrence SHALL replace ALL values of the earlier
   occurrences, whatever the arity; the value count seen by the handler is
-  that of the last occurrence.
+  that of the last occurrence. Only the surviving (last) occurrence SHALL be
+  checked against the per-occurrence arity (FUNC-PARSE-024); a replaced
+  occurrence SHALL NOT cause an arity error. The values of a replaced
+  occurrence SHALL still be converted and validated as they are bound (type
+  conversion, validators): an invalid value is reported even when a later
+  occurrence replaces it.
 
 Occurrence counting rules:
 
@@ -891,6 +899,14 @@ Acceptance criteria (``--name``/``-n`` spell one option with arity exactly
 19. ``app --name a sub --name b`` where ``app`` and ``sub`` each declare a
     distinct ``Single`` option ``--name``: no error; the ``app`` handle
     holds ``a`` and the ``sub`` handle holds ``b`` (FUNC-PARSE-027).
+20. ``app --pair a --pair b c`` on a ``Last_Wins`` option with arity exactly
+    2: no arity error for the replaced occurrence; the handler sees ``b, c``.
+21. ``app --pair a b --pair c`` on the same option: the surviving occurrence
+    violates the arity (expected 2, got 1): usage error with the existing
+    arity-mismatch fragment, no handler runs.
+22. ``app --count x --count 3`` on a ``Last_Wins`` integer option: the
+    conversion error of ``x`` is still reported (usage error, no handler
+    runs), although ``3`` replaces it.
 <<<
 COMMENT: >>>
 Roadmap OPTION-OCCURRENCE-POLICY, known issue KI-003, ADR-0029 sections 2-3
@@ -922,6 +938,12 @@ negated spelling resets it to 0 under every policy; ``Last_Wins`` gives 1
 or 0 depending on the last spelling. This corrects an earlier draft that
 fixed the ``Last_Wins`` count at 1 whatever the last spelling. Counting is
 per declaration, after binding by command level (FUNC-PARSE-027).
+
+Amendment (KI-017, 2026-09-29): under ``Last_Wins`` only the surviving
+occurrence is arity-checked, as clap validates what remains after
+``overrides_with``; a replaced occurrence was previously arity-checked too.
+Values of a replaced occurrence are still converted and validated, like
+clap's value parser that runs on every occurrence (maintainer decision).
 <<<
 RELATIONS:
 - TYPE: Parent

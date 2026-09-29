@@ -3876,25 +3876,48 @@ package body Aclida.CLI.Commands.Root_Command is
                               end;
                            end if;
 
-                           --  (b) Option arity, checked for EVERY occurrence
-                           --  in command-line order (including occurrences
-                           --  overridden by Last_Wins).  @relation(FUNC-PARSE-024)
-                           for K in 1 .. Occurrence_Log.Last loop
-                              if Occurrence_Log.Entries (K).Arg_Index = J then
+                           --  (b) Option arity, checked for every occurrence
+                           --  in command-line order, except the occurrences
+                           --  a later one replaced under Last_Wins: only the
+                           --  surviving occurrence is checked (KI-017).
+                           --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
+                           declare
+                              use type Aclida.CLI.Occurrences.Occurrence_Policy;
+                              Last_K    : Natural := 0;
+                              Only_Last : Boolean := False;
+                           begin
+                              for K in 1 .. Occurrence_Log.Last loop
+                                 if Occurrence_Log.Entries (K).Arg_Index = J then
+                                    Last_K := K;
+                                 end if;
+                              end loop;
+
+                              if Last_K > 0 then
                                  Given_On_CLI := True;
-                                 declare
-                                    Arity_Result : constant Ari.Arity_Result :=
-                                      Ari.Validate_Arity
-                                        (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
-                                 begin
-                                    if not Arity_Result.Is_Valid then
-                                       Val.Add_Error
-                                         (Validation_Errors,
-                                          Option_Label (Reg_Arg) & To_String_Type (": ") & Arity_Result.Error_Message);
-                                    end if;
-                                 end;
+                                 Only_Last :=
+                                   Args.Effective_Occurrences (Reg_Arg, Root_Cmd.Default_Occurrences)
+                                   = Aclida.CLI.Occurrences.Last_Wins;
                               end if;
-                           end loop;
+
+                              for K in 1 .. Last_K loop
+                                 if Occurrence_Log.Entries (K).Arg_Index = J and then (not Only_Last or else K = Last_K)
+                                 then
+                                    declare
+                                       Arity_Result : constant Ari.Arity_Result :=
+                                         Ari.Validate_Arity
+                                           (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
+                                    begin
+                                       if not Arity_Result.Is_Valid then
+                                          Val.Add_Error
+                                            (Validation_Errors,
+                                             Option_Label (Reg_Arg)
+                                             & To_String_Type (": ")
+                                             & Arity_Result.Error_Message);
+                                       end if;
+                                    end;
+                                 end if;
+                              end loop;
+                           end;
 
                            --  (c) Required options declared on any command
                            --  of the resolved path: a CLI, environment or
