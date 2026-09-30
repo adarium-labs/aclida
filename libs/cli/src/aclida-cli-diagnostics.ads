@@ -232,6 +232,19 @@ is
    --  True when the list holds at least one error.
    function Has_Errors (List : Diagnostic_List) return Boolean;
 
+   ---------------------------------------------------------------------------
+   --  Reported diagnostics of the current run  @relation(FUNC-DIAG-009)
+   ---------------------------------------------------------------------------
+
+   --  Aclida.CLI.Context.Report records a handler's diagnostic here;
+   --  Root_Command renders the list after the handler and clears it at the
+   --  start of each run.  Process-wide, like the active translation seam.
+   procedure Record_Reported (D : Diagnostic);
+
+   function Reported return Diagnostic_List;
+
+   procedure Clear_Reported;
+
 private
 
    package Span_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Span);

@@ -1053,8 +1053,8 @@ package body Aclida_Help_Topic_Tests is
         (Code /= Root.Exit_Success,
          "Resolving an unknown name via app help must produce the existing unknown-command diagnostic");
       Assert
-        (Code = Root.Exit_Failure,
-         "The existing unknown-command diagnostic exits with the conventional failure code (byte-identical)");
+        (Code = Root.Exit_Usage_Error,
+         "An unknown name via app help is a usage error, like any unknown command (ADR-0030)");
    end Test_Built_In_Help_Unknown_Unchanged;
 
    procedure Test_Built_In_Help_Item_Does_Not_Trigger_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class) is

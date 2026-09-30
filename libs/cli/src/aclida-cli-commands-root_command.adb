@@ -142,6 +142,13 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Diagnostics of the current run (ADR-0030)
    ---------------------------------------------------------------------------
 
+   --  Hook bookkeeping of the current run (FUNC-HOOK-006, KI-025):
+   --  On_Initialize ran without abort, On_Finalize already fired, the run
+   --  ended in a topic dispatch (no On_Finalize, ADR-0022).
+   Run_Initialized   : Boolean := False;
+   Run_Finalized     : Boolean := False;
+   Run_Skip_Finalize : Boolean := False;
+
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
 
@@ -1562,6 +1569,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Term.Emit (Active_Stdout.all, Term.Plain (Cmd.Get_Long_Description (Topic_Cmd)));
    end Emit_Topic_Description;
 
+   --  Argv location of the word Index of the built-in help command (the
+   --  Index-th value of its captured path argument).
+   function Help_Word_Loc (Index : Positive) return Source_Loc;
+
    procedure Handle_Help (Context : in out Ctx.Execution_Context) is
       use type Cmd.Command_Id_Extended;
 
@@ -1603,25 +1614,26 @@ package body Aclida.CLI.Commands.Root_Command is
                      Sub_Id := Cmd.Find_Subcommand (Current_Root.Registry, Current_Id, Arg_Value);
 
                      if Sub_Id = Cmd.No_Command then
-                        --  Unknown command - provide suggestions
+                        --  Unknown command: the same diagnostic as the run's,
+                        --  on the word of the help command (a usage error).
+                        --  @relation(FUNC-DIAG-008)
                         declare
                            Available   : constant Sug.String_Array :=
                              Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
                            Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Arg_Value, Available);
-                           --  §4.6.I: parameterized run-path message (D4) —
-                           --  identity composition when no callback is active.
-                           Head        : constant String_Type :=
-                             I18n_Calls.Tr_Template
-                               (Msgid   => "Error: Unknown command '{0}'.",
-                                Ctxt    => "error",
-                                Params  => [1 => Arg_Value],
-                                Default =>
-                                  To_String_Type ("Error: Unknown command '") & Arg_Value & To_String_Type ("'."));
-                           Tail        : constant String_Type := Format_Suggestions (Suggestions);
+                           D           : Diag.Diagnostic :=
+                             Diag.Error
+                               ("unknown-command",
+                                I18n_Calls.Tr_Text
+                                  (Msgid   => "unknown command '{0}'",
+                                   Ctxt    => "error",
+                                   Params  => [1 => Arg_Value],
+                                   Default => To_String_Type ("unknown command ") & Quoted (Arg_Value)));
                         begin
-                           Term.Emit_Line (Active_Stderr.all, Term.Plain (Head & Tail));
+                           Diag.Add_Span (D, Span_Of (Help_Word_Loc (I)));
+                           Add_Suggestions (D, Suggestions, Command_Suggestion);
+                           Ctx.Report (Context, D);
                         end;
-                        Ctx.Set_Exit_Code (Context, 1);
                         Found := False;
                         exit;
                      else
@@ -2767,6 +2779,16 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
       return 0;
    end Index_Of;
+
+   function Help_Word_Loc (Index : Positive) return Source_Loc is
+      J : constant Natural :=
+        (if Current_Root = null then 0 else Index_Of (Current_Root, Running_Builtins.Help_Command_Path_Arg));
+   begin
+      if J > 0 and then Index <= Natural (Run_Locations (J).Length) then
+         return Run_Locations (J).Element (Index).Value;
+      end if;
+      return Aclida.CLI.Parsing.No_Loc;
+   end Help_Word_Loc;
 
    --  How a diagnostic names an argument: "--long" / "-c" for an option,
    --  "<name>" for a positional.  @relation(FUNC-DIAG-010)
@@ -4281,7 +4303,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Emit_Diagnostic (D);
    end Emit_Repeated_Option;
 
-   function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
+   function Run_Core (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       use type Cmd.Command_Id_Extended;
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
@@ -4327,6 +4349,25 @@ package body Aclida.CLI.Commands.Root_Command is
                   & To_String_Type (")"));
       end Shortcut_Suffix;
 
+      --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
+      --  fired before the diagnostic is printed; their result is not used
+      --  (FUNC-HOOK-006 amended, KI-025).  @relation(FUNC-HOOK-006)
+      procedure Fire_Error_Hooks (Point : Hks.Hook_Point_Name) is
+         Hook_Context : Ctx.Execution_Context := Ctx.Create_Context;
+         Aborted      : Boolean;
+         Error_Msg    : String_Type;
+      begin
+         Ctx.Set_Command_Name (Hook_Context, Get_Name (Root_Cmd));
+         Hks.Execute_Hooks_At_Point
+           (Hooks      => Root_Cmd.Engine.Hooks,
+            Hook_Point => Point,
+            Command_Id => Root_Cmd.Root_Id,
+            Context    => Hook_Context,
+            Aborted    => Aborted,
+            Error_Msg  => Error_Msg);
+         pragma Unreferenced (Aborted, Error_Msg);
+      end Fire_Error_Hooks;
+
       --  The shortcut trace as a note of D (FUNC-SHELL-011-G).
       procedure Add_Shortcut_Note (D : in out Diag.Diagnostic) is
       begin
@@ -4368,6 +4409,7 @@ package body Aclida.CLI.Commands.Root_Command is
                  Default => To_String_Type ("unknown option ") & Quoted (Spelling)));
          Owner    : Cmd.Command_Id_Extended := Cmd.No_Command;
       begin
+         Fire_Error_Hooks (Hks.On_Parse_Error);
          Diag.Add_Span (D, Span_Of (Loc));
 
          for I in 1 .. Root_Cmd.Custom_Args.Count loop
@@ -4441,6 +4483,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Run_Locations (J).Clear;
       end loop;
       Run_Conversion_Failed := [others => False];
+      Diag.Clear_Reported;
 
       --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
       --  the root's stored callback + effective locale become the
@@ -4509,6 +4552,22 @@ package body Aclida.CLI.Commands.Root_Command is
             Aborted    => Aborted,
             Error_Msg  => Error_Msg);
 
+         if Aborted then
+            return Usage_Code (Root_Cmd);
+         end if;
+         Run_Initialized := True;
+
+         --  On_Pre_Parse hooks (FUNC-HOOK-006 amended, KI-025): global hooks,
+         --  before the early help / version exit and the classification; an
+         --  abort ends the run with the usage-error code.
+         --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
+         Hks.Execute_Hooks_At_Point
+           (Hooks      => Root_Cmd.Engine.Hooks,
+            Hook_Point => Hks.On_Pre_Parse,
+            Command_Id => Root_Cmd.Root_Id,
+            Context    => Init_Context,
+            Aborted    => Aborted,
+            Error_Msg  => Error_Msg);
          if Aborted then
             return Usage_Code (Root_Cmd);
          end if;
@@ -4624,6 +4683,7 @@ package body Aclida.CLI.Commands.Root_Command is
                              Params  => [1 => Spelling],
                              Default => To_String_Type ("option ") & Quoted (Spelling) & To_String_Type (" requires a value")));
                   begin
+                     Fire_Error_Hooks (Hks.On_Parse_Error);
                      Diag.Add_Span (D, Diag.Insertion_Span (Parse_Result.Error_Loc.Arg));
                      Diag.Add_Help
                        (D,
@@ -4640,6 +4700,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      D : Diag.Diagnostic := Diag.Error ("parse-error", Parse_Result.Error_Message);
                   begin
+                     Fire_Error_Hooks (Hks.On_Parse_Error);
                      Diag.Add_Span (D, Span_Of (Parse_Result.Error_Loc));
                      Add_Shortcut_Note (D);
                      Emit_Diagnostic (D);
@@ -4707,6 +4768,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Topic_Id /= Root_Cmd.Root_Id
                        and then Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Topic_Id))
                      then
+                        Run_Skip_Finalize := True;
                         Emit_Topic_Description (Root_Cmd, Topic_Id);
                         return Exit_Success;
                      end if;
@@ -4787,6 +4849,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                             Default => To_String_Type ("unknown command ") & Quoted (First_Arg)));
                                     Path_Text   : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
                                  begin
+                                    Fire_Error_Hooks (Hks.On_Command_Not_Found);
                                     Diag.Add_Span
                                       (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, Resolution.Remaining_Args)));
                                     if Sug.Suggestion_Count (Suggestions) > 0 then
@@ -4938,6 +5001,28 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
                      Apply_Defaults (Root_Cmd, Diags);
 
+                     --  On_Post_Parse hooks (FUNC-HOOK-006 amended, KI-025):
+                     --  the values are bound (command line, environment,
+                     --  providers, defaults), validation has not run; global
+                     --  hooks and those of the resolved command.  An abort
+                     --  ends the run with the usage-error code.
+                     --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
+                     declare
+                        Aborted   : Boolean;
+                        Error_Msg : String_Type;
+                     begin
+                        Hks.Execute_Hooks_At_Point
+                          (Hooks      => Root_Cmd.Engine.Hooks,
+                           Hook_Point => Hks.On_Post_Parse,
+                           Command_Id => Resolved_Cmd_Id,
+                           Context    => Context,
+                           Aborted    => Aborted,
+                           Error_Msg  => Error_Msg);
+                        if Aborted then
+                           return Usage_Code (Root_Cmd);
+                        end if;
+                     end;
+
                      --  Step 7.5: Built-in help/version dispatch — AST-based.
                      --
                      --  Should_Early_Exit handles unbundled -h / --help / -V /
@@ -5004,6 +5089,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  ignores it (FUNC-PARSE-023, amended).
                      --  @relation(FUNC-PARSE-023)
                      if First_Surplus_Index > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
+                        Fire_Error_Hooks (Hks.On_Parse_Error);
                         Emit_Unexpected_Argument (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
                         return Usage_Code (Root_Cmd);
                      end if;
@@ -5015,9 +5101,94 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Unknown_Parameter_Mode.
                      --  @relation(FUNC-PARSE-025)
                      if First_Repeat_Node > 0 then
+                        Fire_Error_Hooks (Hks.On_Parse_Error);
                         Emit_Repeated_Option (Parse_Result.Tree, First_Of_Repeat, First_Repeat_Node);
                         return Usage_Code (Root_Cmd);
                      end if;
+
+                     --  Deprecation warnings (FUNC-DIAG-012, KI-034): a
+                     --  deprecated command on the path or a deprecated option
+                     --  on the command line gets a warning on stderr; the
+                     --  command still runs.  @relation(FUNC-DIAG-012)
+                     declare
+                        Warnings : Diag.Diagnostic_List;
+
+                        --  The text of the token at Loc, as typed
+                        function Token_Text (Loc : Source_Loc) return String_Type is
+                           Whole : constant String_Type :=
+                             (if Loc.Arg in 1 .. Natural (Str_Vec.Length (Args_Vector))
+                              then Str_Vec.Element (Args_Vector, Loc.Arg)
+                              else Empty_String);
+                           WW    : constant Wide_Wide_String := To_Wide_Wide_String (Whole);
+                        begin
+                           if Loc.First = 0 or else Loc.First > WW'Length then
+                              return Whole;
+                           end if;
+                           return From_Wide_Wide_String (WW (Loc.First .. Natural'Min (Loc.Last, WW'Length)));
+                        end Token_Text;
+                     begin
+                        for K in 2 .. Cmd.Path_Length (Resolution.Path) loop
+                           declare
+                              Path_Cmd : constant Cmd.Command :=
+                                Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Resolution.Path, K));
+                           begin
+                              if Cmd.Is_Deprecated (Path_Cmd) then
+                                 declare
+                                    Loc  : constant Source_Loc := AST.Get_Argument_Loc (Parse_Result.Tree, K - 1);
+                                    Word : constant String_Type := AST.Get_Argument (Parse_Result.Tree, K - 1);
+                                    D    : Diag.Diagnostic :=
+                                      Diag.Warning
+                                        ("deprecated-command",
+                                         I18n_Calls.Tr_Text
+                                           (Msgid   => "command '{0}' is deprecated",
+                                            Ctxt    => "warning",
+                                            Params  => [1 => Word],
+                                            Default =>
+                                              To_String_Type ("command ") & Quoted (Word) & To_String_Type (" is deprecated")));
+                                 begin
+                                    Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
+                                    if Length (Cmd.Get_Deprecation_Message (Path_Cmd)) > 0 then
+                                       Diag.Add_Note (D, Cmd.Get_Deprecation_Message (Path_Cmd));
+                                    end if;
+                                    Diag.Append (Warnings, D);
+                                 end;
+                              end if;
+                           end;
+                        end loop;
+
+                        for J in 1 .. Root_Cmd.Custom_Args.Count loop
+                           declare
+                              Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                           begin
+                              if Args.Is_Deprecated (Reg_Arg) and then not Run_Locations (J).Is_Empty then
+                                 declare
+                                    First : constant Arg_Location := Run_Locations (J).First_Element;
+                                    Loc   : constant Source_Loc := (if First.Word.Arg > 0 then First.Word else First.Value);
+                                    Text  : constant String_Type := Token_Text (Loc);
+                                    D     : Diag.Diagnostic :=
+                                      Diag.Warning
+                                        ("deprecated-option",
+                                         I18n_Calls.Tr_Text
+                                           (Msgid   => "option '{0}' is deprecated",
+                                            Ctxt    => "warning",
+                                            Params  => [1 => Text],
+                                            Default =>
+                                              To_String_Type ("option ") & Quoted (Text) & To_String_Type (" is deprecated")));
+                                 begin
+                                    Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
+                                    if Length (Args.Get_Deprecation_Message (Reg_Arg)) > 0 then
+                                       Diag.Add_Note (D, Args.Get_Deprecation_Message (Reg_Arg));
+                                    end if;
+                                    Diag.Append (Warnings, D);
+                                 end;
+                              end if;
+                           end;
+                        end loop;
+
+                        if Diag.Length (Warnings) > 0 then
+                           Emit_Diagnostics (Warnings);
+                        end if;
+                     end;
 
                      --  Step 7.6: Validate all registered typed arguments (arity,
                      --  required options, validators): one diagnostic per
@@ -5271,6 +5442,52 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  Aborted is ignored for On_Finalize; it always runs
                         pragma Unreferenced (Aborted, Error_Msg);
                      end;
+                     Run_Finalized := True;
+
+                     --  Diagnostics that the handler reported (FUNC-DIAG-009):
+                     --  their handle points become spans, then they are
+                     --  rendered; the first error gives the exit code.
+                     declare
+                        Reported : Diag.Diagnostic_List := Diag.Reported;
+                        First    : Natural := 0;
+                     begin
+                        for K in 1 .. Diag.Length (Reported) loop
+                           declare
+                              D : Diag.Diagnostic := Diag.Element (Reported, K);
+                           begin
+                              for P in 1 .. Diag.Pending_Count (D) loop
+                                 declare
+                                    Point : constant Diag.Pending_Point := Diag.Pending_At (D, P);
+                                    J     : constant Natural := Index_Of (Root_Cmd, Point.Handle);
+                                 begin
+                                    if J > 0 then
+                                       Point_At_Argument (Root_Cmd, D, J, Point.Primary, Point.Label);
+                                    end if;
+                                 end;
+                              end loop;
+                              Diag.Clear_Pending (D);
+                              Diag.Replace_Element (Reported, K, D);
+                              if First = 0 and then Diag."=" (Diag.Severity (D), Diag.Error) then
+                                 First := K;
+                              end if;
+                           end;
+                        end loop;
+
+                        if Diag.Length (Reported) > 0 then
+                           Diag.Clear_Reported;
+                           Emit_Diagnostics (Reported);
+                           if First > 0 then
+                              declare
+                                 D : constant Diag.Diagnostic := Diag.Element (Reported, First);
+                              begin
+                                 return
+                                   (if Diag.Has_Explicit_Exit_Code (D)
+                                    then Exit_Code (Diag.Exit_Code (D))
+                                    else Usage_Code (Root_Cmd));
+                              end;
+                           end if;
+                        end if;
+                     end;
 
                      --  Return appropriate exit code
                      if Exec.Is_Success (Exec_Result) then
@@ -5303,43 +5520,39 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  Forgotten-handler execution leaf (REQ-TOPIC-
                               --  009): declared executable (Mode /= Mode_Topic),
                               --  no subcommands, no handler — a programming
-                              --  error surfaced as an actionable usage
-                              --  diagnostic, distinctly worded from the
-                              --  "Error: Unknown command '...'" message.
-                              --  §4.6.I: routed as one whole-line template
-                              --  (the explanatory tail travels inside the
-                              --  msgid — fragment reordering is unsupported
-                              --  this slice); D4 identity composition.
+                              --  error surfaced as a diagnostic, distinct
+                              --  from "unknown command".
                               declare
                                  Path_Text : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
+                                 D         : Diag.Diagnostic :=
+                                   Diag.Error
+                                     ("no-handler",
+                                      I18n_Calls.Tr_Text
+                                        (Msgid   => "the command '{0}' has no handler",
+                                         Ctxt    => "error",
+                                         Params  => [1 => Path_Text],
+                                         Default =>
+                                           To_String_Type ("the command ") & Quoted (Path_Text)
+                                           & To_String_Type (" has no handler")));
                               begin
-                                 Term.Emit_Line
-                                   (Active_Stderr.all,
-                                    Term.Plain
-                                      (I18n_Calls.Tr_Template
-                                         (Msgid   =>
-                                            "Error: no handler attached for command '{0}'."
-                                            & " The command is declared executable but has no handler"
-                                            & " attached; attach one (Add_Subcommand with Handler or"
-                                            & " Set_Handler), or declare it as a help-only topic"
-                                            & " (Make_Topic).",
-                                          Ctxt    => "error",
-                                          Params  => [1 => Path_Text],
-                                          Default =>
-                                            To_String_Type ("Error: no handler attached for command '")
-                                            & Path_Text
-                                            & To_String_Type
-                                                ("'. The command is declared executable but has no handler attached;"
-                                                 & " attach one (Add_Subcommand with Handler or Set_Handler), or declare it")
-                                            & To_String_Type (" as a help-only topic (Make_Topic)."))));
+                                 Diag.Add_Help
+                                   (D,
+                                    I18n_Calls.Tr_Text
+                                      (Msgid   => "attach a handler with Set_Handler, or declare a help topic with Make_Topic",
+                                       Ctxt    => "help",
+                                       Params  => [],
+                                       Default =>
+                                         To_String_Type
+                                           ("attach a handler with Set_Handler, or declare a help topic with Make_Topic")));
+                                 Emit_Diagnostic (D);
                               end;
                               return Usage_Code (Root_Cmd);
 
                            when others               =>
-                              Term.Emit_Line
-                                (Active_Stderr.all,
-                                 Term.Plain
-                                   (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Exec_Result.Error_Msg));
+                              --  A handler, hook or prerequisite error set with
+                              --  Set_Error: a diagnostic without span, the
+                              --  handler's exit code (FUNC-DIAG-009).
+                              Emit_Diagnostic (Diag.Error ("handler-error", Exec_Result.Error_Msg));
                               return Exit_Code (Exec_Result.Exit_Code);
                         end case;
                      end if;
@@ -5354,6 +5567,38 @@ package body Aclida.CLI.Commands.Root_Command is
          Term.Emit_Line
            (Active_Stderr.all, Term.Plain (To_String_Type ("Internal error: An unexpected error occurred")));
          return Exit_Internal;
+   end Run_Core;
+
+   --  Run_Core, then the On_Finalize hooks when On_Initialize ran and the
+   --  run did not fire them already (every path: success, handler error,
+   --  parse and validation errors, unknown command, help and version
+   --  exits), except the documented topic dispatch (FUNC-HOOK-006 amended,
+   --  KI-025, ADR-0022).  @relation(FUNC-HOOK-006)
+   function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
+      Code : Exit_Code;
+   begin
+      Run_Initialized := False;
+      Run_Finalized := False;
+      Run_Skip_Finalize := False;
+      Code := Run_Core (Root_Cmd, Raw_Argv);
+      if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
+         declare
+            Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
+            Aborted     : Boolean;
+            Error_Msg   : String_Type;
+         begin
+            Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
+            Hks.Execute_Hooks_At_Point
+              (Hooks      => Root_Cmd.Engine.Hooks,
+               Hook_Point => Hks.On_Finalize,
+               Command_Id => Root_Cmd.Root_Id,
+               Context    => Fin_Context,
+               Aborted    => Aborted,
+               Error_Msg  => Error_Msg);
+            pragma Unreferenced (Aborted, Error_Msg);
+         end;
+      end if;
+      return Code;
    end Run_With_Argv;
 
    --  Process-command-line entry point (FUNC-CMD-011): builds the user-token

@@ -92,6 +92,7 @@ with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
@@ -472,5 +473,24 @@ is
 
    --  Clear error state.
    procedure Clear_Error (Ctx : in out Execution_Context);
+
+   ---------------------------------------------------------------------------
+   --  Application Diagnostics (ADR-0030)  @relation(FUNC-DIAG-009)
+   ---------------------------------------------------------------------------
+
+   --  Report a diagnostic built with Aclida.CLI.Diagnostics: Run renders it
+   --  on standard error once the handler returns, its handle points mapped
+   --  to their tokens (ADR-0015: captured handles only).  An error also
+   --  sets the error state (as Set_Error) and the exit code: the one set on
+   --  the diagnostic, else the usage-error code of the root.  A warning
+   --  changes nothing else.
+   --  @relation(FUNC-DIAG-009)
+   procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic)
+   with SPARK_Mode => Off;
+
+   --  Report an error with Message and one primary span on Handle.
+   --  @relation(FUNC-DIAG-009)
+   procedure Report_Error (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
+   with SPARK_Mode => Off;
 
 end Aclida.CLI.Context;

@@ -212,4 +212,20 @@ package body Aclida.CLI.Diagnostics is
       return False;
    end Has_Errors;
 
+   --  The diagnostics that handlers reported during the current run
+   Reported_List : Diagnostic_List;
+
+   procedure Record_Reported (D : Diagnostic) is
+   begin
+      Append (Reported_List, D);
+   end Record_Reported;
+
+   function Reported return Diagnostic_List
+   is (Reported_List);
+
+   procedure Clear_Reported is
+   begin
+      Clear (Reported_List);
+   end Clear_Reported;
+
 end Aclida.CLI.Diagnostics;
