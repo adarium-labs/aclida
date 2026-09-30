@@ -295,7 +295,7 @@ RELATIONS:
 
 [[REQUIREMENT]]
 UID: FUNC-I18N-006
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Must
 TITLE: Static Framework Msgids, Tr_Plural, Generated Catalog Skeleton
 STATEMENT: >>>
