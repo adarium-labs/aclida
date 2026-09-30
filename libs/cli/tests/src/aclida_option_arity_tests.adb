@@ -175,7 +175,7 @@ package body Aclida_Option_Arity_Tests is
         (Required_Calls = 1,
          Label & ": 'required option is missing' must be reported once, got" & Natural'Image (Required_Calls));
       Assert (Required_Ctxt = +"error", Label & ": the fragment travels with ctxt 'error'");
-      Assert (Required_Param_Count = 0, Label & ": the fragment has no parameter");
+      Assert (Required_Param_Count = 1, Label & ": the message has one parameter (the option)");
       Assert (No_Handler_Ran, Label & ": no handler may run");
    end Assert_Required_Missing;
 

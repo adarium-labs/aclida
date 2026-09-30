@@ -284,4 +284,50 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return new Never_Condition;
    end Never;
 
+   ---------------------------------------------------------------------------
+   --  Involved Arguments (ADR-0030)  @relation(FUNC-DIAG-007)
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Collect_Involved
+     (Self       : Present_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      if Is_Present (Self.Target) then
+         Cond_If.Add (Into, Self.Target, Cond_If.Role_Present);
+      end if;
+   end Collect_Involved;
+
+   --  Both sides make an And condition true.
+   overriding
+   procedure Collect_Involved
+     (Self       : And_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List) is
+   begin
+      Cond_If.Collect_Involved (Self.Left.all, Is_Present, Get_Value, Into);
+      Cond_If.Collect_Involved (Self.Right.all, Is_Present, Get_Value, Into);
+   end Collect_Involved;
+
+   --  Only the true sides make an Or condition true.
+   overriding
+   procedure Collect_Involved
+     (Self       : Or_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List) is
+   begin
+      if Cond_If.Evaluate (Self.Left.all, Is_Present, Get_Value) then
+         Cond_If.Collect_Involved (Self.Left.all, Is_Present, Get_Value, Into);
+      end if;
+      if Cond_If.Evaluate (Self.Right.all, Is_Present, Get_Value) then
+         Cond_If.Collect_Involved (Self.Right.all, Is_Present, Get_Value, Into);
+      end if;
+   end Collect_Involved;
+
 end Aclida.CLI.Validation.Concrete_Conditions;

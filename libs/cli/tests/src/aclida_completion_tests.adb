@@ -1888,7 +1888,7 @@ package body Aclida_Completion_Tests is
       begin
          Assert (Contains (Version_Output, "converter 1.0.0"), "Bare version subcommand must remain reachable");
          Assert
-           (Contains (Missing_Output, "output: expected exactly 1 value, got 0"),
+           (Contains (Missing_Output, "the argument '<output>' is required"),
             "Missing required positional arguments must fail before handler execution");
          Assert
            (not Contains (Missing_Output, "=== Positional Arguments Demo ==="),

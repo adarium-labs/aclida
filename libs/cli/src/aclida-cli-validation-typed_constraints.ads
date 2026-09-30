@@ -154,6 +154,13 @@ private
    overriding
    function Get_Primary_Option_Name (Self : Typed_Comparison_Condition) return String_Type;
 
+   overriding
+   procedure Collect_Involved
+     (Self       : Typed_Comparison_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
+
    ---------------------------------------------------------------------------
    --  Internal: Range Condition Implementation
    ---------------------------------------------------------------------------
@@ -176,5 +183,12 @@ private
 
    overriding
    function Get_Primary_Option_Name (Self : Typed_Range_Condition) return String_Type;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : Typed_Range_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
 
 end Aclida.CLI.Validation.Typed_Constraints;

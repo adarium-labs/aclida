@@ -39,6 +39,7 @@
 with Aclida.CLI.Arguments;
 with String_Types; use String_Types;
 with Aclida.CLI.Validation;  --  For Validation_Result
+with Aclida.CLI.Validation.Condition_Interface;
 
 package Aclida.CLI.Validation.Effect_Interface is
 
@@ -132,5 +133,16 @@ package Aclida.CLI.Validation.Effect_Interface is
    --  @param Self The effect instance
    --  @return Array of argument names, or empty array for Fail effect
    function Get_Referenced_Arguments (Self : Effect_Interface) return String_Type_Array is abstract;
+
+   --  Add to Into the arguments that make this effect fail: the required
+   --  arguments that are absent, the forbidden arguments that are present
+   --  (Condition_Interface.Role_Missing / Role_Forbidden).  The default adds
+   --  nothing, so application-defined effects compile unchanged.
+   --  @relation(FUNC-DIAG-007)
+   procedure Collect_Involved
+     (Self       : Effect_Interface;
+      Is_Present : not null Argument_Present_Function;
+      Into       : in out Aclida.CLI.Validation.Condition_Interface.Involvement_List)
+   is null;
 
 end Aclida.CLI.Validation.Effect_Interface;

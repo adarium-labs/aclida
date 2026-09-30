@@ -146,6 +146,13 @@ private
    overriding
    function Get_Primary_Option_Name (Self : Present_Condition) return String_Type;
 
+   overriding
+   procedure Collect_Involved
+     (Self       : Present_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
+
    --  Absent condition (checks if option was NOT provided)
    --  Stores the captured Argument_Access handle (not the argument name).
    --  @relation(FUNC-VCAR-003)
@@ -183,6 +190,13 @@ private
    overriding
    function Get_Primary_Option_Name (Self : And_Condition) return String_Type;
 
+   overriding
+   procedure Collect_Involved
+     (Self       : And_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
+
    --  OR condition (at least one must be true)
    type Or_Condition is new Cond_If.Condition_Interface with record
       Left  : Condition_Interface_Ref;
@@ -200,6 +214,13 @@ private
 
    overriding
    function Get_Primary_Option_Name (Self : Or_Condition) return String_Type;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : Or_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
 
    --  NOT condition (negation)
    type Not_Condition is new Cond_If.Condition_Interface with record

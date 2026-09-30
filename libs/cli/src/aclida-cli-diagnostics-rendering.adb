@@ -350,7 +350,8 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
       declare
          Width  : constant Positive := Max_C2 + Max_Label + 3;
-         Marker : Row (1 .. Width);
+         Marker  : Row (1 .. Width);
+         Hanging : Natural := 0;
          Result : Term.Terminal_Buffer;
       begin
          --  Secondary markers first, so that a primary span wins an overlap.
@@ -364,14 +365,33 @@ package body Aclida.CLI.Diagnostics.Rendering is
             end loop;
          end loop;
 
+         --  The rightmost label goes on the marker row only when its span is
+         --  the rightmost one; otherwise every label hangs.
          if Count > 0 then
-            Put_Text
-              (Marker, Max_C2 + 2, To_Wide_Wide_String (Labeled (Count).Label.Text), Cell_Of (Labeled (Count).Kind));
+            declare
+               Max_C1 : Positive := 1;
+            begin
+               for S of Spans loop
+                  if S.Visible then
+                     Max_C1 := Positive'Max (Max_C1, S.C1);
+                  end if;
+               end loop;
+               if Labeled (Count).C1 >= Max_C1 then
+                  Put_Text
+                    (Marker,
+                     Max_C2 + 2,
+                     To_Wide_Wide_String (Labeled (Count).Label.Text),
+                     Cell_Of (Labeled (Count).Kind));
+                  Hanging := Count - 1;
+               else
+                  Hanging := Count;
+               end if;
+            end;
          end if;
          Result := Row_Buffer (Marker, Severity);
 
          --  Hanging labels, right to left.
-         for K in reverse 1 .. Count - 1 loop
+         for K in reverse 1 .. Hanging loop
             declare
                Bars  : Row (1 .. Width);
                Label : Row (1 .. Width);

@@ -120,7 +120,12 @@ package body Aclida_Captured_Run_Tests is
    BOGUS_BLOCK : constant String :=
      "error: unknown option '--bogus'" & LF & "  |" & LF & "  | app --bogus" & LF & "  |     ^^^^^^^" & LF;
 
-   REQUIRED_OUTPUT : constant String := "Validation failed:" & LF & "--output: required option is missing" & LF;
+   REQUIRED_OUTPUT : constant String :=
+     "error: the option '--output' is required" & LF & "  |" & LF & "  | app" & LF & "  |    ^ add '--output' here" & LF;
+
+   --  The same after the command word of "app sub"
+   REQUIRED_OUTPUT_SUB : constant String :=
+     "error: the option '--output' is required" & LF & "  |" & LF & "  | app sub" & LF & "  |        ^ add '--output' here" & LF;
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
    procedure Test_Required_Missing_Exact_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -162,7 +167,10 @@ package body Aclida_Captured_Run_Tests is
          R : constant Captured_Run := Run_Captured (App, "");
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "exit code must be Exit_Usage_Error");
-         Assert_Text (R.Stderr, "Validation failed:" & LF & "-o: required option is missing" & LF, "stderr");
+         Assert_Text
+           (R.Stderr,
+            "error: the option '-o' is required" & LF & "  |" & LF & "  | app" & LF & "  |    ^ add '-o' here" & LF,
+            "stderr");
       end;
    end Test_Required_Missing_Short_Only;
 
@@ -178,7 +186,7 @@ package body Aclida_Captured_Run_Tests is
          R : constant Captured_Run := Run_Captured (App, "sub");
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "exit code must be Exit_Usage_Error");
-         Assert_Text (R.Stderr, REQUIRED_OUTPUT, "stderr");
+         Assert_Text (R.Stderr, REQUIRED_OUTPUT_SUB, "stderr");
          Assert (Occ.No_Handler_Ran, "neither handler may run");
       end;
       declare

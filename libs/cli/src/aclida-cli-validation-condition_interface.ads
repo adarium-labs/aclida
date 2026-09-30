@@ -124,4 +124,46 @@ package Aclida.CLI.Validation.Condition_Interface is
    --  @return The option name, or empty string for complex conditions
    function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type is abstract;
 
+   ---------------------------------------------------------------------------
+   --  Involved Arguments (ADR-0030, FUNC-DIAG-007)
+   ---------------------------------------------------------------------------
+
+   --  Why an argument takes part in a failed rule.
+   type Involvement_Role is
+     (Role_Present,    --  present, it makes the condition true
+      Role_Value,      --  its value makes the condition true
+      Role_Missing,    --  the effect requires it and it is absent
+      Role_Forbidden); --  the effect forbids it and it is present
+
+   type Involvement is record
+      Arg  : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Role : Involvement_Role := Role_Present;
+   end record;
+
+   MAX_INVOLVED : constant := 16;
+
+   type Involvement_Array is array (1 .. MAX_INVOLVED) of Involvement;
+
+   --  The arguments that a failed rule involves, in declaration order.
+   type Involvement_List is record
+      Items : Involvement_Array;
+      Count : Natural := 0;
+   end record;
+
+   --  Append Arg with Role (ignored beyond MAX_INVOLVED or when already in
+   --  the list with that role).
+   procedure Add (List : in out Involvement_List; Arg : Argument_Access; Role : Involvement_Role);
+
+   --  Add to Into the arguments that make this condition true (a present
+   --  argument, an argument whose value matches).  The default adds
+   --  nothing, so application-defined conditions compile unchanged; the
+   --  diagnostic then has no span for them.
+   --  @relation(FUNC-DIAG-007)
+   procedure Collect_Involved
+     (Self       : Condition_Interface;
+      Is_Present : not null Argument_Present_Function;
+      Get_Value  : Argument_Value_Function;
+      Into       : in out Involvement_List)
+   is null;
+
 end Aclida.CLI.Validation.Condition_Interface;

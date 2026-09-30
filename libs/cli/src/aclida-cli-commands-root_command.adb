@@ -23,6 +23,7 @@
 
 with Ada.Assertions;
 with Ada.Containers;
+with Ada.Containers.Vectors;
 with Ada.Directories;
 with Ada.Exceptions;
 with Ada.Streams.Stream_IO;
@@ -52,6 +53,8 @@ with Aclida.CLI.Completion.Shells.Arguments;
 with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation;
+with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
@@ -723,9 +726,18 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Callback: check if a registered argument was provided by the user.
    --  Stateless: identity carried by the captured Argument_Access handle.
    --  @relation(FUNC-VCAR-001)
+   --  Present: a value from the command line, the environment or a
+   --  configuration provider; a declared default does not count
+   --  (FUNC-VAL-003 amended, KI-032).  @relation(FUNC-VAL-003)
    function Rel_Is_Argument_Present (Argument_Ref : Args.Argument_Access) return Boolean is
+      use type Aclida.CLI.Value_Source.Value_Source;
+      Source : constant Aclida.CLI.Value_Source.Value_Source := Args.Get_Value_Source (Argument_Ref);
    begin
-      return Args.Is_Set (Argument_Ref);
+      return
+        Args.Is_Set (Argument_Ref)
+        and then (Source = Aclida.CLI.Value_Source.CLI
+                  or else Source = Aclida.CLI.Value_Source.Environment
+                  or else Source = Aclida.CLI.Value_Source.Configuration_Provider);
    end Rel_Is_Argument_Present;
 
    --  Callback: retrieve the parsed value of a registered argument.
@@ -2722,7 +2734,413 @@ package body Aclida.CLI.Commands.Root_Command is
    type Occurrence_Entry is record
       Arg_Index   : Positive := 1;
       Value_Count : Natural := 0;
+      --  Argv location of the option word of the occurrence (ADR-0030)
+      Word_Loc    : Source_Loc := Aclida.CLI.Parsing.No_Loc;
    end record;
+
+   ---------------------------------------------------------------------------
+   --  Token Locations of the Bound Arguments (ADR-0030)
+   ---------------------------------------------------------------------------
+
+   --  One command-line token of a bound argument: the option word (No_Loc
+   --  for a positional) and one value (No_Loc for a flag).
+   type Arg_Location is record
+      Word  : Source_Loc := Aclida.CLI.Parsing.No_Loc;
+      Value : Source_Loc := Aclida.CLI.Parsing.No_Loc;
+   end record;
+
+   package Arg_Location_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Arg_Location);
+
+   --  Per Custom_Args index, the tokens of the current run in command-line
+   --  order, and whether a value failed conversion (KI-023: no arity error
+   --  follows it).  Reset by Run_With_Argv.  @relation(FUNC-DIAG-009)
+   Run_Locations         : array (1 .. Max_Custom_Args) of Arg_Location_Vectors.Vector;
+   Run_Conversion_Failed : array (1 .. Max_Custom_Args) of Boolean := [others => False];
+
+   --  Custom_Args index of Handle, 0 when it is not registered.
+   function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
+   begin
+      for J in 1 .. Root_Cmd.Custom_Args.Count loop
+         if Args.Nullable_Argument_Access (Root_Cmd.Custom_Args.Args (J).Arg) = Handle then
+            return J;
+         end if;
+      end loop;
+      return 0;
+   end Index_Of;
+
+   --  How a diagnostic names an argument: "--long" / "-c" for an option,
+   --  "<name>" for a positional.  @relation(FUNC-DIAG-010)
+   function Display_Name (Arg : Args.Argument_Access) return String_Type is
+   begin
+      if Args.Is_Argument (Arg) then
+         return To_String_Type ("<") & Args.Get_Name (Arg) & To_String_Type (">");
+      elsif Length (Args.Get_Name (Arg)) > 0 then
+         return To_String_Type ("--") & Args.Get_Name (Arg);
+      else
+         return To_String_Type ("-") & From_Character (Args.Get_Short_Name (Arg));
+      end if;
+   end Display_Name;
+
+   --  A note that names where the value of Arg comes from, when it does not
+   --  come from the command line (FUNC-DIAG-005).  Env_Name is the variable
+   --  an environment value was read from.
+   procedure Add_Source_Note (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Env_Name : String_Type) is
+      use type Aclida.CLI.Value_Source.Value_Source;
+      Source : constant Aclida.CLI.Value_Source.Value_Source := Args.Get_Value_Source (Arg);
+   begin
+      if Source = Aclida.CLI.Value_Source.Environment and then Length (Env_Name) > 0 then
+         Diag.Add_Note
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "the value comes from the environment variable '{0}'",
+               Ctxt    => "note",
+               Params  => [1 => Env_Name],
+               Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Env_Name)));
+      elsif Source = Aclida.CLI.Value_Source.Configuration_Provider then
+         Diag.Add_Note
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "the value of '{0}' comes from a configuration provider",
+               Ctxt    => "note",
+               Params  => [1 => Display_Name (Arg)],
+               Default =>
+                 To_String_Type ("the value of ")
+                 & Quoted (Display_Name (Arg))
+                 & To_String_Type (" comes from a configuration provider")));
+      elsif Source = Aclida.CLI.Value_Source.Default then
+         Diag.Add_Note
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "the value is the default of '{0}'",
+               Ctxt    => "note",
+               Params  => [1 => Display_Name (Arg)],
+               Default => To_String_Type ("the value is the default of ") & Quoted (Display_Name (Arg))));
+      end if;
+   end Add_Source_Note;
+
+   --  Point D at the tokens of the argument J of the current run: the value
+   --  of its last occurrence (primary, or secondary), with the option word
+   --  as a secondary span; when the command line did not give it, a note
+   --  names the source instead (FUNC-DIAG-005, FUNC-DIAG-009).
+   procedure Point_At_Argument
+     (Root_Cmd : Root_Command_Access;
+      D        : in out Diag.Diagnostic;
+      J        : Positive;
+      Primary  : Boolean := True;
+      Label    : Translated_Text := Aclida.CLI.I18n.No_Text;
+      Env_Name : String_Type := Empty_String)
+   is
+      Kind : constant Diag.Span_Kind := (if Primary then Diag.Primary else Diag.Secondary);
+   begin
+      if J <= Root_Cmd.Custom_Args.Count and then not Run_Locations (J).Is_Empty then
+         declare
+            Last : constant Arg_Location := Run_Locations (J).Last_Element;
+         begin
+            if Last.Value.Arg > 0 then
+               if Last.Word.Arg > 0 and then Primary then
+                  Diag.Add_Span (D, Span_Of (Last.Word, Diag.Secondary));
+               end if;
+               Diag.Add_Span (D, Span_Of (Last.Value, Kind, Label));
+            elsif Last.Word.Arg > 0 then
+               Diag.Add_Span (D, Span_Of (Last.Word, Kind, Label));
+            end if;
+         end;
+      elsif J <= Root_Cmd.Custom_Args.Count then
+         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Env_Name);
+      end if;
+   end Point_At_Argument;
+
+   --  A value from the environment that failed conversion or validation:
+   --  no span, the reason as the message and a note naming the variable;
+   --  a sensitive value is never shown (FUNC-ENV-008, FUNC-ENV-011, KI-028).
+   --  @relation(FUNC-ENV-008) @relation(FUNC-DIAG-005)
+   function Env_Value_Error
+     (Entity : Args.Argument_Access; Var_Name : String_Type; Occurrence : Ada.Exceptions.Exception_Occurrence)
+      return Diag.Diagnostic
+   is
+      D : Diag.Diagnostic;
+   begin
+      if Args.Is_Sensitive (Entity) then
+         D :=
+           Diag.Error
+             ("invalid-env-value",
+              I18n_Calls.Tr_Text
+                (Msgid   => "the value of the environment variable '{0}' is not valid",
+                 Ctxt    => "error",
+                 Params  => [1 => Var_Name],
+                 Default =>
+                   To_String_Type ("the value of the environment variable ") & Quoted (Var_Name)
+                   & To_String_Type (" is not valid")));
+      else
+         D := Diag.Error ("invalid-env-value", Message_Of (Occurrence));
+         Diag.Add_Note
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "the value comes from the environment variable '{0}'",
+               Ctxt    => "note",
+               Params  => [1 => Var_Name],
+               Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Var_Name)));
+      end if;
+      return D;
+   end Env_Value_Error;
+
+   --  "wrong number of values for '{0}'" with the arity fragment as a note.
+   function Arity_Error (Arg : Args.Argument_Access; Fragment : String_Type) return Diag.Diagnostic is
+      D : Diag.Diagnostic :=
+        Diag.Error
+          ("wrong-value-count",
+           I18n_Calls.Tr_Text
+             (Msgid   => "wrong number of values for '{0}'",
+              Ctxt    => "error",
+              Params  => [1 => Display_Name (Arg)],
+              Default => To_String_Type ("wrong number of values for ") & Quoted (Display_Name (Arg))));
+   begin
+      Diag.Add_Note (D, Fragment);
+      return D;
+   end Arity_Error;
+
+   --  The last command-line token of the argument J (0 when none).
+   function Last_Token_Of (J : Positive) return Natural is
+   begin
+      if Run_Locations (J).Is_Empty then
+         return 0;
+      end if;
+      declare
+         Last : constant Arg_Location := Run_Locations (J).Last_Element;
+      begin
+         return (if Last.Word.Arg > 0 then Last.Word.Arg else Last.Value.Arg);
+      end;
+   end Last_Token_Of;
+
+   --  A span on the word of the argument J (the value for a positional),
+   --  or the source note when the command line did not give it.
+   procedure Point_At_Word
+     (Root_Cmd : Root_Command_Access; D : in out Diag.Diagnostic; J : Positive; Kind : Diag.Span_Kind;
+      Label    : Translated_Text := Aclida.CLI.I18n.No_Text) is
+   begin
+      if Run_Locations (J).Is_Empty then
+         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Empty_String);
+      else
+         declare
+            Last : constant Arg_Location := Run_Locations (J).Last_Element;
+         begin
+            Diag.Add_Span (D, Span_Of ((if Last.Word.Arg > 0 then Last.Word else Last.Value), Kind, Label));
+         end;
+      end if;
+   end Point_At_Word;
+
+   --  An error of a relationship or typed rule (FUNC-DIAG-007): one span
+   --  per argument involved.  Exclusion: the primary span on the last
+   --  occurrence; requires: on the option that requires, with a help line
+   --  naming what is missing; forbids: on the forbidden option; a
+   --  condition on a value: on the value.  A With_Message text is the
+   --  message line; positionals are named as arguments (KI-029).
+   --  @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
+   function Constraint_Diagnostic
+     (Root_Cmd : Root_Command_Access;
+      Rule     : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Result   : Val.Validation_Result) return Diag.Diagnostic
+   is
+      package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+      use type Cond_If.Condition_Interface_Ref;
+      use type Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
+      use type Cond_If.Involvement_Role;
+
+      Involved : Cond_If.Involvement_List;
+
+      --  Custom_Args indexes by role
+      type Index_Array is array (1 .. Cond_If.MAX_INVOLVED) of Natural;
+      Conds, Missing, Forbidden : Index_Array := [others => 0];
+      N_Conds, N_Missing, N_Forbidden : Natural := 0;
+      Has_Value_Role : Boolean := False;
+
+      function Names (Items : Index_Array; Count : Natural) return String_Type is
+         Joined : String_Type := Empty_String;
+      begin
+         for K in 1 .. Count loop
+            if K > 1 then
+               Joined := Joined & To_String_Type (", ");
+            end if;
+            Joined := Joined & Quoted (Display_Name (Root_Cmd.Custom_Args.Args (Items (K)).Arg));
+         end loop;
+         return Joined;
+      end Names;
+
+      D : Diag.Diagnostic;
+   begin
+      if Rule.Condition /= null then
+         Cond_If.Collect_Involved
+           (Rule.Condition.all, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access, Involved);
+      end if;
+      if Rule.Effect /= null then
+         Aclida.CLI.Validation.Effect_Interface.Collect_Involved (Rule.Effect.all, Rel_Is_Argument_Present'Access, Involved);
+      end if;
+
+      for K in 1 .. Involved.Count loop
+         declare
+            J : constant Natural := Index_Of (Root_Cmd, Involved.Items (K).Arg);
+         begin
+            if J > 0 then
+               case Involved.Items (K).Role is
+                  when Cond_If.Role_Present | Cond_If.Role_Value =>
+                     if not (for some I in 1 .. N_Conds => Conds (I) = J) then
+                        N_Conds := N_Conds + 1;
+                        Conds (N_Conds) := J;
+                     end if;
+                     Has_Value_Role := Has_Value_Role or else Involved.Items (K).Role = Cond_If.Role_Value;
+
+                  when Cond_If.Role_Missing                      =>
+                     N_Missing := N_Missing + 1;
+                     Missing (N_Missing) := J;
+
+                  when Cond_If.Role_Forbidden                    =>
+                     N_Forbidden := N_Forbidden + 1;
+                     Forbidden (N_Forbidden) := J;
+               end case;
+            end if;
+         end;
+      end loop;
+
+      --  The message: the rule's own text, else one built from the roles
+      if Length (Rule.Message) > 0 then
+         D := Diag.Error ("constraint", Rule.Message);
+      elsif N_Forbidden > 0 and then N_Conds > 0 then
+         D :=
+           Diag.Error
+             ("constraint-forbids",
+              I18n_Calls.Tr_Text
+                (Msgid   => "{0} cannot be used with {1}",
+                 Ctxt    => "error",
+                 Params  => [1 => Names (Forbidden, N_Forbidden), 2 => Names (Conds, N_Conds)],
+                 Default =>
+                   Names (Forbidden, N_Forbidden) & To_String_Type (" cannot be used with ") & Names (Conds, N_Conds)));
+      elsif N_Forbidden > 0 then
+         D :=
+           Diag.Error
+             ("constraint-forbids",
+              I18n_Calls.Tr_Text
+                (Msgid   => "{0} cannot be used here",
+                 Ctxt    => "error",
+                 Params  => [1 => Names (Forbidden, N_Forbidden)],
+                 Default => Names (Forbidden, N_Forbidden) & To_String_Type (" cannot be used here")));
+      elsif N_Missing > 0 and then N_Conds > 0 then
+         D :=
+           Diag.Error
+             ("constraint-requires",
+              I18n_Calls.Tr_Text
+                (Msgid   => "{0} requires {1}",
+                 Ctxt    => "error",
+                 Params  => [1 => Names (Conds, N_Conds), 2 => Names (Missing, N_Missing)],
+                 Default => Names (Conds, N_Conds) & To_String_Type (" requires ") & Names (Missing, N_Missing)));
+      elsif N_Missing > 0 then
+         D :=
+           Diag.Error
+             ("constraint-requires",
+              I18n_Calls.Tr_Text_Plural
+                (Msgid        => "{0} is required",
+                 Msgid_Plural => "one of {0} is required",
+                 Ctxt         => "error",
+                 N            => N_Missing,
+                 Params       => [1 => Names (Missing, N_Missing)],
+                 Default      =>
+                   (if N_Missing = 1
+                    then Names (Missing, N_Missing) & To_String_Type (" is required")
+                    else To_String_Type ("one of ") & Names (Missing, N_Missing) & To_String_Type (" is required"))));
+      elsif N_Conds >= 2 and then not Has_Value_Role then
+         D :=
+           Diag.Error
+             ("constraint-exclusive",
+              I18n_Calls.Tr_Text
+                (Msgid   => "options {0} cannot be used together",
+                 Ctxt    => "error",
+                 Params  => [1 => Names (Conds, N_Conds)],
+                 Default => To_String_Type ("options ") & Names (Conds, N_Conds) & To_String_Type (" cannot be used together")));
+      elsif N_Conds >= 1 and then Has_Value_Role then
+         D :=
+           Diag.Error
+             ("constraint",
+              I18n_Calls.Tr_Text
+                (Msgid   => "the combination of {0} is not allowed",
+                 Ctxt    => "error",
+                 Params  => [1 => Names (Conds, N_Conds)],
+                 Default => To_String_Type ("the combination of ") & Names (Conds, N_Conds) & To_String_Type (" is not allowed")));
+      else
+         D := Diag.Error ("constraint", Aclida.Errors.Get_Message (Val.Single_Results.Get_Error (Result)));
+      end if;
+
+      --  The spans
+      if N_Forbidden > 0 then
+         for K in 1 .. N_Forbidden loop
+            Point_At_Word (Root_Cmd, D, Forbidden (K), (if K = 1 then Diag.Primary else Diag.Secondary));
+         end loop;
+         for K in 1 .. N_Conds loop
+            Point_At_Word (Root_Cmd, D, Conds (K), Diag.Secondary);
+         end loop;
+         Diag.Add_Help
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "remove {0}",
+               Ctxt    => "help",
+               Params  => [1 => Names (Forbidden, N_Forbidden)],
+               Default => To_String_Type ("remove ") & Names (Forbidden, N_Forbidden)));
+      elsif N_Missing > 0 then
+         for K in 1 .. N_Conds loop
+            Point_At_Word (Root_Cmd, D, Conds (K), (if K = 1 then Diag.Primary else Diag.Secondary));
+         end loop;
+         Diag.Add_Span (D, Diag.Insertion_Span (Natural (Run_Argv.Length) - 1, Diag.Secondary));
+         Diag.Add_Help
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "add {0}",
+               Ctxt    => "help",
+               Params  => [1 => Names (Missing, N_Missing)],
+               Default => To_String_Type ("add ") & Names (Missing, N_Missing)));
+      elsif N_Conds > 0 then
+         --  The fault: a value when the condition reads one, else the last
+         --  occurrence on the command line
+         declare
+            Fault : Natural := 0;
+         begin
+            for K in 1 .. N_Conds loop
+               declare
+                  Is_Value : constant Boolean :=
+                    (for some I in 1 .. Involved.Count =>
+                       Index_Of (Root_Cmd, Involved.Items (I).Arg) = Conds (K)
+                       and then Involved.Items (I).Role = Cond_If.Role_Value);
+               begin
+                  if (Has_Value_Role and then Is_Value)
+                    or else (not Has_Value_Role
+                             and then (Fault = 0 or else Last_Token_Of (Conds (K)) > Last_Token_Of (Fault)))
+                  then
+                     Fault := Conds (K);
+                  end if;
+               end;
+            end loop;
+            for K in 1 .. N_Conds loop
+               if Conds (K) = Fault and then Has_Value_Role then
+                  Point_At_Argument (Root_Cmd, D, Fault, Primary => True);
+               elsif Conds (K) = Fault then
+                  Point_At_Word (Root_Cmd, D, Fault, Diag.Primary);
+               else
+                  Point_At_Word
+                    (Root_Cmd,
+                     D,
+                     Conds (K),
+                     Diag.Secondary,
+                     (if Has_Value_Role
+                      then Aclida.CLI.I18n.No_Text
+                      else
+                        I18n_Calls.Tr_Text
+                          (Msgid   => "cannot be used with this",
+                           Ctxt    => "label",
+                           Params  => [],
+                           Default => To_String_Type ("cannot be used with this"))));
+               end if;
+            end loop;
+         end;
+      end if;
+      return D;
+   end Constraint_Diagnostic;
 
    type Occurrence_Entry_Array is array (1 .. AST.Max_Nodes) of Occurrence_Entry;
 
@@ -2939,7 +3357,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Parse_Tree            : AST.Parse_Tree;
       Remaining_Args        : Natural;
       Context               : in out Ctx.Execution_Context;
-      Validation_Errors     : in out Val.Aggregate_Result;
+      Diags                 : in out Diag.Diagnostic_List;
       First_Surplus_Index   : out Natural;
       Node_Target           : Node_Target_Array;
       Occurrence_Log        : out Occurrence_Log_Type;
@@ -2985,8 +3403,11 @@ package body Aclida.CLI.Commands.Root_Command is
                   for K in 1 .. Assign_Count loop
                      declare
                         Positional_Value : constant String_Type := AST.Get_Argument (Parse_Tree, Next_Positional_Index);
+                        Value_Loc        : constant Source_Loc :=
+                          AST.Get_Argument_Loc (Parse_Tree, Next_Positional_Index);
                      begin
                         Next_Positional_Index := Next_Positional_Index + 1;
+                        Run_Locations (J).Append (Arg_Location'(Word => Aclida.CLI.Parsing.No_Loc, Value => Value_Loc));
 
                         begin
                            Args.Add_Value_From_String (Reg_Arg.all, Positional_Value);
@@ -2998,7 +3419,26 @@ package body Aclida.CLI.Commands.Root_Command is
                            Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
                         exception
                            when E : Constraint_Error =>
-                              Val.Add_Error (Validation_Errors, Arg_Name & To_String_Type (": ") & Message_Of (E));
+                              --  A conversion error, on the value token
+                              --  (FUNC-DIAG-001); no arity error follows it
+                              --  (KI-023).
+                              declare
+                                 D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                              begin
+                                 Diag.Add_Span
+                                   (D,
+                                    Span_Of
+                                      (Value_Loc,
+                                       Diag.Primary,
+                                       I18n_Calls.Tr_Text
+                                         (Msgid   => "for the argument '{0}'",
+                                          Ctxt    => "label",
+                                          Params  => [1 => Display_Name (Reg_Arg)],
+                                          Default =>
+                                            To_String_Type ("for the argument ") & Quoted (Display_Name (Reg_Arg)))));
+                                 Diag.Append (Diags, D);
+                                 Run_Conversion_Failed (J) := True;
+                              end;
                         end;
                      end;
                   end loop;
@@ -3046,12 +3486,13 @@ package body Aclida.CLI.Commands.Root_Command is
          end Mirror;
 
          --  Bind one option value node onto the handle of Custom_Args (J)
-         procedure Bind_Option_Value (J : Positive; Value : String_Type) is
+         procedure Bind_Option_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
             if Open_Entry > 0 then
                Occurrence_Log.Entries (Open_Entry).Value_Count := Occurrence_Log.Entries (Open_Entry).Value_Count + 1;
             end if;
+            Run_Locations (J).Append (Arg_Location'(Word => Word_Loc, Value => Value_Loc));
             begin
                Args.Add_Value_From_String (Reg_Arg.all, Value);
                --  Gap B: this option's value came from the command line.
@@ -3059,8 +3500,17 @@ package body Aclida.CLI.Commands.Root_Command is
                Args.Set_Value_Source (Reg_Arg.all, Aclida.CLI.Value_Source.CLI);
             exception
                when E : Constraint_Error =>
-                  --  Collect type conversion error
-                  Val.Add_Error (Validation_Errors, Option_Label (Reg_Arg) & To_String_Type (": ") & Message_Of (E));
+                  --  A conversion error: primary on the value, secondary on
+                  --  the option word (FUNC-DIAG-001); no arity error follows
+                  --  it (KI-023).
+                  declare
+                     D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                  begin
+                     Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
+                     Diag.Add_Span (D, Span_Of (Value_Loc));
+                     Diag.Append (Diags, D);
+                     Run_Conversion_Failed (J) := True;
+                  end;
             end;
             Mirror
               (Args.Get_Short_Name (Reg_Arg),
@@ -3074,9 +3524,10 @@ package body Aclida.CLI.Commands.Root_Command is
          --  A negated occurrence resets the count and records False under
          --  every policy; a positive one counts (FUNC-PARSE-010/025).
          --  @relation(FUNC-HCAA-003) @relation(FUNC-HCAA-004)
-         procedure Bind_Flag (J : Positive; Present : Boolean) is
+         procedure Bind_Flag (J : Positive; Present : Boolean; Word_Loc : Source_Loc) is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
+            Run_Locations (J).Append (Arg_Location'(Word => Word_Loc, Value => Aclida.CLI.Parsing.No_Loc));
             if Present then
                Args.Add_Value_From_String (Reg_Arg.all, Empty_String);
             else
@@ -3102,7 +3553,8 @@ package body Aclida.CLI.Commands.Root_Command is
                if Node.Kind = AST.Node_Option and then Node.Option_Data.Is_Continuation then
                   --  Values 2..n of the current occurrence
                   if not Skip_Continuations and then Target in 1 .. Root_Cmd.Custom_Args.Count then
-                     Bind_Option_Value (Target, AST.Get_Value (Node.Option_Data));
+                     Bind_Option_Value
+                          (Target, AST.Get_Value (Node.Option_Data), Node.Option_Data.Name_Loc, Node.Option_Data.Value_Loc);
                   end if;
 
                elsif Node.Kind = AST.Node_Option or else Node.Kind = AST.Node_Flag then
@@ -3160,16 +3612,17 @@ package body Aclida.CLI.Commands.Root_Command is
                         if not Bind_It then
                            Skip_Continuations := True;
                         elsif Node.Kind = AST.Node_Flag then
-                           Bind_Flag (Target, Node.Flag_Data.Present);
+                           Bind_Flag (Target, Node.Flag_Data.Present, Node.Flag_Data.Loc);
                         else
                            --  Open the occurrence log entry (per-occurrence
                            --  arity, Step 7.6)
                            if Occurrence_Log.Last < Occurrence_Log.Entries'Last then
                               Occurrence_Log.Last := Occurrence_Log.Last + 1;
-                              Occurrence_Log.Entries (Occurrence_Log.Last) := (Arg_Index => Target, Value_Count => 0);
+                              Occurrence_Log.Entries (Occurrence_Log.Last) := (Arg_Index => Target, Value_Count => 0, Word_Loc => Node.Option_Data.Name_Loc);
                               Open_Entry := Occurrence_Log.Last;
                            end if;
-                           Bind_Option_Value (Target, AST.Get_Value (Node.Option_Data));
+                           Bind_Option_Value
+                          (Target, AST.Get_Value (Node.Option_Data), Node.Option_Data.Name_Loc, Node.Option_Data.Value_Loc);
                         end if;
                      end;
 
@@ -3189,7 +3642,7 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-ENV-004) @relation(FUNC-ENV-007)
-   procedure Bind_Env_Entities (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result) is
+   procedure Bind_Env_Entities (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
       use type Aclida.CLI.Value_Source.Value_Source;
       use type Aclida.CLI.Environment.Env_Source;
    begin
@@ -3203,28 +3656,27 @@ package body Aclida.CLI.Commands.Root_Command is
             then
                null;
             elsif Entity.all in Booleans.Boolean_Presence_Environment_Variable'Class then
+               --  Presence mode: a set variable gives Presence_Means; an
+               --  unset one (or an empty one without Allow_Empty_Env) gives
+               --  nothing, so the source stays Unset or becomes Default
+               --  (FUNC-ENV-004 amended, KI-028 point 3).
                declare
                   Presence_Means : constant Boolean :=
                     Booleans.Get_Presence_Means (Booleans.Boolean_Presence_Environment_Variable (Entity.all));
                   Reading        : constant Env.Env_Reading := Env.Read (Env_Name);
-                  Synthesized    : String_Type;
                begin
                   if Reading.Source = Env.Present
                     or else (Reading.Source = Env.Empty and then Args.Has_Allow_Empty_Env (Entity))
                   then
-                     Synthesized := (if Presence_Means then To_String_Type ("true") else To_String_Type ("false"));
-                  else
-                     Synthesized := (if Presence_Means then To_String_Type ("false") else To_String_Type ("true"));
+                     begin
+                        Args.Add_Value_From_String
+                          (Entity.all, (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")));
+                        Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                     exception
+                        when E : others =>
+                           Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
+                     end;
                   end if;
-                  begin
-                     Args.Add_Value_From_String (Entity.all, Synthesized);
-                     Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
-                  exception
-                     when E : others =>
-                        Val.Add_Error
-                          (Validation_Errors,
-                           To_String_Type ("Env ") & Env_Name & To_String_Type (": ") & Message_Of (E));
-                  end;
                end;
             else
                declare
@@ -3246,9 +3698,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                       (Values, Args.String_Type_Vectors.Extended_Index (J)));
                               exception
                                  when E : others =>
-                                    Val.Add_Error
-                                      (Validation_Errors,
-                                       To_String_Type ("Env ") & Env_Name & To_String_Type (": ") & Message_Of (E));
+                                    Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
                               end;
                            end loop;
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
@@ -3259,9 +3709,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                         exception
                            when E : others =>
-                              Val.Add_Error
-                                (Validation_Errors,
-                                 To_String_Type ("Env ") & Env_Name & To_String_Type (": ") & Message_Of (E));
+                              Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
                         end;
                      end if;
                   end if;
@@ -3328,11 +3776,11 @@ package body Aclida.CLI.Commands.Root_Command is
    --  only (redaction-safe).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H)
    procedure Validate_Source_Arity
-     (Root_Cmd          : Root_Command_Access;
-      Entity            : Args.Argument_Access;
-      Count             : Natural;
-      Label             : String_Type;
-      Validation_Errors : in out Val.Aggregate_Result)
+     (Root_Cmd    : Root_Command_Access;
+      Entity      : Args.Argument_Access;
+      Count       : Natural;
+      Source_Note : Translated_Text;
+      Diags       : in out Diag.Diagnostic_List)
    is
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
    begin
@@ -3343,7 +3791,12 @@ package body Aclida.CLI.Commands.Root_Command is
             Result : constant Ari.Arity_Result := Ari.Validate_Arity (Args.Get_Arity (Entity), Count);
          begin
             if not Result.Is_Valid then
-               Val.Add_Error (Validation_Errors, Label & Result.Error_Message);
+               declare
+                  D : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
+               begin
+                  Diag.Add_Note (D, Source_Note);
+                  Diag.Append (Diags, D);
+               end;
             end if;
          end;
       end if;
@@ -3364,7 +3817,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  never the resolved value) and does NOT abort — the next provider is
    --  still consulted.
    --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
-   procedure Bind_Config_Providers (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result) is
+   procedure Bind_Config_Providers (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
       use type Aclida.CLI.Value_Source.Value_Source;
       Provider_Count : constant Natural := Natural (Value_Provider_Vectors.Length (Root_Cmd.Value_Providers));
    begin
@@ -3393,50 +3846,60 @@ package body Aclida.CLI.Commands.Root_Command is
                         if VP.Is_Found (Result) then
                            declare
                               Vals : constant VP.Value_Vector := VP.Values (Result);
+                              --  The source of these values, for the
+                              --  diagnostics (FUNC-DIAG-005)
+                              Provider_Note : constant Translated_Text :=
+                                I18n_Calls.Tr_Text
+                                  (Msgid   => "the value of '{0}' comes from the configuration provider '{1}'",
+                                   Ctxt    => "note",
+                                   Params  => [1 => Display_Name (Entity), 2 => VP.Name (Handle.Ptr.all)],
+                                   Default =>
+                                     To_String_Type ("the value of ")
+                                     & Quoted (Display_Name (Entity))
+                                     & To_String_Type (" comes from the configuration provider ")
+                                     & Quoted (VP.Name (Handle.Ptr.all)));
                            begin
                               for K in 1 .. VP.Length (Vals) loop
                                  begin
                                     Args.Add_Value_From_String (Entity.all, VP.Element (Vals, K));
                                  exception
                                     when E : others =>
-                                       Val.Add_Error
-                                         (Validation_Errors,
-                                          To_String_Type ("provider '")
-                                          & VP.Name (Handle.Ptr.all)
-                                          & To_String_Type ("' value for '")
-                                          & Long_Name
-                                          & To_String_Type ("': ")
-                                          & Message_Of (E));
+                                       declare
+                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                                       begin
+                                          Diag.Add_Note (D, Provider_Note);
+                                          Diag.Append (Diags, D);
+                                       end;
                                  end;
                               end loop;
                               Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Configuration_Provider);
                               --  Source arity: the provider list is ONE
                               --  occurrence of a Single / Last_Wins option
                               --  (FUNC-PARSE-024 AC10/11).
-                              Validate_Source_Arity
-                                (Root_Cmd,
-                                 Entity,
-                                 VP.Length (Vals),
-                                 To_String_Type ("provider '")
-                                 & VP.Name (Handle.Ptr.all)
-                                 & To_String_Type ("' value for '")
-                                 & Long_Name
-                                 & To_String_Type ("': "),
-                                 Validation_Errors);
+                              Validate_Source_Arity (Root_Cmd, Entity, VP.Length (Vals), Provider_Note, Diags);
                            end;
                            Resolved := True;
                         elsif VP.Is_Failed (Result) then
                            --  Aggregate the failure but keep consulting later
                            --  providers.  Redaction: only the provider Name and
                            --  the entity long name are exposed — never a value.
-                           Val.Add_Error
-                             (Validation_Errors,
-                              To_String_Type ("error for field '")
-                              & Long_Name
-                              & To_String_Type ("' provided by ")
-                              & VP.Name (Handle.Ptr.all)
-                              & To_String_Type (": ")
-                              & Aclida.Errors.Get_Message (VP.Error (Result)));
+                           declare
+                              D : Diag.Diagnostic :=
+                                Diag.Error
+                                  ("provider-failed",
+                                   I18n_Calls.Tr_Text
+                                     (Msgid   => "the configuration provider '{0}' failed for '{1}'",
+                                      Ctxt    => "error",
+                                      Params  => [1 => VP.Name (Handle.Ptr.all), 2 => Display_Name (Entity)],
+                                      Default =>
+                                        To_String_Type ("the configuration provider ")
+                                        & Quoted (VP.Name (Handle.Ptr.all))
+                                        & To_String_Type (" failed for ")
+                                        & Quoted (Display_Name (Entity))));
+                           begin
+                              Diag.Add_Note (D, Aclida.Errors.Get_Message (VP.Error (Result)));
+                              Diag.Append (Diags, D);
+                           end;
                         else
                            --  Absent or Skipped: fall through to next provider.
                            null;
@@ -3454,23 +3917,6 @@ package body Aclida.CLI.Commands.Root_Command is
    --    @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
    -------------------------------------------------------------------------
 
-   --  Redaction-aware message suffix for a failed environment binding
-   --  (FUNC-SHELL-002-G).  The variable name may be revealed — help shows it
-   --  too (FUNC-SHELL-002-E) — but the raw value must not: the default
-   --  exception message embeds the offending value for constrained types
-   --  ("Invalid integer value: '<RAW>' ..."), so sensitive entities get the
-   --  fixed sanctioned phrasing instead.
-   --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-G)
-   function Env_Binding_Message_Suffix
-     (Entity : Args.Argument_Access; Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
-   begin
-      if Args.Is_Sensitive (Entity) then
-         return To_String_Type (": value is set but failed validation");
-      else
-         return To_String_Type (": ") & Message_Of (Occurrence);
-      end if;
-   end Env_Binding_Message_Suffix;
-
    --  Consult the process environment for every Option/Argument/Flag in the
    --  custom-argument registry that is still Unset after the CLI binding
    --  phase.  The effective variable name resolves through
@@ -3484,15 +3930,24 @@ package body Aclida.CLI.Commands.Root_Command is
    --  only path (Bind_Env_Entities, FUNC-ENV-004) and are intentionally NOT
    --  iterated here — prefix derivation SHALL NOT apply to them.
    --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
-   procedure Bind_Option_Env_Bindings (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result)
+   procedure Bind_Option_Env_Bindings (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List)
    is
       use type Aclida.CLI.Value_Source.Value_Source;
       use type Env.Env_Source;
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
 
-      procedure Check_Source_Arity (Entity : Args.Argument_Access; Count : Natural; Label : String_Type) is
+      procedure Check_Source_Arity (Entity : Args.Argument_Access; Count : Natural; Var_Name : String_Type) is
       begin
-         Validate_Source_Arity (Root_Cmd, Entity, Count, Label, Validation_Errors);
+         Validate_Source_Arity
+           (Root_Cmd,
+            Entity,
+            Count,
+            I18n_Calls.Tr_Text
+              (Msgid   => "the value comes from the environment variable '{0}'",
+               Ctxt    => "note",
+               Params  => [1 => Var_Name],
+               Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Var_Name)),
+            Diags);
       end Check_Source_Arity;
    begin
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
@@ -3540,18 +3995,14 @@ package body Aclida.CLI.Commands.Root_Command is
                                             (Values, Args.String_Type_Vectors.Extended_Index (K)));
                                     exception
                                        when E : others =>
-                                          Val.Add_Error
-                                            (Validation_Errors,
-                                             To_String_Type ("Env ")
-                                             & Effective
-                                             & Env_Binding_Message_Suffix (Entity, E));
+                                          Diag.Append (Diags, Env_Value_Error (Entity, Effective, E));
                                     end;
                                  end loop;
                                  Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                                  Check_Source_Arity
                                    (Entity,
                                     Natural (Args.String_Type_Vectors.Length (Values)),
-                                    To_String_Type ("Env ") & Effective & To_String_Type (": "));
+                                    Effective);
                               end;
                            else
                               --  Flags fall through the same path:
@@ -3561,12 +4012,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Args.Add_Value_From_String (Entity.all, Reading.Value);
                                  Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                                  Check_Source_Arity
-                                   (Entity, 1, To_String_Type ("Env ") & Effective & To_String_Type (": "));
+                                   (Entity, 1, Effective);
                               exception
                                  when E : others =>
-                                    Val.Add_Error
-                                      (Validation_Errors,
-                                       To_String_Type ("Env ") & Effective & Env_Binding_Message_Suffix (Entity, E));
+                                    Diag.Append (Diags, Env_Value_Error (Entity, Effective, E));
                               end;
                            end if;
                         end if;
@@ -3590,7 +4039,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  positionals and the standalone environment entities (FUNC-ENV-004:
    --  an unset variable with a default records Value_Source.Default, KI-028).
    --  @relation(FUNC-SHELL-002-C) @relation(FUNC-ENV-004)
-   procedure Apply_Defaults (Root_Cmd : Root_Command_Access; Validation_Errors : in out Val.Aggregate_Result) is
+   procedure Apply_Defaults (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
       use type Aclida.CLI.Value_Source.Value_Source;
 
       procedure Apply (Entity : Args.Argument_Access) is
@@ -3601,12 +4050,20 @@ package body Aclida.CLI.Commands.Root_Command is
                   Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I));
                exception
                   when E : others =>
-                     Val.Add_Error
-                       (Validation_Errors,
-                        To_String_Type ("default for '")
-                        & Args.Get_Long_Name (Entity)
-                        & To_String_Type ("': ")
-                        & Message_Of (E));
+                     --  A declared default that does not convert: a
+                     --  developer error, reported with its source.
+                     declare
+                        D : Diag.Diagnostic := Diag.Error ("invalid-default", Message_Of (E));
+                     begin
+                        Diag.Add_Note
+                          (D,
+                           I18n_Calls.Tr_Text
+                             (Msgid   => "the value is the default of '{0}'",
+                              Ctxt    => "note",
+                              Params  => [1 => Display_Name (Entity)],
+                              Default => To_String_Type ("the value is the default of ") & Quoted (Display_Name (Entity))));
+                        Diag.Append (Diags, D);
+                     end;
                end;
             end loop;
             Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
@@ -3980,6 +4437,10 @@ package body Aclida.CLI.Commands.Root_Command is
       end loop;
       Run_Path.Clear;
       Run_Path.Append (Get_Name (Root_Cmd));
+      for J in Run_Locations'Range loop
+         Run_Locations (J).Clear;
+      end loop;
+      Run_Conversion_Failed := [others => False];
 
       --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
       --  the root's stored callback + effective locale become the
@@ -4362,7 +4823,7 @@ package body Aclida.CLI.Commands.Root_Command is
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
                      Exec_Result           : Exec.Execution_Result;
                      --  Aggregate for collecting parse/validation errors
-                     Validation_Errors     : Val.Aggregate_Result := Val.Create_Aggregate;
+                     Diags                 : Diag.Diagnostic_List;
                      --  First positional token left unbound (0 = none) @relation(FUNC-PARSE-023)
                      First_Surplus_Index   : Natural := 0;
                      --  Option occurrences and the first Single repeat
@@ -4399,7 +4860,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Parse_Result.Tree,
                         Resolution.Remaining_Args,
                         Context,
-                        Validation_Errors,
+                        Diags,
                         First_Surplus_Index,
                         Node_Target,
                         Occurrence_Log,
@@ -4462,20 +4923,20 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  (every Option/Argument/Flag still Unset after the CLI
                      --  phase; Environment precedence slot).
                      --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
-                     Bind_Option_Env_Bindings (Root_Cmd, Validation_Errors);
+                     Bind_Option_Env_Bindings (Root_Cmd, Diags);
 
                      --  Step 7.4.6: Bind standalone environment variable entities @relation(FUNC-ENV-004)
-                     Bind_Env_Entities (Root_Cmd, Validation_Errors);
+                     Bind_Env_Entities (Root_Cmd, Diags);
 
                      --  Step 7.4.7: Consult registered value providers for any
                      --  argument still Unset after the CLI and environment
                      --  phases (Configuration_Provider precedence slot).
                      --  @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
-                     Bind_Config_Providers (Root_Cmd, Validation_Errors);
+                     Bind_Config_Providers (Root_Cmd, Diags);
 
                      --  Step 7.4.8: Apply declared defaults to anything still
                      --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
-                     Apply_Defaults (Root_Cmd, Validation_Errors);
+                     Apply_Defaults (Root_Cmd, Diags);
 
                      --  Step 7.5: Built-in help/version dispatch — AST-based.
                      --
@@ -4558,107 +5019,183 @@ package body Aclida.CLI.Commands.Root_Command is
                         return Usage_Code (Root_Cmd);
                      end if;
 
-                     --  Step 7.6: Validate all registered typed arguments
-                     --  Also runs custom validators registered via Add_Validator
-                     for J in 1 .. Root_Cmd.Custom_Args.Count loop
-                        declare
-                           Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                           Arg_Name     : constant String_Type := Args.Get_Name (Reg_Arg);
-                           Given_On_CLI : Boolean := False;
-                        begin
-                           if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
-                             and then Args.Is_Argument (Reg_Arg)
-                           then
-                              declare
-                                 Arity_Result : constant Ari.Arity_Result :=
-                                   Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Parsed_Value_Count (Reg_Arg));
-                              begin
-                                 if not Arity_Result.Is_Valid then
-                                    Val.Add_Error
-                                      (Validation_Errors,
-                                       Arg_Name & To_String_Type (": ") & Arity_Result.Error_Message);
-                                 end if;
-                              end;
-                           end if;
-
-                           --  (b) Option arity, checked for every occurrence
-                           --  in command-line order, except the occurrences
-                           --  a later one replaced under Last_Wins: only the
-                           --  surviving occurrence is checked (KI-017).
-                           --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
+                     --  Step 7.6: Validate all registered typed arguments (arity,
+                     --  required options, validators): one diagnostic per
+                     --  error, pointed at its tokens (FUNC-DIAG-005/006).
+                     declare
+                        --  Where a missing option is expected: after the last
+                        --  command word (FUNC-DIAG-005)
+                        Command_Word_Token : constant Natural :=
+                          (if Command_Words > 0
+                           then AST.Get_Argument_Loc (Parse_Result.Tree, Command_Words).Arg
+                           else 0);
+                        Last_Token         : constant Natural := Natural (Str_Vec.Length (Args_Vector));
+                     begin
+                        for J in 1 .. Root_Cmd.Custom_Args.Count loop
                            declare
-                              use type Aclida.CLI.Occurrences.Occurrence_Policy;
-                              Last_K    : Natural := 0;
-                              Only_Last : Boolean := False;
+                              Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+                              Given_On_CLI : Boolean := False;
+                              Env_Name     : constant String_Type :=
+                                Env.Resolve_Effective_Name
+                                  (Long_Name       => Args.Get_Long_Name (Reg_Arg),
+                                   Prefix          => Get_Env_Prefix (Root_Cmd),
+                                   Env_Name        => Args.Get_Env_Name (Reg_Arg),
+                                   Env_Is_Explicit => Args.Is_Env_Explicit (Reg_Arg));
                            begin
-                              for K in 1 .. Occurrence_Log.Last loop
-                                 if Occurrence_Log.Entries (K).Arg_Index = J then
-                                    Last_K := K;
-                                 end if;
-                              end loop;
-
-                              if Last_K > 0 then
-                                 Given_On_CLI := True;
-                                 Only_Last :=
-                                   Args.Effective_Occurrences (Reg_Arg, Root_Cmd.Default_Occurrences)
-                                   = Aclida.CLI.Occurrences.Last_Wins;
+                              --  (a) Positional arity.  A conversion error on
+                              --  the argument is enough (KI-023).
+                              if Root_Cmd.Custom_Args.Args (J).Command_Id = Cmd.Command_Id_Extended (Resolved_Cmd_Id)
+                                and then Args.Is_Argument (Reg_Arg)
+                                and then not Run_Conversion_Failed (J)
+                              then
+                                 declare
+                                    Count        : constant Natural := Parsed_Value_Count (Reg_Arg);
+                                    Arity_Result : constant Ari.Arity_Result :=
+                                      Ari.Validate_Arity (Args.Get_Arity (Reg_Arg), Count);
+                                 begin
+                                    if not Arity_Result.Is_Valid and then Count = 0 then
+                                       declare
+                                          D : Diag.Diagnostic :=
+                                            Diag.Error
+                                              ("missing-argument",
+                                               I18n_Calls.Tr_Text
+                                                 (Msgid   => "the argument '{0}' is required",
+                                                  Ctxt    => "error",
+                                                  Params  => [1 => Display_Name (Reg_Arg)],
+                                                  Default =>
+                                                    To_String_Type ("the argument ")
+                                                    & Quoted (Display_Name (Reg_Arg))
+                                                    & To_String_Type (" is required")));
+                                       begin
+                                          Diag.Add_Span (D, Diag.Insertion_Span (Last_Token));
+                                          Diag.Append (Diags, D);
+                                       end;
+                                    elsif not Arity_Result.Is_Valid then
+                                       declare
+                                          D : Diag.Diagnostic := Arity_Error (Reg_Arg, Arity_Result.Error_Message);
+                                       begin
+                                          Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
+                                          Diag.Append (Diags, D);
+                                       end;
+                                    end if;
+                                 end;
                               end if;
 
-                              for K in 1 .. Last_K loop
-                                 if Occurrence_Log.Entries (K).Arg_Index = J and then (not Only_Last or else K = Last_K)
-                                 then
-                                    declare
-                                       Arity_Result : constant Ari.Arity_Result :=
-                                         Ari.Validate_Arity
-                                           (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
-                                    begin
-                                       if not Arity_Result.Is_Valid then
-                                          Val.Add_Error
-                                            (Validation_Errors,
-                                             Option_Label (Reg_Arg)
-                                             & To_String_Type (": ")
-                                             & Arity_Result.Error_Message);
-                                       end if;
-                                    end;
+                              --  (b) Option arity, checked for every occurrence
+                              --  in command-line order, except the occurrences
+                              --  a later one replaced under Last_Wins: only the
+                              --  surviving occurrence is checked (KI-017).
+                              --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
+                              declare
+                                 use type Aclida.CLI.Occurrences.Occurrence_Policy;
+                                 Last_K    : Natural := 0;
+                                 Only_Last : Boolean := False;
+                              begin
+                                 for K in 1 .. Occurrence_Log.Last loop
+                                    if Occurrence_Log.Entries (K).Arg_Index = J then
+                                       Last_K := K;
+                                    end if;
+                                 end loop;
+
+                                 if Last_K > 0 then
+                                    Given_On_CLI := True;
+                                    Only_Last :=
+                                      Args.Effective_Occurrences (Reg_Arg, Root_Cmd.Default_Occurrences)
+                                      = Aclida.CLI.Occurrences.Last_Wins;
                                  end if;
-                              end loop;
-                           end;
 
-                           --  (c) Required options declared on any command
-                           --  of the resolved path: a CLI, environment or
-                           --  provider value satisfies them, a default does
-                           --  not.  @relation(FUNC-PARSE-026)
-                           --  An occurrence on the command line satisfies it
-                           --  even when its value failed conversion (that
-                           --  error is already reported).
-                           if Args.Is_Option (Reg_Arg)
-                             and then not Given_On_CLI
-                             and then Args.Is_Required (Reg_Arg)
-                             and then Is_On_Path (Root_Cmd.Custom_Args.Args (J).Command_Id)
-                             and then (Args.Get_Value_Source (Reg_Arg) = Aclida.CLI.Value_Source.Unset
-                                       or else Args.Get_Value_Source (Reg_Arg) = Aclida.CLI.Value_Source.Default)
-                           then
-                              Val.Add_Error
-                                (Validation_Errors,
-                                 Option_Label (Reg_Arg)
-                                 & To_String_Type (": ")
-                                 & I18n_Calls.Tr (To_String_Type ("required option is missing"), "error"));
-                           end if;
+                                 for K in 1 .. Last_K loop
+                                    if Occurrence_Log.Entries (K).Arg_Index = J
+                                      and then (not Only_Last or else K = Last_K)
+                                      and then not Run_Conversion_Failed (J)
+                                    then
+                                       declare
+                                          Arity_Result : constant Ari.Arity_Result :=
+                                            Ari.Validate_Arity
+                                              (Args.Get_Arity (Reg_Arg), Occurrence_Log.Entries (K).Value_Count);
+                                       begin
+                                          if not Arity_Result.Is_Valid then
+                                             declare
+                                                D : Diag.Diagnostic := Arity_Error (Reg_Arg, Arity_Result.Error_Message);
+                                             begin
+                                                Diag.Add_Span (D, Span_Of (Occurrence_Log.Entries (K).Word_Loc));
+                                                Diag.Append (Diags, D);
+                                             end;
+                                          end if;
+                                       end;
+                                    end if;
+                                 end loop;
+                              end;
 
-                           --  Call Validate and catch any validation errors
-                           begin
-                              Args.Validate (Reg_Arg);
-                           exception
-                              when E : Constraint_Error =>
-                                 --  Collect validation error with an argument-kind-aware label.
-                                 Val.Add_Error
-                                   (Validation_Errors,
-                                    (if Args.Is_Argument (Reg_Arg) then Arg_Name else Option_Label (Reg_Arg))
-                                    & To_String_Type (": ")
-                                    & Message_Of (E));
+                              --  (c) Required options declared on any command
+                              --  of the resolved path: a CLI, environment or
+                              --  provider value satisfies them, a default does
+                              --  not.  @relation(FUNC-PARSE-026)
+                              --  An occurrence on the command line satisfies it
+                              --  even when its value failed conversion (that
+                              --  error is already reported).
+                              if Args.Is_Option (Reg_Arg)
+                                and then not Given_On_CLI
+                                and then Args.Is_Required (Reg_Arg)
+                                and then Is_On_Path (Root_Cmd.Custom_Args.Args (J).Command_Id)
+                                and then (Args.Get_Value_Source (Reg_Arg) = Aclida.CLI.Value_Source.Unset
+                                          or else Args.Get_Value_Source (Reg_Arg) = Aclida.CLI.Value_Source.Default)
+                              then
+                                 declare
+                                    Name : constant String_Type := Display_Name (Reg_Arg);
+                                    D    : Diag.Diagnostic :=
+                                      Diag.Error
+                                        ("missing-required-option",
+                                         I18n_Calls.Tr_Text
+                                           (Msgid   => "the option '{0}' is required",
+                                            Ctxt    => "error",
+                                            Params  => [1 => Name],
+                                            Default =>
+                                              To_String_Type ("the option ") & Quoted (Name) & To_String_Type (" is required")));
+                                 begin
+                                    Diag.Add_Span
+                                      (D,
+                                       Diag.Insertion_Span
+                                         (Command_Word_Token,
+                                          Diag.Primary,
+                                          I18n_Calls.Tr_Text
+                                            (Msgid   => "add '{0}' here",
+                                             Ctxt    => "label",
+                                             Params  => [1 => Name],
+                                             Default => To_String_Type ("add ") & Quoted (Name) & To_String_Type (" here"))));
+                                    if Length (Env_Name) > 0 then
+                                       Diag.Add_Help
+                                         (D,
+                                          I18n_Calls.Tr_Text
+                                            (Msgid   => "or set the environment variable '{0}'",
+                                             Ctxt    => "help",
+                                             Params  => [1 => Env_Name],
+                                             Default => To_String_Type ("or set the environment variable ") & Quoted (Env_Name)));
+                                    end if;
+                                    Diag.Append (Diags, D);
+                                 end;
+                              end if;
+
+                              --  (d) Built-in constraints and custom validators
+                              --  (FUNC-VAL-002): on the value tokens, or a
+                              --  note naming the source (KI-029: no
+                              --  "Validation failed:" prefix).
+                              if not Run_Conversion_Failed (J) then
+                                 begin
+                                    Args.Validate (Reg_Arg);
+                                 exception
+                                    when E : Constraint_Error =>
+                                       declare
+                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                                       begin
+                                          Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
+                                          Diag.Append (Diags, D);
+                                       end;
+                                 end;
+                              end if;
                            end;
-                        end;
-                     end loop;
+                        end loop;
+                     end;
 
                      --  Step 7.7: Validate option relationships (FUNC-VAL-003) @relation(FUNC-VAL-003)
                      --  Check mutually exclusive, requires, co-occurring, and conflicts constraints
@@ -4671,14 +5208,14 @@ package body Aclida.CLI.Commands.Root_Command is
                                   (TR, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
-                                 Val.Add_Result (Validation_Errors, Typed_Result);
+                                 Diag.Append (Diags, Constraint_Diagnostic (Root_Cmd, TR, Typed_Result));
                               end if;
                            end;
                         end loop;
                      end if;
 
                      --  Block handler execution if validation failed
-                     if Val.Has_Errors (Validation_Errors) then
+                     if Diag.Has_Errors (Diags) then
                         --  On_Validation_Failure hooks (FUNC-HOOK-003)
                         declare
                            Aborted   : Boolean;
@@ -4693,10 +5230,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               Error_Msg  => Error_Msg);
                         end;
 
-                        Term.Emit_Line
-                          (Active_Stderr.all,
-                           Term.Plain (I18n_Calls.Tr (To_String_Type ("Validation failed:"), "error")));
-                        Term.Emit_Line (Active_Stderr.all, Term.Plain (Val.Get_All_Errors (Validation_Errors)));
+                        Emit_Diagnostics (Diags);
                         return Usage_Code (Root_Cmd);
                      end if;
 

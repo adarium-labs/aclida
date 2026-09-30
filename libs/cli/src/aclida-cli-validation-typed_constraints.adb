@@ -199,4 +199,37 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       return new Typed_Range_Condition'(Option_Ref => Option_Instance, Min_Value => Min_Value, Max_Value => Max_Value);
    end Make_In_Range_Condition;
 
+   ---------------------------------------------------------------------------
+   --  Involved Arguments (ADR-0030)  @relation(FUNC-DIAG-007)
+   ---------------------------------------------------------------------------
+
+   --  The compared argument, by its value.
+   overriding
+   procedure Collect_Involved
+     (Self       : Typed_Comparison_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      if Is_Present (Self.Option_Ref) then
+         Cond_If.Add (Into, Self.Option_Ref, Cond_If.Role_Value);
+      end if;
+   end Collect_Involved;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : Typed_Range_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      if Is_Present (Self.Option_Ref) then
+         Cond_If.Add (Into, Self.Option_Ref, Cond_If.Role_Value);
+      end if;
+   end Collect_Involved;
+
 end Aclida.CLI.Validation.Typed_Constraints;

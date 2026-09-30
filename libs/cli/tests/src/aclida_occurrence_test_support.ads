@@ -61,7 +61,7 @@ package Aclida_Occurrence_Test_Support is
    REPEAT_MSGID         : constant String := "option '{0}' cannot be used more than once";
    UNEXPECTED_MSGID     : constant String := "unexpected argument '{0}'";
    UNKNOWN_OPTION_MSGID : constant String := "unknown option '{0}'";
-   REQUIRED_MSGID       : constant String := "required option is missing";
+   REQUIRED_MSGID       : constant String := "the option '{0}' is required";
    REWRITTEN_TEXT       : constant String := "REWRITTEN BY CATALOG";
 
    ---------------------------------------------------------------------------

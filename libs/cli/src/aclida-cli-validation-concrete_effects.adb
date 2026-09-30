@@ -485,4 +485,72 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return new Or_Effect'(Left => Left, Right => Right);
    end Make_Or_Effect;
 
+   ---------------------------------------------------------------------------
+   --  Involved Arguments (ADR-0030)  @relation(FUNC-DIAG-007)
+   ---------------------------------------------------------------------------
+
+   package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+
+   --  The required arguments that are absent.
+   overriding
+   procedure Collect_Involved
+     (Self       : Must_Have_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List) is
+   begin
+      for Arg of Self.Arguments loop
+         if not Is_Present (Arg) then
+            Cond_If.Add (Into, Arg, Cond_If.Role_Missing);
+         end if;
+      end loop;
+   end Collect_Involved;
+
+   --  Every candidate (none of them is present).
+   overriding
+   procedure Collect_Involved
+     (Self       : Must_Have_One_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List) is
+   begin
+      for Arg of Self.Arguments loop
+         if not Is_Present (Arg) then
+            Cond_If.Add (Into, Arg, Cond_If.Role_Missing);
+         end if;
+      end loop;
+   end Collect_Involved;
+
+   --  The forbidden arguments that are present.
+   overriding
+   procedure Collect_Involved
+     (Self       : Must_Not_Have_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List) is
+   begin
+      for Arg of Self.Arguments loop
+         if Is_Present (Arg) then
+            Cond_If.Add (Into, Arg, Cond_If.Role_Forbidden);
+         end if;
+      end loop;
+   end Collect_Involved;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : And_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List) is
+   begin
+      Eff_If.Collect_Involved (Self.Left.all, Is_Present, Into);
+      Eff_If.Collect_Involved (Self.Right.all, Is_Present, Into);
+   end Collect_Involved;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : Or_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List) is
+   begin
+      Eff_If.Collect_Involved (Self.Left.all, Is_Present, Into);
+      Eff_If.Collect_Involved (Self.Right.all, Is_Present, Into);
+   end Collect_Involved;
+
 end Aclida.CLI.Validation.Concrete_Effects;

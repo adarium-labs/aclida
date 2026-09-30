@@ -1,0 +1,254 @@
+-------------------------------------------------------------------------------
+--  Aclida_Constraint_Diagnostics_Tests - Rule errors as diagnostics (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Validation.Concrete_Conditions;
+with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Typed_Constraints;
+with Aclida.CLI.Validation.Typed_Relationships;
+with Aclida.CLI.Validation.Typed_Rules;
+
+with Aclida_Integration_Support;
+with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
+
+package body Aclida_Constraint_Diagnostics_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
+   package Effects renames Aclida.CLI.Validation.Concrete_Effects;
+   package Rel renames Aclida.CLI.Validation.Typed_Relationships;
+   package Rules renames Aclida.CLI.Validation.Typed_Rules;
+   package Integ renames Aclida_Integration_Support;
+
+   use type Root.Exit_Code;
+
+   LF : constant String := Integ.LF;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   type Age_Range is range 0 .. 150;
+
+   package Age_Args is new Aclida.CLI.Types.Constrained.Integers (T => Age_Range);
+
+   function Age_Image (V : Age_Range) return String_Type
+   is (To_String_Type (V'Image));
+
+   package Age_Rules is new
+     Aclida.CLI.Validation.Typed_Constraints
+       (T               => Age_Range,
+        Image           => Age_Image,
+        Has_Typed_Value => Age_Args.Has_Value,
+        Get_Typed_Value => Age_Args.Get_Value);
+
+   function New_Plain_App return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Clear_Translation_Function (App);
+      return App;
+   end New_Plain_App;
+
+   function Switch (Long : String) return Args.Flag_Access
+   is (Args.New_Flag (Long_Name => +Long, Description => +"flag"));
+
+   function Value_Option (Long : String) return Args.Argument_Access
+   is (String_Args.Create_Option (Long_Name => +Long, Description => +"option"));
+
+   procedure Assert_Text (Actual : String; Expected : String; Label : String) is
+   begin
+      Assert
+        (Actual = Expected, Label & ": expected" & LF & "[" & Expected & "]" & LF & "got" & LF & "[" & Actual & "]");
+   end Assert_Text;
+
+   procedure Assert_Usage_Error (Run : Integ.Captured_Run; Expected : String; Label : String) is
+   begin
+      Assert (Run.Code = Root.Exit_Usage_Error, Label & ": exit code 2, got" & Run.Code'Image);
+      Assert_Text (Run.Stderr, Expected, Label);
+      Assert (No_Handler_Ran, Label & ": no handler runs");
+   end Assert_Usage_Error;
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Constraint_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Constraint_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Constraint_Test);
+   overriding
+   procedure Set_Up (T : in out Constraint_Test);
+   overriding
+   procedure Tear_Down (T : in out Constraint_Test);
+
+   overriding
+   function Name (T : Constraint_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Diagnostics: constraint errors (FUNC-DIAG-007)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Constraint_Test) is
+      pragma Unreferenced (T);
+   begin
+      Reset_Spies;
+      Integ.Use_No_Color;
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Constraint_Test) is
+      pragma Unreferenced (T);
+   begin
+      Integ.Restore_Env;
+   end Tear_Down;
+
+   --  FUNC-DIAG-007 AC1: mutual exclusion, primary on the last occurrence
+   procedure Test_Mutually_Exclusive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Json_F : constant Args.Flag_Access := Switch ("json");
+      Yaml_F : constant Args.Flag_Access := Switch ("yaml");
+   begin
+      Root.Add_Flag (App, Json_F);
+      Root.Add_Flag (App, Yaml_F);
+      Root.Add_Constraint
+        (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json_F), Args.To_Argument_Access (Yaml_F)]));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--json --yaml"),
+         "error: options '--json', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --json --yaml"
+         & LF
+         & "  |     ------ ^^^^^^"
+         & LF
+         & "  |     |"
+         & LF
+         & "  |     cannot be used with this"
+         & LF,
+         "--json --yaml");
+   end Test_Mutually_Exclusive;
+
+   --  Requires: primary on the option that requires, a help for the other
+   procedure Test_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Output : constant Args.Argument_Access := Value_Option ("output");
+      Format : constant Args.Argument_Access := Value_Option ("format");
+   begin
+      Root.Add_Option (App, Output);
+      Root.Add_Option (App, Format);
+      Root.Add_Constraint (App, Rel.Requires (Output, Format));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--output x"),
+         "error: '--output' requires '--format'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --output x"
+         & LF
+         & "  |     ^^^^^^^^  -"
+         & LF
+         & "  = help: add '--format'"
+         & LF,
+         "--output without --format");
+   end Test_Requires;
+
+   --  FUNC-DIAG-007 AC2-3: a condition on a value, With_Message kept
+   procedure Test_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Vip_F : constant Args.Flag_Access := Switch ("vip");
+      Vip   : constant Args.Argument_Access := Args.To_Argument_Access (Vip_F);
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Cond  : constant Conds.Condition_Interface_Ref :=
+        Conds."and" (Conds.Present (Vip), Age_Rules.Make_Less_Than_Condition (Age, 18));
+   begin
+      Root.Add_Flag (App, Vip_F);
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"VIP members must be adults"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--vip --age 17"),
+         "error: VIP members must be adults"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --vip --age 17"
+         & LF
+         & "  |     ----- ----- ^^"
+         & LF,
+         "--vip --age 17");
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--vip --age 21");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "--vip --age 21 runs: " & Run.Stderr);
+      end;
+   end Test_Value_Condition;
+
+   --  FUNC-VAL-003 AC1 (KI-032): a default does not make an option present
+   procedure Test_Default_Not_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Tmp_F  : constant Args.Flag_Access := Switch ("tmp");
+      Output : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"output", Description => +"output", Default => +"out");
+   begin
+      Root.Add_Flag (App, Tmp_F);
+      Root.Add_Option (App, Output);
+      Root.Add_Constraint
+        (App, Rules.Rule (Conds.Present (Args.To_Argument_Access (Tmp_F)), Effects.Must_Not_Have ([Output])));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--tmp");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "--tmp with a default --output runs: " & Run.Stderr);
+      end;
+      Reset_Spies;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--tmp --output o"),
+         "error: '--output' cannot be used with '--tmp'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --tmp --output o"
+         & LF
+         & "  |     ----- ^^^^^^^^"
+         & LF
+         & "  = help: remove '--output'"
+         & LF,
+         "--tmp --output o");
+   end Test_Default_Not_Present;
+
+   overriding
+   procedure Register_Tests (T : in out Constraint_Test) is
+      use AUnit.Test_Cases.Registration;
+   begin
+      Register_Routine (T, Test_Mutually_Exclusive'Access, "Mutual exclusion (DIAG-007 AC1)");
+      Register_Routine (T, Test_Requires'Access, "Requires, help for the missing option");
+      Register_Routine (T, Test_Value_Condition'Access, "Condition on a value, With_Message (DIAG-007 AC2-3)");
+      Register_Routine (T, Test_Default_Not_Present'Access, "A default is not present (VAL-003 AC1, KI-032)");
+   end Register_Tests;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (new Constraint_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Constraint_Diagnostics_Tests;

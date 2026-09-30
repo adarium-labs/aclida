@@ -29,6 +29,7 @@
 
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Effect_Interface;
+with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Arguments;
 with String_Types; use String_Types;
 
@@ -168,6 +169,12 @@ private
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_Effect) return String_Type_Array;
 
+   overriding
+   procedure Collect_Involved
+     (Self       : Must_Have_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Aclida.CLI.Validation.Condition_Interface.Involvement_List);
+
    --  Must_Have_One effect (at least one argument required)
    --  Stores captured Argument_Access handles for runtime identity dispatch.
    --  @relation(FUNC-VCAR-003)
@@ -187,6 +194,12 @@ private
    overriding
    function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return String_Type_Array;
 
+   overriding
+   procedure Collect_Involved
+     (Self       : Must_Have_One_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Aclida.CLI.Validation.Condition_Interface.Involvement_List);
+
    --  Must_Not_Have effect (all arguments forbidden)
    --  Stores captured Argument_Access handles for runtime identity dispatch.
    --  @relation(FUNC-VCAR-003)
@@ -205,6 +218,12 @@ private
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return String_Type_Array;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : Must_Not_Have_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Aclida.CLI.Validation.Condition_Interface.Involvement_List);
 
    --  Fail effect (unconditional violation)
    type Fail_Effect is new Eff_If.Effect_Interface with record
@@ -241,6 +260,12 @@ private
    overriding
    function Get_Referenced_Arguments (Self : And_Effect) return String_Type_Array;
 
+   overriding
+   procedure Collect_Involved
+     (Self       : And_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Aclida.CLI.Validation.Condition_Interface.Involvement_List);
+
    --  Or effect (at least one effect must be satisfied)
    type Or_Effect is new Eff_If.Effect_Interface with record
       Left  : Effect_Interface_Ref;
@@ -258,5 +283,11 @@ private
 
    overriding
    function Get_Referenced_Arguments (Self : Or_Effect) return String_Type_Array;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : Or_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Aclida.CLI.Validation.Condition_Interface.Involvement_List);
 
 end Aclida.CLI.Validation.Concrete_Effects;
