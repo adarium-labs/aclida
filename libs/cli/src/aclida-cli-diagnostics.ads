@@ -1,0 +1,268 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Diagnostics - Diagnostic Values (Errors and Warnings as Data)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Diagnostics
+--
+--  Purpose: The value that every usage error and warning of the framework
+--  is, before it is rendered (ADR-0030).  It holds as data every piece that
+--  a renderer shows: severity, a stable code, the message (untranslated
+--  msgid, msgctxt and parameters beside the translated text), spans over the
+--  argv tokens, help and note lines, the argv, the command path and the
+--  exit code.  The terminal renderer (Aclida.CLI.Diagnostics.Rendering) is
+--  one consumer; a structured renderer (KI-019) can be another.
+--
+--  Responsibilities:
+--    * Build a diagnostic (Error, Warning, Add_Span, Add_Help, Add_Note).
+--    * Let an application point a diagnostic at a captured argument handle
+--      (Point_At, ADR-0015); Root_Command resolves the handle to its tokens.
+--    * Keep an ordered list of diagnostics (Diagnostic_List).
+--
+--  Design Notes:
+--    * Span.Token is the argv index (0 = the program name) of the argv
+--      stored in the diagnostic, after shortcut expansion.  First .. Last is
+--      a code-point range inside that token; 0 .. 0 covers the whole token.
+--      An insertion span is a point after its token (something missing).
+--    * The exit code is Aclida.Defaults.Exit_Usage_Error unless set
+--      explicitly; Root_Command maps the default to the usage code of the
+--      exit-code style (FUNC-DIAG-011).
+--
+--  External Effects: None.
+--  Thread Safety:   Values only; no shared state.
+--  SPARK Status:    SPARK_Mode Off (Ada.Containers vectors, argument
+--                   handles; no proof obligations).
+--
+--  Requirements Coverage:
+--    - FUNC-DIAG-001: diagnostic value  @relation(FUNC-DIAG-001)
+--    - FUNC-DIAG-006: ordered list       @relation(FUNC-DIAG-006)
+--    - FUNC-DIAG-009: application API    @relation(FUNC-DIAG-009)
+--
+--  Architecture:
+--    - ADR-0030: Diagnostic value separate from rendering (primary)
+--    - ADR-0015: captured handles, no name or index lookup
+--    - ADR-0027: translation seam (Translated_Text)
+
+with Ada.Containers.Vectors;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.I18n;
+with String_Types; use String_Types;
+
+package Aclida.CLI.Diagnostics
+  with SPARK_Mode => Off
+is
+
+   subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
+
+   --  The empty text (no label).
+   No_Text : Translated_Text renames Aclida.CLI.I18n.No_Text;
+
+   ---------------------------------------------------------------------------
+   --  Strings
+   ---------------------------------------------------------------------------
+
+   package String_Lists is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => String_Type);
+
+   subtype String_List is String_Lists.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Spans  @relation(FUNC-DIAG-001)
+   ---------------------------------------------------------------------------
+
+   type Severity_Level is (Error, Warning);
+
+   type Span_Kind is (Primary, Secondary);
+
+   --  One marked place on the command line.
+   type Span is record
+      Kind      : Span_Kind := Primary;
+      Token     : Natural := 0;        --  argv index, 0 = program name
+      First     : Natural := 0;        --  code-point range in the token,
+      Last      : Natural := 0;        --  0 .. 0 = the whole token
+      Insertion : Boolean := False;    --  a point after the token
+      Label     : Translated_Text := No_Text;
+   end record;
+
+   --  A span over the whole token Token.
+   function Token_Span
+     (Token : Natural; Kind : Span_Kind := Primary; Label : Translated_Text := No_Text) return Span
+   is ((Kind => Kind, Token => Token, First => 0, Last => 0, Insertion => False, Label => Label));
+
+   --  An insertion point after the token Token.
+   function Insertion_Span
+     (Token : Natural; Kind : Span_Kind := Primary; Label : Translated_Text := No_Text) return Span
+   is ((Kind => Kind, Token => Token, First => 0, Last => 0, Insertion => True, Label => Label));
+
+   ---------------------------------------------------------------------------
+   --  Diagnostic  @relation(FUNC-DIAG-001)
+   ---------------------------------------------------------------------------
+
+   type Diagnostic is private;
+
+   --  An error with its stable kebab-case code and message.
+   function Error (Code : String; Message : Translated_Text) return Diagnostic;
+
+   --  An error with an application message (shown as is).
+   --  @relation(FUNC-DIAG-009)
+   function Error (Code : String; Message : String_Type) return Diagnostic;
+
+   --  A warning (never changes the exit code, FUNC-DIAG-011).
+   function Warning (Code : String; Message : Translated_Text) return Diagnostic;
+
+   --  A warning with an application message.
+   function Warning (Code : String; Message : String_Type) return Diagnostic;
+
+   procedure Set_Message (D : in out Diagnostic; Message : Translated_Text);
+
+   procedure Add_Span (D : in out Diagnostic; S : Span);
+
+   procedure Add_Help (D : in out Diagnostic; Text : Translated_Text);
+
+   --  Application help line (shown as is).
+   procedure Add_Help (D : in out Diagnostic; Text : String_Type);
+
+   procedure Add_Note (D : in out Diagnostic; Text : Translated_Text);
+
+   --  Application note line (shown as is).
+   procedure Add_Note (D : in out Diagnostic; Text : String_Type);
+
+   --  Point the diagnostic at a captured argument handle (ADR-0015).  The
+   --  run maps the handle to its tokens (the option word and its value, or
+   --  the positional value) when the diagnostic is reported.
+   --  @relation(FUNC-DIAG-009)
+   procedure Point_At
+     (D       : in out Diagnostic;
+      Handle  : Aclida.CLI.Arguments.Argument_Access;
+      Label   : Translated_Text := No_Text;
+      Primary : Boolean := True);
+
+   --  Point_At with an application label.
+   procedure Point_At
+     (D : in out Diagnostic; Handle : Aclida.CLI.Arguments.Argument_Access; Label : String_Type; Primary : Boolean := True);
+
+   --  The code that Run returns for this diagnostic (an error only).
+   --  @relation(FUNC-DIAG-009) @relation(FUNC-DIAG-011)
+   procedure Set_Exit_Code (D : in out Diagnostic; Code : Integer);
+
+   procedure Set_Argv (D : in out Diagnostic; Argv : String_List);
+
+   procedure Set_Command_Path (D : in out Diagnostic; Path : String_List);
+
+   ---------------------------------------------------------------------------
+   --  Accessors
+   ---------------------------------------------------------------------------
+
+   function Severity (D : Diagnostic) return Severity_Level;
+
+   function Code (D : Diagnostic) return String_Type;
+
+   function Message (D : Diagnostic) return Translated_Text;
+
+   function Span_Count (D : Diagnostic) return Natural;
+
+   function Span_At (D : Diagnostic; Index : Positive) return Span
+   with Pre => Index <= Span_Count (D);
+
+   function Help_Count (D : Diagnostic) return Natural;
+
+   function Help_At (D : Diagnostic; Index : Positive) return Translated_Text
+   with Pre => Index <= Help_Count (D);
+
+   function Note_Count (D : Diagnostic) return Natural;
+
+   function Note_At (D : Diagnostic; Index : Positive) return Translated_Text
+   with Pre => Index <= Note_Count (D);
+
+   function Argv (D : Diagnostic) return String_List;
+
+   function Command_Path (D : Diagnostic) return String_List;
+
+   function Exit_Code (D : Diagnostic) return Integer;
+
+   function Has_Explicit_Exit_Code (D : Diagnostic) return Boolean;
+
+   --  Argv index of the first primary span, or of the first span, or
+   --  Natural'Last when the diagnostic has no span: the sort key of
+   --  FUNC-DIAG-006.
+   function Primary_Token (D : Diagnostic) return Natural;
+
+   ---------------------------------------------------------------------------
+   --  Pending handle points (resolved by Root_Command)
+   ---------------------------------------------------------------------------
+
+   type Pending_Point is record
+      Handle  : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Label   : Translated_Text := No_Text;
+      Primary : Boolean := True;
+   end record;
+
+   function Pending_Count (D : Diagnostic) return Natural;
+
+   function Pending_At (D : Diagnostic; Index : Positive) return Pending_Point
+   with Pre => Index <= Pending_Count (D);
+
+   procedure Clear_Pending (D : in out Diagnostic);
+
+   ---------------------------------------------------------------------------
+   --  Diagnostic lists  @relation(FUNC-DIAG-006)
+   ---------------------------------------------------------------------------
+
+   type Diagnostic_List is private;
+
+   Empty_List : constant Diagnostic_List;
+
+   procedure Append (List : in out Diagnostic_List; D : Diagnostic);
+
+   function Length (List : Diagnostic_List) return Natural;
+
+   function Element (List : Diagnostic_List; Index : Positive) return Diagnostic
+   with Pre => Index <= Length (List);
+
+   procedure Replace_Element (List : in out Diagnostic_List; Index : Positive; D : Diagnostic)
+   with Pre => Index <= Length (List);
+
+   procedure Clear (List : in out Diagnostic_List);
+
+   --  Stable sort by Primary_Token (diagnostics without a span last, in
+   --  their order).
+   procedure Sort_By_Position (List : in out Diagnostic_List);
+
+   --  True when the list holds at least one error.
+   function Has_Errors (List : Diagnostic_List) return Boolean;
+
+private
+
+   package Span_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Span);
+
+   package Text_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Translated_Text, "=" => Aclida.CLI.I18n."=");
+
+   package Pending_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Pending_Point);
+
+   DEFAULT_EXIT_CODE : constant := 2;
+
+   type Diagnostic is record
+      Severity      : Severity_Level := Error;
+      Code          : String_Type := Empty_String;
+      Message       : Translated_Text := No_Text;
+      Spans         : Span_Vectors.Vector;
+      Helps         : Text_Vectors.Vector;
+      Notes         : Text_Vectors.Vector;
+      Argv          : String_List;
+      Command_Path  : String_List;
+      Exit_Code     : Integer := DEFAULT_EXIT_CODE;
+      Explicit_Exit : Boolean := False;
+      Pending       : Pending_Vectors.Vector;
+   end record;
+
+   package Diagnostic_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Diagnostic);
+
+   type Diagnostic_List is record
+      Items : Diagnostic_Vectors.Vector;
+   end record;
+
+   Empty_List : constant Diagnostic_List := (Items => Diagnostic_Vectors.Empty_Vector);
+
+end Aclida.CLI.Diagnostics;

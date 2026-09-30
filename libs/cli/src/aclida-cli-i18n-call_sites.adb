@@ -99,4 +99,53 @@ package body Aclida.CLI.I18n.Call_Sites is
       end;
    end Tr_Plural;
 
+   --  Record Msgid, Ctxt and Params (as-is) beside Text.
+   function Make_Text
+     (Msgid : String; Ctxt : String; Params : Param_Array; Text : String_Type) return Translated_Text
+   is
+      Result : Translated_Text :=
+        (Msgid       => To_String_Type (Msgid),
+         Msgctxt     => To_String_Type (Ctxt),
+         Params      => [others => Empty_String],
+         Param_Count => Params'Length,
+         Text        => Text);
+   begin
+      for I in Params'Range loop
+         Result.Params (I - Params'First + 1) := Params (I);
+      end loop;
+      return Result;
+   end Make_Text;
+
+   --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-004)
+   function Tr_Text (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return Translated_Text
+   is
+   begin
+      return Make_Text (Msgid, Ctxt, Params, Tr_Template_ST (To_String_Type (Msgid), Ctxt, Params, Default));
+   end Tr_Text;
+
+   --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-006)
+   function Tr_Text_Plural
+     (Msgid : String; Msgid_Plural : String; Ctxt : String; N : Natural; Params : Param_Array; Default : String_Type)
+      return Translated_Text is
+   begin
+      return
+        Make_Text
+          (Msgid,
+           Ctxt,
+           Params,
+           Tr_Plural
+             (Msgid        => Msgid,
+              Msgid_Plural => Msgid_Plural,
+              Ctxt         => Ctxt,
+              N            => N,
+              Params       => Params,
+              Default      => Default));
+   end Tr_Text_Plural;
+
+   --  @relation(FUNC-DIAG-001)
+   function App_Text (Text : String_Type) return Translated_Text is
+   begin
+      return (Msgid => Empty_String, Msgctxt => Empty_String, Params => <>, Param_Count => 0, Text => Text);
+   end App_Text;
+
 end Aclida.CLI.I18n.Call_Sites;

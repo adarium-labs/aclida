@@ -1,0 +1,215 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Diagnostics - Diagnostic Values (Errors and Warnings as Data)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Implementation:
+--    @relation(FUNC-DIAG-001)
+--    @relation(FUNC-DIAG-006)
+--    @relation(FUNC-DIAG-009)
+
+with Aclida.CLI.I18n.Call_Sites;
+
+package body Aclida.CLI.Diagnostics is
+
+   function Make (Severity : Severity_Level; Code : String; Message : Translated_Text) return Diagnostic is
+   begin
+      return D : Diagnostic do
+         D.Severity := Severity;
+         D.Code := To_String_Type (Code);
+         D.Message := Message;
+      end return;
+   end Make;
+
+   function Error (Code : String; Message : Translated_Text) return Diagnostic
+   is (Make (Error, Code, Message));
+
+   function Error (Code : String; Message : String_Type) return Diagnostic
+   is (Make (Error, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Message)));
+
+   function Warning (Code : String; Message : Translated_Text) return Diagnostic
+   is (Make (Warning, Code, Message));
+
+   function Warning (Code : String; Message : String_Type) return Diagnostic
+   is (Make (Warning, Code, Aclida.CLI.I18n.Call_Sites.App_Text (Message)));
+
+   procedure Set_Message (D : in out Diagnostic; Message : Translated_Text) is
+   begin
+      D.Message := Message;
+   end Set_Message;
+
+   procedure Add_Span (D : in out Diagnostic; S : Span) is
+   begin
+      D.Spans.Append (S);
+   end Add_Span;
+
+   procedure Add_Help (D : in out Diagnostic; Text : Translated_Text) is
+   begin
+      D.Helps.Append (Text);
+   end Add_Help;
+
+   procedure Add_Help (D : in out Diagnostic; Text : String_Type) is
+   begin
+      D.Helps.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Text));
+   end Add_Help;
+
+   procedure Add_Note (D : in out Diagnostic; Text : Translated_Text) is
+   begin
+      D.Notes.Append (Text);
+   end Add_Note;
+
+   procedure Add_Note (D : in out Diagnostic; Text : String_Type) is
+   begin
+      D.Notes.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Text));
+   end Add_Note;
+
+   procedure Point_At
+     (D       : in out Diagnostic;
+      Handle  : Aclida.CLI.Arguments.Argument_Access;
+      Label   : Translated_Text := No_Text;
+      Primary : Boolean := True) is
+   begin
+      D.Pending.Append
+        (Pending_Point'
+           (Handle => Aclida.CLI.Arguments.Nullable_Argument_Access (Handle), Label => Label, Primary => Primary));
+   end Point_At;
+
+   procedure Point_At
+     (D : in out Diagnostic; Handle : Aclida.CLI.Arguments.Argument_Access; Label : String_Type; Primary : Boolean := True)
+   is
+   begin
+      Point_At (D, Handle, Aclida.CLI.I18n.Call_Sites.App_Text (Label), Primary);
+   end Point_At;
+
+   procedure Set_Exit_Code (D : in out Diagnostic; Code : Integer) is
+   begin
+      D.Exit_Code := Code;
+      D.Explicit_Exit := True;
+   end Set_Exit_Code;
+
+   procedure Set_Argv (D : in out Diagnostic; Argv : String_List) is
+   begin
+      D.Argv := Argv;
+   end Set_Argv;
+
+   procedure Set_Command_Path (D : in out Diagnostic; Path : String_List) is
+   begin
+      D.Command_Path := Path;
+   end Set_Command_Path;
+
+   function Severity (D : Diagnostic) return Severity_Level
+   is (D.Severity);
+
+   function Code (D : Diagnostic) return String_Type
+   is (D.Code);
+
+   function Message (D : Diagnostic) return Translated_Text
+   is (D.Message);
+
+   function Span_Count (D : Diagnostic) return Natural
+   is (Natural (D.Spans.Length));
+
+   function Span_At (D : Diagnostic; Index : Positive) return Span
+   is (D.Spans.Element (Index));
+
+   function Help_Count (D : Diagnostic) return Natural
+   is (Natural (D.Helps.Length));
+
+   function Help_At (D : Diagnostic; Index : Positive) return Translated_Text
+   is (D.Helps.Element (Index));
+
+   function Note_Count (D : Diagnostic) return Natural
+   is (Natural (D.Notes.Length));
+
+   function Note_At (D : Diagnostic; Index : Positive) return Translated_Text
+   is (D.Notes.Element (Index));
+
+   function Argv (D : Diagnostic) return String_List
+   is (D.Argv);
+
+   function Command_Path (D : Diagnostic) return String_List
+   is (D.Command_Path);
+
+   function Exit_Code (D : Diagnostic) return Integer
+   is (D.Exit_Code);
+
+   function Has_Explicit_Exit_Code (D : Diagnostic) return Boolean
+   is (D.Explicit_Exit);
+
+   function Primary_Token (D : Diagnostic) return Natural is
+   begin
+      for S of D.Spans loop
+         if S.Kind = Primary then
+            return S.Token;
+         end if;
+      end loop;
+      if D.Spans.Is_Empty then
+         return Natural'Last;
+      end if;
+      return D.Spans.First_Element.Token;
+   end Primary_Token;
+
+   function Pending_Count (D : Diagnostic) return Natural
+   is (Natural (D.Pending.Length));
+
+   function Pending_At (D : Diagnostic; Index : Positive) return Pending_Point
+   is (D.Pending.Element (Index));
+
+   procedure Clear_Pending (D : in out Diagnostic) is
+   begin
+      D.Pending.Clear;
+   end Clear_Pending;
+
+   procedure Append (List : in out Diagnostic_List; D : Diagnostic) is
+   begin
+      List.Items.Append (D);
+   end Append;
+
+   function Length (List : Diagnostic_List) return Natural
+   is (Natural (List.Items.Length));
+
+   function Element (List : Diagnostic_List; Index : Positive) return Diagnostic
+   is (List.Items.Element (Index));
+
+   procedure Replace_Element (List : in out Diagnostic_List; Index : Positive; D : Diagnostic) is
+   begin
+      List.Items.Replace_Element (Index, D);
+   end Replace_Element;
+
+   procedure Clear (List : in out Diagnostic_List) is
+   begin
+      List.Items.Clear;
+   end Clear;
+
+   --  Insertion sort: stable, and the lists are short.
+   procedure Sort_By_Position (List : in out Diagnostic_List) is
+      Count : constant Natural := Natural (List.Items.Length);
+   begin
+      for I in 2 .. Count loop
+         declare
+            Item : constant Diagnostic := List.Items.Element (I);
+            Key  : constant Natural := Primary_Token (Item);
+            J    : Natural := I - 1;
+         begin
+            while J >= 1 and then Primary_Token (List.Items.Element (J)) > Key loop
+               List.Items.Replace_Element (J + 1, List.Items.Element (J));
+               J := J - 1;
+            end loop;
+            List.Items.Replace_Element (J + 1, Item);
+         end;
+      end loop;
+   end Sort_By_Position;
+
+   function Has_Errors (List : Diagnostic_List) return Boolean is
+   begin
+      for D of List.Items loop
+         if D.Severity = Error then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Has_Errors;
+
+end Aclida.CLI.Diagnostics;

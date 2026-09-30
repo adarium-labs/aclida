@@ -161,6 +161,28 @@ package Aclida.CLI.I18n is
    type Translation_Func is access function (Request : Translation_Request) return String_Type;
 
    ---------------------------------------------------------------------------
+   --  Translated Text  @relation(FUNC-DIAG-001)
+   ---------------------------------------------------------------------------
+
+   --  One displayed message kept as data: the untranslated msgid, its
+   --  msgctxt and ordered parameters beside Text, the text that a renderer
+   --  shows (the callback's translation, or the identity composition).  An
+   --  application text (With_Message, validator messages) has an empty
+   --  Msgid: the application owns its catalogue.  Built by
+   --  Call_Sites.Tr_Text / Tr_Text_Plural / App_Text.
+   --  @relation(FUNC-DIAG-001)
+   type Translated_Text is record
+      Msgid       : String_Type := Empty_String;
+      Msgctxt     : String_Type := Empty_String;
+      Params      : Message_Param_Array;
+      Param_Count : Translation_Param_Count := 0;
+      Text        : String_Type := Empty_String;
+   end record;
+
+   --  The empty text (no label, no message).
+   No_Text : constant Translated_Text := (others => <>);
+
+   ---------------------------------------------------------------------------
    --  Active Seam (Pipeline-Entry Installation)  @relation(FUNC-I18N-003)
    ---------------------------------------------------------------------------
 

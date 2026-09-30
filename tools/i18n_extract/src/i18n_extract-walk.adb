@@ -179,11 +179,12 @@ package body I18n_Extract.Walk is
    begin
       if Name = Prefix & "Tr" then
          return R_Tr;
-      elsif Name = Prefix & "Tr_Template" then
+      elsif Name = Prefix & "Tr_Template" or else Name = Prefix & "Tr_Text" then
+         --  Tr_Text (ADR-0030) has Tr_Template's formals and msgid rules.
          return R_Tr_Template;
       elsif Name = Prefix & "Tr_Template_ST" then
          return R_Tr_Template_ST;
-      elsif Name = Prefix & "Tr_Plural" then
+      elsif Name = Prefix & "Tr_Plural" or else Name = Prefix & "Tr_Text_Plural" then
          return R_Tr_Plural;
       else
          return R_None;

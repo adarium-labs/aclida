@@ -1,0 +1,80 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Diagnostics.Rendering - Terminal Rendering of Diagnostics
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Diagnostics.Rendering
+--
+--  Purpose: Turn a diagnostic value into a styled terminal block in the
+--  rustc / miette layout (ADR-0030, FUNC-DIAG-002):
+--
+--    error: option '--section' cannot be used more than once
+--      |
+--      | aclida-doc --output-dir out --section 3 --section 5
+--      |                             ---------   ^^^^^^^^^ second occurrence
+--      |                             |
+--      |                             first occurrence
+--      = help: remove one of them
+--
+--  Responsibilities:
+--    * Re-quote the argv tokens in minimal POSIX quoting (FUNC-DIAG-003).
+--    * Fit the command line to the width (FUNC-DIAG-004): elide the gaps
+--      between the spans with U+2026, then show a window centred on the
+--      primary span; a secondary span outside the window becomes a note.
+--    * Draw `^` (primary) and `-` (secondary) markers, always; the
+--      rightmost label inline, the others hanging below (rustc).
+--    * Style the pieces (the sink decides whether color is emitted).
+--
+--  Design Notes:
+--    * Pure: the result is a Terminal_Buffer; Aclida.Terminal.Emit applies
+--      the color decision of the sink (NO_COLOR, non-TTY, Capture/Never).
+--    * Columns are code points (Aclida.Terminal v1 width).
+--    * The severity words (error, warning, help, note) are translated here
+--      (msgctxt "severity"); the value keeps the untranslated severity.
+--
+--  External Effects: None beyond the translation seam consultation.
+--  Thread Safety:   Inherits the process-wide seam posture of I18n.
+--  SPARK Status:    SPARK_Mode Off.
+--
+--  Requirements Coverage:
+--    - FUNC-DIAG-002: layout and styles  @relation(FUNC-DIAG-002)
+--    - FUNC-DIAG-003: re-quoting         @relation(FUNC-DIAG-003)
+--    - FUNC-DIAG-004: long lines         @relation(FUNC-DIAG-004)
+--
+--  Architecture:
+--    - ADR-0030 (primary), ADR-0019 (Aclida.Terminal)
+
+with Aclida.Terminal;
+with Termicap.Dimensions;
+
+package Aclida.CLI.Diagnostics.Rendering
+  with SPARK_Mode => Off
+is
+
+   --  Columns taken by the "  | " prefix of a command-line row.
+   GUTTER_WIDTH : constant := 4;
+
+   --  The smallest width used for the command line (narrow terminals).
+   MIN_LINE_WIDTH : constant := 20;
+
+   --  Minimal POSIX quoting of one argv token (FUNC-DIAG-003): the token
+   --  as is when it holds only letters, digits, -_./:=,+@%^ or non-ASCII
+   --  printable characters; '' when empty; otherwise between single
+   --  quotes with ' written '\'' and a control character written \xNN.
+   --  @relation(FUNC-DIAG-003)
+   function Quote_Token (Token : String_Type) return String_Type;
+
+   --  One diagnostic block, ending with a line feed.
+   --  @relation(FUNC-DIAG-002) @relation(FUNC-DIAG-004)
+   function Render
+     (D : Diagnostic; Width : Positive := Termicap.Dimensions.DEFAULT_COLUMNS) return Aclida.Terminal.Terminal_Buffer;
+
+   --  Every diagnostic of List in order, blocks separated by one empty line.
+   --  @relation(FUNC-DIAG-002) @relation(FUNC-DIAG-006)
+   function Render_All
+     (List : Diagnostic_List; Width : Positive := Termicap.Dimensions.DEFAULT_COLUMNS)
+      return Aclida.Terminal.Terminal_Buffer;
+
+end Aclida.CLI.Diagnostics.Rendering;

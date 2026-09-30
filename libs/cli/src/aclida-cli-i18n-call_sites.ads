@@ -131,4 +131,34 @@ is
       return String_Type
    with Pre => Params'Length <= Max_Translation_Params;
 
+   ---------------------------------------------------------------------------
+   --  Translated Text Builders  @relation(FUNC-DIAG-001)
+   ---------------------------------------------------------------------------
+
+   --  Tr_Template, keeping the untranslated msgid, msgctxt and parameters
+   --  beside the text (a diagnostic stores both, FUNC-DIAG-001).  The
+   --  msgid literal stays at this call, so the .pot extractor reads it.
+   --
+   --  @param Msgid The published template with {N} slots
+   --  @param Ctxt The published msgctxt of the inventory row
+   --  @param Params Ordered parameters, AS-IS
+   --  @param Default The identity composition
+   --  @return Msgid, Ctxt, Params and Text = Tr_Template (...)
+   --  @pre Params'Length <= Max_Translation_Params
+   --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-004)
+   function Tr_Text (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return Translated_Text
+   with Pre => Params'Length <= Max_Translation_Params;
+
+   --  Tr_Plural, keeping the singular msgid, msgctxt and parameters.
+   --  @relation(FUNC-DIAG-001) @relation(FUNC-I18N-006)
+   function Tr_Text_Plural
+     (Msgid : String; Msgid_Plural : String; Ctxt : String; N : Natural; Params : Param_Array; Default : String_Type)
+      return Translated_Text
+   with Pre => Params'Length <= Max_Translation_Params;
+
+   --  An application text (With_Message, a validator message): shown as
+   --  is, never sent to the framework seam; the Msgid stays empty.
+   --  @relation(FUNC-DIAG-001)
+   function App_Text (Text : String_Type) return Translated_Text;
+
 end Aclida.CLI.I18n.Call_Sites;

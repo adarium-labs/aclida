@@ -733,6 +733,36 @@ msgctxt "info"
 msgid "{0} (no version set)"
 msgstr ""
 
+#: src/aclida-cli-diagnostics-rendering.adb:545
+msgctxt "label"
+msgid "related token"
+msgstr ""
+
+#: src/aclida-cli-diagnostics-rendering.adb:548
+msgctxt "note"
+msgid "{0}: {1}"
+msgstr ""
+
+#: src/aclida-cli-diagnostics-rendering.adb:566
+msgctxt "severity"
+msgid "error"
+msgstr ""
+
+#: src/aclida-cli-diagnostics-rendering.adb:579
+msgctxt "severity"
+msgid "help"
+msgstr ""
+
+#: src/aclida-cli-diagnostics-rendering.adb:582 src/aclida-cli-diagnostics-rendering.adb:585
+msgctxt "severity"
+msgid "note"
+msgstr ""
+
+#: src/aclida-cli-diagnostics-rendering.adb:567
+msgctxt "severity"
+msgid "warning"
+msgstr ""
+
 #: src/aclida-cli-commands-root_command.adb:290 src/aclida-cli-errors.adb:93
 msgctxt "suggestion"
 msgid "Did you mean '{0}'?"
