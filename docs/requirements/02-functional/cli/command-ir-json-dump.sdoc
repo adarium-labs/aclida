@@ -876,3 +876,35 @@ COMMENT: >>>
 KI-027 (session S2b, 2026-09-29): consumed by aclida-doc for the man
 EXAMPLES section (FUNC-MAN-017) and the Markdown Examples section.
 <<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-017
+STATUS: Draft
+PRIORITY: Should
+TITLE: Non-Inheritable Option Facet
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-003
+- TYPE: Parent
+  VALUE: FUNC-HELP-018
+STATEMENT: >>>
+An option or flag object SHALL carry ``"x-aclida-inheritable": false`` when
+the option is declared non-inheritable (``Inheritable => False``), that is
+when the parser does not accept it at the descendants of its command
+(FUNC-PARSE-027):
+
+  * emitted only when non-inheritable (emit-when-non-default, like the
+    other ``x-aclida-*`` facets); an absent facet means inheritable;
+  * never emitted on positional arguments, nor on the options that exist
+    only as registry definitions (the built-in flags);
+  * consumers deriving the inherited options of a sub-command from the
+    dump tree (FUNC-MAN-026, FUNC-MKDN-015) skip the ancestor options that
+    carry it, the selection of the help (FUNC-HELP-018);
+  * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
+<<<
+COMMENT: >>>
+KI-038 (session S2c, 2026-09-30). Without this fact the man and Markdown
+pages listed a non-inheritable ancestor option among the inherited
+options, while the help left it out.
+<<<

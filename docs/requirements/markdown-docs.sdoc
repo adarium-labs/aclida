@@ -639,7 +639,7 @@ references derive from the dump tree only.
 
 [REQUIREMENT]
 UID: FUNC-MKDN-015
-STATUS: Approved
+STATUS: Draft
 PRIORITY: Should
 TITLE: Inherited-Options Representation
 STATEMENT: >>>
@@ -647,10 +647,12 @@ For a subcommand whose parent (or any transitive ancestor) declares options
 that propagate to descendants, the generator SHOULD document those inherited
 options distinctly from the subcommand's own options.
 
-The inherited set SHALL be derived from the dump document — the options
-declared on the subcommand's transitive ancestor chain, de-duplicated
-against the subcommand's own options — and SHALL NOT be obtained from any
-help-renderer traversal (schema-only rule).
+The inherited set SHALL be derived from the dump document — the non-hidden
+options declared on the subcommand's transitive ancestor chain, without
+those carrying ``"x-aclida-inheritable": false`` (REQ-IRJSON-017),
+de-duplicated against the subcommand's own options, the selection of the
+help (FUNC-HELP-018) — and SHALL NOT be obtained from any help-renderer
+traversal (schema-only rule).
 
 The representation (a dedicated subsection, a table annotation, or another
 form) SHALL be a technical-specification decision.

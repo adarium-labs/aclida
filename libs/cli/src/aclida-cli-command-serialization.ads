@@ -118,6 +118,8 @@
 --      @relation(REQ-IRJSON-015)
 --    - REQ-IRJSON-016: "examples" member on command objects
 --      (Add_Dump_Example) @relation(REQ-IRJSON-016)
+--    - REQ-IRJSON-017: "x-aclida-inheritable": false on non-inheritable
+--      option/flag objects @relation(REQ-IRJSON-017)
 
 pragma SPARK_Mode (Off);
 

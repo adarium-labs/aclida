@@ -1039,7 +1039,8 @@
             "description": "Auto-install the completion script to the per-shell XDG path",
             "x-aclida-env": "SHOWCASE_INSTALL",
             "x-aclida-default": "false",
-            "x-aclida-no-negation": true
+            "x-aclida-no-negation": true,
+            "x-aclida-inheritable": false
           },
           {
             "name": "--help",

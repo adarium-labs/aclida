@@ -124,6 +124,10 @@ is
       Aliases              : String_Vectors.Vector;
       Required             : Boolean := False;  --  [required] annotation
       Hidden               : Boolean := False;  --  filtered from all sections
+      --  x-aclida-inheritable (REQ-IRJSON-017): False when the option is
+      --  not accepted at the descendants; such an ancestor option is left
+      --  out of the inherited options (FUNC-MAN-026, FUNC-MKDN-015).
+      Inheritable          : Boolean := True;
       --  options[].arguments value holder (§4.6 row 19): Has_Value True
       --  when the option carries a value holder; Value_Max is the holder
       --  arity maximum (> 1 = variadic).  Placeholder is the holder

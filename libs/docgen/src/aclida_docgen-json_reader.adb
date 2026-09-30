@@ -1177,6 +1177,16 @@ is
                         Option.No_Negation := Flag_Value;
                      end if;
                   end;
+               elsif Key_Text = "x-aclida-inheritable" then
+                  --  @relation(REQ-IRJSON-017)
+                  declare
+                     Flag_Value : Boolean;
+                  begin
+                     Parse_Bool_Value (Flag_Value);
+                     if not Fail then
+                        Option.Inheritable := Flag_Value;
+                     end if;
+                  end;
                elsif Key_Text = "x-aclida-default" then
                   declare
                      V : Unbounded_String;

@@ -769,6 +769,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    --  @relation(FUNC-MKDN-015)
    procedure Test_Root_Has_No_Inherited_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-MKDN-015)
+   --  @relation(REQ-IRJSON-017)
+   procedure Test_Non_Inheritable_Option_Not_Inherited (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Inherited_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -785,6 +789,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          "Chain walk, name-dedup nearest wins, the page's own names dropped");
       Register_Routine
         (T, Test_Root_Has_No_Inherited_Section'Access, "The root page never carries the inherited section");
+      Register_Routine
+        (T,
+         Test_Non_Inheritable_Option_Not_Inherited'Access,
+         "An x-aclida-inheritable: false ancestor option is not inherited (KI-038)");
    end Register_Tests;
 
    --  Tree: root(--global-cfg, --verbose) -> mid(--verbose, --mid) ->
@@ -835,6 +843,29 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
         (Heading_Pos (Leaf_Page, "Options") < Heading_Pos (Leaf_Page, "Options inherited from parent commands"),
          "local Options precede the inherited section (fixed order)");
    end Test_Root_Has_No_Inherited_Section;
+
+   --  Tree: root(--shared, --root-only [not inheritable]) -> leaf(--leaf).
+   procedure Test_Non_Inheritable_Option_Not_Inherited (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root      : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      Leaf      : constant Model.Command_Ptr := New_Cmd ("leaf", "Leaf level");
+      Root_Only : Model.Option_Node := Opt ("--root-only", "", "Root only");
+   begin
+      Root_Only.Inheritable := False;
+      Add_Opt (Root, Opt ("--shared", "", "Shared"));
+      Add_Opt (Root, Root_Only);
+      Add_Opt (Leaf, Opt ("--leaf", "", "Leaf only"));
+      Add_Sub (Root, Leaf);
+      declare
+         Pages     : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Doc_Of (Root, Title => "app"));
+         Root_Page : constant String := Body_Of (Pages, 1);
+         Leaf_Page : constant String := Body_Of (Pages, 2);
+      begin
+         Assert (Has (Leaf_Page, "`--shared`"), "an inheritable ancestor option is inherited");
+         Assert (not Has (Leaf_Page, "root-only"), "a non-inheritable ancestor option is not inherited");
+         Assert (Has (Root_Page, "`--root-only`"), "it stays on its own command's page");
+      end;
+   end Test_Non_Inheritable_Option_Not_Inherited;
 
    ---------------------------------------------------------------------------
    --  Test case group: Arguments (FUNC-MKDN-009)

@@ -141,7 +141,8 @@ is
       ---------------------------------------------------------------------
       --  Inherited-option derivation (FUNC-MKDN-015): chain walk
       --  nearest-ancestor-first, name-dedup nearest wins, own names
-      --  dropped.  Also reused for the Environment option-bound set.
+      --  dropped, non-inheritable options skipped (REQ-IRJSON-017).  Also
+      --  reused for the Environment option-bound set.
       ---------------------------------------------------------------------
 
       --  @relation(FUNC-MKDN-015)
@@ -155,7 +156,7 @@ is
                Ancestor : constant Command_Ptr := Chain.Element (Ancestor_Index);
             begin
                for Ancestor_Option of Ancestor.all.Options loop
-                  if not Ancestor_Option.Hidden then
+                  if not Ancestor_Option.Hidden and then Ancestor_Option.Inheritable then
                      Already := False;
                      for Seen_Option of Inherited_Set loop
                         if Seen_Option.Name = Ancestor_Option.Name then

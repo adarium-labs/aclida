@@ -730,6 +730,11 @@ package body Aclida.CLI.Command.Serialization is
          if not String_Types.Is_Empty (Args.Get_Deprecation_Message (Handle)) then
             Emit_Str (O_Level, "x-aclida-deprecation-message", Args.Get_Deprecation_Message (Handle));
          end if;
+
+         --  @relation(REQ-IRJSON-017) emitted only when non-inheritable
+         if not Args.Is_Inheritable (Handle) then
+            Emit_Bool (O_Level, "x-aclida-inheritable", False);
+         end if;
       end Emit_Feed_Option;
 
       --  Option object from an unmatched registry Option_Def (D3:

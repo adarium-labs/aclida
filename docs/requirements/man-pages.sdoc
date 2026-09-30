@@ -1227,7 +1227,7 @@ conditional-omission clause above governs.
 
 [REQUIREMENT]
 UID: FUNC-MAN-026
-STATUS: Approved
+STATUS: Draft
 PRIORITY: Should
 TITLE: Inherited-Options Subsection
 STATEMENT: >>>
@@ -1236,6 +1236,11 @@ options that propagate to descendants, the generator SHOULD render those
 inherited options in a dedicated ``OPTIONS INHERITED FROM PARENT
 COMMANDS`` subsection of the subcommand's man page, distinct from the
 subcommand's own ``OPTIONS`` section.
+
+The inherited options are the selection of the help (FUNC-HELP-018): the
+non-hidden options of the ancestors, nearest ancestor first, without those
+carrying ``"x-aclida-inheritable": false`` (REQ-IRJSON-017), de-duplicated
+against the subcommand's own options and the nearer ancestors' options.
 
 Inherited options SHALL be rendered using the same ``.TP`` / bold-italic
 formatting as locally declared options (FUNC-MAN-008).

@@ -349,9 +349,11 @@ is
       ---------------------------------------------------------------------
       --  Inherited-option derivation (FUNC-MAN-026): chain walk
       --  nearest-ancestor-first, name-dedup nearest wins, own names
-      --  dropped.  Also builds the ENVIRONMENT effective set.
+      --  dropped, non-inheritable options skipped (REQ-IRJSON-017).  Also
+      --  builds the ENVIRONMENT effective set.
       ---------------------------------------------------------------------
 
+      --  @relation(FUNC-MAN-026)
       procedure Collect_Ancestor_Options
         (Chain : Command_Ptr_Vectors.Vector; Own_Node : Command_Ptr; Inherited_Set : in out Option_Vectors.Vector)
       is
@@ -362,7 +364,7 @@ is
                Ancestor : constant Command_Ptr := Chain.Element (Ancestor_Index);
             begin
                for Ancestor_Option of Ancestor.all.Options loop
-                  if not Ancestor_Option.Hidden then
+                  if not Ancestor_Option.Hidden and then Ancestor_Option.Inheritable then
                      Already := False;
                      for Seen_Option of Inherited_Set loop
                         if Seen_Option.Name = Ancestor_Option.Name then

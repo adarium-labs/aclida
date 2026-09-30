@@ -322,6 +322,9 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  @relation(REQ-IRJSON-016)
    procedure Test_Read_Examples_Facet (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-IRJSON-017)
+   procedure Test_Read_Inheritable_Facet (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Nominal_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -341,6 +344,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         (T, Test_Read_Nominal_Facets_Env_Exit_Codes'Access, "Option/argument/exit-code/env facets decoded");
       Register_Routine (T, Test_Read_Nominal_Authors_Facet'Access, "x-aclida-authors root facet in registration order");
       Register_Routine (T, Test_Read_Examples_Facet'Access, "examples[] objects and strings in declaration order");
+      Register_Routine (T, Test_Read_Inheritable_Facet'Access, "x-aclida-inheritable: false read; absent = True");
    end Register_Tests;
 
    procedure Test_Read_Minimal_Valid_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -529,6 +533,38 @@ package body Aclida_Docgen_Json_Reader_Tests is
             "string form: command only, second in order");
       end;
    end Test_Read_Examples_Facet;
+
+   procedure Test_Read_Inheritable_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Doc : constant String :=
+        "{"
+        & NL
+        & "  ""opencli"": ""0.1"","
+        & NL
+        & "  ""schema"": ""aclida-1"","
+        & NL
+        & "  ""info"": { ""title"": ""x"" },"
+        & NL
+        & "  ""command"": { ""name"": ""x"", ""options"": ["
+        & " { ""name"": ""--shared"" },"
+        & " { ""name"": ""--root-only"", ""x-aclida-inheritable"": false } ] }"
+        & NL
+        & "}"
+        & NL;
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "x-aclida-inheritable accepted");
+      declare
+         D : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      begin
+         Assert
+           (Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 1).Inheritable,
+            "an option without the facet is inheritable");
+         Assert
+           (not Aclida_Docgen.Model.Option_Vectors.Element (D.Root.all.Options, 2).Inheritable,
+            "x-aclida-inheritable: false is kept in the model");
+      end;
+   end Test_Read_Inheritable_Facet;
 
    ---------------------------------------------------------------------------
    --  Test case group: Tolerance policy (tech spec §3.5)
