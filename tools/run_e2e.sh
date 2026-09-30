@@ -29,6 +29,11 @@
 # merged into the output and only error / no error is checked. A scenario
 # that needs an exact exit code or an environment variable runs its command
 # through `sh -c "...; echo exit: $?"` / `env VAR=value ...`.
+# Matching is exact on blanks and casing (`--exact_match --ignore_blank_lines`;
+# bbt's default "human match" also ignores runs of blanks and casing). Blank
+# lines stay ignored: under exact match bbt 0.3.0 fails a multi-line
+# `output contains` whose block holds a blank line. A scenario that checks a
+# blank line pipes a window of the output through `sed 's/^/|/'`.
 #
 # Exit codes: 0 all scenarios passed; 1 a build or a scenario failed;
 # 2 invalid invocation or bbt not found.
@@ -45,7 +50,7 @@ for arg in "$@"; do
    case "$arg" in
       --all-backends) all_backends=1 ;;
       --no-build)     build=0 ;;
-      -h|--help)      sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      -h|--help)      sed -n '2,39p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
       -*)             echo "run_e2e: unknown option $arg" >&2; exit 2 ;;
       *)              filters+=("$arg") ;;
    esac
@@ -157,7 +162,7 @@ run_all () {
       # Colour variables unset: output goes to a file (not a terminal), so a
       # scenario sees colour only when it forces it (FORCE_COLOR=... cmd).
       if (cd "$dir" && env -u FORCE_COLOR -u CLICOLOR_FORCE -u CLICOLOR -u NO_COLOR \
-             "$BBT_BIN" --yes --cleanup --keep_going --exec_dir "$dir" --tmp_dir "$TMP_DIR" "$scen_dir"/*.md >"$log" 2>&1); then
+             "$BBT_BIN" --yes --cleanup --keep_going --exact_match --ignore_blank_lines --exec_dir "$dir" --tmp_dir "$TMP_DIR" "$scen_dir"/*.md >"$log" 2>&1); then
          printf 'ok    %-17s %s\n' "$label" "${scen_dir#"$REPO_ROOT"/}"
       else
          printf 'FAIL  %-17s %s\n' "$label" "${scen_dir#"$REPO_ROOT"/}"
