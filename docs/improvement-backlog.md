@@ -17,7 +17,7 @@ Draft until the maintainer approves them).
 | KI-008 | API / types              | Option and positional arity share one type (runtime-only check)   | S5      | open                       |
 | KI-009 | Runtime / state          | Root command state is not reset at the start of a run            | S1      | fixed (fd4c904, af4c359)   |
 | KI-010 | Tests                    | No output capture, no integration or end-to-end layer            | S2      | fixed (1ff89cf, e212530, ff0ef1b) |
-| KI-011 | i18n / tooling           | No generated `.pot`; dynamic msgids escape extraction            | S3      | fixed (SESSION-S3-COMMITS) |
+| KI-011 | i18n / tooling           | No generated `.pot`; dynamic msgids escape extraction            | S3      | fixed (745faf8) |
 | KI-012 | docgen / surface         | `aclida-doc` hard-codes constraints in option descriptions       | S5      | open                       |
 | KI-013 | Fixtures / examples      | Fixture regeneration and example output hygiene                  | S1      | fixed (b6d195e)            |
 | KI-014 | Types / conversion       | Integer and modular options reject radix literals (`0xCAFEBABE`) | S1      | fixed (c40dbf1)            |
@@ -404,7 +404,7 @@ locally only). Call-site survey (2026-09-28): 200 calls to
    `msgid_plural`, `#:` file:line); a script regenerates it and the
    validation fails on drift (Q-011-3). The `i18n.md` tables point to it.
 
-**Resolution (2026-09-30, `SESSION-S3-COMMITS`) — fixed.** Requirement
+**Resolution (2026-09-30, `745faf8`) — fixed.** Requirement
 FUNC-I18N-006 (Draft). Branch `feat/i18n-pot`.
 
 * *Static framework msgids.* Every framework msgid is now written at the
