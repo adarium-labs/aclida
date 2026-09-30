@@ -639,7 +639,7 @@ references derive from the dump tree only.
 
 [REQUIREMENT]
 UID: FUNC-MKDN-015
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Should
 TITLE: Inherited-Options Representation
 STATEMENT: >>>

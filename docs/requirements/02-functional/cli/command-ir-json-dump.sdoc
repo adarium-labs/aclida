@@ -880,7 +880,7 @@ EXAMPLES section (FUNC-MAN-017) and the Markdown Examples section.
 
 [REQUIREMENT]
 UID: REQ-IRJSON-017
-STATUS: Draft
+STATUS: Approved
 PRIORITY: Should
 TITLE: Non-Inheritable Option Facet
 RELATIONS:
