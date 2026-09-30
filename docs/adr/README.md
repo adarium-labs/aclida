@@ -58,3 +58,4 @@ Each ADR has a status:
 | [0027](0027-i18n-framework-agnostic-translation-seam.md) | Framework-Agnostic Translation Seam for User-Visible Messages | accepted |
 | [0028](0028-docgen-dogfooding-cli-dependency.md) | Docgen Dogfooding: `aclida-doc` Authored with the Aclida CLI Library | accepted |
 | [0029](0029-option-occurrence-policy.md) | Option Occurrence Policy: Arity per Occurrence, Single by Default | accepted |
+| [0030](0030-diagnostic-value-and-rendering.md) | Diagnostic Value Separate from Rendering, Spans on the Command Line | accepted |
