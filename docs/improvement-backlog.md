@@ -6,8 +6,8 @@ Each entry states the problem, the evidence and the decided direction.
 
 **Status of this document:** validated by the maintainer on 2026-09-28;
 scheduled as sessions S1 to S5 below. Sessions S1, S1b, S2 and S2b done
-on 2026-09-29 (requirements they added or amended stay Draft until the
-maintainer approves them).
+on 2026-09-29, S2c on 2026-09-30 (requirements they added or amended stay
+Draft until the maintainer approves them).
 
 | ID     | Area                     | Summary                                                          | Session | Status                     |
 |--------|--------------------------|------------------------------------------------------------------|---------|----------------------------|
@@ -41,10 +41,10 @@ maintainer approves them).
 | KI-032 | Validation / rules       | Relationship conditions count declared defaults as present       | S4      | open                       |
 | KI-033 | Exit codes               | BSD exit-code style declares 64 (EX_USAGE); usage errors exit 2  | S4      | open                       |
 | KI-034 | Deprecation              | Deprecated commands and options print no notice at run time      | S4      | open                       |
-| KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | S2c, S4 | open                       |
-| KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | S2c, S5 | open                       |
+| KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | S2c, S4 | fixed (958ccd0); point 3 S4 |
+| KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | S2c, S5 | fixed (647eceb, c489986); `-m ""` S5 |
 | KI-037 | Runtime / vss            | `__dump-registry` overflows the stack under the vss backend      | S2      | fixed (48b5ef1)            |
-| KI-038 | docgen / inheritance     | Man and Markdown list non-inheritable ancestor options           | S2c     | open                       |
+| KI-038 | docgen / inheritance     | Man and Markdown list non-inheritable ancestor options           | S2c     | fixed (31a510d)            |
 
 Session order: S1 → S1b → S2 → S2b → S2c → S3 → S4 → S5. S2 comes before
 S4 so the new diagnostics are tested byte for byte; S3 comes before S4 so
@@ -1096,6 +1096,16 @@ picocli do); the command still runs.
 directory tree; category names carry no trailing colon. S4: adjust the
 suggestion algorithm (no suggestion that far from the input), with KI-029.
 
+**Resolution (2026-09-30, `958ccd0`) — points 1–2 fixed; point 3 stays
+for S4.** `Ensure_Directory` calls `Ada.Directories.Create_Path` (bbt
+scenario on `e2e-out/nested/man`). The colon came from the declarations:
+`doc_producer_demo`, `showcase_app` and `package_manager_app` named their
+categories `"Output options:"` and so on, while the other examples
+(`env_vars`, `help_demo`) use a bare name. The three are declared without
+the colon; the dump, the man `.SS` lines and the Markdown bold labels no
+longer end with `:`, and the help sub-headings of these examples read like
+the others. Dumps and goldens regenerated; the diff is the colon only.
+
 ## KI-036 — Example defects found while writing the S2 scenarios
 
 Not in the KI-031 list; the scenarios do not pin them.
@@ -1116,6 +1126,31 @@ Not in the KI-031 list; the scenarios do not pin them.
 **Decision (maintainer, 2026-09-29).** S2c: clean-up of the example points
 above. S5, with KI-015: an explicit empty value (`-m ""`, `--name=`) counts
 as a value.
+
+**Resolution (2026-09-30, `647eceb`, `c489986`) — fixed but the empty
+value (S5).** `package_manager_app`: `search --json` prints the JSON
+document alone and puts the separator before each element (no trailing
+comma, empty result valid); `install --dev` reports "as a dev dependency";
+the package table knows which packages are installed, so `list
+--installed` (text and JSON) lists those only; counts without the
+`'Image` blank. `subcommands_app get` of an unknown key exits 1.
+`showcase_app`: the `On_Initialize` trace is unconditional (the hook runs
+before parsing). `relationships_demo`: `--cert` / `--key` read "Use a TLS
+cert / key (required with --ssl)". `'Image` blanks trimmed in
+`telemetry_hook`, `hook_points`, `help_demo`, and in the examples whose S2
+scenarios had pinned the blank (`defaults_demo`, `env_mapping`,
+`options_demo`, `positional_args_demo`, `relationships_demo`,
+`showcase_app`); `env_mapping` prints an empty value as `""`. `help_demo`:
+blank line after the scenario-4 box.
+
+Why the S2 scenarios had pinned blanks: bbt's default "human match"
+ignores runs of blanks, casing and blank lines, so `Value:  8080` matched
+`Value: 8080`. `tools/run_e2e.sh` now runs bbt with `--exact_match
+--ignore_blank_lines` (`c489986`); every scenario passes under it. Blank
+lines stay ignored because bbt 0.3.0, under exact match, fails a
+multi-line `output contains` whose block holds a blank line (`output is`
+handles them); the help_demo blank line is checked through a `grep` window
+piped into `sed 's/^/|/'`. Candidate for the upstream bbt report.
 
 Fixed in S2 while reviewing the scenarios (`aa41763`): `prerequisites` reads
 the session file from `ACLIDA_SESSION_FILE` (default
@@ -1163,3 +1198,16 @@ facets; new REQ-IRJSON requirement), the reader keeps it, and both
 `Collect_Ancestor_Options` skip such options (FUNC-MAN-026 and
 FUNC-MKDN-015 amended to the FUNC-HELP-018 selection). Goldens regenerated
 with the other S2c changes.
+
+**Resolution (2026-09-30, `31a510d`) — fixed.** New REQ-IRJSON-017
+(Draft): `"x-aclida-inheritable": false` on a non-inheritable option or
+flag object, emitted only then, never on registry-only definitions or
+positionals. The serializer emits it, the reader keeps it
+(`Option_Node.Inheritable`), and both `Collect_Ancestor_Options` skip such
+options (the ENVIRONMENT sets built from them follow). FUNC-MAN-026 and
+FUNC-MKDN-015 amended (back to Draft). Tests: the CLI dump
+(`Aclida_Inherited_Help_Tests`), the reader, the man and Markdown
+renderers. Regenerated dumps: the facet appears on the built-in
+`completion --install` flag; no man or Markdown golden changed, since no
+example declares a non-inheritable option on a command that has
+sub-commands.
