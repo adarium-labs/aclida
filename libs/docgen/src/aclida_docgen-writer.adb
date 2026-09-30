@@ -135,7 +135,8 @@ is
       end;
    end Write_Page;
 
-   --  Creates the directory path segment-by-segment when missing.
+   --  Creates the whole directory path when missing, every missing level
+   --  included.
    procedure Ensure_Directory (Directory : String) is
    begin
       if Directory'Length = 0 then
@@ -144,7 +145,7 @@ is
       if Ada.Directories.Exists (Directory) then
          return;
       end if;
-      Ada.Directories.Create_Directory (Directory);
+      Ada.Directories.Create_Path (Directory);
    end Ensure_Directory;
 
    --  @relation(FUNC-MAN-003)

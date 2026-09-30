@@ -107,6 +107,14 @@ Exit codes (README): 0 pages written, 1 usage error, 2 invalid dump,
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
 
+## Scenario: every missing level of the output directory is created
+
+- When I run `./bin/aclida-doc --input test-data/dumps/hello_world.json --output-dir e2e-out/nested/man --date 2026-09-24`
+- Then I get no error
+- And there is a file `e2e-out/nested/man/hello_world.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
 ## Scenario: --section changes the page extension and the .TH section
 
 - Given the new directory `e2e-out`

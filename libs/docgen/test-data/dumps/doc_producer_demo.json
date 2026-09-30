@@ -89,7 +89,7 @@
           }
         ],
         "x-aclida-category": {
-          "name": "Output options:",
+          "name": "Output options",
           "description": "Settings that control how documentation is produced."
         },
         "x-aclida-env": "DOCGEN_PROFILE",
@@ -235,7 +235,7 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Lifecycle commands:",
+            "name": "Lifecycle commands",
             "description": "Serve documents and manage configuration."
           }
         ],
@@ -293,7 +293,7 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Lifecycle commands:",
+            "name": "Lifecycle commands",
             "description": "Serve documents and manage configuration."
           }
         ],
@@ -348,7 +348,7 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Content commands:",
+            "name": "Content commands",
             "description": "Collect and synchronise document sources."
           }
         ],
@@ -381,7 +381,7 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Content commands:",
+            "name": "Content commands",
             "description": "Collect and synchronise document sources."
           }
         ],
@@ -590,7 +590,7 @@
     ],
     "x-aclida-categories": [
       {
-        "name": "Output options:",
+        "name": "Output options",
         "description": "Settings that control how documentation is produced."
       }
     ],

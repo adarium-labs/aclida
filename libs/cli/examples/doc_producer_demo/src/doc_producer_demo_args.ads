@@ -44,17 +44,17 @@ package Doc_Producer_Demo_Args is
    ---------------------------------------------------------------------------
 
    Output_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Output options:"),
+     (Name        => To_String_Type ("Output options"),
       Description => To_String_Type ("Settings that control how documentation is produced."));
    Output_Cat         : constant Args.Category_Access := Output_Cat_Storage'Access;
 
    Lifecycle_Cmds_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Lifecycle commands:"),
+     (Name        => To_String_Type ("Lifecycle commands"),
       Description => To_String_Type ("Serve documents and manage configuration."));
    Lifecycle_Cmds         : constant Args.Category_Access := Lifecycle_Cmds_Storage'Access;
 
    Content_Cmds_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Content commands:"),
+     (Name        => To_String_Type ("Content commands"),
       Description => To_String_Type ("Collect and synchronise document sources."));
    Content_Cmds         : constant Args.Category_Access := Content_Cmds_Storage'Access;
 

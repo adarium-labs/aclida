@@ -30,7 +30,7 @@ obtain one man(7) page per command.
 | `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN_USE_LEGACY_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
 | `--help, -h` | Display this help message and exit |
 
-**Output options:**
+**Output options**
 Settings that control how documentation is produced.
 
 | Option | Description |

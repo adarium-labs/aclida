@@ -17,7 +17,7 @@ Install a package from the registry
 | --- | --- |
 | `--help, -h` | Display this help message and exit |
 
-**Network options:**
+**Network options**
 Settings that affect remote connectivity.
 
 | Option | Description |
@@ -27,7 +27,7 @@ Settings that affect remote connectivity.
 | `--host, -H HOST` | Registry hostname (default: registry.local; env: SHOWCASE_HOST) |
 | `--token, -T TOKEN` | API authentication token (env: SHOWCASE_TOKEN; sensitive value) |
 
-**Output options:**
+**Output options**
 Settings that affect how results are rendered.
 
 | Option | Description |

@@ -206,12 +206,13 @@ Installed packages:
 - When I run `./bin/package_manager_app --help`
 - Then I get no error
 - And the output contains `Usage: pkg [OPTIONS] [COMMAND]`
-- And the output contains `Format Options:`
+- And the output contains `Format Options`
 - And the output contains `--[no-]json`
 - And the output contains `-v, --[no-]verbose`
 - And the output contains `-q, --[no-]quiet`
-- And the output contains `Discovery Commands:`
-- And the output contains `Package Commands:`
+- And the output contains `Discovery Commands`
+- And the output contains `Package Commands`
+- And the output does not contain `Package Commands:`
 - And the output contains `pkg search json --limit=5`
 - And the output contains `For more information, visit: https://example.com/pkg/docs`
 

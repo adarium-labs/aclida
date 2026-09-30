@@ -17,14 +17,14 @@ Apply a typed label to a build artefact
 | --- | --- |
 | `--help, -h` | Display this help message and exit |
 
-**Network options:**
+**Network options**
 Settings that affect remote connectivity.
 
 | Option | Description |
 | --- | --- |
 | `--checksum, -C CHECKSUM` | CRC-32 of the tagged artefact (required; allowed: [0 .. 4294967295]; env: SHOWCASE_CHECKSUM) |
 
-**Output options:**
+**Output options**
 Settings that affect how results are rendered.
 
 | Option | Description |

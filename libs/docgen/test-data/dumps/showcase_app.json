@@ -24,7 +24,7 @@
         ],
         "description": "Enable verbose diagnostics",
         "x-aclida-category": {
-          "name": "Output options:",
+          "name": "Output options",
           "description": "Settings that affect how results are rendered."
         },
         "x-aclida-env": "SHOWCASE_VERBOSE",
@@ -37,7 +37,7 @@
         ],
         "description": "Suppress all non-error output",
         "x-aclida-category": {
-          "name": "Output options:",
+          "name": "Output options",
           "description": "Settings that affect how results are rendered."
         },
         "x-aclida-env": "SHOWCASE_QUIET",
@@ -57,7 +57,7 @@
         "name": "-u",
         "description": "Useless flag to show deprecation without description",
         "x-aclida-category": {
-          "name": "Output options:",
+          "name": "Output options",
           "description": "Settings that affect how results are rendered."
         },
         "x-aclida-default": "false",
@@ -95,7 +95,7 @@
           }
         ],
         "x-aclida-category": {
-          "name": "Output options:",
+          "name": "Output options",
           "description": "Settings that affect how results are rendered."
         },
         "x-aclida-env": "SHOWCASE_CONFIG",
@@ -133,7 +133,7 @@
               }
             ],
             "x-aclida-category": {
-              "name": "Network options:",
+              "name": "Network options",
               "description": "Settings that affect remote connectivity."
             },
             "x-aclida-env": "SHOWCASE_PORT",
@@ -157,7 +157,7 @@
               }
             ],
             "x-aclida-category": {
-              "name": "Network options:",
+              "name": "Network options",
               "description": "Settings that affect remote connectivity."
             },
             "x-aclida-env": "SHOWCASE_TIMEOUT",
@@ -181,7 +181,7 @@
               }
             ],
             "x-aclida-category": {
-              "name": "Network options:",
+              "name": "Network options",
               "description": "Settings that affect remote connectivity."
             },
             "x-aclida-env": "SHOWCASE_HOST",
@@ -205,7 +205,7 @@
               }
             ],
             "x-aclida-category": {
-              "name": "Output options:",
+              "name": "Output options",
               "description": "Settings that affect how results are rendered."
             },
             "x-aclida-env": "SHOWCASE_FORMAT",
@@ -242,7 +242,7 @@
               }
             ],
             "x-aclida-category": {
-              "name": "Network options:",
+              "name": "Network options",
               "description": "Settings that affect remote connectivity."
             },
             "x-aclida-env": "SHOWCASE_TOKEN",
@@ -265,7 +265,7 @@
               }
             ],
             "x-aclida-category": {
-              "name": "Output options:",
+              "name": "Output options",
               "description": "Settings that affect how results are rendered."
             },
             "x-aclida-env": "SHOWCASE_TAG",
@@ -308,15 +308,15 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Lifecycle commands:",
+            "name": "Lifecycle commands",
             "description": "Install, remove and configure packages."
           },
           {
-            "name": "Network options:",
+            "name": "Network options",
             "description": "Settings that affect remote connectivity."
           },
           {
-            "name": "Output options:",
+            "name": "Output options",
             "description": "Settings that affect how results are rendered."
           }
         ],
@@ -401,7 +401,7 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Lifecycle commands:",
+            "name": "Lifecycle commands",
             "description": "Install, remove and configure packages."
           }
         ],
@@ -542,7 +542,7 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Lifecycle commands:",
+            "name": "Lifecycle commands",
             "description": "Install, remove and configure packages."
           }
         ],
@@ -582,7 +582,7 @@
               }
             ],
             "x-aclida-category": {
-              "name": "Network options:",
+              "name": "Network options",
               "description": "Settings that affect remote connectivity."
             },
             "x-aclida-env": "SHOWCASE_CHECKSUM",
@@ -605,7 +605,7 @@
               }
             ],
             "x-aclida-category": {
-              "name": "Output options:",
+              "name": "Output options",
               "description": "Settings that affect how results are rendered."
             },
             "x-aclida-env": "SHOWCASE_RATIO",
@@ -644,15 +644,15 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Diagnostic commands:",
+            "name": "Diagnostic commands",
             "description": "Introspect, tag and inspect packages."
           },
           {
-            "name": "Network options:",
+            "name": "Network options",
             "description": "Settings that affect remote connectivity."
           },
           {
-            "name": "Output options:",
+            "name": "Output options",
             "description": "Settings that affect how results are rendered."
           }
         ],
@@ -701,7 +701,7 @@
         ],
         "x-aclida-categories": [
           {
-            "name": "Diagnostic commands:",
+            "name": "Diagnostic commands",
             "description": "Introspect, tag and inspect packages."
           }
         ],
@@ -1152,7 +1152,7 @@
     ],
     "x-aclida-categories": [
       {
-        "name": "Output options:",
+        "name": "Output options",
         "description": "Settings that affect how results are rendered."
       }
     ],

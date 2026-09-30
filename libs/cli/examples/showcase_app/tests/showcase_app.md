@@ -238,8 +238,9 @@ it.
 - When I run `./bin/showcase_app --help`
 - Then I get no error
 - And the output contains `Usage: showcase_app [OPTIONS] [COMMAND]`
-- And the output contains `Diagnostic commands:`
-- And the output contains `Lifecycle commands:`
+- And the output contains `Diagnostic commands`
+- And the output contains `Lifecycle commands`
+- And the output does not contain `Lifecycle commands:`
 - And the output contains `Topics:`
 - And the output contains `  concepts  Background reading on the domain model`
 - And the output contains `Environment variables:`

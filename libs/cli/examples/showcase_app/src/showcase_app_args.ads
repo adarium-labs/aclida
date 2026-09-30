@@ -52,22 +52,22 @@ package Showcase_App_Args is
    ---------------------------------------------------------------------------
 
    Network_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Network options:"),
+     (Name        => To_String_Type ("Network options"),
       Description => To_String_Type ("Settings that affect remote connectivity."));
    Network_Cat         : constant Args.Category_Access := Network_Cat_Storage'Access;
 
    Output_Cat_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Output options:"),
+     (Name        => To_String_Type ("Output options"),
       Description => To_String_Type ("Settings that affect how results are rendered."));
    Output_Cat         : constant Args.Category_Access := Output_Cat_Storage'Access;
 
    Lifecycle_Cmds_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Lifecycle commands:"),
+     (Name        => To_String_Type ("Lifecycle commands"),
       Description => To_String_Type ("Install, remove and configure packages."));
    Lifecycle_Cmds         : constant Args.Category_Access := Lifecycle_Cmds_Storage'Access;
 
    Diagnostic_Cmds_Storage : aliased constant Args.Category_Description :=
-     (Name        => To_String_Type ("Diagnostic commands:"),
+     (Name        => To_String_Type ("Diagnostic commands"),
       Description => To_String_Type ("Introspect, tag and inspect packages."));
    Diagnostic_Cmds         : constant Args.Category_Access := Diagnostic_Cmds_Storage'Access;
 

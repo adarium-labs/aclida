@@ -26,6 +26,14 @@ example directory). bbt 0.3.0 merges standard error into the output.
 - Then the output contains `"summary": "Documentation producer reference app (feeds aclida-doc)"`
 - And the output does not contain `aclida-man`
 
+## Scenario: the registry dump names the categories without a colon
+
+- When I run `./bin/doc_producer_demo __dump-registry`
+- Then the output contains `"name": "Output options",`
+- And the output contains `"name": "Lifecycle commands",`
+- And the output does not contain `options:"`
+- And the output does not contain `commands:"`
+
 ## Scenario: the registry dump declares exit code 2 as a usage error
 
 - When I run `./bin/doc_producer_demo __dump-registry`

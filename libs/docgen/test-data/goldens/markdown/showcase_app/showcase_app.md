@@ -26,7 +26,7 @@ exercise every public feature of the Aclida CLI framework in a single example.
 | `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE_USE_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
 | `--help, -h` | Display this help message and exit |
 
-**Output options:**
+**Output options**
 Settings that affect how results are rendered.
 
 | Option | Description |
