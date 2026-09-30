@@ -202,15 +202,13 @@ package body Aclida.CLI.Completion.Install is
             --  template; slot 0 carries the composed example command.
             return
               I18n_Calls.Tr_Template
-                (Msgid   =>
-                   "Auto-install is not supported for PowerShell. " & "Append the script to your $PROFILE instead: {0}",
+                (Msgid   => "automatic installation is not available for PowerShell: append the script with '{0}'",
                  Ctxt    => "error",
                  Params  => [1 => App_Name & To_String_Type (" completion powershell >> $PROFILE")],
                  Default =>
-                   To_String_Type ("Auto-install is not supported for PowerShell. ")
-                   & To_String_Type ("Append the script to your $PROFILE instead: ")
+                   To_String_Type ("automatic installation is not available for PowerShell: append the script with '")
                    & App_Name
-                   & To_String_Type (" completion powershell >> $PROFILE"));
+                   & To_String_Type (" completion powershell >> $PROFILE'"));
 
          when others            =>
             return Empty_String;

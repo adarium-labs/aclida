@@ -945,7 +945,7 @@ package body Aclida_Integration_Tests is
    begin
       Assert (Err.Get_Category (Error) = Err.Unknown_Command, "Category should be Unknown_Command");
       Assert (Err.Has_Suggestions (Error), "Error should have suggestions");
-      Assert (Contains (Formatted, "Did you mean"), "Should suggest similar command");
+      Assert (Contains (Formatted, "a similar name exists: "), "Should suggest similar command");
       Assert (Contains (Formatted, "'serve'"), "Should suggest 'serve'");
    end Test_Unknown_Command_With_Suggestion;
 

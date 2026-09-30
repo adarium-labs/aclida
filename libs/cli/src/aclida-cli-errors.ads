@@ -34,7 +34,7 @@
 --    Error : constant CLI_Error := Unknown_Command_Error
 --      ("comit", (+"commit", +"checkout", +"cherry-pick"));
 --    Put_Line (Format_Error (Error));
---    --  Output: Unknown command 'comit'. Did you mean 'commit'?
+--    --  Output: error: unknown command 'comit' (a similar name exists: 'commit')
 
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Validation;
@@ -300,7 +300,7 @@ package Aclida.CLI.Errors is
    function Format_Error_Color (Error : CLI_Error) return String_Type;
 
    --  Format suggestions for display.
-   --  Returns "Did you mean 'X'?" or "Did you mean one of: 'X', 'Y', 'Z'?".
+   --  Returns "a similar name exists: 'X'" or "similar names exist: 'X', 'Y', 'Z'".
    --  @param Suggestions Array of suggestions to format
    --  @param Count Number of valid suggestions
    --  @return Formatted suggestion string, or empty if no suggestions
@@ -341,7 +341,8 @@ package Aclida.CLI.Errors is
    --  Add argument name context
    function With_Argument_Name (Error : CLI_Error; Name : String_Type) return CLI_Error;
 
-   --  Enable/disable help hint
+   --  Enable/disable help hint.  Kept for API compatibility: the formatter
+   --  no longer appends a "Use --help" hint (the message states the failure).
    function With_Help_Hint (Error : CLI_Error; Show : Boolean) return CLI_Error;
 
 private

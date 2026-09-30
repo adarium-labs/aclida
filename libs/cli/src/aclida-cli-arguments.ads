@@ -905,6 +905,10 @@ package Aclida.CLI.Arguments is
    --  Returns True if the argument is an Option.
    function Is_Option (Argument_Instance : Argument_Access) return Boolean;
 
+   --  How a message names the argument: "--long" for an option or a flag
+   --  ("-c" when it has no long name), "<name>" for a positional argument.
+   function Get_Display_Name (Argument_Instance : Argument_Access) return String_Type;
+
    ---------------------------------------------------------------------------
    --  Flag Display Control
    ---------------------------------------------------------------------------

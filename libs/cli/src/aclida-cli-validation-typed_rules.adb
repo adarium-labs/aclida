@@ -47,10 +47,10 @@ package body Aclida.CLI.Validation.Typed_Rules is
          --  I18N-LOCALIZATION (§4.6.Q, ctxt "error", D4 identity).
          return
            I18n_Calls.Tr_Template
-             (Msgid   => "Constraint violated: {0}",
+             (Msgid   => "this combination is not allowed: {0}",
               Ctxt    => "error",
               Params  => [1 => Cond_Desc],
-              Default => To_String_Type ("Constraint violated: ") & Cond_Desc);
+              Default => To_String_Type ("this combination is not allowed: ") & Cond_Desc);
       end if;
 
       --  General case: describe what's required and when.
@@ -187,17 +187,16 @@ package body Aclida.CLI.Validation.Typed_Rules is
                if Length (Effect_Error) > 0 then
                   --  Effect generated its own message - use it,
                   --  enhanced with condition context.
-                  --  I18N-LOCALIZATION (§4.6.Q, D4): the " [when …]"
-                  --  suffix is a routed template carrying the condition
-                  --  description (identity keeps today's bytes).
+                  --  I18N-LOCALIZATION (§4.6.Q, D4): the " when …" suffix
+                  --  is a routed template carrying the condition
+                  --  description.
                   return
                     Validation_Failure
                       (I18n_Calls.Tr_Template
-                         (Msgid   => "{0} [when {1}]",
+                         (Msgid   => "{0} when {1}",
                           Ctxt    => "error",
                           Params  => [Effect_Error, R.Condition.To_String],
-                          Default =>
-                            Effect_Error & To_String_Type (" [when ") & R.Condition.To_String & To_String_Type ("]")));
+                          Default => Effect_Error & To_String_Type (" when ") & R.Condition.To_String));
                else
                   --  Generate message from condition and effect
                   return Validation_Failure (Generate_Auto_Message (R.Condition, R.Effect));

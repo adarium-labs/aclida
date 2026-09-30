@@ -19,18 +19,19 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    --  Helper: Create Argument List String
    ---------------------------------------------------------------------------
 
+   --  The display form of an argument ("--long" / "<name>") in single quotes.
+   function Quoted_Name (Argument : Argument_Access) return String_Type
+   is (To_String_Type ("'") & Args.Get_Display_Name (Argument) & To_String_Type ("'"));
+
+   --  Comma-separated list of quoted argument names: "'--a', '--b'".
    function Format_Argument_List (Arguments : Argument_Access_Array; Count : Natural) return String_Type is
       Result : String_Type := Empty_String;
    begin
       for I in 1 .. Count loop
          if I > 1 then
-            if I = Count then
-               Result := Result & To_String_Type (" and ");
-            else
-               Result := Result & To_String_Type (", ");
-            end if;
+            Result := Result & To_String_Type (", ");
          end if;
-         Result := Result & To_String_Type ("--") & Args.Get_Long_Name (Arguments (I));
+         Result := Result & Quoted_Name (Arguments (I));
       end loop;
       return Result;
    end Format_Argument_List;
@@ -55,7 +56,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             if Missing_Count > 0 then
                Missing := Missing & To_String_Type (", ");
             end if;
-            Missing := Missing & To_String_Type ("--") & Args.Get_Long_Name (Self.Arguments (I));
+            Missing := Missing & Quoted_Name (Self.Arguments (I));
             Missing_Count := Missing_Count + 1;
          end if;
       end loop;
@@ -69,13 +70,13 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             Plural  : constant String := (if Missing_Count > 1 then "s" else "");
             Verb    : constant String := (if Missing_Count > 1 then "are" else "is");
             Default : constant String_Type :=
-              To_String_Type ("Required option" & Plural & " ") & Missing & To_String_Type (" " & Verb & " missing");
+              To_String_Type ("the option" & Plural & " ") & Missing & To_String_Type (" " & Verb & " required");
          begin
             return
               Aclida.CLI.Validation.Validation_Failure
                 (I18n_Calls.Tr_Plural
-                   (Msgid        => "Required option {0} is missing",
-                    Msgid_Plural => "Required options {0} are missing",
+                   (Msgid        => "the option {0} is required",
+                    Msgid_Plural => "the options {0} are required",
                     Ctxt         => "error",
                     N            => Missing_Count,
                     Params       => [1 => Missing],
@@ -93,17 +94,14 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  I18N-LOCALIZATION (§4.6.R, ctxt "error").
          return I18n_Calls.Tr (To_String_Type ("no requirements"), "error");
       elsif Self.Count = 1 then
-         --  §4.6.R (D4 identity): the option name travels without its
-         --  dashes; the "option --" prefix stays inside the msgid.
+         --  §4.6.R (D4 identity): the display name ("--long" / "<name>")
+         --  travels as the parameter, the quotes stay inside the msgid.
          return
            I18n_Calls.Tr_Template
-             (Msgid   => "option --{0} must be present",
+             (Msgid   => "'{0}' must be present",
               Ctxt    => "error",
-              Params  => [1 => Args.Get_Long_Name (Self.Arguments (1))],
-              Default =>
-                To_String_Type ("option --")
-                & Args.Get_Long_Name (Self.Arguments (1))
-                & To_String_Type (" must be present"));
+              Params  => [1 => Args.Get_Display_Name (Self.Arguments (1))],
+              Default => Quoted_Name (Self.Arguments (1)) & To_String_Type (" must be present"));
       else
          --  §4.6.R (D4): the joined list is framework-composed (each name
          --  passes through as-is) and travels as one parameter — same
@@ -156,13 +154,13 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       return
         Aclida.CLI.Validation.Validation_Failure
           (I18n_Calls.Tr_Template
-             (Msgid   => "At least one of {0} must be present",
+             (Msgid   => "at least one of the options {0} is required",
               Ctxt    => "error",
               Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
               Default =>
-                To_String_Type ("At least one of ")
+                To_String_Type ("at least one of the options ")
                 & Format_Argument_List (Self.Arguments, Self.Count)
-                & To_String_Type (" must be present")));
+                & To_String_Type (" is required")));
    end Evaluate;
 
    overriding
@@ -211,7 +209,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             if Present_Count > 0 then
                Present_Args := Present_Args & To_String_Type (", ");
             end if;
-            Present_Args := Present_Args & To_String_Type ("--") & Args.Get_Long_Name (Self.Arguments (I));
+            Present_Args := Present_Args & Quoted_Name (Self.Arguments (I));
             Present_Count := Present_Count + 1;
          end if;
       end loop;
@@ -225,15 +223,15 @@ package body Aclida.CLI.Validation.Concrete_Effects is
             Plural  : constant String := (if Present_Count > 1 then "s" else "");
             Verb    : constant String := (if Present_Count > 1 then "are" else "is");
             Default : constant String_Type :=
-              To_String_Type ("Forbidden option" & Plural & " ")
+              To_String_Type ("the option" & Plural & " ")
               & Present_Args
               & To_String_Type (" " & Verb & " not allowed");
          begin
             return
               Aclida.CLI.Validation.Validation_Failure
                 (I18n_Calls.Tr_Plural
-                   (Msgid        => "Forbidden option {0} is not allowed",
-                    Msgid_Plural => "Forbidden options {0} are not allowed",
+                   (Msgid        => "the option {0} is not allowed",
+                    Msgid_Plural => "the options {0} are not allowed",
                     Ctxt         => "error",
                     N            => Present_Count,
                     Params       => [1 => Present_Args],
@@ -248,16 +246,13 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    function To_String (Self : Must_Not_Have_Effect) return String_Type is
    begin
       if Self.Count = 1 then
-         --  §4.6.R (D4 identity): name without dashes; prefix in msgid.
+         --  §4.6.R (D4 identity): display name as parameter, quotes in msgid.
          return
            I18n_Calls.Tr_Template
-             (Msgid   => "option --{0} must not be present",
+             (Msgid   => "'{0}' must not be present",
               Ctxt    => "error",
-              Params  => [1 => Args.Get_Long_Name (Self.Arguments (1))],
-              Default =>
-                To_String_Type ("option --")
-                & Args.Get_Long_Name (Self.Arguments (1))
-                & To_String_Type (" must not be present"));
+              Params  => [1 => Args.Get_Display_Name (Self.Arguments (1))],
+              Default => Quoted_Name (Self.Arguments (1)) & To_String_Type (" must not be present"));
       else
          --  §4.6.R (D4): joined list as one parameter (§4.6.G limitation).
          return
@@ -300,7 +295,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          --  I18N-LOCALIZATION (§4.6.R, ctxt "error").  (The To_String
          --  "unconditional failure" below is NOT routed: internal sentinel.)
          return
-           Aclida.CLI.Validation.Validation_Failure (I18n_Calls.Tr (To_String_Type ("Constraint violation"), "error"));
+           Aclida.CLI.Validation.Validation_Failure
+             (I18n_Calls.Tr (To_String_Type ("the command line does not satisfy a constraint"), "error"));
       end if;
    end Evaluate;
 
@@ -447,11 +443,11 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          return
            Aclida.CLI.Validation.Validation_Failure
              (I18n_Calls.Tr_Template
-                (Msgid   => "At least one of the following must be satisfied: ({0}) or ({1})",
+                (Msgid   => "at least one of these conditions must be true: ({0}) or ({1})",
                  Ctxt    => "error",
                  Params  => [Left_Err.Message, Right_Err.Message],
                  Default =>
-                   To_String_Type ("At least one of the following must be satisfied: (")
+                   To_String_Type ("at least one of these conditions must be true: (")
                    & Left_Err.Message
                    & To_String_Type (") or (")
                    & Right_Err.Message
@@ -535,9 +531,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
    overriding
    procedure Collect_Involved
-     (Self       : And_Effect;
-      Is_Present : not null Eff_If.Argument_Present_Function;
-      Into       : in out Cond_If.Involvement_List) is
+     (Self : And_Effect; Is_Present : not null Eff_If.Argument_Present_Function; Into : in out Cond_If.Involvement_List)
+   is
    begin
       Eff_If.Collect_Involved (Self.Left.all, Is_Present, Into);
       Eff_If.Collect_Involved (Self.Right.all, Is_Present, Into);
@@ -545,9 +540,8 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
    overriding
    procedure Collect_Involved
-     (Self       : Or_Effect;
-      Is_Present : not null Eff_If.Argument_Present_Function;
-      Into       : in out Cond_If.Involvement_List) is
+     (Self : Or_Effect; Is_Present : not null Eff_If.Argument_Present_Function; Into : in out Cond_If.Involvement_List)
+   is
    begin
       Eff_If.Collect_Involved (Self.Left.all, Is_Present, Into);
       Eff_If.Collect_Involved (Self.Right.all, Is_Present, Into);

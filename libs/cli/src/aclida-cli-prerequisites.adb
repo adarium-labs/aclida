@@ -134,26 +134,26 @@ is
          when Metadata_Key_Present         =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' requires metadata key '{1}'",
+                (Msgid   => "the command '{0}' requires the metadata key '{1}'",
                  Ctxt    => "error",
                  Params  => [Command_Name, Item.Metadata_Presence_Key],
                  Default =>
-                   To_String_Type ("command '")
+                   To_String_Type ("the command '")
                    & Command_Name
-                   & To_String_Type ("' requires metadata key '")
+                   & To_String_Type ("' requires the metadata key '")
                    & Item.Metadata_Presence_Key
                    & To_String_Type ("'"));
 
          when Metadata_Key_Equals          =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' requires metadata '{1}'",
+                (Msgid   => "the command '{0}' requires the metadata '{1}'",
                  Ctxt    => "error",
                  Params  => [Command_Name, Item.Metadata_Equals_Key],
                  Default =>
-                   To_String_Type ("command '")
+                   To_String_Type ("the command '")
                    & Command_Name
-                   & To_String_Type ("' requires metadata '")
+                   & To_String_Type ("' requires the metadata '")
                    & Item.Metadata_Equals_Key
                    & To_String_Type ("' = '")
                    & Item.Metadata_Equals_Value
@@ -162,52 +162,52 @@ is
          when File_Exists                  =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' requires file '{1}'",
+                (Msgid   => "the command '{0}' requires the file '{1}'",
                  Ctxt    => "error",
                  Params  => [Command_Name, Item.Path],
                  Default =>
-                   To_String_Type ("command '")
+                   To_String_Type ("the command '")
                    & Command_Name
-                   & To_String_Type ("' requires file '")
+                   & To_String_Type ("' requires the file '")
                    & Item.Path
-                   & To_String_Type ("' to exist"));
+                   & To_String_Type ("'"));
 
          when Directory_Exists             =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' requires directory '{1}'",
+                (Msgid   => "the command '{0}' requires the directory '{1}'",
                  Ctxt    => "error",
                  Params  => [Command_Name, Item.Path],
                  Default =>
-                   To_String_Type ("command '")
+                   To_String_Type ("the command '")
                    & Command_Name
-                   & To_String_Type ("' requires directory '")
+                   & To_String_Type ("' requires the directory '")
                    & Item.Path
-                   & To_String_Type ("' to exist"));
+                   & To_String_Type ("'"));
 
          when Environment_Variable_Present =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' requires environment variable '{1}'",
+                (Msgid   => "the command '{0}' requires the environment variable '{1}'",
                  Ctxt    => "error",
                  Params  => [Command_Name, Item.Environment_Presence_Name],
                  Default =>
-                   To_String_Type ("command '")
+                   To_String_Type ("the command '")
                    & Command_Name
-                   & To_String_Type ("' requires environment variable '")
+                   & To_String_Type ("' requires the environment variable '")
                    & Item.Environment_Presence_Name
                    & To_String_Type ("'"));
 
          when Environment_Variable_Equals  =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' requires environment variable '{1}'",
+                (Msgid   => "the command '{0}' requires the environment variable '{1}'",
                  Ctxt    => "error",
                  Params  => [Command_Name, Item.Environment_Equals_Name],
                  Default =>
-                   To_String_Type ("command '")
+                   To_String_Type ("the command '")
                    & Command_Name
-                   & To_String_Type ("' requires environment variable '")
+                   & To_String_Type ("' requires the environment variable '")
                    & Item.Environment_Equals_Name
                    & To_String_Type ("' = '")
                    & Item.Environment_Equals_Value
@@ -216,13 +216,13 @@ is
          when Custom_Predicate             =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "'{0}' failed prerequisite '{1}'",
+                (Msgid   => "the command '{0}' failed the prerequisite '{1}'",
                  Ctxt    => "error",
                  Params  => [Command_Name, Item.Predicate_Name],
                  Default =>
-                   To_String_Type ("command '")
+                   To_String_Type ("the command '")
                    & Command_Name
-                   & To_String_Type ("' failed prerequisite '")
+                   & To_String_Type ("' failed the prerequisite '")
                    & Item.Predicate_Name
                    & To_String_Type ("'"));
       end case;

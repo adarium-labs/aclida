@@ -99,9 +99,9 @@ package body Aclida_Occurrence_Test_Support is
             return To_String_Type (REWRITTEN_TEXT);
          end if;
       elsif Starts (Request.Msgid, "expected exactly")
-        or else Starts (Request.Msgid, "requires at least")
-        or else Starts (Request.Msgid, "accepts at most")
-        or else Starts (Request.Msgid, "accepts no values")
+        or else Starts (Request.Msgid, "expected at least")
+        or else Starts (Request.Msgid, "expected at most")
+        or else Starts (Request.Msgid, "expected no value")
       then
          Arity_Calls := Arity_Calls + 1;
          Arity_Msgid := Request.Msgid;

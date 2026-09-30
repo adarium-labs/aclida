@@ -441,62 +441,6 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Add_Suggestions;
 
-   --  Format suggestion message for unknown command/option errors
-   --  (§4.6.G, FUNC-I18N-003/FUNC-I18N-004).  Unified template set with
-   --  Aclida.CLI.Errors (one msgid set, not two): the msgids are
-   --   "Did you mean '{0}'?" and "Did you mean one of: {0}?" — the
-   --  leading space is caller-owned separation scaffolding, NOT part of
-   --  the msgid.  Returns empty string if no suggestions.
-   function Format_Suggestions (Suggestions : Sug.Suggestion_Array) return String_Type is
-      Count : constant Natural := Sug.Suggestion_Count (Suggestions);
-   begin
-      if Count = 0 then
-         return Empty_String;
-      end if;
-
-      declare
-         First_Name : constant String_Type := Suggestions (Suggestions'First).Name;
-      begin
-         if Count = 1 then
-            return
-              To_String_Type (" ")
-              & I18n_Calls.Tr_Template
-                  (Msgid   => "Did you mean '{0}'?",
-                   Ctxt    => "suggestion",
-                   Params  => [1 => First_Name],
-                   Default => To_String_Type ("Did you mean '") & First_Name & To_String_Type ("'?"));
-         end if;
-
-         --  Multiple suggestions: the joined list is framework-composed
-         --  from the suggestion names (each name passes through as-is);
-         --  the host re-positions the list as a whole (§4.6.G limitation).
-         --  This site's historical identity composition joins the names
-         --  unquoted — kept byte-identical; the msgid set is shared with
-         --  Aclida.CLI.Errors.
-         declare
-            Joined : String_Type := Empty_String;
-            First  : Boolean := True;
-         begin
-            for I in Suggestions'Range loop
-               if Suggestions (I).Distance <= Sug.Max_Distance then
-                  if not First then
-                     Joined := Joined & To_String_Type (", ");
-                  end if;
-                  Joined := Joined & Suggestions (I).Name;
-                  First := False;
-               end if;
-            end loop;
-            return
-              To_String_Type (" ")
-              & I18n_Calls.Tr_Template
-                  (Msgid   => "Did you mean one of: {0}?",
-                   Ctxt    => "suggestion",
-                   Params  => [1 => Joined],
-                   Default => To_String_Type ("Did you mean one of: ") & Joined & To_String_Type ("?"));
-         end;
-      end;
-   end Format_Suggestions;
-
    function Parsed_Value_Count (Arg : Args.Argument_Access) return Natural is
    begin
       return Natural (Args.String_Type_Vectors.Length (Args.Get_Values (Arg)));

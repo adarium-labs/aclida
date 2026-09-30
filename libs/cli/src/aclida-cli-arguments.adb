@@ -522,6 +522,18 @@ package body Aclida.CLI.Arguments is
       return Argument_Instance.all in Option'Class;
    end Is_Option;
 
+   function Get_Display_Name (Argument_Instance : Argument_Access) return String_Type is
+      Name : constant String_Type := Get_Name (Argument_Instance);
+   begin
+      if Is_Argument (Argument_Instance) then
+         return To_String_Type ("<") & Name & To_String_Type (">");
+      elsif Length (Name) > 0 then
+         return To_String_Type ("--") & Name;
+      else
+         return To_String_Type ("-") & From_Character (Get_Short_Name (Argument_Instance));
+      end if;
+   end Get_Display_Name;
+
    ---------------------------------------------------------------------------
    --  Flag Display Control
    ---------------------------------------------------------------------------

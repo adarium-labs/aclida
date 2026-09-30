@@ -1064,7 +1064,7 @@ package body Aclida_I18n_Tests is
       R := Ary.Validate_Arity (Ary.One_Plus, 0);
       Assert (not R.Is_Valid, "One_Plus with 0 values shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "requires at least 1 value",
+        (To_Latin_1 (R.Error_Message) = "expected at least 1 value, got none",
          String'("Arity identity golden for One_Plus/0 mismatch (no count), got '")
          & To_Latin_1 (R.Error_Message)
          & String'("'"));
@@ -1072,7 +1072,7 @@ package body Aclida_I18n_Tests is
       R := Ary.Validate_Arity (Ary.At_Least (3), 1);
       Assert (not R.Is_Valid, "At_Least (3) with 1 value shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "requires at least 3 values, got 1",
+        (To_Latin_1 (R.Error_Message) = "expected at least 3 values, got 1",
          String'("Arity identity golden for At_Least(3)/1 mismatch, got '")
          & To_Latin_1 (R.Error_Message)
          & String'("'"));
@@ -1080,13 +1080,13 @@ package body Aclida_I18n_Tests is
       R := Ary.Validate_Arity (Ary.Optional, 2);
       Assert (not R.Is_Valid, "Optional with 2 values shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "accepts at most 1 value, got 2",
+        (To_Latin_1 (R.Error_Message) = "expected at most 1 value, got 2",
          String'("Arity identity golden for Optional/2 mismatch, got '") & To_Latin_1 (R.Error_Message) & String'("'"));
 
       R := Ary.Validate_Arity (Ary.At_Most (3), 5);
       Assert (not R.Is_Valid, "At_Most (3) with 5 values shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "accepts at most 3 values, got 5",
+        (To_Latin_1 (R.Error_Message) = "expected at most 3 values, got 5",
          String'("Arity identity golden for At_Most(3)/5 mismatch, got '")
          & To_Latin_1 (R.Error_Message)
          & String'("'"));
@@ -1094,7 +1094,7 @@ package body Aclida_I18n_Tests is
       R := Ary.Validate_Arity (Ary.At_Most (0), 1);
       Assert (not R.Is_Valid, "At_Most (0) with 1 value shall fail");
       Assert
-        (To_Latin_1 (R.Error_Message) = "accepts no values, got 1",
+        (To_Latin_1 (R.Error_Message) = "expected no value, got 1",
          String'("Arity identity golden for At_Most(0)/1 mismatch, got '")
          & To_Latin_1 (R.Error_Message)
          & String'("'"));
@@ -1183,7 +1183,7 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "Option 'out' requires a value",
+        (To_Latin_1 (Result.Error_Message) = "the option '--out' has no value",
          String'("Parser missing-value identity golden mismatch, got '")
          & To_Latin_1 (Result.Error_Message)
          & String'("'"));
@@ -1204,7 +1204,7 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "Unknown option: bogus",
+        (To_Latin_1 (Result.Error_Message) = "the option '--bogus' is not defined",
          String'("Parser unknown-option identity golden mismatch, got '")
          & To_Latin_1 (Result.Error_Message)
          & String'("'"));
@@ -1230,7 +1230,7 @@ package body Aclida_I18n_Tests is
 
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "Option 'out' requires a value",
+        (To_Latin_1 (Result.Error_Message) = "the option '--out' has no value",
          String'("Rendered parser message with substituting host callback mismatch, got '")
          & To_Latin_1 (Result.Error_Message)
          & String'("'"));
@@ -1238,12 +1238,13 @@ package body Aclida_I18n_Tests is
         (Callback_Call_Count = 1,
          "The parser shall consult the translation seam exactly once (fails until the call site is routed)");
       Assert
-        (To_Latin_1 (Last_Msgid) = "Option '{0}' requires a value",
+        (To_Latin_1 (Last_Msgid) = "the option '{0}' has no value",
          String'("The parser missing-value msgid template shall travel untouched, got '")
          & To_Latin_1 (Last_Msgid)
          & String'("'"));
       Assert (Last_Param_Count = 1, "The parser missing-value template carries exactly one parameter");
-      Assert (To_Latin_1 (Last_Params (1)) = "out", "Parameter 1 (option name) shall arrive AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "--out", "Parameter 1 (option name, as typed) shall arrive AS-IS and unformatted");
 
       I18n.Deactivate;
    end Test_Parser_Missing_Value_Callback_Params;
@@ -1267,7 +1268,7 @@ package body Aclida_I18n_Tests is
       Result := Pri.Evaluate_All (Command_Definition, Context);
       Assert (not Result.Satisfied, "A missing metadata key shall fail the prerequisite chain");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "command 'deploy' requires metadata key 'config_loaded'",
+        (To_Latin_1 (Result.Error_Message) = "the command 'deploy' requires the metadata key 'config_loaded'",
          String'("Prerequisite metadata-key identity golden mismatch, got '")
          & To_Latin_1 (Result.Error_Message)
          & String'("'"));
@@ -1281,7 +1282,7 @@ package body Aclida_I18n_Tests is
       Result := Pri.Evaluate_All (Command_Definition, Context);
       Assert (not Result.Satisfied, "A failing predicate shall fail the prerequisite chain");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "command 'deploy' failed prerequisite 'workspace_clean'",
+        (To_Latin_1 (Result.Error_Message) = "the command 'deploy' failed the prerequisite 'workspace_clean'",
          String'("Prerequisite predicate identity golden mismatch, got '")
          & To_Latin_1 (Result.Error_Message)
          & String'("'"));
@@ -1319,7 +1320,7 @@ package body Aclida_I18n_Tests is
          String'("Prerequisite evaluation shall consult the translation seam exactly once")
          & String'(" (fails until the call site is routed)"));
       Assert
-        (To_Latin_1 (Last_Msgid) = "'{0}' requires metadata key '{1}'",
+        (To_Latin_1 (Last_Msgid) = "the command '{0}' requires the metadata key '{1}'",
          String'("The prerequisite msgid template shall travel untouched, got '")
          & To_Latin_1 (Last_Msgid)
          & String'("'"));
@@ -1343,34 +1344,34 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert
-        (Validation_Result_Message (Val.Not_Empty (Empty_String)) = "Value cannot be empty",
+        (Validation_Result_Message (Val.Not_Empty (Empty_String)) = "the value is empty",
          String'("Validation identity golden for empty mismatch, got '")
          & Validation_Result_Message (Val.Not_Empty (Empty_String))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Not_Blank (Empty_String)) = "Value cannot be blank",
+        (Validation_Result_Message (Val.Not_Blank (Empty_String)) = "the value is empty",
          String'("Validation identity golden for blank mismatch, got '")
          & Validation_Result_Message (Val.Not_Blank (Empty_String))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Not_Blank (To_String_Type ("   "))) = "Value cannot be blank (all whitespace)",
+        (Validation_Result_Message (Val.Not_Blank (To_String_Type ("   "))) = "the value contains only whitespace",
          String'("Validation identity golden for all-whitespace mismatch, got '")
          & Validation_Result_Message (Val.Not_Blank (To_String_Type ("   ")))
          & String'("'"));
       Assert
         (Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5))
-         = "Value exceeds maximum length of 5",
+         = "the value is longer than 5 characters",
          String'("Validation identity golden for max-length mismatch, got '")
          & Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3)) = "Value must be at least 3 characters",
+        (Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3)) = "the value is shorter than 3 characters",
          String'("Validation identity golden for min-length mismatch, got '")
          & Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3))
          & String'("'"));
       Assert
         (Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!")))
-         = "Value must contain only alphanumeric characters",
+         = "the value contains characters that are not letters or digits",
          String'("Validation identity golden for alphanumeric mismatch, got '")
          & Validation_Result_Message (Val.Alphanumeric_Only (To_String_Type ("hello!")))
          & String'("'"));
@@ -1390,7 +1391,7 @@ package body Aclida_I18n_Tests is
       Result := Val.Matches_Pattern (To_String_Type ("HELLO"), To_String_Type ("^[a-z]+$"));
 
       Assert
-        (Validation_Result_Message (Result) = "Value does not match pattern: ^[a-z]+$",
+        (Validation_Result_Message (Result) = "the value does not match the pattern '^[a-z]+$'",
          String'("Rendered pattern message with substituting host callback mismatch, got '")
          & Validation_Result_Message (Result)
          & String'("'"));
@@ -1398,7 +1399,7 @@ package body Aclida_I18n_Tests is
         (Callback_Call_Count = 1,
          "The pattern validator shall consult the translation seam exactly once (fails until the call site is routed)");
       Assert
-        (To_Latin_1 (Last_Msgid) = "Value does not match pattern: {0}",
+        (To_Latin_1 (Last_Msgid) = "the value does not match the pattern '{0}'",
          String'("The pattern msgid template shall travel untouched, got '") & To_Latin_1 (Last_Msgid) & String'("'"));
       Assert (Last_Param_Count = 1, "The pattern template carries exactly one parameter");
       Assert (To_Latin_1 (Last_Params (1)) = "^[a-z]+$", "Parameter 1 (pattern) shall arrive AS-IS and unformatted");
@@ -1420,11 +1421,11 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert
-        (Description = "at least one of --alpha and --beta must be present",
+        (Description = "at least one of '--alpha', '--beta' must be present",
          String'("Effect description identity golden mismatch, got '") & Description & String'("'"));
       Assert (Val.Single_Results.Is_Failure (Result), "Must_Have_One with neither option present shall fail");
       Assert
-        (Validation_Result_Message (Result) = "At least one of --alpha and --beta must be present",
+        (Validation_Result_Message (Result) = "at least one of the options '--alpha', '--beta' is required",
          String'("Effect evaluation identity golden mismatch, got '")
          & Validation_Result_Message (Result)
          & String'("'"));
@@ -1451,7 +1452,7 @@ package body Aclida_I18n_Tests is
       Assert (Val.Single_Results.Is_Failure (Result), "A rule whose condition holds and whose effect fails shall fail");
       Assert
         (Validation_Result_Message (Result)
-         = "At least one of --alpha and --beta must be present [when option --gamma is present]",
+         = "at least one of the options '--alpha', '--beta' is required when '--gamma' is present",
          String'("Typed-rule auto-message identity golden mismatch, got '")
          & Validation_Result_Message (Result)
          & String'("'"));
@@ -1470,7 +1471,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert (Message'Length > 0, "Parsing 'abc' into a 1 .. 10 integer shall raise Constraint_Error");
       Assert
-        (Message = "Invalid integer value: 'abc'. Expected value in range 1 .. 10",
+        (Message = "value 'abc' is not an integer in the range 1 .. 10",
          String'("Integer invalid-value identity golden mismatch, got '") & Message & String'("'"));
    end Test_Constrained_Integer_Invalid_Value_Identity;
 
@@ -1485,7 +1486,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert (Message'Length > 0, "Parsing 'stat' into a Start/Stop enumeration shall raise Constraint_Error");
       Assert
-        (Message = "Invalid value: 'stat'. Did you mean 'start'?",
+        (Message = "value 'stat' is not allowed (a similar value exists: 'start')",
          String'("Enumeration suggestion identity golden mismatch, got '") & Message & String'("'"));
    end Test_Constrained_Enum_Suggestion_Identity;
 
@@ -1500,7 +1501,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert (Message'Length > 0, "Parsing 'zzz' into a Start/Stop enumeration shall raise Constraint_Error");
       Assert
-        (Message = "Invalid enumeration value: 'zzz'. Valid values are: start, stop",
+        (Message = "value 'zzz' is not one of the allowed values: start, stop",
          String'("Enumeration valid-values identity golden mismatch, got '") & Message & String'("'"));
    end Test_Constrained_Enum_No_Suggestion_Identity;
 
@@ -1525,7 +1526,7 @@ package body Aclida_I18n_Tests is
       begin
          Assert (Message'Length > 0, "A value outside the allowed set shall raise Constraint_Error on Validate");
          Assert
-           (Message = "Value 'x' is not in allowed values: 'a', 'b'",
+           (Message = "value 'x' is not one of the allowed values: 'a', 'b'",
             String'("String allowed-values identity golden mismatch, got '") & Message & String'("'"));
       end;
    end Test_Constrained_String_Not_In_Allowed_Identity;
@@ -1543,12 +1544,9 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert (Message'Length > 0, "Parsing '99.0' into a 0.0 .. 10.0 float shall raise Constraint_Error");
       declare
-         --  NOTE: the current composition emits backslash-escaped quotes
-         --  around the input ("\'99.0\'") and renders the range with the
-         --  digits-6 'Image notation.  Identity = current bytes,
-         --  backslashes included.
-         Golden   : constant String :=
-           "Value out of range: \'99.0\'. Expected value in range 0.00000E+00 .. 1.00000E+01";
+         --  NOTE: the value is quoted without escapes (KI-029) and the
+         --  range uses the digits-6 'Image notation.
+         Golden   : constant String := "value '99.0' is not in the range 0.00000E+00 .. 1.00000E+01";
          Diff_Pos : Natural := 0;
       begin
          if Message'Length = Golden'Length then
@@ -1596,7 +1594,7 @@ package body Aclida_I18n_Tests is
       Assert (SC.Is_Failure (Result), "Add with an empty Token shall fail");
       if SC.Is_Failure (Result) then
          Assert
-           (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "Add: empty Token rejected",
+           (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "the shortcut token is empty",
             String'("Shortcut Add empty-token identity golden mismatch, got '")
             & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result)))
             & String'("'"));
@@ -1615,7 +1613,7 @@ package body Aclida_I18n_Tests is
       Assert (SC.Is_Failure (Result), "Remove of an unregistered Token shall fail");
       if SC.Is_Failure (Result) then
          Assert
-           (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "Remove: Token not registered",
+           (To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result))) = "the shortcut token is not registered",
             String'("Shortcut Remove unregistered identity golden mismatch, got '")
             & To_Latin_1 (Errs.Get_Message (SC.Get_Error (Result)))
             & String'("'"));
@@ -1634,8 +1632,8 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert
         (Message
-         = "Auto-install is not supported for PowerShell. Append the script to your $PROFILE instead: "
-           & "myapp completion powershell >> $PROFILE",
+         = "automatic installation is not available for PowerShell: append the script with "
+           & "'myapp completion powershell >> $PROFILE'",
          String'("PowerShell unsupported-message identity golden mismatch, got '") & Message & String'("'"));
    end Test_Completion_PowerShell_Unsupported_Message_Identity;
 

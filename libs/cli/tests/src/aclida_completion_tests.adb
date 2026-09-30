@@ -3118,7 +3118,9 @@ package body Aclida_Completion_Tests is
             declare
                Message : constant String := Ada.Exceptions.Exception_Message (E);
             begin
-               Assert (Contains (Message, "Did you mean"), "Close miss must produce the standard did-you-mean hint");
+               Assert
+                 (Message = "value 'zhs' is not allowed (a similar value exists: 'zsh')",
+                  "Close miss must produce the standard did-you-mean hint, got: " & Message);
             end;
       end;
 
@@ -3131,8 +3133,9 @@ package body Aclida_Completion_Tests is
             declare
                Message : constant String := Ada.Exceptions.Exception_Message (E);
             begin
-               Assert (Contains (Message, "Invalid enumeration value"), "Error must identify the invalid shell value");
-               Assert (Contains (Message, "Valid values are"), "Error must list the supported shells");
+               Assert
+                 (Contains (Message, "value 'notashell123' is not one of the allowed values: "),
+                  "Error must identify the invalid shell value and list the supported shells");
                Assert
                  (Contains (Message, "powershell/pwsh"), "Error must show catalog aliases next to canonical names");
             end;

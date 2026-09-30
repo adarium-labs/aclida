@@ -24,7 +24,7 @@ is
    --  get the seam here (identity when no callback is active).
    function No_Handler_Message return String_Type with SPARK_Mode => Off is
    begin
-      return I18n_Calls.Tr (To_String_Type ("No handler registered for command"), "error");
+      return I18n_Calls.Tr (To_String_Type ("no handler is registered for the command"), "error");
    end No_Handler_Message;
 
    function Create_Engine return Execution_Engine is

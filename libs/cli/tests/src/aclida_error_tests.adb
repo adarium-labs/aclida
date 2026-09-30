@@ -140,8 +140,10 @@ package body Aclida_Error_Tests is
    begin
       Assert (Get_Category (Err) = Unknown_Command, "Category should be Unknown_Command");
       Assert (Has_Suggestions (Err), "Error should have suggestions");
-      Assert (Contains (Formatted, "Did you mean"), "Formatted error should contain 'Did you mean'");
-      Assert (Contains (Formatted, "'commit'"), "Formatted error should suggest 'commit'");
+      Assert
+        (Contains (Formatted, "error: unknown command 'comit' (a similar name exists: 'commit'"),
+         "Formatted error should read ""error: unknown command 'comit' (a similar name exists: 'commit'"", got: "
+         & Formatted);
    end Test_Unknown_Command_With_Suggestion;
 
    procedure Test_Unknown_Command_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -151,7 +153,7 @@ package body Aclida_Error_Tests is
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
    begin
       Assert (not Has_Suggestions (Err), "Error should not have suggestions for very different input");
-      Assert (not Contains (Formatted, "Did you mean"), "Formatted error should not contain 'Did you mean'");
+      Assert (Formatted = "error: unknown command 'xyz123abc'", "Formatted error should carry no suggestion, got: " & Formatted);
    end Test_Unknown_Command_No_Suggestion;
 
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -172,7 +174,9 @@ package body Aclida_Error_Tests is
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
    begin
       Assert (Get_Suggestion_Count (Err) >= 2, "Error should have multiple suggestions");
-      Assert (Contains (Formatted, "Did you mean one of"), "Formatted error should say 'Did you mean one of'");
+      Assert
+        (Contains (Formatted, "error: unknown option '--sat' (similar names exist: "),
+         "Formatted error should say 'similar names exist', got: " & Formatted);
    end Test_Unknown_Option_Multiple_Suggestions;
 
    ---------------------------------------------------------------------------
@@ -242,8 +246,11 @@ package body Aclida_Error_Tests is
       Formatted_With    : constant String := As_UTF_8 (Format_Error (Err));
       Formatted_Without : constant String := As_UTF_8 (Format_Error (No_Hint));
    begin
-      Assert (Contains (Formatted_With, "--help"), "Default should include help hint");
-      Assert (not Contains (Formatted_Without, "--help"), "Disabled hint should not include --help");
+      --  The formatter no longer appends a "Use --help" hint: the message
+      --  states the failure only, whatever the toggle says.
+      Assert (Formatted_With = "error: Test", "Default formatting should be 'error: Test', got: " & Formatted_With);
+      Assert
+        (Formatted_Without = "error: Test", "Disabled hint formatting should be 'error: Test', got: " & Formatted_Without);
    end Test_Help_Hint_Toggle;
 
    ---------------------------------------------------------------------------

@@ -853,17 +853,11 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  composes exactly today's bytes (FUNC-I18N-003).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
-   --  The inner message is a validator-produced text; it travels AS-IS as
-   --  the parameter (documented mixed-language risk, tech-spec §8).
-   function Validation_Failed_Message (Inner : String_Type) return String_Type is
-   begin
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "Validation failed: {0}",
-           Ctxt    => "error",
-           Params  => [1 => Inner],
-           Default => To_String_Type ("Validation failed: ") & Inner);
-   end Validation_Failed_Message;
+   --  A custom validator failure is reported with the validator's own text
+   --  alone (no framework header around it, KI-029): the text belongs to
+   --  the application, which translates it itself.
+   function Validation_Failed_Message (Inner : String_Type) return String_Type
+   is (Inner);
 
    --  representations or registered aliases, emit a "did you mean" hint;
    --  otherwise fall back to listing the allowed values.
@@ -896,25 +890,25 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          if Sug.Has_Suggestions (Suggestions) then
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "Invalid value: '{0}'. Did you mean '{1}'?",
+                (Msgid   => "value '{0}' is not allowed (a similar value exists: '{1}')",
                  Ctxt    => "error",
                  Params  => [Input, Sug.Best_Suggestion (Suggestions).Name],
                  Default =>
-                   To_String_Type ("Invalid value: '")
+                   To_String_Type ("value '")
                    & Input
-                   & To_String_Type ("'. Did you mean '")
+                   & To_String_Type ("' is not allowed (a similar value exists: '")
                    & Sug.Best_Suggestion (Suggestions).Name
-                   & To_String_Type ("'?"));
+                   & To_String_Type ("')"));
          else
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "Invalid enumeration value: '{0}'. Valid values are: {1}",
+                (Msgid   => "value '{0}' is not one of the allowed values: {1}",
                  Ctxt    => "error",
                  Params  => [Input, Valid_Values_Description],
                  Default =>
-                   To_String_Type ("Invalid enumeration value: '")
+                   To_String_Type ("value '")
                    & Input
-                   & To_String_Type ("'. Valid values are: ")
+                   & To_String_Type ("' is not one of the allowed values: ")
                    & Valid_Values_Description);
          end if;
       end;

@@ -35,16 +35,16 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
    function To_String (Self : Present_Condition) return String_Type is
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity): surfaces in
-      --  typed-rule " [when …]" contexts.
+      --  typed-rule " when …" contexts.
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "option --{0} is present",
+          (Msgid   => "'{0}' is present",
            Ctxt    => "error",
-           Params  => [1 => Aclida.CLI.Arguments.Get_Long_Name (Self.Target)],
+           Params  => [1 => Aclida.CLI.Arguments.Get_Display_Name (Self.Target)],
            Default =>
-             To_String_Type ("option --")
-             & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
-             & To_String_Type (" is present"));
+             To_String_Type ("'")
+             & Aclida.CLI.Arguments.Get_Display_Name (Self.Target)
+             & To_String_Type ("' is present"));
    end To_String;
 
    overriding
@@ -74,13 +74,13 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error", D4 identity).
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "option --{0} is absent",
+          (Msgid   => "'{0}' is absent",
            Ctxt    => "error",
-           Params  => [1 => Aclida.CLI.Arguments.Get_Long_Name (Self.Target)],
+           Params  => [1 => Aclida.CLI.Arguments.Get_Display_Name (Self.Target)],
            Default =>
-             To_String_Type ("option --")
-             & Aclida.CLI.Arguments.Get_Long_Name (Self.Target)
-             & To_String_Type (" is absent"));
+             To_String_Type ("'")
+             & Aclida.CLI.Arguments.Get_Display_Name (Self.Target)
+             & To_String_Type ("' is absent"));
    end To_String;
 
    overriding
@@ -202,7 +202,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       pragma Unreferenced (Self);
    begin
       --  I18N-LOCALIZATION (§4.6.S, ctxt "error"): surfaces in
-      --  " [when always]" contexts.
+      --  " when always" contexts.
       return I18n_Calls.Tr (To_String_Type ("always"), "error");
    end To_String;
 

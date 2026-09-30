@@ -15,14 +15,11 @@ package body Aclida.CLI.Types.Constrained.Booleans is
    begin
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "Invalid enumeration value: '{0}'. Valid values are: {1}",
+          (Msgid   => "value '{0}' is not one of the allowed values: {1}",
            Ctxt    => "error",
            Params  => [Value, Allowed],
            Default =>
-             To_String_Type ("Invalid enumeration value: '")
-             & Value
-             & To_String_Type ("'. Valid values are: ")
-             & Allowed);
+             To_String_Type ("value '") & Value & To_String_Type ("' is not one of the allowed values: ") & Allowed);
    end Invalid_Enum_Message;
 
    ---------------------------------------------------------------------------

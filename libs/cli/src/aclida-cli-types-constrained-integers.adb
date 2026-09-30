@@ -581,28 +581,21 @@ package body Aclida.CLI.Types.Constrained.Integers is
    begin
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "Invalid integer value: '{0}'. Expected value in range {1}",
+          (Msgid   => "value '{0}' is not an integer in the range {1}",
            Ctxt    => "error",
            Params  => [Value, Range_Description],
            Default =>
-             To_String_Type ("Invalid integer value: '")
+             To_String_Type ("value '")
              & Value
-             & To_String_Type ("'. Expected value in range ")
+             & To_String_Type ("' is not an integer in the range ")
              & Range_Description);
    end Invalid_Integer_Message;
 
-   --  The inner message is a validator-produced text (application-owned or
-   --  framework-built); it travels AS-IS as the parameter (documented
-   --  mixed-language risk, tech-spec §8).
-   function Validation_Failed_Message (Inner : String_Type) return String_Type is
-   begin
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "Validation failed: {0}",
-           Ctxt    => "error",
-           Params  => [1 => Inner],
-           Default => To_String_Type ("Validation failed: ") & Inner);
-   end Validation_Failed_Message;
+   --  A custom validator failure is reported with the validator's own text
+   --  alone (no framework header around it, KI-029): the text belongs to
+   --  the application, which translates it itself.
+   function Validation_Failed_Message (Inner : String_Type) return String_Type
+   is (Inner);
 
    ---------------------------------------------------------------------------
    --  Integer_Argument Overrides

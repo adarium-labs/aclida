@@ -561,46 +561,36 @@ package body Aclida.CLI.Types.Constrained.Floats is
 
    --  I18N-LOCALIZATION (§4.6.U, ctxt "error", D4): conversion-failure
    --  messages are routed through the seam BEFORE the raise (the text
-   --  surfaces via the run path's Constraint_Error handlers).  The literal
-   --  backslash-quote bytes around the value are historical and preserved
-   --  exactly — identity composes today's bytes (FUNC-I18N-003).
+   --  surfaces via the run path's Constraint_Error handlers).  The value
+   --  is quoted with plain single quotes, without escapes (KI-029).
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    function Invalid_Float_Message (Value : String_Type) return String_Type is
    begin
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "Invalid floating-point value: \'{0}\'",
+          (Msgid   => "value '{0}' is not a number",
            Ctxt    => "error",
            Params  => [1 => Value],
-           Default => To_String_Type ("Invalid floating-point value: \'") & Value & To_String_Type ("\'"));
+           Default => To_String_Type ("value '") & Value & To_String_Type ("' is not a number"));
    end Invalid_Float_Message;
 
    function Float_Out_Of_Range_Message (Value : String_Type; Range_Description : String_Type) return String_Type is
    begin
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "Value out of range: \'{0}\'. Expected value in range {1}",
+          (Msgid   => "value '{0}' is not in the range {1}",
            Ctxt    => "error",
            Params  => [Value, Range_Description],
            Default =>
-             To_String_Type ("Value out of range: \'")
-             & Value
-             & To_String_Type ("\'. Expected value in range ")
-             & Range_Description);
+             To_String_Type ("value '") & Value & To_String_Type ("' is not in the range ") & Range_Description);
    end Float_Out_Of_Range_Message;
 
-   --  The inner message is a validator-produced text; it travels AS-IS as
-   --  the parameter (documented mixed-language risk, tech-spec §8).
-   function Validation_Failed_Message (Inner : String_Type) return String_Type is
-   begin
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "Validation failed: {0}",
-           Ctxt    => "error",
-           Params  => [1 => Inner],
-           Default => To_String_Type ("Validation failed: ") & Inner);
-   end Validation_Failed_Message;
+   --  A custom validator failure is reported with the validator's own text
+   --  alone (no framework header around it, KI-029): the text belongs to
+   --  the application, which translates it itself.
+   function Validation_Failed_Message (Inner : String_Type) return String_Type
+   is (Inner);
 
    ---------------------------------------------------------------------------
    --  Float_Argument Overrides

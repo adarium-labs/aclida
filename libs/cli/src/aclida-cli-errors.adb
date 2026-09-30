@@ -66,8 +66,8 @@ package body Aclida.CLI.Errors is
    --  Buffer Constructors (private helpers, used by the public Format_*)
    --  -------------------------------------------------------------------
 
-   --  Build a Terminal_Buffer carrying "Did you mean ..." with each
-   --  suggestion styled via Help_Styles.Suggestion_Valid.
+   --  Build a Terminal_Buffer carrying "a similar name exists: ..." with
+   --  each suggestion styled via Help_Styles.Suggestion_Valid.
    function Build_Suggestions_Buffer
      (Suggestions : Suggestion_Storage; Count : Natural) return Aclida.Terminal.Terminal_Buffer
    is
@@ -80,8 +80,8 @@ package body Aclida.CLI.Errors is
       end if;
 
       --  §4.6.G (FUNC-I18N-003/FUNC-I18N-004): with a translation callback
-      --  active, the phrasing template ("Did you mean '{0}'?" / "Did you
-      --  mean one of: {0}?") is translated as a whole and the result is
+      --  active, the phrasing template ("a similar name exists: '{0}'" /
+      --  "similar names exist: {0}") is translated as a whole and the result is
       --  rendered verbatim — plain, since re-styling host text would be
       --  post-processing.  The joined list is framework-composed from the
       --  suggestion names (each name passes through as-is; §4.6.G
@@ -91,7 +91,7 @@ package body Aclida.CLI.Errors is
             Result :=
               Aclida.Terminal.Plain
                 (I18n_Calls.Tr_Template
-                   (Msgid   => "Did you mean '{0}'?",
+                   (Msgid   => "a similar name exists: '{0}'",
                     Ctxt    => "suggestion",
                     Params  => [1 => Suggestions (1).Name],
                     Default => Empty_String));
@@ -109,7 +109,7 @@ package body Aclida.CLI.Errors is
                Result :=
                  Aclida.Terminal.Plain
                    (I18n_Calls.Tr_Template
-                      (Msgid   => "Did you mean one of: {0}?",
+                      (Msgid   => "similar names exist: {0}",
                        Ctxt    => "suggestion",
                        Params  => [1 => Joined],
                        Default => Empty_String));
@@ -122,12 +122,12 @@ package body Aclida.CLI.Errors is
       --  (per-name Suggestion_Valid styling preserved).
       if Count = 1 then
          Result :=
-           Aclida.Terminal.Plain (To_String_Type ("Did you mean '"))
+           Aclida.Terminal.Plain (To_String_Type ("a similar name exists: '"))
            & Aclida.Terminal.Styled (Sug_Style, Suggestions (1).Name)
-           & Aclida.Terminal.Plain (To_String_Type ("'?"));
+           & Aclida.Terminal.Plain (To_String_Type ("'"));
          return Result;
       else
-         Result := Aclida.Terminal.Plain (To_String_Type ("Did you mean one of: "));
+         Result := Aclida.Terminal.Plain (To_String_Type ("similar names exist: "));
          for I in 1 .. Count loop
             exit when I > Max_Display_Suggestions;
             if I > 1 then
@@ -139,7 +139,6 @@ package body Aclida.CLI.Errors is
               & Aclida.Terminal.Styled (Sug_Style, Suggestions (I).Name)
               & Aclida.Terminal.Plain (To_String_Type ("'"));
          end loop;
-         Result := Result & Aclida.Terminal.Plain (To_String_Type ("?"));
          return Result;
       end if;
    end Build_Suggestions_Buffer;
@@ -153,7 +152,6 @@ package body Aclida.CLI.Errors is
       Header_Style : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Error_Message;
       Cmd_Style    : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Command_Name;
       Arg_Style    : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Argument_Name;
-      Hint_Style   : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Error_Hint;
       Result       : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
       --  Custom message: return as-is, no styling.
@@ -161,9 +159,11 @@ package body Aclida.CLI.Errors is
          return Aclida.Terminal.Plain (Error.Custom_Message);
       end if;
 
-      --  Header: "Error: " (§4.6.F, ctxt "error"; identity returns it
-      --  unchanged).
-      Result := Aclida.Terminal.Styled (Header_Style, I18n_Calls.Tr (To_String_Type ("Error: "), "error"));
+      --  Header: the lowercase severity word "error: " (same msgid as the
+      --  diagnostic renderer, ctxt "severity").
+      Result :=
+        Aclida.Terminal.Styled (Header_Style, I18n_Calls.Tr (To_String_Type ("error"), "severity"))
+        & Aclida.Terminal.Plain (To_String_Type (": "));
 
       --  Command path context (styled like a command name).
       if not Is_Empty (Error.Command_Path) then
@@ -217,21 +217,17 @@ package body Aclida.CLI.Errors is
       --  Main message body.
       Result := Result & Aclida.Terminal.Plain (Error.Message);
 
-      --  Suggestions.
+      --  Suggestions, in parentheses after the message (one line).
       if Error.Suggestion_Count > 0 then
          Result :=
            Result
-           & Aclida.Terminal.Plain (To_String_Type (" "))
-           & Build_Suggestions_Buffer (Error.Suggestions, Error.Suggestion_Count);
+           & Aclida.Terminal.Plain (To_String_Type (" ("))
+           & Build_Suggestions_Buffer (Error.Suggestions, Error.Suggestion_Count)
+           & Aclida.Terminal.Plain (To_String_Type (")"));
       end if;
 
-      --  Help hint (§4.6.F, ctxt "error"; identity returns it unchanged).
-      if Error.Show_Help_Hint then
-         Result :=
-           Result
-           & Aclida.Terminal.Styled
-               (Hint_Style, I18n_Calls.Tr (To_String_Type (" Use --help for more info."), "error"));
-      end if;
+      --  No "Use --help" hint: the message states the failure only (the
+      --  Show_Help_Hint field is kept for API compatibility).
 
       return Result;
    end Build_Error_Buffer;
@@ -309,10 +305,10 @@ package body Aclida.CLI.Errors is
         Make_Error
           (Unknown_Command,
            I18n_Calls.Tr_Template
-             (Msgid   => "'{0}' is not a recognized command",
+             (Msgid   => "unknown command '{0}'",
               Ctxt    => "error",
               Params  => [1 => Input],
-              Default => To_String_Type ("'") & Input & To_String_Type ("' is not a recognized command")));
+              Default => To_String_Type ("unknown command '") & Input & To_String_Type ("'")));
    begin
       Result.Provided_Value := Input;
       Result.Suggestion_Count := Sug.Suggestion_Count (Suggestions);
@@ -331,10 +327,10 @@ package body Aclida.CLI.Errors is
         Make_Error
           (Unknown_Option,
            I18n_Calls.Tr_Template
-             (Msgid   => "'{0}' is not a recognized option",
+             (Msgid   => "unknown option '{0}'",
               Ctxt    => "error",
               Params  => [1 => Input],
-              Default => To_String_Type ("'") & Input & To_String_Type ("' is not a recognized option")));
+              Default => To_String_Type ("unknown option '") & Input & To_String_Type ("'")));
    begin
       Result.Provided_Value := Input;
       Result.Argument_Name := Input;
@@ -348,19 +344,25 @@ package body Aclida.CLI.Errors is
    end Unknown_Option_Error;
 
    function Missing_Required_Error (Argument_Name : String_Type; Is_Option : Boolean := False) return CLI_Error is
-      Kind   : constant String := (if Is_Option then "option" else "argument");
       --  §4.6.H: the required-missing message is split into option/argument
       --  msgids so no embedded English word travels as a parameter (ctxt
-      --  "error", D4 identity).
+      --  "error", D4 identity).  Argument_Name is the display form.
       Result : CLI_Error :=
         Make_Error
           (Missing_Required,
-           I18n_Calls.Tr_Template
-             (Msgid   => "Required " & Kind & " '{0}' was not provided",
-              Ctxt    => "error",
-              Params  => [1 => Argument_Name],
-              Default =>
-                To_String_Type ("Required " & Kind & " '") & Argument_Name & To_String_Type ("' was not provided")));
+           (if Is_Option
+            then
+              I18n_Calls.Tr_Template
+                (Msgid   => "the option '{0}' is required",
+                 Ctxt    => "error",
+                 Params  => [1 => Argument_Name],
+                 Default => To_String_Type ("the option '") & Argument_Name & To_String_Type ("' is required"))
+            else
+              I18n_Calls.Tr_Template
+                (Msgid   => "the argument '{0}' is required",
+                 Ctxt    => "error",
+                 Params  => [1 => Argument_Name],
+                 Default => To_String_Type ("the argument '") & Argument_Name & To_String_Type ("' is required"))));
    begin
       Result.Argument_Name := Argument_Name;
       return Result;
@@ -373,15 +375,15 @@ package body Aclida.CLI.Errors is
         Make_Error
           (Arity_Mismatch,
            I18n_Calls.Tr_Template
-             (Msgid   => "Argument '{0}' expects {1} value(s), but got {2}",
+             (Msgid   => "the number of values of '{0}' must be {1}, got {2}",
               Ctxt    => "error",
               Params  => [1 => Argument_Name, 2 => Expected, 3 => To_String_Type (Natural_Image (Got))],
               Default =>
-                To_String_Type ("Argument '")
+                To_String_Type ("the number of values of '")
                 & Argument_Name
-                & To_String_Type ("' expects ")
+                & To_String_Type ("' must be ")
                 & Expected
-                & To_String_Type (" value(s), but got " & Natural_Image (Got))));
+                & To_String_Type (", got " & Natural_Image (Got))));
    begin
       Result.Argument_Name := Argument_Name;
       Result.Expected := Expected;
@@ -408,10 +410,15 @@ package body Aclida.CLI.Errors is
         Make_Error
           (Invalid_Value,
            I18n_Calls.Tr_Template
-             (Msgid   => "'{0}' is not a valid {1}",
+             (Msgid   => "value '{0}' is not of the type '{1}'",
               Ctxt    => "error",
               Params  => [1 => Value, 2 => Expected_Type],
-              Default => To_String_Type ("'") & Value & To_String_Type ("' is not a valid ") & Expected_Type));
+              Default =>
+                To_String_Type ("value '")
+                & Value
+                & To_String_Type ("' is not of the type '")
+                & Expected_Type
+                & To_String_Type ("'")));
    begin
       Result.Argument_Name := Argument_Name;
       Result.Provided_Value := Value;
@@ -628,18 +635,19 @@ package body Aclida.CLI.Errors is
       --  type) in the fixed order (ctxt "error", D4 identity).
       Msg             : constant String_Type :=
         I18n_Calls.Tr_Template
-          (Msgid   => "Invalid value for option '--{0}': environment variable {1}={2} is not a {3}",
+          (Msgid   => "option '--{0}': environment variable '{1}' has the value '{2}', which is not of the type '{3}'",
            Ctxt    => "error",
            Params  => [1 => Argument_Name, 2 => Env_Name, 3 => Displayed_Value, 4 => Expected_Type],
            Default =>
-             To_String_Type ("Invalid value for option '--")
+             To_String_Type ("option '--")
              & Argument_Name
-             & To_String_Type ("': environment variable ")
+             & To_String_Type ("': environment variable '")
              & Env_Name
-             & To_String_Type ("=")
+             & To_String_Type ("' has the value '")
              & Displayed_Value
-             & To_String_Type (" is not a ")
-             & Expected_Type);
+             & To_String_Type ("', which is not of the type '")
+             & Expected_Type
+             & To_String_Type ("'"));
    begin
       return
         Make_Error
@@ -656,24 +664,25 @@ package body Aclida.CLI.Errors is
         (if Is_Option
          then
            I18n_Calls.Tr_Template
-             (Msgid   => "Missing required option '--{0}'",
+             (Msgid   => "the option '--{0}' is required",
               Ctxt    => "error",
               Params  => [1 => Argument_Name],
-              Default => To_String_Type ("Missing required option '--") & Argument_Name & To_String_Type ("'"))
+              Default => To_String_Type ("the option '--") & Argument_Name & To_String_Type ("' is required"))
          else
            I18n_Calls.Tr_Template
-             (Msgid   => "Missing required argument '{0}'",
+             (Msgid   => "the argument '{0}' is required",
               Ctxt    => "error",
               Params  => [1 => Argument_Name],
-              Default => To_String_Type ("Missing required argument '") & Argument_Name & To_String_Type ("'")));
+              Default => To_String_Type ("the argument '") & Argument_Name & To_String_Type ("' is required")));
       Hint   : constant String_Type :=
         (if Length (Effective_Env_Name) > 0
          then
            I18n_Calls.Tr_Template
-             (Msgid   => " (or set environment variable {0})",
+             (Msgid   => " (or set the environment variable '{0}')",
               Ctxt    => "error",
               Params  => [1 => Effective_Env_Name],
-              Default => To_String_Type (" (or set environment variable ") & Effective_Env_Name & To_String_Type (")"))
+              Default =>
+                To_String_Type (" (or set the environment variable '") & Effective_Env_Name & To_String_Type ("')"))
          else Empty_String);
    begin
       return

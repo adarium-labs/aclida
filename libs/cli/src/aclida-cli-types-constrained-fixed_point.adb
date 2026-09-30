@@ -27,32 +27,30 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    --  I18N-LOCALIZATION (§4.6.W, ctxt "error", D4): the conversion-failure
    --  message is routed through the seam BEFORE the raise (the composed
    --  text surfaces via the run path's Constraint_Error handlers).  Slot 1
-   --  carries the raw input, slot 2 the nested conversion-failure message
-   --  (which travels AS-IS).  Identity composes exactly today's bytes.
+   --  carries the raw input, slot 2 the range of T.
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
-   function Invalid_Fixed_Message (Value : String_Type; Conversion_Message : String_Type) return String_Type is
+   --  One message for a value that is not a number and for a number out of
+   --  the range of T: the range is the useful fact in both cases.
+   function Invalid_Fixed_Message (Value : String_Type) return String_Type is
    begin
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "Invalid fixed-point value: '{0}'. {1}",
+          (Msgid   => "value '{0}' is not a number in the range {1}",
            Ctxt    => "error",
-           Params  => [Value, Conversion_Message],
+           Params  => [Value, Range_Description],
            Default =>
-             To_String_Type ("Invalid fixed-point value: '") & Value & To_String_Type ("'. ") & Conversion_Message);
+             To_String_Type ("value '")
+             & Value
+             & To_String_Type ("' is not a number in the range ")
+             & Range_Description);
    end Invalid_Fixed_Message;
 
-   --  The inner message is a validator-produced text; it travels AS-IS as
-   --  the parameter (documented mixed-language risk, tech-spec §8).
-   function Validation_Failed_Message (Inner : String_Type) return String_Type is
-   begin
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "Validation failed: {0}",
-           Ctxt    => "error",
-           Params  => [1 => Inner],
-           Default => To_String_Type ("Validation failed: ") & Inner);
-   end Validation_Failed_Message;
+   --  A custom validator failure is reported with the validator's own text
+   --  alone (no framework header around it, KI-029): the text belongs to
+   --  the application, which translates it itself.
+   function Validation_Failed_Message (Inner : String_Type) return String_Type
+   is (Inner);
 
    use type Ada.Containers.Count_Type;
 
@@ -576,11 +574,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
 
       --  Check if conversion succeeded
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error
-           with
-             As_UTF_8
-               (Invalid_Fixed_Message
-                  (Value, Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result))));
+         raise Constraint_Error with As_UTF_8 (Invalid_Fixed_Message (Value));
       end if;
 
       --  Store typed value
@@ -659,11 +653,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Aclida.CLI.Arguments.Add_Value_From_String (Aclida.CLI.Arguments.Option (Arg), Value);
 
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error
-           with
-             As_UTF_8
-               (Invalid_Fixed_Message
-                  (Value, Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result))));
+         raise Constraint_Error with As_UTF_8 (Invalid_Fixed_Message (Value));
       end if;
 
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
@@ -988,11 +978,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Conv_Result : constant Fixed_Conv.Fixed_Results.Result := Fixed_Conv.To_Fixed (Value);
    begin
       if Fixed_Conv.Fixed_Results.Is_Failure (Conv_Result) then
-         raise Constraint_Error
-           with
-             As_UTF_8
-               (Invalid_Fixed_Message
-                  (Value, Aclida.Errors.Get_Message (Fixed_Conv.Fixed_Results.Get_Error (Conv_Result))));
+         raise Constraint_Error with As_UTF_8 (Invalid_Fixed_Message (Value));
       end if;
       Value_Vectors.Append (Arg.Typed_Values, Fixed_Conv.Fixed_Results.Get_Value (Conv_Result));
    end Add_Value_From_String;

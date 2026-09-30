@@ -28,26 +28,30 @@ is
    --  I18N-LOCALIZATION (§4.6.M): D4-routed parser diagnostics (ctxt
    --  "error", ADR-0027).  SPARK_Mode Off islands per ADR-0003 — the seam
    --  consultation is an indirect call through process-wide state.
+   --  The option as the user typed it: "--name" for a long token, "-n" for
+   --  a short one (Token_Value carries the name without its dashes).
+   function Dashed (Token_Value : String_Type; Is_Long : Boolean) return String_Type
+   is ((if Is_Long then To_String_Type ("--") else To_String_Type ("-")) & Token_Value);
+
    function Missing_Value_Message (Option_Name : String_Type) return String_Type with SPARK_Mode => Off is
    begin
-      --  The parameter is the BARE option name (no dashes), matching the
-      --  historical composition.
+      --  The parameter is the option name with its dashes, as typed.
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "Option '{0}' requires a value",
+          (Msgid   => "the option '{0}' has no value",
            Ctxt    => "error",
            Params  => [1 => Option_Name],
-           Default => To_String_Type ("Option '") & Option_Name & To_String_Type ("' requires a value"));
+           Default => To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"));
    end Missing_Value_Message;
 
    function Unknown_Option_Message (Token_Value : String_Type) return String_Type with SPARK_Mode => Off is
    begin
       return
         I18n_Calls.Tr_Template
-          (Msgid   => "Unknown option: {0}",
+          (Msgid   => "the option '{0}' is not defined",
            Ctxt    => "error",
            Params  => [1 => Token_Value],
-           Default => To_String_Type ("Unknown option: ") & Token_Value);
+           Default => To_String_Type ("the option '") & Token_Value & To_String_Type ("' is not defined"));
    end Unknown_Option_Message;
 
    ---------------------------------------------------------------------------
@@ -233,7 +237,11 @@ is
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
                     AST.Make_Option
-                      (Token_Value, Value_Token.Value, Is_Long => False, Name_Loc => Token.Loc, Value_Loc => Value_Token.Loc);
+                      (Token_Value,
+                       Value_Token.Value,
+                       Is_Long   => False,
+                       Name_Loc  => Token.Loc,
+                       Value_Loc => Value_Token.Loc);
                begin
                   AST.Add_Option (Tree, Opt);
                   --  Skip the value token (will be advanced in main loop)
@@ -252,7 +260,11 @@ is
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
                     AST.Make_Option
-                      (Token_Value, Value_Token.Value, Is_Long => True, Name_Loc => Token.Loc, Value_Loc => Value_Token.Loc);
+                      (Token_Value,
+                       Value_Token.Value,
+                       Is_Long   => True,
+                       Name_Loc  => Token.Loc,
+                       Value_Loc => Value_Token.Loc);
                begin
                   AST.Add_Option (Tree, Opt);
                   Context.Current_Index := Context.Current_Index + 1;
@@ -534,7 +546,7 @@ is
                               else
                                  --  Missing required value
                                  Result.Status := Parse_Error;
-                                 Result.Error_Message := Missing_Value_Message (Token_Value);
+                                 Result.Error_Message := Missing_Value_Message (Dashed (Token_Value, Is_Long));
                                  Result.Error_Kind := Error_Missing_Value;
                                  Result.Error_Token := Token_Value;
                                  Result.Error_Is_Long := Is_Long;
@@ -569,7 +581,8 @@ is
                      when Mode_Strict     =>
                         --  Error on unknown (default behavior)
                         Result.Status := Parse_Error;
-                        Result.Error_Message := Unknown_Option_Message (Token_Value);
+                        Result.Error_Message :=
+                          Unknown_Option_Message (Dashed (Token_Value, Current_Token.Kind = Tok.Long_Option));
                         Result.Error_Kind := Error_Unknown_Option;
                         Result.Error_Token := Token_Value;
                         Result.Error_Is_Long := Current_Token.Kind = Tok.Long_Option;
