@@ -37,11 +37,13 @@ Successfully installed aunit
 - Then the output does not contain `Resolving dependencies...`
 - And the output contains `Successfully installed aunit`
 
-## Scenario: install accepts the dev flag
+## Scenario: install as a dev dependency
 
 - When I run `./bin/package_manager_app install gnatcoll --dev`
 - Then I get no error
-- And the output contains `Successfully installed gnatcoll`
+- And the output contains `Successfully installed gnatcoll as a dev dependency`
+- When I run `./bin/package_manager_app install gnatcoll`
+- Then the output does not contain `dev dependency`
 
 ## Scenario: remove a package
 
@@ -67,6 +69,7 @@ Successfully installed aunit
 - And the output contains `Searching for 'json'...`
 - And the output contains `json-ada (0.1.0)`
 - And the output contains `  JSON parser for Ada`
+- And the output contains `Found 1 package(s).`
 - When I run `./bin/package_manager_app search json --limit=5`
 - Then the output contains `json-ada (0.1.0)`
 
@@ -88,10 +91,36 @@ Successfully installed aunit
 
 ## Scenario: search results in JSON
 
+The output is the JSON document alone: no progress line, no comma after the
+last element.
+
 - When I run `./bin/package_manager_app search json --json`
 - Then I get no error
-- And the output contains `{"results": [`
-- And the output contains `{"name": "json-ada", "version": "0.1.0", "description": "JSON parser for Ada"}`
+- And the output is
+
+```
+{"results": [
+  {"name": "json-ada", "version": "0.1.0", "description": "JSON parser for Ada"}
+]}
+```
+
+- When I run `./bin/package_manager_app search a --json --limit 2`
+- Then the output is
+
+```
+{"results": [
+  {"name": "aunit", "version": "26.0.0", "description": "Ada unit testing framework"},
+  {"name": "gnatcoll", "version": "24.0.0", "description": "GNAT component collection"}
+]}
+```
+
+- When I run `./bin/package_manager_app search nothing --json`
+- Then the output is
+
+```
+{"results": [
+]}
+```
 
 ## Scenario: list the available and the installed packages
 
@@ -101,7 +130,15 @@ Successfully installed aunit
 - And the output contains `  aunit 26.0.0`
 - And the output contains `  xmlada 24.0.0`
 - When I run `./bin/package_manager_app list --installed`
-- Then the output contains `Installed packages:`
+- Then the output is
+
+```
+Installed packages:
+
+  aunit 26.0.0
+  gnatcoll 24.0.0
+  xmlada 24.0.0
+```
 
 ## Scenario: list in JSON
 
@@ -111,6 +148,16 @@ Successfully installed aunit
 - And the output contains `  {"name": "aunit", "version": "26.0.0"},`
 - And the output contains `  {"name": "xmlada", "version": "24.0.0"}`
 - And the output contains `]}`
+- When I run `./bin/package_manager_app list --installed --json`
+- Then the output is
+
+```
+{"packages": [
+  {"name": "aunit", "version": "26.0.0"},
+  {"name": "gnatcoll", "version": "24.0.0"},
+  {"name": "xmlada", "version": "24.0.0"}
+]}
+```
 
 ## Scenario: package information in text and in JSON
 

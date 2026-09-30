@@ -14,6 +14,7 @@
 --
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with String_Types; use String_Types;
 with Options_Demo_Types;
@@ -47,7 +48,7 @@ package body Options_Demo_Handler is
       IO.New_Line;
 
       IO.Put_Line ("Port (-p, --port):");
-      IO.Put_Line ("  Value: " & Types.Port_Number'Image (Port_Value));
+      IO.Put_Line ("  Value: " & Ada.Strings.Fixed.Trim (Types.Port_Number'Image (Port_Value), Ada.Strings.Left));
       IO.Put_Line ("  Range: 0 .. 65_535 (validated during parsing)");
       IO.New_Line;
 
@@ -83,12 +84,15 @@ package body Options_Demo_Handler is
       --  Variadic string option: --include
       -------------------------------------------------------------------------
       IO.Put_Line ("Include (-i, --include):");
-      IO.Put_Line ("  Count:  " & Natural'Image (Include_Count));
+      IO.Put_Line ("  Count: " & Ada.Strings.Fixed.Trim (Natural'Image (Include_Count), Ada.Strings.Left));
       if Include_Count > 0 then
          IO.Put_Line ("  Values:");
          for I in 1 .. Include_Count loop
             IO.Put_Line
-              ("    [" & Natural'Image (I) & "]  " & To_Latin_1 (Types.Strings.Get_Value_At (Types.Include_Option, I)));
+              ("    ["
+               & Ada.Strings.Fixed.Trim (Natural'Image (I), Ada.Strings.Left)
+               & "]  "
+               & To_Latin_1 (Types.Strings.Get_Value_At (Types.Include_Option, I)));
          end loop;
       else
          IO.Put_Line ("  (no include patterns specified)");

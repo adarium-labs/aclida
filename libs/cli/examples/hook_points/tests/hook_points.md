@@ -28,7 +28,7 @@ the `rollback` / `status` sub-commands, whose words the direct mode swallows
 [On_Post_Handler] Deploy result: success
 [On_Finalize] Cleaning up resources...
 ```
-- And the output contains `[On_Finalize] Total deployments this session:`
+- And the output contains `[On_Finalize] Total deployments this session: 1`
 - And the output contains `[On_Finalize] Last environment: production`
 - And the output contains `[On_Finalize] Shutdown complete.`
 

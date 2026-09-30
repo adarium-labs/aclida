@@ -11,6 +11,7 @@
 --
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 package body Hook_Points_Handlers is
@@ -223,7 +224,8 @@ package body Hook_Points_Handlers is
            (if Ctx.Has_Metadata (Context, To_String_Type ("deployments_count"))
             then To_Latin_1 (Ctx.Get_Metadata (Context, To_String_Type ("deployments_count")))
             else "0");
-         New_Count : constant String := Natural'Image (Natural'Value (Count_Str) + 1);
+         New_Count : constant String :=
+           Ada.Strings.Fixed.Trim (Natural'Image (Natural'Value (Count_Str) + 1), Ada.Strings.Left);
       begin
          Ctx.Set_Metadata (Context, To_String_Type ("deployments_count"), To_String_Type (New_Count));
       end;

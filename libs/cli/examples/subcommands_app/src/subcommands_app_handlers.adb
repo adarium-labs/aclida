@@ -24,7 +24,6 @@ package body Subcommands_App_Handlers is
       5 => (new String'("app.log_level"), new String'("info"))];
 
    procedure Handle_Get (Context : in out Ctx.Execution_Context) is
-      pragma Unreferenced (Context);
    begin
       if not Strings.Has_Value (Key_Arg) then
          IO.Put_Line ("Error: Missing key argument");
@@ -43,6 +42,7 @@ package body Subcommands_App_Handlers is
          end loop;
 
          IO.Put_Line ("Error: Key '" & Key & "' not found");
+         Ctx.Set_Exit_Code (Context, 1);
       end;
    end Handle_Get;
 

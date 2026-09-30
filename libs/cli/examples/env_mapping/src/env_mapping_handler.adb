@@ -4,6 +4,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 package body Env_Mapping_Handler is
@@ -53,7 +54,7 @@ package body Env_Mapping_Handler is
       IO.New_Line;
 
       IO.Put_Line ("--log-level  (env: MYAPP_LOG_LEVEL, allow-empty):");
-      IO.Put_Line ("  value = " & Log_Level_Value);
+      IO.Put_Line ("  value = " & (if Log_Level_Value = "" then """""" else Log_Level_Value));
       IO.New_Line;
 
       IO.Put_Line ("--search-path  (env: MYAPP_SEARCH_PATH, multi-value ':'):");
@@ -64,7 +65,11 @@ package body Env_Mapping_Handler is
             IO.Put_Line ("  (no paths)");
          else
             for Index in 1 .. Count loop
-               IO.Put_Line ("  [" & Index'Image & "] " & To_Latin_1 (STV.Element (Search_Path_Values, Index)));
+               IO.Put_Line
+                 ("  ["
+                  & Ada.Strings.Fixed.Trim (Index'Image, Ada.Strings.Left)
+                  & "] "
+                  & To_Latin_1 (STV.Element (Search_Path_Values, Index)));
             end loop;
          end if;
       end;

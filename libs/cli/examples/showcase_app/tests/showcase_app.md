@@ -32,7 +32,7 @@ default as present); inherited options in sub-command help (KI-022).
 - Then I get no error
 - And the output contains `install: package         = ada`
 - And the output contains `install: host            = registry.local`
-- And the output contains `install: port            =  8443`
+- And the output contains `install: port            = 8443`
 - And the output contains `install: format          = TEXT`
 - And the output contains `install: token supplied  = no`
 
@@ -59,9 +59,9 @@ default as present); inherited options in sub-command help (KI-022).
 - Then I get no error
 - And the output contains `install: tag             = stable`
 - And the output contains `install: tag             = lts`
-- And the output contains `install: debug verbosity =  3`
+- And the output contains `install: debug verbosity = 3`
 - When I run `./bin/showcase_app install ada -d -d`
-- Then the output contains `install: debug verbosity =  2`
+- Then the output contains `install: debug verbosity = 2`
 
 ## Scenario: the last format wins and the yml alias selects YAML
 
@@ -100,7 +100,7 @@ default as present); inherited options in sub-command help (KI-022).
 - Then I get no error
 - And the output contains `install: host            = repo.example.com`
 - When I run `env SHOWCASE_PORT=9000 SHOWCASE_FORMAT=yaml ./bin/showcase_app install ada`
-- Then the output contains `install: port            =  9000`
+- Then the output contains `install: port            = 9000`
 - And the output contains `install: format          = YAML`
 
 ## Scenario: the command line overrides the environment
@@ -109,6 +109,18 @@ default as present); inherited options in sub-command help (KI-022).
 - Then I get no error
 - And the output contains `install: host            = cli.example.com`
 - And the output does not contain `envhost`
+
+## Scenario: the On_Initialize hook runs before parsing, whatever the flags
+
+The hook runs before `--verbose` is parsed, so its trace does not depend on
+it.
+
+- When I run `./bin/showcase_app install ada`
+- Then I get no error
+- And the output contains `[hook on_initialize] audit-log resources loaded`
+- And the output does not contain `[hook on_pre_handler]`
+- When I run `./bin/showcase_app --verbose install ada`
+- Then the output contains `[hook on_initialize] audit-log resources loaded`
 
 ## Scenario: verbose mode runs the handler hooks
 
@@ -133,7 +145,7 @@ default as present); inherited options in sub-command help (KI-022).
 - Then I get no error
 - And the output contains `tag: name     = svc-backend`
 - And the output contains `tag: checksum = 16#CAFEBABE#`
-- And the output contains `tag: ratio    =  0.750`
+- And the output contains `tag: ratio    = 0.750`
 - And the output contains `tag: format   = TEXT`
 - When I run `./bin/showcase_app tag svc-backend --ratio 0.75 --checksum 0xDEADBEEF json`
 - Then the output contains `tag: checksum = 16#DEADBEEF#`
@@ -142,7 +154,7 @@ default as present); inherited options in sub-command help (KI-022).
 ## Scenario: the upper bound of the ratio range is accepted
 
 - When I run `sh -c "./bin/showcase_app tag svc-x --ratio 1.0 --checksum 0x1 json; echo exit: $?"`
-- Then the output contains `tag: ratio    =  1.000`
+- Then the output contains `tag: ratio    = 1.000`
 - And the output contains `exit: 0`
 
 ## Scenario: tag rejects a missing checksum, a bad ratio and a bad name

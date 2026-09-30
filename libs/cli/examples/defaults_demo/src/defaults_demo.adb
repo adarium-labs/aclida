@@ -32,6 +32,7 @@
 -------------------------------------------------------------------------------
 
 with Ada.Command_Line;
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 with String_Types; use String_Types;
@@ -55,7 +56,7 @@ procedure Defaults_Demo is
    ---------------------------------------------------------------------------
    procedure Print_Natural (Label : String; Value : Natural) is
    begin
-      IO.Put_Line ("  " & Label & ": " & Natural'Image (Value));
+      IO.Put_Line ("  " & Label & ": " & Ada.Strings.Fixed.Trim (Natural'Image (Value), Ada.Strings.Left));
    end Print_Natural;
 
    ---------------------------------------------------------------------------
@@ -63,7 +64,7 @@ procedure Defaults_Demo is
    ---------------------------------------------------------------------------
    procedure Print_Positive (Label : String; Value : Positive) is
    begin
-      IO.Put_Line ("  " & Label & ": " & Positive'Image (Value));
+      IO.Put_Line ("  " & Label & ": " & Ada.Strings.Fixed.Trim (Positive'Image (Value), Ada.Strings.Left));
    end Print_Positive;
 
    ---------------------------------------------------------------------------

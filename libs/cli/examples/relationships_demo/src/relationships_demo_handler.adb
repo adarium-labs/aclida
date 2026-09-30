@@ -13,6 +13,7 @@
 --
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Relationships_Demo_Types;
 
@@ -133,7 +134,7 @@ package body Relationships_Demo_Handler is
 
       --  Show age-restricted features (Custom Validator)
       IO.Put_Line ("Age-Restricted Features (Custom Validator):");
-      IO.Put_Line ("  Age: " & Types.Age_Range'Image (Age));
+      IO.Put_Line ("  Age: " & Ada.Strings.Fixed.Trim (Types.Age_Range'Image (Age), Ada.Strings.Left));
       IO.Put_Line ("  Nightclub access: " & (if Nightclub then "ENABLED" else "disabled"));
       if Age > 0 and then Age < 18 then
          IO.Put_Line ("  Note: Age < 18, nightclub would be forbidden if requested");

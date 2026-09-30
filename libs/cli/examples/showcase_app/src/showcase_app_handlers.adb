@@ -88,11 +88,16 @@ package body Showcase_App_Handlers is
    begin
       Echo ("install: package         = " & Package_Name);
       Echo ("install: host            = " & Host_Value);
-      Echo ("install: port            = " & T.Port_Number'Image (Port_Value));
-      Echo ("install: timeout (sec)   = " & T.Timeout_Seconds'Image (Timeout_Value));
+      Echo
+        ("install: port            = " & Ada.Strings.Fixed.Trim (T.Port_Number'Image (Port_Value), Ada.Strings.Left));
+      Echo
+        ("install: timeout (sec)   = "
+         & Ada.Strings.Fixed.Trim (T.Timeout_Seconds'Image (Timeout_Value), Ada.Strings.Left));
       Echo ("install: format          = " & T.Output_Format'Image (Format_Value));
       Echo ("install: token supplied  = " & (if Token_Value /= "" then "yes (redacted)" else "no"));
-      Echo ("install: debug verbosity = " & Natural'Image (Args.Get_Flag_Count (A.Debug_Flag)));
+      Echo
+        ("install: debug verbosity = "
+         & Ada.Strings.Fixed.Trim (Natural'Image (Args.Get_Flag_Count (A.Debug_Flag)), Ada.Strings.Left));
 
       --  Repeatable --tag: one value per occurrence, in command-line order.
       for I in 1 .. T.Strings_Pkg.Value_Count (A.Install_Extra_Tags_Opt) loop
@@ -114,7 +119,7 @@ package body Showcase_App_Handlers is
    begin
       Echo
         ("remove: "
-         & Natural'Image (Count)
+         & Ada.Strings.Fixed.Trim (Natural'Image (Count), Ada.Strings.Left)
          & " package(s)"
          & "  force="
          & Yes_No (A.Remove_Force_Flag)
@@ -175,7 +180,7 @@ package body Showcase_App_Handlers is
       Checksum_IO.Put (Hex, Checksum, Base => 16);
       Echo ("tag: name     = " & Tag_Name);
       Echo ("tag: checksum = " & Ada.Strings.Fixed.Trim (Hex, Ada.Strings.Left));
-      Echo ("tag: ratio    = " & T.Completion_Ratio'Image (Ratio));
+      Echo ("tag: ratio    = " & Ada.Strings.Fixed.Trim (T.Completion_Ratio'Image (Ratio), Ada.Strings.Left));
       Echo ("tag: format   = " & T.Output_Format'Image (Fmt));
    end Handle_Tag;
 
@@ -187,7 +192,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       Count : constant Natural := T.Strings_Pkg.Value_Count (A.Stats_Paths_Arg);
    begin
-      Echo ("stats: " & Natural'Image (Count) & " path(s) inspected");
+      Echo ("stats: " & Ada.Strings.Fixed.Trim (Natural'Image (Count), Ada.Strings.Left) & " path(s) inspected");
       for I in 1 .. Count loop
          Echo ("  " & To_Latin_1 (T.Strings_Pkg.Get_Value_At (A.Stats_Paths_Arg, I)));
       end loop;
@@ -241,9 +246,9 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
-         IO.Put_Line (IO.Standard_Error, "[hook on_initialize] audit-log resources loaded");
-      end if;
+      --  On_Initialize runs before parsing: no flag (--verbose included) has
+      --  a value yet, so this trace is unconditional.
+      IO.Put_Line (IO.Standard_Error, "[hook on_initialize] audit-log resources loaded");
       Result := Hks.Hook_Continue;
    end Setup_Audit_Log;
 

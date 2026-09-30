@@ -8,7 +8,7 @@ example directory). bbt 0.3.0 merges standard error into the output.
 - When I run `./bin/options_demo`
 - Then I get no error
 - And the output contains `=== Options Demo Output ===`
-- And the output contains `Value:  8080`
+- And the output contains `Value: 8080`
 - And the output contains `CLI value: plain-text`
 - And the output contains `CLI value: fast_mode`
 - And the output contains `Output: Plain text format selected via trimmed prefix/suffix`
@@ -18,7 +18,7 @@ example directory). bbt 0.3.0 merges standard error into the output.
 
 - When I run `./bin/options_demo --port=3000 --format=pretty-json --profile=safe_mode`
 - Then I get no error
-- And the output contains `Value:  3000`
+- And the output contains `Value: 3000`
 - And the output contains `Ada literal: FORMAT_PRETTY_JSON_ENUM`
 - And the output contains `CLI value: pretty-json`
 - And the output contains `Ada literal: PROFILE_SAFE_MODE_ENUM`
@@ -36,7 +36,7 @@ example directory). bbt 0.3.0 merges standard error into the output.
 
 - When I run `./bin/options_demo --port=9000 --format=xml-doc --profile=safe_mode`
 - Then I get no error
-- And the output contains `Value:  9000`
+- And the output contains `Value: 9000`
 - And the output contains `CLI value: xml-doc`
 - And the output contains `CLI value: safe_mode`
 
@@ -44,26 +44,26 @@ example directory). bbt 0.3.0 merges standard error into the output.
 
 - When I run `./bin/options_demo -p 42 -f json -r fast_mode -i a`
 - Then I get no error
-- And the output contains `Value:  42`
+- And the output contains `Value: 42`
 - And the output contains `Ada literal: FORMAT_JSON_ENUM`
 - And the output contains `Output: JSON format selected`
-- And the output contains `Count:   1`
+- And the output contains `Count: 1`
 
 ## Scenario: the repeatable include option keeps every occurrence in order
 
 - When I run `./bin/options_demo --include=*.txt --include=*.md`
 - Then I get no error
-- And the output contains `Count:   2`
-- And the output contains `[ 1]  *.txt`
-- And the output contains `[ 2]  *.md`
+- And the output contains `Count: 2`
+- And the output contains `[1]  *.txt`
+- And the output contains `[2]  *.md`
 
 ## Scenario: a radix literal is accepted for the port
 
 - When I run `./bin/options_demo --port=0x1F90`
 - Then I get no error
-- And the output contains `Value:  8080`
+- And the output contains `Value: 8080`
 - When I run `./bin/options_demo --port 0x10`
-- Then the output contains `Value:  16`
+- Then the output contains `Value: 16`
 
 ## Scenario: an out-of-range port is a validation error
 

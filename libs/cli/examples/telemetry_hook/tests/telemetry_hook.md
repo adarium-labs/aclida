@@ -16,8 +16,7 @@ On_Finalize) print one `[TELEMETRY]` line each around the handler output.
 Deploying to environment...
 ```
 - And the output contains `[TELEMETRY] command.executed | cmd=deploy phase=PHASE_HANDLER error=FALSE env=production dry_run=FALSE verbose=TRUE result=success`
-- And the output contains `[TELEMETRY] command.finalised |`
-- And the output contains `has_error=FALSE`
+- And the output contains `[TELEMETRY] command.finalised | exit_code=0 has_error=FALSE`
 
 ## Scenario: deploy with --dry-run reports the dry-run flag
 

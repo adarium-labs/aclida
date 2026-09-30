@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
@@ -198,7 +199,8 @@ package body Help_Demo_Scenarios is
    end Scenario_3_Hide_Sections;
 
    --  A box exactly Width columns wide; the (ASCII) description is word-wrapped
-   --  inside it, one "| ... |" line per wrapped line.
+   --  inside it, one "| ... |" line per wrapped line. A blank line follows the
+   --  box, as it follows the default Description section.
    function Ascii_Box_Description_Renderer (Section : Hlp.Help_Section; Width : Positive) return String_Type is
       Title    : constant String := "+--- Description ";
       Inner    : constant Positive := Positive'Max (Width - 4, 10);
@@ -236,7 +238,8 @@ package body Help_Demo_Scenarios is
       case Section.Content.Kind is
          when Hlp.Content_Free_Text =>
             return
-              To_String_Type (Top_Line & ASCII.LF & Wrapped (To_Latin_1 (Section.Content.Text)) & Bot_Line & ASCII.LF);
+              To_String_Type
+                (Top_Line & ASCII.LF & Wrapped (To_Latin_1 (Section.Content.Text)) & Bot_Line & ASCII.LF & ASCII.LF);
 
          when others                =>
             return Section.Title & To_String_Type ("" & ASCII.LF);
@@ -275,9 +278,9 @@ package body Help_Demo_Scenarios is
       begin
          IO.Put_Line
            ("Output priority: "
-            & Integer'Image (Output_Priority)
+            & Ada.Strings.Fixed.Trim (Integer'Image (Output_Priority), Ada.Strings.Left)
             & "  Connection priority: "
-            & Integer'Image (Connection_Priority));
+            & Ada.Strings.Fixed.Trim (Integer'Image (Connection_Priority), Ada.Strings.Left));
       end;
    end Scenario_5_Group_Display_Priority;
 
@@ -301,7 +304,10 @@ package body Help_Demo_Scenarios is
       Help_String : constant String_Type := Root.Generate_Help (App);
    begin
       Print_Banner ("Scenario 7: String_Type Generate_Help Output");
-      IO.Put_Line ("(String_Type length: " & Natural'Image (Length (Help_String)) & " chars)");
+      IO.Put_Line
+        ("(String_Type length: "
+         & Ada.Strings.Fixed.Trim (Natural'Image (Length (Help_String)), Ada.Strings.Left)
+         & " chars)");
       IO.Put_Line (To_Latin_1 (Help_String));
    end Scenario_7_String_Type_Output;
 

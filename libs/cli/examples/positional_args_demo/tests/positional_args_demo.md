@@ -28,6 +28,7 @@ arity line (KI-023): only the conversion line and the exit code are checked.
 - Then I get no error
 - And the output contains `Value:       input.txt`
 - And the output contains `Value:       output.json`
+- And the output contains `Value:       4`
 - And the output contains `Converting input.txt -> output.json`
 - And the output contains `Format:  JSON`
 - And the output contains `Workers: 4`
@@ -80,8 +81,8 @@ arity line (KI-023): only the conversion line and the exit code are checked.
 - When I run `./bin/positional_args_demo archive out.tar file1.txt file2.txt`
 - Then I get no error
 - And the output contains `Creating archive: out.tar`
-- And the output contains `[ 1]  file1.txt`
-- And the output contains `[ 2]  file2.txt`
+- And the output contains `[1]  file1.txt`
+- And the output contains `[2]  file2.txt`
 - And the output contains `  + file1.txt`
 - And the output contains `  + file2.txt`
 

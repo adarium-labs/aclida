@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 package body Package_Manager_Handlers is
@@ -15,15 +16,43 @@ package body Package_Manager_Handlers is
       Name        : access String;
       Version     : access String;
       Description : access String;
+      Installed   : Boolean;
    end record;
 
    Packages : constant array (1 .. 6) of Package_Info :=
-     [1 => (new String'("aunit"), new String'("26.0.0"), new String'("Ada unit testing framework")),
-      2 => (new String'("gnatcoll"), new String'("24.0.0"), new String'("GNAT component collection")),
-      3 => (new String'("json-ada"), new String'("0.1.0"), new String'("JSON parser for Ada")),
-      4 => (new String'("spark_unbound"), new String'("0.2.1"), new String'("SPARK-compatible unbounded containers")),
-      5 => (new String'("vaton"), new String'("0.1.0"), new String'("Variant type library")),
-      6 => (new String'("xmlada"), new String'("24.0.0"), new String'("XML/Ada parsing library"))];
+     [1 => (new String'("aunit"), new String'("26.0.0"), new String'("Ada unit testing framework"), True),
+      2 => (new String'("gnatcoll"), new String'("24.0.0"), new String'("GNAT component collection"), True),
+      3 => (new String'("json-ada"), new String'("0.1.0"), new String'("JSON parser for Ada"), False),
+      4 =>
+        (new String'("spark_unbound"),
+         new String'("0.2.1"),
+         new String'("SPARK-compatible unbounded containers"),
+         False),
+      5 => (new String'("vaton"), new String'("0.1.0"), new String'("Variant type library"), False),
+      6 => (new String'("xmlada"), new String'("24.0.0"), new String'("XML/Ada parsing library"), True)];
+
+   --  Natural image without the leading blank of 'Image.
+   function Image (Value : Natural) return String
+   is (Ada.Strings.Fixed.Trim (Natural'Image (Value), Ada.Strings.Left));
+
+   --  Writes one element of a JSON array: the separator of the previous
+   --  element first, so the last element carries no trailing comma.
+   procedure Put_Json_Element (Element : String; Index : Positive) is
+   begin
+      if Index > 1 then
+         IO.Put_Line (",");
+      end if;
+      IO.Put ("  " & Element);
+   end Put_Json_Element;
+
+   --  Closes a JSON array opened with "[" at the end of a line.
+   procedure Close_Json_Array (Count : Natural) is
+   begin
+      if Count > 0 then
+         IO.New_Line;
+      end if;
+      IO.Put_Line ("]}");
+   end Close_Json_Array;
 
    procedure Handle_Root (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
@@ -46,6 +75,7 @@ package body Package_Manager_Handlers is
    procedure Handle_Install (Context : in out Ctx.Execution_Context) is
       Verbose : constant Boolean := Verbose_Flag.Is_Set;
       Quiet   : constant Boolean := Quiet_Flag.Is_Set;
+      Dev     : constant Boolean := Install_Dev_Flag.Is_Set;
    begin
       if not Strings.Has_Value (Install_Package_Arg) then
          IO.Put_Line ("error: missing package name");
@@ -70,7 +100,7 @@ package body Package_Manager_Handlers is
          end if;
          IO.Put_Line ("...");
 
-         IO.Put_Line ("Successfully installed " & Pkg_Name);
+         IO.Put_Line ("Successfully installed " & Pkg_Name & (if Dev then " as a dev dependency" else ""));
       end;
    end Handle_Install;
 
@@ -110,7 +140,7 @@ package body Package_Manager_Handlers is
             else 10);
          Count : Natural := 0;
       begin
-         if not Quiet then
+         if not Quiet and then not Json then
             IO.Put_Line ("Searching for '" & Query & "'...");
             IO.New_Line;
          end if;
@@ -134,15 +164,15 @@ package body Package_Manager_Handlers is
                if Match and then Count < Natural (Limit) then
                   Count := Count + 1;
                   if Json then
-                     IO.Put_Line
-                       ("  {""name"": """
+                     Put_Json_Element
+                       ("{""name"": """
                         & Pkg.Name.all
                         & """, ""version"": """
                         & Pkg.Version.all
                         & """, ""description"": """
                         & Pkg.Description.all
-                        & """}"
-                        & (if Count < Natural (Limit) then "," else ""));
+                        & """}",
+                        Count);
                   else
                      IO.Put_Line (Pkg.Name.all & " (" & Pkg.Version.all & ")");
                      IO.Put_Line ("  " & Pkg.Description.all);
@@ -153,9 +183,9 @@ package body Package_Manager_Handlers is
          end loop;
 
          if Json then
-            IO.Put_Line ("]}");
+            Close_Json_Array (Count);
          else
-            IO.Put_Line ("Found " & Natural'Image (Count) & " package(s).");
+            IO.Put_Line ("Found " & Image (Count) & " package(s).");
          end if;
       end;
    end Handle_Search;
@@ -164,6 +194,7 @@ package body Package_Manager_Handlers is
       pragma Unreferenced (Context);
       Installed : constant Boolean := List_Installed_Flag.Is_Set;
       Json      : constant Boolean := Json_Flag.Is_Set;
+      Count     : Natural := 0;
    begin
       if Json then
          IO.Put_Line ("{""packages"": [");
@@ -176,26 +207,20 @@ package body Package_Manager_Handlers is
          IO.New_Line;
       end if;
 
-      for I in Packages'Range loop
-         declare
-            Pkg : Package_Info renames Packages (I);
-         begin
+      for Pkg of Packages loop
+         if Pkg.Installed or else not Installed then
+            Count := Count + 1;
             if Json then
-               IO.Put_Line
-                 ("  {""name"": """
-                  & Pkg.Name.all
-                  & """, ""version"": """
-                  & Pkg.Version.all
-                  & """}"
-                  & (if I < Packages'Last then "," else ""));
+               Put_Json_Element
+                 ("{""name"": """ & Pkg.Name.all & """, ""version"": """ & Pkg.Version.all & """}", Count);
             else
                IO.Put_Line ("  " & Pkg.Name.all & " " & Pkg.Version.all);
             end if;
-         end;
+         end if;
       end loop;
 
       if Json then
-         IO.Put_Line ("]}");
+         Close_Json_Array (Count);
       end if;
    end Handle_List;
 

@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 with Aclida.CLI.Context;
@@ -142,7 +143,7 @@ package body Telemetry_Hooks is
       Payload :=
         To_String_Type
           ("exit_code="
-           & Integer'Image (Exit_C)
+           & Ada.Strings.Fixed.Trim (Integer'Image (Exit_C), Ada.Strings.Left)
            & " has_error="
            & Boolean'Image (Has_Err)
            & (if Has_Err then " error_msg=""" & Err_Msg & """" else ""));

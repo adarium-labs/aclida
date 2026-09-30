@@ -25,6 +25,7 @@
 --
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Positional_Args_Demo_Types;
 
@@ -107,7 +108,7 @@ package body Positional_Args_Demo_Handler is
       IO.Put_Line ("   Range:       1 .. 16  (validated at parse time)");
       IO.Put_Line ("   Access:      Worker_Options.Get_Value (Types.Workers_Arg)");
       IO.Put_Line ("   Validation:  range constraint checked at parse time");
-      IO.Put_Line ("   Value:      " & Types.Worker_Count'Image (Workers));
+      IO.Put_Line ("   Value:       " & Ada.Strings.Fixed.Trim (Types.Worker_Count'Image (Workers), Ada.Strings.Left));
       IO.New_Line;
 
       -------------------------------------------------------------------------
@@ -177,7 +178,7 @@ package body Positional_Args_Demo_Handler is
       IO.Put_Line ("   Kind:        Strings.Create_Argument with Arity => Ari.One_Plus");
       IO.Put_Line ("   Arity:       1 .. infinity (at least one source required)");
       IO.Put_Line ("   Access:      Strings.Value_Count, Strings.Get_Values, Strings.Get_Value_At");
-      IO.Put_Line ("   Count:       " & Natural'Image (Source_Count));
+      IO.Put_Line ("   Count:       " & Ada.Strings.Fixed.Trim (Natural'Image (Source_Count), Ada.Strings.Left));
       IO.New_Line;
 
       if Source_Count > 0 then
@@ -186,7 +187,8 @@ package body Positional_Args_Demo_Handler is
             declare
                Source_Value : constant String := To_Latin_1 (String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I));
             begin
-               IO.Put_Line ("     [" & Natural'Image (I) & "]  " & Source_Value);
+               IO.Put_Line
+                 ("     [" & Ada.Strings.Fixed.Trim (Natural'Image (I), Ada.Strings.Left) & "]  " & Source_Value);
             end;
          end loop;
       else
@@ -202,7 +204,7 @@ package body Positional_Args_Demo_Handler is
 
       if Output_Set and then Source_Count > 0 then
          IO.Put_Line ("Creating archive: " & Output_Value);
-         IO.Put_Line ("Files included:   " & Natural'Image (Source_Count));
+         IO.Put_Line ("Files included:   " & Ada.Strings.Fixed.Trim (Natural'Image (Source_Count), Ada.Strings.Left));
          for I in 1 .. Source_Count loop
             declare
                Source_Value : constant String := To_Latin_1 (String_Opts.Get_Value_At (Types.Archive_Sources_Arg, I));

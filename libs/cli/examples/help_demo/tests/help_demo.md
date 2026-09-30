@@ -74,10 +74,23 @@ inside the box.
 - And the output contains `+------------------------------------------------------------------------------+`
 - And the output contains `(Renderer cleared -- default rendering restored)`
 
+A blank line separates the box from the usage line, as after the default
+Description section (bbt ignores blank lines, hence the `grep` window and
+the `|` markers).
+
+- When I run `sh -c "./bin/help_demo | grep -A2 -e '^+-*+$' | sed 's/^/|/'"`
+- Then the output is
+
+```
+|+------------------------------------------------------------------------------+
+|
+|Usage: myserver [OPTIONS] [COMMAND]
+```
+
 ## Scenario: the group display priority is reported
 
 - When I run `./bin/help_demo`
-- Then the output contains `Output priority: -10`
+- Then the output contains `Output priority: -10  Connection priority: 0`
 
 ## Scenario: the help is rendered at 40 and 120 columns
 

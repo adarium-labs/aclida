@@ -143,6 +143,9 @@ message: only the bracketed condition and the exit code are checked.
 - And the output contains `Usage: relationships_demo [OPTIONS] [COMMAND]`
 - And the output contains `-v, --[no-]verbose`
 - And the output contains `-T, --[no-]ssl`
+- And the output contains `-C, --[no-]cert                   Use a TLS cert (required with --ssl)`
+- And the output contains `-K, --[no-]key                    Use a TLS key (required with --ssl)`
+- And the output does not contain `Path to`
 - And the output contains `-d, --[no-]debug`
 - And the output contains `-l, --login-method <LOGIN_METHOD>`
 - And the output contains `-a, --age <AGE>`

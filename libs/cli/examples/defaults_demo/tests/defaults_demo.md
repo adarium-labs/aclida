@@ -18,11 +18,11 @@ example directory). The program takes no arguments and prints every scenario.
 
 - When I run `./bin/defaults_demo`
 - Then the output contains `Terminal_Width mode: AUTO`
-- And the output contains `Terminal_Width fallback:  80`
-- And the output contains `Indent:  2`
-- And the output contains `Option_Width:  24`
-- And the output contains `Max_Suggestions:  3`
-- And the output contains `Max_Completion_Items:  256`
+- And the output contains `Terminal_Width fallback: 80`
+- And the output contains `Indent: 2`
+- And the output contains `Option_Width: 24`
+- And the output contains `Max_Suggestions: 3`
+- And the output contains `Max_Completion_Items: 256`
 - And the output contains `Title_Options: "Options:"`
 - And the output contains `Builtin_Help_Long: "help"`
 

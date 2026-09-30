@@ -144,13 +144,13 @@ package Relationships_Demo_Handler is
      Args.New_Flag
        (Long_Name   => To_String_Type ("cert"),
         Short_Name  => 'C',
-        Description => To_String_Type ("Path to TLS certificate (required with --ssl)"));
+        Description => To_String_Type ("Use a TLS cert (required with --ssl)"));
 
    Key_Flag : constant Args.Flag_Access :=
      Args.New_Flag
        (Long_Name   => To_String_Type ("key"),
         Short_Name  => 'K',
-        Description => To_String_Type ("Path to TLS key (required with --ssl)"));
+        Description => To_String_Type ("Use a TLS key (required with --ssl)"));
 
    Debug_Flag : constant Args.Flag_Access :=
      Args.New_Flag

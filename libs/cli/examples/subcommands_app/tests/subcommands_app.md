@@ -9,12 +9,15 @@ example directory). bbt 0.3.0 merges standard error into the output.
 - Then I get no error
 - And the output is `database.host = localhost`
 
-## Scenario: get reports an unknown key
+## Scenario: get reports an unknown key and exits 1
 
-The exit status of this run is not checked: the handler does not set one.
+- When I run `sh -c "./bin/subcommands_app get nope.key; echo exit: $?"`
+- Then the output is
 
-- When I run `./bin/subcommands_app get nope.key`
-- Then the output is `Error: Key 'nope.key' not found`
+```
+Error: Key 'nope.key' not found
+exit: 1
+```
 
 ## Scenario: set updates an existing key
 

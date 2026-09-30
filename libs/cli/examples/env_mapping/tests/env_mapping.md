@@ -24,21 +24,29 @@ caller's environment cannot leak into the scenario.
 - And the output contains
 ```
 --search-path  (env: MYAPP_SEARCH_PATH, multi-value ':'):
-  [ 1] /bin
-  [ 2] /usr/bin
-  [ 3] /usr/local/bin
+  [1] /bin
+  [2] /usr/bin
+  [3] /usr/local/bin
 ```
 - And the output contains `Done.`
 
 ## Scenario: an empty value is accepted for the allow-empty option
 
 - When I run `sh -c "env -u APP_TOKEN -u MYAPP_OUTPUT_DIR -u MYAPP_SEARCH_PATH MYAPP_LOG_LEVEL= ./bin/env_mapping | grep -A1 -e '--log-level' | tail -n 1"`
-- Then the output is `value =`
+- Then the output is
+
+```
+  value = ""
+```
 
 ## Scenario: an empty value is treated as unset for the other options
 
 - When I run `sh -c "env -u APP_TOKEN -u MYAPP_LOG_LEVEL -u MYAPP_SEARCH_PATH MYAPP_OUTPUT_DIR= ./bin/env_mapping | grep -A1 -e '--output-dir' | tail -n 1"`
-- Then the output is `value = <not set>`
+- Then the output is
+
+```
+  value = <not set>
+```
 
 ## Scenario: options stay unset without environment
 
@@ -61,8 +69,8 @@ caller's environment cannot leak into the scenario.
 
 - When I run `env -u APP_TOKEN -u MYAPP_OUTPUT_DIR -u MYAPP_LOG_LEVEL MYAPP_SEARCH_PATH=/a:/b ./bin/env_mapping --search-path /x --search-path /y`
 - Then I get no error
-- And the output contains `[ 1] /x`
-- And the output contains `[ 2] /y`
+- And the output contains `[1] /x`
+- And the output contains `[2] /y`
 - And the output does not contain `/a`
 
 ## Scenario: the explicit name wins over prefix derivation
