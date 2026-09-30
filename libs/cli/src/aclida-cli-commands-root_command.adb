@@ -4126,7 +4126,9 @@ package body Aclida.CLI.Commands.Root_Command is
                               Error_Msg  => Error_Msg);
                         end;
 
-                        Term.Emit_Line (Active_Stderr.all, Term.Plain (To_String_Type ("Validation failed:")));
+                        Term.Emit_Line
+                          (Active_Stderr.all,
+                           Term.Plain (I18n_Calls.Tr (To_String_Type ("Validation failed:"), "error")));
                         Term.Emit_Line (Active_Stderr.all, Term.Plain (Val.Get_All_Errors (Validation_Errors)));
                         return Exit_Usage_Error;
                      end if;

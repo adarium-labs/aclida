@@ -68,4 +68,35 @@ package body Aclida.CLI.I18n.Call_Sites is
       end;
    end Tr_Template_ST;
 
+   --  Plural consultation (ngettext shape, FUNC-I18N-006): count-driven
+   --  composition when no callback is active (byte-identical, tuple never
+   --  surfaced); otherwise the full (msgctxt, msgid, msgid_plural, N,
+   --  params) request goes to the callback and its result is rendered
+   --  verbatim.  No plural-rule table here (FUNC-I18N-004).
+   --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004) @relation(FUNC-I18N-006)
+   function Tr_Plural
+     (Msgid : String; Msgid_Plural : String; Ctxt : String; N : Natural; Params : Param_Array; Default : String_Type)
+      return String_Type is
+   begin
+      if not Aclida.CLI.I18n.Active_Translation_Installed then
+         return Default;
+      end if;
+
+      declare
+         Request : Aclida.CLI.I18n.Translation_Request :=
+           (Kind         => Aclida.CLI.I18n.Message_Plural,
+            Msgid        => To_String_Type (Msgid),
+            Msgctxt      => To_String_Type (Ctxt),
+            Msgid_Plural => To_String_Type (Msgid_Plural),
+            N            => N,
+            Params       => [others => Empty_String],
+            Param_Count  => Params'Length);
+      begin
+         for I in Params'Range loop
+            Request.Params (I - Params'First + 1) := Params (I);
+         end loop;
+         return Aclida.CLI.I18n.Translate (Request);
+      end;
+   end Tr_Plural;
+
 end Aclida.CLI.I18n.Call_Sites;

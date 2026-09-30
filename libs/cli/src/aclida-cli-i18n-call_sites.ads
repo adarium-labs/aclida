@@ -107,4 +107,28 @@ is
      (Msgid : String_Type; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type
    with Pre => Params'Length <= Max_Translation_Params;
 
+   --  Plural consultation (ngettext shape, FUNC-I18N-006).  With no callback
+   --  active, Default — the call site's historical count-driven composition —
+   --  is returned and the plural tuple is never surfaced.  With a callback
+   --  installed, a Message_Plural request carrying (Msgctxt, Msgid,
+   --  Msgid_Plural, N, ordered Params) is forwarded and the callback's
+   --  result returned for verbatim rendering; the framework never selects
+   --  plural forms or substitutes {N} tokens (FUNC-I18N-004) — per-language
+   --  plural rules stay the host's responsibility (master constraint,
+   --  FUNC-I18N-001; no plural-rule tables in the framework).
+   --
+   --  @param Msgid The canonical en-US singular template with {N} slots
+   --  @param Msgid_Plural The canonical en-US plural template
+   --  @param Ctxt The published msgctxt of the inventory row
+   --  @param N The count driving the message, AS-IS (never used to select)
+   --  @param Params Ordered parameters, AS-IS, inventory per-msgid order
+   --  @param Default The historical identity composition (count-driven)
+   --  @return The text the caller must render verbatim
+   --  @pre Params'Length <= Max_Translation_Params
+   --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004) @relation(FUNC-I18N-006)
+   function Tr_Plural
+     (Msgid : String; Msgid_Plural : String; Ctxt : String; N : Natural; Params : Param_Array; Default : String_Type)
+      return String_Type
+   with Pre => Params'Length <= Max_Translation_Params;
+
 end Aclida.CLI.I18n.Call_Sites;

@@ -61,9 +61,11 @@
 --    * Parameters travel to the callback AS-IS in a fixed, documented
 --      per-msgid order (the published message inventory, tech-spec
 --      docs/tech-specs/i18n.md §4.6); the framework never selects plural
---      forms, so no framework msgid this slice uses Message_Plural (the
---      tuple is exposed for hosts; count-driven shape changes are modelled
---      as two distinct msgids selected by count).
+--      forms.  Count-ordered messages use Message_Plural through
+--      Call_Sites.Tr_Plural (FUNC-I18N-006): the full (msgctxt, msgid,
+--      msgid_plural, N, params) tuple reaches the callback, which owns
+--      per-language plural-rule selection (master constraint,
+--      FUNC-I18N-001/FUNC-I18N-004).
 --    * Naming: Translation_Func follows the Renderer_Func precedent —
 --      access-to-subprogram types are named *_Func; *_Ptr is reserved for
 --      access-to-object.

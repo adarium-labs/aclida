@@ -1,0 +1,11 @@
+name = "i18n_extract"
+description = "Generated .pot skeleton extractor for the Aclida CLI framework"
+version = "0.1.0-dev"
+authors = ["Heziode"]
+maintainers = ["Quentin DAUPRAT (Heziode) <contact@adarium.dev>"]
+licenses = "Apache-2.0 WITH LLVM-exception"
+website = "https://github.com/adarium/aclida"
+tags = ["i18n", "gettext"]
+
+[[depends-on]]
+libadalang = "^26.0.0"

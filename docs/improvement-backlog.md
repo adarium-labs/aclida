@@ -17,7 +17,7 @@ Draft until the maintainer approves them).
 | KI-008 | API / types              | Option and positional arity share one type (runtime-only check)   | S5      | open                       |
 | KI-009 | Runtime / state          | Root command state is not reset at the start of a run            | S1      | fixed (fd4c904, af4c359)   |
 | KI-010 | Tests                    | No output capture, no integration or end-to-end layer            | S2      | fixed (1ff89cf, e212530, ff0ef1b) |
-| KI-011 | i18n / tooling           | No generated `.pot`; dynamic msgids escape extraction            | S3      | open                       |
+| KI-011 | i18n / tooling           | No generated `.pot`; dynamic msgids escape extraction            | S3      | fixed (SESSION-S3-COMMITS) |
 | KI-012 | docgen / surface         | `aclida-doc` hard-codes constraints in option descriptions       | S5      | open                       |
 | KI-013 | Fixtures / examples      | Fixture regeneration and example output hygiene                  | S1      | fixed (b6d195e)            |
 | KI-014 | Types / conversion       | Integer and modular options reject radix literals (`0xCAFEBABE`) | S1      | fixed (c40dbf1)            |
@@ -403,6 +403,47 @@ locally only). Call-site survey (2026-09-28): 200 calls to
 3. `libs/cli/po/aclida_cli.pot` is committed (`msgctxt`, `msgid`,
    `msgid_plural`, `#:` file:line); a script regenerates it and the
    validation fails on drift (Q-011-3). The `i18n.md` tables point to it.
+
+**Resolution (2026-09-30, `SESSION-S3-COMMITS`) — fixed.** Requirement
+FUNC-I18N-006 (Draft). Branch `feat/i18n-pot`.
+
+* *Static framework msgids.* Every framework msgid is now written at the
+  seam call site: the plural/verb assemblies of
+  `aclida-cli-validation-concrete_effects.adb` use the new
+  `Aclida.CLI.I18n.Call_Sites.Tr_Plural` (full ngettext tuple: `msgid`,
+  `msgid_plural`, `N`, `msgctxt`, ordered params) with the two static
+  templates `"Required option {0} is missing"` /
+  `"Required options {0} are missing"` and `"Forbidden option {0} is not
+  allowed"` / `"Forbidden options {0} are not allowed"`; the identity
+  `Default` preserves the historical count-driven composition byte-for-byte
+  (FUNC-I18N-003/004). The `Routed` local wrappers of
+  `aclida-cli-arity.adb` / `aclida-cli-prerequisites.adb` are inlined so the
+  literal msgid sits directly at `Tr_Template`; the `Validation failed:`
+  header is routed through `Tr` (`aclida-cli-commands-root_command.adb`).
+  Application text (IR-carried descriptions, category names, epilogue) and
+  the configurable-prefix `Tr_Template_ST` calls stay classified as the
+  application catalogue (§4.4) — not framework msgids.
+* *Extractor.* `tools/i18n_extract/` is an Alire crate built on Libadalang
+  26.0.0 only (Libadalang.Helpers.App for `-P`/`-X`/`-U`). It recognizes the
+  four `Call_Sites` consultations through `P_Referenced_Decl` +
+  `P_Fully_Qualified_Name` (including the `I18n_Calls` renames), reads
+  actuals by name or position, certifies msgids static by unwrapping
+  `To_String_Type`, `String'(…)`, parenthesizations and `&` chains, and
+  fails (non-zero exit) on a non-static framework msgid. Its own package
+  body is skipped. Libadalang builds on macOS arm64 — no fallback needed.
+* *Committed skeleton + drift check.* `libs/cli/po/aclida_cli.pot` holds 150
+  framework entries (`msgctxt`, `msgid`, `msgid_plural`, `#:` file:line,
+  sorted deterministically) plus the 43 application-catalogue call sites as
+  a trailing comment. `tools/i18n_extract/scripts/regen_pot.sh` regenerates
+  it; `--check` re-emits into a scratch file and fails (`diff -u` on stderr)
+  when it differs from the committed catalogue. `docs/tech-specs/i18n.md`
+  §1 points at both (local, git-ignored).
+* *Validation.* CLI suite green on all five anystrings backends (1707 tests
+  each); `showcase_app` French-stub seam demo and the full bbt scenario run
+  green; docgen suite green (241 tests) and `check_no_coupling.sh` PASSES;
+  docgen builds under `STRING_TYPE=wide_wide_string` and is rebuilt in
+  standard; `.pot` drift check green; trace matrix regenerated; sources
+  formatted (`tools/format_code.sh`, 120 cols).
 
 ## KI-012 — `aclida-doc`: constraints hard-coded in option descriptions
 

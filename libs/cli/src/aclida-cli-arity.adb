@@ -121,11 +121,8 @@ is
       --  (template, ordered params) request is forwarded and the host's
       --  result is rendered verbatim (FUNC-I18N-004).  Singular/plural
       --  selection is spec-known (count-driven two-msgid precedent) — the
-      --  framework never selects plural forms.
-      function Routed (Msgid : String; Params : I18n_Calls.Param_Array; Default : String) return String is
-      begin
-         return As_UTF_8 (I18n_Calls.Tr_Template (Msgid, "error", Params, To_String_Type (Default)));
-      end Routed;
+      --  framework never selects plural forms.  The literal msgid is written
+      --  at the seam call (FUNC-I18N-006: static, source-extractable).
    begin
       if Satisfies_Arity (Spec, Value_Count) then
          return Valid_Arity;
@@ -137,108 +134,132 @@ is
             if Spec.Exact_Count = 1 then
                return
                  Make_Error
-                   (Routed
-                      (Msgid   => "expected exactly {0} value, got {1}",
-                       Params  =>
-                         [To_String_Type (Natural_Image (Spec.Exact_Count)),
-                          To_String_Type (Natural_Image (Value_Count))],
-                       Default =>
-                         "expected exactly "
-                         & Natural_Image (Spec.Exact_Count)
-                         & " value, got "
-                         & Natural_Image (Value_Count)));
+                   (As_UTF_8
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "expected exactly {0} value, got {1}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [To_String_Type (Natural_Image (Spec.Exact_Count)),
+                             To_String_Type (Natural_Image (Value_Count))],
+                          Default =>
+                            To_String_Type
+                              ("expected exactly "
+                               & Natural_Image (Spec.Exact_Count)
+                               & " value, got "
+                               & Natural_Image (Value_Count)))));
             else
                return
                  Make_Error
-                   (Routed
-                      (Msgid   => "expected exactly {0} values, got {1}",
-                       Params  =>
-                         [To_String_Type (Natural_Image (Spec.Exact_Count)),
-                          To_String_Type (Natural_Image (Value_Count))],
-                       Default =>
-                         "expected exactly "
-                         & Natural_Image (Spec.Exact_Count)
-                         & " values, got "
-                         & Natural_Image (Value_Count)));
+                   (As_UTF_8
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "expected exactly {0} values, got {1}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [To_String_Type (Natural_Image (Spec.Exact_Count)),
+                             To_String_Type (Natural_Image (Value_Count))],
+                          Default =>
+                            To_String_Type
+                              ("expected exactly "
+                               & Natural_Image (Spec.Exact_Count)
+                               & " values, got "
+                               & Natural_Image (Value_Count)))));
             end if;
 
          when At_Least_N   =>
             if Spec.Min_Count = 1 then
                return
                  Make_Error
-                   (Routed
-                      (Msgid   => "requires at least {0} value",
-                       Params  => [1 => To_String_Type (Natural_Image (Spec.Min_Count))],
-                       Default => "requires at least " & Natural_Image (Spec.Min_Count) & " value"));
+                   (As_UTF_8
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "requires at least {0} value",
+                          Ctxt    => "error",
+                          Params  => [1 => To_String_Type (Natural_Image (Spec.Min_Count))],
+                          Default =>
+                            To_String_Type ("requires at least " & Natural_Image (Spec.Min_Count) & " value"))));
             else
                return
                  Make_Error
-                   (Routed
-                      (Msgid   => "requires at least {0} values, got {1}",
-                       Params  =>
-                         [To_String_Type (Natural_Image (Spec.Min_Count)),
-                          To_String_Type (Natural_Image (Value_Count))],
-                       Default =>
-                         "requires at least "
-                         & Natural_Image (Spec.Min_Count)
-                         & " values, got "
-                         & Natural_Image (Value_Count)));
+                   (As_UTF_8
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "requires at least {0} values, got {1}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [To_String_Type (Natural_Image (Spec.Min_Count)),
+                             To_String_Type (Natural_Image (Value_Count))],
+                          Default =>
+                            To_String_Type
+                              ("requires at least "
+                               & Natural_Image (Spec.Min_Count)
+                               & " values, got "
+                               & Natural_Image (Value_Count)))));
             end if;
 
          when At_Most_N    =>
             if Spec.Max_Count = 0 then
                return
                  Make_Error
-                   (Routed
-                      (Msgid   => "accepts no values, got {0}",
-                       Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
-                       Default => "accepts no values, got " & Natural_Image (Value_Count)));
+                   (As_UTF_8
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "accepts no values, got {0}",
+                          Ctxt    => "error",
+                          Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
+                          Default => To_String_Type ("accepts no values, got " & Natural_Image (Value_Count)))));
             elsif Spec.Max_Count = 1 then
                return
                  Make_Error
-                   (Routed
-                      (Msgid   => "accepts at most 1 value, got {0}",
-                       Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
-                       Default => "accepts at most 1 value, got " & Natural_Image (Value_Count)));
+                   (As_UTF_8
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "accepts at most 1 value, got {0}",
+                          Ctxt    => "error",
+                          Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
+                          Default => To_String_Type ("accepts at most 1 value, got " & Natural_Image (Value_Count)))));
             else
                return
                  Make_Error
-                   (Routed
-                      (Msgid   => "accepts at most {0} values, got {1}",
-                       Params  =>
-                         [To_String_Type (Natural_Image (Spec.Max_Count)),
-                          To_String_Type (Natural_Image (Value_Count))],
-                       Default =>
-                         "accepts at most "
-                         & Natural_Image (Spec.Max_Count)
-                         & " values, got "
-                         & Natural_Image (Value_Count)));
+                   (As_UTF_8
+                      (I18n_Calls.Tr_Template
+                         (Msgid   => "accepts at most {0} values, got {1}",
+                          Ctxt    => "error",
+                          Params  =>
+                            [To_String_Type (Natural_Image (Spec.Max_Count)),
+                             To_String_Type (Natural_Image (Value_Count))],
+                          Default =>
+                            To_String_Type
+                              ("accepts at most "
+                               & Natural_Image (Spec.Max_Count)
+                               & " values, got "
+                               & Natural_Image (Value_Count)))));
             end if;
 
          when Range_N_M    =>
             return
               Make_Error
-                (Routed
-                   (Msgid   => "expected {0} to {1} values, got {2}",
-                    Params  =>
-                      [To_String_Type (Natural_Image (Spec.Range_Min)),
-                       To_String_Type (Natural_Image (Spec.Range_Max)),
-                       To_String_Type (Natural_Image (Value_Count))],
-                    Default =>
-                      "expected "
-                      & Natural_Image (Spec.Range_Min)
-                      & " to "
-                      & Natural_Image (Spec.Range_Max)
-                      & " values, got "
-                      & Natural_Image (Value_Count)));
+                (As_UTF_8
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "expected {0} to {1} values, got {2}",
+                       Ctxt    => "error",
+                       Params  =>
+                         [To_String_Type (Natural_Image (Spec.Range_Min)),
+                          To_String_Type (Natural_Image (Spec.Range_Max)),
+                          To_String_Type (Natural_Image (Value_Count))],
+                       Default =>
+                         To_String_Type
+                           ("expected "
+                            & Natural_Image (Spec.Range_Min)
+                            & " to "
+                            & Natural_Image (Spec.Range_Max)
+                            & " values, got "
+                            & Natural_Image (Value_Count)))));
 
          when Zero_Or_One  =>
             return
               Make_Error
-                (Routed
-                   (Msgid   => "accepts at most 1 value, got {0}",
-                    Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
-                    Default => "accepts at most 1 value, got " & Natural_Image (Value_Count)));
+                (As_UTF_8
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "accepts at most 1 value, got {0}",
+                       Ctxt    => "error",
+                       Params  => [1 => To_String_Type (Natural_Image (Value_Count))],
+                       Default => To_String_Type ("accepts at most 1 value, got " & Natural_Image (Value_Count)))));
 
          when Zero_Or_More =>
             return Valid_Arity;
@@ -246,10 +267,12 @@ is
          when One_Or_More  =>
             return
               Make_Error
-                (Routed
-                   (Msgid   => "requires at least {0} value",
-                    Params  => [1 => To_String_Type ("1")],
-                    Default => "requires at least 1 value"));
+                (As_UTF_8
+                   (I18n_Calls.Tr_Template
+                      (Msgid   => "requires at least {0} value",
+                       Ctxt    => "error",
+                       Params  => [1 => To_String_Type ("1")],
+                       Default => To_String_Type ("requires at least 1 value"))));
       end case;
    end Validate_Arity;
 
@@ -309,11 +332,8 @@ is
       --  I18N-LOCALIZATION (§4.6.L): the parameterizable branches route the
       --  (template, ordered params) request through the seam (D4 identity
       --  — the Default composition is byte-identical to today's bytes,
-      --  e.g. "exactly 1" from "exactly {0}" with param 1).
-      function Routed (Msgid : String; Params : I18n_Calls.Param_Array; Default : String) return String_Type is
-      begin
-         return I18n_Calls.Tr_Template (Msgid, "error", Params, To_String_Type (Default));
-      end Routed;
+      --  e.g. "exactly 1" from "exactly {0}" with param 1).  The literal
+      --  msgid is written at the seam call (FUNC-I18N-006: static).
    begin
       case Spec.Kind is
          when Exactly_N    =>
@@ -321,36 +341,40 @@ is
             --  bytes today ("exactly 1" / "exactly N"); one template with
             --  the count parameter preserves both identities.
             return
-              Routed
+              I18n_Calls.Tr_Template
                 (Msgid   => "exactly {0}",
+                 Ctxt    => "error",
                  Params  => [1 => To_String_Type (Natural_Image (Spec.Exact_Count))],
-                 Default => "exactly " & Natural_Image (Spec.Exact_Count));
+                 Default => To_String_Type ("exactly " & Natural_Image (Spec.Exact_Count)));
 
          when At_Least_N   =>
             return
-              Routed
+              I18n_Calls.Tr_Template
                 (Msgid   => "at least {0}",
+                 Ctxt    => "error",
                  Params  => [1 => To_String_Type (Natural_Image (Spec.Min_Count))],
-                 Default => "at least " & Natural_Image (Spec.Min_Count));
+                 Default => To_String_Type ("at least " & Natural_Image (Spec.Min_Count)));
 
          when At_Most_N    =>
             if Spec.Max_Count = 0 then
                return I18n_Calls.Tr (To_String_Type ("none"), "error");
             else
                return
-                 Routed
+                 I18n_Calls.Tr_Template
                    (Msgid   => "at most {0}",
+                    Ctxt    => "error",
                     Params  => [1 => To_String_Type (Natural_Image (Spec.Max_Count))],
-                    Default => "at most " & Natural_Image (Spec.Max_Count));
+                    Default => To_String_Type ("at most " & Natural_Image (Spec.Max_Count)));
             end if;
 
          when Range_N_M    =>
             return
-              Routed
+              I18n_Calls.Tr_Template
                 (Msgid   => "{0} to {1}",
+                 Ctxt    => "error",
                  Params  =>
                    [To_String_Type (Natural_Image (Spec.Range_Min)), To_String_Type (Natural_Image (Spec.Range_Max))],
-                 Default => Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max));
+                 Default => To_String_Type (Natural_Image (Spec.Range_Min) & " to " & Natural_Image (Spec.Range_Max)));
 
          when Zero_Or_One  =>
             return I18n_Calls.Tr (To_String_Type ("0 or 1"), "error");

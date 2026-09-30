@@ -293,4 +293,45 @@ RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-I18N-001
 
+[[REQUIREMENT]]
+UID: FUNC-I18N-006
+STATUS: Draft
+PRIORITY: Must
+TITLE: Static Framework Msgids, Tr_Plural, Generated Catalog Skeleton
+STATEMENT: >>>
+Every framework msgid routed through the translation seam
+(``FUNC-I18N-003``/``FUNC-I18N-004``) SHALL be statically extractable: call
+sites SHALL pass a literal (or a literal composed from static literals)
+at the call, so a source extractor can enumerate them without running
+the program. Messages ordered by a count (plural) SHALL be routed
+through a dedicated seam consultation helper carrying the full
+ngettext tuple (``msgctxt``, ``msgid``, ``msgid_plural``, ``N``, ordered
+parameters); with no translation callback installed it SHALL return the
+call site's historical composition, byte-identical; with a callback it
+SHALL forward a ``Message_Plural`` request and render the result
+verbatim — the framework SHALL NOT embed per-language plural-rule
+tables: plural selection remains the host's responsibility (master
+constraint, ``FUNC-I18N-004``).
+
+An external extractor (its own Alire crate, ``Libadalang``-based,
+outside ``libs/cli``) SHALL enumerate the framework call sites (plain
+and plural, reached through local renames) from the framework sources
+and emit a versioned gettext catalog skeleton
+(``msgctxt``, ``msgid``, ``msgid_plural``, ``#: file:line``
+references). A regeneration script SHALL re-emit the skeleton and
+fail when it differs from the committed file (drift check).
+<<<
+COMMENT: >>>
+KI-011, session S3. The two-msgid, count-selected modelling of §4.6.N is
+replaced for count-ordered messages by ``Tr_Plural``; the extractable-
+static rule converts the ``Routed`` wrappers and the ``Validation
+failed:`` header. Application-owned text (IR-carried strings under
+"app-text" and templates derived from active ``Aclida.Defaults.Config``
+fragments) is classified application catalogue — overriding a Config
+fragment changes the application's own msgids (§4.4).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-I18N-004
+
 [[/SECTION]]

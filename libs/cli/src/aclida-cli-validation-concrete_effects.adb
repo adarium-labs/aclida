@@ -62,21 +62,24 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
       --  If any are missing, return failure
       if Missing_Count > 0 then
-         --  I18N-LOCALIZATION (§4.6.R, ctxt "error", D4): singular/plural
-         --  selection is count-driven (two-msgid precedent); the joined
-         --  option list travels as one parameter.  Pinned bytes:
-         --  "Required option --x is missing" / "Required options … are
-         --  missing".
+         --  FUNC-I18N-006 (§4.6.R, ctxt "error"): full ngettext tuple; the
+         --  joined option list travels as one parameter.  Default is the
+         --  historical count-driven composition (byte-identical, D4).
          declare
             Plural  : constant String := (if Missing_Count > 1 then "s" else "");
             Verb    : constant String := (if Missing_Count > 1 then "are" else "is");
-            Msgid   : constant String := "Required option" & Plural & " {0} " & Verb & " missing";
             Default : constant String_Type :=
               To_String_Type ("Required option" & Plural & " ") & Missing & To_String_Type (" " & Verb & " missing");
          begin
             return
               Aclida.CLI.Validation.Validation_Failure
-                (I18n_Calls.Tr_Template (Msgid, "error", [1 => Missing], Default));
+                (I18n_Calls.Tr_Plural
+                   (Msgid        => "Required option {0} is missing",
+                    Msgid_Plural => "Required options {0} are missing",
+                    Ctxt         => "error",
+                    N            => Missing_Count,
+                    Params       => [1 => Missing],
+                    Default      => Default));
          end;
       end if;
 
@@ -215,12 +218,12 @@ package body Aclida.CLI.Validation.Concrete_Effects is
 
       --  If any are present, return failure
       if Present_Count > 0 then
-         --  I18N-LOCALIZATION (§4.6.R, ctxt "error", D4): count-driven
-         --  singular/plural msgids; joined list as one parameter.
+         --  FUNC-I18N-006 (§4.6.R, ctxt "error"): full ngettext tuple;
+         --  joined list as one parameter.  Default is the historical
+         --  count-driven composition (byte-identical, D4).
          declare
             Plural  : constant String := (if Present_Count > 1 then "s" else "");
             Verb    : constant String := (if Present_Count > 1 then "are" else "is");
-            Msgid   : constant String := "Forbidden option" & Plural & " {0} " & Verb & " not allowed";
             Default : constant String_Type :=
               To_String_Type ("Forbidden option" & Plural & " ")
               & Present_Args
@@ -228,7 +231,13 @@ package body Aclida.CLI.Validation.Concrete_Effects is
          begin
             return
               Aclida.CLI.Validation.Validation_Failure
-                (I18n_Calls.Tr_Template (Msgid, "error", [1 => Present_Args], Default));
+                (I18n_Calls.Tr_Plural
+                   (Msgid        => "Forbidden option {0} is not allowed",
+                    Msgid_Plural => "Forbidden options {0} are not allowed",
+                    Ctxt         => "error",
+                    N            => Present_Count,
+                    Params       => [1 => Present_Args],
+                    Default      => Default));
          end;
       end if;
 

@@ -127,19 +127,17 @@ is
       --  "command " prefix and the equals-value tail stay OUTSIDE the
       --  template slots (untranslated structural text, like identifiers).
       --  With no callback the Default composition below is returned
-      --  byte-identical (FUNC-I18N-003).
-      function Routed (Msgid : String; Requirement : String_Type; Default : String_Type) return String_Type is
-      begin
-         return I18n_Calls.Tr_Template (Msgid, "error", [Command_Name, Requirement], Default);
-      end Routed;
+      --  byte-identical (FUNC-I18N-003).  The literal msgid is written at
+      --  each seam call (FUNC-I18N-006: static, source-extractable).
    begin
       case Item.Kind is
          when Metadata_Key_Present         =>
             return
-              Routed
-                (Msgid       => "'{0}' requires metadata key '{1}'",
-                 Requirement => Item.Metadata_Presence_Key,
-                 Default     =>
+              I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' requires metadata key '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Command_Name, Item.Metadata_Presence_Key],
+                 Default =>
                    To_String_Type ("command '")
                    & Command_Name
                    & To_String_Type ("' requires metadata key '")
@@ -148,10 +146,11 @@ is
 
          when Metadata_Key_Equals          =>
             return
-              Routed
-                (Msgid       => "'{0}' requires metadata '{1}'",
-                 Requirement => Item.Metadata_Equals_Key,
-                 Default     =>
+              I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' requires metadata '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Command_Name, Item.Metadata_Equals_Key],
+                 Default =>
                    To_String_Type ("command '")
                    & Command_Name
                    & To_String_Type ("' requires metadata '")
@@ -162,10 +161,11 @@ is
 
          when File_Exists                  =>
             return
-              Routed
-                (Msgid       => "'{0}' requires file '{1}'",
-                 Requirement => Item.Path,
-                 Default     =>
+              I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' requires file '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Command_Name, Item.Path],
+                 Default =>
                    To_String_Type ("command '")
                    & Command_Name
                    & To_String_Type ("' requires file '")
@@ -174,10 +174,11 @@ is
 
          when Directory_Exists             =>
             return
-              Routed
-                (Msgid       => "'{0}' requires directory '{1}'",
-                 Requirement => Item.Path,
-                 Default     =>
+              I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' requires directory '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Command_Name, Item.Path],
+                 Default =>
                    To_String_Type ("command '")
                    & Command_Name
                    & To_String_Type ("' requires directory '")
@@ -186,10 +187,11 @@ is
 
          when Environment_Variable_Present =>
             return
-              Routed
-                (Msgid       => "'{0}' requires environment variable '{1}'",
-                 Requirement => Item.Environment_Presence_Name,
-                 Default     =>
+              I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' requires environment variable '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Command_Name, Item.Environment_Presence_Name],
+                 Default =>
                    To_String_Type ("command '")
                    & Command_Name
                    & To_String_Type ("' requires environment variable '")
@@ -198,10 +200,11 @@ is
 
          when Environment_Variable_Equals  =>
             return
-              Routed
-                (Msgid       => "'{0}' requires environment variable '{1}'",
-                 Requirement => Item.Environment_Equals_Name,
-                 Default     =>
+              I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' requires environment variable '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Command_Name, Item.Environment_Equals_Name],
+                 Default =>
                    To_String_Type ("command '")
                    & Command_Name
                    & To_String_Type ("' requires environment variable '")
@@ -212,10 +215,11 @@ is
 
          when Custom_Predicate             =>
             return
-              Routed
-                (Msgid       => "'{0}' failed prerequisite '{1}'",
-                 Requirement => Item.Predicate_Name,
-                 Default     =>
+              I18n_Calls.Tr_Template
+                (Msgid   => "'{0}' failed prerequisite '{1}'",
+                 Ctxt    => "error",
+                 Params  => [Command_Name, Item.Predicate_Name],
+                 Default =>
                    To_String_Type ("command '")
                    & Command_Name
                    & To_String_Type ("' failed prerequisite '")
