@@ -47,10 +47,10 @@ package body Aclida_Delimiter_Dispatch_Tests is
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
-   UNEXPECTED_MSGID      : constant String := "Error: Unexpected argument '{0}'.";
-   UNKNOWN_COMMAND_MSGID : constant String := "Error: Unknown command '{0}'.";
-   SUGGESTION_ONE_MSGID  : constant String := "Did you mean '{0}'?";
-   SUGGESTION_MANY_MSGID : constant String := "Did you mean one of: {0}?";
+   UNEXPECTED_MSGID      : constant String := "unexpected argument '{0}'";
+   UNKNOWN_COMMAND_MSGID : constant String := "unknown command '{0}'";
+   SUGGESTION_ONE_MSGID  : constant String := "a similar command exists: '{0}'";
+   SUGGESTION_MANY_MSGID : constant String := "similar commands exist: {0}";
    REWRITTEN_TEXT        : constant String := "UNERWARTETES ARGUMENT";
 
    --  "café" as raw UTF-8 bytes (U+00E9 = C3 A9).
@@ -735,7 +735,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Assert_No_Handler_Ran ("app sub a -- b c");
    end Test_Surplus_After_Delimiter_Reports_First_Only;
 
-   --  AC5: app foo on a root with only built-in sub-commands keeps Unknown command.
+   --  AC5 / AC14 (amended, KI-007): app foo on a root whose only
+   --  sub-commands are the built-ins reports an unexpected argument.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Unknown_Command_On_Builtins_Only_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -743,11 +744,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Code : Root.Exit_Code;
    begin
       Code := Root.Run (App, Argv ("foo"));
-      Assert (Code = Root.Exit_Usage_Error, "app foo must be a usage error");
-      Assert
-        (Spy_Unknown_Command_Calls >= 1 and then Spy_Unknown_Command_Param = +"foo",
-         "app foo must report Unknown command 'foo'");
-      Assert (Spy_Unexpected_Calls = 0, "app foo must NOT report Unexpected argument");
+      Assert_Unexpected (Code, +"foo", "app foo (built-ins only)");
+      Assert (Spy_Unknown_Command_Calls = 0, "app foo must NOT report Unknown command");
       Assert_No_Handler_Ran ("app foo");
    end Test_Unknown_Command_On_Builtins_Only_Root;
 
@@ -788,6 +786,11 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  under Mode and assert they are silently ignored.
    procedure Check_Surplus_Ignored (Mode : Par.Unknown_Parameter_Mode; Label : String) is
       Code : Root.Exit_Code;
+
+      --  Collector mode collects the surplus tokens (FUNC-PARSE-023,
+      --  amended); Permissive mode ignores them.
+      function Collected (N : Natural) return Natural
+      is (if Par."=" (Mode, Par.Mode_Collector) then N else 0);
    begin
       --  AC1 shape: app -- foo (sub-commands, no positional)
       Reset_Spies;
@@ -800,7 +803,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Code := Root.Run (App, Argv ("-- foo"));
          Assert (Code = Root.Exit_Success, Label & " app -- foo: must succeed");
          Assert (Root_Ran, Label & " app -- foo: the root handler must run");
-         Assert (Handler_Unknown_Count = 0, Label & " app -- foo: 'foo' must not be collected");
+         Assert (Handler_Unknown_Count = Collected (1), Label & " app -- foo: 'foo' collected only in Collector mode");
          Assert (Spy_Unexpected_Calls = 0, Label & " app -- foo: no Unexpected argument");
       end;
 
@@ -815,7 +818,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Code := Root.Run (App, Argv ("sub extra"));
          Assert (Code = Root.Exit_Success, Label & " app sub extra: must succeed");
          Assert (Sub_Ran, Label & " app sub extra: sub's handler must run");
-         Assert (Handler_Unknown_Count = 0, Label & " app sub extra: 'extra' must not be collected");
+         Assert (Handler_Unknown_Count = Collected (1), Label & " app sub extra: 'extra' collected only in Collector mode");
          Assert (Spy_Unexpected_Calls = 0, Label & " app sub extra: no Unexpected argument");
       end;
 
@@ -834,7 +837,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Assert
            (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
             Label & " direct app a b: only 'a' is bound");
-         Assert (Handler_Unknown_Count = 0, Label & " direct app a b: 'b' must not be collected");
+         Assert (Handler_Unknown_Count = Collected (1), Label & " direct app a b: 'b' collected only in Collector mode");
          Assert (Spy_Unexpected_Calls = 0, Label & " direct app a b: no Unexpected argument");
       end;
 
@@ -853,7 +856,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Assert
            (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
             Label & " app sub a -- b c: only 'a' is bound");
-         Assert (Handler_Unknown_Count = 0, Label & " app sub a -- b c: 'b'/'c' must not be collected");
+         Assert (Handler_Unknown_Count = Collected (2), Label & " app sub a -- b c: 'b', 'c' collected only in Collector mode");
          Assert (Spy_Unexpected_Calls = 0, Label & " app sub a -- b c: no Unexpected argument");
       end;
    end Check_Surplus_Ignored;
@@ -1149,7 +1152,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       Add_Routine
         (T,
          (Test_Unknown_Command_On_Builtins_Only_Root'Access,
-          AUnit.Format ("023-AC5: app foo (builtins only) -> Unknown command")));
+          AUnit.Format ("023-AC5/AC14: app foo (builtins only) -> Unexpected argument")));
       Add_Routine
         (T, (Test_Help_Flag_Wins_Over_Surplus'Access, AUnit.Format ("023-AC6: app sub extra --help -> help wins")));
       Add_Routine

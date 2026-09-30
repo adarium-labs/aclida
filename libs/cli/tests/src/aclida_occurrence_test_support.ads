@@ -58,9 +58,9 @@ package Aclida_Occurrence_Test_Support is
    --  Msgids observed by the translation spy
    ---------------------------------------------------------------------------
 
-   REPEAT_MSGID         : constant String := "Error: Option '{0}' cannot be used more than once.";
-   UNEXPECTED_MSGID     : constant String := "Error: Unexpected argument '{0}'.";
-   UNKNOWN_OPTION_MSGID : constant String := "Error: Unknown option '{0}'.";
+   REPEAT_MSGID         : constant String := "option '{0}' cannot be used more than once";
+   UNEXPECTED_MSGID     : constant String := "unexpected argument '{0}'";
+   UNKNOWN_OPTION_MSGID : constant String := "unknown option '{0}'";
    REQUIRED_MSGID       : constant String := "required option is missing";
    REWRITTEN_TEXT       : constant String := "REWRITTEN BY CATALOG";
 

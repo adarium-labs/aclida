@@ -168,6 +168,16 @@ package body Aclida.CLI.Arguments is
       Argument_Instance.Deprecation_Message := Message;
    end Set_Deprecation_Message;
 
+   procedure Set_List_Delimiter (Argument_Instance : in out Abstract_Argument'Class; Delimiter : Character_Type) is
+   begin
+      Argument_Instance.List_Delimiter := Delimiter;
+   end Set_List_Delimiter;
+
+   function Get_List_Delimiter (Argument_Instance : access Abstract_Argument) return Character_Type is
+   begin
+      return Argument_Instance.List_Delimiter;
+   end Get_List_Delimiter;
+
    ---------------------------------------------------------------------------
    --  Hidden Argument Support
    ---------------------------------------------------------------------------

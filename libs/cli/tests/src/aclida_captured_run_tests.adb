@@ -116,6 +116,10 @@ package body Aclida_Captured_Run_Tests is
    --  Required options: exact text (FUNC-CMD-022 AC1, FUNC-PARSE-026 AC4-6, 11)
    ---------------------------------------------------------------------------
 
+   --  The diagnostic of "app --bogus" (FUNC-DIAG-002)
+   BOGUS_BLOCK : constant String :=
+     "error: unknown option '--bogus'" & LF & "  |" & LF & "  | app --bogus" & LF & "  |     ^^^^^^^" & LF;
+
    REQUIRED_OUTPUT : constant String := "Validation failed:" & LF & "--output: required option is missing" & LF;
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
@@ -208,7 +212,7 @@ package body Aclida_Captured_Run_Tests is
       R   : constant Captured_Run := Run_Captured (App, "--bogus");
    begin
       Assert (R.Code = Root.Exit_Usage_Error, "exit code must be Exit_Usage_Error");
-      Assert_Text (R.Stderr, "Error: Unknown option 'bogus'." & LF, "stderr");
+      Assert_Text (R.Stderr, BOGUS_BLOCK, "stderr");
       Assert_Text (R.Stdout, "", "stdout");
       Assert (Occ.No_Handler_Ran, "no handler may run");
    end Test_Unknown_Option_Goes_To_Stderr;
@@ -220,7 +224,7 @@ package body Aclida_Captured_Run_Tests is
    --  After the injected run, the Argv overload writes to the process
    --  streams again: the previous capture sinks stay unchanged. The second
    --  run prints one line on the test's stderr:
-   --  "Error: Unknown option 'sink-scope-probe'."
+   --  "error: unknown option '--sink-scope-probe'" and its command line.
    --  @relation(FUNC-CMD-022)
    procedure Test_Injection_Scoped_To_One_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -234,7 +238,7 @@ package body Aclida_Captured_Run_Tests is
       declare
          Err_Before : constant String := To_UTF_8 (Term.Captured (Err_Sink));
       begin
-         Assert_Text (Err_Before, "Error: Unknown option 'bogus'." & LF, "injected stderr");
+         Assert_Text (Err_Before, BOGUS_BLOCK, "injected stderr");
          Code := Root.Run (App, Occ.Argv ("--sink-scope-probe"));
          Assert (Code = Root.Exit_Usage_Error, "plain run: Exit_Usage_Error");
          Assert_Text (To_UTF_8 (Term.Captured (Err_Sink)), Err_Before, "capture sink after the plain run");

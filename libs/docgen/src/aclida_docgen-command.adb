@@ -148,6 +148,9 @@ is
            Description =>
              String_Types.To_String_Type (String'("suppress one optional man section (comma-separated list allowed)")),
            Occurrences => Aclida.CLI.Arguments.Repeatable);
+      --  Options splits the comma list; the framework proposes it in the
+      --  diagnostic of a surplus token (KI-007).
+      Aclida.CLI.Arguments.Set_List_Delimiter (Current.No_Section.all, ',');
 
       Current.Verbose :=
         Aclida.CLI.Arguments.New_Flag

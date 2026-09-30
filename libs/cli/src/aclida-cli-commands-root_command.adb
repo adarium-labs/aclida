@@ -53,6 +53,11 @@ with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Suggestions;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Diagnostics.Rendering;
+with Aclida.CLI.Parsing;
+with Aclida.Defaults;
+with Termicap.Dimensions;
 
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
@@ -98,6 +103,8 @@ package body Aclida.CLI.Commands.Root_Command is
    package VP renames Aclida.CLI.Value_Providers;
    package Term renames Aclida.Terminal;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Diag renames Aclida.CLI.Diagnostics;
+   package Diag_Render renames Aclida.CLI.Diagnostics.Rendering;
 
    --  Exception messages raised by the typed argument factories are built
    --  with As_UTF_8 (UTF-8 bytes) and may embed the offending user value:
@@ -127,6 +134,79 @@ package body Aclida.CLI.Commands.Root_Command is
    type Terminal_Ptr is access all Term.Terminal;
    Active_Stdout : Terminal_Ptr := Default_Stdout_Sink'Access;
    Active_Stderr : Terminal_Ptr := Default_Stderr_Sink'Access;
+
+   ---------------------------------------------------------------------------
+   --  Diagnostics of the current run (ADR-0030)
+   ---------------------------------------------------------------------------
+
+   subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
+   subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
+
+   --  What a diagnostic of the current run shows: the program name then the
+   --  argv elements after shortcut expansion (token 0 is the program name,
+   --  token I the argv element I), and the names of the resolved command
+   --  path.  Set by Run_With_Argv.  @relation(FUNC-DIAG-001)
+   Run_Argv : Diag.String_List;
+   Run_Path : Diag.String_List;
+
+   --  The width a diagnostic is fitted to (FUNC-DIAG-004): the terminal
+   --  width, or the Termicap default for a Capture sink.
+   function Diagnostic_Width return Positive
+   is (if Term."=" (Term.Kind_Of (Active_Stderr.all), Term.Capture)
+       then Termicap.Dimensions.DEFAULT_COLUMNS
+       else Aclida.Defaults.Resolved_Terminal_Width);
+
+   --  D with the argv and the command path of the current run.
+   function Completed (D : Diag.Diagnostic) return Diag.Diagnostic is
+      Result : Diag.Diagnostic := D;
+   begin
+      Diag.Set_Argv (Result, Run_Argv);
+      Diag.Set_Command_Path (Result, Run_Path);
+      return Result;
+   end Completed;
+
+   --  Render one diagnostic on the active stderr sink.  @relation(FUNC-DIAG-002)
+   procedure Emit_Diagnostic (D : Diag.Diagnostic) is
+   begin
+      Term.Emit (Active_Stderr.all, Diag_Render.Render (Completed (D), Diagnostic_Width));
+   end Emit_Diagnostic;
+
+   --  Render every diagnostic of List, sorted by position, on the active
+   --  stderr sink.  @relation(FUNC-DIAG-006)
+   procedure Emit_Diagnostics (List : Diag.Diagnostic_List) is
+      Sorted : Diag.Diagnostic_List := List;
+   begin
+      for K in 1 .. Diag.Length (Sorted) loop
+         Diag.Replace_Element (Sorted, K, Completed (Diag.Element (Sorted, K)));
+      end loop;
+      Diag.Sort_By_Position (Sorted);
+      Term.Emit (Active_Stderr.all, Diag_Render.Render_All (Sorted, Diagnostic_Width));
+   end Emit_Diagnostics;
+
+   --  A span over the token at Loc.
+   function Span_Of
+     (Loc : Source_Loc; Kind : Diag.Span_Kind := Diag.Primary; Label : Translated_Text := Aclida.CLI.I18n.No_Text)
+      return Diag.Span
+   is ((Kind => Kind, Token => Loc.Arg, First => Loc.First, Last => Loc.Last, Insertion => False, Label => Label));
+
+   --  "'--x'" from "--x".
+   function Quoted (S : String_Type) return String_Type
+   is (To_String_Type ("'") & S & To_String_Type ("'"));
+
+   --  The exit code of a usage error of Root: 64 (EX_USAGE) when the BSD
+   --  style is installed, Exit_Usage_Error otherwise, so that the declared
+   --  table is true (FUNC-DIAG-011, KI-033).  @relation(FUNC-DIAG-011)
+   function Usage_Code (Root : Root_Command_Access) return Exit_Code is
+      use type Cmd.Exit_Code;
+      EX_USAGE : constant := 64;
+   begin
+      for E of Get_Exit_Codes (Root) loop
+         if E.Code = EX_USAGE and then E.From_Style then
+            return EX_USAGE;
+         end if;
+      end loop;
+      return Exit_Usage_Error;
+   end Usage_Code;
 
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
@@ -227,46 +307,129 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
    end Collect_Subcommand_Names;
 
-   --  Collect option names from registered custom arguments for suggestion matching
-   --  Returns option names with -- prefix for long options
-   function Collect_Option_Names (Root : Root_Command_Access) return Sug.String_Array is
-      --  Count options (flags and options with long names)
-      Count : Natural := 0;
-   begin
-      --  First pass: count options
-      for I in 1 .. Root.Custom_Args.Count loop
-         if not Args.Is_Argument (Root.Custom_Args.Args (I).Arg) then
+   --  Long option names visible at level Level of Path (declared on that
+   --  level, or inheritable on an ancestor), with their dashes, each once,
+   --  plus the built-in --help and --version: the candidates of an unknown
+   --  option (FUNC-DIAG-008, KI-029).
+   function Visible_Option_Names
+     (Root : Root_Command_Access; Path : Cmd.Command_Path; Level : Natural) return Sug.String_Array
+   is
+      use type Cmd.Command_Id_Extended;
+      Result : Sug.String_Array (1 .. Root.Custom_Args.Count + 2);
+      Count  : Natural := 0;
+
+      procedure Add (Name : String_Type) is
+      begin
+         if Length (Name) > 2 and then not (for some K in 1 .. Count => String_Types."=" (Result (K), Name)) then
             Count := Count + 1;
+            Result (Count) := Name;
+         end if;
+      end Add;
+   begin
+      for I in 1 .. Root.Custom_Args.Count loop
+         declare
+            Reg_Arg : constant Args.Argument_Access := Root.Custom_Args.Args (I).Arg;
+         begin
+            if not Args.Is_Argument (Reg_Arg) and then not Args.Is_Hidden (Reg_Arg) then
+               for Depth in 0 .. Natural'Min (Level, Cmd.Path_Length (Path) - 1) loop
+                  if Root.Custom_Args.Args (I).Command_Id = Cmd.Command_Id_Extended (Cmd.Path_Element (Path, Depth + 1))
+                    and then (Depth = Level or else Args.Is_Inheritable (Reg_Arg))
+                  then
+                     Add (To_String_Type ("--") & Args.Get_Name (Reg_Arg));
+                  end if;
+               end loop;
+            end if;
+         end;
+      end loop;
+      Add (To_String_Type ("--help"));
+      Add (To_String_Type ("--version"));
+      return Result (1 .. Count);
+   end Visible_Option_Names;
+
+   --  What a did-you-mean suggestion names (one msgid set per kind).
+   type Suggestion_Kind is (Option_Suggestion, Command_Suggestion, Value_Suggestion);
+
+   --  The suggestions as one help line of D (FUNC-DIAG-008): "a similar
+   --  option exists: '--json'", or "similar options exist: '--all',
+   --  '--allow'".
+   --  @relation(FUNC-DIAG-008)
+   procedure Add_Suggestions (D : in out Diag.Diagnostic; Suggestions : Sug.Suggestion_Array; Kind : Suggestion_Kind) is
+      Count  : constant Natural := Sug.Suggestion_Count (Suggestions);
+      First  : constant String_Type := (if Count > 0 then Suggestions (Suggestions'First).Name else Empty_String);
+      Joined : String_Type := Empty_String;
+   begin
+      if Count = 0 then
+         return;
+      end if;
+      for I in Suggestions'Range loop
+         if Suggestions (I).Distance <= Sug.Max_Distance then
+            if Length (Joined) > 0 then
+               Joined := Joined & To_String_Type (", ");
+            end if;
+            Joined := Joined & Quoted (Suggestions (I).Name);
          end if;
       end loop;
 
-      --  Add built-in options (help, version)
-      Count := Count + 2;
+      if Count = 1 then
+         case Kind is
+            when Option_Suggestion  =>
+               Diag.Add_Help
+                 (D,
+                  I18n_Calls.Tr_Text
+                    (Msgid   => "a similar option exists: '{0}'",
+                     Ctxt    => "help",
+                     Params  => [1 => First],
+                     Default => To_String_Type ("a similar option exists: ") & Quoted (First)));
 
-      if Count = 0 then
-         return Sug.String_Array'(1 .. 0 => Empty_String);
+            when Command_Suggestion =>
+               Diag.Add_Help
+                 (D,
+                  I18n_Calls.Tr_Text
+                    (Msgid   => "a similar command exists: '{0}'",
+                     Ctxt    => "help",
+                     Params  => [1 => First],
+                     Default => To_String_Type ("a similar command exists: ") & Quoted (First)));
+
+            when Value_Suggestion   =>
+               Diag.Add_Help
+                 (D,
+                  I18n_Calls.Tr_Text
+                    (Msgid   => "a similar value exists: '{0}'",
+                     Ctxt    => "help",
+                     Params  => [1 => First],
+                     Default => To_String_Type ("a similar value exists: ") & Quoted (First)));
+         end case;
+      else
+         case Kind is
+            when Option_Suggestion  =>
+               Diag.Add_Help
+                 (D,
+                  I18n_Calls.Tr_Text
+                    (Msgid   => "similar options exist: {0}",
+                     Ctxt    => "help",
+                     Params  => [1 => Joined],
+                     Default => To_String_Type ("similar options exist: ") & Joined));
+
+            when Command_Suggestion =>
+               Diag.Add_Help
+                 (D,
+                  I18n_Calls.Tr_Text
+                    (Msgid   => "similar commands exist: {0}",
+                     Ctxt    => "help",
+                     Params  => [1 => Joined],
+                     Default => To_String_Type ("similar commands exist: ") & Joined));
+
+            when Value_Suggestion   =>
+               Diag.Add_Help
+                 (D,
+                  I18n_Calls.Tr_Text
+                    (Msgid   => "similar values exist: {0}",
+                     Ctxt    => "help",
+                     Params  => [1 => Joined],
+                     Default => To_String_Type ("similar values exist: ") & Joined));
+         end case;
       end if;
-
-      declare
-         Result : Sug.String_Array (1 .. Count);
-         Idx    : Positive := 1;
-      begin
-         --  Add custom options and flags only; positionals are not --options.
-         for I in 1 .. Root.Custom_Args.Count loop
-            if not Args.Is_Argument (Root.Custom_Args.Args (I).Arg) then
-               Result (Idx) := To_String_Type ("--") & Args.Get_Name (Root.Custom_Args.Args (I).Arg);
-               Idx := Idx + 1;
-            end if;
-         end loop;
-
-         --  Add built-in options
-         Result (Idx) := To_String_Type ("--help");
-         Idx := Idx + 1;
-         Result (Idx) := To_String_Type ("--version");
-
-         return Result;
-      end;
-   end Collect_Option_Names;
+   end Add_Suggestions;
 
    --  Format suggestion message for unknown command/option errors
    --  (§4.6.G, FUNC-I18N-003/FUNC-I18N-004).  Unified template set with
@@ -2780,12 +2943,14 @@ package body Aclida.CLI.Commands.Root_Command is
       First_Surplus_Index   : out Natural;
       Node_Target           : Node_Target_Array;
       Occurrence_Log        : out Occurrence_Log_Type;
-      First_Repeat_Spelling : out String_Type)
+      First_Repeat_Node     : out Natural;
+      First_Of_Repeat       : out Natural)
    is
       use type Cmd.Command_Id_Extended;
    begin
       Occurrence_Log.Last := 0;
-      First_Repeat_Spelling := Empty_String;
+      First_Repeat_Node := 0;
+      First_Of_Repeat := 0;
 
       --  Step 7.3: Bind positional tokens onto registered
       --  positional arguments in declaration order.  Tokens left over once
@@ -2854,6 +3019,8 @@ package body Aclida.CLI.Commands.Root_Command is
       --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
       declare
          Occ_Count          : array (1 .. Max_Custom_Args) of Natural := [others => 0];
+         --  Node index of the first occurrence of each declaration (FUNC-PARSE-025)
+         First_Node         : array (1 .. Max_Custom_Args) of Natural := [others => 0];
          Skip_Continuations : Boolean := False;
          Open_Entry         : Natural := 0;
 
@@ -2963,6 +3130,9 @@ package body Aclida.CLI.Commands.Root_Command is
                         Bind_It : Boolean := True;
                      begin
                         Occ_Count (Target) := Occ_Count (Target) + 1;
+                        if Occ_Count (Target) = 1 then
+                           First_Node (Target) := I;
+                        end if;
 
                         if Occ_Count (Target) > 1 then
                            case Policy is
@@ -2970,8 +3140,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                  --  Repeat of a Single option/flag: reported
                                  --  at Step 7.5.2 with the spelling of the
                                  --  first repeat (FUNC-PARSE-025).
-                                 if Length (First_Repeat_Spelling) = 0 then
-                                    First_Repeat_Spelling := Node_Spelling (Node);
+                                 if First_Repeat_Node = 0 then
+                                    First_Repeat_Node := I;
+                                    First_Of_Repeat := First_Node (Target);
                                  end if;
                                  Bind_It := False;
 
@@ -3475,6 +3646,184 @@ package body Aclida.CLI.Commands.Root_Command is
    --  (user tokens only, no program-name slot) through shortcut expansion,
    --  early exits, lexing, parsing, resolution, and handler dispatch.
    --  @relation(FUNC-CMD-011) @relation(REQ-TOPIC-004) @relation(REQ-TOPIC-009)
+   ---------------------------------------------------------------------------
+   --  Parse Diagnostics (ADR-0030)
+   ---------------------------------------------------------------------------
+
+   --  N without the leading blank of 'Image.
+   function Image (N : Natural) return String_Type is
+      Img : constant String := N'Image;
+   begin
+      return To_String_Type (Img (Img'First + 1 .. Img'Last));
+   end Image;
+
+   --  Argv location of the option word (or flag word) of Node.
+   function Word_Loc (Node : AST.AST_Node) return Source_Loc
+   is (if Node.Kind = AST.Node_Option then Node.Option_Data.Name_Loc else Node.Flag_Data.Loc);
+
+   --  A surplus positional token (FUNC-PARSE-023, amended by KI-007).  When
+   --  the token directly follows an option occurrence that took all its
+   --  values, the diagnostic points at that option and tells how to give
+   --  more values: repeat the option, or use the list form the option
+   --  declares (Set_List_Delimiter).
+   --  @relation(FUNC-PARSE-023) @relation(FUNC-DIAG-010)
+   procedure Emit_Unexpected_Argument
+     (Root_Cmd : Root_Command_Access; Tree : AST.Parse_Tree; Node_Target : Node_Target_Array; Position : Positive)
+   is
+      Token      : constant String_Type := AST.Get_Argument (Tree, Position);
+      Loc        : constant Source_Loc := AST.Get_Argument_Loc (Tree, Position);
+      D          : Diag.Diagnostic :=
+        Diag.Error
+          ("unexpected-argument",
+           I18n_Calls.Tr_Text
+             (Msgid   => "unexpected argument '{0}'",
+              Ctxt    => "error",
+              Params  => [1 => Token],
+              Default => To_String_Type ("unexpected argument ") & Quoted (Token)));
+      Node_Index : Natural := 0;
+   begin
+      Diag.Add_Span (D, Span_Of (Loc));
+
+      for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
+         declare
+            Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
+         begin
+            if Node.Kind = AST.Node_Argument and then Node.Arg_Data.Position = Position then
+               Node_Index := I;
+               exit;
+            end if;
+         end;
+      end loop;
+
+      if Node_Index > 1 then
+         declare
+            Prev : constant AST.AST_Node := AST.Element (Tree.Nodes, Node_Index - 1);
+         begin
+            if Prev.Kind = AST.Node_Option
+              and then Prev.Option_Data.Value_Loc.Arg + 1 = Loc.Arg
+              and then Node_Target (Node_Index - 1) in 1 .. Root_Cmd.Custom_Args.Count
+            then
+               declare
+                  Start     : Positive := Node_Index - 1;
+                  Reg_Arg   : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (Node_Target (Node_Index - 1)).Arg;
+                  Max       : constant Positive := Option_Max_Values (Reg_Arg);
+                  Delimiter : constant Character_Type := Args.Get_List_Delimiter (Reg_Arg);
+               begin
+                  while Start > AST.First_Index (Tree.Nodes)
+                    and then AST.Element (Tree.Nodes, Start).Kind = AST.Node_Option
+                    and then AST.Element (Tree.Nodes, Start).Option_Data.Is_Continuation
+                  loop
+                     Start := Start - 1;
+                  end loop;
+
+                  declare
+                     Opt_Node : constant AST.AST_Node := AST.Element (Tree.Nodes, Start);
+                     Spelling : constant String_Type := Node_Spelling (Opt_Node);
+                  begin
+                     Diag.Add_Span (D, Span_Of (Word_Loc (Opt_Node), Diag.Secondary));
+                     Diag.Add_Note
+                       (D,
+                        I18n_Calls.Tr_Text_Plural
+                          (Msgid        => "option '{0}' takes one value per occurrence",
+                           Msgid_Plural => "option '{0}' takes {1} values per occurrence",
+                           Ctxt         => "note",
+                           N            => Max,
+                           Params       => [1 => Spelling, 2 => Image (Max)],
+                           Default      =>
+                             To_String_Type ("option ")
+                             & Quoted (Spelling)
+                             & (if Max = 1
+                                then To_String_Type (" takes one value per occurrence")
+                                else To_String_Type (" takes ") & Image (Max) & To_String_Type (" values per occurrence"))));
+
+                     if Delimiter /= Character_Type'Val (0) then
+                        --  The list form: the values of the occurrence and
+                        --  the surplus token, joined by the delimiter
+                        declare
+                           List : String_Type := Spelling & To_String_Type (" ");
+                        begin
+                           for K in Start .. Node_Index - 1 loop
+                              List := List & AST.Get_Value (AST.Element (Tree.Nodes, K).Option_Data) & From_Character (Delimiter);
+                           end loop;
+                           List := List & Token;
+                           Diag.Add_Help
+                             (D,
+                              I18n_Calls.Tr_Text
+                                (Msgid   => "repeat the option or use a list: '{0}'",
+                                 Ctxt    => "help",
+                                 Params  => [1 => List],
+                                 Default => To_String_Type ("repeat the option or use a list: ") & Quoted (List)));
+                        end;
+                     else
+                        declare
+                           Again : constant String_Type := Spelling & To_String_Type (" ") & Token;
+                        begin
+                           Diag.Add_Help
+                             (D,
+                              I18n_Calls.Tr_Text
+                                (Msgid   => "repeat the option: '{0}'",
+                                 Ctxt    => "help",
+                                 Params  => [1 => Again],
+                                 Default => To_String_Type ("repeat the option: ") & Quoted (Again)));
+                        end;
+                     end if;
+                  end;
+               end;
+            end if;
+         end;
+      end if;
+
+      Emit_Diagnostic (D);
+   end Emit_Unexpected_Argument;
+
+   --  A second occurrence of a Single option or flag (FUNC-PARSE-025): the
+   --  primary span on it, a secondary one on the first occurrence, and a
+   --  note when the two spellings differ ('--verbose' / '--no-verbose',
+   --  KI-029).  @relation(FUNC-PARSE-025) @relation(FUNC-DIAG-010)
+   procedure Emit_Repeated_Option (Tree : AST.Parse_Tree; First_Index : Positive; Repeat_Index : Positive) is
+      First_Node  : constant AST.AST_Node := AST.Element (Tree.Nodes, First_Index);
+      Repeat_Node : constant AST.AST_Node := AST.Element (Tree.Nodes, Repeat_Index);
+      First_Word  : constant String_Type := Node_Spelling (First_Node);
+      Repeat_Word : constant String_Type := Node_Spelling (Repeat_Node);
+      D           : Diag.Diagnostic :=
+        Diag.Error
+          ("repeated-option",
+           I18n_Calls.Tr_Text
+             (Msgid   => "option '{0}' cannot be used more than once",
+              Ctxt    => "error",
+              Params  => [1 => Repeat_Word],
+              Default => To_String_Type ("option ") & Quoted (Repeat_Word) & To_String_Type (" cannot be used more than once")));
+   begin
+      Diag.Add_Span
+        (D,
+         Span_Of
+           (Word_Loc (First_Node),
+            Diag.Secondary,
+            I18n_Calls.Tr_Text
+              (Msgid => "first occurrence", Ctxt => "label", Params => [], Default => To_String_Type ("first occurrence"))));
+      Diag.Add_Span
+        (D,
+         Span_Of
+           (Word_Loc (Repeat_Node),
+            Diag.Primary,
+            I18n_Calls.Tr_Text
+              (Msgid => "second occurrence", Ctxt => "label", Params => [], Default => To_String_Type ("second occurrence"))));
+      if not String_Types."=" (First_Word, Repeat_Word) then
+         Diag.Add_Note
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "'{0}' and '{1}' set the same option",
+               Ctxt    => "note",
+               Params  => [1 => First_Word, 2 => Repeat_Word],
+               Default => Quoted (First_Word) & To_String_Type (" and ") & Quoted (Repeat_Word) & To_String_Type (" set the same option")));
+      end if;
+      Diag.Add_Help
+        (D,
+         I18n_Calls.Tr_Text
+           (Msgid => "remove one of them", Ctxt => "help", Params => [], Default => To_String_Type ("remove one of them")));
+      Emit_Diagnostic (D);
+   end Emit_Repeated_Option;
+
    function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       use type Cmd.Command_Id_Extended;
 
@@ -3521,27 +3870,116 @@ package body Aclida.CLI.Commands.Root_Command is
                   & To_String_Type (")"));
       end Shortcut_Suffix;
 
-      --  Unknown-option diagnostic (msgid "Error: Unknown option '{0}'.",
-      --  ctxt "error") with suggestions and the shortcut trace, shared by a
-      --  spelling declared nowhere (Step 6) and an out-of-scope occurrence
-      --  (Step 6.1).  Unknown_Opt is the bare token text.
-      --  @relation(FUNC-PARSE-007) @relation(FUNC-PARSE-027)
-      procedure Emit_Unknown_Option (Unknown_Opt : String_Type) is
-         Available   : constant Sug.String_Array := Collect_Option_Names (Root_Cmd);
-         Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Option (Unknown_Opt, Available);
-         --  §4.6.I: parameterized run-path message (D4).
-         Head        : constant String_Type :=
-           I18n_Calls.Tr_Template
-             (Msgid   => "Error: Unknown option '{0}'.",
-              Ctxt    => "error",
-              Params  => [1 => Unknown_Opt],
-              Default => To_String_Type ("Error: Unknown option '") & Unknown_Opt & To_String_Type ("'."));
+      --  The shortcut trace as a note of D (FUNC-SHELL-011-G).
+      procedure Add_Shortcut_Note (D : in out Diag.Diagnostic) is
       begin
-         Term.Emit_Line (Active_Stderr.all, Term.Plain (Head & Format_Suggestions (Suggestions) & Shortcut_Suffix));
+         if Shortcut_Expanded then
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the command line comes from the shortcut '{0}' provided by {1}",
+                  Ctxt    => "note",
+                  Params  => [1 => Original_Shortcut, 2 => Winning_Provider],
+                  Default =>
+                    To_String_Type ("the command line comes from the shortcut ")
+                    & Quoted (Original_Shortcut)
+                    & To_String_Type (" provided by ")
+                    & Winning_Provider));
+         end if;
+      end Add_Shortcut_Note;
+
+      --  Unknown option, shared by a spelling declared nowhere (Step 6) and
+      --  an out-of-scope occurrence (Step 6.1): Name is the bare token text
+      --  (no dashes), Loc its argv location, Level its command level on
+      --  Path.  A spelling declared on another command gets a note (or a
+      --  help line when that command comes later on the path) instead of
+      --  suggestions.  @relation(FUNC-PARSE-007) @relation(FUNC-PARSE-027)
+      --  @relation(FUNC-DIAG-008) @relation(FUNC-DIAG-010)
+      procedure Emit_Unknown_Option
+        (Name : String_Type; Is_Long : Boolean; Loc : Source_Loc; Path : Cmd.Command_Path; Level : Natural)
+      is
+         use type Cmd.Command_Id_Extended;
+         Spelling : constant String_Type :=
+           (if Is_Long then To_String_Type ("--") & Name else To_String_Type ("-") & Name);
+         D        : Diag.Diagnostic :=
+           Diag.Error
+             ("unknown-option",
+              I18n_Calls.Tr_Text
+                (Msgid   => "unknown option '{0}'",
+                 Ctxt    => "error",
+                 Params  => [1 => Spelling],
+                 Default => To_String_Type ("unknown option ") & Quoted (Spelling)));
+         Owner    : Cmd.Command_Id_Extended := Cmd.No_Command;
+      begin
+         Diag.Add_Span (D, Span_Of (Loc));
+
+         for I in 1 .. Root_Cmd.Custom_Args.Count loop
+            declare
+               Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+            begin
+               if not Args.Is_Argument (Reg_Arg)
+                 and then (if Is_Long
+                           then String_Types."=" (Args.Get_Name (Reg_Arg), Name)
+                           else Length (Name) = 1 and then Args.Get_Short_Name (Reg_Arg) = Element (Name, 1))
+               then
+                  Owner := Root_Cmd.Custom_Args.Args (I).Command_Id;
+                  exit;
+               end if;
+            end;
+         end loop;
+
+         if Owner /= Cmd.No_Command then
+            declare
+               Owner_Name : constant String_Type :=
+                 Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Command_Id (Owner)));
+               Depth      : constant Natural := Path_Depth (Path, Owner);
+            begin
+               if Depth /= NOT_ON_PATH and then Depth > Level then
+                  Diag.Add_Help
+                    (D,
+                     I18n_Calls.Tr_Text
+                       (Msgid   => "write '{0}' after the command '{1}'",
+                        Ctxt    => "help",
+                        Params  => [1 => Spelling, 2 => Owner_Name],
+                        Default =>
+                          To_String_Type ("write ")
+                          & Quoted (Spelling)
+                          & To_String_Type (" after the command ")
+                          & Quoted (Owner_Name)));
+               else
+                  Diag.Add_Note
+                    (D,
+                     I18n_Calls.Tr_Text
+                       (Msgid   => "option '{0}' belongs to the command '{1}'",
+                        Ctxt    => "note",
+                        Params  => [1 => Spelling, 2 => Owner_Name],
+                        Default =>
+                          To_String_Type ("option ")
+                          & Quoted (Spelling)
+                          & To_String_Type (" belongs to the command ")
+                          & Quoted (Owner_Name)));
+               end if;
+            end;
+         elsif Is_Long then
+            Add_Suggestions
+              (D, Sug.Suggest_Option (Spelling, Visible_Option_Names (Root_Cmd, Path, Level)), Option_Suggestion);
+         end if;
+
+         Add_Shortcut_Note (D);
+         Emit_Diagnostic (D);
       end Emit_Unknown_Option;
    begin
       --  Set current root for built-in handlers
       Current_Root := Root_Cmd;
+
+      --  What the diagnostics of this run show (ADR-0030)
+      Run_Argv.Clear;
+      Run_Argv.Append (Get_Name (Root_Cmd));
+      for I in 1 .. Natural (Str_Vec.Length (Args_Vector)) loop
+         Run_Argv.Append (Str_Vec.Element (Args_Vector, I));
+      end loop;
+      Run_Path.Clear;
+      Run_Path.Append (Get_Name (Root_Cmd));
 
       --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
       --  the root's stored callback + effective locale become the
@@ -3611,7 +4049,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Error_Msg  => Error_Msg);
 
          if Aborted then
-            return Exit_Usage_Error;
+            return Usage_Code (Root_Cmd);
          end if;
       end;
 
@@ -3626,6 +4064,10 @@ package body Aclida.CLI.Commands.Root_Command is
          --  First spelling declared twice on one command with two token
          --  shapes (FUNC-PARSE-027/028); Empty_String when consistent
          Shape_Conflict  : String_Type;
+
+         --  Command level of the argv element Arg (0 when unknown)
+         function Level_Of (Arg : Natural) return Natural
+         is (if Arg in Levels'Range then Levels (Arg) else 0);
       begin
          Classify_Levels
            (Root_Cmd,
@@ -3637,6 +4079,12 @@ package body Aclida.CLI.Commands.Root_Command is
             Levels,
             Classified,
             Shape_Conflict);
+
+         --  The names of the command path, for the diagnostics
+         Run_Path.Clear;
+         for K in 1 .. Cmd.Path_Length (Classified_Path) loop
+            Run_Path.Append (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
+         end loop;
 
          --  Step 1-2: --version and --help early exit.  A sub-command
          --  declaration of the same spelling shadows the built-in at its
@@ -3691,16 +4139,52 @@ package body Aclida.CLI.Commands.Root_Command is
             --  message.  @relation(FUNC-PARSE-007) @relation(FUNC-I18N-004)
             if not Par.Is_Success (Parse_Result) then
                if Par."=" (Parse_Result.Error_Kind, Par.Error_Unknown_Option) then
-                  Emit_Unknown_Option (Parse_Result.Error_Token);
+                  Emit_Unknown_Option
+                    (Parse_Result.Error_Token,
+                     Parse_Result.Error_Is_Long,
+                     Parse_Result.Error_Loc,
+                     Classified_Path,
+                     Level_Of (Parse_Result.Error_Loc.Arg));
+
+               elsif Par."=" (Parse_Result.Error_Kind, Par.Error_Missing_Value) then
+                  --  A value-taking option without its value: point after
+                  --  the option token (FUNC-DIAG-005).  @relation(FUNC-DIAG-005)
+                  declare
+                     Spelling : constant String_Type :=
+                       (if Parse_Result.Error_Is_Long
+                        then To_String_Type ("--") & Parse_Result.Error_Token
+                        else To_String_Type ("-") & Parse_Result.Error_Token);
+                     D        : Diag.Diagnostic :=
+                       Diag.Error
+                         ("missing-value",
+                          I18n_Calls.Tr_Text
+                            (Msgid   => "option '{0}' requires a value",
+                             Ctxt    => "error",
+                             Params  => [1 => Spelling],
+                             Default => To_String_Type ("option ") & Quoted (Spelling) & To_String_Type (" requires a value")));
+                  begin
+                     Diag.Add_Span (D, Diag.Insertion_Span (Parse_Result.Error_Loc.Arg));
+                     Diag.Add_Help
+                       (D,
+                        I18n_Calls.Tr_Text
+                          (Msgid   => "write a value after '{0}'",
+                           Ctxt    => "help",
+                           Params  => [1 => Spelling],
+                           Default => To_String_Type ("write a value after ") & Quoted (Spelling)));
+                     Add_Shortcut_Note (D);
+                     Emit_Diagnostic (D);
+                  end;
+
                else
-                  Term.Emit_Line
-                    (Active_Stderr.all,
-                     Term.Plain
-                       (I18n_Calls.Tr (To_String_Type ("Error: "), "error")
-                        & Parse_Result.Error_Message
-                        & Shortcut_Suffix));
+                  declare
+                     D : Diag.Diagnostic := Diag.Error ("parse-error", Parse_Result.Error_Message);
+                  begin
+                     Diag.Add_Span (D, Span_Of (Parse_Result.Error_Loc));
+                     Add_Shortcut_Note (D);
+                     Emit_Diagnostic (D);
+                  end;
                end if;
-               return Exit_Usage_Error;
+               return Usage_Code (Root_Cmd);
             end if;
 
             begin
@@ -3732,8 +4216,19 @@ package body Aclida.CLI.Commands.Root_Command is
                      First_Out_Of_Scope);
 
                   if First_Out_Of_Scope > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
-                     Emit_Unknown_Option (Node_Bare_Name (AST.Element (Parse_Result.Tree.Nodes, First_Out_Of_Scope)));
-                     return Exit_Usage_Error;
+                     declare
+                        Node : constant AST.AST_Node := AST.Element (Parse_Result.Tree.Nodes, First_Out_Of_Scope);
+                        Loc  : constant Source_Loc :=
+                          (if Node.Kind = AST.Node_Option then Node.Option_Data.Name_Loc else Node.Flag_Data.Loc);
+                     begin
+                        Emit_Unknown_Option
+                          (Node_Bare_Name (Node),
+                           (if Node.Kind = AST.Node_Option then Node.Option_Data.Is_Long else Node.Flag_Data.Is_Long),
+                           Loc,
+                           Resolution.Path,
+                           Level_Of (Loc.Arg));
+                     end;
+                     return Usage_Code (Root_Cmd);
                   end if;
 
                   --  Step 6.2: Declared-topic dispatch bypass.
@@ -3788,46 +4283,73 @@ package body Aclida.CLI.Commands.Root_Command is
                            Mode_Allows_Check := False;
                      end case;
 
-                     if Has_Subcommands
-                       and then Mode_Allows_Check
-                       and then Resolution.Remaining_Args in 1 .. AST.Command_Word_Limit (Parse_Result.Tree)
-                     then
-                        declare
-                           First_Arg : constant String_Type :=
-                             AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args);
-                        begin
-                           --  Check if first remaining arg looks like a command
-                           --  (doesn't start with '-')
-                           if not Is_Empty (First_Arg) and then String_Types.Element (First_Arg, 1) /= '-' then
-                              --  Potential unknown command - provide suggestions
-                              declare
-                                 Available   : constant Sug.String_Array :=
-                                   Collect_Subcommand_Names (Root_Cmd.Registry, Resolved_Id);
-                                 Suggestions : constant Sug.Suggestion_Array :=
-                                   Sug.Suggest_Command (First_Arg, Available);
-                              begin
-                                 --  Always show unknown command error
-                                 --  Include suggestions if available
-                                 --  §4.6.I: parameterized run-path message (D4).
-                                 declare
-                                    Head : constant String_Type :=
-                                      I18n_Calls.Tr_Template
-                                        (Msgid   => "Error: Unknown command '{0}'.",
-                                         Ctxt    => "error",
-                                         Params  => [1 => First_Arg],
-                                         Default =>
-                                           To_String_Type ("Error: Unknown command '")
-                                           & First_Arg
-                                           & To_String_Type ("'."));
-                                 begin
-                                    Term.Emit_Line
-                                      (Active_Stderr.all, Term.Plain (Head & Format_Suggestions (Suggestions)));
-                                 end;
-                                 return Exit_Usage_Error;
-                              end;
+                     --  A command whose only sub-commands are the built-ins
+                     --  (help, version, completion) reports an unexpected
+                     --  argument, not an unknown command (KI-007).
+                     --  @relation(FUNC-PARSE-023)
+                     declare
+                        Available  : constant Sug.String_Array :=
+                          Collect_Subcommand_Names (Root_Cmd.Registry, Resolved_Id);
+                        User_Count : Natural := 0;
+                     begin
+                        for Name of Available loop
+                           if Resolved_Id /= Root_Cmd.Root_Id
+                             or else not (String_Types."=" (Name, To_String_Type ("help"))
+                                          or else String_Types."=" (Name, To_String_Type ("version"))
+                                          or else String_Types."=" (Name, To_String_Type ("completion")))
+                           then
+                              User_Count := User_Count + 1;
                            end if;
-                        end;
-                     end if;
+                        end loop;
+
+                        if Has_Subcommands
+                          and then User_Count > 0
+                          and then Mode_Allows_Check
+                          and then Resolution.Remaining_Args in 1 .. AST.Command_Word_Limit (Parse_Result.Tree)
+                        then
+                           declare
+                              First_Arg : constant String_Type :=
+                                AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args);
+                           begin
+                              --  A word that does not look like an option
+                              if not Is_Empty (First_Arg) and then String_Types.Element (First_Arg, 1) /= '-' then
+                                 declare
+                                    Suggestions : constant Sug.Suggestion_Array :=
+                                      Sug.Suggest_Command (First_Arg, Available);
+                                    D           : Diag.Diagnostic :=
+                                      Diag.Error
+                                        ("unknown-command",
+                                         I18n_Calls.Tr_Text
+                                           (Msgid   => "unknown command '{0}'",
+                                            Ctxt    => "error",
+                                            Params  => [1 => First_Arg],
+                                            Default => To_String_Type ("unknown command ") & Quoted (First_Arg)));
+                                    Path_Text   : constant String_Type := Get_Path_String (Root_Cmd, Resolution.Path);
+                                 begin
+                                    Diag.Add_Span
+                                      (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, Resolution.Remaining_Args)));
+                                    if Sug.Suggestion_Count (Suggestions) > 0 then
+                                       Add_Suggestions (D, Suggestions, Command_Suggestion);
+                                    else
+                                       Diag.Add_Help
+                                         (D,
+                                          I18n_Calls.Tr_Text
+                                            (Msgid   => "to list the commands, run '{0} --help'",
+                                             Ctxt    => "help",
+                                             Params  => [1 => Path_Text],
+                                             Default =>
+                                               To_String_Type ("to list the commands, run '")
+                                               & Path_Text
+                                               & To_String_Type (" --help'")));
+                                    end if;
+                                    Add_Shortcut_Note (D);
+                                    Emit_Diagnostic (D);
+                                    return Usage_Code (Root_Cmd);
+                                 end;
+                              end if;
+                           end;
+                        end if;
+                     end;
                   end;
 
                   --  Step 7: Create execution context
@@ -3846,7 +4368,8 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  Option occurrences and the first Single repeat
                      --  (FUNC-PARSE-024 / FUNC-PARSE-025)
                      Occurrence_Log        : Occurrence_Log_Type;
-                     First_Repeat_Spelling : String_Type;
+                     First_Repeat_Node     : Natural;
+                     First_Of_Repeat       : Natural;
 
                      use type Aclida.CLI.Value_Source.Value_Source;
 
@@ -3880,13 +4403,31 @@ package body Aclida.CLI.Commands.Root_Command is
                         First_Surplus_Index,
                         Node_Target,
                         Occurrence_Log,
-                        First_Repeat_Spelling);
+                        First_Repeat_Node,
+                        First_Of_Repeat);
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
                         for I in 1 .. AST.Unknown_Count (Parse_Result.Tree) loop
                            Ctx.Add_Unknown_Parameter (Context, AST.Get_Unknown (Parse_Result.Tree, I));
                         end loop;
+
+                        --  Surplus positional tokens, marked as positional
+                        --  (FUNC-PARSE-023, amended, KI-023).
+                        --  @relation(FUNC-PARSE-023)
+                        if First_Surplus_Index > 0 then
+                           for P in First_Surplus_Index .. Parse_Result.Tree.Argument_Count loop
+                              exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;
+                              Ctx.Add_Unknown_Parameter
+                                (Context,
+                                 (Name          => AST.Get_Argument (Parse_Result.Tree, P),
+                                  Value         => Empty_String,
+                                  Is_Long       => False,
+                                  Position      => P,
+                                  Loc           => AST.Get_Argument_Loc (Parse_Result.Tree, P),
+                                  Is_Positional => True));
+                           end loop;
+                        end if;
 
                         --  Out-of-scope occurrences (Step 6.1): one entry per
                         --  value node (or flag node), after the parser-
@@ -3995,50 +4536,26 @@ package body Aclida.CLI.Commands.Root_Command is
                         end if;
                      end;
 
-                     --  Step 7.5.1: Surplus positional check (Strict mode only).
-                     --  Placed after the help/version dispatch so --help wins,
-                     --  and before validation, hooks and the handler.
+                     --  Step 7.5.1: Surplus positional check.  Placed after the
+                     --  help/version dispatch so --help wins, and before
+                     --  validation, hooks and the handler.  Strict reports it;
+                     --  Collector collected it at Step 7.4.1; Permissive
+                     --  ignores it (FUNC-PARSE-023, amended).
                      --  @relation(FUNC-PARSE-023)
                      if First_Surplus_Index > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
-                        declare
-                           Token : constant String_Type := AST.Get_Argument (Parse_Result.Tree, First_Surplus_Index);
-                        begin
-                           --  §4.6.I: parameterized run-path message (D4).
-                           Term.Emit_Line
-                             (Active_Stderr.all,
-                              Term.Plain
-                                (I18n_Calls.Tr_Template
-                                   (Msgid   => "Error: Unexpected argument '{0}'.",
-                                    Ctxt    => "error",
-                                    Params  => [1 => Token],
-                                    Default =>
-                                      To_String_Type ("Error: Unexpected argument '")
-                                      & Token
-                                      & To_String_Type ("'."))));
-                        end;
-                        return Exit_Usage_Error;
+                        Emit_Unexpected_Argument (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
+                        return Usage_Code (Root_Cmd);
                      end if;
 
                      --  Step 7.5.2: Repeated Single option/flag
                      --  (FUNC-PARSE-025).  After the help/version dispatch
                      --  (help wins) and the surplus check, before
                      --  validation, hooks and the handler; regardless of
-                     --  Unknown_Parameter_Mode.  {0} is the spelling of the
-                     --  first repeated occurrence as typed.
+                     --  Unknown_Parameter_Mode.
                      --  @relation(FUNC-PARSE-025)
-                     if Length (First_Repeat_Spelling) > 0 then
-                        Term.Emit_Line
-                          (Active_Stderr.all,
-                           Term.Plain
-                             (I18n_Calls.Tr_Template
-                                (Msgid   => "Error: Option '{0}' cannot be used more than once.",
-                                 Ctxt    => "error",
-                                 Params  => [1 => First_Repeat_Spelling],
-                                 Default =>
-                                   To_String_Type ("Error: Option '")
-                                   & First_Repeat_Spelling
-                                   & To_String_Type ("' cannot be used more than once."))));
-                        return Exit_Usage_Error;
+                     if First_Repeat_Node > 0 then
+                        Emit_Repeated_Option (Parse_Result.Tree, First_Of_Repeat, First_Repeat_Node);
+                        return Usage_Code (Root_Cmd);
                      end if;
 
                      --  Step 7.6: Validate all registered typed arguments
@@ -4180,7 +4697,7 @@ package body Aclida.CLI.Commands.Root_Command is
                           (Active_Stderr.all,
                            Term.Plain (I18n_Calls.Tr (To_String_Type ("Validation failed:"), "error")));
                         Term.Emit_Line (Active_Stderr.all, Term.Plain (Val.Get_All_Errors (Validation_Errors)));
-                        return Exit_Usage_Error;
+                        return Usage_Code (Root_Cmd);
                      end if;
 
                      --  On_Validation_Success hooks (FUNC-HOOK-002)
@@ -4197,7 +4714,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Error_Msg  => Error_Msg);
 
                         if Aborted then
-                           return Exit_Usage_Error;
+                           return Usage_Code (Root_Cmd);
                         end if;
                      end;
 
@@ -4282,7 +4799,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                                  & " attach one (Add_Subcommand with Handler or Set_Handler), or declare it")
                                             & To_String_Type (" as a help-only topic (Make_Topic)."))));
                               end;
-                              return Exit_Usage_Error;
+                              return Usage_Code (Root_Cmd);
 
                            when others               =>
                               Term.Emit_Line

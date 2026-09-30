@@ -401,6 +401,22 @@ package Aclida.CLI.Arguments is
    procedure Set_Deprecation_Message (Argument_Instance : in out Abstract_Argument'Class; Message : String_Type);
 
    ---------------------------------------------------------------------------
+   --  List Delimiter Hint  @relation(FUNC-PARSE-023)
+   ---------------------------------------------------------------------------
+
+   --  Declare that the application splits one value of this option on
+   --  Delimiter (a comma list: '--no-section EXAMPLES,AUTHORS').  The
+   --  framework does not split the value; the diagnostic of a surplus token
+   --  after the option proposes the list form (FUNC-PARSE-023, amended).
+   --
+   --  @param Argument_Instance The option to update
+   --  @param Delimiter         The list separator (NUL: none)
+   procedure Set_List_Delimiter (Argument_Instance : in out Abstract_Argument'Class; Delimiter : Character_Type);
+
+   --  The declared list separator, NUL when none.
+   function Get_List_Delimiter (Argument_Instance : access Abstract_Argument) return Character_Type;
+
+   ---------------------------------------------------------------------------
    --  Hidden Argument Support
    ---------------------------------------------------------------------------
 
@@ -937,6 +953,9 @@ private
       --  Deprecation flag and message
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
+
+      --  List separator that the application splits a value on (NUL: none)
+      List_Delimiter : Character_Type := Character_Type'Val (0);
 
       --  Hidden from help text
       Hidden : Boolean := False;

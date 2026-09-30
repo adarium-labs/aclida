@@ -41,6 +41,8 @@ package body Aclida.CLI.Suggestions is
 
    --  Insert a suggestion into a sorted buffer, maintaining sort order by distance.
    --  Only inserts if the suggestion is better than existing ones.
+   --  A candidate already in the buffer is skipped (KI-029: one name once);
+   --  equal distances are ordered by name (FUNC-DIAG-008).
    procedure Insert_Sorted (Buffer : in out Suggestion_Buffer; Item : Suggestion) is
       Insert_Pos : Natural := 0;
    begin
@@ -49,9 +51,17 @@ package body Aclida.CLI.Suggestions is
          return;
       end if;
 
-      --  Find insertion position (sorted by distance ascending)
       for I in Buffer'Range loop
-         if Item.Distance < Buffer (I).Distance then
+         if Buffer (I).Distance <= Max_Distance and then Buffer (I).Name = Item.Name then
+            return;
+         end if;
+      end loop;
+
+      --  Find insertion position (distance ascending, then name)
+      for I in Buffer'Range loop
+         if Item.Distance < Buffer (I).Distance
+           or else (Item.Distance = Buffer (I).Distance and then Item.Name < Buffer (I).Name)
+         then
             Insert_Pos := I;
             exit;
          end if;
@@ -152,16 +162,23 @@ package body Aclida.CLI.Suggestions is
    --  Command Suggestions Implementation
    ---------------------------------------------------------------------------
 
+   --  The greatest distance kept for an input: a third of its length in
+   --  code points, at least 1, at most Max_Distance (KI-035 point 3:
+   --  "pdf" is too far from "man").  @relation(FUNC-DIAG-008)
+   function Distance_Limit (Input : String_Type) return Natural
+   is (Natural'Min (Max_Distance, Natural'Max (1, To_Wide_Wide_String (Input)'Length / 3)));
+
    function Suggest_Command (Input : String_Type; Valid_Commands : String_Array) return Suggestion_Array is
       Buffer   : Suggestion_Buffer := Empty_Buffer;
       Count    : Natural;
       Distance : Natural;
+      Limit    : constant Natural := Distance_Limit (Input);
    begin
       --  Compare input against each valid command (case-insensitive)
       for I in Valid_Commands'Range loop
          Distance := Edit_Distance_Case_Insensitive (Input, Valid_Commands (I));
 
-         if Distance <= Max_Distance then
+         if Distance <= Limit then
             Insert_Sorted (Buffer, (Name => Valid_Commands (I), Distance => Distance));
          end if;
       end loop;
@@ -185,6 +202,7 @@ package body Aclida.CLI.Suggestions is
       Distance     : Natural;
       Input_Bare   : constant String_Type := Strip_Prefix (Input);
       Input_Prefix : constant String_Type := Get_Prefix (Input);
+      Limit        : constant Natural := Distance_Limit (Input_Bare);
    begin
       --  Compare input against each valid option
       for I in Valid_Options'Range loop
@@ -196,14 +214,12 @@ package body Aclida.CLI.Suggestions is
             --  at the Unicode code-point level via Wide_Wide_String.
             Distance := Edit_Distance_Case_Insensitive (Input_Bare, Option_Bare);
 
-            --  Prefer same-prefix matches by adding penalty for different prefixes
-            if Input_Prefix /= Option_Prefix and then Length (Input_Prefix) > 0 and then Length (Option_Prefix) > 0 then
-               if Distance < Natural'Last then
+            --  The limit applies to the bare names; a different prefix only
+            --  ranks the candidate lower (one more unit of distance).
+            if Distance <= Limit then
+               if Input_Prefix /= Option_Prefix and then Length (Input_Prefix) > 0 and then Length (Option_Prefix) > 0 then
                   Distance := Distance + 1;
                end if;
-            end if;
-
-            if Distance <= Max_Distance then
                Insert_Sorted (Buffer, (Name => Valid_Options (I), Distance => Distance));
             end if;
          end;

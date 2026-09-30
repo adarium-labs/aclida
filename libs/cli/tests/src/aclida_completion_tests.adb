@@ -3111,7 +3111,7 @@ package body Aclida_Completion_Tests is
 
       --  A close miss (Levenshtein) gets the standard did-you-mean hint.
       begin
-         Args.Add_Value_From_String (Arg.all, +"tcsh");
+         Args.Add_Value_From_String (Arg.all, +"zhs");
          Assert (False, "Unknown shell value must raise Constraint_Error");
       exception
          when E : Constraint_Error =>

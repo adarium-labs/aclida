@@ -239,7 +239,7 @@ package body Aclida_Option_Level_Binding_Tests is
          pragma Unreferenced (Sub_Id);
       begin
          Root.Add_Option (App, New_X (Inheritable => False));
-         Assert_Out_Of_Scope (Root.Run (App, Argv ("sub --x b")), "x", "027-AC6 app sub --x b");
+         Assert_Out_Of_Scope (Root.Run (App, Argv ("sub --x b")), "--x", "027-AC6 app sub --x b");
       end;
       Reset_Spies;
       declare
@@ -287,7 +287,7 @@ package body Aclida_Option_Level_Binding_Tests is
          Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
       begin
          Root.Add_Option (App, Sub_Id, New_Subopt);
-         Assert_Out_Of_Scope (Root.Run (App, Argv ("--subopt v sub")), "subopt", "027-AC10 Strict");
+         Assert_Out_Of_Scope (Root.Run (App, Argv ("--subopt v sub")), "--subopt", "027-AC10 Strict");
       end;
       Reset_Spies;
       declare
@@ -364,7 +364,7 @@ package body Aclida_Option_Level_Binding_Tests is
          pragma Unreferenced (Sub_Id);
       begin
          Root.Add_Option (App, Other_Id, New_X);
-         Assert_Out_Of_Scope (Root.Run (App, Argv ("sub --x b")), "x", "027-AC12 Strict");
+         Assert_Out_Of_Scope (Root.Run (App, Argv ("sub --x b")), "--x", "027-AC12 Strict");
       end;
       Reset_Spies;
       Check_Out_Of_Scope_Lenient ("sub --x b", True, Par.Mode_Permissive, "027-AC12 Permissive");
@@ -383,7 +383,7 @@ package body Aclida_Option_Level_Binding_Tests is
          Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
       begin
          Root.Add_Option (App, Sub_Id, New_Subopt);
-         Assert_Out_Of_Scope (Root.Run (App, Argv ("--subopt v sub --help")), "subopt", "027-AC13 out-of-scope");
+         Assert_Out_Of_Scope (Root.Run (App, Argv ("--subopt v sub --help")), "--subopt", "027-AC13 out-of-scope");
       end;
       Reset_Spies;
       declare
@@ -392,7 +392,7 @@ package body Aclida_Option_Level_Binding_Tests is
          Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
       begin
          Root.Add_Option (App, Sub_Id, New_Subopt);
-         Assert_Out_Of_Scope (Root.Run (App, Argv ("--bogus v sub --help")), "bogus", "027-AC13 genuine unknown");
+         Assert_Out_Of_Scope (Root.Run (App, Argv ("--bogus v sub --help")), "--bogus", "027-AC13 genuine unknown");
       end;
       Reset_Spies;
       declare
