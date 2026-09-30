@@ -1,0 +1,469 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Diagnostics
+
+[TEXT]
+STATEMENT: >>>
+This document specifies how the framework reports usage errors and
+warnings: the diagnostic value, its terminal rendering, the message
+wording, and the API through which an application reports its own
+diagnostics. Design: ADR-0030. Wording rules:
+``docs/guides/diagnostic-messages.md``. Backlog: KI-005, KI-006, KI-007,
+KI-023, KI-028, KI-029, KI-034, KI-035 (session S4).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-DIAG-001
+STATUS: Draft
+PRIORITY: Must
+TITLE: Diagnostic Value
+STATEMENT: >>>
+Every usage error and every warning that the framework reports SHALL be a
+value of the public type ``Aclida.CLI.Diagnostics.Diagnostic``, built
+before it is rendered, that holds as data every piece that a renderer
+shows:
+
+* the severity (``Error`` or ``Warning``);
+* a stable diagnostic code, in kebab-case (``unknown-option``);
+* the message, as the untranslated msgid, its msgctxt, its untranslated
+  parameters, and the translated text (``Translated_Text``);
+* zero or more spans. A span is primary or secondary, names an argv token
+  by its index (0 = program name), a character range inside that token
+  (the whole token by default) or an insertion point after it, and holds
+  an optional label (``Translated_Text``);
+* zero or more ``help`` lines and ``note`` lines (``Translated_Text``);
+* the argv tokens that the spans index (after shortcut expansion), the
+  names of the resolved command path, and the exit code that ``Run``
+  returns for it.
+
+The terminal renderer (FUNC-DIAG-002) SHALL read only this value. A
+structured renderer (KI-019) SHALL be addable without a change to the
+producers.
+
+Acceptance criteria:
+
+1. For ``app --jsn``, the value holds severity ``Error``, code
+   ``unknown-option``, the msgid of the message and the parameter
+   ``--jsn``, one primary span on token 1, one ``help`` line, the argv
+   ``app --jsn`` and exit code 2.
+2. With a translation callback installed, the value holds both the
+   translated text and the untranslated msgid and parameters.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-005
+
+[REQUIREMENT]
+UID: FUNC-DIAG-002
+STATUS: Draft
+PRIORITY: Must
+TITLE: Terminal Rendering
+STATEMENT: >>>
+The framework SHALL render a diagnostic on standard error in this layout
+(rustc / miette):
+
+::
+
+  error: option '--section' cannot be used more than once
+    |
+    | aclida-doc --output-dir out --section 3 --section 5
+    |                             ---------   ^^^^^^^^^ second occurrence
+    |                             |
+    |                             first occurrence
+    = help: remove one of them
+
+* The first line is the severity word, a colon, a space and the message.
+* When the diagnostic has spans, a gutter line ``  |``, the command line
+  prefixed by ``  | ``, and marker lines follow. A primary span is drawn
+  with ``^``, a secondary span with ``-``, always, with or without color.
+  The label of the rightmost span is drawn on the marker line; the other
+  labels hang below their spans with ``|`` connectors, from right to left.
+  An insertion point is one ``^`` or ``-`` in the column after its token.
+* Each ``help`` and ``note`` line is ``  = help: `` or ``  = note: ``
+  followed by its text, in that order (help lines first).
+* With color enabled: the severity word red and bold (``warning``: yellow
+  and bold), the message bold, primary markers and labels red and bold,
+  secondary markers and labels dim, the words ``help`` and ``note`` bold.
+  Color follows the sink (``Aclida.Terminal``, ADR-0019): off for a non-TTY
+  sink, when ``NO_COLOR`` is set, and for a Capture sink opened with
+  ``Never``.
+* The words ``error``, ``warning``, ``help`` and ``note`` and every label
+  SHALL be routed through the translation seam (msgctxt ``severity`` and
+  ``label``).
+* Two diagnostics are separated by one empty line.
+
+Acceptance criteria:
+
+1. ``aclida-doc --output-dir out --section 3 --section 5`` produces the
+   block above byte for byte on a Capture sink without color.
+2. The same run on a Capture sink with color produces the same characters
+   with the SGR sequences of the styles above, and the markers are still
+   present.
+3. A diagnostic without spans is its first line followed by its help and
+   note lines.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-DIAG-001
+
+[REQUIREMENT]
+UID: FUNC-DIAG-003
+STATUS: Draft
+PRIORITY: Must
+TITLE: Command Line Re-Quoting
+STATEMENT: >>>
+The command line shown in a diagnostic SHALL be the program name followed
+by the argv tokens, separated by one space, each token in minimal POSIX
+shell quoting:
+
+* a token made only of letters, digits and ``-_./:=,+@%^`` is shown as is;
+* an empty token is shown as ``''``;
+* any other token is shown between single quotes, with each single quote
+  written ``'\''``;
+* a control character (code point below 32, or 127) is shown as
+  ``\xNN`` (two uppercase hexadecimal digits) inside the quoted form.
+
+A span covers the displayed form of its token (or the displayed form of
+its character range).
+
+Acceptance criteria:
+
+1. ``app --name 'a b'`` is shown ``app --name 'a b'`` and a span on the
+   value covers the five columns ``'a b'``.
+2. A token ``it's`` is shown ``'it'\''s'``.
+3. An empty token is shown ``''``; a token holding a tab is shown
+   ``'a\x09b'``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-DIAG-002
+
+[REQUIREMENT]
+UID: FUNC-DIAG-004
+STATUS: Draft
+PRIORITY: Must
+TITLE: Long Command Lines
+STATEMENT: >>>
+The command line of a diagnostic SHALL fit the width of the terminal:
+``Aclida.Defaults.Resolved_Terminal_Width`` (ADR-0016) for a Stdout or
+Stderr sink, ``Termicap.Dimensions.DEFAULT_COLUMNS`` for a Capture sink,
+minus the four columns of the ``  | `` prefix.
+
+* When the line fits, it is shown whole.
+* Otherwise, the renderer keeps the program name, every token that a span
+  covers, and one token on each side of each of them, and replaces each
+  run of removed tokens with ``…`` (U+2026).
+* If that line still does not fit, the renderer shows a window of the full
+  line centred on the primary span, with ``…`` in place of the first and
+  last visible character at each cut. A secondary span that falls outside
+  the window is not drawn: it becomes a ``note`` line
+  ``<label>: <displayed token>``.
+
+Acceptance criteria:
+
+1. On a Capture sink, a 200-column command line with two spans far apart
+   is shown with ``…`` between the kept tokens, and no line of the block
+   is wider than 80 columns.
+2. A single 300-character token under a primary span is shown as a window
+   centred on the span, with ``…`` at both cuts.
+3. A secondary span outside the window becomes a ``note`` line.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-DIAG-002
+
+[REQUIREMENT]
+UID: FUNC-DIAG-005
+STATUS: Draft
+PRIORITY: Must
+TITLE: Diagnostics Without a Token
+STATEMENT: >>>
+A diagnostic about something that is missing from the command line SHALL
+point at the place where it is expected:
+
+* a missing required option: an insertion span after the last word of the
+  command path, labelled with the option and its value placeholder
+  (``add '--age <n>' here``);
+* a missing positional argument: an insertion span after the last token;
+* a missing value of an option at the end of the line: an insertion span
+  after the option token.
+
+A diagnostic about a value that does not come from the command line (an
+environment variable, a configuration provider, a declared default) SHALL
+have no span; a ``note`` line SHALL name the source (the variable name,
+the provider name, or ``default value``). For a sensitive environment
+variable the value SHALL NOT be shown (FUNC-ENV-011).
+
+Acceptance criteria:
+
+1. ``validation_app --port 80`` (``--age`` required) points after
+   ``validation_app``.
+2. ``MYAPP_LOG_LEVEL=bogus env_mapping`` reports the value ``bogus`` and a
+   note naming ``MYAPP_LOG_LEVEL``, not ``--log-level`` alone (KI-028
+   point 2).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-DIAG-001
+- TYPE: Parent
+  VALUE: FUNC-ENV-008
+
+[REQUIREMENT]
+UID: FUNC-DIAG-006
+STATUS: Draft
+PRIORITY: Must
+TITLE: Several Errors in One Run
+STATEMENT: >>>
+* Parsing (tokens, options, command words) SHALL stop at its first error
+  and report that error only.
+* Validation (conversions, arity, required options, validators,
+  constraints, environment and provider values) SHALL report every error
+  it finds, one diagnostic each, sorted by the index of their primary
+  token (diagnostics without a token last, in detection order), with no
+  summary line.
+* A conversion error on an argument SHALL NOT be followed by an arity error
+  on the same argument (KI-023).
+* The exit code of the run is the exit code of its first error.
+
+Acceptance criteria:
+
+1. ``positional_args_demo convert a b csv 17`` reports the conversion
+   error of ``17`` only (no ``accepts at most 1 value``).
+2. A run with a range error on ``--port`` and a missing required ``--age``
+   prints two blocks separated by one empty line, the ``--port`` block
+   first.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-DIAG-001
+
+[REQUIREMENT]
+UID: FUNC-DIAG-007
+STATUS: Draft
+PRIORITY: Must
+TITLE: Constraint Diagnostics
+STATEMENT: >>>
+An error of a relationship or typed rule (FUNC-VAL-003, FUNC-VAL-011 to
+FUNC-VAL-015) SHALL carry one span per argument involved that has a token:
+
+* mutual exclusion and conflict: the primary span on the occurrence that
+  comes last on the command line, a secondary span on each other one,
+  labelled ``cannot be used with this`` (or the rule-specific label);
+* requires, implies, co-occurring: the primary span on the option that
+  requires, and an insertion span (FUNC-DIAG-005) with a ``help`` line
+  for each missing argument;
+* a forbidden argument: the primary span on it;
+* a condition on a value (typed comparison or range, FUNC-VAL-011): a span
+  on the value token of that argument (primary when the value is the
+  fault, as in ``--vip`` requires ``--age >= 18`` with ``--age 17``).
+
+A positional argument SHALL be named as an argument (``'<file>'``), never
+as an option (KI-029). The message of a rule declared with
+``With_Message`` (or ``Rule (..., Message)``) SHALL be the message line,
+unchanged; the spans and labels stay. Conditions and effects SHALL report
+the arguments they involve through a primitive that has a null default, so
+that application-defined conditions and effects compile unchanged.
+
+Acceptance criteria:
+
+1. ``relationships_demo --json --yaml`` (mutually exclusive): message
+   ``options '--json' and '--yaml' cannot be used together``, primary span
+   on ``--yaml``, secondary on ``--json``.
+2. ``--vip --age 17`` against the rule "``--vip`` requires ``--age >=
+   18``": primary span on ``17``, secondary span on ``--vip``.
+3. The same rule with ``With_Message ("VIP members must be adults")``:
+   that text is the message line, the spans are the same.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-003
+- TYPE: Parent
+  VALUE: FUNC-VAL-015
+
+[REQUIREMENT]
+UID: FUNC-DIAG-008
+STATUS: Draft
+PRIORITY: Must
+TITLE: Suggestions as Help Lines
+STATEMENT: >>>
+A did-you-mean suggestion SHALL be a ``help`` line of the diagnostic
+(``help: a similar option exists: '--json'``; several candidates:
+``help: similar options exist: '--all', '--allow'``).
+
+* Candidates are the names visible at the command level of the faulty
+  token: the options visible at that level (FUNC-PARSE-027) with their
+  dashes, or the sub-commands of the resolved command, or the allowed
+  values of the argument.
+* A candidate SHALL appear once.
+* A candidate SHALL be kept only when its case-insensitive edit distance
+  to the input is at most ``max (1, L / 3)``, where ``L`` is the length of
+  the input without its dashes, and at most 3; at most 3 candidates, the
+  nearest first, then in name order.
+
+Acceptance criteria:
+
+1. ``git_like_app remote add origin --url x`` shows each candidate once
+   (KI-029).
+2. ``aclida-doc --format pdf`` suggests no value (``pdf`` to ``man`` is
+   too far, KI-035 point 3).
+3. ``app --jsn`` suggests ``'--json'``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-004
+
+[REQUIREMENT]
+UID: FUNC-DIAG-009
+STATUS: Draft
+PRIORITY: Must
+TITLE: Application Diagnostics
+STATEMENT: >>>
+A handler and a validator SHALL be able to report a diagnostic that points
+at a captured argument handle (ADR-0015), never at a name or an index:
+
+* ``Aclida.CLI.Diagnostics`` SHALL provide constructors (``Error``,
+  ``Warning``), ``Point_At (D, Handle, Label)`` (primary, or secondary with
+  ``Primary => False``), ``Add_Help``, ``Add_Note`` and ``Set_Exit_Code``.
+* ``Aclida.CLI.Context.Report (Ctx, D)`` records it; the shortcut
+  ``Report_Error (Ctx, Handle, Message)`` builds and records an error with
+  one primary span. After the handler returns, the framework renders every
+  recorded diagnostic and returns the exit code of the first error, or the
+  code set by ``Set_Exit_Code``.
+* The framework maps a handle to its tokens: the option word and its value
+  for an option, the value for a positional argument. A handle without a
+  token (set by the environment, a provider, or a default) gives a span-less
+  diagnostic with a ``note`` naming the source.
+* The default exit code of an application error is the usage-error code
+  (FUNC-DIAG-011).
+* A custom validator (FUNC-VAL-002) that fails produces a diagnostic whose
+  primary span is on the validated argument, and whose message is the
+  validator's text, without any ``Validation failed:`` prefix (KI-029).
+
+Acceptance criteria:
+
+1. A handler that calls ``Report_Error (Ctx, Port, ...)`` for ``app --port
+   80`` prints a block with a primary span on ``--port 80`` and ``Run``
+   returns 2.
+2. ``validation_app --age=15`` prints the validator's message once, with a
+   span on ``--age=15``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-DIAG-001
+- TYPE: Parent
+  VALUE: FUNC-VAL-002
+
+[REQUIREMENT]
+UID: FUNC-DIAG-010
+STATUS: Draft
+PRIORITY: Must
+TITLE: Message Wording
+STATEMENT: >>>
+Every framework msgid of a diagnostic, help line, note line and label
+SHALL follow ``docs/guides/diagnostic-messages.md``:
+
+* it starts in lowercase and has no final period;
+* it holds no ``Error:`` / ``Validation failed:`` prefix and no ``Use
+  --help`` suffix;
+* option names carry their dashes and are quoted as typed when a token
+  exists (``'--no-verbose'``, ``'-s'``), the primary long form otherwise;
+  values are quoted without escape characters (KI-029);
+* it uses the fixed terms of the guide (option, argument, command, value).
+
+``libs/cli/po/aclida_cli.pot`` SHALL be regenerated with these msgids;
+``tools/lint_messages.sh`` runs the SimpleEnglish linter on it and reports
+warnings without failing.
+
+Acceptance criteria:
+
+1. No msgid of msgctxt ``error``, ``warning``, ``help``, ``note`` or
+   ``label`` in the ``.pot`` starts with ``Error:`` or ends with ``.``.
+2. ``flags_demo --verbose --no-verbose`` reports that ``'--verbose'`` and
+   ``'--no-verbose'`` set the same option (KI-029).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-I18N-006
+
+[REQUIREMENT]
+UID: FUNC-DIAG-011
+STATUS: Draft
+PRIORITY: Must
+TITLE: Usage-Error Exit Code by Style
+STATEMENT: >>>
+A usage error (parse, validation, constraint, or application diagnostic
+without its own code) SHALL make ``Run`` return ``Exit_Usage_Error`` (2),
+or 64 (``EX_USAGE``) when the root uses the ``Style_Sysexits`` exit-code
+style (REQ-EXIT-004), so that the declared table is true (KI-033). A
+warning SHALL NOT change the exit code.
+
+Acceptance criteria:
+
+1. ``app --bogus`` returns 2; the same root with ``Set_Exit_Code_Style
+   (Root, Style_Sysexits)`` returns 64.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-EXIT-004
+
+[REQUIREMENT]
+UID: FUNC-DIAG-012
+STATUS: Draft
+PRIORITY: Must
+TITLE: Deprecation Warnings
+STATEMENT: >>>
+When the command line uses a deprecated command (on the resolved path) or
+a deprecated option (an occurrence on the command line), the framework
+SHALL print a warning diagnostic on standard error before the handler
+runs, and the command SHALL still run (KI-034):
+
+* message ``command '{0}' is deprecated`` or ``option '{0}' is
+  deprecated`` (the spelling as typed), a secondary span on the token;
+* the deprecation message of the declaration, when set, as a ``note``
+  line.
+
+One warning per deprecated declaration, in command-line order. The exit
+code is the handler's.
+
+Acceptance criteria:
+
+1. ``validation_app --old-verbose ...`` prints the warning and runs.
+2. ``git_like_app co main`` prints the warning for ``co`` and runs
+   ``checkout``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-DIAG-001
+
+[[/SECTION]]

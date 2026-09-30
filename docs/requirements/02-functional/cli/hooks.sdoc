@@ -321,6 +321,35 @@ a command is successfully resolved.
 On_Initialize is distinct from Pre_Run_Hook (FUNC-CMD-004) in that it
 runs before parsing, not after validation. On_Finalize is distinct from
 Post_Run_Hook in that it runs even on error paths.
+
+Amendment (KI-025, session S4, 2026-09-30). ``Run`` SHALL dispatch every
+named hook point of FUNC-HOOK-003:
+
+* ``On_Pre_Parse``: after ``On_Initialize``, before the early help /
+  version exit and before tokenisation (global hooks; the context names the
+  root command). An abort ends the run with the usage-error code.
+* ``On_Parse_Error``: when parsing fails (unknown option, missing value,
+  out-of-scope option, unexpected argument, repeated option), before the
+  diagnostic is printed.
+* ``On_Command_Not_Found``: when the diagnostic is ``unknown command``,
+  instead of ``On_Parse_Error``.
+* ``On_Post_Parse``: after the command line, the environment, the providers
+  and the defaults are bound, before validation (global hooks and the hooks
+  of the resolved command).
+* ``On_Finalize``: after every path that follows ``On_Initialize``: success,
+  handler error, parse error, validation error, unknown command, and the
+  help and version exits. Topic dispatch keeps its documented exception
+  (ADR-0022).
+
+Rewriting the argument vector from ``On_Pre_Parse`` (FUNC-HOOK-001) is not
+part of this amendment.
+
+1. ``hook_points_example --bogus`` runs the ``On_Parse_Error`` and
+   ``On_Finalize`` hooks.
+2. ``telemetry_hook_example bogus`` runs ``On_Command_Not_Found`` and
+   ``On_Finalize``.
+3. ``showcase_app install ada --tag a,b`` runs the ``On_Post_Parse`` hook of
+   ``install``.
 <<<
 COMMENT: >>>
 Inspired by Cobra's OnInitialize and OnFinalify. Use cases include:

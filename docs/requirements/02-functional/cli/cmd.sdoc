@@ -109,12 +109,23 @@ The framework SHALL support global middleware for cross-cutting concerns
 
 [REQUIREMENT]
 UID: FUNC-CMD-006
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Must
 TITLE: Direct Mode
 STATEMENT: >>>
 The framework SHALL support applications without explicit sub-commands (direct mode),
 allowing arguments, options, and flags to be processed at the root command level.
+
+Amendment (KI-026, session S4, 2026-09-30). A direct-mode command MAY have
+sub-commands. Before its positional arguments are bound, its first
+positional word before ``--`` that names a visible sub-command (built-ins
+included) is a command word (FUNC-PARSE-027, amended); ``--`` passes the
+word as a value.
+
+1. ``hello_world help`` runs the built-in ``help`` command;
+   ``hello_world -- help`` greets ``help``.
+2. ``hook_points_example rollback production`` runs ``rollback`` with
+   ``production``.
 <<<
 
 [REQUIREMENT]

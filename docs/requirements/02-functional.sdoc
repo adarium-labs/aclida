@@ -84,6 +84,7 @@ following documents:
 * ``02-functional/cli/env-prefix-binding.sdoc`` — Runtime consultation of the configured environment prefix: option-bound environment-variable reading via Resolve_Effective_Name and a single source of truth for effective env names across runtime, help, and the IR dump (ENV-PREFIX-RUNTIME-BINDING, tier T3)
 * ``02-functional/cli/help-topics.sdoc`` — Help-only "topic" entries: Mode_Topic, Make_Topic factory, dispatch bypass, and the Section_Topics Help IR section (HELP-TOPICS, tier T3)
 * ``02-functional/cli/command-ir-json-dump.sdoc`` — Lossless OpenCLI-superset JSON dump of the Command IR via the hidden ``__dump-registry`` subcommand (COMMAND-IR-JSON-DUMP, tier T3)
+* ``02-functional/cli/diagnostics.sdoc`` — Diagnostic value, terminal rendering with spans, message wording, application diagnostics and deprecation warnings (session S4, ADR-0030)
 
 The ``aclida_style`` functional requirements are split into the following
 documents:

@@ -193,7 +193,7 @@ convention requires it.
 
 [REQUIREMENT]
 UID: REQ-EXIT-004
-STATUS: Approved
+STATUS: Draft
 PRIORITY: Must
 TITLE: Exit Code Style Selection (Common Declaration Bundle Helper)
 RELATIONS:
@@ -227,6 +227,10 @@ already explicitly declared keeps its existing description unless the bundle
 is installed AFTER the explicit declaration (then last-write-wins per
 REQ-EXIT-002); codes declared explicitly AFTER the bundle override bundle
 descriptions. This ordering rule SHALL be documented in the ``.ads``.
+
+Amendment (KI-033, session S4, 2026-09-30). Under ``Style_Sysexits``, the
+framework's usage errors SHALL exit with 64 (EX_USAGE), the code that the
+bundle declares for them (FUNC-DIAG-011).
 <<<
 COMMENT: >>>
 This satisfies the "styles should change display" and "common set helper"

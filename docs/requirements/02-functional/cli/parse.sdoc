@@ -375,7 +375,7 @@ option's attached values are consumed with it.
 
 [REQUIREMENT]
 UID: FUNC-PARSE-023
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Must
 TITLE: Unexpected Positional Arguments
 STATEMENT: >>>
@@ -458,6 +458,39 @@ Acceptance criteria (Strict mode unless stated):
     sub-commands of its own (``foo`` is not one of them): ``Unknown command
     'foo'.`` with suggestions drawn from ``grp``'s sub-commands (the
     exception applies at any depth).
+
+Amendment (KI-007, KI-023, KI-026, session S4, 2026-09-30). The
+diagnostics are diagnostic values (FUNC-DIAG-001) with the msgids of
+FUNC-DIAG-010; the quoted ``Error: ... .`` texts above are replaced. The
+message depends on the context of the surplus token:
+
+* the token directly follows an option occurrence that took all its
+  values: ``unexpected argument '{0}'``, a primary span on the token, a
+  secondary span on the option occurrence, a ``note`` that the option takes
+  one value per occurrence (or ``{0}`` values), and a ``help`` line to
+  repeat the option, or, for an option that accepts a delimited list, to
+  use the comma list (``'--no-section EXAMPLES,AUTHORS'``);
+* the resolved command has sub-commands, but only built-in ones (``help``,
+  ``version``, ``completion``): ``unexpected argument '{0}'``, never
+  ``unknown command``;
+* the exception above applies: ``unknown command '{0}'``, with its
+  suggestions as ``help`` lines (FUNC-DIAG-008);
+* otherwise: ``unexpected argument '{0}'``.
+
+In Collector mode, a surplus positional token SHALL be collected with the
+unknown parameters (marked as positional, value empty) instead of being
+ignored; Permissive mode still ignores it (criterion 8 amended). Direct
+mode: a first positional word that names a visible sub-command is a
+command word (FUNC-CMD-006, amended), so "direct mode: never" applies to
+the other words.
+
+13. ``aclida-doc --output-dir out --no-section EXAMPLES AUTHORS``:
+    ``unexpected argument 'AUTHORS'``, secondary span on ``--no-section``,
+    help with ``'--no-section EXAMPLES,AUTHORS'``.
+14. ``app foo`` on a root whose only sub-commands are the built-ins:
+    ``unexpected argument 'foo'``.
+15. ``advanced_parsing build docker archive`` (Collector mode): the build
+    handler runs and the collected unknown parameters contain ``archive``.
 <<<
 COMMENT: >>>
 Precedent: clap ``error: unexpected argument 'x' found``; picocli
@@ -1217,6 +1250,42 @@ Acceptance criteria:
 14. ``app sub -h``, ``app sub sub2 --help`` and ``app sub --version``
     behave as today at every level (built-ins are always in scope).
     ``app completion --install`` is accepted.
+
+Amendment (KI-024, session S4, 2026-09-30): classification by level. The
+lexer and the parser SHALL read each command-line element with the
+declarations visible at its level (the lookup above, built-ins included),
+not with one table for the whole tree:
+
+* The command path SHALL be found from left to right: at each level, the
+  first positional word before ``--`` that names a visible sub-command of
+  that level (name or alias, built-ins included) is a command word and
+  starts the next level. The words that an option occurrence takes as its
+  values are never command words.
+* **Consistent spellings** is replaced: declarations that share a spelling
+  on different levels MAY have different token shapes; the nearest visible
+  declaration decides the shape of an occurrence (``package_manager_app
+  install --version=2.0`` sets the ``--version`` option of ``install``,
+  ``package_manager_app --version`` prints the version). Only two
+  declarations of one spelling on the same command conflict
+  (FUNC-PARSE-028).
+* Tokens keep their argv index and character range, so that every
+  diagnostic points at its token (FUNC-DIAG-001).
+* The early help / version exit SHALL consider only the elements of the
+  root level.
+* Out-of-scope occurrences keep their behaviour; their Strict diagnostic
+  is ``unknown option '{0}'`` with ``{0}`` the spelling as typed, dashes
+  included (FUNC-DIAG-010), and the suggestions of the occurrence's level.
+  The values that follow an out-of-scope occurrence are classified as
+  positionals of the level (no shape is visible for it).
+
+Criterion 8 is replaced by FUNC-PARSE-028 criterion 1 (amended).
+
+15. ``package_manager_app install aunit --version=2.0`` and ``install aunit
+    --version 2.0``: the ``install`` handler receives ``2.0``;
+    ``package_manager_app --version`` prints the version.
+16. ``app sub -x v`` where ``app`` declares a flag ``-x`` and ``sub`` a
+    value-taking ``-x``: ``v`` is the value of ``sub``'s ``-x``;
+    ``app -x sub`` sets ``app``'s flag and resolves ``sub``.
 <<<
 COMMENT: >>>
 Maintainer decision (2026-09-28, OPTION-OCCURRENCE-POLICY lot, tech-spec
@@ -1308,6 +1377,18 @@ Acceptance criteria:
 5. Registering a second positional named ``name`` on ``remote`` fails the
    ``Add_Argument`` precondition; a positional named ``name`` on ``add``
    and another on ``remove`` are accepted.
+
+Amendment (KI-024, session S4, 2026-09-30). With the classification by
+level (FUNC-PARSE-027, amended), ``Has_Conflicting_Declaration (Root,
+Arg)`` SHALL be True when an option or flag with the same long name or the
+same short name is already registered on the same command, whatever its
+shape; declarations of one spelling on different commands are accepted.
+A user declaration that takes the spelling of a built-in flag on a
+sub-command shadows the built-in on that level only.
+
+1. (replaces criterion 1) A flag ``--x`` on ``app`` and a value-taking
+   option ``--x`` on ``sub`` are accepted; a second ``--x`` (or ``-x``)
+   on ``app`` fails the precondition.
 <<<
 COMMENT: >>>
 Known issue KI-016 (improvement backlog, session S1). Before, the conflict

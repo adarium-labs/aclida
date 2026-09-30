@@ -85,7 +85,7 @@ The default value SHALL be displayed in help output.
 
 [REQUIREMENT]
 UID: FUNC-VAL-003
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Must
 TITLE: Relationship Validation
 STATEMENT: >>>
@@ -97,16 +97,31 @@ The framework SHALL support validation of option relationships:
 * Conflict detection (two options cannot coexist)
 * Co-occurring options (all or none must be present)
 * At-least-one requirements (at least one from a set must be present)
+
+Amendment (KI-032, session S4, 2026-09-30). For every relationship and
+typed rule, an argument is *present* when the command line, the
+environment or a configuration provider gave it a value; a declared
+default does not make it present. Its errors are rendered by FUNC-DIAG-007.
+
+1. A ``Forbids`` rule on ``--output`` (declared with a default) does not
+   fire when ``--output`` is not on the command line.
+2. A rule "``--port`` requires ``--use-cache``" is not satisfied by the
+   declared default of ``--use-cache``; it is satisfied when the
+   environment variable bound to ``--use-cache`` is set.
 <<<
 
 [REQUIREMENT]
 UID: FUNC-VAL-004
-STATUS: Implemented
+STATUS: Draft
 PRIORITY: Should
 TITLE: Typo Correction
 STATEMENT: >>>
 The framework SHALL use Levenshtein distance algorithm (distance of 2-3)
 to suggest corrections for misspelled commands or flags/options.
+
+Amendment (KI-029, KI-035 point 3, session S4, 2026-09-30): the threshold
+is relative to the input length, candidates are deduplicated and scoped to
+the command level, and suggestions are ``help`` lines (FUNC-DIAG-008).
 <<<
 
 [REQUIREMENT]
