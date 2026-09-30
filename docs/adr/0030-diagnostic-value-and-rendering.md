@@ -165,8 +165,10 @@ Ctx.Report_Error (Port_Handle, Msg);                    --  shortcut
 The framework maps the handle to its token (the option word and its value,
 or the positional). A handler diagnostic exits with the usage-error code by
 default; `Set_Exit_Code` overrides it. A custom validator keeps its text
-result: the framework already points at the validated handle. A second
-validator form receives the diagnostic to add `help:` lines or spans.
+result: the framework already points at the validated handle. A validator
+that needs `help:` lines or extra spans is left for later; a handler can
+report such a diagnostic today. A `Set_Error` message, a failed
+prerequisite or hook, and a missing handler are span-less diagnostics.
 
 ### Classification per command level
 

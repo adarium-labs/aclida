@@ -298,7 +298,7 @@ that application-defined conditions and effects compile unchanged.
 Acceptance criteria:
 
 1. ``relationships_demo --json --yaml`` (mutually exclusive): message
-   ``options '--json' and '--yaml' cannot be used together``, primary span
+   ``options '--json', '--yaml' cannot be used together``, primary span
    on ``--yaml``, secondary on ``--json``.
 2. ``--vip --age 17`` against the rule "``--vip`` requires ``--age >=
    18``": primary span on ``17``, secondary span on ``--vip``.

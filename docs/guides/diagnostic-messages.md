@@ -133,16 +133,16 @@ ASD-STE100 rules without the controlled dictionary
 | Situation | Message | Lines |
 |---|---|---|
 | Unknown option | `unknown option '--jsn'` | `help: a similar option exists: '--json'` |
-| Missing value | `option '--output-dir' requires a value` | `help: give a value: '--output-dir <dir>'` |
+| Missing value | `option '--output-dir' requires a value` | insertion point after the option, `help: write a value after '--output-dir'` |
 | Repeated option | `option '--section' cannot be used more than once` | spans on both occurrences, `help: remove one of them` |
-| Surplus token after a single-value option | `unexpected argument 'AUTHORS'` | `note: '--no-section' takes one value per occurrence`, `help: repeat the option or use a comma list: '--no-section EXAMPLES,AUTHORS'` |
+| Surplus token after a single-value option | `unexpected argument 'AUTHORS'` | `note: option '--no-section' takes one value per occurrence`, `help: repeat the option or use a list: '--no-section EXAMPLES,AUTHORS'` (the list form when the option declares a list delimiter) |
 | Unknown command | `unknown command 'instal'` | `help: a similar command exists: 'install'` |
-| Conversion | `value '17' is not in the range 1 .. 16` | span on the value, label `for '<workers>'` |
+| Conversion | `value '17' is not in the range 1 .. 16` | span on the value, label `for the argument '<workers>'` |
 | Required option | `the option '--age' is required` | span after the command path |
-| Mutual exclusion | `options '--json' and '--yaml' cannot be used together` | primary on the later option, secondary on the other |
-| Conditional rule | `option '--vip' requires '--age' to be at least 18` | span on `--age 17` |
-| Environment | `environment variable 'MYAPP_LOG_LEVEL' has a value that is not allowed: 'bogus'` | `note: allowed values: debug, info, warn` |
-| Deprecation (warning) | `option '--old-verbose' is deprecated` | `help: use '--verbose'` |
+| Mutual exclusion | `options '--json', '--yaml' cannot be used together` | primary on the later option, secondary on the other |
+| Conditional rule | the rule's `With_Message` text, else `the combination of '--vip', '--age' is not allowed` | primary on the value (`17`), secondary on `--vip` and `--age` |
+| Environment | the conversion message, `value 'bogus' is not one of the allowed values: debug, info, warn` | no span, `note: the value comes from the environment variable 'MYAPP_LOG_LEVEL'` |
+| Deprecation (warning) | `option '--old-verbose' is deprecated` | secondary span, the deprecation message of the declaration as a note |
 
 The exact msgids of the framework are in `libs/cli/po/aclida_cli.pot`.
 This table shows the shape, not the final text.
