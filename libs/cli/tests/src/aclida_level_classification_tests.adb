@@ -1,0 +1,259 @@
+-------------------------------------------------------------------------------
+--  Aclida_Level_Classification_Tests - Classification by command level (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-028) @relation(FUNC-CMD-006)
+--    @relation(FUNC-DIAG-001)
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.CLI.Parsing;
+with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Tokens;
+
+with Aclida_Integration_Support;
+with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
+
+package body Aclida_Level_Classification_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Cmd renames Aclida.CLI.Command;
+   package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Tok renames Aclida.CLI.Parsing.Tokens;
+   package Integ renames Aclida_Integration_Support;
+
+   use type Root.Exit_Code;
+   use type Aclida.CLI.Parsing.Source_Loc;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   --  A root "app" (version 1.0) without the translation spy: these tests
+   --  read the text a user sees.
+   function New_Plain_App return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Clear_Translation_Function (App);
+      Root.Set_Version (App, +"1.0");
+      return App;
+   end New_Plain_App;
+
+   function Value_Option (Long : String; Short : Character := ASCII.NUL) return Args.Argument_Access
+   is (String_Args.Create_Option
+         (Long_Name => +Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => +"option"));
+
+   function Switch (Long : String; Short : Character := ASCII.NUL) return Args.Flag_Access
+   is (Args.New_Flag
+         (Long_Name => +Long, Short_Name => Character_Type'Val (Character'Pos (Short)), Description => +"flag"));
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Level_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Level_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Level_Test);
+   overriding
+   procedure Set_Up (T : in out Level_Test);
+   overriding
+   procedure Tear_Down (T : in out Level_Test);
+
+   overriding
+   function Name (T : Level_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Parsing: classification by command level (KI-024, KI-026)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Level_Test) is
+      pragma Unreferenced (T);
+   begin
+      Reset_Spies;
+      Integ.Use_No_Color;
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Level_Test) is
+      pragma Unreferenced (T);
+   begin
+      Integ.Restore_Env;
+   end Tear_Down;
+
+   --  FUNC-PARSE-027 AC15: a sub-command's value-taking --version
+   procedure Test_Sub_Command_Version_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_Plain_App;
+      Install_Id : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
+      Pkg        : constant Args.Argument_Access := New_Pos ("pkg");
+      Version    : constant Args.Argument_Access := Value_Option ("version");
+   begin
+      Root.Add_Argument (App, Install_Id, Pkg);
+      Root.Add_Option (App, Install_Id, Version);
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "install aunit --version=2.0");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "attached form runs install: " & Run.Stderr);
+         Assert (Values_Image (Version) = "2.0", "install --version=2.0 binds 2.0, got " & Values_Image (Version));
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "install aunit --version 2.0");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "separate form runs install: " & Run.Stderr);
+         Assert (Values_Image (Version) = "2.0", "install --version 2.0 binds 2.0, got " & Values_Image (Version));
+         Assert (Run.Stdout = "", "no version text: " & Run.Stdout);
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--version");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "the root --version is the built-in");
+         Assert (Run.Stdout = "app 1.0" & Integ.LF, "version text, got [" & Run.Stdout & "]");
+      end;
+   end Test_Sub_Command_Version_Option;
+
+   --  FUNC-PARSE-027 AC14 (unchanged): the built-in at a sub-command level
+   procedure Test_Builtin_Version_At_Sub_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      pragma Unreferenced (Sub_Id);
+      Run    : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --version");
+   begin
+      Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "sub --version prints the version");
+      Assert (Run.Stdout = "app 1.0" & Integ.LF, "version text, got [" & Run.Stdout & "]");
+   end Test_Builtin_Version_At_Sub_Level;
+
+   --  FUNC-PARSE-027 AC16: a root flag -x and a sub-command option -x
+   procedure Test_Short_Spelling_Two_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Flag_X : constant Args.Flag_Access := Switch ("root-x", 'x');
+      Opt_X  : constant Args.Argument_Access := Value_Option ("sub-x", 'x');
+   begin
+      Root.Add_Flag (App, Flag_X);
+      Root.Add_Option (App, Sub_Id, Opt_X);
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub -x v");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "sub -x v runs sub: " & Run.Stderr);
+         Assert (Values_Image (Opt_X) = "v", "sub's -x takes v, got " & Values_Image (Opt_X));
+         Assert (not Args.Is_Set (Args.To_Argument_Access (Flag_X)), "the root flag is not set");
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-x sub");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "-x sub resolves sub: " & Run.Stderr);
+         Assert (Args.Is_Set (Args.To_Argument_Access (Flag_X)), "the root flag is set");
+      end;
+   end Test_Short_Spelling_Two_Shapes;
+
+   --  FUNC-CMD-006 AC1 (KI-026): a direct-mode root resolves its
+   --  sub-command words first; "--" passes the word as a value
+   procedure Test_Direct_Mode_Sub_Command_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Name : constant Args.Argument_Access := New_Pos ("name");
+   begin
+      Root.Set_Direct_Mode (App);
+      Root.Add_Argument (App, Name);
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then No_Handler_Ran, "app help runs the help command");
+         Assert (Run.Stdout'Length > 0, "the help command prints the help");
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-- help");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app -- help runs the root: " & Run.Stderr);
+         Assert (Values_Image (Name) = "help", "the word is a value, got " & Values_Image (Name));
+      end;
+
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "world");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "app world runs the root: " & Run.Stderr);
+         Assert (Values_Image (Name) = "world", "world is bound, got " & Values_Image (Name));
+      end;
+   end Test_Direct_Mode_Sub_Command_Word;
+
+   --  FUNC-DIAG-001: argv locations of the tokens
+   procedure Test_Token_Locations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defs   : constant Lex.Lexer_Option_Def_Array :=
+        [(Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True)];
+      Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_With_Options (Argv ("--port=8080 -vp1234 x"), Defs);
+
+      function Loc_At (I : Positive) return Aclida.CLI.Parsing.Source_Loc
+      is (Tok.Element (Result.Tokens, I).Loc);
+   begin
+      Assert (Natural (Tok.Length (Result.Tokens)) = 7, "7 tokens (end of input included)");
+      Assert (Loc_At (1) = (Arg => 1, First => 1, Last => 6), "--port: characters 1 .. 6");
+      Assert (Loc_At (2) = (Arg => 1, First => 8, Last => 11), "8080: characters 8 .. 11");
+      Assert (Loc_At (3) = (Arg => 2, First => 2, Last => 2), "-v: character 2");
+      Assert (Loc_At (4) = (Arg => 2, First => 3, Last => 3), "-p: character 3");
+      Assert (Loc_At (5) = (Arg => 2, First => 4, Last => 7), "1234: characters 4 .. 7");
+      Assert (Loc_At (6) = (Arg => 3, First => 0, Last => 0), "x: the whole element");
+   end Test_Token_Locations;
+
+   --  Levels: a token records the level of its element
+   procedure Test_Token_Levels (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Defs   : constant Lex.Leveled_Option_Def_Array :=
+        [(Def => (Short_Name => 'x', Requires_Value => False), Level => 0, Inherited => True),
+         (Def => (Short_Name => 'x', Requires_Value => True), Level => 1, Inherited => True)];
+      Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (Argv ("-xa sub -xa"), Defs, [0, 0, 1]);
+      use type Tok.Token_Kind;
+   begin
+      --  Level 0: -xa is the flag x and the flag a; level 1: -x with value a
+      Assert (Tok.Element (Result.Tokens, 1).Kind = Tok.Short_Option, "-x at level 0");
+      Assert (Tok.Element (Result.Tokens, 2).Kind = Tok.Short_Option, "-a at level 0 (cluster)");
+      Assert (Tok.Element (Result.Tokens, 4).Kind = Tok.Short_Option, "-x at level 1");
+      Assert (Tok.Element (Result.Tokens, 5).Kind = Tok.Option_Value, "a is the value at level 1");
+      Assert (Tok.Element (Result.Tokens, 5).Level = 1, "the value token has level 1");
+   end Test_Token_Levels;
+
+   overriding
+   procedure Register_Tests (T : in out Level_Test) is
+      use AUnit.Test_Cases.Registration;
+   begin
+      Register_Routine (T, Test_Sub_Command_Version_Option'Access, "Sub-command --version option (027 AC15)");
+      Register_Routine (T, Test_Builtin_Version_At_Sub_Level'Access, "Built-in --version at a sub level (027 AC14)");
+      Register_Routine (T, Test_Short_Spelling_Two_Shapes'Access, "One short spelling, two shapes (027 AC16)");
+      Register_Routine (T, Test_Direct_Mode_Sub_Command_Word'Access, "Direct mode sub-command word (CMD-006 AC1)");
+      Register_Routine (T, Test_Token_Locations'Access, "Token argv locations (DIAG-001)");
+      Register_Routine (T, Test_Token_Levels'Access, "Token levels (027 amended)");
+   end Register_Tests;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (new Level_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Level_Classification_Tests;

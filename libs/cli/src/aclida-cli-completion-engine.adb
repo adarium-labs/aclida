@@ -51,7 +51,8 @@ package body Aclida.CLI.Completion.Engine is
          Requires_Value => False,
          Is_Variadic    => False,
          Description    => Empty_String,
-         Max_Values     => 1);
+         Max_Values     => 1,
+         others         => <>);
       Found := False;
       while Current /= Cmd.No_Command loop
          declare

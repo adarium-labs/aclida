@@ -552,48 +552,14 @@ is
    --  Tokenize_Args Implementation
    ---------------------------------------------------------------------------
 
+   --  Keep every element as String_Type: a UTF-8 byte round-trip through
+   --  To_String_Type re-reads the bytes as Latin-1 on the wide backends and
+   --  double-encodes every non-ASCII argument.  With no definition, short
+   --  clusters split into flags (Process_Short_Options), as Process_Argument
+   --  does; the leveled tokenizer records the token locations.
    function Tokenize_Args (Args : Aclida.Containers.String_Vectors.Vector) return Tokenize_Result is
-      use Aclida.Containers.String_Vectors;
-      Result  : Tokenize_Result;
-      Context : Lexer_Context := Initial_Context;
-      Success : Boolean;
-      Err_Msg : String_Type;
    begin
-      Result.Status := Status_Success;
-      Result.Tokens := Tok.Create (Tok.Max_Tokens);
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
-
-      for I in First_Index (Args) .. Last_Index (Args) loop
-         declare
-            --  Keep the element as String_Type: a UTF-8 byte round-trip
-            --  through To_String_Type re-reads the bytes as Latin-1 on the
-            --  wide backends and double-encodes every non-ASCII argument.
-            Arg : constant String_Type := Get_String (Args, I);
-         begin
-            if Context.State = State_After_Delimiter then
-               --  After --, all args (including empty strings) are positional
-               Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
-            elsif Length (Arg) > 0 then
-               Process_Argument
-                 (Arg           => Arg,
-                  Context       => Context,
-                  Result_Tokens => Result.Tokens,
-                  Success       => Success,
-                  Error_Msg     => Err_Msg);
-
-               if not Success then
-                  Result.Status := Status_Error;
-                  Result.Error_Message := Err_Msg;
-                  Result.Error_Position := I;
-                  return Result;
-               end if;
-            end if;
-         end;
-      end loop;
-
-      Tok.Append (Result.Tokens, Tok.Make_End_Of_Input);
-      return Result;
+      return Tokenize_Args_Leveled (Args, Leveled_Option_Def_Array'(1 .. 0 => <>), Level_Array'(1 .. 0 => 0));
    end Tokenize_Args;
 
    ---------------------------------------------------------------------------
@@ -602,6 +568,108 @@ is
 
    function Tokenize_Args_With_Options
      (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
+   is
+      Leveled : Leveled_Option_Def_Array (Option_Defs'Range);
+   begin
+      for I in Option_Defs'Range loop
+         Leveled (I) := (Def => Option_Defs (I), Level => 0, Inherited => True);
+      end loop;
+      return Tokenize_Args_Leveled (Args, Leveled, Level_Array'(1 .. 0 => 0));
+   end Tokenize_Args_With_Options;
+
+   ---------------------------------------------------------------------------
+   --  Token Locations and Levels (ADR-0030, FUNC-PARSE-027)
+   ---------------------------------------------------------------------------
+
+   --  Record, on the tokens From .. Last that the element Arg (argv index
+   --  Index) produced, their level and their code-point range: the whole
+   --  element for a single token; "--name" / "value" for "--name=value";
+   --  one character per short option of a cluster and the rest for its
+   --  attached value.  Short option characters are ASCII, so their byte
+   --  and code-point positions coincide.
+   procedure Assign_Locations
+     (Tokens : in out Tok.Token_Vector; From : Positive; Arg : String_Type; Index : Positive; Level : Natural)
+   with SPARK_Mode => Off
+   is
+      Last   : constant Natural := Natural (Tok.Last_Index (Tokens));
+      CP_Len : constant Natural := To_Wide_Wide_String (Arg)'Length;
+      use type Tok.Token_Kind;
+      Pos    : Positive := 2;
+   begin
+      for K in From .. Last loop
+         declare
+            T : Tok.Token := Tok.Element (Tokens, K);
+         begin
+            T.Level := Level;
+            if Last = From then
+               T.Loc := (Arg => Index, First => 0, Last => 0);
+            elsif T.Kind = Tok.Long_Option then
+               T.Loc := (Arg => Index, First => 1, Last => 2 + To_Wide_Wide_String (T.Value)'Length);
+            elsif T.Kind = Tok.Option_Value and then Tok.Element (Tokens, From).Kind = Tok.Long_Option then
+               declare
+                  Eq : constant Positive := 3 + To_Wide_Wide_String (Tok.Element (Tokens, From).Value)'Length;
+               begin
+                  T.Loc :=
+                    (if Eq < CP_Len
+                     then (Arg => Index, First => Eq + 1, Last => CP_Len)
+                     else (Arg => Index, First => Eq, Last => Eq));
+               end;
+            elsif T.Kind = Tok.Short_Option then
+               T.Loc := (Arg => Index, First => Pos, Last => Pos);
+               Pos := Pos + 1;
+            else
+               if Pos <= Length (Arg) and then Element (Arg, Pos) = '=' then
+                  Pos := Pos + 1;
+               end if;
+               T.Loc :=
+                 (if Pos <= CP_Len
+                  then (Arg => Index, First => Pos, Last => CP_Len)
+                  else (Arg => Index, First => CP_Len, Last => CP_Len));
+            end if;
+            Tok.Token_Vectors.Replace_Element (Tokens, K, T);
+         end;
+      end loop;
+   end Assign_Locations;
+
+   --  The definitions visible at Level, one per short name: the one of the
+   --  greatest level, the first one on a tie.  A short name with no visible
+   --  definition keeps its first definition (its shape; the binding step
+   --  reports the out-of-scope occurrence).
+   function Visible_Defs (Defs : Leveled_Option_Def_Array; Level : Natural) return Lexer_Option_Def_Array
+   with SPARK_Mode => Off
+   is
+      function Visible (D : Leveled_Option_Def) return Boolean
+      is (D.Level = Level or else (D.Level < Level and then D.Inherited));
+
+      Result : Lexer_Option_Def_Array (1 .. Defs'Length);
+      Count  : Natural := 0;
+   begin
+      for I in Defs'Range loop
+         if Visible (Defs (I))
+           and then not (for some J in Defs'Range =>
+                           J /= I
+                           and then Visible (Defs (J))
+                           and then Defs (J).Def.Short_Name = Defs (I).Def.Short_Name
+                           and then (Defs (J).Level > Defs (I).Level
+                                     or else (Defs (J).Level = Defs (I).Level and then J < I)))
+         then
+            Count := Count + 1;
+            Result (Count) := Defs (I).Def;
+         end if;
+      end loop;
+      for I in Defs'Range loop
+         if not (for some K in 1 .. Count => Result (K).Short_Name = Defs (I).Def.Short_Name) then
+            Count := Count + 1;
+            Result (Count) := Defs (I).Def;
+         end if;
+      end loop;
+      return Result (1 .. Count);
+   end Visible_Defs;
+
+   function Tokenize_Args_Leveled
+     (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Leveled_Option_Def_Array; Levels : Level_Array)
+      return Tokenize_Result
+   with SPARK_Mode => Off
    is
       use Aclida.Containers.String_Vectors;
       Result  : Tokenize_Result;
@@ -612,14 +680,12 @@ is
       Result.Error_Message := Empty_String;
       Result.Error_Position := 0;
 
-      if Option_Defs'Length = 0 then
-         return Tokenize_Args (Args);
-      end if;
-
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare
             --  No UTF-8 byte round-trip (see Tokenize_Args).
-            Arg : constant String_Type := Get_String (Args, I);
+            Arg   : constant String_Type := Get_String (Args, I);
+            Level : constant Natural := (if I in Levels'Range then Levels (I) else 0);
+            From  : constant Positive := Natural (Tok.Last_Index (Result.Tokens)) + 1;
          begin
             if Context.State = State_After_Delimiter then
                --  After --, all args (including empty strings) are positional
@@ -637,16 +703,17 @@ is
                elsif Looks_Like_Negative_Number (Arg) then
                   Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
                elsif Is_Short_Option_String (Arg) then
-                  Process_Short_Options_With_Defs (Arg, Context, Result.Tokens, Option_Defs);
+                  Process_Short_Options_With_Defs (Arg, Context, Result.Tokens, Visible_Defs (Option_Defs, Level));
                else
                   Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
                end if;
             end if;
+            Assign_Locations (Result.Tokens, From, Arg, I, Level);
          end;
       end loop;
 
       Tok.Append (Result.Tokens, Tok.Make_End_Of_Input);
       return Result;
-   end Tokenize_Args_With_Options;
+   end Tokenize_Args_Leveled;
 
 end Aclida.CLI.Parsing.Lexer;

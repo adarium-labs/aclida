@@ -341,7 +341,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Param   : AST.Unknown_Parameter;
    begin
       --  Arrange: build an unknown-parameter record
-      Param := (Name => To_String_Type ("extra-flag"), Value => Empty_String, Is_Long => True, Position => 1);
+      Param := (Name => To_String_Type ("extra-flag"), Value => Empty_String, Is_Long => True, Position => 1, others => <>);
 
       --  Pre-condition
       Assert

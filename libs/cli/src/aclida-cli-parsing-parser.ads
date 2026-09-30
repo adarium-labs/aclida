@@ -120,12 +120,26 @@ is
       Parse_Error,      --  Parsing failed with error
       Parse_Incomplete);--  Parsing incomplete (need more input)
 
+   --  What a parse error is about (ADR-0030: the diagnostic is built from it)
+   --  @relation(FUNC-DIAG-001)
+   type Parse_Error_Kind is
+     (Error_None,
+      Error_Unknown_Option,   --  an option token that matches no definition
+      Error_Missing_Value,    --  a value-taking option without a value
+      Error_Other);
+
    --  Complete parse result with AST or error information
    type Parse_Result is record
       Status         : Parse_Status;
       Tree           : AST.Parse_Tree;
       Error_Message  : String_Type;
       Error_Position : Natural;  --  Token index where error occurred
+      Error_Kind     : Parse_Error_Kind := Error_None;
+      --  The faulty token: its text (option name without dashes for an
+      --  option) and its argv location
+      Error_Token    : String_Type := Empty_String;
+      Error_Is_Long  : Boolean := False;
+      Error_Loc      : Source_Loc := No_Loc;
    end record;
 
    --  Check if parsing succeeded
@@ -180,7 +194,24 @@ is
       Is_Variadic    : Boolean;         --  True if option accepts multiple values
       Description    : String_Type;     --  Help text
       Max_Values     : Positive;        --  Per-occurrence value maximum @relation(FUNC-PARSE-024)
+      --  Command level of the declaration (0 = root) and whether levels
+      --  below it see it: a token of level L binds to the visible
+      --  definition of the greatest level <= L (own level, or an inherited
+      --  one of an ancestor).  All 0 / True: one flat table.
+      --  @relation(FUNC-PARSE-027)
+      Level          : Natural := 0;
+      Inherited      : Boolean := True;
    end record;
+
+   --  Def with its command level and inheritance (FUNC-PARSE-027, amended).
+   --  @relation(FUNC-PARSE-027)
+   function With_Level (Def : Option_Def; Level : Natural; Inherited : Boolean) return Option_Def
+   with Post => With_Level'Result.Level = Level and then With_Level'Result.Inherited = Inherited;
+
+   --  True when a token of level Token_Level can bind to Def.
+   --  @relation(FUNC-PARSE-027)
+   function Is_Visible (Def : Option_Def; Token_Level : Natural) return Boolean
+   is (Def.Level = Token_Level or else (Def.Level < Token_Level and then Def.Inherited));
 
    --  No short option marker
    No_Short_Option : constant Character_Type := Character_Type'Val (0);

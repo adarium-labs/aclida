@@ -53,10 +53,15 @@ is
    --  A single unknown parameter captured in Collector mode.
    --  @relation(FUNC-PARSE-007)
    type Unknown_Parameter is record
-      Name     : String_Type;   --  Option name (without leading dashes)
-      Value    : String_Type;   --  Associated value (Empty_String if flag)
-      Is_Long  : Boolean;       --  True if --long-form, False if -x short
-      Position : Natural;       --  Token index where it appeared
+      Name          : String_Type;   --  Option name (without leading dashes)
+      Value         : String_Type;   --  Associated value (Empty_String if flag)
+      Is_Long       : Boolean;       --  True if --long-form, False if -x short
+      Position      : Natural;       --  Token index where it appeared
+      --  Argv location of the option word (or of the positional token)
+      Loc           : Source_Loc := No_Loc;
+      --  True for a surplus positional token collected in Collector mode
+      --  (FUNC-PARSE-023, amended): Name holds the token, Value is empty
+      Is_Positional : Boolean := False;
    end record;
 
    --  Maximum number of unknown parameters in Collector mode
@@ -117,6 +122,9 @@ is
       --  Token index of the option token (0 when not recorded); used for
       --  Collector-mode out-of-scope reporting @relation(FUNC-PARSE-027)
       Position        : Natural;
+      --  Argv locations of the option word and of this value (ADR-0030)
+      Name_Loc        : Source_Loc := No_Loc;
+      Value_Loc       : Source_Loc := No_Loc;
    end record;
 
    --  Create a parsed option from name and value.
@@ -126,14 +134,18 @@ is
    --  @param Is_Long         True for a long option (--name)
    --  @param Is_Continuation True for values 2..n of one occurrence
    --  @param Position        Token index of the option token (0 = not recorded)
+   --  @param Name_Loc        Argv location of the option word
+   --  @param Value_Loc       Argv location of the value
    --  @return The parsed option record
-   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001)
    function Make_Option
      (Name            : String_Type;
       Value           : String_Type;
       Is_Long         : Boolean := True;
       Is_Continuation : Boolean := False;
-      Position        : Natural := 0) return Parsed_Option
+      Position        : Natural := 0;
+      Name_Loc        : Source_Loc := No_Loc;
+      Value_Loc       : Source_Loc := No_Loc) return Parsed_Option
    with
      Post =>
        Make_Option'Result.Has_Value = (Length (Value) > 0)
@@ -172,6 +184,8 @@ is
       --  Token index of the flag token (0 when not recorded); used for
       --  Collector-mode out-of-scope reporting @relation(FUNC-PARSE-027)
       Position : Natural;
+      --  Argv location of the flag word (ADR-0030)
+      Loc      : Source_Loc := No_Loc;
    end record;
 
    --  Create a parsed flag.
@@ -180,11 +194,15 @@ is
    --  @param Is_Long  True for a long flag (--name)
    --  @param Present  False for a negated long flag (--no-name)
    --  @param Position Token index of the flag token (0 = not recorded)
+   --  @param Loc      Argv location of the flag word
    --  @return The parsed flag record
-   --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
+   --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001)
    function Make_Flag
-     (Name : String_Type; Is_Long : Boolean := True; Present : Boolean := True; Position : Natural := 0)
-      return Parsed_Flag
+     (Name     : String_Type;
+      Is_Long  : Boolean := True;
+      Present  : Boolean := True;
+      Position : Natural := 0;
+      Loc      : Source_Loc := No_Loc) return Parsed_Flag
    with Post => Make_Flag'Result.Present = Present and then Make_Flag'Result.Position = Position;
 
    --  Get flag name
@@ -199,10 +217,11 @@ is
    type Parsed_Argument is record
       Position : Positive;    --  1-based position index
       Value    : String_Type; --  Argument value
+      Loc      : Source_Loc := No_Loc;  --  Argv location (ADR-0030)
    end record;
 
    --  Create a parsed argument
-   function Make_Argument (Position : Positive; Value : String_Type) return Parsed_Argument
+   function Make_Argument (Position : Positive; Value : String_Type; Loc : Source_Loc := No_Loc) return Parsed_Argument
    with Post => Make_Argument'Result.Position = Position;
 
    --  Get argument value
@@ -340,7 +359,7 @@ is
    with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Flag_Count = Tree.Flag_Count'Old + 1;
 
    --  Add a positional argument to the parse tree
-   procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type)
+   procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type; Loc : Source_Loc := No_Loc)
    with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Argument_Count = Tree.Argument_Count'Old + 1;
 
    --  Mark stdio presence
@@ -359,6 +378,10 @@ is
        and then (if Tree.Has_Delimiter'Old
                  then Tree.Delimiter_Index = Tree.Delimiter_Index'Old
                  else Tree.Delimiter_Index = Tree.Argument_Count);
+
+   --  Argv location of the positional argument of 1-based position Index
+   --  (No_Loc when absent).  @relation(FUNC-DIAG-001)
+   function Get_Argument_Loc (Tree : Parse_Tree; Index : Positive) return Source_Loc;
 
    --  Number of leading positional tokens that may be command words
    --  (sub-command names). Tokens at indices > Command_Word_Limit came after

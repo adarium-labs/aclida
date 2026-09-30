@@ -462,11 +462,19 @@ package Aclida.CLI.Commands.Root_Command is
    function Has_Declaration_Capacity (Root : Root_Command_Access) return Boolean;
 
    --  True when Arg, an option or a flag, shares a long name or a short name
-   --  with an option or flag registered anywhere in the tree whose token
-   --  shape differs: flag versus value-taking option, or another
-   --  per-occurrence arity maximum (FUNC-PARSE-027 "Consistent spellings").
-   --  False for a positional argument.
+   --  with an option or flag already registered on the command Command_Id,
+   --  whatever their token shapes: one command cannot read one spelling two
+   --  ways.  Declarations of one spelling on different commands are
+   --  accepted; the classification by level picks the nearest visible one
+   --  (FUNC-PARSE-027/028, amended, KI-024).  False for a positional.
    --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
+   function Has_Conflicting_Declaration
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Arg        : Aclida.CLI.Arguments.Argument_Access) return Boolean;
+
+   --  Same check on the root command.
+   --  @relation(FUNC-PARSE-028)
    function Has_Conflicting_Declaration
      (Root : Root_Command_Access; Arg : Aclida.CLI.Arguments.Argument_Access) return Boolean;
 
@@ -554,7 +562,7 @@ package Aclida.CLI.Commands.Root_Command is
      Pre =>
        Flag /= null
        and then Has_Declaration_Capacity (Root)
-       and then not Has_Conflicting_Declaration (Root, Aclida.CLI.Arguments.To_Argument_Access (Flag));
+       and then not Has_Conflicting_Declaration (Root, Command_Id, Aclida.CLI.Arguments.To_Argument_Access (Flag));
    --  @relation(FUNC-PARSE-028)
 
    --  Add an option to a specific command in the hierarchy.
@@ -569,7 +577,7 @@ package Aclida.CLI.Commands.Root_Command is
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Opt        : Aclida.CLI.Arguments.Argument_Access)
-   with Pre => Has_Declaration_Capacity (Root) and then not Has_Conflicting_Declaration (Root, Opt);
+   with Pre => Has_Declaration_Capacity (Root) and then not Has_Conflicting_Declaration (Root, Command_Id, Opt);
    --  @relation(FUNC-PARSE-028)
 
    ---------------------------------------------------------------------------

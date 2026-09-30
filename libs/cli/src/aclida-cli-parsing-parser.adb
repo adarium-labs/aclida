@@ -69,7 +69,8 @@ is
          Requires_Value => Requires_Value,
          Description    => Description,
          Is_Variadic    => Is_Variadic,
-         Max_Values     => Max_Values);
+         Max_Values     => Max_Values,
+         others         => <>);
    end Def_Option;
 
    --  @relation(FUNC-PARSE-024)
@@ -86,7 +87,8 @@ is
          Requires_Value => Requires_Value,
          Description    => Description,
          Is_Variadic    => Is_Variadic,
-         Max_Values     => Max_Values);
+         Max_Values     => Max_Values,
+         others         => <>);
    end Def_Long_Option;
 
    --  @relation(FUNC-PARSE-024)
@@ -103,7 +105,8 @@ is
          Requires_Value => Requires_Value,
          Description    => Description,
          Is_Variadic    => Is_Variadic,
-         Max_Values     => Max_Values);
+         Max_Values     => Max_Values,
+         others         => <>);
    end Def_Short_Option;
 
    --  @relation(FUNC-PARSE-024)
@@ -116,8 +119,18 @@ is
          Requires_Value => False,
          Is_Variadic    => False,
          Description    => Description,
-         Max_Values     => 1);
+         Max_Values     => 1,
+         others         => <>);
    end Def_Flag;
+
+   --  @relation(FUNC-PARSE-027)
+   function With_Level (Def : Option_Def; Level : Natural; Inherited : Boolean) return Option_Def is
+      Result : Option_Def := Def;
+   begin
+      Result.Level := Level;
+      Result.Inherited := Inherited;
+      return Result;
+   end With_Level;
 
    --  @relation(FUNC-PARSE-024)
    function Options_Equal (Left, Right : Option_Def) return Boolean is
@@ -196,10 +209,10 @@ is
       if Context.State = State_After_Delimiter then
          case Token.Kind is
             when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
-               AST.Add_Argument (Tree, Token_Value);
+               AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
             when Tok.Stdio                                                            =>
-               AST.Add_Argument (Tree, To_String_Type ("-"));
+               AST.Add_Argument (Tree, To_String_Type ("-"), Token.Loc);
 
             when Tok.End_Of_Input                                                     =>
                Context.State := State_Done;
@@ -219,7 +232,8 @@ is
                declare
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
-                    AST.Make_Option (Token_Value, Value_Token.Value, Is_Long => False);
+                    AST.Make_Option
+                      (Token_Value, Value_Token.Value, Is_Long => False, Name_Loc => Token.Loc, Value_Loc => Value_Token.Loc);
                begin
                   AST.Add_Option (Tree, Opt);
                   --  Skip the value token (will be advanced in main loop)
@@ -227,7 +241,7 @@ is
                end;
             else
                --  Flag (no value)
-               AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => False, Present => True));
+               AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => False, Present => True, Loc => Token.Loc));
             end if;
 
          when Tok.Long_Option  =>
@@ -237,22 +251,23 @@ is
                declare
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
-                    AST.Make_Option (Token_Value, Value_Token.Value, Is_Long => True);
+                    AST.Make_Option
+                      (Token_Value, Value_Token.Value, Is_Long => True, Name_Loc => Token.Loc, Value_Loc => Value_Token.Loc);
                begin
                   AST.Add_Option (Tree, Opt);
                   Context.Current_Index := Context.Current_Index + 1;
                end;
             else
                --  Flag (no value)
-               AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
+               AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True, Loc => Token.Loc));
             end if;
 
          when Tok.Option_Value =>
             --  Standalone value (shouldn't happen in normal flow, treat as arg)
-            AST.Add_Argument (Tree, Token_Value);
+            AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
          when Tok.Argument     =>
-            AST.Add_Argument (Tree, Token_Value);
+            AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
          when Tok.Delimiter    =>
             AST.Mark_Delimiter (Tree);
@@ -263,7 +278,7 @@ is
 
          when Tok.Flag         =>
             --  Explicit flag token
-            AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True));
+            AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True, Loc => Token.Loc));
 
          when Tok.End_Of_Input =>
             Context.State := State_Done;
@@ -311,6 +326,7 @@ is
             if not Success then
                Result.Status := Parse_Error;
                Result.Error_Message := Error;
+               Result.Error_Kind := Error_Other;
                Result.Error_Position := Natural (Context.Current_Index);
                return Result;
             end if;
@@ -334,7 +350,8 @@ is
            (Status         => Parse_Error,
             Tree           => AST.Empty_Tree,
             Error_Message  => Lex_Result.Error_Message,
-            Error_Position => Lex_Result.Error_Position);
+            Error_Position => Lex_Result.Error_Position,
+            others         => <>);
       end if;
 
       return Parse (Lex_Result.Tokens);
@@ -353,25 +370,47 @@ is
       Success : Boolean;
       Error   : String_Type;
 
-      --  Check if token matches any defined option
-      function Is_Known_Option (Token : Tok.Token) return Boolean is
+      --  Index of the definition the token binds to: among the matching
+      --  definitions visible at the token's level, the one of the greatest
+      --  level, the first one on a tie (FUNC-PARSE-027, amended).  When no
+      --  matching definition is visible, the first matching one gives the
+      --  token shape (an out-of-scope occurrence consumes its values; the
+      --  binding step reports it).  0 = the spelling is declared nowhere.
+      --  @relation(FUNC-PARSE-027)
+      function Find_Def (Token : Tok.Token) return Natural is
+         Best  : Natural := 0;
+         Shape : Natural := 0;
       begin
          for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
-            if Matches_Option (Token, Option_Vectors.Element (Options, I)) then
-               return True;
-            end if;
+            declare
+               Def : constant Option_Def := Option_Vectors.Element (Options, I);
+            begin
+               if Matches_Option (Token, Def) then
+                  if Shape = 0 then
+                     Shape := I;
+                  end if;
+                  if Is_Visible (Def, Token.Level)
+                    and then (Best = 0 or else Def.Level > Option_Vectors.Element (Options, Best).Level)
+                  then
+                     Best := I;
+                  end if;
+               end if;
+            end;
          end loop;
-         return False;
-      end Is_Known_Option;
+         return (if Best > 0 then Best else Shape);
+      end Find_Def;
+
+      --  Check if token matches any defined option
+      function Is_Known_Option (Token : Tok.Token) return Boolean
+      is (Find_Def (Token) > 0);
 
       --  Get option definition for token
       function Get_Option_Def (Token : Tok.Token) return Option_Def is
+         Index : constant Natural := Find_Def (Token);
       begin
-         for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
-            if Matches_Option (Token, Option_Vectors.Element (Options, I)) then
-               return Option_Vectors.Element (Options, I);
-            end if;
-         end loop;
+         if Index > 0 then
+            return Option_Vectors.Element (Options, Index);
+         end if;
          --  Return a dummy definition (shouldn't reach here with proper use)
          return Def_Flag (No_Short_Option, Empty_String, Empty_String);
       end Get_Option_Def;
@@ -396,10 +435,10 @@ is
             if Context.State = State_After_Delimiter then
                case Current_Token.Kind is
                   when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
-                     AST.Add_Argument (Result.Tree, Token_Value);
+                     AST.Add_Argument (Result.Tree, Token_Value, Current_Token.Loc);
 
                   when Tok.Stdio                                                            =>
-                     AST.Add_Argument (Result.Tree, To_String_Type ("-"));
+                     AST.Add_Argument (Result.Tree, To_String_Type ("-"), Current_Token.Loc);
 
                   when Tok.End_Of_Input                                                     =>
                      Context.State := State_Done;
@@ -429,7 +468,13 @@ is
                               --  no continuation (FUNC-PARSE-024)
                               AST.Add_Option
                                 (Result.Tree,
-                                 AST.Make_Option (Token_Value, Value_Token.Value, Is_Long, Position => Opt_Pos));
+                                 AST.Make_Option
+                                   (Token_Value,
+                                    Value_Token.Value,
+                                    Is_Long,
+                                    Position  => Opt_Pos,
+                                    Name_Loc  => Current_Token.Loc,
+                                    Value_Loc => Value_Token.Loc));
                               Context.Current_Index := Context.Current_Index + 1;
                            end;
                         else
@@ -443,7 +488,13 @@ is
                                  --  Consume argument as option value
                                  AST.Add_Option
                                    (Result.Tree,
-                                    AST.Make_Option (Token_Value, Next_Tok.Value, Is_Long, Position => Opt_Pos));
+                                    AST.Make_Option
+                                      (Token_Value,
+                                       Next_Tok.Value,
+                                       Is_Long,
+                                       Position  => Opt_Pos,
+                                       Name_Loc  => Current_Token.Loc,
+                                       Value_Loc => Next_Tok.Loc));
                                  Context.Current_Index := Context.Current_Index + 1;
 
                                  --  For variadic options, consume additional
@@ -471,7 +522,9 @@ is
                                                    Lookahead.Value,
                                                    Is_Long,
                                                    Is_Continuation => True,
-                                                   Position        => Opt_Pos));
+                                                   Position        => Opt_Pos,
+                                                   Name_Loc        => Current_Token.Loc,
+                                                   Value_Loc       => Lookahead.Loc));
                                              Context.Current_Index := Context.Current_Index + 1;
                                              Taken := Taken + 1;
                                           end;
@@ -482,6 +535,10 @@ is
                                  --  Missing required value
                                  Result.Status := Parse_Error;
                                  Result.Error_Message := Missing_Value_Message (Token_Value);
+                                 Result.Error_Kind := Error_Missing_Value;
+                                 Result.Error_Token := Token_Value;
+                                 Result.Error_Is_Long := Is_Long;
+                                 Result.Error_Loc := Current_Token.Loc;
                                  Result.Error_Position := Natural (Context.Current_Index);
                                  return Result;
                               end if;
@@ -497,7 +554,12 @@ is
                         begin
                            AST.Add_Flag
                              (Result.Tree,
-                              AST.Make_Flag (Flag_Name, Is_Long, Present => not Is_Negated, Position => Opt_Pos));
+                              AST.Make_Flag
+                                (Flag_Name,
+                                 Is_Long,
+                                 Present  => not Is_Negated,
+                                 Position => Opt_Pos,
+                                 Loc      => Current_Token.Loc));
                         end;
                      end if;
                   end;
@@ -508,6 +570,10 @@ is
                         --  Error on unknown (default behavior)
                         Result.Status := Parse_Error;
                         Result.Error_Message := Unknown_Option_Message (Token_Value);
+                        Result.Error_Kind := Error_Unknown_Option;
+                        Result.Error_Token := Token_Value;
+                        Result.Error_Is_Long := Current_Token.Kind = Tok.Long_Option;
+                        Result.Error_Loc := Current_Token.Loc;
                         Result.Error_Position := Natural (Context.Current_Index);
                         return Result;
 
@@ -526,6 +592,7 @@ is
                            Collected.Name := Token_Value;
                            Collected.Is_Long := Current_Token.Kind = Tok.Long_Option;
                            Collected.Position := Natural (Context.Current_Index);
+                           Collected.Loc := Current_Token.Loc;
 
                            --  Capture =value if present (Option_Value token from lexer split)
                            if Next_Is_Value (Tokens, Context.Current_Index) then
@@ -557,6 +624,7 @@ is
                if not Success then
                   Result.Status := Parse_Error;
                   Result.Error_Message := Error;
+                  Result.Error_Kind := Error_Other;
                   Result.Error_Position := Natural (Context.Current_Index);
                   return Result;
                end if;

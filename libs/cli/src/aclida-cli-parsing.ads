@@ -30,4 +30,17 @@ is
 
    pragma Pure;
 
+   --  Where a token comes from on the command line (ADR-0030): Arg is the
+   --  index of its element in the argv vector given to the lexer (0 when
+   --  unknown); First .. Last is a code-point range inside that element,
+   --  0 .. 0 when the token is the whole element.  Diagnostics point at
+   --  tokens through it.  @relation(FUNC-DIAG-001) @relation(FUNC-PARSE-027)
+   type Source_Loc is record
+      Arg   : Natural := 0;
+      First : Natural := 0;
+      Last  : Natural := 0;
+   end record;
+
+   No_Loc : constant Source_Loc := (others => <>);
+
 end Aclida.CLI.Parsing;

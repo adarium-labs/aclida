@@ -79,6 +79,12 @@ is
    type Token is record
       Kind  : Token_Kind;
       Value : String_Type;
+      --  Argv element and code-point range of the token (ADR-0030)
+      Loc   : Source_Loc := No_Loc;
+      --  Command level of the element (0 = root), set by the level-aware
+      --  lexer; the parser binds the token to the options of that level
+      --  (FUNC-PARSE-027)
+      Level : Natural := 0;
    end record;
 
    --  Equality comparison for tokens (declared before vector instantiation)
@@ -86,7 +92,7 @@ is
    is (Left.Kind = Right.Kind and then Left.Value = Right.Value);
 
    --  Default token value (End_Of_Input with empty value)
-   Null_Token : constant Token := (Kind => End_Of_Input, Value => Empty_String);
+   Null_Token : constant Token := (Kind => End_Of_Input, Value => Empty_String, others => <>);
 
    ---------------------------------------------------------------------------
    --  Token Constructors
@@ -94,47 +100,47 @@ is
 
    --  Create an Argument token from a string value
    function Make_Argument (Value : String_Type) return Token
-   is ((Kind => Argument, Value => Value))
+   is ((Kind => Argument, Value => Value, others => <>))
    with Post => Make_Argument'Result.Kind = Argument;
 
    --  Create a Short_Option token from an option character
    function Make_Short_Option (Opt : Character_Type) return Token
-   is ((Kind => Short_Option, Value => From_Character (Opt)))
+   is ((Kind => Short_Option, Value => From_Character (Opt), others => <>))
    with Post => Make_Short_Option'Result.Kind = Short_Option;
 
    --  Create a Long_Option token from an option name (without dashes)
    function Make_Long_Option (Name : String_Type) return Token
-   is ((Kind => Long_Option, Value => Name))
+   is ((Kind => Long_Option, Value => Name, others => <>))
    with Post => Make_Long_Option'Result.Kind = Long_Option;
 
    --  Create an Option_Value token
    function Make_Option_Value (Value : String_Type) return Token
-   is ((Kind => Option_Value, Value => Value))
+   is ((Kind => Option_Value, Value => Value, others => <>))
    with Post => Make_Option_Value'Result.Kind = Option_Value;
 
    --  Create a Flag token from an option name
    function Make_Flag (Name : String_Type) return Token
-   is ((Kind => Flag, Value => Name))
+   is ((Kind => Flag, Value => Name, others => <>))
    with Post => Make_Flag'Result.Kind = Flag;
 
    --  Create the Delimiter token ("--")
    function Make_Delimiter return Token
-   is ((Kind => Delimiter, Value => To_String_Type ("--")))
+   is ((Kind => Delimiter, Value => To_String_Type ("--"), others => <>))
    with Post => Make_Delimiter'Result.Kind = Delimiter;
 
    --  Create the Variadic_Sep token ("++")
    function Make_Variadic_Sep return Token
-   is ((Kind => Variadic_Sep, Value => To_String_Type ("++")))
+   is ((Kind => Variadic_Sep, Value => To_String_Type ("++"), others => <>))
    with Post => Make_Variadic_Sep'Result.Kind = Variadic_Sep;
 
    --  Create the Stdio token ("-")
    function Make_Stdio return Token
-   is ((Kind => Stdio, Value => To_String_Type ("-")))
+   is ((Kind => Stdio, Value => To_String_Type ("-"), others => <>))
    with Post => Make_Stdio'Result.Kind = Stdio;
 
    --  Create the End_Of_Input sentinel token
    function Make_End_Of_Input return Token
-   is ((Kind => End_Of_Input, Value => Empty_String))
+   is ((Kind => End_Of_Input, Value => Empty_String, others => <>))
    with Post => Make_End_Of_Input'Result.Kind = End_Of_Input;
 
    ---------------------------------------------------------------------------

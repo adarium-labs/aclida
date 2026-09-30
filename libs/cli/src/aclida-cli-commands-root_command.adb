@@ -2174,15 +2174,35 @@ package body Aclida.CLI.Commands.Root_Command is
    is (Root.Custom_Args.User_Count < MAX_DECLARATIONS);
 
    --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
-   function Has_Conflicting_Declaration (Root : Root_Command_Access; Arg : Args.Argument_Access) return Boolean is
+   function Has_Conflicting_Declaration
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) return Boolean
+   is
+      use type Cmd.Command_Id_Extended;
+      NUL : constant Character_Type := Character_Type'Val (0);
    begin
+      if Args.Is_Argument (Arg) then
+         return False;
+      end if;
       for I in 1 .. Root.Custom_Args.Count loop
-         if Spellings_Conflict (Arg, Root.Custom_Args.Args (I).Arg) then
-            return True;
-         end if;
+         declare
+            Other : constant Args.Argument_Access := Root.Custom_Args.Args (I).Arg;
+         begin
+            if Root.Custom_Args.Args (I).Command_Id = Cmd.Command_Id_Extended (Command_Id)
+              and then not Args.Is_Argument (Other)
+              and then (Same_Long_Name (Arg, Other)
+                        or else (Args.Get_Short_Name (Arg) /= NUL
+                                 and then Args.Get_Short_Name (Arg) = Args.Get_Short_Name (Other)))
+            then
+               return True;
+            end if;
+         end;
       end loop;
       return False;
    end Has_Conflicting_Declaration;
+
+   --  @relation(FUNC-PARSE-028)
+   function Has_Conflicting_Declaration (Root : Root_Command_Access; Arg : Args.Argument_Access) return Boolean
+   is (Has_Conflicting_Declaration (Root, Root.Root_Id, Arg));
 
    --  @relation(FUNC-PARSE-028)
    function Has_Duplicate_Argument
@@ -2213,30 +2233,56 @@ package body Aclida.CLI.Commands.Root_Command is
    function Has_Duplicate_Argument (Root : Root_Command_Access; Arg : Args.Argument_Access) return Boolean
    is (Has_Duplicate_Argument (Root, Root.Root_Id, Arg));
 
-   --  Build the lexer and parser option tables from the registered options
-   --  and flags of the whole command tree (flat parse).  Because one table
-   --  serves every command level, declarations sharing a spelling (same long
-   --  name, or same short char) must share the token shape: flag vs
-   --  value-taking option, and the same per-occurrence value maximum.  The
-   --  first conflicting spelling is reported through Conflict ("--long" or
-   --  "-c"; Empty_String when the tree is consistent).
+   --  Depth of the command Id on Path (0 = root), NOT_ON_PATH otherwise.
+   NOT_ON_PATH : constant Natural := Natural'Last;
+
+   function Path_Depth (Path : Cmd.Command_Path; Id : Cmd.Command_Id_Extended) return Natural is
+      use type Cmd.Command_Id_Extended;
+   begin
+      for K in 1 .. Cmd.Path_Length (Path) loop
+         if Cmd.Command_Id_Extended (Cmd.Path_Element (Path, K)) = Id then
+            return K - 1;
+         end if;
+      end loop;
+      return NOT_ON_PATH;
+   end Path_Depth;
+
+   --  Build the lexer and parser option tables for the command path Path
+   --  (classification by level, FUNC-PARSE-027 amended): every option and
+   --  flag of a command on the path carries the depth of that command and
+   --  its Inheritable property; the built-in help and version flags are at
+   --  the root level and inherited.  Declarations of commands off the path
+   --  are never visible (level NOT_ON_PATH) and only give the token shape
+   --  of an out-of-scope occurrence.  Two declarations of one spelling with
+   --  different shapes on the same command are a configuration error,
+   --  reported through Conflict ("--long" or "-c"; Empty_String otherwise).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027)
    procedure Build_Option_Definitions
      (Root_Cmd        : Root_Command_Access;
+      Path            : Cmd.Command_Path;
       Help_Short      : Character_Type;
       Version_Short   : Character_Type;
-      Lexer_Defs      : in out Lex.Lexer_Option_Def_Array;
+      Lexer_Defs      : in out Lex.Leveled_Option_Def_Array;
       Lexer_Def_Count : in out Natural;
       Parser_Defs     : in out Par.Option_Vector;
       Conflict        : out String_Type)
    is
       use type Cmd.Command_Id_Extended;
+
+      procedure Add_Lexer_Def (Short : Character_Type; Requires : Boolean; Level : Natural; Inherited : Boolean) is
+      begin
+         if Short /= Character_Type'Val (0) then
+            Lexer_Def_Count := Lexer_Def_Count + 1;
+            Lexer_Defs (Lexer_Def_Count) :=
+              (Def => (Short_Name => Short, Requires_Value => Requires), Level => Level, Inherited => Inherited);
+         end if;
+      end Add_Lexer_Def;
    begin
       Conflict := Empty_String;
 
-      --  Spelling-shape check (FUNC-PARSE-027 AC8).  Registration already
-      --  rejects a conflict (FUNC-PARSE-028); this guard covers builds
-      --  without assertion checks and the built-ins declared by Run.
+      --  Spelling-shape check on one command (FUNC-PARSE-027/028, amended).
+      --  Registration already rejects it; this guard covers builds without
+      --  assertion checks.
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
          exit when Length (Conflict) > 0;
          for K in 1 .. J - 1 loop
@@ -2244,7 +2290,9 @@ package body Aclida.CLI.Commands.Root_Command is
                A : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
                B : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (K).Arg;
             begin
-               if Spellings_Conflict (A, B) then
+               if Root_Cmd.Custom_Args.Args (J).Command_Id = Root_Cmd.Custom_Args.Args (K).Command_Id
+                 and then Spellings_Conflict (A, B)
+               then
                   Conflict :=
                     (if Same_Long_Name (A, B)
                      then String_Types."&" (String'("--"), Args.Get_Name (A))
@@ -2255,80 +2303,190 @@ package body Aclida.CLI.Commands.Root_Command is
          end loop;
       end loop;
 
-      --  Add built-in help flag to parser/lexer definitions
-      if Help_Short /= Character_Type'Val (0) then
-         Lexer_Def_Count := Lexer_Def_Count + 1;
-         Lexer_Defs (Lexer_Def_Count) := (Short_Name => Help_Short, Requires_Value => False);
-      end if;
+      --  Built-in help and version flags: root level, inherited
+      Add_Lexer_Def (Help_Short, False, 0, True);
       Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Help_Short, To_String_Type ("help"), Empty_String));
-
-      --  Add built-in version flag to parser/lexer definitions
-      if Version_Short /= Character_Type'Val (0) then
-         Lexer_Def_Count := Lexer_Def_Count + 1;
-         Lexer_Defs (Lexer_Def_Count) := (Short_Name => Version_Short, Requires_Value => False);
-      end if;
+      Add_Lexer_Def (Version_Short, False, 0, True);
       Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Version_Short, To_String_Type ("version"), Empty_String));
 
-      --  Build both lexer and parser option definitions from custom options/flags.
+      --  Custom options and flags, with the level of their command
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
          declare
-            Reg_Arg      : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
-            Long_Name    : constant String_Type := Args.Get_Name (Reg_Arg);
-            Short_Name   : constant Character_Type := Args.Get_Short_Name (Reg_Arg);
-            Requires_Val : constant Boolean := not Args.Is_Flag (Reg_Arg);
+            Reg_Arg    : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+            Long_Name  : constant String_Type := Args.Get_Name (Reg_Arg);
+            Short_Name : constant Character_Type := Args.Get_Short_Name (Reg_Arg);
+            Depth      : constant Natural := Path_Depth (Path, Root_Cmd.Custom_Args.Args (I).Command_Id);
+            Inherited  : constant Boolean := Depth /= NOT_ON_PATH and then Args.Is_Inheritable (Reg_Arg);
          begin
             if not Args.Is_Argument (Reg_Arg) then
-               --  Add lexer definition (only for options with short names)
-               if Short_Name /= Character_Type'Val (0) then
-                  Lexer_Def_Count := Lexer_Def_Count + 1;
-                  Lexer_Defs (Lexer_Def_Count) := (Short_Name => Short_Name, Requires_Value => Requires_Val);
-               end if;
-
-               --  Add parser definition
+               Add_Lexer_Def (Short_Name, not Args.Is_Flag (Reg_Arg), Depth, Inherited);
                if Args.Is_Flag (Reg_Arg) then
-                  Par.Option_Vectors.Append (Parser_Defs, Par.Def_Flag (Short_Name, Long_Name, Empty_String));
+                  Par.Option_Vectors.Append
+                    (Parser_Defs,
+                     Par.With_Level (Par.Def_Flag (Short_Name, Long_Name, Empty_String), Depth, Inherited));
                else
                   --  Bounded variadic capture: one occurrence takes at most
                   --  the arity maximum (FUNC-PARSE-024)
                   Par.Option_Vectors.Append
                     (Parser_Defs,
-                     Par.Def_Option
-                       (Short_Name,
-                        Long_Name,
-                        True,
-                        Empty_String,
-                        Is_Variadic => Args.Is_Variadic (Reg_Arg),
-                        Max_Values  => Option_Max_Values (Reg_Arg)));
+                     Par.With_Level
+                       (Par.Def_Option
+                          (Short_Name,
+                           Long_Name,
+                           True,
+                           Empty_String,
+                           Is_Variadic => Args.Is_Variadic (Reg_Arg),
+                           Max_Values  => Option_Max_Values (Reg_Arg)),
+                        Depth,
+                        Inherited));
                end if;
             end if;
          end;
       end loop;
    end Build_Option_Definitions;
 
+   --  Classification by level (FUNC-PARSE-027 amended, FUNC-CMD-006
+   --  amended): lex and parse Argv with the definitions of the known path,
+   --  then take the first positional of the deepest level (before "--") as
+   --  a command word when it names a sub-command of the leaf, and repeat
+   --  with the longer path.  Words is the number of command words (the
+   --  first Words positionals); Levels (I) the level of the argv element I;
+   --  Result the parse of the final pass (an error of that pass included).
+   --  @relation(FUNC-PARSE-027) @relation(FUNC-CMD-006)
+   procedure Classify_Levels
+     (Root_Cmd      : Root_Command_Access;
+      Argv          : Str_Vec.Vector;
+      Help_Short    : Character_Type;
+      Version_Short : Character_Type;
+      Path          : in out Cmd.Command_Path;
+      Words         : out Natural;
+      Levels        : out Lex.Level_Array;
+      Result        : out Par.Parse_Result;
+      Conflict      : out String_Type)
+   is
+      use type Cmd.Command_Id_Extended;
+      Word_Args : array (1 .. Cmd.Max_Path_Depth) of Natural := [others => 0];
+   begin
+      Cmd.Path_Vectors.Clear (Path);
+      Cmd.Path_Vectors.Append (Path, Root_Cmd.Root_Id);
+      Words := 0;
+      loop
+         for I in Levels'Range loop
+            Levels (I) := 0;
+            for K in 1 .. Words loop
+               if Word_Args (K) < I then
+                  Levels (I) := Levels (I) + 1;
+               end if;
+            end loop;
+         end loop;
+
+         declare
+            Lexer_Defs  : Lex.Leveled_Option_Def_Array (1 .. Root_Cmd.Custom_Args.Count + 2);
+            Def_Count   : Natural := 0;
+            Parser_Defs : Par.Option_Vector (Par.Max_Options);
+         begin
+            Build_Option_Definitions
+              (Root_Cmd, Path, Help_Short, Version_Short, Lexer_Defs, Def_Count, Parser_Defs, Conflict);
+            declare
+               Lex_Result : constant Lex.Tokenize_Result :=
+                 Lex.Tokenize_Args_Leveled (Argv, Lexer_Defs (1 .. Def_Count), Levels);
+            begin
+               Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
+            end;
+         end;
+
+         exit when Length (Conflict) > 0 or else Cmd.Path_Length (Path) >= Cmd.Max_Path_Depth;
+         exit when Words + 1 > AST.Command_Word_Limit (Result.Tree);
+         declare
+            Leaf_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Path);
+            Found   : Cmd.Command_Id_Extended;
+         begin
+            exit when Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Leaf_Id));
+            Found := Cmd.Find_Subcommand (Root_Cmd.Registry, Leaf_Id, AST.Get_Argument (Result.Tree, Words + 1));
+            exit when Found = Cmd.No_Command;
+            Cmd.Path_Vectors.Append (Path, Cmd.Command_Id (Found));
+            Words := Words + 1;
+            Word_Args (Words) := AST.Get_Argument_Loc (Result.Tree, Words).Arg;
+         end;
+      end loop;
+   end Classify_Levels;
+
    ---------------------------------------------------------------------------
    --  Early Exit Processor (Extracted from Run)
    ---------------------------------------------------------------------------
 
+   --  True when a user declaration visible at Level (on a command of Path
+   --  below the root) has the long name Long or the short name Short: it
+   --  shadows the built-in flag of that spelling at that level
+   --  (FUNC-PARSE-027 amended, KI-024).
+   function Builtin_Shadowed
+     (Root_Cmd : Root_Command_Access;
+      Path     : Cmd.Command_Path;
+      Level    : Natural;
+      Long     : String;
+      Short    : Character_Type) return Boolean is
+   begin
+      for I in 1 .. Root_Cmd.Custom_Args.Count loop
+         declare
+            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (I).Arg;
+            Depth   : constant Natural := Path_Depth (Path, Root_Cmd.Custom_Args.Args (I).Command_Id);
+         begin
+            if not Args.Is_Argument (Reg_Arg)
+              and then Depth /= NOT_ON_PATH
+              and then Depth >= 1
+              and then (Depth = Level or else (Depth < Level and then Args.Is_Inheritable (Reg_Arg)))
+              and then ((Long'Length > 0 and then String_Types."=" (Args.Get_Name (Reg_Arg), To_String_Type (Long)))
+                        or else (Short /= Character_Type'Val (0) and then Args.Get_Short_Name (Reg_Arg) = Short))
+            then
+               return True;
+            end if;
+         end;
+      end loop;
+      return False;
+   end Builtin_Shadowed;
+
    procedure Process_Early_Exit
      (Root_Cmd      : Root_Command_Access;
       Raw_Argv      : Str_Vec.Vector;
+      Argv          : Str_Vec.Vector;
+      Levels        : Lex.Level_Array;
+      Path          : Cmd.Command_Path;
       Help_Short    : Character_Type;
       Version_Short : Character_Type;
       Should_Return : out Boolean;
       Exit_Code_Out : out Exit_Code)
    is
-      Arg_Count : constant Natural := Natural (Str_Vec.Length (Raw_Argv));
+      Arg_Count : constant Natural := Natural (Str_Vec.Length (Argv));
    begin
       Should_Return := False;
       Exit_Code_Out := Exit_Success;
 
-      if Arg_Count > 0 then
+      if Arg_Count > 0 and then not Str_Vec.Is_Empty (Raw_Argv) then
          declare
             Cmd_Args     : Args.String_Type_Array (1 .. Arg_Count);
             Dump_Context : Ctx.Execution_Context := Ctx.Create_Context;
          begin
+            --  A built-in spelling that a sub-command declaration shadows
+            --  at its level is not the built-in: blank it for the scan.
             for I in 1 .. Arg_Count loop
-               Cmd_Args (I) := Str_Vec.Element (Raw_Argv, I);
+               declare
+                  Arg   : constant String_Type := Str_Vec.Element (Argv, I);
+                  Level : constant Natural := (if I in Levels'Range then Levels (I) else 0);
+               begin
+                  if Level > 0
+                    and then ((String_Types."=" (Arg, To_String_Type ("--version"))
+                               and then Builtin_Shadowed (Root_Cmd, Path, Level, "version", Character_Type'Val (0)))
+                              or else (Version_Short /= Character_Type'Val (0)
+                                       and then String_Types.Length (Arg) = 2
+                                       and then String_Types.Element (Arg, 1) = '-'
+                                       and then String_Types.Element (Arg, 2) = Version_Short
+                                       and then Builtin_Shadowed (Root_Cmd, Path, Level, "", Version_Short)))
+                  then
+                     Cmd_Args (I) := Empty_String;
+                  else
+                     Cmd_Args (I) := Arg;
+                  end if;
+               end;
             end loop;
 
             --  Direct dispatch for the hidden __dump-registry dev surface
@@ -2339,7 +2497,8 @@ package body Aclida.CLI.Commands.Root_Command is
             --  hidden-child dispatch path; this branch covers only the
             --  shapes that cannot reach it.  Emission contract unchanged:
             --  stdout, exit 0, self-excluded.
-            if Current_Root /= null and then String_Types."=" (Cmd_Args (1), To_String_Type (Ser.Dump_Command_Name))
+            if Current_Root /= null
+              and then String_Types."=" (Str_Vec.Element (Raw_Argv, 1), To_String_Type (Ser.Dump_Command_Name))
             then
                Handle_Dump_Registry (Dump_Context);
                Should_Return := True;
@@ -2575,16 +2734,22 @@ package body Aclida.CLI.Commands.Root_Command is
                   end if;
 
                when AST.Node_Flag     =>
-                  if Is_Builtin (Node.Flag_Data) then
+                  Start_Target :=
+                    Bind_Target
+                      (Level,
+                       AST.Get_Name (Node.Flag_Data),
+                       Node.Flag_Data.Is_Long,
+                       Want_Flag => True,
+                       Negated   => not Node.Flag_Data.Present);
+                  --  A built-in spelling is the built-in unless a
+                  --  sub-command declares it at a visible level
+                  --  (FUNC-PARSE-027 amended, KI-024).
+                  if Is_Builtin (Node.Flag_Data)
+                    and then (Start_Target = NO_TARGET
+                              or else Path_Depth (Path, Root_Cmd.Custom_Args.Args (Start_Target).Command_Id) = 0)
+                  then
                      Start_Target := BUILTIN_TARGET;
                   else
-                     Start_Target :=
-                       Bind_Target
-                         (Level,
-                          AST.Get_Name (Node.Flag_Data),
-                          Node.Flag_Data.Is_Long,
-                          Want_Flag => True,
-                          Negated   => not Node.Flag_Data.Present);
                      if Start_Target = NO_TARGET then
                         Start_Target := OUT_OF_SCOPE_TARGET;
                         if First_Out_Of_Scope = 0 then
@@ -3450,49 +3615,63 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end;
 
-      --  Step 1-2: Check for --version and --help early exit before full parsing
+      --  Steps 1-6: classification by level (FUNC-PARSE-027 and FUNC-CMD-006,
+      --  amended), then the early help / version exit, the shortcut errors,
+      --  the parse errors and the command path.
       declare
-         Should_Return : Boolean;
-         Exit_Code_Out : Exit_Code;
+         Classified_Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+         Command_Words   : Natural;
+         Levels          : Lex.Level_Array (1 .. Natural (Str_Vec.Length (Args_Vector)));
+         Classified      : Par.Parse_Result;
+         --  First spelling declared twice on one command with two token
+         --  shapes (FUNC-PARSE-027/028); Empty_String when consistent
+         Shape_Conflict  : String_Type;
       begin
-         Process_Early_Exit (Root_Cmd, Raw_Argv, Help_Short, Version_Short, Should_Return, Exit_Code_Out);
-         if Should_Return then
-            return Exit_Code_Out;
-         end if;
-      end;
+         Classify_Levels
+           (Root_Cmd,
+            Args_Vector,
+            Help_Short,
+            Version_Short,
+            Classified_Path,
+            Command_Words,
+            Levels,
+            Classified,
+            Shape_Conflict);
 
-      --  Step 3: Surface any errors accumulated during shortcut
-      --  expansion.  Args_Vector has already been populated (with
-      --  the possibly-rewritten argv) at Run's elaboration time.
-      --  @relation(FUNC-SHELL-011-G)
-      for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
-         Term.Emit_Line
-           (Active_Stderr.all,
-            Term.Plain (To_String_Type ("Error: ") & Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
-      end loop;
+         --  Step 1-2: --version and --help early exit.  A sub-command
+         --  declaration of the same spelling shadows the built-in at its
+         --  level (FUNC-PARSE-027 amended, KI-024).
+         declare
+            Should_Return : Boolean;
+            Exit_Code_Out : Exit_Code;
+         begin
+            Process_Early_Exit
+              (Root_Cmd,
+               Raw_Argv,
+               Args_Vector,
+               Levels,
+               Classified_Path,
+               Help_Short,
+               Version_Short,
+               Should_Return,
+               Exit_Code_Out);
+            if Should_Return then
+               return Exit_Code_Out;
+            end if;
+         end;
 
-      --  Step 4: Build option definitions for POSIX-compliant tokenization
-      --  Build option definitions from registered custom arguments so the
-      --  lexer can correctly tokenize combined short options with values
-      --  (e.g., -vp1234 as flag v + option p with value "1234")
-      declare
-         --  Lexer option definitions for tokenization
-         --  +2 for built-in help and version flags
-         Lexer_Defs      : Lex.Lexer_Option_Def_Array (1 .. Root_Cmd.Custom_Args.Count + 2);
-         Lexer_Def_Count : Natural := 0;
+         --  Step 3: Surface any errors accumulated during shortcut
+         --  expansion.  Args_Vector has already been populated (with
+         --  the possibly-rewritten argv) at Run's elaboration time.
+         --  @relation(FUNC-SHELL-011-G)
+         for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
+            Term.Emit_Line
+              (Active_Stderr.all,
+               Term.Plain (To_String_Type ("Error: ") & Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
+         end loop;
 
-         --  Parser option definitions for semantic analysis
-         Parser_Defs : Par.Option_Vector (Par.Max_Options);
-
-         --  First spelling declared with inconsistent token shapes
-         --  (FUNC-PARSE-027 AC8); Empty_String when consistent
-         Shape_Conflict : String_Type;
-      begin
-         Build_Option_Definitions
-           (Root_Cmd, Help_Short, Version_Short, Lexer_Defs, Lexer_Def_Count, Parser_Defs, Shape_Conflict);
-
-         --  Spelling-shape conflict (FUNC-PARSE-027 AC8): a developer-facing
-         --  configuration error, reported before tokenizing (not a msgid).
+         --  Spelling-shape conflict (FUNC-PARSE-027/028): a developer-facing
+         --  configuration error, reported before parsing (not a msgid).
          if Length (Shape_Conflict) > 0 then
             Term.Emit_Line
               (Active_Stderr.all,
@@ -3503,145 +3682,37 @@ package body Aclida.CLI.Commands.Root_Command is
             return Exit_Internal;
          end if;
 
-         --  Step 5: Tokenize with option-aware lexer (POSIX Guideline 5)
          declare
-            Lex_Result : constant Lex.Tokenize_Result :=
-              Lex.Tokenize_Args_With_Options (Args_Vector, Lexer_Defs (1 .. Lexer_Def_Count));
+            Parse_Result : constant Par.Parse_Result := Classified;
          begin
-            if not Lex.Is_Success (Lex_Result) then
-               Term.Emit_Line
-                 (Active_Stderr.all,
-                  Term.Plain
-                    (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Lex_Result.Error_Message & Shortcut_Suffix));
+            --  Step 6: parse errors.  An option token that matches no
+            --  definition is an unknown option; its bare text comes from
+            --  the token, never from the (possibly translated) parser
+            --  message.  @relation(FUNC-PARSE-007) @relation(FUNC-I18N-004)
+            if not Par.Is_Success (Parse_Result) then
+               if Par."=" (Parse_Result.Error_Kind, Par.Error_Unknown_Option) then
+                  Emit_Unknown_Option (Parse_Result.Error_Token);
+               else
+                  Term.Emit_Line
+                    (Active_Stderr.all,
+                     Term.Plain
+                       (I18n_Calls.Tr (To_String_Type ("Error: "), "error")
+                        & Parse_Result.Error_Message
+                        & Shortcut_Suffix));
+               end if;
                return Exit_Usage_Error;
             end if;
 
-            --  Step 6: Parse tokens with option definitions
-            declare
-               --  Pass the configured unknown parameter mode @relation(FUNC-PARSE-007)
-               Parse_Result : constant Par.Parse_Result :=
-                 Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
             begin
-               if not Par.Is_Success (Parse_Result) then
-                  declare
-                     Error_Msg : constant String_Type := Parse_Result.Error_Message;
-
-                     --  The failing token (Error_Position is its index in
-                     --  the token vector).  An option token that matches no
-                     --  parser definition is an unknown option; its bare
-                     --  text is taken from the token itself, never from the
-                     --  (possibly translated) parser message.
-                     --  @relation(FUNC-PARSE-007) @relation(FUNC-I18N-004)
-                     function Unknown_Option_Token (Name : out String_Type) return Boolean is
-                        Last : constant Natural := Natural (Tok.Last_Index (Lex_Result.Tokens));
-                        Pos  : constant Natural := Parse_Result.Error_Position;
-                     begin
-                        Name := Empty_String;
-                        if Pos < 1 or else Pos > Last then
-                           return False;
-                        end if;
-                        declare
-                           Token : constant Tok.Token := Tok.Element (Lex_Result.Tokens, Tok.Token_Index (Pos));
-                           Value : constant String_Type := Token.Value;
-                        begin
-                           if Token.Kind /= Tok.Short_Option and then Token.Kind /= Tok.Long_Option then
-                              return False;
-                           end if;
-                           for D in 1 .. Par.Option_Length (Parser_Defs) loop
-                              declare
-                                 Def : constant Par.Option_Def := Par.Option_Vectors.Element (Parser_Defs, D);
-                              begin
-                                 if Token.Kind = Tok.Short_Option then
-                                    if Length (Value) = 1 and then Element (Value, 1) = Def.Short_Name then
-                                       return False;
-                                    end if;
-                                 elsif Length (Def.Long_Name) > 0
-                                   and then (String_Types."=" (Value, Def.Long_Name)
-                                             or else (not Def.Requires_Value
-                                                      and then String_Types."="
-                                                                 (Value,
-                                                                  String_Types."&" (String'("no-"), Def.Long_Name))))
-                                 then
-                                    return False;
-                                 end if;
-                              end;
-                           end loop;
-                           Name := Value;
-                           return True;
-                        end;
-                     end Unknown_Option_Token;
-
-                     Unknown_Opt : String_Type;
-                  begin
-                     if Unknown_Option_Token (Unknown_Opt) then
-                        Emit_Unknown_Option (Unknown_Opt);
-                     else
-                        --  Other parse errors - show as-is
-                        Term.Emit_Line
-                          (Active_Stderr.all,
-                           Term.Plain
-                             (I18n_Calls.Tr (To_String_Type ("Error: "), "error") & Error_Msg & Shortcut_Suffix));
-                     end if;
-                  end;
-                  return Exit_Usage_Error;
-               end if;
-
-               --  Step 6: Resolve command path
+               --  Step 6: the command path found by the classification
                declare
-                  Resolution : Cmd.Resolution_Result :=
-                    Cmd.Resolve_Command
-                      (Registry => Root_Cmd.Registry, Tree => Parse_Result.Tree, Implicit_Root => True);
+                  Resolution : constant Cmd.Resolution_Result :=
+                    Cmd.Resolution_Success_Result (Classified_Path, Command_Words + 1);
 
                   --  Step 6.1 results (FUNC-PARSE-027)
                   Node_Target        : Node_Target_Array;
                   First_Out_Of_Scope : Natural;
                begin
-                  if not Cmd.Is_Resolved (Resolution) then
-                     --  Handle resolution errors
-                     case Resolution.Status is
-                        when Cmd.Resolution_Unknown_Cmd =>
-                           declare
-                              Unknown_Name : constant String_Type := Resolution.Error_Name;
-                              --  Get parent command for suggestion lookup
-                              --  Use last resolved command or root if none resolved
-                              Parent_Id    : constant Cmd.Command_Id :=
-                                (if Cmd.Path_Length (Resolution.Path) > 0
-                                 then Cmd.Path_Leaf (Resolution.Path)
-                                 else Root_Cmd.Root_Id);
-                              Available    : constant Sug.String_Array :=
-                                Collect_Subcommand_Names (Root_Cmd.Registry, Parent_Id);
-                              Suggestions  : constant Sug.Suggestion_Array :=
-                                Sug.Suggest_Command (Unknown_Name, Available);
-                              Head         : constant String_Type :=
-                                I18n_Calls.Tr_Template
-                                  (Msgid   => "Error: Unknown command '{0}'.",
-                                   Ctxt    => "error",
-                                   Params  => [1 => Unknown_Name],
-                                   Default =>
-                                     To_String_Type ("Error: Unknown command '")
-                                     & Unknown_Name
-                                     & To_String_Type ("'."));
-                           begin
-                              Term.Emit_Line (Active_Stderr.all, Term.Plain (Head & Format_Suggestions (Suggestions)));
-                           end;
-
-                        when Cmd.Resolution_No_Root     =>
-                           Term.Emit_Line
-                             (Active_Stderr.all,
-                              Term.Plain
-                                (I18n_Calls.Tr (To_String_Type ("Error: No root command configured"), "error")));
-
-                        when Cmd.Resolution_Empty_Input =>
-                           --  No subcommand specified, show help
-                           Term.Emit (Active_Stdout.all, Term.Plain (Generate_Help (Root_Cmd)));
-                           return Exit_Success;
-
-                        when Cmd.Resolution_Success     =>
-                           null;  --  Won't reach here
-                     end case;
-                     return Exit_Usage_Error;
-                  end if;
-
                   --  Step 6.1: Level-scoped binding (FUNC-PARSE-027).  The
                   --  command path is known: bind every option/flag node to
                   --  the nearest visible declaration.  An occurrence with no
@@ -3682,27 +3753,6 @@ package body Aclida.CLI.Commands.Root_Command is
                      then
                         Emit_Topic_Description (Root_Cmd, Topic_Id);
                         return Exit_Success;
-                     end if;
-                  end;
-
-                  declare
-                     Resolved_Id : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
-                  begin
-                     --  Only a "version" token before "--" is a command word
-                     --  (a post-delimiter "version" is an operand).
-                     --  @relation(FUNC-PARSE-006)
-                     if Resolved_Id = Root_Cmd.Root_Id
-                       and then Cmd.Is_Direct_Mode (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id))
-                       and then Resolution.Remaining_Args > 0
-                       and then Resolution.Remaining_Args = Parse_Result.Tree.Argument_Count
-                       and then Resolution.Remaining_Args <= AST.Command_Word_Limit (Parse_Result.Tree)
-                       and then String_Types."="
-                                  (AST.Get_Argument (Parse_Result.Tree, Resolution.Remaining_Args),
-                                   To_String_Type ("version"))
-                       and then Root_Cmd.Builtins.Version_Id /= Cmd.No_Command
-                     then
-                        Cmd.Path_Vectors.Append (Resolution.Path, Cmd.Command_Id (Root_Cmd.Builtins.Version_Id));
-                        Resolution.Remaining_Args := Resolution.Remaining_Args + 1;
                      end if;
                   end;
 

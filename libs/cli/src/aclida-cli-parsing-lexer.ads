@@ -164,6 +164,8 @@ is
 
    No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := (others => (Character_Type'Val (0), False));
 
+   --  Every token records the argv element it comes from and its code-point
+   --  range inside it (Tok.Token.Loc, ADR-0030).
    --  @relation(FUNC-PARSE-001) @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018)
    function Tokenize_Args_With_Options
      (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Lexer_Option_Def_Array) return Tokenize_Result
@@ -171,6 +173,35 @@ is
      Post =>
        (if Is_Success (Tokenize_Args_With_Options'Result)
         then Tok.Length (Tokenize_Args_With_Options'Result.Tokens) >= 1);
+
+   ---------------------------------------------------------------------------
+   --  Classification by Command Level (FUNC-PARSE-027, amended)
+   ---------------------------------------------------------------------------
+
+   --  A lexer definition declared at a command level (0 = root); Inherited
+   --  makes it visible at the levels below.
+   type Leveled_Option_Def is record
+      Def       : Lexer_Option_Def;
+      Level     : Natural := 0;
+      Inherited : Boolean := True;
+   end record;
+
+   type Leveled_Option_Def_Array is array (Positive range <>) of Leveled_Option_Def;
+
+   --  Command level of each argv element, indexed like the argv vector.
+   type Level_Array is array (Positive range <>) of Natural;
+
+   --  Tokenize_Args_With_Options, reading each element with the definitions
+   --  visible at its level (Levels (I), 0 when I is out of Levels'Range):
+   --  the definition of the greatest level <= that level, own level or
+   --  inherited.  Every token records its level (Tok.Token.Level).
+   --  @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001)
+   function Tokenize_Args_Leveled
+     (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Leveled_Option_Def_Array; Levels : Level_Array)
+      return Tokenize_Result
+   with
+     Post =>
+       (if Is_Success (Tokenize_Args_Leveled'Result) then Tok.Length (Tokenize_Args_Leveled'Result.Tokens) >= 1);
 
    ---------------------------------------------------------------------------
    --  Value Delimiter Support

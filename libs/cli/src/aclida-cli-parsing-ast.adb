@@ -21,7 +21,9 @@ is
       Value           : String_Type;
       Is_Long         : Boolean := True;
       Is_Continuation : Boolean := False;
-      Position        : Natural := 0) return Parsed_Option is
+      Position        : Natural := 0;
+      Name_Loc        : Source_Loc := No_Loc;
+      Value_Loc       : Source_Loc := No_Loc) return Parsed_Option is
    begin
       return
         (Name            => Name,
@@ -29,7 +31,9 @@ is
          Is_Long         => Is_Long,
          Has_Value       => Length (Value) > 0,
          Is_Continuation => Is_Continuation,
-         Position        => Position);
+         Position        => Position,
+         Name_Loc        => Name_Loc,
+         Value_Loc       => Value_Loc);
    end Make_Option;
 
    function Make_Option_No_Value (Name : String_Type; Is_Long : Boolean := True) return Parsed_Option is
@@ -40,7 +44,8 @@ is
          Is_Long         => Is_Long,
          Has_Value       => False,
          Is_Continuation => False,
-         Position        => 0);
+         Position        => 0,
+         others          => <>);
    end Make_Option_No_Value;
 
    ---------------------------------------------------------------------------
@@ -49,19 +54,24 @@ is
 
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
    function Make_Flag
-     (Name : String_Type; Is_Long : Boolean := True; Present : Boolean := True; Position : Natural := 0)
+     (Name     : String_Type;
+      Is_Long  : Boolean := True;
+      Present  : Boolean := True;
+      Position : Natural := 0;
+      Loc      : Source_Loc := No_Loc)
       return Parsed_Flag is
    begin
-      return (Name => Name, Is_Long => Is_Long, Present => Present, Position => Position);
+      return (Name => Name, Is_Long => Is_Long, Present => Present, Position => Position, Loc => Loc);
    end Make_Flag;
 
    ---------------------------------------------------------------------------
    --  Parsed Argument Implementation
    ---------------------------------------------------------------------------
 
-   function Make_Argument (Position : Positive; Value : String_Type) return Parsed_Argument is
+   function Make_Argument (Position : Positive; Value : String_Type; Loc : Source_Loc := No_Loc) return Parsed_Argument
+   is
    begin
-      return (Position => Position, Value => Value);
+      return (Position => Position, Value => Value, Loc => Loc);
    end Make_Argument;
 
    ---------------------------------------------------------------------------
@@ -129,10 +139,10 @@ is
       Tree.Flag_Count := Tree.Flag_Count + 1;
    end Add_Flag;
 
-   procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type) is
+   procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type; Loc : Source_Loc := No_Loc) is
    begin
       Tree.Argument_Count := Tree.Argument_Count + 1;
-      Append (Tree.Nodes, Make_Argument_Node (Make_Argument (Tree.Argument_Count, Value)));
+      Append (Tree.Nodes, Make_Argument_Node (Make_Argument (Tree.Argument_Count, Value, Loc)));
    end Add_Argument;
 
    procedure Mark_Stdio (Tree : in out Parse_Tree) is
@@ -218,6 +228,20 @@ is
       end loop;
       return Empty_String;  --  Should not happen with precondition
    end Get_Argument;
+
+   function Get_Argument_Loc (Tree : Parse_Tree; Index : Positive) return Source_Loc is
+   begin
+      for I in First_Index (Tree.Nodes) .. Last_Index (Tree.Nodes) loop
+         declare
+            Node : constant AST_Node := Element (Tree.Nodes, I);
+         begin
+            if Node.Kind = Node_Argument and then Node.Arg_Data.Position = Index then
+               return Node.Arg_Data.Loc;
+            end if;
+         end;
+      end loop;
+      return No_Loc;
+   end Get_Argument_Loc;
 
    ---------------------------------------------------------------------------
    --  Unknown Parameter Operations (FUNC-PARSE-007) @relation(FUNC-PARSE-007)

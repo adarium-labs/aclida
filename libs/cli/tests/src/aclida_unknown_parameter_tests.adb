@@ -309,7 +309,7 @@ package body Aclida_Unknown_Parameter_Tests is
       pragma Unreferenced (T);
       Context   : Ctx.Execution_Context := Ctx.Create_Context;
       Param     : constant AST.Unknown_Parameter :=
-        (Name => To_String_Type ("custom-opt"), Value => To_String_Type ("custom-val"), Is_Long => True, Position => 3);
+        (Name => To_String_Type ("custom-opt"), Value => To_String_Type ("custom-val"), Is_Long => True, Position => 3, others => <>);
       Retrieved : AST.Unknown_Parameter;
    begin
       Ctx.Add_Unknown_Parameter (Context, Param);
@@ -340,7 +340,7 @@ package body Aclida_Unknown_Parameter_Tests is
       pragma Unreferenced (T);
       Tree      : AST.Parse_Tree := AST.Empty_Tree;
       Param     : constant AST.Unknown_Parameter :=
-        (Name => To_String_Type ("test-opt"), Value => Empty_String, Is_Long => True, Position => 1);
+        (Name => To_String_Type ("test-opt"), Value => Empty_String, Is_Long => True, Position => 1, others => <>);
       Retrieved : AST.Unknown_Parameter;
    begin
       AST.Add_Unknown (Tree, Param);

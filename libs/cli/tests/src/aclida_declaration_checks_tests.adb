@@ -78,10 +78,6 @@ package body Aclida_Declaration_Checks_Tests is
       Root.Add_Option (App, Sub_Id, New_Option ("x"));
    end Sub_Option_X;
 
-   procedure Root_Flag_X is
-   begin
-      Root.Add_Flag (App, New_Switch ("x"));
-   end Root_Flag_X;
 
    procedure Sub_Option_Short_Y is
    begin
@@ -121,7 +117,6 @@ package body Aclida_Declaration_Checks_Tests is
    function Sub_Positional_Name_Fails is new Fails_Precondition (Sub_Positional_Name);
    function Root_Positional_Name_Fails is new Fails_Precondition (Root_Positional_Name);
    function Sub_Option_X_Fails is new Fails_Precondition (Sub_Option_X);
-   function Root_Flag_X_Fails is new Fails_Precondition (Root_Flag_X);
    function Sub_Option_Short_Y_Fails is new Fails_Precondition (Sub_Option_Short_Y);
    function Sub_Option_X_Max_2_Fails is new Fails_Precondition (Sub_Option_X_Max_2);
    function One_More_Option_Fails is new Fails_Precondition (One_More_Option);
@@ -177,38 +172,44 @@ package body Aclida_Declaration_Checks_Tests is
    --  Tests
    ---------------------------------------------------------------------------
 
-   --  AC1: a same-named declaration with another token shape fails the
-   --  registration precondition, in both orders, for long and short names
-   --  and for another arity maximum (FUNC-PARSE-027 AC8).
+   --  AC1 (amended, KI-024): a second declaration of one spelling on the
+   --  same command fails the registration precondition, whatever the
+   --  shapes, for long and short names; the same spelling on two commands
+   --  is accepted, even with two shapes (classification by level).
    --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
    procedure Test_AC1_Conflicting_Declaration_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      --  Flag on the root, then a value-taking option on sub
+      --  Flag on the root, then a value-taking option on the root
       New_Fixture;
       Root.Add_Flag (App, New_Switch ("x"));
       Assert
         (Root.Has_Conflicting_Declaration (App, New_Option ("x")),
-         "028-AC1: an option --x conflicts with a registered flag --x");
-      Assert (Sub_Option_X_Fails, "028-AC1: flag --x then option --x must fail the precondition");
+         "028-AC1: an option --x conflicts with a flag --x on the same command");
 
-      --  Reverse order
+      --  Option on sub, then a flag on sub
       New_Fixture;
       Root.Add_Option (App, Sub_Id, New_Option ("x"));
-      Assert (Root_Flag_X_Fails, "028-AC1: option --x then flag --x must fail the precondition");
+      Assert
+        (Root.Has_Conflicting_Declaration (App, Sub_Id, Args.To_Argument_Access (New_Switch ("x"))),
+         "028-AC1: a flag --x conflicts with an option --x on the same command");
+      Assert (Sub_Option_X_Fails, "028-AC1: a second --x on sub must fail the precondition");
 
-      --  Short names
+      --  Short names on one command
       New_Fixture;
-      Root.Add_Flag (App, New_Switch ("alpha", Short => 'y'));
-      Assert (Sub_Option_Short_Y_Fails, "028-AC1: flag -y then option -y must fail the precondition");
+      Root.Add_Flag (App, Sub_Id, New_Switch ("alpha", Short => 'y'));
+      Assert (Sub_Option_Short_Y_Fails, "028-AC1: flag -y then option -y on sub must fail the precondition");
 
-      --  Another per-occurrence arity maximum
+      --  Two commands, two shapes: accepted
+      New_Fixture;
+      Root.Add_Flag (App, New_Switch ("x"));
+      Assert (not Sub_Option_X_Fails, "028-AC1: flag --x on the root, option --x on sub is accepted");
       New_Fixture;
       Root.Add_Option (App, New_Option ("x"));
-      Assert (Sub_Option_X_Max_2_Fails, "028-AC1: option --x (max 1) then --x (max 2) must fail the precondition");
+      Assert (not Sub_Option_X_Max_2_Fails, "028-AC1: --x (max 1) on the root, --x (max 2) on sub is accepted");
    end Test_AC1_Conflicting_Declaration_Rejected;
 
-   --  AC2: same-named declarations with the same shape are accepted.
+   --  AC2: same-named declarations on two commands are accepted.
    --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
    procedure Test_AC2_Same_Shape_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -216,15 +217,15 @@ package body Aclida_Declaration_Checks_Tests is
       New_Fixture;
       Root.Add_Option (App, New_Option ("x"));
       Assert
-        (not Root.Has_Conflicting_Declaration (App, New_Option ("x")),
-         "028-AC2: two options --x with the same arity maximum do not conflict");
+        (not Root.Has_Conflicting_Declaration (App, Sub_Id, New_Option ("x")),
+         "028-AC2: an option --x on sub does not conflict with --x on the root");
       Assert (not Sub_Option_X_Fails, "028-AC2: option --x on sub after option --x on the root is accepted");
 
       New_Fixture;
       Root.Add_Flag (App, New_Switch ("x"));
       Assert
-        (not Root.Has_Conflicting_Declaration (App, Args.To_Argument_Access (New_Switch ("x"))),
-         "028-AC2: two flags --x do not conflict");
+        (not Root.Has_Conflicting_Declaration (App, Sub_Id, Args.To_Argument_Access (New_Switch ("x"))),
+         "028-AC2: flags --x on two commands do not conflict");
       Assert
         (not Root.Has_Conflicting_Declaration (App, New_Pos ("x")), "028-AC2: a positional argument never conflicts");
    end Test_AC2_Same_Shape_Accepted;
