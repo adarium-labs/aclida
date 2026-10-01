@@ -37,25 +37,25 @@ is
    function Make_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is
    begin
       return
-        (Name                  => Name,
-         Description           => Description,
-         Long_Description      => Empty_String,
-         Aliases               => Alias_Vectors.Empty_Vector (Max_Aliases),
-         Category              => null,
-         Parent_Id             => No_Command,
-         Subcommands           => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
-         Options               => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
-         Exit_Codes            => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes),
-         Prerequisites         =>
+        (Name                       => Name,
+         Description                => Description,
+         Long_Description           => Empty_String,
+         Aliases                    => Alias_Vectors.Empty_Vector (Max_Aliases),
+         Category                   => null,
+         Parent_Id                  => No_Command,
+         Subcommands                => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
+         Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
+         Exit_Codes                 => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes),
+         Prerequisites              =>
            Aclida.CLI.Prerequisites.Prerequisite_Vectors.Empty_Vector
              (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command),
-         Is_Root               => False,
-         Mode                  => Mode_Normal,
-         Deprecated            => False,
-         Deprecated_Msg        => Empty_String,
-         Hidden                => False,
-         Unknown_Mode          => Par.Mode_Strict,
-         Unknown_Mode_Override => False,
+         Is_Root                    => False,
+         Mode                       => Mode_Normal,
+         Deprecated                 => False,
+         Deprecated_Msg             => Empty_String,
+         Hidden                     => False,
+         Unknown_Mode               => Par.Mode_Strict,
+         Unknown_Mode_Override      => False,
          Collected_Warning          => True,
          Collected_Warning_Override => False);
    end Make_Command;

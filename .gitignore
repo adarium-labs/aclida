@@ -42,3 +42,6 @@ docs/tech-specs
 .opencode
 .sisyphus-review
 .kiro
+# Python bytecode (tools/ste_lint)
+__pycache__/
+*.pyc

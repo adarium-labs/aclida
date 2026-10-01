@@ -4880,7 +4880,9 @@ package body Aclida.CLI.Commands.Root_Command is
                              Ctxt    => "error",
                              Params  => [1 => Typed_Name (Spelling)],
                              Default =>
-                               To_String_Type ("option ") & Typed_Name (Spelling) & To_String_Type (" requires a value")));
+                               To_String_Type ("option ")
+                               & Typed_Name (Spelling)
+                               & To_String_Type (" requires a value")));
                   begin
                      Fire_Error_Hooks (Hks.On_Parse_Error);
                      Diag.Add_Span (D, Diag.Insertion_Span (Parse_Result.Error_Loc.Arg));
@@ -5325,7 +5327,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                    N            => Count,
                                    Params       => [1 => Names],
                                    Default      =>
-                                     To_String_Type (if Count = 1 then "unexpected argument " else "unexpected arguments ")
+                                     To_String_Type
+                                       (if Count = 1 then "unexpected argument " else "unexpected arguments ")
                                      & Names));
                            for P in First_Surplus_Index .. Last loop
                               Diag.Add_Span (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, P)));

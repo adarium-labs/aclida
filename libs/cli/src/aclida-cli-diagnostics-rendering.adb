@@ -501,7 +501,9 @@ package body Aclida.CLI.Diagnostics.Rendering is
                   if S.First = 0 then
                      Mark (Tok, Invalid_Mark);
                   elsif S.First <= Tok'Length then
-                     Mark (Tok (Tok'First + S.First - 1 .. Tok'First + Natural'Min (S.Last, Tok'Length) - 1), Invalid_Mark);
+                     Mark
+                       (Tok (Tok'First + S.First - 1 .. Tok'First + Natural'Min (S.Last, Tok'Length) - 1),
+                        Invalid_Mark);
                   end if;
                end;
             end if;

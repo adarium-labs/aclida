@@ -488,7 +488,10 @@ is
             begin
                if not String_Types.Is_Ok (Decoded) then
                   return
-                    Usage_Failure ("the argument" & Positive'Image (Index - Arguments'First + 1) & " of the command line is not valid UTF-8");
+                    Usage_Failure
+                      ("the argument"
+                       & Positive'Image (Index - Arguments'First + 1)
+                       & " of the command line is not valid UTF-8");
                end if;
                Aclida.Containers.String_Vectors.Append (Marshal, String_Types.Get_Value (Decoded));
             end;
@@ -655,7 +658,8 @@ is
 
    procedure Report_Warning (Message : String) is
    begin
-      Aclida.CLI.Diagnostics.Rendering.Emit_On_Stderr (Aclida.CLI.Diagnostics.Warning ("docgen-warning", Text (Message)));
+      Aclida.CLI.Diagnostics.Rendering.Emit_On_Stderr
+        (Aclida.CLI.Diagnostics.Warning ("docgen-warning", Text (Message)));
    end Report_Warning;
 
 end Aclida_Docgen.Options;

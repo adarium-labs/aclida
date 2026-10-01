@@ -462,9 +462,7 @@ package body Aclida_Parse_Diagnostics_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name   => +"number",
-            Short_Name  => Character_Type'Val (Character'Pos ('n')),
-            Description => +"option"));
+           (Long_Name => +"number", Short_Name => Character_Type'Val (Character'Pos ('n')), Description => +"option"));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "-n 1 -n 2"),
          "error: option '-n' ('--number') cannot be used more than once"
@@ -510,7 +508,8 @@ package body Aclida_Parse_Diagnostics_Tests is
       Register_Routine (T, Test_Env_Value_Error'Access, "Environment value error names the variable (ENV-008)");
       Register_Routine (T, Test_Value_Suggestion'Access, "Value suggestion as a help line (DIAG-008)");
       Register_Routine (T, Test_Collected_Argument_Warning'Access, "Collector warning, on and off (DIAG-013)");
-      Register_Routine (T, Test_Short_Form_Named_As_Typed'Access, "Short form named as typed, long name after (DIAG-010)");
+      Register_Routine
+        (T, Test_Short_Form_Named_As_Typed'Access, "Short form named as typed, long name after (DIAG-010)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

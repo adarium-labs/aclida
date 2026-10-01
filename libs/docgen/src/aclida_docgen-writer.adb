@@ -43,12 +43,9 @@ is
          return Read_Results.Ok (Buffer);
       exception
          when Ada.Text_IO.Name_Error =>
-            return
-              Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot open the dump file", Path));
+            return Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot open the dump file", Path));
          when Ada.Text_IO.End_Error | Ada.Text_IO.Data_Error | Ada.Text_IO.Device_Error | Ada.Text_IO.Status_Error =>
-            return
-              Read_Results.Failure
-                (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot read the dump file", Path));
+            return Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot read the dump file", Path));
       end;
    end Read_Whole_File;
 

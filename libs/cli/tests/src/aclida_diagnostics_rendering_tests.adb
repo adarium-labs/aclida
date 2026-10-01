@@ -151,13 +151,13 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-002 AC2: the same characters with SGR sequences
    procedure Test_Repeat_Block_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Red_Bold : constant String := ESC & "[1;31m";
-      Dim      : constant String := ESC & "[2m";
-      Bold     : constant String := ESC & "[1m";
-      Reset    : constant String := ESC & "[0m";
+      Red_Bold    : constant String := ESC & "[1;31m";
+      Dim         : constant String := ESC & "[2m";
+      Bold        : constant String := ESC & "[1m";
+      Reset       : constant String := ESC & "[0m";
       --  The rejected token, in the message (FUNC-DIAG-002, clap styles)
       Yellow_Bold : constant String := ESC & "[1;33m";
-      Expected : constant String :=
+      Expected    : constant String :=
         Red_Bold
         & "error"
         & Reset

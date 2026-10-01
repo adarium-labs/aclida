@@ -235,9 +235,9 @@ is
       Hidden : Boolean := False;
 
       --  Unknown parameter handling mode @relation(FUNC-PARSE-007)
-      Unknown_Mode          : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
+      Unknown_Mode               : Par.Unknown_Parameter_Mode := Par.Mode_Strict;
       --  True if Unknown_Mode was explicitly set on this command @relation(FUNC-PARSE-007)
-      Unknown_Mode_Override : Boolean := False;
+      Unknown_Mode_Override      : Boolean := False;
       --  Collector mode: warn on a collected surplus argument (FUNC-DIAG-013)
       Collected_Warning          : Boolean := True;
       --  True if Collected_Warning was explicitly set on this command
