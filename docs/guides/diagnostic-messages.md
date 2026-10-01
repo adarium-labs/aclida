@@ -162,7 +162,7 @@ ASD-STE100 rules without the controlled dictionary
 | Conversion | `value '17' is not in the range 1 .. 16` | span on the value, label `for the argument '<workers>'` |
 | Required option | `the option '--age' is required` | span after the command path |
 | Mutual exclusion | `options '--json', '--yaml' cannot be used together` | primary on the later option, secondary on the other |
-| Conditional rule | the rule's `With_Message` text, else `the combination of '--vip', '--age' is not allowed` | primary on the value (`17`), secondary on `--vip` and `--age` |
+| Conditional rule | the rule's `With_Message` text, else the condition first: `when '--age' < '18', '--nightclub' cannot be used`, `when '--login-method' = 'basic', '--username' is required` | primary on the forbidden option or the insertion point, secondary on the value of the condition |
 | Environment | the conversion message, `value 'bogus' is not one of the allowed values: debug, info, warn` | no span, `note: the value comes from the environment variable 'MYAPP_LOG_LEVEL'` |
 | Deprecation (warning) | `option '--old-verbose' is deprecated` | secondary span, the deprecation message of the declaration as a note |
 | Collected argument (warning, Collector mode) | `unexpected argument 'archive'` | primary span on the token, `note: the command collects it as an unknown parameter`; `Set_Collected_Argument_Warning` turns it off |

@@ -152,7 +152,12 @@ error: option '--section' cannot be used more than once
   `With_Message` text replaces the message line; the spans and their generic
   labels stay. Conditions and effects report the arguments they involve
   through a new null primitive (`Collect_Involved`), so application-defined
-  conditions keep compiling.
+  conditions keep compiling. Amended 2026-10-01: when the condition reads a
+  value, the options are not incompatible as such; the built message states
+  the condition first (`when '--age' < '18', '-n' ('--nightclub') cannot be
+  used`), from `Concrete_Conditions.Rule_Text` (a presence test that the
+  value test implies is left out), and the span of the condition value is
+  secondary.
 * **Suggestions.** Did-you-mean moves to `help:` lines
   (`help: a similar option exists: '--output'`). Candidates are the names
   visible on the resolved command path, without duplicates, and a candidate

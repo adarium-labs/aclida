@@ -297,6 +297,13 @@ FUNC-VAL-015) SHALL carry one span per argument involved that has a token:
 * a condition on a value (typed comparison or range, FUNC-VAL-011): a span
   on the value token of that argument (primary when the value is the
   fault, as in ``--vip`` requires ``--age >= 18`` with ``--age 17``).
+* a rule whose condition reads a value (amended 2026-10-01): the options
+  are not incompatible as such, so the built message states the condition
+  first, without a presence test that the value test implies:
+  ``when '--age' < '18', '-n' ('--nightclub') cannot be used``, ``when
+  '--login-method' = 'basic', '--username', '--password' are required``,
+  ``when ..., one of ... is required``; the span of the condition value is
+  secondary and, for a missing argument, the insertion span is primary.
 
 A positional argument SHALL be named as an argument (``'<file>'``), never
 as an option (KI-029). The message of a rule declared with
@@ -314,6 +321,9 @@ Acceptance criteria:
    18``": primary span on ``17``, secondary span on ``--vip``.
 3. The same rule with ``With_Message ("VIP members must be adults")``:
    that text is the message line, the spans are the same.
+4. ``relationships_demo -a 12 -n`` against "``--age < 18`` forbids
+   ``--nightclub``": ``when '--age' < '18', '-n' ('--nightclub') cannot be
+   used``, primary span on ``-n``, secondary on ``12``.
 <<<
 RELATIONS:
 - TYPE: Parent
