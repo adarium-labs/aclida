@@ -3287,7 +3287,8 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       --  A condition on a value: the built message does not show it
-      if Has_Value_Role and then not Condition_Shown and then Length (Rule.Message) = 0 and then Rule.Condition /= null then
+      if Has_Value_Role and then not Condition_Shown and then Length (Rule.Message) = 0 and then Rule.Condition /= null
+      then
          Diag.Add_Note
            (D,
             I18n_Calls.Tr_Text
@@ -3323,7 +3324,11 @@ package body Aclida.CLI.Commands.Root_Command is
             if Is_Value (Conds (K)) then
                Point_At_Argument (Root_Cmd, D, Conds (K), Primary => K = 1 and then not Condition_Shown);
             else
-               Point_At_Word (Root_Cmd, D, Conds (K), (if K = 1 and then not Condition_Shown then Diag.Primary else Diag.Secondary));
+               Point_At_Word
+                 (Root_Cmd,
+                  D,
+                  Conds (K),
+                  (if K = 1 and then not Condition_Shown then Diag.Primary else Diag.Secondary));
             end if;
          end loop;
          --  The insertion point at the end of the command line: the primary

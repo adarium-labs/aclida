@@ -709,7 +709,8 @@ private
    function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type;
 
    overriding
-   function Get_Accepted_Values (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   function Get_Accepted_Values
+     (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
    overriding
    function Get_Allowed_Values_Detailed

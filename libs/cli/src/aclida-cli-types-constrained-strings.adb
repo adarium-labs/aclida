@@ -1452,7 +1452,9 @@ is
 
    --  A condition on the value of Arg involves it by value (FUNC-DIAG-007)
    procedure Add_Value_Involvement
-     (Arg : Argument_Access; Is_Present : not null Cond_If.Argument_Present_Function; Into : in out Cond_If.Involvement_List);
+     (Arg        : Argument_Access;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List);
 
    --  -----------------------------------------------------------------------
    --  Equals condition
@@ -1510,17 +1512,9 @@ is
    function To_String (Self : String_Equals_Condition) return String_Type is
    begin
       if Self.Negated then
-         return
-           Quoted_Name (Self.Option_Ref)
-           & To_String_Type (" /= '")
-           & Self.Expected
-           & To_String_Type ("'");
+         return Quoted_Name (Self.Option_Ref) & To_String_Type (" /= '") & Self.Expected & To_String_Type ("'");
       else
-         return
-           Quoted_Name (Self.Option_Ref)
-           & To_String_Type (" = '")
-           & Self.Expected
-           & To_String_Type ("'");
+         return Quoted_Name (Self.Option_Ref) & To_String_Type (" = '") & Self.Expected & To_String_Type ("'");
       end if;
    end To_String;
 
@@ -1692,7 +1686,8 @@ is
       --  the bounds travel AS-IS.
       Name : constant String_Type := Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref);
       Low  : constant String_Type := To_String_Type (Ada.Strings.Fixed.Trim (Self.Threshold'Image, Ada.Strings.Left));
-      High : constant String_Type := To_String_Type (Ada.Strings.Fixed.Trim (Self.Max_Threshold'Image, Ada.Strings.Left));
+      High : constant String_Type :=
+        To_String_Type (Ada.Strings.Fixed.Trim (Self.Max_Threshold'Image, Ada.Strings.Left));
       Head : constant String_Type := To_String_Type ("the length of '") & Name & To_String_Type ("' ");
    begin
       case Self.Kind is
@@ -2504,8 +2499,9 @@ is
    ---------------------------------------------------------------------------
 
    procedure Add_Value_Involvement
-     (Arg : Argument_Access; Is_Present : not null Cond_If.Argument_Present_Function; Into : in out Cond_If.Involvement_List)
-   is
+     (Arg        : Argument_Access;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List) is
    begin
       if Is_Present (Arg) then
          Cond_If.Add (Into, Arg, Cond_If.Role_Value);
