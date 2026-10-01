@@ -6,22 +6,23 @@ Each entry states the problem, the evidence and the decided direction.
 
 **Status of this document:** validated by the maintainer on 2026-09-28;
 scheduled as sessions S1 to S5 below. Sessions S1, S1b, S2 and S2b done
-on 2026-09-29, S2c on 2026-09-30 (requirements they added or amended stay
-Draft until the maintainer approves them).
+on 2026-09-29, S2c on 2026-09-30, S3 and S4 on 2026-10-01, S5 on
+2026-10-02 (requirements they added or amended stay Draft until the
+maintainer approves them).
 
 | ID     | Area                     | Summary                                                          | Session | Status                     |
 |--------|--------------------------|------------------------------------------------------------------|---------|----------------------------|
 | KI-005 | Diagnostics / wording    | Inconsistent message wording; no message style guide             | S4      | fixed (6ecab13, bf46123, 5d14828) |
 | KI-006 | Diagnostics / rendering  | Errors do not show where the command line is wrong               | S4      | fixed (1fa3d00, 7a76a0d, 709394d) |
 | KI-007 | Diagnostics / context    | "Unknown command" where "Unexpected argument" is meant            | S4      | fixed (7a76a0d)            |
-| KI-008 | API / types              | Option and positional arity share one type (runtime-only check)   | S5      | open                       |
+| KI-008 | API / types              | Option and positional arity share one type (runtime-only check)   | S5      | fixed (4f86563)            |
 | KI-009 | Runtime / state          | Root command state is not reset at the start of a run            | S1      | fixed (fd4c904, af4c359)   |
 | KI-010 | Tests                    | No output capture, no integration or end-to-end layer            | S2      | fixed (1ff89cf, e212530, ff0ef1b) |
 | KI-011 | i18n / tooling           | No generated `.pot`; dynamic msgids escape extraction            | S3      | fixed (745faf8) |
-| KI-012 | docgen / surface         | `aclida-doc` hard-codes constraints in option descriptions       | S5      | open                       |
+| KI-012 | docgen / surface         | `aclida-doc` hard-codes constraints in option descriptions       | S5      | fixed (4f86563, 5d5b4d3)   |
 | KI-013 | Fixtures / examples      | Fixture regeneration and example output hygiene                  | S1      | fixed (b6d195e)            |
 | KI-014 | Types / conversion       | Integer and modular options reject radix literals (`0xCAFEBABE`) | S1      | fixed (c40dbf1)            |
-| KI-015 | Parsing                  | No optional-value options; delimiters not declarable             | S5      | open                       |
+| KI-015 | Parsing                  | No optional-value options; delimiters not declarable             | S5      | fixed (4f86563)            |
 | KI-016 | API / validation         | Conflicting same-named declarations detected only at run time    | S1      | fixed (544c5ed)            |
 | KI-017 | Parsing / Last_Wins      | Overridden `Last_Wins` occurrences are still arity-validated      | S1      | fixed (248f297)            |
 | KI-018 | Code hygiene / AoRTE     | `Get_Custom_Arg` returns `null` for a not-null subtype            | S1      | fixed (d433a61)            |
@@ -42,7 +43,7 @@ Draft until the maintainer approves them).
 | KI-033 | Exit codes               | BSD exit-code style declares 64 (EX_USAGE); usage errors exit 2  | S4      | fixed (7a76a0d)            |
 | KI-034 | Deprecation              | Deprecated commands and options print no notice at run time      | S4      | fixed (fe2f617)            |
 | KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | S2c, S4 | fixed (958ccd0, 7a76a0d)   |
-| KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | S2c, S5 | fixed (647eceb, c489986); `-m ""` S5 |
+| KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | S2c, S5 | fixed (647eceb, c489986, 4f86563) |
 | KI-037 | Runtime / vss            | `__dump-registry` overflows the stack under the vss backend      | S2      | fixed (48b5ef1)            |
 | KI-038 | docgen / inheritance     | Man and Markdown list non-inheritable ancestor options           | S2c     | fixed (31a510d)            |
 
@@ -292,6 +293,24 @@ overriding function At_Most (N : Natural) return Option_Arity is abstract;
   `Arity.Arity`. The optional-value options of KI-015 use a dedicated
   declaration, not a minimum of 0 in `Option_Arity`.
 
+**Resolution (2026-10-02, `4f86563`, ADR-0031 §1).**
+* **The type.** `Aclida.CLI.Arity.Option_Arity` is declared after the
+  constructors **and** the queries, so it inherits everything:
+  * `Minimum_Required` / `Maximum_Allowed` became expression functions, so
+    the predicate is provable;
+  * `Optional`, `Any_Count` and `At_Most` are overridden abstract.
+* **Factories.** The 18 `Create_Option` overloads and `Make_Multi_Option`
+  take `Option_Arity`; `Single_Value_Arity` is an `Option_Arity`. The
+  `Minimum_Required (Arity_In) >= 1` preconditions are gone.
+* **Cost.** A query applied straight to a constructor call is ambiguous
+  between the two types and needs `Arity'(…)`. This affected about 40 test lines
+  in `aclida_arity_tests` and `aclida_i18n_tests`; no library code was
+  affected.
+* **Toolchain note.** The prototype was checked with the Alire toolchain,
+  GNAT 15.1.2. A default-initialised `Option_Arity` object escapes the
+  predicate (discriminant default `Zero_Or_One`), so the library declares
+  none.
+
 ## KI-009 — Reset the root command state at the start of a run
 
 **Evidence.** `Value_Source` and the bound values of the registered handles
@@ -539,6 +558,31 @@ FUNC-I18N-006 (Draft). Branch `feat/i18n-pot`.
   value. Needs a requirement, IR key and renderer support.
 * Descriptions keep only the meaning of the option.
 
+**Resolution (2026-10-02, `4f86563` framework, `5d5b4d3` aclida-doc;
+ADR-0031 §4, ADR-0028 point 5 amended; FUNC-HELP-020, REQ-MAN-011,
+REQ-IRJSON-018).**
+* **The hint.** `Default_Hint` is available on the no-default overloads of
+  `Create_Option`, `Create_Optional_Value_Option` and the environment
+  entities.
+  * It binds no value: the source stays `Unset`.
+  * It is rendered `[default: …]` in help and man, and `(default: …)` in
+    Markdown, which escapes it.
+  * It is emitted as `x-aclida-default-hint` on options, flags and
+    environment entries, never alongside `x-aclida-default`.
+* **aclida-doc.**
+  * Descriptions are purged.
+  * `--section` declares `Default => 1`.
+  * `--source` and `--manual` declare the hints `<title> <version>` and
+    `<title>`.
+  * `--no-section` is delimited (see KI-015), and `Split_On_Comma` and
+    `Man_Only_Used` are gone.
+  * `--output-dir` was already `Required` (S4). The stale header comment
+    of `Aclida_Docgen.Options` is fixed.
+* **Goldens.** The `doc_producer_demo` dump and goldens were regenerated:
+  `serve --title` shows a hint, `serve --open` is an optional value, and
+  `collect --exclude` is delimited. The `showcase_app` and `hello_world`
+  goldens are byte-identical.
+
 ## KI-013 — Fixture regeneration and example output hygiene
 
 * `libs/docgen/scripts/regen_fixtures.sh` writes an invalid
@@ -645,6 +689,55 @@ radix literals (`0x` / `0o` / `0b` and Ada `16#…#`) through Radix_Literals,
   per-occurrence arity counts the values after splitting (ADR-0029).
 
 Both need a design pass (new ADR or ADR-0029 amendment).
+
+**Resolution (2026-10-02, `4f86563`; ADR-0031 §2–§3, FUNC-PARSE-015 /
+023 / 024 / 029, FUNC-SHELL-002-H / 003-F / 020, FUNC-HELP-021,
+REQ-IRJSON-018).**
+
+* **Optional values.** Each typed generic gets four overloads of
+  `Create_Optional_Value_Option`, with a mandatory `Implicit_Value` /
+  `Implicit_Values` (default or hint).
+  * Only the attached form carries a value: `--color=never`, `-cnever`,
+    `-c=never`.
+  * A bare occurrence binds the implicit values, with the command line as
+    source. The next word is never consumed.
+  * Multiple values come from delimiters only.
+  * Help shows `--color[=<COLOR>]`.
+  * The IR holder carries `"required": false` and `x-aclida-implicit-value`.
+  * Completion offers values after `--color=` only.
+* **Delimiters.** `Delimiters : String_Type` is a character set: the first
+  character is canonical, the others are alternatives.
+  * It requires an arity maximum greater than 1.
+  * Splitting works on code points, keeps empty fields, and counts the
+    values after the split.
+  * `Word_Capture : Word_Capture_Mode := One_Word` takes one word per
+    occurrence, so `--x a,b c` leaves `c` as an operand. `Variadic`
+    (opt-in) captures words greedily and splits each one (maintainer
+    decision, 2026-10-01).
+  * Environment values: `:` decoding runs first, then each element is
+    split; configuration providers follow the same rule (FUNC-SHELL-003-F).
+  * `Set_List_Delimiter` and `Lexer.Split_Value` are removed. The
+    FUNC-PARSE-023 hint uses the canonical delimiter and drops the false
+    "takes one value" note.
+  * Annotation `(values separated by ',' or ';')`: new msgids
+    `values separated by {0}`, `{0} or {1}` and `{0}, {1}`, in ctxt
+    `annotation`. They were first worded "may be separated", which the STE
+    lint rejected (banned modal).
+  * IR keys `x-aclida-delimiter`, `-alternatives` and `-word-capture`.
+  * Completion completes after the last delimiter. bash's
+    `COMP_WORDBREAKS` contains `:`, so a `:` delimiter completes poorly
+    under bash; this is documented.
+* **Short form.** `-o=value` now strips the `=` for every value-taking
+  short option, as clap does. Before, the value read `=value`.
+* **Examples.**
+  * `ls_like --color[=WHEN]` colours directory names.
+  * `options_demo` shows `--include` (one word), `--tag` (variadic, `,;`)
+    and `--workers` (hint).
+  * `completion_demo` uses `--tag ,;` and `--color`.
+  * `doc_producer_demo` uses `--exclude ,;`, `--open` and `--title`.
+* **Pivot.** `existing/spec-cli` was updated in one commit: schema-delta,
+  showcase, workbench validation, renderers, completions and goldens; 90
+  features covered.
 
 ## KI-016 — Conflicting declarations detected at run time only
 
@@ -1376,6 +1469,21 @@ multi-line `output contains` whose block holds a blank line (`output is`
 handles them); the help_demo blank line is checked through a `grep` window
 piped into `sed 's/^/|/'`. Candidate for the upstream bbt report.
 
+**Resolution of the empty value (2026-10-02, `4f86563`; ADR-0031 §5,
+FUNC-PARSE-030).**
+* **What changed.**
+  * The lexer turns an empty argv element into an `Argument` token. It used
+    to drop it before `--`.
+  * `AST.Make_Option` sets `Has_Value` from the presence of a value token.
+* **What counts as one value.** `-m ""`, `--name ""`, `--name=`, `-m=` and
+  a `""` operand each count as one value.
+* **Validity.** Conversion decides validity: `""` is a valid string and a
+  conversion error for an integer.
+* **Environment.** Unchanged (FUNC-SHELL-002-F).
+* **Example.** `git_like_app commit -m ""` now reaches the handler, which
+  prints "Aborting commit due to empty commit message." The scenario pins
+  this.
+
 Fixed in S2 while reviewing the scenarios (`aa41763`): `prerequisites` reads
 the session file from `ACLIDA_SESSION_FILE` (default
 `/tmp/aclida_session.txt`), so its scenario runs login / publish / logout in
@@ -1402,6 +1510,22 @@ vss scenarios of the three examples pass. Still large under vss, not
 reached by a failure yet: `New_Root_Command` and `Set_Handler` (6.7 MB
 frames, a registry copy each), help generation (3.9 MB) — same remedy
 when needed.
+
+**Follow-up (2026-10-02, S5, `bd82776`).** ADR-0031 adds `Delimiters` and
+`Optional_Value` to the parser `Option_Def`, which a registry holds 256 × 100
+times. Under vss this grew the registry to about 8.9 MB, and every example
+overflowed at startup under vss.
+
+* `New_Root_Command` built a registry temporary (`Result.Registry :=
+  Create_Registry`). It now clears the registry in place: 78 KB.
+* The precondition of `Set_Handler` copied the registry through
+  `Get_Registry`. It now calls the new `Is_Topic_Command`, which reads
+  `Root.Registry`: 48 B.
+
+Still large under vss and not failing: help generation and the markdown and
+terminal formatters (about 3.9 MB), and `Indefinite_Holders` `Read` /
+`Put_Image` (about 8.9 MB, never called). Moving the parser delimiters out
+of `Option_Def` would recover about 2.2 MB per registry.
 
 ## KI-038 — docgen lists non-inheritable ancestor options
 

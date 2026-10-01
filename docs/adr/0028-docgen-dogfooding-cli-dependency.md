@@ -8,6 +8,10 @@
   [ADR-0029](0029-option-occurrence-policy.md) (repeats of single options
   are usage errors; `--see-also` / `--no-section` repeatable). The decision
   itself is unchanged.
+* Note (2026-10-02): point 5 amended for the option value surface of
+  [ADR-0031](0031-option-arity-surface.md) (KI-012): option descriptions
+  carry only their meaning, and `--no-section` is a delimited option. The
+  decision itself is unchanged.
 
 ## Context and Problem Statement
 
@@ -118,6 +122,22 @@ parser.
    value per occurrence. *(Amended 2026-09-28 by ADR-0029 — this point
    formerly kept the hand-rolled parser's last-one-wins rule for repeated
    single-valued options.)*
+   *Amended 2026-10-02 by ADR-0031 (KI-012):*
+   * Option descriptions state only the meaning of each option. The help,
+     man and Markdown add what the declarations say:
+     * `(required)` for `--output-dir`;
+     * `Allowed: man, markdown` and `[default: man]` for `--format`;
+     * `Allowed: [1 .. 9]` and `[default: 1]` for `--section`, which now
+       declares `Default => 1`;
+     * `[default: -]` for `--separator`;
+     * `(repeatable)` for `--see-also` / `--no-section`.
+   * `--source` and `--manual` declare the display-only hints
+     `Default_Hint => "<title> <version>"` and `"<title>"`, rendered
+     `[default: …]` without binding a value.
+   * `--no-section` declares `Delimiters => ","` with one word per
+     occurrence. The framework splits `EXAMPLES,AUTHORS`, so the tool's
+     `Split_On_Comma` is gone. `--no-section EXAMPLES AUTHORS` is a usage
+     error whose help line proposes `--no-section EXAMPLES,AUTHORS`.
 6. **Enforcement inverts.** `scripts/check_no_coupling.sh` now verifies
    the *reverse* edge — that the `aclida_cli`/`meta` closure never
    depends on `aclida_docgen` — instead of forbidding `docgen -> cli`,
