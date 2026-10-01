@@ -339,7 +339,7 @@ There are four overloads:
   `Split_On_Comma`.
 * **Help, man and Markdown.** The placeholder is unchanged. A translatable
   annotation lists the accepted characters, worded as in the pivot
-  workbench: `values may be separated by {0}`, where `{0}` holds the quoted
+  workbench: `values separated by {0}`, where `{0}` holds the quoted
   characters (for example `',' or ';'`).
 * **Completion.** In the word being completed, the part up to the last
   declared delimiter is kept as a prefix. Candidates are filtered on the

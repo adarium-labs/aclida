@@ -694,9 +694,9 @@ an optional value and which delimiters it accepts.
   (``--tags[=<TAGS…>]``). The implicit value SHALL NOT be printed.
 * **Delimiters** (FUNC-PARSE-015). The placeholder of an option with
   declared delimiters is unchanged. Its row SHALL carry the annotation
-  ``(values may be separated by {0})``, whose text is routed through the
+  ``(values separated by {0})``, whose text is routed through the
   translation seam (FUNC-I18N-003) as the new framework-owned msgid
-  ``values may be separated by {0}`` in context ``annotation``. ``{0}``
+  ``values separated by {0}`` in context ``annotation``. ``{0}``
   holds the declared characters, each in single quotes, in declaration
   order: ``','``, or ``',' or ';'`` for two characters. Any connecting word
   used to list several characters SHALL be translatable too.
@@ -711,10 +711,10 @@ Acceptance criteria:
 2. A ``Repeatable`` optional-value option renders ``--tags[=<TAGS…>]``
    (ASCII ``...`` fallback).
 3. An option ``--tag <TAG…>`` with the delimiter ``,`` carries
-   ``(values may be separated by ',')``; with ``,;``,
-   ``(values may be separated by ',' or ';')``.
+   ``(values separated by ',')``; with ``,;``,
+   ``(values separated by ',' or ';')``.
 4. An installed translation callback receives the msgid
-   ``values may be separated by {0}`` with context ``annotation`` and the
+   ``values separated by {0}`` with context ``annotation`` and the
    quoted characters as its parameter.
 5. Help goldens of options without these declarations are byte-identical.
 <<<

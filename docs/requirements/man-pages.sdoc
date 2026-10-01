@@ -1135,7 +1135,7 @@ FUNC-HELP-021):
     brackets when the option is variadic or repeatable. The implicit value
     is not rendered.
   * Delimiters: an option whose holder carries ``x-aclida-delimiter``
-    SHALL carry the annotation ``(values may be separated by {0})`` in its
+    SHALL carry the annotation ``(values separated by {0})`` in its
     tail, ``{0}`` holding the canonical delimiter then the alternatives,
     each in single quotes, with the help's wording (``','``,
     ``',' or ';'``).
@@ -1148,8 +1148,8 @@ Acceptance criteria:
   * AC-2: an optional-value option ``--color`` with holder ``WHEN`` renders
     the head ``\fB\-\-color\fR[=\fI<WHEN>\fR]``.
   * AC-3: an option whose holder carries ``"x-aclida-delimiter": ","``
-    renders ``(values may be separated by ',')``; with the alternatives
-    ``[";"]``, ``(values may be separated by ',' or ';')``.
+    renders ``(values separated by ',')``; with the alternatives
+    ``[";"]``, ``(values separated by ',' or ';')``.
   * AC-4: a dump without these members renders byte-identically to the
     current goldens.
 <<<
@@ -1207,7 +1207,7 @@ Acceptance criteria:
     description; the framework annotations show ``(required)`` for
     ``--output-dir``, ``[default: man]``, the 1..9 bounds, ``[default: 1]``,
     ``[default: -]``, ``[default: <title> <version>]``,
-    ``[default: <title>]`` and ``(values may be separated by ',')``.
+    ``[default: <title>]`` and ``(values separated by ',')``.
   * AC-2: ``aclida-doc --output-dir out --no-section EXAMPLES,AUTHORS`` and
     ``--no-section EXAMPLES --no-section AUTHORS`` both suppress both
     sections. ``--no-section EXAMPLES AUTHORS`` is a usage error:

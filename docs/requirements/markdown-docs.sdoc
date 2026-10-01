@@ -942,7 +942,7 @@ facts as the CLI help (FUNC-HELP-020, FUNC-HELP-021) and the man renderer:
     ``...`` suffix inside the brackets when the option is variadic or
     repeatable. The implicit value is not rendered.
   * Delimiters: an option whose holder carries ``x-aclida-delimiter``
-    SHALL carry the description part ``values may be separated by {0}``,
+    SHALL carry the description part ``values separated by {0}``,
     ``{0}`` holding the canonical delimiter then the alternatives, each in
     single quotes, with the help's wording (``','``, ``',' or ';'``).
 
@@ -955,7 +955,7 @@ Acceptance criteria:
     the cell ``--color[=WHEN]``.
   * AC-3: an option whose holder carries ``"x-aclida-delimiter": ","`` and
     the alternatives ``[";"]`` carries the part
-    ``values may be separated by ',' or ';'``.
+    ``values separated by ',' or ';'``.
   * AC-4: a dump without these members renders byte-identically to the
     current goldens.
 <<<
