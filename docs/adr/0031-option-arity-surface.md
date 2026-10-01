@@ -179,8 +179,8 @@ Chosen: **A1, B1, C1 and D1**. An explicit empty value counts as a value
 
 ### 1. `Option_Arity`
 
-The type is declared in `Aclida.CLI.Arity`, right after the constructors it
-inherits:
+The type is declared in `Aclida.CLI.Arity`, after the constructors **and**
+the queries, so that it inherits all of them:
 
 ```ada
 type Option_Arity is new Arity
@@ -198,6 +198,10 @@ overriding function At_Most (N : Natural) return Option_Arity is abstract;
   * Because the type is declared in the same package, `Arity.Exactly (2)`
     resolves on the expected type. Callers keep writing what they write
     today.
+  * Cost: a query applied directly to a constructor call, such as
+    `Minimum_Required (Exactly (2))`, becomes ambiguous between the two
+    types and needs a qualification (`Arity'(Exactly (2))`). This affects
+    29 test sites; no library code does it.
 * **Misuse.**
   * `Arity.Optional`, `Arity.Any_Count` and `Arity.At_Most (n)` passed where
     an `Option_Arity` is expected are compile errors (prototype checked with
