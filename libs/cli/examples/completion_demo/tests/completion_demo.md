@@ -107,7 +107,7 @@ exit: 2
 The value is listed in the message; the suggestion is a `help:` line.
 
 - When I run `sh -c "./bin/completion_demo completion csh; echo exit: $?"`
-- Then the output contains `error: value 'csh' is not one of the allowed values: bash, zsh, fish, powershell/pwsh`
+- Then the output contains `error: value 'csh' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'`
 - And the output contains `| completion_demo completion csh`
 - And the output contains `^^^ for the argument '<shell>'`
 - And the output contains `= help: a similar value exists: 'zsh'`

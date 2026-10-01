@@ -52,7 +52,7 @@ output.
 - When I run `sh -c "./bin/positional_args_demo convert a.txt b.txt yaml; echo exit: $?"`
 - Then the output is
 ```
-error: value 'yaml' is not one of the allowed values: text, binary, csv, json
+error: value 'yaml' is not one of the allowed values: 'text', 'binary', 'csv', 'json'
   |
   | converter convert a.txt b.txt yaml
   |                               ^^^^ for the argument '<format>'
@@ -80,7 +80,7 @@ exit: 2
 - When I run `sh -c "./bin/positional_args_demo convert a b yaml 17; echo exit: $?"`
 - Then the output contains
 ```
-error: value 'yaml' is not one of the allowed values: text, binary, csv, json
+error: value 'yaml' is not one of the allowed values: 'text', 'binary', 'csv', 'json'
   |
   | converter convert a b yaml 17
   |                       ^^^^ for the argument '<format>'

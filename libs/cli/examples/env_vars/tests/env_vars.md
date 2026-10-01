@@ -101,14 +101,14 @@ exit: 2
 ## Scenario: an unknown LOG_LEVEL is a usage error
 
 - When I run `sh -c "LOG_LEVEL=bogus ./bin/env_vars; echo exit: $?"`
-- Then the output contains `error: value 'bogus' is not one of the allowed values: trace, debug/verbose, info, warn, err`
+- Then the output contains `error: value 'bogus' is not one of the allowed values: 'trace', 'debug'/'verbose', 'info', 'warn', 'err'`
 - And the output contains `= note: the value comes from the environment variable 'LOG_LEVEL'`
 - And the output contains `exit: 2`
 
 ## Scenario: an invalid ENABLE_CACHE is a usage error
 
 - When I run `sh -c "ENABLE_CACHE=maybe ./bin/env_vars; echo exit: $?"`
-- Then the output contains `error: value 'maybe' is not one of the allowed values: true/yes/1/on, false/no/0/off`
+- Then the output contains `error: value 'maybe' is not one of the allowed values: 'true'/'yes'/'1'/'on', 'false'/'no'/'0'/'off'`
 - And the output contains `= note: the value comes from the environment variable 'ENABLE_CACHE'`
 - And the output contains `exit: 2`
 

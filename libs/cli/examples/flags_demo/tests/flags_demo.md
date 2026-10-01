@@ -64,7 +64,7 @@ The handler reads the flag value, not whether the flag appeared.
 ## Scenario: a repeated short flag is a usage error
 
 - When I run `sh -c "./bin/flags_demo -vv; echo exit: $?"`
-- Then the output contains `error: option '-v' cannot be used more than once`
+- Then the output contains `error: option '-v' ('--verbose') cannot be used more than once`
 - And the output contains `= help: remove one of them`
 - And the output contains `exit: 2`
 - And the output does not contain `Verbose mode`

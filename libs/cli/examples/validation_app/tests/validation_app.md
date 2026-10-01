@@ -122,7 +122,7 @@ warning: option '--old-verbose' is deprecated
 ## Scenario: an unknown role lists the configured CLI values
 
 - When I run `sh -c "./bin/validation_app --age=25 --role=bogus; echo exit: $?"`
-- Then the output contains `error: value 'bogus' is not one of the allowed values: regular-user, admin-user, guest-mode`
+- Then the output contains `error: value 'bogus' is not one of the allowed values: 'regular-user', 'admin-user', 'guest-mode'`
 - And the output contains `exit: 2`
 
 ## Scenario: a missing required age is a usage error

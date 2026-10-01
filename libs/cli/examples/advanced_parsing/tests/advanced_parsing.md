@@ -35,7 +35,7 @@ error follows it (KI-023).
 - When I run `sh -c "./bin/advanced_parsing build invalid; echo exit: $?"`
 - Then the output is
 ```
-error: value 'invalid' is not one of the allowed values: application, docker, archive
+error: value 'invalid' is not one of the allowed values: 'application', 'docker', 'archive'
   |
   | deploy build invalid
   |              ^^^^^^^ for the argument '<target>'
@@ -45,13 +45,16 @@ exit: 2
 ## Scenario: build collects a surplus argument as an unknown parameter
 
 The application runs in Collector mode (FUNC-PARSE-007): the surplus
-argument `archive` is collected, not reported (the "unexpected argument"
-error of FUNC-PARSE-023 is for Strict mode only, KI-007 / KI-023). The
-`build` handler does not list the collected parameters.
+argument `archive` is collected and named by a warning, not reported as an
+error (the "unexpected argument" error of FUNC-PARSE-023 is for Strict mode
+only, FUNC-DIAG-013). The `build` handler does not list the collected
+parameters.
 
 - When I run `sh -c "./bin/advanced_parsing build docker archive; echo exit: $?"`
 - Then the output contains `Value:          DOCKER`
 - And the output contains `Building Docker image... done.`
+- And the output contains `warning: unexpected argument 'archive'`
+- And the output contains `= note: the command collects it as an unknown parameter`
 - And the output does not contain `error:`
 - And the output contains `exit: 0`
 

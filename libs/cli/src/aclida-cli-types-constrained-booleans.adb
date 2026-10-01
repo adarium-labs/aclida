@@ -45,6 +45,8 @@ package body Aclida.CLI.Types.Constrained.Booleans is
    overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type;
 
+   function Forms (Arg : Boolean_Value_Env_Var; Quoted : Boolean) return String_Type;
+
    overriding
    procedure Add_Value_From_String (Arg : in out Boolean_Value_Env_Var; Value : String_Type) is
       Lower      : constant String_Type := To_Lower (Value);
@@ -63,29 +65,38 @@ package body Aclida.CLI.Types.Constrained.Booleans is
          when Constraint_Error =>
             --  Replace the parent's canonical-only "Valid values are: ..." with
             --  one that reflects the per-entity alias groups actually in effect.
-            raise Constraint_Error with As_UTF_8 (Invalid_Enum_Message (Value, Get_Allowed_Values_Description (Arg)));
+            raise Constraint_Error with As_UTF_8 (Invalid_Enum_Message (Value, Forms (Arg, Quoted => True)));
       end;
    end Add_Value_From_String;
 
-   overriding
-   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type is
-      True_Forms  : String_Type := To_String_Type ("true");
-      False_Forms : String_Type := To_String_Type ("false");
+   --  The forms in effect, "true/yes/1/on, false/no/0/off"; with Quoted,
+   --  each form is between single quotes, as in the diagnostics
+   --  (FUNC-DIAG-010).
+   function Forms (Arg : Boolean_Value_Env_Var; Quoted : Boolean) return String_Type is
+      function Q (S : String) return String_Type
+      is (if Quoted then To_String_Type ("'" & S & "'") else To_String_Type (S));
+      Slash       : constant String_Type := To_String_Type ("/");
+      True_Forms  : String_Type := Q ("true");
+      False_Forms : String_Type := Q ("false");
    begin
       if Arg.Yes_No_Enabled then
-         True_Forms := True_Forms & To_String_Type ("/yes");
-         False_Forms := False_Forms & To_String_Type ("/no");
+         True_Forms := True_Forms & Slash & Q ("yes");
+         False_Forms := False_Forms & Slash & Q ("no");
       end if;
       if Arg.Numeric_Enabled then
-         True_Forms := True_Forms & To_String_Type ("/1");
-         False_Forms := False_Forms & To_String_Type ("/0");
+         True_Forms := True_Forms & Slash & Q ("1");
+         False_Forms := False_Forms & Slash & Q ("0");
       end if;
       if Arg.On_Off_Enabled then
-         True_Forms := True_Forms & To_String_Type ("/on");
-         False_Forms := False_Forms & To_String_Type ("/off");
+         True_Forms := True_Forms & Slash & Q ("on");
+         False_Forms := False_Forms & Slash & Q ("off");
       end if;
       return True_Forms & To_String_Type (", ") & False_Forms;
-   end Get_Allowed_Values_Description;
+   end Forms;
+
+   overriding
+   function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type
+   is (Forms (Arg, Quoted => False));
 
    ---------------------------------------------------------------------------
    --  Boolean Bodies  @relation(FUNC-ENV-002)  @relation(FUNC-ENV-007)

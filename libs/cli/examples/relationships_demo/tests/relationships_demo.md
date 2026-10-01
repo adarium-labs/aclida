@@ -116,7 +116,7 @@ error: '--nightclub' cannot be used with '--age'
   | relationships_demo --age=15 --nightclub --from-file --debug
   |                          -- ^^^^^^^^^^^
   = help: remove '--nightclub'
-  = note: condition of the rule: ('--age' is present) and ('--age' < 18)
+  = note: condition of the rule: ('--age' is present) and ('--age' < '18')
 ```
 - And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`

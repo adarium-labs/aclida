@@ -216,6 +216,13 @@ exit: 0
 - And the output contains `remote      Manage set of tracked repositories`
 - And the output contains `stash       Stash changes in a dirty working directory`
 
+## Scenario: the help of a deprecated command shows the deprecation (KI-034)
+
+- When I run `./bin/git_like_app checkout --help`
+- Then the output contains `(DEPRECATED: use 'branch' or 'switch' instead) Switch branches`
+- When I run `./bin/git_like_app co --help`
+- Then the output contains `(DEPRECATED: use 'branch' or 'switch' instead) Switch branches`
+
 ## Scenario: remote --help shows the remote sub-commands
 
 - When I run `./bin/git_like_app remote --help`

@@ -94,7 +94,7 @@ exit: 2
 ## Scenario: an unknown format value lists the valid values
 
 - When I run `sh -c "./bin/options_demo --format=yaml; echo exit: $?"`
-- Then the output contains `error: value 'yaml' is not one of the allowed values: plain-text, json, xml-doc, pretty-json`
+- Then the output contains `error: value 'yaml' is not one of the allowed values: 'plain-text', 'json', 'xml-doc', 'pretty-json'`
 - And the output contains `exit: 2`
 
 ## Scenario: a single-occurrence option given twice is a usage error
