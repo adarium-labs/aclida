@@ -200,8 +200,7 @@ is
      (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Leveled_Option_Def_Array; Levels : Level_Array)
       return Tokenize_Result
    with
-     Post =>
-       (if Is_Success (Tokenize_Args_Leveled'Result) then Tok.Length (Tokenize_Args_Leveled'Result.Tokens) >= 1);
+     Post => (if Is_Success (Tokenize_Args_Leveled'Result) then Tok.Length (Tokenize_Args_Leveled'Result.Tokens) >= 1);
 
    ---------------------------------------------------------------------------
    --  Value Delimiter Support

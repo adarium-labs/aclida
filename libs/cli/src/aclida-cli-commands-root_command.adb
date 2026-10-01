@@ -1688,7 +1688,7 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       declare
-         Ver     : constant String_Type := Get_Version (Current_Root);
+         Ver      : constant String_Type := Get_Version (Current_Root);
          App_Name : constant String_Type := Get_Name (Current_Root);
       begin
          if String_Types.Length (Ver) > 0 then
@@ -2624,11 +2624,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  shadows the built-in flag of that spelling at that level
    --  (FUNC-PARSE-027 amended, KI-024).
    function Builtin_Shadowed
-     (Root_Cmd : Root_Command_Access;
-      Path     : Cmd.Command_Path;
-      Level    : Natural;
-      Long     : String;
-      Short    : Character_Type) return Boolean is
+     (Root_Cmd : Root_Command_Access; Path : Cmd.Command_Path; Level : Natural; Long : String; Short : Character_Type)
+      return Boolean is
    begin
       for I in 1 .. Root_Cmd.Custom_Args.Count loop
          declare
@@ -2908,7 +2905,8 @@ package body Aclida.CLI.Commands.Root_Command is
                  Ctxt    => "error",
                  Params  => [1 => Var_Name],
                  Default =>
-                   To_String_Type ("the value of the environment variable ") & Quoted (Var_Name)
+                   To_String_Type ("the value of the environment variable ")
+                   & Quoted (Var_Name)
                    & To_String_Type (" is not valid")));
       else
          D := Diag.Error ("invalid-env-value", Message_Of (Occurrence));
@@ -2954,7 +2952,10 @@ package body Aclida.CLI.Commands.Root_Command is
    --  A span on the word of the argument J (the value for a positional),
    --  or the source note when the command line did not give it.
    procedure Point_At_Word
-     (Root_Cmd : Root_Command_Access; D : in out Diag.Diagnostic; J : Positive; Kind : Diag.Span_Kind;
+     (Root_Cmd : Root_Command_Access;
+      D        : in out Diag.Diagnostic;
+      J        : Positive;
+      Kind     : Diag.Span_Kind;
       Label    : Translated_Text := Aclida.CLI.I18n.No_Text) is
    begin
       if Run_Locations (J).Is_Empty then
@@ -2989,10 +2990,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Custom_Args indexes by role
       type Index_Array is array (1 .. Cond_If.MAX_INVOLVED) of Natural;
-      Conds, Missing, Forbidden : Index_Array := [others => 0];
+      Conds, Missing, Forbidden       : Index_Array := [others => 0];
       N_Conds, N_Missing, N_Forbidden : Natural := 0;
-      Has_Value_Role : Boolean := False;
-      Any_Of         : Boolean := False;  --  one of the missing arguments is enough
+      Has_Value_Role                  : Boolean := False;
+      Any_Of                          : Boolean := False;  --  one of the missing arguments is enough
 
       --  The condition argument J takes part through its value.
       function Is_Value (J : Positive) return Boolean
@@ -3018,7 +3019,8 @@ package body Aclida.CLI.Commands.Root_Command is
            (Rule.Condition.all, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access, Involved);
       end if;
       if Rule.Effect /= null then
-         Aclida.CLI.Validation.Effect_Interface.Collect_Involved (Rule.Effect.all, Rel_Is_Argument_Present'Access, Involved);
+         Aclida.CLI.Validation.Effect_Interface.Collect_Involved
+           (Rule.Effect.all, Rel_Is_Argument_Present'Access, Involved);
       end if;
 
       for K in 1 .. Involved.Count loop
@@ -3027,7 +3029,7 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             if J > 0 then
                case Involved.Items (K).Role is
-                  when Cond_If.Role_Present | Cond_If.Role_Value =>
+                  when Cond_If.Role_Present | Cond_If.Role_Value       =>
                      if not (for some I in 1 .. N_Conds => Conds (I) = J) then
                         N_Conds := N_Conds + 1;
                         Conds (N_Conds) := J;
@@ -3039,7 +3041,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Missing (N_Missing) := J;
                      Any_Of := Any_Of or else Involved.Items (K).Role = Cond_If.Role_Missing_Any;
 
-                  when Cond_If.Role_Forbidden                    =>
+                  when Cond_If.Role_Forbidden                          =>
                      N_Forbidden := N_Forbidden + 1;
                      Forbidden (N_Forbidden) := J;
                end case;
@@ -3099,7 +3101,8 @@ package body Aclida.CLI.Commands.Root_Command is
                    (Msgid   => "one of {0} is required",
                     Ctxt    => "error",
                     Params  => [1 => Names (Missing, N_Missing)],
-                    Default => To_String_Type ("one of ") & Names (Missing, N_Missing) & To_String_Type (" is required"))
+                    Default =>
+                      To_String_Type ("one of ") & Names (Missing, N_Missing) & To_String_Type (" is required"))
                else
                  I18n_Calls.Tr_Text_Plural
                    (Msgid        => "{0} is required",
@@ -3118,7 +3121,8 @@ package body Aclida.CLI.Commands.Root_Command is
                 (Msgid   => "options {0} cannot be used together",
                  Ctxt    => "error",
                  Params  => [1 => Names (Conds, N_Conds)],
-                 Default => To_String_Type ("options ") & Names (Conds, N_Conds) & To_String_Type (" cannot be used together")));
+                 Default =>
+                   To_String_Type ("options ") & Names (Conds, N_Conds) & To_String_Type (" cannot be used together")));
       elsif N_Conds >= 1 and then Has_Value_Role then
          D :=
            Diag.Error
@@ -3127,7 +3131,10 @@ package body Aclida.CLI.Commands.Root_Command is
                 (Msgid   => "the combination of {0} is not allowed",
                  Ctxt    => "error",
                  Params  => [1 => Names (Conds, N_Conds)],
-                 Default => To_String_Type ("the combination of ") & Names (Conds, N_Conds) & To_String_Type (" is not allowed")));
+                 Default =>
+                   To_String_Type ("the combination of ")
+                   & Names (Conds, N_Conds)
+                   & To_String_Type (" is not allowed")));
       else
          D := Diag.Error ("constraint", Aclida.Errors.Get_Message (Val.Single_Results.Get_Error (Result)));
       end if;
@@ -3464,17 +3471,17 @@ package body Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    procedure Sync_AST_To_Handles
-     (Root_Cmd              : Root_Command_Access;
-      Resolved_Cmd_Id       : Cmd.Command_Id;
-      Parse_Tree            : AST.Parse_Tree;
-      Remaining_Args        : Natural;
-      Context               : in out Ctx.Execution_Context;
-      Diags                 : in out Diag.Diagnostic_List;
-      First_Surplus_Index   : out Natural;
-      Node_Target           : Node_Target_Array;
-      Occurrence_Log        : out Occurrence_Log_Type;
-      First_Repeat_Node     : out Natural;
-      First_Of_Repeat       : out Natural)
+     (Root_Cmd            : Root_Command_Access;
+      Resolved_Cmd_Id     : Cmd.Command_Id;
+      Parse_Tree          : AST.Parse_Tree;
+      Remaining_Args      : Natural;
+      Context             : in out Ctx.Execution_Context;
+      Diags               : in out Diag.Diagnostic_List;
+      First_Surplus_Index : out Natural;
+      Node_Target         : Node_Target_Array;
+      Occurrence_Log      : out Occurrence_Log_Type;
+      First_Repeat_Node   : out Natural;
+      First_Of_Repeat     : out Natural)
    is
       use type Cmd.Command_Id_Extended;
    begin
@@ -3668,7 +3675,10 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Values 2..n of the current occurrence
                   if not Skip_Continuations and then Target in 1 .. Root_Cmd.Custom_Args.Count then
                      Bind_Option_Value
-                          (Target, AST.Get_Value (Node.Option_Data), Node.Option_Data.Name_Loc, Node.Option_Data.Value_Loc);
+                       (Target,
+                        AST.Get_Value (Node.Option_Data),
+                        Node.Option_Data.Name_Loc,
+                        Node.Option_Data.Value_Loc);
                   end if;
 
                elsif Node.Kind = AST.Node_Option or else Node.Kind = AST.Node_Flag then
@@ -3732,11 +3742,15 @@ package body Aclida.CLI.Commands.Root_Command is
                            --  arity, Step 7.6)
                            if Occurrence_Log.Last < Occurrence_Log.Entries'Last then
                               Occurrence_Log.Last := Occurrence_Log.Last + 1;
-                              Occurrence_Log.Entries (Occurrence_Log.Last) := (Arg_Index => Target, Value_Count => 0, Word_Loc => Node.Option_Data.Name_Loc);
+                              Occurrence_Log.Entries (Occurrence_Log.Last) :=
+                                (Arg_Index => Target, Value_Count => 0, Word_Loc => Node.Option_Data.Name_Loc);
                               Open_Entry := Occurrence_Log.Last;
                            end if;
                            Bind_Option_Value
-                          (Target, AST.Get_Value (Node.Option_Data), Node.Option_Data.Name_Loc, Node.Option_Data.Value_Loc);
+                             (Target,
+                              AST.Get_Value (Node.Option_Data),
+                              Node.Option_Data.Name_Loc,
+                              Node.Option_Data.Value_Loc);
                         end if;
                      end;
 
@@ -3959,7 +3973,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      begin
                         if VP.Is_Found (Result) then
                            declare
-                              Vals : constant VP.Value_Vector := VP.Values (Result);
+                              Vals          : constant VP.Value_Vector := VP.Values (Result);
                               --  The source of these values, for the
                               --  diagnostics (FUNC-DIAG-005)
                               Provider_Note : constant Translated_Text :=
@@ -4044,8 +4058,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  only path (Bind_Env_Entities, FUNC-ENV-004) and are intentionally NOT
    --  iterated here — prefix derivation SHALL NOT apply to them.
    --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-C)
-   procedure Bind_Option_Env_Bindings (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List)
-   is
+   procedure Bind_Option_Env_Bindings (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
       use type Aclida.CLI.Value_Source.Value_Source;
       use type Env.Env_Source;
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
@@ -4114,9 +4127,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  end loop;
                                  Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
                                  Check_Source_Arity
-                                   (Entity,
-                                    Natural (Args.String_Type_Vectors.Length (Values)),
-                                    Effective);
+                                   (Entity, Natural (Args.String_Type_Vectors.Length (Values)), Effective);
                               end;
                            else
                               --  Flags fall through the same path:
@@ -4125,8 +4136,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               begin
                                  Args.Add_Value_From_String (Entity.all, Reading.Value);
                                  Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
-                                 Check_Source_Arity
-                                   (Entity, 1, Effective);
+                                 Check_Source_Arity (Entity, 1, Effective);
                               exception
                                  when E : others =>
                                     Diag.Append (Diags, Env_Value_Error (Entity, Effective, E));
@@ -4175,7 +4185,8 @@ package body Aclida.CLI.Commands.Root_Command is
                              (Msgid   => "the value is the default of '{0}'",
                               Ctxt    => "note",
                               Params  => [1 => Display_Name (Entity)],
-                              Default => To_String_Type ("the value is the default of ") & Quoted (Display_Name (Entity))));
+                              Default =>
+                                To_String_Type ("the value is the default of ") & Quoted (Display_Name (Entity))));
                         Diag.Append (Diags, D);
                      end;
                end;
@@ -4276,7 +4287,8 @@ package body Aclida.CLI.Commands.Root_Command is
             then
                declare
                   Start     : Positive := Node_Index - 1;
-                  Reg_Arg   : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (Node_Target (Node_Index - 1)).Arg;
+                  Reg_Arg   : constant Args.Argument_Access :=
+                    Root_Cmd.Custom_Args.Args (Node_Target (Node_Index - 1)).Arg;
                   Max       : constant Positive := Option_Max_Values (Reg_Arg);
                   Delimiter : constant Character_Type := Args.Get_List_Delimiter (Reg_Arg);
                begin
@@ -4305,7 +4317,10 @@ package body Aclida.CLI.Commands.Root_Command is
                              & Quoted (Spelling)
                              & (if Max = 1
                                 then To_String_Type (" takes one value per occurrence")
-                                else To_String_Type (" takes ") & Image (Max) & To_String_Type (" values per occurrence"))));
+                                else
+                                  To_String_Type (" takes ")
+                                  & Image (Max)
+                                  & To_String_Type (" values per occurrence"))));
 
                      if Delimiter /= Character_Type'Val (0) then
                         --  The list form: the values of the occurrence and
@@ -4314,7 +4329,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            List : String_Type := Spelling & To_String_Type (" ");
                         begin
                            for K in Start .. Node_Index - 1 loop
-                              List := List & AST.Get_Value (AST.Element (Tree.Nodes, K).Option_Data) & From_Character (Delimiter);
+                              List :=
+                                List
+                                & AST.Get_Value (AST.Element (Tree.Nodes, K).Option_Data)
+                                & From_Character (Delimiter);
                            end loop;
                            List := List & Token;
                            Diag.Add_Help
@@ -4363,7 +4381,8 @@ package body Aclida.CLI.Commands.Root_Command is
              (Msgid   => "option '{0}' cannot be used more than once",
               Ctxt    => "error",
               Params  => [1 => Repeat_Word],
-              Default => To_String_Type ("option ") & Quoted (Repeat_Word) & To_String_Type (" cannot be used more than once")));
+              Default =>
+                To_String_Type ("option ") & Quoted (Repeat_Word) & To_String_Type (" cannot be used more than once")));
    begin
       Diag.Add_Span
         (D,
@@ -4371,14 +4390,20 @@ package body Aclida.CLI.Commands.Root_Command is
            (Word_Loc (First_Node),
             Diag.Secondary,
             I18n_Calls.Tr_Text
-              (Msgid => "first occurrence", Ctxt => "label", Params => [], Default => To_String_Type ("first occurrence"))));
+              (Msgid   => "first occurrence",
+               Ctxt    => "label",
+               Params  => [],
+               Default => To_String_Type ("first occurrence"))));
       Diag.Add_Span
         (D,
          Span_Of
            (Word_Loc (Repeat_Node),
             Diag.Primary,
             I18n_Calls.Tr_Text
-              (Msgid => "second occurrence", Ctxt => "label", Params => [], Default => To_String_Type ("second occurrence"))));
+              (Msgid   => "second occurrence",
+               Ctxt    => "label",
+               Params  => [],
+               Default => To_String_Type ("second occurrence"))));
       if not String_Types."=" (First_Word, Repeat_Word) then
          Diag.Add_Note
            (D,
@@ -4386,12 +4411,19 @@ package body Aclida.CLI.Commands.Root_Command is
               (Msgid   => "'{0}' and '{1}' set the same option",
                Ctxt    => "note",
                Params  => [1 => First_Word, 2 => Repeat_Word],
-               Default => Quoted (First_Word) & To_String_Type (" and ") & Quoted (Repeat_Word) & To_String_Type (" set the same option")));
+               Default =>
+                 Quoted (First_Word)
+                 & To_String_Type (" and ")
+                 & Quoted (Repeat_Word)
+                 & To_String_Type (" set the same option")));
       end if;
       Diag.Add_Help
         (D,
          I18n_Calls.Tr_Text
-           (Msgid => "remove one of them", Ctxt => "help", Params => [], Default => To_String_Type ("remove one of them")));
+           (Msgid   => "remove one of them",
+            Ctxt    => "help",
+            Params  => [],
+            Default => To_String_Type ("remove one of them")));
       Emit_Diagnostic (D);
    end Emit_Repeated_Option;
 
@@ -4735,8 +4767,7 @@ package body Aclida.CLI.Commands.Root_Command is
          if Length (Shape_Conflict) > 0 then
             Emit_Diagnostic
               (Diag.Error
-                 ("internal-error",
-                  To_String_Type ("conflicting declarations of option ") & Quoted (Shape_Conflict)));
+                 ("internal-error", To_String_Type ("conflicting declarations of option ") & Quoted (Shape_Conflict)));
             return Exit_Internal;
          end if;
 
@@ -4771,7 +4802,8 @@ package body Aclida.CLI.Commands.Root_Command is
                             (Msgid   => "option '{0}' requires a value",
                              Ctxt    => "error",
                              Params  => [1 => Spelling],
-                             Default => To_String_Type ("option ") & Quoted (Spelling) & To_String_Type (" requires a value")));
+                             Default =>
+                               To_String_Type ("option ") & Quoted (Spelling) & To_String_Type (" requires a value")));
                   begin
                      Fire_Error_Hooks (Hks.On_Parse_Error);
                      Diag.Add_Span (D, Diag.Insertion_Span (Parse_Result.Error_Loc.Arg));
@@ -4941,7 +4973,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                  begin
                                     Fire_Error_Hooks (Hks.On_Command_Not_Found);
                                     Diag.Add_Span
-                                      (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, Resolution.Remaining_Args)));
+                                      (D,
+                                       Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, Resolution.Remaining_Args)));
                                     if Sug.Suggestion_Count (Suggestions) > 0 then
                                        Add_Suggestions (D, Suggestions, Command_Suggestion);
                                     else
@@ -4968,22 +5001,21 @@ package body Aclida.CLI.Commands.Root_Command is
 
                   --  Step 7: Create execution context
                   declare
-                     Resolved_Cmd_Id       : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
-                     Resolved_Cmd          : constant Cmd.Command :=
-                       Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
-                     Resolved_Name         : constant String := As_UTF_8 (Cmd.Get_Name (Resolved_Cmd));
-                     Context               : aliased Ctx.Execution_Context :=
+                     Resolved_Cmd_Id     : constant Cmd.Command_Id := Cmd.Path_Leaf (Resolution.Path);
+                     Resolved_Cmd        : constant Cmd.Command := Cmd.Get_Command (Root_Cmd.Registry, Resolved_Cmd_Id);
+                     Resolved_Name       : constant String := As_UTF_8 (Cmd.Get_Name (Resolved_Cmd));
+                     Context             : aliased Ctx.Execution_Context :=
                        Ctx.Create_Context (Resolved_Cmd_Id, Resolution.Path);
-                     Exec_Result           : Exec.Execution_Result;
+                     Exec_Result         : Exec.Execution_Result;
                      --  Aggregate for collecting parse/validation errors
-                     Diags                 : Diag.Diagnostic_List;
+                     Diags               : Diag.Diagnostic_List;
                      --  First positional token left unbound (0 = none) @relation(FUNC-PARSE-023)
-                     First_Surplus_Index   : Natural := 0;
+                     First_Surplus_Index : Natural := 0;
                      --  Option occurrences and the first Single repeat
                      --  (FUNC-PARSE-024 / FUNC-PARSE-025)
-                     Occurrence_Log        : Occurrence_Log_Type;
-                     First_Repeat_Node     : Natural;
-                     First_Of_Repeat       : Natural;
+                     Occurrence_Log      : Occurrence_Log_Type;
+                     First_Repeat_Node   : Natural;
+                     First_Of_Repeat     : Natural;
 
                      use type Aclida.CLI.Value_Source.Value_Source;
 
@@ -5234,7 +5266,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                             Ctxt    => "warning",
                                             Params  => [1 => Word],
                                             Default =>
-                                              To_String_Type ("command ") & Quoted (Word) & To_String_Type (" is deprecated")));
+                                              To_String_Type ("command ")
+                                              & Quoted (Word)
+                                              & To_String_Type (" is deprecated")));
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
                                     if Length (Cmd.Get_Deprecation_Message (Path_Cmd)) > 0 then
@@ -5253,7 +5287,8 @@ package body Aclida.CLI.Commands.Root_Command is
                               if Args.Is_Deprecated (Reg_Arg) and then not Run_Locations (J).Is_Empty then
                                  declare
                                     First : constant Arg_Location := Run_Locations (J).First_Element;
-                                    Loc   : constant Source_Loc := (if First.Word.Arg > 0 then First.Word else First.Value);
+                                    Loc   : constant Source_Loc :=
+                                      (if First.Word.Arg > 0 then First.Word else First.Value);
                                     Text  : constant String_Type := Token_Text (Loc);
                                     D     : Diag.Diagnostic :=
                                       Diag.Warning
@@ -5263,7 +5298,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                             Ctxt    => "warning",
                                             Params  => [1 => Text],
                                             Default =>
-                                              To_String_Type ("option ") & Quoted (Text) & To_String_Type (" is deprecated")));
+                                              To_String_Type ("option ")
+                                              & Quoted (Text)
+                                              & To_String_Type (" is deprecated")));
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));
                                     if Length (Args.Get_Deprecation_Message (Reg_Arg)) > 0 then
@@ -5377,7 +5414,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                        begin
                                           if not Arity_Result.Is_Valid then
                                              declare
-                                                D : Diag.Diagnostic := Arity_Error (Reg_Arg, Arity_Result.Error_Message);
+                                                D : Diag.Diagnostic :=
+                                                  Arity_Error (Reg_Arg, Arity_Result.Error_Message);
                                              begin
                                                 Diag.Add_Span (D, Span_Of (Occurrence_Log.Entries (K).Word_Loc));
                                                 Diag.Append (Diags, D);
@@ -5412,7 +5450,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                             Ctxt    => "error",
                                             Params  => [1 => Name],
                                             Default =>
-                                              To_String_Type ("the option ") & Quoted (Name) & To_String_Type (" is required")));
+                                              To_String_Type ("the option ")
+                                              & Quoted (Name)
+                                              & To_String_Type (" is required")));
                                  begin
                                     Diag.Add_Span
                                       (D,
@@ -5423,7 +5463,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                             (Msgid   => "add '{0}' here",
                                              Ctxt    => "label",
                                              Params  => [1 => Name],
-                                             Default => To_String_Type ("add ") & Quoted (Name) & To_String_Type (" here"))));
+                                             Default =>
+                                               To_String_Type ("add ") & Quoted (Name) & To_String_Type (" here"))));
                                     if Length (Env_Name) > 0 then
                                        Diag.Add_Help
                                          (D,
@@ -5431,7 +5472,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                             (Msgid   => "to give the value from the environment, set '{0}'",
                                              Ctxt    => "help",
                                              Params  => [1 => Env_Name],
-                                             Default => To_String_Type ("to give the value from the environment, set ") & Quoted (Env_Name)));
+                                             Default =>
+                                               To_String_Type ("to give the value from the environment, set ")
+                                               & Quoted (Env_Name)));
                                     end if;
                                     Diag.Append (Diags, D);
                                  end;
@@ -5622,13 +5665,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                          Ctxt    => "error",
                                          Params  => [1 => Path_Text],
                                          Default =>
-                                           To_String_Type ("the command ") & Quoted (Path_Text)
+                                           To_String_Type ("the command ")
+                                           & Quoted (Path_Text)
                                            & To_String_Type (" has no handler")));
                               begin
                                  Diag.Add_Help
                                    (D,
                                     I18n_Calls.Tr_Text
-                                      (Msgid   => "attach a handler with Set_Handler, or declare a help topic with Make_Topic",
+                                      (Msgid   =>
+                                         "attach a handler with Set_Handler, or declare a help topic with Make_Topic",
                                        Ctxt    => "help",
                                        Params  => [],
                                        Default =>

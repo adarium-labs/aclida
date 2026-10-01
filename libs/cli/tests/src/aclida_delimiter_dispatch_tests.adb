@@ -818,7 +818,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Code := Root.Run (App, Argv ("sub extra"));
          Assert (Code = Root.Exit_Success, Label & " app sub extra: must succeed");
          Assert (Sub_Ran, Label & " app sub extra: sub's handler must run");
-         Assert (Handler_Unknown_Count = Collected (1), Label & " app sub extra: 'extra' collected only in Collector mode");
+         Assert
+           (Handler_Unknown_Count = Collected (1), Label & " app sub extra: 'extra' collected only in Collector mode");
          Assert (Spy_Unexpected_Calls = 0, Label & " app sub extra: no Unexpected argument");
       end;
 
@@ -837,7 +838,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Assert
            (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
             Label & " direct app a b: only 'a' is bound");
-         Assert (Handler_Unknown_Count = Collected (1), Label & " direct app a b: 'b' collected only in Collector mode");
+         Assert
+           (Handler_Unknown_Count = Collected (1), Label & " direct app a b: 'b' collected only in Collector mode");
          Assert (Spy_Unexpected_Calls = 0, Label & " direct app a b: no Unexpected argument");
       end;
 
@@ -856,7 +858,9 @@ package body Aclida_Delimiter_Dispatch_Tests is
          Assert
            (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value (Pos) = +"a",
             Label & " app sub a -- b c: only 'a' is bound");
-         Assert (Handler_Unknown_Count = Collected (2), Label & " app sub a -- b c: 'b', 'c' collected only in Collector mode");
+         Assert
+           (Handler_Unknown_Count = Collected (2),
+            Label & " app sub a -- b c: 'b', 'c' collected only in Collector mode");
          Assert (Spy_Unexpected_Calls = 0, Label & " app sub a -- b c: no Unexpected argument");
       end;
    end Check_Surplus_Ignored;

@@ -77,8 +77,10 @@ package body Aclida.CLI.Diagnostics is
    end Point_At;
 
    procedure Point_At
-     (D : in out Diagnostic; Handle : Aclida.CLI.Arguments.Argument_Access; Label : String_Type; Primary : Boolean := True)
-   is
+     (D       : in out Diagnostic;
+      Handle  : Aclida.CLI.Arguments.Argument_Access;
+      Label   : String_Type;
+      Primary : Boolean := True) is
    begin
       Point_At (D, Handle, Aclida.CLI.I18n.Call_Sites.App_Text (Label), Primary);
    end Point_At;

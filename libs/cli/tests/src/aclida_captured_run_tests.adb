@@ -121,11 +121,25 @@ package body Aclida_Captured_Run_Tests is
      "error: unknown option '--bogus'" & LF & "  |" & LF & "  | app --bogus" & LF & "  |     ^^^^^^^" & LF;
 
    REQUIRED_OUTPUT : constant String :=
-     "error: the option '--output' is required" & LF & "  |" & LF & "  | app" & LF & "  |    ^ add '--output' here" & LF;
+     "error: the option '--output' is required"
+     & LF
+     & "  |"
+     & LF
+     & "  | app"
+     & LF
+     & "  |    ^ add '--output' here"
+     & LF;
 
    --  The same after the command word of "app sub"
    REQUIRED_OUTPUT_SUB : constant String :=
-     "error: the option '--output' is required" & LF & "  |" & LF & "  | app sub" & LF & "  |        ^ add '--output' here" & LF;
+     "error: the option '--output' is required"
+     & LF
+     & "  |"
+     & LF
+     & "  | app sub"
+     & LF
+     & "  |        ^ add '--output' here"
+     & LF;
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
    procedure Test_Required_Missing_Exact_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is

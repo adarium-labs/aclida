@@ -58,8 +58,7 @@ is
       Is_Long  : Boolean := True;
       Present  : Boolean := True;
       Position : Natural := 0;
-      Loc      : Source_Loc := No_Loc)
-      return Parsed_Flag is
+      Loc      : Source_Loc := No_Loc) return Parsed_Flag is
    begin
       return (Name => Name, Is_Long => Is_Long, Present => Present, Position => Position, Loc => Loc);
    end Make_Flag;

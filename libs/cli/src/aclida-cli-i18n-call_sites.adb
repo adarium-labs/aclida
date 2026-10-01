@@ -100,8 +100,7 @@ package body Aclida.CLI.I18n.Call_Sites is
    end Tr_Plural;
 
    --  Record Msgid, Ctxt and Params (as-is) beside Text.
-   function Make_Text
-     (Msgid : String; Ctxt : String; Params : Param_Array; Text : String_Type) return Translated_Text
+   function Make_Text (Msgid : String; Ctxt : String; Params : Param_Array; Text : String_Type) return Translated_Text
    is
       Result : Translated_Text :=
         (Msgid       => To_String_Type (Msgid),

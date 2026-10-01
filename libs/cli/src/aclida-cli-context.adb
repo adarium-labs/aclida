@@ -426,9 +426,7 @@ is
    --  Application Diagnostics (ADR-0030)  @relation(FUNC-DIAG-009)
    ---------------------------------------------------------------------------
 
-   procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic)
-   with SPARK_Mode => Off
-   is
+   procedure Report (Ctx : in out Execution_Context; D : Aclida.CLI.Diagnostics.Diagnostic) with SPARK_Mode => Off is
       use type Aclida.CLI.Diagnostics.Severity_Level;
    begin
       Aclida.CLI.Diagnostics.Record_Reported (D);
@@ -442,7 +440,8 @@ is
       end if;
    end Report;
 
-   procedure Report_Error (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
+   procedure Report_Error
+     (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
    with SPARK_Mode => Off
    is
       D : Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Diagnostics.Error ("application", Message);

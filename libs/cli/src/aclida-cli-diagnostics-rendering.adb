@@ -26,8 +26,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    ELLIPSIS : constant WWC := WWC'Val (16#2026#);
 
-   function Cat (Left, Right : String_Type) return String_Type
-   renames String_Types."&";
+   function Cat (Left, Right : String_Type) return String_Type renames String_Types."&";
 
    ---------------------------------------------------------------------------
    --  Styles
@@ -60,7 +59,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
          when 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '-' | '_' | '.' | '/' | ':' | '=' | ',' | '+' | '@' | '%' | '^' =>
             return True;
 
-         when others =>
+         when others                                                                                                 =>
             return False;
       end case;
    end Is_Safe;
@@ -349,10 +348,10 @@ package body Aclida.CLI.Diagnostics.Rendering is
       end loop;
 
       declare
-         Width  : constant Positive := Max_C2 + Max_Label + 3;
+         Width   : constant Positive := Max_C2 + Max_Label + 3;
          Marker  : Row (1 .. Width);
          Hanging : Natural := 0;
-         Result : Term.Terminal_Buffer;
+         Result  : Term.Terminal_Buffer;
       begin
          --  Secondary markers first, so that a primary span wins an overlap.
          for Pass in reverse Span_Kind loop
@@ -423,8 +422,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
 
    --  The command-line rows of D.  Dropped receives the notes of the
    --  secondary spans that the window leaves out.
-   function Snippet
-     (D : Diagnostic; Width : Positive; Dropped : in out Text_Vectors.Vector) return Term.Terminal_Buffer
+   function Snippet (D : Diagnostic; Width : Positive; Dropped : in out Text_Vectors.Vector) return Term.Terminal_Buffer
    is
       Args  : constant String_List := Diagnostics.Argv (D);
       N     : constant Natural := Natural (Args.Length);

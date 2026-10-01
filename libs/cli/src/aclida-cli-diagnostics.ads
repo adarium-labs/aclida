@@ -86,8 +86,7 @@ is
    end record;
 
    --  A span over the whole token Token.
-   function Token_Span
-     (Token : Natural; Kind : Span_Kind := Primary; Label : Translated_Text := No_Text) return Span
+   function Token_Span (Token : Natural; Kind : Span_Kind := Primary; Label : Translated_Text := No_Text) return Span
    is ((Kind => Kind, Token => Token, First => 0, Last => 0, Insertion => False, Label => Label));
 
    --  An insertion point after the token Token.
@@ -140,7 +139,10 @@ is
 
    --  Point_At with an application label.
    procedure Point_At
-     (D : in out Diagnostic; Handle : Aclida.CLI.Arguments.Argument_Access; Label : String_Type; Primary : Boolean := True);
+     (D       : in out Diagnostic;
+      Handle  : Aclida.CLI.Arguments.Argument_Access;
+      Label   : String_Type;
+      Primary : Boolean := True);
 
    --  The code that Run returns for this diagnostic (an error only).
    --  @relation(FUNC-DIAG-009) @relation(FUNC-DIAG-011)

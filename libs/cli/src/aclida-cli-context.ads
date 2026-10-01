@@ -490,7 +490,8 @@ is
 
    --  Report an error with Message and one primary span on Handle.
    --  @relation(FUNC-DIAG-009)
-   procedure Report_Error (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
+   procedure Report_Error
+     (Ctx : in out Execution_Context; Handle : Aclida.CLI.Arguments.Argument_Access; Message : String_Type)
    with SPARK_Mode => Off;
 
 end Aclida.CLI.Context;

@@ -78,7 +78,6 @@ package body Aclida_Declaration_Checks_Tests is
       Root.Add_Option (App, Sub_Id, New_Option ("x"));
    end Sub_Option_X;
 
-
    procedure Sub_Option_Short_Y is
    begin
       Root.Add_Option (App, Sub_Id, New_Option ("beta", Short => 'y'));

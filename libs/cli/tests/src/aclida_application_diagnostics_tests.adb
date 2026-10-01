@@ -51,7 +51,9 @@ package body Aclida_Application_Diagnostics_Tests is
    Pre_Parse_Count, Post_Parse_Count, Parse_Error_Count, Finalize_Count : Natural := 0;
 
    procedure Count_Pre_Parse
-     (Context : in out Aclida.CLI.Context.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Hks.Hook_Context;
+      Result   : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
@@ -60,7 +62,9 @@ package body Aclida_Application_Diagnostics_Tests is
    end Count_Pre_Parse;
 
    procedure Count_Post_Parse
-     (Context : in out Aclida.CLI.Context.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Hks.Hook_Context;
+      Result   : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
@@ -69,7 +73,9 @@ package body Aclida_Application_Diagnostics_Tests is
    end Count_Post_Parse;
 
    procedure Count_Parse_Error
-     (Context : in out Aclida.CLI.Context.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Hks.Hook_Context;
+      Result   : out Hks.Hook_Result)
    is
       pragma Unreferenced (Context, Hook_Ctx);
    begin
@@ -82,7 +88,9 @@ package body Aclida_Application_Diagnostics_Tests is
    Finalize_Has_Error : Boolean := False;
 
    procedure Count_Finalize
-     (Context : in out Aclida.CLI.Context.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+     (Context  : in out Aclida.CLI.Context.Execution_Context;
+      Hook_Ctx : in out Hks.Hook_Context;
+      Result   : out Hks.Hook_Result)
    is
       pragma Unreferenced (Hook_Ctx);
    begin
@@ -160,14 +168,7 @@ package body Aclida_Application_Diagnostics_Tests is
          Assert (Run.Code = Root.Exit_Usage_Error, "an application error exits 2, got" & Run.Code'Image);
          Assert_Text
            (Run.Stderr,
-            "error: port 80 is reserved"
-            & LF
-            & "  |"
-            & LF
-            & "  | app --port 80"
-            & LF
-            & "  |     ------ ^^"
-            & LF,
+            "error: port 80 is reserved" & LF & "  |" & LF & "  | app --port 80" & LF & "  |     ------ ^^" & LF,
             "Report_Error");
       end;
    end Test_Report_Error;

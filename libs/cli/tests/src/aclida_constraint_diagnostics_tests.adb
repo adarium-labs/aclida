@@ -278,8 +278,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Constraint
         (App,
          Rules.Rule
-           (Age_Rules.Make_Less_Than_Condition (Age, 18),
-            Effects.Must_Not_Have ([Args.To_Argument_Access (Night_F)])));
+           (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Must_Not_Have ([Args.To_Argument_Access (Night_F)])));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--age 15 --nightclub"),
          "error: '--nightclub' cannot be used with '--age'"

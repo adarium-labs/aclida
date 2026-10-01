@@ -217,7 +217,8 @@ package body Aclida.CLI.Suggestions is
             --  The limit applies to the bare names; a different prefix only
             --  ranks the candidate lower (one more unit of distance).
             if Distance <= Limit then
-               if Input_Prefix /= Option_Prefix and then Length (Input_Prefix) > 0 and then Length (Option_Prefix) > 0 then
+               if Input_Prefix /= Option_Prefix and then Length (Input_Prefix) > 0 and then Length (Option_Prefix) > 0
+               then
                   Distance := Distance + 1;
                end if;
                Insert_Sorted (Buffer, (Name => Valid_Options (I), Distance => Distance));

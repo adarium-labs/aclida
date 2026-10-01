@@ -1244,7 +1244,8 @@ package body Aclida_I18n_Tests is
          & String'("'"));
       Assert (Last_Param_Count = 1, "The parser missing-value template carries exactly one parameter");
       Assert
-        (To_Latin_1 (Last_Params (1)) = "--out", "Parameter 1 (option name, as typed) shall arrive AS-IS and unformatted");
+        (To_Latin_1 (Last_Params (1)) = "--out",
+         "Parameter 1 (option name, as typed) shall arrive AS-IS and unformatted");
 
       I18n.Deactivate;
    end Test_Parser_Missing_Value_Callback_Params;
@@ -1365,7 +1366,8 @@ package body Aclida_I18n_Tests is
          & Validation_Result_Message (Val.Max_Length (To_String_Type ("hello!"), 5))
          & String'("'"));
       Assert
-        (Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3)) = "the value is shorter than 3 characters",
+        (Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3))
+         = "the value is shorter than 3 characters",
          String'("Validation identity golden for min-length mismatch, got '")
          & Validation_Result_Message (Val.Min_Length (To_String_Type ("ab"), 3))
          & String'("'"));

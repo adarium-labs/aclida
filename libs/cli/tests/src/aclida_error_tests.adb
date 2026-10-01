@@ -153,7 +153,9 @@ package body Aclida_Error_Tests is
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
    begin
       Assert (not Has_Suggestions (Err), "Error should not have suggestions for very different input");
-      Assert (Formatted = "error: unknown command 'xyz123abc'", "Formatted error should carry no suggestion, got: " & Formatted);
+      Assert
+        (Formatted = "error: unknown command 'xyz123abc'",
+         "Formatted error should carry no suggestion, got: " & Formatted);
    end Test_Unknown_Command_No_Suggestion;
 
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -250,7 +252,8 @@ package body Aclida_Error_Tests is
       --  states the failure only, whatever the toggle says.
       Assert (Formatted_With = "error: Test", "Default formatting should be 'error: Test', got: " & Formatted_With);
       Assert
-        (Formatted_Without = "error: Test", "Disabled hint formatting should be 'error: Test', got: " & Formatted_Without);
+        (Formatted_Without = "error: Test",
+         "Disabled hint formatting should be 'error: Test', got: " & Formatted_Without);
    end Test_Help_Hint_Toggle;
 
    ---------------------------------------------------------------------------

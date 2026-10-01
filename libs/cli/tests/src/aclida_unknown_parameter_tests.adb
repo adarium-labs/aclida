@@ -309,7 +309,11 @@ package body Aclida_Unknown_Parameter_Tests is
       pragma Unreferenced (T);
       Context   : Ctx.Execution_Context := Ctx.Create_Context;
       Param     : constant AST.Unknown_Parameter :=
-        (Name => To_String_Type ("custom-opt"), Value => To_String_Type ("custom-val"), Is_Long => True, Position => 3, others => <>);
+        (Name     => To_String_Type ("custom-opt"),
+         Value    => To_String_Type ("custom-val"),
+         Is_Long  => True,
+         Position => 3,
+         others   => <>);
       Retrieved : AST.Unknown_Parameter;
    begin
       Ctx.Add_Unknown_Parameter (Context, Param);

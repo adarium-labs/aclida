@@ -172,7 +172,9 @@ package body Aclida_Parse_Diagnostics_Tests is
          & LF
          & "  | app --output-dir"
          & LF
-         & "  |" & [1 .. 17 => ' '] & "^"
+         & "  |"
+         & [1 .. 17 => ' ']
+         & "^"
          & LF
          & "  = help: write a value after '--output-dir'"
          & LF,
@@ -196,7 +198,10 @@ package body Aclida_Parse_Diagnostics_Tests is
          & LF
          & "  | app --no-section EXAMPLES AUTHORS"
          & LF
-         & "  |     " & [1 .. 12 => '-'] & [1 .. 10 => ' '] & [1 .. 7 => '^']
+         & "  |     "
+         & [1 .. 12 => '-']
+         & [1 .. 10 => ' ']
+         & [1 .. 7 => '^']
          & LF
          & "  = help: repeat the option or use a list: '--no-section EXAMPLES,AUTHORS'"
          & LF
@@ -244,11 +249,17 @@ package body Aclida_Parse_Diagnostics_Tests is
          & LF
          & "  | app --output-dir out --section 3 --section 5"
          & LF
-         & "  | " & Pad & "---------   ^^^^^^^^^ second occurrence"
+         & "  | "
+         & Pad
+         & "---------   ^^^^^^^^^ second occurrence"
          & LF
-         & "  | " & Pad & "|"
+         & "  | "
+         & Pad
+         & "|"
          & LF
-         & "  | " & Pad & "first occurrence"
+         & "  | "
+         & Pad
+         & "first occurrence"
          & LF
          & "  = help: remove one of them"
          & LF,
