@@ -921,6 +921,27 @@ is
                   --  fall back to the short description as before.
                   Desc := I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text");
                end if;
+               --  A deprecated command says so in its own help, as in the
+               --  command lists: "(DEPRECATED: <message>) <description>"
+               --  (KI-034).  @relation(FUNC-DIAG-012)
+               if Cmd.Is_Deprecated (The_Cmd) then
+                  declare
+                     Label   : constant String_Type :=
+                       I18n_Calls.Tr (Aclida.Defaults.Config.Deprecated_Label.all, "annotation");
+                     Message : constant String_Type :=
+                       I18n_Calls.Tr (Cmd.Get_Deprecation_Message (The_Cmd), "app-text");
+                     Inner   : constant String_Type :=
+                       (if Length (Message) > 0 then Label & To_String_Type (": ") & Message else Label);
+                     Notice  : constant String_Type :=
+                       I18n_Calls.Tr_Template
+                         (Msgid   => "({0})",
+                          Ctxt    => "annotation",
+                          Params  => [1 => Inner],
+                          Default => To_String_Type ("(") & Inner & To_String_Type (")"));
+                  begin
+                     Desc := (if Length (Desc) > 0 then Notice & To_String_Type (" ") & Desc else Notice);
+                  end;
+               end if;
                if Length (Desc) = 0 then
                   return Invisible_Section;
                end if;
