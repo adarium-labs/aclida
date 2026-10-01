@@ -98,7 +98,9 @@ package body Aclida.CLI.Completion.Engine is
             end if;
          end loop;
          Find_Chain_Option (Registry, Id, Slice (Word, 3, Word_Len), ' ', Def, Found);
-         if Found and then Def.Requires_Value then
+         --  A bare optional-value option leaves the next word alone
+         --  (FUNC-SHELL-020 AC3, FUNC-PARSE-029)
+         if Found and then Def.Requires_Value and then not Def.Optional_Value then
             Next_Is_Value := True;
             Value_Of := Def.Long_Name;
          end if;
@@ -108,7 +110,7 @@ package body Aclida.CLI.Completion.Engine is
          for J in 2 .. Word_Len loop
             Find_Chain_Option (Registry, Id, Empty_String, Element (Word, J), Def, Found);
             if Found and then Def.Requires_Value then
-               if J = Word_Len then
+               if J = Word_Len and then not Def.Optional_Value then
                   Next_Is_Value := True;
                   Value_Of := Def.Long_Name;
                end if;
@@ -526,14 +528,65 @@ package body Aclida.CLI.Completion.Engine is
       end;
    end Argument_Candidates;
 
-   function Generate_Completions
+   --  The candidates of an option value word Partial, delimiter-aware
+   --  (FUNC-SHELL-020 step 4): Kept is Partial up to and including its last
+   --  declared delimiter (code points), Rest the remainder; the candidates
+   --  of Arg for Rest become Lead & Kept & value, filtered on Lead &
+   --  Partial.  Without delimiters Kept is "" (FUNC-SHELL-019 unchanged).
+   --  @relation(FUNC-SHELL-020)
+   function Delimited_Candidates
+     (Arg : Args.Nullable_Argument_Access; Lead : String_Type; Partial : String_Type) return Completion_Result
+   is
+      Wide       : constant Wide_Wide_String := To_Wide_Wide_String (Partial);
+      Set        : constant Wide_Wide_String :=
+        (if Arg = null then "" else To_Wide_Wide_String (Args.Get_Delimiters (Arg)));
+      Last_Delim : Natural := 0;
+   begin
+      for K in Wide'Range loop
+         for D of Set loop
+            if Wide (K) = D then
+               Last_Delim := K;
+            end if;
+         end loop;
+      end loop;
+      declare
+         Kept   : constant String_Type :=
+           (if Last_Delim = 0 then Empty_String else From_Wide_Wide_String (Wide (Wide'First .. Last_Delim)));
+         Rest   : constant String_Type :=
+           (if Last_Delim = 0 then Partial else From_Wide_Wide_String (Wide (Last_Delim + 1 .. Wide'Last)));
+         Source : constant Completion_Result := Argument_Candidates (Arg, Rest);
+         Result : Completion_Result := Empty_Result;
+      begin
+         for I in 1 .. Item_Count (Source) loop
+            declare
+               Item : Completion_Item := Completion_Item_Vectors.Element (Source.Items, I);
+            begin
+               Item.Value := Lead & Kept & Item.Value;
+               Completion_Item_Vectors.Append (Result.Items, Item);
+            end;
+         end loop;
+         Result.Directive := Source.Directive;
+         Filter_By_Prefix (Result, Lead & Partial);
+         return Result;
+      end;
+   end Delimited_Candidates;
+
+   --  How the shell holds the cursor word (FUNC-SHELL-020 step 1): whole
+   --  ("--tag=a,b": zsh, fish, PowerShell), the value after a split '='
+   --  (bash: "--tag", "=", "a,b") or the '=' alone (bash: "--tag", "=").
+   type Word_Shape is (Whole, After_Equals, Equals_Only);
+
+   --  Generate_Completions on normalised words (Shape: how the shell holds
+   --  the cursor word).
+   function Generate_Normalised
      (Registry          : Cmd.Command_Registry;
       Root_Id           : Cmd.Command_Id;
       Words             : Args.String_Type_Array;
       Cursor            : Positive;
-      Argument_Lookup   : Argument_Lookup_Access := null;
-      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
-      Positional_Lookup : Positional_Lookup_Access := null) return Completion_Result
+      Argument_Lookup   : Argument_Lookup_Access;
+      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy;
+      Positional_Lookup : Positional_Lookup_Access;
+      Shape             : Word_Shape) return Completion_Result
    is
       Consumed    : Natural;
       Resolved_Id : Cmd.Command_Id;
@@ -648,6 +701,65 @@ package body Aclida.CLI.Completion.Engine is
       --  Step 2: Analyze what kind of completion the cursor expects
       Context := Analyze_Context (Registry, Resolved_Id, Words, Consumed, Cursor, Argument_Lookup);
 
+      --  Step 3a: an attached value "--name=<partial>" of a value-taking
+      --  option (required or optional) completes the value, spelled for
+      --  the shell (FUNC-SHELL-020 steps 3 and 5).  Before the dash branch,
+      --  which would offer option names.
+      declare
+         Word_Len : constant Natural := Length (Cursor_Word);
+         Eq       : Natural := 0;
+      begin
+         if Word_Len > 2 and then Element (Cursor_Word, 1) = '-' and then Element (Cursor_Word, 2) = '-' then
+            for J in 3 .. Word_Len loop
+               if Element (Cursor_Word, J) = '=' then
+                  Eq := J;
+                  exit;
+               end if;
+            end loop;
+         end if;
+         if Eq > 3 then
+            declare
+               package Par renames Aclida.CLI.Parsing.Parser;
+               Name  : constant String_Type := Slice (Cursor_Word, 3, Eq - 1);
+               Def   : Par.Option_Def;
+               Found : Boolean;
+            begin
+               Find_Chain_Option (Registry, Resolved_Id, Name, ' ', Def, Found);
+               if Found and then Def.Requires_Value then
+                  declare
+                     Lead    : constant String_Type := Slice (Cursor_Word, 1, Eq);
+                     Partial : constant String_Type :=
+                       (if Eq < Word_Len then Slice (Cursor_Word, Eq + 1, Word_Len) else Empty_String);
+                     Arg     : constant Args.Nullable_Argument_Access :=
+                       (if Argument_Lookup = null then null else Argument_Lookup (Name));
+                     Whole_R : constant Completion_Result := Delimited_Candidates (Arg, Lead, Partial);
+                  begin
+                     if Shape = Whole then
+                        return Whole_R;
+                     end if;
+                     --  bash: re-spell each candidate for the word it
+                     --  replaces (the value, or the '=')
+                     Result := Empty_Result;
+                     Result.Directive := Whole_R.Directive;
+                     for I in 1 .. Item_Count (Whole_R) loop
+                        declare
+                           Item : Completion_Item := Completion_Item_Vectors.Element (Whole_R.Items, I);
+                           Tail : constant String_Type :=
+                             (if Length (Item.Value) > Eq
+                              then Slice (Item.Value, Eq + 1, Length (Item.Value))
+                              else Empty_String);
+                        begin
+                           Item.Value := (if Shape = Equals_Only then To_String_Type ("=") & Tail else Tail);
+                           Completion_Item_Vectors.Append (Result.Items, Item);
+                        end;
+                     end loop;
+                     return Result;
+                  end;
+               end if;
+            end;
+         end if;
+      end;
+
       --  Step 3: Generate candidates based on context
       --  When the word being completed already begins with '-' the user is
       --  typing an option/flag name, so always offer option-name completions
@@ -663,7 +775,8 @@ package body Aclida.CLI.Completion.Engine is
                Append_All (Result, Option_Candidates);
 
             when Expecting_Option_Value =>
-               Result := Argument_Candidates (Context.Current_Option, Cursor_Word);
+               --  Delimiter-aware (FUNC-SHELL-020 step 4)
+               Result := Delimited_Candidates (Context.Current_Option, Empty_String, Cursor_Word);
 
             when Expecting_Positional   =>
                Result := Positional_Candidates;
@@ -681,6 +794,89 @@ package body Aclida.CLI.Completion.Engine is
       Filter_By_Prefix (Result, Cursor_Word);
 
       return Result;
+   end Generate_Normalised;
+
+   --  @relation(FUNC-SHELL-005) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-019) @relation(FUNC-SHELL-020)
+   function Generate_Completions
+     (Registry          : Cmd.Command_Registry;
+      Root_Id           : Cmd.Command_Id;
+      Words             : Args.String_Type_Array;
+      Cursor            : Positive;
+      Argument_Lookup   : Argument_Lookup_Access := null;
+      Default_Policy    : Aclida.CLI.Occurrences.Occurrence_Policy := Aclida.CLI.Occurrences.Single;
+      Positional_Lookup : Positional_Lookup_Access := null) return Completion_Result
+   is
+      Equals : constant String_Type := To_String_Type ("=");
+
+      --  A long option word without '=' ("--tag"): the left part of a
+      --  bash-split attached value.
+      function Is_Long_Word (W : String_Type) return Boolean is
+      begin
+         if Length (W) <= 2 or else Element (W, 1) /= '-' or else Element (W, 2) /= '-' then
+            return False;
+         end if;
+         for J in 3 .. Length (W) loop
+            if Element (W, J) = '=' then
+               return False;
+            end if;
+         end loop;
+         return True;
+      end Is_Long_Word;
+
+      Norm       : Args.String_Type_Array (Words'First .. Words'Last);
+      Last       : Natural := Words'First - 1;
+      New_Cursor : Positive := Cursor;
+      Shape      : Word_Shape := Whole;
+      I          : Positive := Words'First;
+   begin
+      --  Step 0: word normalisation (FUNC-SHELL-020 step 1): bash splits
+      --  "--tag=a,b" into "--tag", "=", "a,b" (COMP_WORDBREAKS); join
+      --  [opt, "=", value] into "opt=value" and [opt, "="] at the cursor into
+      --  "opt=", recording the shape of the cursor word.
+      while I <= Words'Last loop
+         if I < Cursor
+           and then I + 1 <= Cursor
+           and then I + 1 <= Words'Last
+           and then Is_Long_Word (Words (I))
+           and then Words (I + 1) = Equals
+         then
+            Last := Last + 1;
+            if I + 1 = Cursor then
+               Norm (Last) := Words (I) & Equals;
+               New_Cursor := Last;
+               Shape := Equals_Only;
+               I := I + 2;
+            elsif I + 2 <= Words'Last then
+               Norm (Last) := Words (I) & Equals & Words (I + 2);
+               if I + 2 = Cursor then
+                  New_Cursor := Last;
+                  Shape := After_Equals;
+               end if;
+               I := I + 3;
+            else
+               Norm (Last) := Words (I);
+               I := I + 1;
+            end if;
+         else
+            Last := Last + 1;
+            Norm (Last) := Words (I);
+            if I = Cursor then
+               New_Cursor := Last;
+            end if;
+            I := I + 1;
+         end if;
+      end loop;
+
+      return
+        Generate_Normalised
+          (Registry,
+           Root_Id,
+           Norm (Words'First .. Last),
+           New_Cursor,
+           Argument_Lookup,
+           Default_Policy,
+           Positional_Lookup,
+           Shape);
    end Generate_Completions;
 
 end Aclida.CLI.Completion.Engine;

@@ -221,7 +221,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
@@ -235,14 +237,17 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Env_Name            : String_Type := Empty_String;
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
-      Allow_Empty_Env     : Boolean := False) return Argument_Access
+      Allow_Empty_Env     : Boolean := False;
+      Default_Hint        : String_Type := Empty_String) return Argument_Access
    is
       Result : constant Integer_Option_Access := new Integer_Option;
    begin
       Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
-      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
+      Aclida.CLI.Arguments.Set_Delimiters (Result.all, Delimiters);  --  @relation(FUNC-PARSE-015)
+      Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
       Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
       Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
@@ -258,6 +263,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Aclida.CLI.Arguments.Set_Default_Hint (Result.all, Default_Hint);  --  @relation(FUNC-HELP-020)
       return Argument_Access (Result);
    end Create_Option;
 
@@ -265,7 +271,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
@@ -287,7 +295,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
-      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
+      Aclida.CLI.Arguments.Set_Delimiters (Result.all, Delimiters);  --  @relation(FUNC-PARSE-015)
+      Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
       Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
       Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
@@ -311,7 +321,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
@@ -333,7 +345,9 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Aclida.CLI.Arguments.Set_Name (Result.all, Long_Name);
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
-      Aclida.CLI.Arguments.Set_Arity (Result.all, Arity_In);
+      Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
+      Aclida.CLI.Arguments.Set_Delimiters (Result.all, Delimiters);  --  @relation(FUNC-PARSE-015)
+      Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
       Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
       Aclida.CLI.Arguments.Set_Group_ID (Aclida.CLI.Arguments.Abstract_Argument (Result.all), Group_ID);
@@ -945,7 +959,8 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
-      Allow_Empty_Env : Boolean := False) return Argument_Access
+      Allow_Empty_Env : Boolean := False;
+      Default_Hint    : String_Type := Empty_String) return Argument_Access
    is
       Result : constant Argument_Access := new Integer_Environment_Variable;
    begin
@@ -958,6 +973,7 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
+      Aclida.CLI.Arguments.Set_Default_Hint (Result.all, Default_Hint);  --  @relation(FUNC-HELP-020)
       return Result;
    end Create_Environment_Variable;
 
@@ -1082,5 +1098,227 @@ package body Aclida.CLI.Types.Constrained.Integers is
    begin
       return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Optional-Value Option (FUNC-PARSE-029)
+   --  Delegates to Create_Option, then records the implicit values as text
+   --  (the image used by Get_Default_Value_As_String).
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-PARSE-029)
+   function Create_Optional_Value_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Implicit_Value      : T;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default_Hint        : String_Type := Empty_String) return Argument_Access
+   is
+      Result : constant Argument_Access :=
+        Create_Option
+          (Long_Name           => Long_Name,
+           Short_Name          => Short_Name,
+           Description         => Description,
+           Arity_In            => Arity_In,
+           Delimiters          => Delimiters,
+           Is_Deprecated       => Is_Deprecated,
+           Deprecation_Message => Deprecation_Message,
+           Group_ID            => Group_ID,
+           Category            => Category,
+           Hidden              => Hidden,
+           Inheritable         => Inheritable,
+           Occurrences         => Occurrences,
+           Required            => Required,
+           Value_Hint          => Value_Hint,
+           Completion_Provider => Completion_Provider,
+           Env_Name            => Env_Name,
+           Env_Is_Explicit     => Env_Is_Explicit,
+           Sensitive           => Sensitive,
+           Allow_Empty_Env     => Allow_Empty_Env,
+           Default_Hint        => Default_Hint);
+      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   begin
+      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Numeric.Image (Implicit_Value));
+      Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
+      return Result;
+   end Create_Optional_Value_Option;
+
+   --  @relation(FUNC-PARSE-029)
+   function Create_Optional_Value_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Implicit_Value      : T;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : T) return Argument_Access
+   is
+      Result : constant Argument_Access :=
+        Create_Option
+          (Long_Name           => Long_Name,
+           Short_Name          => Short_Name,
+           Description         => Description,
+           Arity_In            => Arity_In,
+           Delimiters          => Delimiters,
+           Is_Deprecated       => Is_Deprecated,
+           Deprecation_Message => Deprecation_Message,
+           Group_ID            => Group_ID,
+           Category            => Category,
+           Hidden              => Hidden,
+           Inheritable         => Inheritable,
+           Occurrences         => Occurrences,
+           Required            => Required,
+           Value_Hint          => Value_Hint,
+           Completion_Provider => Completion_Provider,
+           Env_Name            => Env_Name,
+           Env_Is_Explicit     => Env_Is_Explicit,
+           Sensitive           => Sensitive,
+           Allow_Empty_Env     => Allow_Empty_Env,
+           Default             => Default);
+      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   begin
+      Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Numeric.Image (Implicit_Value));
+      Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
+      return Result;
+   end Create_Optional_Value_Option;
+
+   --  @relation(FUNC-PARSE-029)
+   function Create_Optional_Value_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Implicit_Values     : Value_Vector;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default_Hint        : String_Type := Empty_String) return Argument_Access
+   is
+      Result : constant Argument_Access :=
+        Create_Option
+          (Long_Name           => Long_Name,
+           Short_Name          => Short_Name,
+           Description         => Description,
+           Arity_In            => Arity_In,
+           Delimiters          => Delimiters,
+           Is_Deprecated       => Is_Deprecated,
+           Deprecation_Message => Deprecation_Message,
+           Group_ID            => Group_ID,
+           Category            => Category,
+           Hidden              => Hidden,
+           Inheritable         => Inheritable,
+           Occurrences         => Occurrences,
+           Required            => Required,
+           Value_Hint          => Value_Hint,
+           Completion_Provider => Completion_Provider,
+           Env_Name            => Env_Name,
+           Env_Is_Explicit     => Env_Is_Explicit,
+           Sensitive           => Sensitive,
+           Allow_Empty_Env     => Allow_Empty_Env,
+           Default_Hint        => Default_Hint);
+      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   begin
+      for V of Implicit_Values loop
+         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Numeric.Image (V));
+      end loop;
+      Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
+      return Result;
+   end Create_Optional_Value_Option;
+
+   --  @relation(FUNC-PARSE-029)
+   function Create_Optional_Value_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Implicit_Values     : Value_Vector;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access
+   is
+      Result : constant Argument_Access :=
+        Create_Option
+          (Long_Name           => Long_Name,
+           Short_Name          => Short_Name,
+           Description         => Description,
+           Arity_In            => Arity_In,
+           Delimiters          => Delimiters,
+           Is_Deprecated       => Is_Deprecated,
+           Deprecation_Message => Deprecation_Message,
+           Group_ID            => Group_ID,
+           Category            => Category,
+           Hidden              => Hidden,
+           Inheritable         => Inheritable,
+           Occurrences         => Occurrences,
+           Required            => Required,
+           Value_Hint          => Value_Hint,
+           Completion_Provider => Completion_Provider,
+           Env_Name            => Env_Name,
+           Env_Is_Explicit     => Env_Is_Explicit,
+           Sensitive           => Sensitive,
+           Allow_Empty_Env     => Allow_Empty_Env,
+           Defaults            => Defaults);
+      Images : Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+   begin
+      for V of Implicit_Values loop
+         Aclida.CLI.Arguments.String_Type_Vectors.Append (Images, Numeric.Image (V));
+      end loop;
+      Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
+      return Result;
+   end Create_Optional_Value_Option;
 
 end Aclida.CLI.Types.Constrained.Integers;

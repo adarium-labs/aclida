@@ -255,11 +255,14 @@ is
 
    --  Create a multi-value option (repeatable: --opt a --opt b).
    --  At least one of Short or Long must be provided.
+   --  Value_Arity is an Option_Arity (minimum >= 1, ADR-0031): it is stored
+   --  as Arity.Arity (Value_Arity).
+   --  @relation(FUNC-PARSE-024)
    function Make_Multi_Option
      (Short       : Character_Type;
       Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
-      Value_Arity : Arity.Arity := Arity.One_Plus;
+      Value_Arity : Arity.Option_Arity := Arity.One_Plus;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    with

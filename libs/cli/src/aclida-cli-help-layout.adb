@@ -244,6 +244,48 @@ is
       end loop;
    end Render_Allowed_Detailed;
 
+   --  "(values separated by ',', ';' or ':')": each declared delimiter
+   --  quoted, joined through the "{0}, {1}" / "{0} or {1}" msgids, wrapped
+   --  in the translated "values separated by {0}" (ctxt
+   --  "annotation"); the parentheses stay outside the catalogue
+   --  (FUNC-HELP-021, tech spec §4.13).  Code-point based.
+   --  @relation(FUNC-HELP-021)
+   function Delimiters_Annotation (Delimiters : String_Type) return String_Type is
+      Wide   : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+      Joined : String_Type := Empty_String;
+
+      function Quote (C : Wide_Wide_Character) return String_Type
+      is (To_String_Type ("'") & From_Wide_Wide_String ([1 => C]) & To_String_Type ("'"));
+   begin
+      for K in Wide'Range loop
+         if K = Wide'First then
+            Joined := Quote (Wide (K));
+         elsif K < Wide'Last then
+            Joined :=
+              I18n_Calls.Tr_Template
+                (Msgid   => "{0}, {1}",
+                 Ctxt    => "annotation",
+                 Params  => [1 => Joined, 2 => Quote (Wide (K))],
+                 Default => Joined & To_String_Type (", ") & Quote (Wide (K)));
+         else
+            Joined :=
+              I18n_Calls.Tr_Template
+                (Msgid   => "{0} or {1}",
+                 Ctxt    => "annotation",
+                 Params  => [1 => Joined, 2 => Quote (Wide (K))],
+                 Default => Joined & To_String_Type (" or ") & Quote (Wide (K)));
+         end if;
+      end loop;
+      return
+        To_String_Type ("(")
+        & I18n_Calls.Tr_Template
+            (Msgid   => "values separated by {0}",
+             Ctxt    => "annotation",
+             Params  => [1 => Joined],
+             Default => To_String_Type ("values separated by ") & Joined)
+        & To_String_Type (")");
+   end Delimiters_Annotation;
+
    --  Dispatch on Annotation_Kind. All branches stay in String_Type;
    --  capability-aware styling delegates to Aclida.Style.Render which
    --  itself returns String_Type.
@@ -259,6 +301,10 @@ is
          when Aclida.CLI.Help.Annot_Repeatable              =>
             --  msgid "(repeatable)", ctxt "annotation" @relation(FUNC-HELP-015)
             Append_Annotation_Line (Buf, Ann_Indent, I18n_Calls.Tr (Ann.Text, "annotation"));
+
+         when Aclida.CLI.Help.Annot_Delimiters              =>
+            --  @relation(FUNC-HELP-021)
+            Append_Annotation_Line (Buf, Ann_Indent, Delimiters_Annotation (Ann.Text));
 
          when Aclida.CLI.Help.Annot_Allowed_Values          =>
             Render_Allowed_Values (Buf, Ann_Indent, Ann.Text);

@@ -43,6 +43,9 @@
 --    - FUNC-PARSE-003: Variadic arguments (exact, min, max, range counts) @relation(FUNC-PARSE-003)
 --    - FUNC-PARSE-014: Value arity specifications (fixed, range, optional, unbounded) @relation(FUNC-PARSE-014)
 --    - FUNC-PARSE-015: Delimiter-separated values (comma, colon, semicolon, custom) @relation(FUNC-PARSE-015)
+--    - FUNC-PARSE-024: Option_Arity, per-occurrence minimum >= 1 and compile-time
+--      rejection of positional-only constructors @relation(FUNC-PARSE-024)
+--    - FUNC-PARSE-030: Empty fields are values (code-point splitter) @relation(FUNC-PARSE-030)
 --
 --  @see Aclida.CLI.Validation for validation framework integration
 
@@ -127,10 +130,22 @@ is
        and then In_Range'Result.Range_Max = Max;
 
    --  Predefined common arities
+   --  Optional, Any_Count and At_Most are positional-only: they are abstract
+   --  for Option_Arity, so passing them to an option factory does not compile
+   --  (FUNC-PARSE-024).
    function Optional return Arity;     --  Zero_Or_One (0..1)
-   function Required return Arity;     --  Exactly (1)
+
+   --  Exactly (1).
+   --  @relation(FUNC-PARSE-024)
+   function Required return Arity
+   with Post => Required'Result.Kind = Exactly_N and then Required'Result.Exact_Count = 1;
+
    function Any_Count return Arity;    --  Zero_Or_More (0..infinity)
-   function One_Plus return Arity;     --  One_Or_More (1..infinity)
+
+   --  One_Or_More (1..infinity).
+   --  @relation(FUNC-PARSE-024)
+   function One_Plus return Arity
+   with Post => One_Plus'Result.Kind = One_Or_More;
 
    ---------------------------------------------------------------------------
    --  Arity Validation Result
@@ -163,16 +178,81 @@ is
    function Satisfies_Arity (Spec : Arity; Value_Count : Natural) return Boolean;
 
    --  Returns the minimum number of values required by an arity.
-   function Minimum_Required (Spec : Arity) return Natural;
+   --  Expression function: visible to the prover, so that every
+   --  library-level Option_Arity constant proves its predicate
+   --  (FUNC-PARSE-024).
+   --  @relation(FUNC-PARSE-014, FUNC-PARSE-024)
+   function Minimum_Required (Spec : Arity) return Natural
+   is (case Spec.Kind is
+         when Exactly_N    => Spec.Exact_Count,
+         when At_Least_N   => Spec.Min_Count,
+         when At_Most_N    => 0,
+         when Range_N_M    => Spec.Range_Min,
+         when Zero_Or_One  => 0,
+         when Zero_Or_More => 0,
+         when One_Or_More  => 1);
 
    --  Returns the maximum number of values allowed by an arity.
    --  Returns Natural'Last for unbounded arities.
-   function Maximum_Allowed (Spec : Arity) return Natural;
+   --  @relation(FUNC-PARSE-014, FUNC-PARSE-024)
+   function Maximum_Allowed (Spec : Arity) return Natural
+   is (case Spec.Kind is
+         when Exactly_N    => Spec.Exact_Count,
+         when At_Least_N   => Natural'Last,
+         when At_Most_N    => Spec.Max_Count,
+         when Range_N_M    => Spec.Range_Max,
+         when Zero_Or_One  => 1,
+         when Zero_Or_More => Natural'Last,
+         when One_Or_More  => Natural'Last);
 
    --  Returns a human-readable description of an arity specification.
    --  Examples: "exactly 2", "at least 1", "0 to 3", "any number"
    function Describe_Arity (Spec : Arity) return String_Type
    with SPARK_Mode => Off;
+
+   ---------------------------------------------------------------------------
+   --  Option Arity (ADR-0031 §1)
+   ---------------------------------------------------------------------------
+
+   --  The arity of ONE occurrence of an option: minimum at least 1
+   --  (FUNC-PARSE-024).  Declared after the queries so that every
+   --  constructor and query above is inherited (Exactly, At_Least, In_Range,
+   --  Required, One_Plus, Validate_Arity, Satisfies_Arity, Minimum_Required,
+   --  Maximum_Allowed, Describe_Arity).
+   --
+   --  Rule: never declare an object, component or out parameter of this type
+   --  without an initial value. GNAT does not check the predicate of a
+   --  default-initialised object (it silently holds Zero_Or_One). Storage
+   --  stays Arity; only constants and defaulted in parameters use this type.
+   --
+   --  Consequence of the inheritance: a call such as
+   --  Minimum_Required (Exactly (2)) is ambiguous; qualify the inner call
+   --  with Arity'(...).
+   --  @relation(FUNC-PARSE-024)
+   type Option_Arity is new Arity with Dynamic_Predicate => Minimum_Required (Arity (Option_Arity)) >= 1;
+
+   --  Positional-only constructors: not available for options. Passing them
+   --  where an Option_Arity is expected is a compile-time error (GNAT
+   --  reports "expected type Option_Arity, found type Option_Arity").
+   --  @relation(FUNC-PARSE-024)
+   overriding
+   function Optional return Option_Arity is abstract;
+
+   --  @relation(FUNC-PARSE-024)
+   overriding
+   function Any_Count return Option_Arity is abstract;
+
+   --  @relation(FUNC-PARSE-024)
+   overriding
+   function At_Most (N : Natural) return Option_Arity is abstract;
+
+   --  Words taken by one occurrence of a delimited option (FUNC-PARSE-015).
+   --    One_Word : the occurrence takes exactly one word, split on the
+   --               declared delimiters (default).
+   --    Variadic : the occurrence also captures the following bare words
+   --               until the arity maximum is reached, counting fields.
+   --  @relation(FUNC-PARSE-015)
+   type Word_Capture_Mode is (One_Word, Variadic);
 
    ---------------------------------------------------------------------------
    --  Integration with Validation Framework
@@ -250,6 +330,51 @@ is
 
    --  Splits by a single character delimiter (convenience function).
    function Split_By_Char (Input : String_Type; Delimiter : Character_Type) return Value_List;
+
+   ---------------------------------------------------------------------------
+   --  Code-Point Field Splitting (FUNC-PARSE-015, FUNC-PARSE-030)
+   ---------------------------------------------------------------------------
+   --  Splits a raw value on EVERY character of a declared delimiter set.
+   --  Code-point based (correct on every anystrings backend, including
+   --  non-ASCII delimiters under standard), keeps empty fields, no cap.
+   --  With an empty Delimiters set the count is 1 and the only field is Raw.
+   --  "" gives one empty field.
+
+   --  Number of fields of Raw split on every character of Delimiters
+   --  (1 + the number of delimiter code points in Raw; "" gives 1).
+   --  @param Raw The raw value word
+   --  @param Delimiters The declared delimiter set ("" = none)
+   --  @return The number of fields, always at least 1
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   --  The profile is in SPARK (the parser calls it); only the body is
+   --  SPARK_Mode Off (wide-string decoding, tech spec section 5.2).
+   function Delimited_Field_Count (Raw : String_Type; Delimiters : String_Type) return Positive;
+
+   --  Code-point range of a field inside Raw (First > Last for an empty
+   --  field).
+   type Field_Span is record
+      First : Positive;
+      Last  : Natural;
+   end record;
+
+   --  The Index-th field of Raw split on every character of Delimiters.
+   --  @param Raw The raw value word
+   --  @param Delimiters The declared delimiter set ("" = none)
+   --  @param Index 1-based field index
+   --  @return The field text (possibly empty)
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   function Delimited_Field (Raw : String_Type; Delimiters : String_Type; Index : Positive) return String_Type
+   with SPARK_Mode => Off, Pre => Index <= Delimited_Field_Count (Raw, Delimiters);
+
+   --  The code-point range of the Index-th field inside Raw (narrows a
+   --  diagnostic span to one field).
+   --  @param Raw The raw value word
+   --  @param Delimiters The declared delimiter set ("" = none)
+   --  @param Index 1-based field index
+   --  @return The field span, First > Last for an empty field
+   --  @relation(FUNC-PARSE-015)
+   function Delimited_Field_Span (Raw : String_Type; Delimiters : String_Type; Index : Positive) return Field_Span
+   with SPARK_Mode => Off, Pre => Index <= Delimited_Field_Count (Raw, Delimiters);
 
    ---------------------------------------------------------------------------
    --  Value List Operations

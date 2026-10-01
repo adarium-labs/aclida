@@ -35,6 +35,7 @@
 --    - FUNC-SHELL-014: Already-used options excluded unless Repeatable @relation(FUNC-SHELL-014)
 --    - FUNC-SHELL-015: Inherited-option resolution for nested chains @relation(FUNC-SHELL-015)
 --    - FUNC-SHELL-017: Completion_Context constructible from unit tests @relation(FUNC-SHELL-017)
+--    - FUNC-SHELL-020: Delimited, attached and optional values @relation(FUNC-SHELL-020)
 --    - REQ-TOPIC-008: Topics are valid completion targets, annotated
 --      with a "(topic)" description suffix @relation(REQ-TOPIC-008)
 --
@@ -85,10 +86,18 @@ package Aclida.CLI.Completion.Engine is
    --  command line, determines context, and returns matching candidates.
    --
    --  Algorithm:
+   --  0. Normalise the words: bash splits --tag=a,b into --tag, =, a,b
+   --     (COMP_WORDBREAKS); the engine re-joins them and records how the
+   --     shell holds the cursor word (whole, after '=', '=' only) so that
+   --     candidates are re-spelled for it (FUNC-SHELL-020)
    --  1. Walk Words(1..Cursor-1) to resolve the deepest matching command
    --  2. Analyze context: what is the cursor word expecting?
    --  3. Generate candidates based on context (subcommands, options, values)
-   --  4. Filter candidates by prefix match against Words(Cursor)
+   --  4. Filter candidates by prefix match against Words(Cursor); an
+   --     attached value (--name=<partial>) and a delimited value complete
+   --     the part after the last declared delimiter, prefixed with what
+   --     precedes it; a bare optional-value option does not expect a value
+   --     in the next word (FUNC-SHELL-020)
    --  5. Return Completion_Result with candidates and directive
    --
    --  @param Registry The command registry containing all commands
@@ -105,7 +114,7 @@ package Aclida.CLI.Completion.Engine is
    --  @param Positional_Lookup Optional callback resolving the positional
    --    expected at the cursor; when null, no positional candidates.
    --  @return Completion candidates with shell directives
-   --  @relation(FUNC-SHELL-005) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-019)
+   --  @relation(FUNC-SHELL-005) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-019) @relation(FUNC-SHELL-020)
    function Generate_Completions
      (Registry          : Aclida.CLI.Command.Command_Registry;
       Root_Id           : Aclida.CLI.Command.Command_Id;

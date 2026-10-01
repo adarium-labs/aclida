@@ -29,14 +29,18 @@ is
         (Name            => Name,
          Value           => Value,
          Is_Long         => Is_Long,
-         Has_Value       => Length (Value) > 0,
+         Has_Value       => True,
+         --  a value token is present, even empty (FUNC-PARSE-030)
          Is_Continuation => Is_Continuation,
          Position        => Position,
          Name_Loc        => Name_Loc,
          Value_Loc       => Value_Loc);
    end Make_Option;
 
-   function Make_Option_No_Value (Name : String_Type; Is_Long : Boolean := True) return Parsed_Option is
+   --  @relation(FUNC-PARSE-029)
+   function Make_Option_No_Value
+     (Name : String_Type; Is_Long : Boolean := True; Position : Natural := 0; Name_Loc : Source_Loc := No_Loc)
+      return Parsed_Option is
    begin
       return
         (Name            => Name,
@@ -44,8 +48,9 @@ is
          Is_Long         => Is_Long,
          Has_Value       => False,
          Is_Continuation => False,
-         Position        => 0,
-         others          => <>);
+         Position        => Position,
+         Name_Loc        => Name_Loc,
+         Value_Loc       => No_Loc);
    end Make_Option_No_Value;
 
    ---------------------------------------------------------------------------

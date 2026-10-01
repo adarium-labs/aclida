@@ -128,8 +128,10 @@ package Aclida.CLI.Types.Constrained.Booleans is
    --  @param Hidden          True to suppress from help output
    --  @param Sensitive       True to redact value in errors and help
    --  @param Allow_Empty_Env True to accept empty env string as a value
+   --  @param Default_Hint    Display-only default text ("[default: <hint>]");
+   --                         never bound; only for a non-mandatory entity
    --  @return Capturable Argument_Access handle
-   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-007) @relation(FUNC-CE-001)
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-007) @relation(FUNC-CE-001) @relation(FUNC-HELP-020)
    function Create_Environment_Variable
      (Name            : String_Type;
       Description     : String_Type := Empty_String;
@@ -141,7 +143,9 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
-      Allow_Empty_Env : Boolean := False) return Argument_Access;
+      Allow_Empty_Env : Boolean := False;
+      Default_Hint    : String_Type := Empty_String) return Argument_Access
+   with Pre => Length (Default_Hint) = 0 or else Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0;
 
    ---------------------------------------------------------------------------
    --  Presence-Based Mode Factory  @relation(FUNC-ENV-007)

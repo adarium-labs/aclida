@@ -277,58 +277,6 @@ is
       end case;
    end Validate_Arity;
 
-   function Minimum_Required (Spec : Arity) return Natural is
-   begin
-      case Spec.Kind is
-         when Exactly_N    =>
-            return Spec.Exact_Count;
-
-         when At_Least_N   =>
-            return Spec.Min_Count;
-
-         when At_Most_N    =>
-            return 0;
-
-         when Range_N_M    =>
-            return Spec.Range_Min;
-
-         when Zero_Or_One  =>
-            return 0;
-
-         when Zero_Or_More =>
-            return 0;
-
-         when One_Or_More  =>
-            return 1;
-      end case;
-   end Minimum_Required;
-
-   function Maximum_Allowed (Spec : Arity) return Natural is
-   begin
-      case Spec.Kind is
-         when Exactly_N    =>
-            return Spec.Exact_Count;
-
-         when At_Least_N   =>
-            return Natural'Last;
-
-         when At_Most_N    =>
-            return Spec.Max_Count;
-
-         when Range_N_M    =>
-            return Spec.Range_Max;
-
-         when Zero_Or_One  =>
-            return 1;
-
-         when Zero_Or_More =>
-            return Natural'Last;
-
-         when One_Or_More  =>
-            return Natural'Last;
-      end case;
-   end Maximum_Allowed;
-
    function Describe_Arity (Spec : Arity) return String_Type with SPARK_Mode => Off is
       --  I18N-LOCALIZATION (§4.6.L): the parameterizable branches route the
       --  (template, ordered params) request through the seam (D4 identity
@@ -491,6 +439,93 @@ is
 
       return Split_By_Char (Input, Get_Delimiter_Char (Spec));
    end Split_By_Delimiter;
+
+   ---------------------------------------------------------------------------
+   --  Code-Point Field Splitting (FUNC-PARSE-015, FUNC-PARSE-030)
+   ---------------------------------------------------------------------------
+
+   --  True when Code_Point is one of the declared delimiter code points.
+   function Is_Delimiter (Code_Point : Wide_Wide_Character; Set : Wide_Wide_String) return Boolean
+   with SPARK_Mode => Off
+   is
+   begin
+      for D of Set loop
+         if D = Code_Point then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Is_Delimiter;
+
+   --  The Index-th field span of the decoded Raw (code points).
+   function Wide_Field_Span (Raw : Wide_Wide_String; Set : Wide_Wide_String; Index : Positive) return Field_Span
+   with SPARK_Mode => Off
+   is
+      Field_No : Positive := 1;
+      First    : Positive := 1;
+   begin
+      for Pos in Raw'Range loop
+         if Is_Delimiter (Raw (Pos), Set) then
+            if Field_No = Index then
+               return (First => First, Last => Pos - Raw'First);
+            end if;
+            Field_No := Field_No + 1;
+            First := Pos - Raw'First + 2;
+         end if;
+      end loop;
+      return (First => First, Last => Raw'Length);
+   end Wide_Field_Span;
+
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   function Delimited_Field_Count (Raw : String_Type; Delimiters : String_Type) return Positive with SPARK_Mode => Off
+   is
+      Count : Positive := 1;
+   begin
+      if Length (Delimiters) = 0 then
+         return 1;
+      end if;
+      declare
+         Set : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+      begin
+         for Code_Point of To_Wide_Wide_String (Raw) loop
+            if Is_Delimiter (Code_Point, Set) then
+               Count := Count + 1;
+            end if;
+         end loop;
+      end;
+      return Count;
+   end Delimited_Field_Count;
+
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030)
+   function Delimited_Field (Raw : String_Type; Delimiters : String_Type; Index : Positive) return String_Type
+   with SPARK_Mode => Off
+   is
+   begin
+      if Length (Delimiters) = 0 then
+         return Raw;
+      end if;
+      declare
+         Wide : constant Wide_Wide_String := To_Wide_Wide_String (Raw);
+         Span : constant Field_Span := Wide_Field_Span (Wide, To_Wide_Wide_String (Delimiters), Index);
+      begin
+         if Span.First > Span.Last then
+            return Empty_String;
+         end if;
+         return From_Wide_Wide_String (Wide (Wide'First + Span.First - 1 .. Wide'First + Span.Last - 1));
+      end;
+   end Delimited_Field;
+
+   --  @relation(FUNC-PARSE-015)
+   function Delimited_Field_Span (Raw : String_Type; Delimiters : String_Type; Index : Positive) return Field_Span
+   with SPARK_Mode => Off
+   is
+      Wide : constant Wide_Wide_String := To_Wide_Wide_String (Raw);
+   begin
+      if Length (Delimiters) = 0 then
+         return (First => 1, Last => Wide'Length);
+      end if;
+      return Wide_Field_Span (Wide, To_Wide_Wide_String (Delimiters), Index);
+   end Delimited_Field_Span;
 
    ---------------------------------------------------------------------------
    --  Value List Operations

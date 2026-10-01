@@ -209,6 +209,20 @@ package body Aclida.CLI.Commands.Root_Command is
       return Diag.Span
    is ((Kind => Kind, Token => Loc.Arg, First => Loc.First, Last => Loc.Last, Insertion => False, Label => Label));
 
+   --  Value_Loc narrowed to one delimited field (code-point Span inside the
+   --  value word; FUNC-PARSE-015 AC8).  A whole-element location (First = 0)
+   --  counts from code point 1; an empty field, or an unknown location,
+   --  keeps the whole Value_Loc.
+   --  @relation(FUNC-PARSE-015)
+   function Field_Loc (Value_Loc : Source_Loc; Span : Ari.Field_Span) return Source_Loc is
+      Base : constant Positive := (if Value_Loc.First = 0 then 1 else Value_Loc.First);
+   begin
+      if Value_Loc.Arg = 0 or else Span.First > Span.Last then
+         return Value_Loc;
+      end if;
+      return (Arg => Value_Loc.Arg, First => Base + Span.First - 1, Last => Base + Span.Last - 1);
+   end Field_Loc;
+
    --  "'--x'" from "--x".
    function Quoted (S : String_Type) return String_Type
    is (To_String_Type ("'") & S & To_String_Type ("'"));
@@ -960,9 +974,24 @@ package body Aclida.CLI.Commands.Root_Command is
       if Args.Is_Flag (Arg) then
          Cmd.Add_Option (The_Command, Par.Def_Flag (Short, Long, Desc));
       elsif Short = Character_Type'Val (0) then
-         Cmd.Add_Option (The_Command, Par.Def_Long_Option (Long, Description => Desc));
+         --  The optional-value and delimiter facts feed the completion
+         --  engine (FUNC-SHELL-020)
+         Cmd.Add_Option
+           (The_Command,
+            Par.Def_Long_Option
+              (Long,
+               Description    => Desc,
+               Optional_Value => Args.Is_Optional_Value (Arg),
+               Delimiters     => Args.Get_Delimiters (Arg)));
       else
-         Cmd.Add_Option (The_Command, Par.Def_Option (Short, Long, Description => Desc));
+         Cmd.Add_Option
+           (The_Command,
+            Par.Def_Option
+              (Short,
+               Long,
+               Description    => Desc,
+               Optional_Value => Args.Is_Optional_Value (Arg),
+               Delimiters     => Args.Get_Delimiters (Arg)));
       end if;
       Cmd.Update_Command (Registry, Command_Id, The_Command);
    end Sync_Option_To_Command;
@@ -2546,7 +2575,9 @@ package body Aclida.CLI.Commands.Root_Command is
                      Par.With_Level (Par.Def_Flag (Short_Name, Long_Name, Empty_String), Depth, Inherited));
                else
                   --  Bounded variadic capture: one occurrence takes at most
-                  --  the arity maximum (FUNC-PARSE-024)
+                  --  the arity maximum (FUNC-PARSE-024).  Only an option that
+                  --  captures the following words is variadic for the parser
+                  --  (FUNC-PARSE-015 One_Word / Variadic, FUNC-PARSE-029).
                   Par.Option_Vectors.Append
                     (Parser_Defs,
                      Par.With_Level
@@ -2555,8 +2586,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            Long_Name,
                            True,
                            Empty_String,
-                           Is_Variadic => Args.Is_Variadic (Reg_Arg),
-                           Max_Values  => Option_Max_Values (Reg_Arg)),
+                           Is_Variadic    => Args.Captures_Following_Words (Reg_Arg),
+                           Max_Values     => Option_Max_Values (Reg_Arg),
+                           Optional_Value => Args.Is_Optional_Value (Reg_Arg),
+                           Delimiters     => Args.Get_Delimiters (Reg_Arg)),
                         Depth,
                         Inherited));
                end if;
@@ -3760,8 +3793,10 @@ package body Aclida.CLI.Commands.Root_Command is
             Ctx.Add_Option (Context, Ext_Opt);
          end Mirror;
 
-         --  Bind one option value node onto the handle of Custom_Args (J)
-         procedure Bind_Option_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
+         --  Bind one value (a field after splitting) onto the handle of
+         --  Custom_Args (J): counted toward the open occurrence (Step 7.6),
+         --  located, converted, mirrored.
+         procedure Bind_One_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
             Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
          begin
             if Open_Entry > 0 then
@@ -3794,7 +3829,41 @@ package body Aclida.CLI.Commands.Root_Command is
                Value,
                Is_Flag_Node => False,
                Origin_Id    => Root_Cmd.Custom_Args.Args (J).Command_Id);
+         end Bind_One_Value;
+
+         --  Bind one option value node onto the handle of Custom_Args (J):
+         --  split on the declared delimiters, then count and convert each
+         --  field, each with its own location (FUNC-PARSE-015, ADR-0031).
+         --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
+         procedure Bind_Option_Value (J : Positive; Value : String_Type; Word_Loc, Value_Loc : Source_Loc) is
+            Delimiters : constant String_Type := Args.Get_Delimiters (Root_Cmd.Custom_Args.Args (J).Arg);
+            Count      : constant Positive := Ari.Delimited_Field_Count (Value, Delimiters);
+         begin
+            if Count = 1 then
+               Bind_One_Value (J, Value, Word_Loc, Value_Loc);
+               return;
+            end if;
+            for K in 1 .. Count loop
+               Bind_One_Value
+                 (J,
+                  Ari.Delimited_Field (Value, Delimiters, K),
+                  Word_Loc,
+                  Field_Loc (Value_Loc, Ari.Delimited_Field_Span (Value, Delimiters, K)));
+            end loop;
          end Bind_Option_Value;
+
+         --  Bare occurrence of an optional-value option: bind the declared
+         --  implicit values as if attached, with the command line as source
+         --  (FUNC-PARSE-029).  No splitting; every value is located on the
+         --  option word.
+         --  @relation(FUNC-PARSE-029)
+         procedure Bind_Implicit_Values (J : Positive; Word_Loc : Source_Loc) is
+            Reg_Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+         begin
+            for K in 1 .. Args.Implicit_Count (Reg_Arg) loop
+               Bind_One_Value (J, Args.Get_Implicit_Value (Reg_Arg, K), Word_Loc, Word_Loc);
+            end loop;
+         end Bind_Implicit_Values;
 
          --  Apply one flag occurrence onto the handle of Custom_Args (J).
          --  A negated occurrence resets the count and records False under
@@ -3901,11 +3970,15 @@ package body Aclida.CLI.Commands.Root_Command is
                                 (Arg_Index => Target, Value_Count => 0, Word_Loc => Node.Option_Data.Name_Loc);
                               Open_Entry := Occurrence_Log.Last;
                            end if;
-                           Bind_Option_Value
-                             (Target,
-                              AST.Get_Value (Node.Option_Data),
-                              Node.Option_Data.Name_Loc,
-                              Node.Option_Data.Value_Loc);
+                           if Node.Option_Data.Has_Value then
+                              Bind_Option_Value
+                                (Target,
+                                 AST.Get_Value (Node.Option_Data),
+                                 Node.Option_Data.Name_Loc,
+                                 Node.Option_Data.Value_Loc);
+                           else
+                              Bind_Implicit_Values (Target, Node.Option_Data.Name_Loc);
+                           end if;
                         end if;
                      end;
 
@@ -4086,6 +4159,89 @@ package body Aclida.CLI.Commands.Root_Command is
    end Validate_Source_Arity;
 
    ---------------------------------------------------------------------------
+   --  Source Elements (environment / value provider)
+   ---------------------------------------------------------------------------
+
+   --  Bind the elements of one environment variable (after ':' decoding) or
+   --  of one provider answer onto Entity: split -> count -> convert, as on
+   --  the command line (ADR-0031 principle 1).  Each element is split on the
+   --  declared delimiters; every field is converted through
+   --  Add_Value_From_String.  Arity: a Single / Last_Wins option checks the
+   --  TOTAL field count (the whole source is one occurrence); a Repeatable
+   --  option with delimiters checks each element's field count (each element
+   --  is one occurrence); a Repeatable option without delimiters is not
+   --  checked.  Implicit values never apply here (no bare element).
+   --  Env_Var names the variable for the conversion diagnostic ("" for a
+   --  provider, whose diagnostic carries Source_Note).  Stamp_Always: stamp
+   --  Source even when a conversion failed (multi-element sources).
+   --  @relation(FUNC-SHELL-002-H) @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015)
+   procedure Bind_Source_Elements
+     (Root_Cmd     : Root_Command_Access;
+      Entity       : Args.Argument_Access;
+      Elements     : Args.String_Type_Vectors.Vector;
+      Source       : Aclida.CLI.Value_Source.Value_Source;
+      Source_Note  : Translated_Text;
+      Env_Var      : String_Type;
+      Stamp_Always : Boolean;
+      Diags        : in out Diag.Diagnostic_List)
+   is
+      use type Aclida.CLI.Occurrences.Occurrence_Declaration;
+      Repeatable : constant Boolean :=
+        Args.Is_Option (Entity)
+        and then Args.Effective_Occurrences (Entity, Root_Cmd.Default_Occurrences) = Aclida.CLI.Occurrences.Repeatable;
+      Total      : Natural := 0;
+      Failed     : Boolean := False;
+   begin
+      for Element of Elements loop
+         declare
+            Fields : constant Args.String_Type_Vectors.Vector := Args.Split_Option_Value (Entity, Element);
+            Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Fields));
+         begin
+            Total := Total + Count;
+            for Field of Fields loop
+               begin
+                  Args.Add_Value_From_String (Entity.all, Field);
+               exception
+                  when E : others =>
+                     Failed := True;
+                     if Length (Env_Var) > 0 then
+                        Diag.Append (Diags, Env_Value_Error (Entity, Env_Var, E));
+                     else
+                        declare
+                           D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                        begin
+                           Diag.Add_Note (D, Source_Note);
+                           Diag.Append (Diags, D);
+                        end;
+                     end if;
+               end;
+            end loop;
+            --  A Repeatable delimited option: each element is one occurrence
+            if Repeatable and then Args.Has_Delimiters (Entity) then
+               declare
+                  Result : constant Ari.Arity_Result := Ari.Validate_Arity (Args.Get_Arity (Entity), Count);
+               begin
+                  if not Result.Is_Valid then
+                     declare
+                        D : Diag.Diagnostic := Arity_Error (Entity, Result.Error_Message);
+                     begin
+                        Diag.Add_Note (D, Source_Note);
+                        Diag.Append (Diags, D);
+                     end;
+                  end if;
+               end;
+            end if;
+         end;
+      end loop;
+      if Failed and then not Stamp_Always then
+         return;
+      end if;
+      Args.Set_Value_Source (Entity.all, Source);
+      --  Single / Last_Wins: the whole source is ONE occurrence
+      Validate_Source_Arity (Root_Cmd, Entity, Total, Source_Note, Diags);
+   end Bind_Source_Elements;
+
+   ---------------------------------------------------------------------------
    --  Pluggable Value Provider Binding Driver
    --    @relation(FUNC-SHELL-003-C) @relation(FUNC-SHELL-003-D)
    --    @relation(FUNC-SHELL-003-E) @relation(FUNC-SHELL-003-F)
@@ -4141,25 +4297,24 @@ package body Aclida.CLI.Commands.Root_Command is
                                      & Quoted (Display_Name (Entity))
                                      & To_String_Type (" comes from the configuration provider ")
                                      & Quoted (VP.Name (Handle.Ptr.all)));
+                              Elements      : Args.String_Type_Vectors.Vector;
                            begin
                               for K in 1 .. VP.Length (Vals) loop
-                                 begin
-                                    Args.Add_Value_From_String (Entity.all, VP.Element (Vals, K));
-                                 exception
-                                    when E : others =>
-                                       declare
-                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
-                                       begin
-                                          Diag.Add_Note (D, Provider_Note);
-                                          Diag.Append (Diags, D);
-                                       end;
-                                 end;
+                                 Args.String_Type_Vectors.Append (Elements, VP.Element (Vals, K));
                               end loop;
-                              Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Configuration_Provider);
-                              --  Source arity: the provider list is ONE
-                              --  occurrence of a Single / Last_Wins option
-                              --  (FUNC-PARSE-024 AC10/11).
-                              Validate_Source_Arity (Root_Cmd, Entity, VP.Length (Vals), Provider_Note, Diags);
+                              --  Split -> count -> convert; source arity: the
+                              --  provider list is ONE occurrence of a Single /
+                              --  Last_Wins option (FUNC-PARSE-024 AC10/11,
+                              --  FUNC-SHELL-003-F).
+                              Bind_Source_Elements
+                                (Root_Cmd,
+                                 Entity,
+                                 Elements,
+                                 Aclida.CLI.Value_Source.Configuration_Provider,
+                                 Provider_Note,
+                                 Env_Var      => Empty_String,
+                                 Stamp_Always => True,
+                                 Diags        => Diags);
                            end;
                            Resolved := True;
                         elsif VP.Is_Failed (Result) then
@@ -4218,19 +4373,13 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Env.Env_Source;
       use type Aclida.CLI.Occurrences.Occurrence_Declaration;
 
-      procedure Check_Source_Arity (Entity : Args.Argument_Access; Count : Natural; Var_Name : String_Type) is
-      begin
-         Validate_Source_Arity
-           (Root_Cmd,
-            Entity,
-            Count,
-            I18n_Calls.Tr_Text
-              (Msgid   => "the value comes from the environment variable '{0}'",
-               Ctxt    => "note",
-               Params  => [1 => Var_Name],
-               Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Var_Name)),
-            Diags);
-      end Check_Source_Arity;
+      --  The source note of an environment value (FUNC-DIAG-005)
+      function Env_Note (Var_Name : String_Type) return Translated_Text
+      is (I18n_Calls.Tr_Text
+            (Msgid   => "the value comes from the environment variable '{0}'",
+             Ctxt    => "note",
+             Params  => [1 => Var_Name],
+             Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Var_Name)));
    begin
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
          declare
@@ -4265,36 +4414,34 @@ package body Aclida.CLI.Commands.Root_Command is
                            then
                               --  FUNC-SHELL-002-H: ':' is the multi-value
                               --  delimiter; elements bind in appearance order.
-                              declare
-                                 Values : constant Args.String_Type_Vectors.Vector :=
-                                   Env.Decode_Multi_Value (Reading.Value, ':');
-                              begin
-                                 for K in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
-                                    begin
-                                       Args.Add_Value_From_String
-                                         (Entity.all,
-                                          Args.String_Type_Vectors.Element
-                                            (Values, Args.String_Type_Vectors.Extended_Index (K)));
-                                    exception
-                                       when E : others =>
-                                          Diag.Append (Diags, Env_Value_Error (Entity, Effective, E));
-                                    end;
-                                 end loop;
-                                 Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
-                                 Check_Source_Arity
-                                   (Entity, Natural (Args.String_Type_Vectors.Length (Values)), Effective);
-                              end;
+                              --  The elements are then split on the declared
+                              --  delimiters (second stage, FUNC-SHELL-002-H).
+                              Bind_Source_Elements
+                                (Root_Cmd,
+                                 Entity,
+                                 Env.Decode_Multi_Value (Reading.Value, ':'),
+                                 Aclida.CLI.Value_Source.Environment,
+                                 Env_Note (Effective),
+                                 Env_Var      => Effective,
+                                 Stamp_Always => True,
+                                 Diags        => Diags);
                            else
                               --  Flags fall through the same path:
                               --  Add_Value_From_String ignores the value for
                               --  Flag entities — pure presence semantics.
+                              declare
+                                 Single : Args.String_Type_Vectors.Vector;
                               begin
-                                 Args.Add_Value_From_String (Entity.all, Reading.Value);
-                                 Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
-                                 Check_Source_Arity (Entity, 1, Effective);
-                              exception
-                                 when E : others =>
-                                    Diag.Append (Diags, Env_Value_Error (Entity, Effective, E));
+                                 Args.String_Type_Vectors.Append (Single, Reading.Value);
+                                 Bind_Source_Elements
+                                   (Root_Cmd,
+                                    Entity,
+                                    Single,
+                                    Aclida.CLI.Value_Source.Environment,
+                                    Env_Note (Effective),
+                                    Env_Var      => Effective,
+                                    Stamp_Always => False,
+                                    Diags        => Diags);
                               end;
                            end if;
                         end if;
@@ -4401,9 +4548,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  A surplus positional token (FUNC-PARSE-023, amended by KI-007).  When
    --  the token directly follows an option occurrence that took all its
    --  values, the diagnostic points at that option and tells how to give
-   --  more values: repeat the option, or use the list form the option
-   --  declares (Set_List_Delimiter).
-   --  @relation(FUNC-PARSE-023) @relation(FUNC-DIAG-010)
+   --  more values: repeat the option, or use the list form when the option
+   --  declares delimiters (joined with the canonical one, FUNC-PARSE-015).
+   --  The "takes N values per occurrence" note is emitted only when it is
+   --  true: a separate-form occurrence of an option that captures the
+   --  following words or takes one value (tech spec §4.7.4).
+   --  @relation(FUNC-PARSE-023) @relation(FUNC-DIAG-010) @relation(FUNC-PARSE-015)
    procedure Emit_Unexpected_Argument
      (Root_Cmd : Root_Command_Access; Tree : AST.Parse_Tree; Node_Target : Node_Target_Array; Position : Positive)
    is
@@ -4437,6 +4587,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Prev : constant AST.AST_Node := AST.Element (Tree.Nodes, Node_Index - 1);
          begin
             if Prev.Kind = AST.Node_Option
+              and then Prev.Option_Data.Has_Value
               and then Prev.Option_Data.Value_Loc.Arg + 1 = Loc.Arg
               and then Node_Target (Node_Index - 1) in 1 .. Root_Cmd.Custom_Args.Count
             then
@@ -4445,7 +4596,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Reg_Arg   : constant Args.Argument_Access :=
                     Root_Cmd.Custom_Args.Args (Node_Target (Node_Index - 1)).Arg;
                   Max       : constant Positive := Option_Max_Values (Reg_Arg);
-                  Delimiter : constant Character_Type := Args.Get_List_Delimiter (Reg_Arg);
+                  Delimited : constant Boolean := Args.Has_Delimiters (Reg_Arg);
                begin
                   while Start > AST.First_Index (Tree.Nodes)
                     and then AST.Element (Tree.Nodes, Start).Kind = AST.Node_Option
@@ -4455,40 +4606,28 @@ package body Aclida.CLI.Commands.Root_Command is
                   end loop;
 
                   declare
-                     Opt_Node : constant AST.AST_Node := AST.Element (Tree.Nodes, Start);
-                     Spelling : constant String_Type := Node_Spelling (Opt_Node);
-                     Typed    : constant String_Type := Typed_Name (Spelling, Reg_Arg);
+                     Opt_Node      : constant AST.AST_Node := AST.Element (Tree.Nodes, Start);
+                     Spelling      : constant String_Type := Node_Spelling (Opt_Node);
+                     Typed         : constant String_Type := Typed_Name (Spelling, Reg_Arg);
+                     --  Separate form: the first value is another argv
+                     --  element than the option word
+                     Separate_Form : constant Boolean :=
+                       Opt_Node.Option_Data.Value_Loc.Arg /= Opt_Node.Option_Data.Name_Loc.Arg;
+                     Add_Note      : constant Boolean :=
+                       Separate_Form and then (Args.Captures_Following_Words (Reg_Arg) or else Max = 1);
                   begin
                      Diag.Add_Span (D, Span_Of (Word_Loc (Opt_Node), Diag.Secondary));
-                     Diag.Add_Note
-                       (D,
-                        I18n_Calls.Tr_Text_Plural
-                          (Msgid        => "option {0} takes one value per occurrence",
-                           Msgid_Plural => "option {0} takes {1} values per occurrence",
-                           Ctxt         => "note",
-                           N            => Max,
-                           Params       => [1 => Typed, 2 => Image (Max)],
-                           Default      =>
-                             To_String_Type ("option ")
-                             & Typed
-                             & (if Max = 1
-                                then To_String_Type (" takes one value per occurrence")
-                                else
-                                  To_String_Type (" takes ")
-                                  & Image (Max)
-                                  & To_String_Type (" values per occurrence"))));
-
-                     if Delimiter /= Character_Type'Val (0) then
-                        --  The list form: the values of the occurrence and
-                        --  the surplus token, joined by the delimiter
+                     if Delimited then
+                        --  The list form: the value words of the occurrence
+                        --  and the surplus token, joined by the canonical
+                        --  delimiter
                         declare
-                           List : String_Type := Spelling & To_String_Type (" ");
+                           Wide  : constant Wide_Wide_String := To_Wide_Wide_String (Args.Get_Delimiters (Reg_Arg));
+                           Joint : constant String_Type := From_Wide_Wide_String (Wide (Wide'First .. Wide'First));
+                           List  : String_Type := Spelling & To_String_Type (" ");
                         begin
                            for K in Start .. Node_Index - 1 loop
-                              List :=
-                                List
-                                & AST.Get_Value (AST.Element (Tree.Nodes, K).Option_Data)
-                                & From_Character (Delimiter);
+                              List := List & AST.Get_Value (AST.Element (Tree.Nodes, K).Option_Data) & Joint;
                            end loop;
                            List := List & Token;
                            Diag.Add_Help
@@ -4511,6 +4650,25 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Params  => [1 => Again],
                                  Default => To_String_Type ("repeat the option: ") & Quoted (Again)));
                         end;
+                     end if;
+                     if Add_Note then
+                        Diag.Add_Note
+                          (D,
+                           I18n_Calls.Tr_Text_Plural
+                             (Msgid        => "option {0} takes one value per occurrence",
+                              Msgid_Plural => "option {0} takes {1} values per occurrence",
+                              Ctxt         => "note",
+                              N            => Max,
+                              Params       => [1 => Typed, 2 => Image (Max)],
+                              Default      =>
+                                To_String_Type ("option ")
+                                & Typed
+                                & (if Max = 1
+                                   then To_String_Type (" takes one value per occurrence")
+                                   else
+                                     To_String_Type (" takes ")
+                                     & Image (Max)
+                                     & To_String_Type (" values per occurrence"))));
                      end if;
                   end;
                end;
@@ -6591,10 +6749,12 @@ package body Aclida.CLI.Commands.Root_Command is
                   Allowed_Text : constant String_Type := Args.Get_Allowed_Values_Description (E.all);
                begin
                   Env_Feed (I) :=
-                    (Name        => Args.Get_Long_Name (E),
-                     Description => Args.Get_Description (E),
-                     Default     => Args.Get_Default_Value_As_String (E),
-                     Allowed     => Args.Get_Allowed_Values_Description (E.all));
+                    (Name         => Args.Get_Long_Name (E),
+                     Description  => Args.Get_Description (E),
+                     Default      => Args.Get_Default_Value_As_String (E),
+                     Allowed      => Args.Get_Allowed_Values_Description (E.all),
+                     --  Display-only default text (REQ-IRJSON-018)
+                     Default_Hint => Args.Get_Default_Hint (E));
                end;
             end loop;
             Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));

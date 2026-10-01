@@ -175,6 +175,48 @@ is
       return Split_And_Style (S);
    end Style_Allowed_Text;
 
+   --  "(values separated by ',', ';' or ':')": each declared delimiter
+   --  quoted, joined through the "{0}, {1}" / "{0} or {1}" msgids, wrapped
+   --  in the translated "values separated by {0}" (ctxt
+   --  "annotation"); the parentheses stay outside the catalogue
+   --  (FUNC-HELP-021, tech spec §4.13).  Code-point based.
+   --  @relation(FUNC-HELP-021)
+   function Delimiters_Annotation (Delimiters : String_Type) return String_Type is
+      Wide   : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+      Joined : String_Type := Empty_String;
+
+      function Quote (C : Wide_Wide_Character) return String_Type
+      is (To_String_Type ("'") & From_Wide_Wide_String ([1 => C]) & To_String_Type ("'"));
+   begin
+      for K in Wide'Range loop
+         if K = Wide'First then
+            Joined := Quote (Wide (K));
+         elsif K < Wide'Last then
+            Joined :=
+              I18n_Calls.Tr_Template
+                (Msgid   => "{0}, {1}",
+                 Ctxt    => "annotation",
+                 Params  => [1 => Joined, 2 => Quote (Wide (K))],
+                 Default => Joined & To_String_Type (", ") & Quote (Wide (K)));
+         else
+            Joined :=
+              I18n_Calls.Tr_Template
+                (Msgid   => "{0} or {1}",
+                 Ctxt    => "annotation",
+                 Params  => [1 => Joined, 2 => Quote (Wide (K))],
+                 Default => Joined & To_String_Type (" or ") & Quote (Wide (K)));
+         end if;
+      end loop;
+      return
+        To_String_Type ("(")
+        & I18n_Calls.Tr_Template
+            (Msgid   => "values separated by {0}",
+             Ctxt    => "annotation",
+             Params  => [1 => Joined],
+             Default => To_String_Type ("values separated by ") & Joined)
+        & To_String_Type (")");
+   end Delimiters_Annotation;
+
    ---------------------------------------------------------------------------
    --  Internal: render annotation text (canonical format).
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006) @relation(FUNC-HELP-007)
@@ -195,6 +237,10 @@ is
             --  msgid "(repeatable)", ctxt "annotation" (FUNC-HELP-015),
             --  translated at render time.  @relation(FUNC-HELP-015)
             return I18n_Calls.Tr (Ann.Text, "annotation");
+
+         when Annot_Delimiters              =>
+            --  Same style as the Repeatable annotation (FUNC-HELP-021)
+            return Delimiters_Annotation (Ann.Text);
 
          when Annot_Default_Value           =>
             --  §4.6.E (D4): with no callback the historical per-fragment

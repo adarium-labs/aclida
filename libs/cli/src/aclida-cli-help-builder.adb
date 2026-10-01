@@ -232,7 +232,22 @@ is
          else Empty_String);
 
       Short_ST : constant String_Type := (if Has_Short then From_Character (Short_CT) else Empty_String);
+
+      --  Optional-value option (FUNC-HELP-021 AC1/AC2): the placeholder is
+      --  bracketed and glued with '=': --color[=<COLOR>], --tags[=<TAGS…>].
+      Optional : constant Boolean := not Is_Flg and then Args.Is_Optional_Value (Arg);
+      Opt_Tail : constant String_Type := To_String_Type ("[=<") & Meta_ST & Suffix_ST & To_String_Type (">]");
    begin
+      if Optional then
+         if Length (Long_Name) = 0 then
+            --  Short only: the docgen fallback name (tech spec Q5)
+            return To_String_Type ("-") & Short_ST & To_String_Type ("[=<VALUE>]");
+         elsif Has_Short then
+            return To_String_Type ("-") & Short_ST & To_String_Type (", --") & Long_Name & Opt_Tail;
+         else
+            return To_String_Type ("--") & Long_Name & Opt_Tail;
+         end if;
+      end if;
       if Has_Short then
          if Length (Long_Name) = 0 then
             return To_String_Type ("-") & Short_ST;
@@ -260,8 +275,8 @@ is
    end Build_Left_Column;
 
    --  Build and populate the annotation list for one option/flag entry.
-   --  Order: Arity, Repeatable, Default, Allowed, Env, Deprecated (§4.2.1
-   --  canonical order).
+   --  Order: Arity, Repeatable, Delimiters, Default, Allowed, Env,
+   --  Deprecated (§4.2.1 canonical order, FUNC-HELP-021).
    --  When Hide_Env_Name is True, the Annot_Env annotation is marked so that
    --  renderers omit the env-name part (used by the Environment_Variables
    --  section where the name already appears in the left column).
@@ -269,7 +284,7 @@ is
    --  Required declaration (Get_Option_Arity_Description); positionals and
    --  environment entities keep Get_Arity_Description.
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006) @relation(FUNC-HELP-007)
-   --  @relation(FUNC-HELP-008) @relation(FUNC-HELP-015)
+   --  @relation(FUNC-HELP-008) @relation(FUNC-HELP-015) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
    procedure Build_Annotations
      (Arg            : Args.Argument_Access;
       E              : in out Definition_Entry;
@@ -309,15 +324,28 @@ is
             end if;
          end;
       end if;
-      --  2. Default value annotation (options and visible flag defaults).
-      --     A counter (Repeatable flag) has no meaningful default
-      --     (FUNC-HELP-017).
+      --  1c. Delimiters annotation: the raw declared set, quoted and joined
+      --      by the renderers (FUNC-HELP-021).
+      if Args.Has_Delimiters (Arg) then
+         declare
+            Ann : Annotation (Annot_Delimiters);
+         begin
+            Ann.Text := Args.Get_Delimiters (Arg);
+            if Natural (Annotation_Vectors.Length (E.Annotations)) < Max_Annotations_Per_Entry then
+               Annotation_Vectors.Append (E.Annotations, Ann);
+            end if;
+         end;
+      end if;
+      --  2. Default value annotation (options and visible flag defaults):
+      --     the declared default, else the display-only hint
+      --     (FUNC-HELP-020).  A counter (Repeatable flag) has no meaningful
+      --     default (FUNC-HELP-017).
       if not Args.Is_Flag (Arg)
         or else not (Args.Has_Default_Value_Hidden (Arg)
                      or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
       then
          declare
-            Def_S : constant String_Type := Args.Get_Default_Value_As_String (Arg);
+            Def_S : constant String_Type := Args.Get_Default_Display (Arg);
             Ann   : Annotation (Annot_Default_Value);
          begin
             if Length (Def_S) > 0 then

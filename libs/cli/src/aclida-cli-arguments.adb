@@ -168,15 +168,11 @@ package body Aclida.CLI.Arguments is
       Argument_Instance.Deprecation_Message := Message;
    end Set_Deprecation_Message;
 
-   procedure Set_List_Delimiter (Argument_Instance : in out Abstract_Argument'Class; Delimiter : Character_Type) is
+   --  @relation(FUNC-HELP-020)
+   procedure Set_Default_Hint (Argument_Instance : in out Abstract_Argument'Class; Hint : String_Type) is
    begin
-      Argument_Instance.List_Delimiter := Delimiter;
-   end Set_List_Delimiter;
-
-   function Get_List_Delimiter (Argument_Instance : access Abstract_Argument) return Character_Type is
-   begin
-      return Argument_Instance.List_Delimiter;
-   end Get_List_Delimiter;
+      Argument_Instance.Default_Hint := Hint;
+   end Set_Default_Hint;
 
    ---------------------------------------------------------------------------
    --  Hidden Argument Support
@@ -316,6 +312,182 @@ package body Aclida.CLI.Arguments is
    begin
       return Argument_Instance.Required;
    end Is_Required;
+
+   ---------------------------------------------------------------------------
+   --  Option Value Surface (ADR-0031)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-PARSE-015)
+   procedure Set_Delimiters (Argument_Instance : in out Option'Class; Delimiters : String_Type) is
+   begin
+      Argument_Instance.Delimiters := Delimiters;
+   end Set_Delimiters;
+
+   --  @relation(FUNC-PARSE-015)
+   function Get_Delimiters (Argument_Instance : Argument_Access) return String_Type is
+   begin
+      if Argument_Instance.all in Option'Class then
+         return Option'Class (Argument_Instance.all).Delimiters;
+      end if;
+      return Empty_String;
+   end Get_Delimiters;
+
+   --  @relation(FUNC-PARSE-015)
+   function Has_Delimiters (Argument_Instance : Argument_Access) return Boolean is
+   begin
+      return Length (Get_Delimiters (Argument_Instance)) > 0;
+   end Has_Delimiters;
+
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-023)
+   function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character_Type is
+      Wide       : constant Wide_Wide_String := To_Wide_Wide_String (Get_Delimiters (Argument_Instance));
+      Code_Point : constant Natural := Wide_Wide_Character'Pos (Wide (Wide'First));
+   begin
+      --  The code point itself (not a UTF-8 byte): exact whenever the
+      --  backend's Character_Type can hold it
+      if Code_Point <= Character_Type'Pos (Character_Type'Last) then
+         return Character_Type'Val (Code_Point);
+      end if;
+      return '?';
+   end Canonical_Delimiter;
+
+   --  @relation(FUNC-PARSE-015)
+   procedure Set_Word_Capture (Argument_Instance : in out Option'Class; Mode : Aclida.CLI.Arity.Word_Capture_Mode) is
+   begin
+      Argument_Instance.Word_Capture := Mode;
+   end Set_Word_Capture;
+
+   --  @relation(FUNC-PARSE-015)
+   function Get_Word_Capture (Argument_Instance : Argument_Access) return Aclida.CLI.Arity.Word_Capture_Mode is
+   begin
+      if Argument_Instance.all in Option'Class then
+         return Option'Class (Argument_Instance.all).Word_Capture;
+      end if;
+      return Aclida.CLI.Arity.One_Word;
+   end Get_Word_Capture;
+
+   --  @relation(FUNC-PARSE-029)
+   procedure Set_Implicit_Values (Argument_Instance : in out Option'Class; Values : String_Type_Vectors.Vector) is
+   begin
+      Argument_Instance.Implicit_Values := Values;
+   end Set_Implicit_Values;
+
+   --  @relation(FUNC-PARSE-029)
+   function Implicit_Count (Argument_Instance : Argument_Access) return Natural is
+   begin
+      if Argument_Instance.all in Option'Class then
+         return Natural (String_Type_Vectors.Length (Option'Class (Argument_Instance.all).Implicit_Values));
+      end if;
+      return 0;
+   end Implicit_Count;
+
+   --  @relation(FUNC-PARSE-029)
+   function Is_Optional_Value (Argument_Instance : Argument_Access) return Boolean is
+   begin
+      return Implicit_Count (Argument_Instance) > 0;
+   end Is_Optional_Value;
+
+   --  @relation(FUNC-PARSE-029)
+   function Get_Implicit_Value (Argument_Instance : Argument_Access; Index : Positive) return String_Type is
+   begin
+      return String_Type_Vectors.Element (Option'Class (Argument_Instance.all).Implicit_Values, Index);
+   end Get_Implicit_Value;
+
+   --  @relation(FUNC-PARSE-029, REQ-IRJSON-018)
+   function Get_Implicit_Value_As_String (Argument_Instance : Argument_Access) return String_Type is
+      Count  : constant Natural := Implicit_Count (Argument_Instance);
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. Count loop
+         if I > 1 then
+            --  The canonical delimiter as text (code point, every backend)
+            declare
+               Wide : constant Wide_Wide_String := To_Wide_Wide_String (Get_Delimiters (Argument_Instance));
+            begin
+               Result := Result & From_Wide_Wide_String (Wide (Wide'First .. Wide'First));
+            end;
+         end if;
+         Result := Result & Get_Implicit_Value (Argument_Instance, I);
+      end loop;
+      return Result;
+   end Get_Implicit_Value_As_String;
+
+   --  @relation(FUNC-HELP-020)
+   function Get_Default_Hint (Argument_Instance : Argument_Access) return String_Type is
+   begin
+      return Argument_Instance.Default_Hint;
+   end Get_Default_Hint;
+
+   --  @relation(FUNC-HELP-020)
+   function Get_Default_Display (Argument_Instance : Argument_Access) return String_Type is
+      Default : constant String_Type := Get_Default_Value_As_String (Argument_Instance);
+   begin
+      if Length (Default) > 0 then
+         return Default;
+      end if;
+      return Argument_Instance.Default_Hint;
+   end Get_Default_Display;
+
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-029)
+   function Captures_Following_Words (Argument_Instance : Argument_Access) return Boolean is
+      use type Aclida.CLI.Arity.Word_Capture_Mode;
+   begin
+      return
+        Is_Option (Argument_Instance)
+        and then Is_Variadic (Argument_Instance)
+        and then not Is_Optional_Value (Argument_Instance)
+        and then (not Has_Delimiters (Argument_Instance)
+                  or else Get_Word_Capture (Argument_Instance) = Aclida.CLI.Arity.Variadic);
+   end Captures_Following_Words;
+
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030, FUNC-SHELL-002-H, FUNC-SHELL-003-F)
+   function Split_Option_Value
+     (Argument_Instance : Argument_Access; Raw : String_Type) return String_Type_Vectors.Vector
+   is
+      Delimiters : constant String_Type := Get_Delimiters (Argument_Instance);
+      Result     : String_Type_Vectors.Vector;
+   begin
+      if Length (Delimiters) = 0 then
+         String_Type_Vectors.Append (Result, Raw);
+         return Result;
+      end if;
+      for I in 1 .. Aclida.CLI.Arity.Delimited_Field_Count (Raw, Delimiters) loop
+         String_Type_Vectors.Append (Result, Aclida.CLI.Arity.Delimited_Field (Raw, Delimiters, I));
+      end loop;
+      return Result;
+   end Split_Option_Value;
+
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-029, FUNC-HELP-020)
+   function Has_Consistent_Value_Surface (Argument_Instance : Argument_Access) return Boolean is
+      use type Aclida.CLI.Arity.Word_Capture_Mode;
+      Hint_Ok : constant Boolean :=
+        not Is_Required (Argument_Instance) or else Length (Argument_Instance.Default_Hint) = 0;
+   begin
+      if not Is_Option (Argument_Instance) then
+         return Hint_Ok;
+      end if;
+      declare
+         Spec      : constant Aclida.CLI.Arity.Arity := Get_Arity (Argument_Instance);
+         Max       : constant Natural := Aclida.CLI.Arity.Maximum_Allowed (Spec);
+         Delimited : constant Boolean := Has_Delimiters (Argument_Instance);
+      begin
+         if Delimited and then Max <= 1 then
+            return False;
+         end if;
+         if Get_Word_Capture (Argument_Instance) = Aclida.CLI.Arity.Variadic and then not Delimited then
+            return False;
+         end if;
+         if Is_Optional_Value (Argument_Instance) then
+            if Max > 1 and then not Delimited then
+               return False;
+            end if;
+            if not Aclida.CLI.Arity.Satisfies_Arity (Spec, Implicit_Count (Argument_Instance)) then
+               return False;
+            end if;
+         end if;
+         return Hint_Ok;
+      end;
+   end Has_Consistent_Value_Surface;
 
    overriding
    procedure Validate (Argument_Instance : access Argument) is

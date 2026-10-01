@@ -548,9 +548,25 @@ package body Aclida.CLI.Command.Serialization is
       end Collect_Env_Name;
 
       --  Option value holder ($defs/Argument): name/required/arity, the
-      --  maximum being 1024 when variadic (worked-example convention).
+      --  maximum being 1024 when variadic (worked-example convention), then
+      --  the value surface facets (REQ-IRJSON-018): x-aclida-delimiter
+      --  (canonical, first character), x-aclida-delimiter-alternatives (the
+      --  others, only with more than one character), x-aclida-word-capture
+      --  ("variadic" only) and x-aclida-implicit-value ("" = not an
+      --  optional-value option).  Required is False for an optional value.
+      --  @relation(REQ-IRJSON-012) @relation(REQ-IRJSON-018)
       procedure Emit_Value_Holder
-        (H_Level : Natural; Required : Boolean; Placeholder : String_Type; Min : Natural; Max : Natural) is
+        (H_Level      : Natural;
+         Required     : Boolean;
+         Placeholder  : String_Type;
+         Min          : Natural;
+         Max          : Natural;
+         Delimiters   : String_Type := Empty_String;
+         Word_Capture : Arit.Word_Capture_Mode := Arit.One_Word;
+         Implicit     : String_Type := Empty_String)
+      is
+         use type Arit.Word_Capture_Mode;
+         Wide : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
       begin
          Emit_Open (H_Level, "arguments", "[");
          Begin_Line (H_Level + 1);
@@ -562,6 +578,23 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Num (H_Level + 3, "minimum", Min);
          Emit_Num (H_Level + 3, "maximum", Max);
          Emit_Close (H_Level + 2, "}");
+         if Wide'Length > 0 then
+            Emit_Str (H_Level + 2, "x-aclida-delimiter", From_Wide_Wide_String (Wide (Wide'First .. Wide'First)));
+            if Wide'Length > 1 then
+               Emit_Open (H_Level + 2, "x-aclida-delimiter-alternatives", "[");
+               for K in Wide'First + 1 .. Wide'Last loop
+                  Begin_Line (H_Level + 3);
+                  Emit_Quoted (From_Wide_Wide_String (Wide (K .. K)));
+               end loop;
+               Emit_Close (H_Level + 2, "]");
+            end if;
+            if Word_Capture = Arit.Variadic then
+               Emit_Str (H_Level + 2, "x-aclida-word-capture", To_String_Type ("variadic"));
+            end if;
+         end if;
+         if String_Types.Length (Implicit) > 0 then
+            Emit_Str (H_Level + 2, "x-aclida-implicit-value", Implicit);
+         end if;
          Emit_Close (H_Level + 1, "}");
          Emit_Close (H_Level, "]");
       end Emit_Value_Holder;
@@ -589,10 +622,11 @@ package body Aclida.CLI.Command.Serialization is
          Long            : constant String_Type := Args.Get_Long_Name (Handle);
          Short           : constant Character_Type := Args.Get_Short_Name (Handle);
          None            : constant Character_Type := Character_Type'Val (0);
-         Is_Var          : constant Boolean := Args.Is_Variadic (Handle);
          Ar              : constant Arit.Arity := Args.Get_Arity (Handle);
          Min             : constant Natural := Arit.Minimum_Required (Ar);
-         Max             : constant Natural := Arity_Maximum (Is_Var, Arit.Maximum_Allowed (Ar));
+         --  The real per-occurrence bounds (REQ-IRJSON-018): a bounded
+         --  maximum is emitted as declared, an unbounded one as 1024.
+         Max             : constant Natural := Arity_Maximum (False, Arit.Maximum_Allowed (Ar));
          --  2026-09-24 amendment (REQ-IRJSON-012): the holder must be
          --  emitted whenever the option CONSUMES values (Maximum_Allowed
          --  > 0), NOT only when the option itself is mandatory — the
@@ -634,13 +668,18 @@ package body Aclida.CLI.Command.Serialization is
 
          --  @relation(REQ-IRJSON-012) (holder + env/allowed annotation parity)
          if Consumes_Values then
+            --  Real per-occurrence minimum (always >= 1 for an option) and
+            --  the value surface facets (REQ-IRJSON-018)
             Emit_Value_Holder
               (O_Level,
-               Required    => True,
-               Placeholder =>
+               Required     => not Args.Is_Optional_Value (Handle),
+               Placeholder  =>
                  (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
-               Min         => 1,
-               Max         => Max);
+               Min          => Natural'Max (1, Min),
+               Max          => Max,
+               Delimiters   => Args.Get_Delimiters (Handle),
+               Word_Capture => Args.Get_Word_Capture (Handle),
+               Implicit     => Args.Get_Implicit_Value_As_String (Handle));
          end if;
 
          if Args.Is_Hidden (Handle) then
@@ -693,6 +732,10 @@ package body Aclida.CLI.Command.Serialization is
                                   = Aclida.CLI.Occurrences.Repeatable)
          then
             Emit_Str (O_Level, "x-aclida-default", Args.Get_Default_Value_As_String (Handle));
+         elsif not String_Types.Is_Empty (Args.Get_Default_Hint (Handle)) then
+            --  Display-only default text, at the default's place; never
+            --  together with x-aclida-default (REQ-IRJSON-018 AC3)
+            Emit_Str (O_Level, "x-aclida-default-hint", Args.Get_Default_Hint (Handle));
          end if;
 
          --  Allowed values (2026-09-24 amendment, REQ-IRJSON-012): the
@@ -1056,6 +1099,9 @@ package body Aclida.CLI.Command.Serialization is
             end if;
             if not String_Types.Is_Empty (Walk_Input.Environments (I).Default) then
                Emit_Str (Level + 2, "x-aclida-default", Walk_Input.Environments (I).Default);
+            elsif not String_Types.Is_Empty (Walk_Input.Environments (I).Default_Hint) then
+               --  @relation(REQ-IRJSON-018)
+               Emit_Str (Level + 2, "x-aclida-default-hint", Walk_Input.Environments (I).Default_Hint);
             end if;
             if not String_Types.Is_Empty (Walk_Input.Environments (I).Allowed) then
                Emit_Str (Level + 2, "x-aclida-allowed", Walk_Input.Environments (I).Allowed);

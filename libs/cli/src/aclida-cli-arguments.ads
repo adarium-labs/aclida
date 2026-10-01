@@ -82,6 +82,15 @@
 --    - FUNC-PARSE-016: Polymorphic argument type hierarchy @relation(FUNC-PARSE-016)
 --    - FUNC-PARSE-024: Option arity is per occurrence (Single_Value_Arity,
 --      the default arity of option factories) @relation(FUNC-PARSE-024)
+--    - FUNC-PARSE-015: Declared delimiters and word capture (Set_Delimiters,
+--      Get_Delimiters, Canonical_Delimiter, Word_Capture re-exports,
+--      Split_Option_Value, Captures_Following_Words) @relation(FUNC-PARSE-015)
+--    - FUNC-PARSE-029: Optional-value options (implicit values,
+--      Is_Optional_Value) @relation(FUNC-PARSE-029)
+--    - FUNC-PARSE-030: Empty values are values (Split_Option_Value of "")
+--      @relation(FUNC-PARSE-030)
+--    - FUNC-HELP-020: Display-only default hint (Set_Default_Hint,
+--      Get_Default_Hint, Get_Default_Display) @relation(FUNC-HELP-020)
 --    - FUNC-PARSE-025: Occurrence policy declared per option and flag
 --      (Occurrences field, Set_Occurrences, Effective_Occurrences, policy
 --      re-exports Occurrence_Declaration / Root_Default / Single /
@@ -191,14 +200,35 @@ package Aclida.CLI.Arguments is
    --  option factory (Create_Option).  An option's arity counts the values of
    --  ONE occurrence and never makes the option required (ADR-0029).
    --
+   --  Typed Option_Arity (ADR-0031 §1): the inherited Exactly is chosen by
+   --  the expected type, and the predicate (minimum >= 1) holds statically.
+   --
    --  @relation(FUNC-PARSE-024)
-   Single_Value_Arity : constant Aclida.CLI.Arity.Arity := Aclida.CLI.Arity.Exactly (1);
+   Single_Value_Arity : constant Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arity.Exactly (1);
 
    --  Optional single value (0..1)
    Optional_Single_Arity : constant Aclida.CLI.Arity.Arity := (Kind => Aclida.CLI.Arity.Zero_Or_One);
 
    --  Flag arity (0..0) - flags take no values
    Flag_Arity_Constant : constant Aclida.CLI.Arity.Arity := Aclida.CLI.Arity.At_Most (0);
+
+   ---------------------------------------------------------------------------
+   --  Word Capture Re-exports (FUNC-PARSE-015)
+   ---------------------------------------------------------------------------
+
+   --  The word capture modes of Aclida.CLI.Arity, re-exported so that option
+   --  declarations only need this package (Word_Capture => Args.Variadic),
+   --  following the occurrence-policy precedent below.
+   --
+   --  @relation(FUNC-PARSE-015)
+   subtype Word_Capture_Mode is Aclida.CLI.Arity.Word_Capture_Mode;
+
+   --  One occurrence of a delimited option takes exactly one word (default)
+   function One_Word return Word_Capture_Mode renames Aclida.CLI.Arity.One_Word;
+
+   --  One occurrence of a delimited option also captures the following bare
+   --  words until the arity maximum is reached (fields counted)
+   function Variadic return Word_Capture_Mode renames Aclida.CLI.Arity.Variadic;
 
    ---------------------------------------------------------------------------
    --  Occurrence Policy Re-exports (FUNC-PARSE-025)
@@ -401,20 +431,20 @@ package Aclida.CLI.Arguments is
    procedure Set_Deprecation_Message (Argument_Instance : in out Abstract_Argument'Class; Message : String_Type);
 
    ---------------------------------------------------------------------------
-   --  List Delimiter Hint  @relation(FUNC-PARSE-023)
+   --  Default Hint (FUNC-HELP-020) @relation(FUNC-HELP-020)
    ---------------------------------------------------------------------------
 
-   --  Declare that the application splits one value of this option on
-   --  Delimiter (a comma list: '--no-section EXAMPLES,AUTHORS').  The
-   --  framework does not split the value; the diagnostic of a surplus token
-   --  after the option proposes the list form (FUNC-PARSE-023, amended).
+   --  Sets the display-only default text of an option or a standalone
+   --  environment entity (KI-012).  The hint is rendered as
+   --  "[default: <hint>]" by help, man and Markdown, and emitted as
+   --  x-aclida-default-hint in the Command IR.  It never binds a value and
+   --  is never translated.  The typed factories call this setter from their
+   --  Default_Hint parameter (no-default overloads only).
    --
-   --  @param Argument_Instance The option to update
-   --  @param Delimiter         The list separator (NUL: none)
-   procedure Set_List_Delimiter (Argument_Instance : in out Abstract_Argument'Class; Delimiter : Character_Type);
-
-   --  The declared list separator, NUL when none.
-   function Get_List_Delimiter (Argument_Instance : access Abstract_Argument) return Character_Type;
+   --  @param Argument_Instance The option or environment entity to update
+   --  @param Hint              The display text, stored verbatim ("" = none)
+   --  @relation(FUNC-HELP-020)
+   procedure Set_Default_Hint (Argument_Instance : in out Abstract_Argument'Class; Hint : String_Type);
 
    ---------------------------------------------------------------------------
    --  Hidden Argument Support
@@ -724,6 +754,132 @@ package Aclida.CLI.Arguments is
    procedure Set_Required (Argument_Instance : in out Option'Class; Required : Boolean);
 
    ---------------------------------------------------------------------------
+   --  Option Value Surface (ADR-0031)
+   ---------------------------------------------------------------------------
+   --  Declared facts read by the parser, the binder, help, the Command IR and
+   --  completion (none of them re-derives these facts from the arity).
+   --  Getters return the neutral value ("" / One_Word / 0 / False) for
+   --  arguments that are not options.
+
+   --  Sets the declared delimiter set of an option (FUNC-PARSE-015).  The
+   --  first character is canonical, the others are alternatives; the order
+   --  is kept.  Called by the typed factories from their Delimiters
+   --  parameter.
+   --
+   --  @param Argument_Instance The option to update
+   --  @param Delimiters        The delimiter characters ("" = none)
+   --  @relation(FUNC-PARSE-015)
+   procedure Set_Delimiters (Argument_Instance : in out Option'Class; Delimiters : String_Type);
+
+   --  Returns the declared delimiter set, canonical first ("" when none or
+   --  not an option).
+   --  @relation(FUNC-PARSE-015)
+   function Get_Delimiters (Argument_Instance : Argument_Access) return String_Type;
+
+   --  Returns True when the option declares at least one delimiter
+   --  (Length (Get_Delimiters) > 0).
+   --  @relation(FUNC-PARSE-015)
+   function Has_Delimiters (Argument_Instance : Argument_Access) return Boolean;
+
+   --  Returns the canonical delimiter: the first code point of the declared
+   --  set.  Used to join values (surplus hint, x-aclida-implicit-value).
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-023)
+   function Canonical_Delimiter (Argument_Instance : Argument_Access) return Character_Type
+   with Pre => Has_Delimiters (Argument_Instance);
+
+   --  Sets how many words one occurrence of a delimited option takes
+   --  (FUNC-PARSE-015).  Called by the typed Create_Option factories.
+   --
+   --  @param Argument_Instance The option to update
+   --  @param Mode              One_Word (default) or Variadic
+   --  @relation(FUNC-PARSE-015)
+   procedure Set_Word_Capture (Argument_Instance : in out Option'Class; Mode : Aclida.CLI.Arity.Word_Capture_Mode);
+
+   --  Returns the declared word capture mode (One_Word by default and for
+   --  non-options).
+   --  @relation(FUNC-PARSE-015)
+   function Get_Word_Capture (Argument_Instance : Argument_Access) return Aclida.CLI.Arity.Word_Capture_Mode;
+
+   --  Sets the implicit values of an optional-value option, rendered as
+   --  text in declaration order (FUNC-PARSE-029).  A non-empty vector makes
+   --  the option an optional-value option.  Called by the typed
+   --  Create_Optional_Value_Option factories only.
+   --
+   --  @param Argument_Instance The option to update
+   --  @param Values            The implicit values as text
+   --  @relation(FUNC-PARSE-029)
+   procedure Set_Implicit_Values (Argument_Instance : in out Option'Class; Values : String_Type_Vectors.Vector);
+
+   --  Returns True for an option with at least one implicit value (only an
+   --  attached value is a value; a bare occurrence binds the implicit
+   --  values).
+   --  @relation(FUNC-PARSE-029)
+   function Is_Optional_Value (Argument_Instance : Argument_Access) return Boolean;
+
+   --  Returns the number of implicit values (0 when not an optional-value
+   --  option).
+   --  @relation(FUNC-PARSE-029)
+   function Implicit_Count (Argument_Instance : Argument_Access) return Natural;
+
+   --  Returns the Index-th implicit value as text (1-based, declaration
+   --  order).  It re-enters the standard Add_Value_From_String path.
+   --  @relation(FUNC-PARSE-029)
+   function Get_Implicit_Value (Argument_Instance : Argument_Access; Index : Positive) return String_Type
+   with Pre => Index <= Implicit_Count (Argument_Instance);
+
+   --  Returns the implicit values joined with the canonical delimiter (one
+   --  value: its text; none: "").  This is the attached spelling that would
+   --  bind the same values ("a,b" for --tags=a,b).
+   --  @relation(FUNC-PARSE-029, REQ-IRJSON-018)
+   function Get_Implicit_Value_As_String (Argument_Instance : Argument_Access) return String_Type;
+
+   --  Returns the display-only default text ("" when none).
+   --  @relation(FUNC-HELP-020)
+   function Get_Default_Hint (Argument_Instance : Argument_Access) return String_Type;
+
+   --  Returns the default text to display: Get_Default_Value_As_String when
+   --  non-empty, else Get_Default_Hint.  The single display source for
+   --  help, legacy help and the environment-entity feed.
+   --  @relation(FUNC-HELP-020)
+   function Get_Default_Display (Argument_Instance : Argument_Access) return String_Type;
+
+   --  Returns True when one occurrence of the option captures the following
+   --  bare words: an option whose arity maximum is > 1, which is not an
+   --  optional-value option, and which either declares no delimiter or is
+   --  Variadic.  Feeds Option_Def.Is_Variadic of the parser.
+   --
+   --  **Postconditions:**
+   --    - Result = Is_Option and then Is_Variadic and then not
+   --      Is_Optional_Value and then (not Has_Delimiters or else
+   --      Get_Word_Capture = Variadic)
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-029)
+   function Captures_Following_Words (Argument_Instance : Argument_Access) return Boolean;
+
+   --  Splits one raw value word on the declared delimiters
+   --  (Aclida.CLI.Arity.Delimited_Field).  Without delimiters the result is
+   --  [Raw]; "" gives [""] (FUNC-PARSE-030).  Empty fields are kept.  Used
+   --  for every source: command line, environment, providers.
+   --
+   --  @param Argument_Instance The option the value belongs to
+   --  @param Raw               The raw value word
+   --  @return The fields, at least one
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-030, FUNC-SHELL-002-H, FUNC-SHELL-003-F)
+   function Split_Option_Value
+     (Argument_Instance : Argument_Access; Raw : String_Type) return String_Type_Vectors.Vector
+   with Post => not String_Type_Vectors.Is_Empty (Split_Option_Value'Result);
+
+   --  Returns True when the declared value surface of the argument is
+   --  consistent: delimiters imply an arity maximum > 1; Variadic implies
+   --  delimiters; for an optional-value option, a maximum > 1 implies
+   --  delimiters and the implicit count satisfies the arity; a required
+   --  option has no default hint.  Always True for non-options except the
+   --  hint rule.  Used by the Add_Option precondition, because Set_Arity /
+   --  Set_Required remain public and can break a factory-checked
+   --  declaration afterwards.
+   --  @relation(FUNC-PARSE-015, FUNC-PARSE-029, FUNC-HELP-020)
+   function Has_Consistent_Value_Surface (Argument_Instance : Argument_Access) return Boolean;
+
+   ---------------------------------------------------------------------------
    --  Concrete Flag Type (Boolean Flags)
    ---------------------------------------------------------------------------
 
@@ -964,9 +1120,6 @@ private
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
 
-      --  List separator that the application splits a value on (NUL: none)
-      List_Delimiter : Character_Type := Character_Type'Val (0);
-
       --  Hidden from help text
       Hidden : Boolean := False;
 
@@ -1005,6 +1158,11 @@ private
       --  policy: resolved lazily against the root default.
       Occurrences : Aclida.CLI.Occurrences.Occurrence_Declaration :=
         Aclida.CLI.Occurrences.Root_Default;  --  @relation(FUNC-PARSE-025)
+
+      --  Display-only default text (options and environment entities);
+      --  never binds a value.  Replaces the removed List_Delimiter
+      --  (ADR-0031 §3).
+      Default_Hint : String_Type := Empty_String;  --  @relation(FUNC-HELP-020)
    end record;
 
    ---------------------------------------------------------------------------
@@ -1043,6 +1201,16 @@ private
       --  Whether the option must be supplied (CLI, environment or provider;
       --  a default does not satisfy it) @relation(FUNC-PARSE-026)
       Required : Boolean := False;
+
+      --  Declared delimiters, canonical first; "" = none
+      Delimiters : String_Type := Empty_String;  --  @relation(FUNC-PARSE-015)
+
+      --  Words per occurrence of a delimited option
+      Word_Capture : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;  --  @relation(FUNC-PARSE-015)
+
+      --  Implicit values of an optional-value option, rendered as text in
+      --  declaration order; empty = the option requires its value
+      Implicit_Values : String_Type_Vectors.Vector;  --  @relation(FUNC-PARSE-029)
    end record;
 
    --  Options report their Required declaration rather than the arity

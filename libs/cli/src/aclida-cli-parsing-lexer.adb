@@ -398,8 +398,18 @@ is
 
          Tok.Append (Result_Tokens, Tok.Make_Short_Option (Opt_Char));
 
+         --  A value-taking short option (required or optional value) takes
+         --  the rest of its cluster, without one leading '=': -ovalue and
+         --  -o=value both give "value", -o= gives "" (FUNC-PARSE-029/030).
+         --  The parser decides what a missing attached value means.
          if Requires_Value (Opt_Char) then
-            if Pos < Arg_Len then
+            if Pos + 1 <= Arg_Len and then Element (Arg, Pos + 1) = '=' then
+               if Pos + 1 < Arg_Len then
+                  Tok.Append (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 2, Arg_Len)));
+               else
+                  Tok.Append (Result_Tokens, Tok.Make_Option_Value (Empty_String));
+               end if;
+            elsif Pos < Arg_Len then
                Tok.Append (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)));
             end if;
             return;
@@ -408,51 +418,6 @@ is
          Pos := Pos + 1;
       end loop;
    end Process_Short_Options_With_Defs;
-
-   ---------------------------------------------------------------------------
-   --  Split_Value Implementation
-   ---------------------------------------------------------------------------
-
-   procedure Split_Value (Value : String_Type; Delimiter : Value_Delimiter; Result : in out Tok.Token_Vector) is
-      Val_Len   : constant Natural := Length (Value);
-      Start_Pos : Positive := 1;
-      Delim_Pos : Natural;
-      --  Resolve the comma/colon delimiter against Character_Type so the
-      --  search is portable across every anystrings backend without routing
-      --  through Standard.Character'Pos.
-      Delim_CT  : constant Character_Type :=
-        (case Delimiter is
-           when ',' => ',',
-           when ':' => ':');
-   begin
-      loop
-         Delim_Pos := Find_Char (Slice (Value, Start_Pos, Val_Len), Delim_CT);
-
-         if Delim_Pos = 0 then
-            if Start_Pos <= Val_Len then
-               Tok.Append (Result, Tok.Make_Option_Value (Slice (Value, Start_Pos, Val_Len)));
-            end if;
-            exit;
-         else
-            --  Delim_Pos is relative to slice; absolute = Start_Pos + Delim_Pos - 1
-            declare
-               Abs_Delim : constant Positive := Start_Pos + Delim_Pos - 1;
-            begin
-               if Abs_Delim > Start_Pos then
-                  Tok.Append (Result, Tok.Make_Option_Value (Slice (Value, Start_Pos, Abs_Delim - 1)));
-               else
-                  Tok.Append (Result, Tok.Make_Option_Value (Empty_String));
-               end if;
-               Start_Pos := Abs_Delim + 1;
-            end;
-         end if;
-
-         exit when Start_Pos > Val_Len;
-
-         pragma Loop_Invariant (Start_Pos >= 1);
-         pragma Loop_Invariant (Start_Pos <= Val_Len + 1);
-      end loop;
-   end Split_Value;
 
    ---------------------------------------------------------------------------
    --  Process_Argument Implementation
@@ -707,6 +672,10 @@ is
                else
                   Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
                end if;
+            else
+               --  An empty element is a value wherever a value is expected
+               --  (FUNC-PARSE-030): '-m ""', '--name ""', a positional "".
+               Tok.Append (Result.Tokens, Tok.Make_Argument (Empty_String));
             end if;
             Assign_Locations (Result.Tokens, From, Arg, I, Level);
          end;

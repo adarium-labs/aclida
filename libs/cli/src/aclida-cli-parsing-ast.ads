@@ -115,7 +115,10 @@ is
       Name            : String_Type;  --  Option name (without dashes)
       Value           : String_Type;  --  Option value
       Is_Long         : Boolean;      --  True if long option (--name)
-      Has_Value       : Boolean;      --  True if value was provided
+      --  True if a value token was present, even an empty one
+      --  (FUNC-PARSE-030); False only for the bare occurrence of an
+      --  optional-value option (FUNC-PARSE-029)
+      Has_Value       : Boolean;
       --  False for the first value of an occurrence, True for values 2..n of
       --  the same occurrence @relation(FUNC-PARSE-024)
       Is_Continuation : Boolean;
@@ -130,14 +133,16 @@ is
    --  Create a parsed option from name and value.
    --
    --  @param Name            Option name (without dashes)
-   --  @param Value           Option value (empty = no value)
+   --  @param Value           Option value (may be empty: an explicit empty
+   --                         value is still a value, FUNC-PARSE-030)
    --  @param Is_Long         True for a long option (--name)
    --  @param Is_Continuation True for values 2..n of one occurrence
    --  @param Position        Token index of the option token (0 = not recorded)
    --  @param Name_Loc        Argv location of the option word
    --  @param Value_Loc       Argv location of the value
-   --  @return The parsed option record
-   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001)
+   --  @return The parsed option record; Has_Value is always True (a value
+   --          token is present, whatever its length)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001) @relation(FUNC-PARSE-030)
    function Make_Option
      (Name            : String_Type;
       Value           : String_Type;
@@ -148,19 +153,29 @@ is
       Value_Loc       : Source_Loc := No_Loc) return Parsed_Option
    with
      Post =>
-       Make_Option'Result.Has_Value = (Length (Value) > 0)
+       Make_Option'Result.Has_Value
        and then Make_Option'Result.Is_Continuation = Is_Continuation
        and then Make_Option'Result.Position = Position;
 
-   --  Create a parsed option without value (the start of an occurrence,
-   --  position not recorded).
-   --  @relation(FUNC-PARSE-024)
-   function Make_Option_No_Value (Name : String_Type; Is_Long : Boolean := True) return Parsed_Option
+   --  Create a parsed option without value: the BARE occurrence of an
+   --  optional-value option (--color with no attached value), which binds
+   --  the declared implicit values (FUNC-PARSE-029).  Value_Loc is No_Loc.
+   --
+   --  @param Name     Option name (without dashes)
+   --  @param Is_Long  True for a long option (--name)
+   --  @param Position Token index of the option token (0 = not recorded)
+   --  @param Name_Loc Argv location of the option word
+   --  @return The parsed option record (Has_Value = False)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-029)
+   function Make_Option_No_Value
+     (Name : String_Type; Is_Long : Boolean := True; Position : Natural := 0; Name_Loc : Source_Loc := No_Loc)
+      return Parsed_Option
    with
      Post =>
        not Make_Option_No_Value'Result.Has_Value
        and then not Make_Option_No_Value'Result.Is_Continuation
-       and then Make_Option_No_Value'Result.Position = 0;
+       and then Make_Option_No_Value'Result.Position = Position
+       and then Make_Option_No_Value'Result.Value_Loc = No_Loc;
 
    --  Get option name
    function Get_Name (Opt : Parsed_Option) return String_Type

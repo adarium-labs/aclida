@@ -40,6 +40,11 @@
 --    - FUNC-PARSE-022: Nested subcommand resolution @relation(FUNC-PARSE-022)
 --    - FUNC-PARSE-024: Per-occurrence arity; bounded variadic capture
 --      (Option_Def.Max_Values, continuation nodes) @relation(FUNC-PARSE-024)
+--    - FUNC-PARSE-015: Field-counting variadic loop for delimited options
+--      (Option_Def.Delimiters) @relation(FUNC-PARSE-015)
+--    - FUNC-PARSE-029: Optional-value options: attached value only, bare
+--      occurrence (Option_Def.Optional_Value) @relation(FUNC-PARSE-029)
+--    - FUNC-PARSE-030: An empty value token is a value @relation(FUNC-PARSE-030)
 --
 --  Architecture:
 --    - ADR-0007: Lexer-Parser Architecture
@@ -183,15 +188,22 @@ is
    --
    --  Max_Values bounds the values captured by ONE occurrence of a variadic
    --  option (the option arity maximum, Positive'Last when unbounded): the
-   --  variadic loop stops after Max_Values values, and further Argument
-   --  tokens are left to later parsing (e.g. positionals).  Is_Variadic keeps
-   --  its meaning (arity maximum > 1).  Flags have Max_Values = 1.
-   --  @relation(FUNC-PARSE-024)
+   --  variadic loop stops once Max_Values values (delimited FIELDS when the
+   --  option declares delimiters) are taken, and further Argument tokens are
+   --  left to later parsing (e.g. positionals).  Flags have Max_Values = 1.
+   --
+   --  Is_Variadic means "captures the following bare words"
+   --  (Aclida.CLI.Arguments.Captures_Following_Words).  It is NOT the same
+   --  as Aclida.CLI.Arguments.Is_Variadic (arity maximum > 1, used by help,
+   --  IR and environment decoding): a One_Word delimited option and an
+   --  optional-value option have Is_Variadic = False here even when their
+   --  arity maximum is greater than 1 (ADR-0031, tech spec R6).
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    type Option_Def is record
       Short_Name     : Character_Type;  --  Short option char (NUL if none)
       Long_Name      : String_Type;     --  Long option name (empty if none)
-      Requires_Value : Boolean;         --  True if option needs a value
-      Is_Variadic    : Boolean;         --  True if option accepts multiple values
+      Requires_Value : Boolean;         --  Takes a value (required OR optional)
+      Is_Variadic    : Boolean;         --  Captures the following bare words
       Description    : String_Type;     --  Help text
       Max_Values     : Positive;        --  Per-occurrence value maximum @relation(FUNC-PARSE-024)
       --  Command level of the declaration (0 = root) and whether levels
@@ -201,6 +213,13 @@ is
       --  @relation(FUNC-PARSE-027)
       Level          : Natural := 0;
       Inherited      : Boolean := True;
+      --  Optional value: only an attached value (same argv element) counts;
+      --  a bare occurrence binds the implicit values and does not consume
+      --  the next word @relation(FUNC-PARSE-029)
+      Optional_Value : Boolean := False;
+      --  Declared delimiters: the variadic loop counts fields, not words
+      --  @relation(FUNC-PARSE-015)
+      Delimiters     : String_Type := Empty_String;
    end record;
 
    --  Def with its command level and inheritance (FUNC-PARSE-027, amended).
@@ -217,53 +236,71 @@ is
    No_Short_Option : constant Character_Type := Character_Type'Val (0);
 
    --  Create an option definition with short and long names
-   --  @param Max_Values Per-occurrence value maximum (Positive'Last = unbounded)
-   --  @relation(FUNC-PARSE-024)
+   --  @param Max_Values     Per-occurrence value maximum (Positive'Last = unbounded)
+   --  @param Optional_Value True for an optional-value option (attached value only)
+   --  @param Delimiters     Declared delimiter set ("" = none)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Option
      (Short          : Character_Type;
       Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
       Is_Variadic    : Boolean := False;
-      Max_Values     : Positive := Positive'Last) return Option_Def
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Option_Def
    with
      Post =>
        Def_Option'Result.Short_Name = Short
        and then Def_Option'Result.Requires_Value = Requires_Value
        and then Def_Option'Result.Is_Variadic = Is_Variadic
-       and then Def_Option'Result.Max_Values = Max_Values;
+       and then Def_Option'Result.Max_Values = Max_Values
+       and then Def_Option'Result.Optional_Value = Optional_Value
+       and then Def_Option'Result.Delimiters = Delimiters;
 
    --  Create an option definition with long name only
-   --  @param Max_Values Per-occurrence value maximum (Positive'Last = unbounded)
-   --  @relation(FUNC-PARSE-024)
+   --  @param Max_Values     Per-occurrence value maximum (Positive'Last = unbounded)
+   --  @param Optional_Value True for an optional-value option (attached value only)
+   --  @param Delimiters     Declared delimiter set ("" = none)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Long_Option
      (Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
       Is_Variadic    : Boolean := False;
-      Max_Values     : Positive := Positive'Last) return Option_Def
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Option_Def
    with
      Post =>
        Def_Long_Option'Result.Short_Name = No_Short_Option
        and then Def_Long_Option'Result.Requires_Value = Requires_Value
        and then Def_Long_Option'Result.Is_Variadic = Is_Variadic
-       and then Def_Long_Option'Result.Max_Values = Max_Values;
+       and then Def_Long_Option'Result.Max_Values = Max_Values
+       and then Def_Long_Option'Result.Optional_Value = Optional_Value
+       and then Def_Long_Option'Result.Delimiters = Delimiters;
 
    --  Create an option definition with short name only
-   --  @param Max_Values Per-occurrence value maximum (Positive'Last = unbounded)
-   --  @relation(FUNC-PARSE-024)
+   --  @param Max_Values     Per-occurrence value maximum (Positive'Last = unbounded)
+   --  @param Optional_Value True for an optional-value option (attached value only)
+   --  @param Delimiters     Declared delimiter set ("" = none)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Short_Option
      (Short          : Character_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
       Is_Variadic    : Boolean := False;
-      Max_Values     : Positive := Positive'Last) return Option_Def
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Option_Def
    with
      Post =>
        Def_Short_Option'Result.Short_Name = Short
        and then Def_Short_Option'Result.Requires_Value = Requires_Value
        and then Def_Short_Option'Result.Is_Variadic = Is_Variadic
-       and then Def_Short_Option'Result.Max_Values = Max_Values;
+       and then Def_Short_Option'Result.Max_Values = Max_Values
+       and then Def_Short_Option'Result.Optional_Value = Optional_Value
+       and then Def_Short_Option'Result.Delimiters = Delimiters;
 
    --  Create a flag definition (boolean option, no value, Max_Values = 1)
    --  @relation(FUNC-PARSE-024)
@@ -278,8 +315,9 @@ is
    --  Maximum number of option definitions
    Max_Options : constant := Aclida_Cli_Config.Max_Options;
 
-   --  Equality for option definitions (all fields, including Max_Values)
-   --  @relation(FUNC-PARSE-024)
+   --  Equality for option definitions (all fields, including Max_Values,
+   --  Optional_Value and Delimiters)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Options_Equal (Left, Right : Option_Def) return Boolean;
 
    --  Bounded vector of option definitions
@@ -298,9 +336,18 @@ is
    --  Parse with option validation.
    --  Matches tokens against provided option definitions.
    --
+   --  A value-taking option with Optional_Value takes only a value token of
+   --  the same argv element; otherwise it is a bare occurrence
+   --  (AST.Make_Option_No_Value) and the next token is not consumed.  A
+   --  required-value option takes the next Argument token, even an empty
+   --  one.  The variadic loop of an option with Is_Variadic counts the
+   --  delimited fields of each captured word (Option_Def.Delimiters) and
+   --  stops once Max_Values is reached.
+   --
    --  @param Tokens Token vector from lexer
    --  @param Options Vector of valid option definitions
    --  @return Parse_Result with validated AST
+   --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-030)
    function Parse_With_Options
      (Tokens : Tok.Token_Vector; Options : Option_Vector; Mode : Unknown_Parameter_Mode := Mode_Strict)
       return Parse_Result

@@ -120,6 +120,12 @@
 --      (Add_Dump_Example) @relation(REQ-IRJSON-016)
 --    - REQ-IRJSON-017: "x-aclida-inheritable": false on non-inheritable
 --      option/flag objects @relation(REQ-IRJSON-017)
+--    - REQ-IRJSON-018: option value surface on the holder ("required":
+--      false for an optional value, real per-occurrence minimum,
+--      "x-aclida-delimiter", "x-aclida-delimiter-alternatives",
+--      "x-aclida-word-capture", "x-aclida-implicit-value") and
+--      "x-aclida-default-hint" on option and environment objects
+--      (Environment_Entry.Default_Hint) @relation(REQ-IRJSON-018)
 
 pragma SPARK_Mode (Off);
 
@@ -232,11 +238,15 @@ package Aclida.CLI.Command.Serialization is
    --  entity (root-scoped), registration order preserved.  Every string
    --  is pre-resolved by the caller (captured-feed discipline): the
    --  emitter never dereferences the entity again.
+   --  Default_Hint (REQ-IRJSON-018, FUNC-HELP-020): display-only default
+   --  text of the entity, emitted as x-aclida-default-hint after
+   --  x-aclida-default; "" = none.
    type Environment_Entry is record
-      Name        : String_Type := Empty_String;
-      Description : String_Type := Empty_String;
-      Default     : String_Type := Empty_String;
-      Allowed     : String_Type := Empty_String;
+      Name         : String_Type := Empty_String;
+      Description  : String_Type := Empty_String;
+      Default      : String_Type := Empty_String;
+      Allowed      : String_Type := Empty_String;
+      Default_Hint : String_Type := Empty_String;  --  @relation(REQ-IRJSON-018)
    end record;
 
    type Environment_Array is array (Natural range <>) of Environment_Entry;

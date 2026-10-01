@@ -535,11 +535,19 @@ package Aclida.CLI.Commands.Root_Command is
    --  The option will appear in help output and be accessible via Get_Option.
    --
    --  @param Root The root command
+   --  The declared value surface must be consistent
+   --  (Has_Consistent_Value_Surface): Set_Arity / Set_Required stay public
+   --  and can break a factory-checked declaration afterwards (ADR-0031).
+   --
    --  @param Opt The option to add (from a package-specific Create_Option
-   --    constructor)
+   --    or Create_Optional_Value_Option constructor)
    procedure Add_Option (Root : Root_Command_Access; Opt : Aclida.CLI.Arguments.Argument_Access)
-   with Pre => Has_Declaration_Capacity (Root) and then not Has_Conflicting_Declaration (Root, Opt);
-   --  @relation(FUNC-PARSE-028)
+   with
+     Pre =>
+       Has_Declaration_Capacity (Root)
+       and then not Has_Conflicting_Declaration (Root, Opt)
+       and then Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt);
+   --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
 
    ---------------------------------------------------------------------------
    --  Per-Command Argument, Flag, and Option Registration (FUNC-PARSE-005)
@@ -583,13 +591,20 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  @param Root The root command
    --  @param Command_Id The command to register the option on
+   --  The declared value surface must be consistent
+   --  (Has_Consistent_Value_Surface, ADR-0031).
+   --
    --  @param Opt The option to add
    procedure Add_Option
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Opt        : Aclida.CLI.Arguments.Argument_Access)
-   with Pre => Has_Declaration_Capacity (Root) and then not Has_Conflicting_Declaration (Root, Command_Id, Opt);
-   --  @relation(FUNC-PARSE-028)
+   with
+     Pre =>
+       Has_Declaration_Capacity (Root)
+       and then not Has_Conflicting_Declaration (Root, Command_Id, Opt)
+       and then Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt);
+   --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
 
    ---------------------------------------------------------------------------
    --  Standalone Environment Variable Registration  @relation(FUNC-ENV-002)

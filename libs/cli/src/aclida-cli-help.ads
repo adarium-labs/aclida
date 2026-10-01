@@ -116,11 +116,16 @@ is
    --  annotations without re-parsing pre-formatted strings.
    ---------------------------------------------------------------------------
 
-   --  @relation(FUNC-ENV-011) @relation(FUNC-HELP-015)
+   --  Canonical build order of an entry's annotations (FUNC-HELP-021):
+   --  Arity, Repeatable, Delimiters, Default, Allowed, Env, Deprecated.
+   --  Annot_Default_Value also carries a display-only default hint
+   --  (Get_Default_Display, FUNC-HELP-020).
+   --  @relation(FUNC-ENV-011) @relation(FUNC-HELP-015) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
    type Annotation_Kind is
-     (Annot_Default_Value,           --  [default: 8080]
+     (Annot_Default_Value,           --  [default: 8080] / [default: <hint>]
       Annot_Arity,                   --  (required, 1 or more values)
       Annot_Repeatable,              --  (repeatable)  -- FUNC-HELP-015
+      Annot_Delimiters,              --  (values separated by ',' or ';')  -- FUNC-HELP-021
       Annot_Allowed_Values,          --  Allowed: foo|bar|baz
       Annot_Allowed_Values_Detailed, --  Allowed: (aligned per-value + descriptions)
       Annot_Env,                     --  [env: VAR, sensitive, empty value accepted]
@@ -132,10 +137,13 @@ is
          when Annot_Default_Value
             | Annot_Arity
             | Annot_Repeatable
+            | Annot_Delimiters
             | Annot_Allowed_Values
             | Annot_Deprecated
             | Annot_Sensitive
          =>
+            --  Annot_Delimiters: the raw declared delimiter set (canonical
+            --  first); renderers quote and join it (FUNC-HELP-021)
             Text : String_Type;
 
          when Annot_Allowed_Values_Detailed =>
@@ -499,11 +507,17 @@ is
    --  @relation(FUNC-HELP-005)
    function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type;
 
-   --  Format a polymorphic argument for help display.
+   --  Format a polymorphic argument for help display.  The default part
+   --  reads Args.Get_Default_Display (declared default, else the default
+   --  hint).
+   --  @relation(FUNC-HELP-020)
    function Format_Argument
      (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type;
 
-   --  Format an option or flag for help display.
+   --  Format an option or flag for help display.  The default part reads
+   --  Args.Get_Default_Display (declared default, else the default hint);
+   --  no bracket or delimiter form is added here.
+   --  @relation(FUNC-HELP-020)
    function Format_Option_Or_Flag
      (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type;
 

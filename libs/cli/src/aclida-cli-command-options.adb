@@ -187,7 +187,7 @@ is
      (Short       : Character_Type;
       Long        : String_Type := Empty_String;
       Description : String_Type := Empty_String;
-      Value_Arity : Arity.Arity := Arity.One_Plus;
+      Value_Arity : Arity.Option_Arity := Arity.One_Plus;
       Scope       : Option_Scope := Scope_Local;
       Visibility  : Option_Visibility := Visible) return Extended_Option
    is
@@ -199,7 +199,7 @@ is
       Opt.Visibility := Visibility;
       Opt.Scope := Scope;
       Opt.Description := Description;
-      Opt.Value_Arity := Value_Arity;
+      Opt.Value_Arity := Arity.Arity (Value_Arity);
       return Opt;
    end Make_Multi_Option;
 

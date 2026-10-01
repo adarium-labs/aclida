@@ -26,7 +26,14 @@
 --    - Positional arguments: any text not matching option patterns
 --    - Quoted arguments: "hello world", 'single quoted'
 --    - Escaped characters: \", \\, \n, etc.
---    - Delimiter-separated values: val1,val2 or val1:val2
+--    - Empty argv element: an Argument token holding "" (FUNC-PARSE-030)
+--    - Short option with attached value: -ovalue and -o=value both give
+--      "value" (one leading '=' stripped; -o= gives ""); the parser decides
+--      whether a missing attached value takes the next word (required value)
+--      or is a bare occurrence (optional value, FUNC-PARSE-029)
+--
+--  Delimiter-separated values are NOT split here: the binder splits each
+--  value on the option's declared delimiters (FUNC-PARSE-015, ADR-0031).
 
 with Ada.Containers;
 with Aclida_Cli_Config;
@@ -195,25 +202,20 @@ is
    --  visible at its level (Levels (I), 0 when I is out of Levels'Range):
    --  the definition of the greatest level <= that level, own level or
    --  inherited.  Every token records its level (Tok.Token.Level).
-   --  @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001)
+   --  An empty element yields an Argument token holding "" (whole-element
+   --  location); a value-taking short option strips one leading '=' from
+   --  the rest of its cluster.
+   --  @relation(FUNC-PARSE-027) @relation(FUNC-DIAG-001) @relation(FUNC-PARSE-030)
    function Tokenize_Args_Leveled
      (Args : Aclida.Containers.String_Vectors.Vector; Option_Defs : Leveled_Option_Def_Array; Levels : Level_Array)
       return Tokenize_Result
    with
      Post => (if Is_Success (Tokenize_Args_Leveled'Result) then Tok.Length (Tokenize_Args_Leveled'Result.Tokens) >= 1);
 
-   ---------------------------------------------------------------------------
-   --  Value Delimiter Support
-   ---------------------------------------------------------------------------
-
-   --  Intentionally Standard.Character: ASCII delimiters are code-point-identical
-   --  across all anystrings backends.
-   subtype Value_Delimiter is Character with Static_Predicate => Value_Delimiter in ',' | ':';
-
-   procedure Split_Value (Value : String_Type; Delimiter : Value_Delimiter; Result : in out Tok.Token_Vector)
-   with
-     Pre  => Length (Value) > 0 and then Natural (Tok.Length (Result)) < Tok.Max_Tokens - 100,
-     Post => Tok.Length (Result) >= Tok.Length (Result'Old);
+   --  Value splitting is not a lexer concern (ADR-0031 §3): the binder splits
+   --  each value word on the option's declared delimiters
+   --  (Aclida.CLI.Arguments.Split_Option_Value); Split_Value and the
+   --  Value_Delimiter subtype were removed.
 
 private
 

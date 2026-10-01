@@ -85,6 +85,11 @@ is
    --  @param Use_Path   True: use Path in usage line; False: use command name only
    --  @param Width      Target rendering width (default 80)
    --  @return           A fully populated Help_Document
+   --
+   --  Option value surface (ADR-0031): an optional-value option renders
+   --  [-c, ]--color[=<COLOR>] (short only: -c[=<VALUE>]); a delimited option
+   --  gets an Annot_Delimiters annotation after Annot_Repeatable; the
+   --  default annotation reads Args.Get_Default_Display (FUNC-HELP-020).
    ---------------------------------------------------------------------------
 
    function Build_Help_Document
@@ -93,6 +98,6 @@ is
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
       Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.CLI.Help.Help_Document;
-   --  @relation(FUNC-HELP-001)
+   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
 
 end Aclida.CLI.Help.Builder;

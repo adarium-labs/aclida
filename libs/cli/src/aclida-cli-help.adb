@@ -834,7 +834,7 @@ is
       Desc        : constant String_Type := Args.Get_Description (Arg);
       Allowed     : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
       Details     : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Arg.all);
-      Default_Val : constant String_Type := Args.Get_Default_Value_As_String (Arg);
+      Default_Val : constant String_Type := Args.Get_Default_Display (Arg);
       Arity       : constant Ari.Arity := Args.Get_Arity (Arg);
       Arity_Desc  : constant String_Type := Get_Arity_Description (Arity);
    begin
@@ -896,7 +896,7 @@ is
       Is_Flg       : constant Boolean := Args.Is_Flag (Arg);
       Allowed      : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
       Details      : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Arg.all);
-      Default_Val  : constant String_Type := Args.Get_Default_Value_As_String (Arg);
+      Default_Val  : constant String_Type := Args.Get_Default_Display (Arg);
       Arity        : constant Ari.Arity := Args.Get_Arity (Arg);
       Arity_Desc   : constant String_Type := Get_Arity_Description (Arity);
       No_Negation  : constant Boolean := (if Is_Flg then Args.Has_Negation_Suppressed (Arg) else True);

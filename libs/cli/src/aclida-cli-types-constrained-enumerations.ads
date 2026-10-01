@@ -70,6 +70,9 @@ package Aclida.CLI.Types.Constrained.Enumerations is
 
    subtype Value_Vector is Value_Vectors.Vector;
 
+   --  Word_Capture equality in the option factory preconditions.
+   use type Aclida.CLI.Arity.Word_Capture_Mode;
+
    ---------------------------------------------------------------------------
    --  Parse Result Type
    ---------------------------------------------------------------------------
@@ -125,8 +128,10 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  @param Hidden          True to suppress from help output
    --  @param Sensitive       True to redact value in errors and help (FUNC-ENV-011)
    --  @param Allow_Empty_Env True to accept empty env string as a value
+   --  @param Default_Hint    Display-only default text ("[default: <hint>]");
+   --                         never bound; only for a non-mandatory entity
    --  @return Capturable Argument_Access handle
-   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-005)
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-005) @relation(FUNC-HELP-020)
    function Create_Environment_Variable
      (Name            : String_Type;
       Description     : String_Type := Empty_String;
@@ -135,7 +140,9 @@ package Aclida.CLI.Types.Constrained.Enumerations is
       Category        : Aclida.CLI.Arguments.Category_Access := null;
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
-      Allow_Empty_Env : Boolean := False) return Argument_Access;
+      Allow_Empty_Env : Boolean := False;
+      Default_Hint    : String_Type := Empty_String) return Argument_Access
+   with Pre => Length (Default_Hint) = 0 or else Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0;
 
    --  Creates an enumeration environment variable with a single typed default.
    --
@@ -236,12 +243,25 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  (Root_Default = the root command's default policy, Single unless
    --  changed).  Required makes the option mandatory: a value from the command
    --  line, the environment or a provider satisfies it, a default does not.
+   --
+   --  Value surface (ADR-0031): Arity_In is an Option_Arity, so the
+   --  positional-only Optional / Any_Count / At_Most do not compile here.
+   --  Delimiters declares the characters that split each value word (first
+   --  = canonical, others = alternatives; empty fields kept; needs an arity
+   --  maximum > 1).  Word_Capture decides whether one occurrence takes one
+   --  word (One_Word, default) or also the following bare words (Variadic,
+   --  needs Delimiters).
+   --  Default_Hint is a display-only default text, rendered as
+   --  "[default: <hint>]" and never bound; a required option takes none.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
+   --  @relation(FUNC-PARSE-015) @relation(FUNC-HELP-020)
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
@@ -255,11 +275,14 @@ package Aclida.CLI.Types.Constrained.Enumerations is
       Env_Name            : String_Type := Empty_String;
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
-      Allow_Empty_Env     : Boolean := False) return Argument_Access
+      Allow_Empty_Env     : Boolean := False;
+      Default_Hint        : String_Type := Empty_String) return Argument_Access
    with
      Pre =>
        (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then Aclida.CLI.Arity.Minimum_Required (Arity_In) >= 1;
+       and then (Length (Delimiters) = 0 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1)
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word or else Length (Delimiters) > 0)
+       and then (not Required or else Length (Default_Hint) = 0);
 
    --  Creates an enumeration option with a single default value and full
    --  metadata coverage.
@@ -272,12 +295,23 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  line, the environment or a provider satisfies it, a default does not.
    --  A default combined with Required => True is rejected by the
    --  precondition (a required option's default could never apply).
+   --
+   --  Value surface (ADR-0031): Arity_In is an Option_Arity, so the
+   --  positional-only Optional / Any_Count / At_Most do not compile here.
+   --  Delimiters declares the characters that split each value word (first
+   --  = canonical, others = alternatives; empty fields kept; needs an arity
+   --  maximum > 1).  Word_Capture decides whether one occurrence takes one
+   --  word (One_Word, default) or also the following bare words (Variadic,
+   --  needs Delimiters).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
+   --  @relation(FUNC-PARSE-015)
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
@@ -296,7 +330,8 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    with
      Pre =>
        (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then Aclida.CLI.Arity.Minimum_Required (Arity_In) >= 1
+       and then (Length (Delimiters) = 0 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1)
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word or else Length (Delimiters) > 0)
        and then not Required;
 
    --  Creates an enumeration option with a default value collection and full
@@ -310,12 +345,23 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    --  line, the environment or a provider satisfies it, a default does not.
    --  A default combined with Required => True is rejected by the
    --  precondition (a required option's default could never apply).
+   --
+   --  Value surface (ADR-0031): Arity_In is an Option_Arity, so the
+   --  positional-only Optional / Any_Count / At_Most do not compile here.
+   --  Delimiters declares the characters that split each value word (first
+   --  = canonical, others = alternatives; empty fields kept; needs an arity
+   --  maximum > 1).  Word_Capture decides whether one occurrence takes one
+   --  word (One_Word, default) or also the following bare words (Variadic,
+   --  needs Delimiters).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
+   --  @relation(FUNC-PARSE-015)
    function Create_Option
      (Long_Name           : String_Type := Empty_String;
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
-      Arity_In            : Aclida.CLI.Arity.Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
       Group_ID            : String_Type := Empty_String;
@@ -334,7 +380,162 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    with
      Pre =>
        (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then Aclida.CLI.Arity.Minimum_Required (Arity_In) >= 1
+       and then (Length (Delimiters) = 0 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1)
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word or else Length (Delimiters) > 0)
+       and then not Required;
+
+   ---------------------------------------------------------------------------
+   --  Constructor: Optional-Value Option (FUNC-PARSE-029)          @relation(FUNC-PARSE-029)
+   ---------------------------------------------------------------------------
+
+   --  Creates a named enumeration option whose value is optional
+   --  (--color / --color=never).  Only an ATTACHED value is a value
+   --  (--name=v, -nv, -n=v); a bare occurrence binds the implicit value(s),
+   --  with the command line as source; the next word is never consumed.
+   --  There is no Word_Capture: the value is always the single attached word.
+   --
+   --  Four overloads, resolved by named association:
+   --    A  Implicit_Value             (no default, optional Default_Hint)
+   --    B  Implicit_Value  + Default
+   --    C  Implicit_Values            (no default, optional Default_Hint)
+   --    D  Implicit_Values + Defaults
+   --  No two overloads accept the same set of named actuals, so Default and
+   --  Default_Hint together do not compile (FUNC-HELP-020 AC3).
+   --
+   --  **Preconditions:**
+   --    - a long or a short name;
+   --    - Delimiters are declared exactly when the arity maximum is > 1
+   --      (FUNC-PARSE-029 AC10, FUNC-PARSE-015 AC6);
+   --    - the implicit value count satisfies the arity;
+   --    - a required option takes no default and no default hint.
+   --
+   --  @param Implicit_Value(s) Value(s) bound by a bare occurrence (mandatory)
+   --  @param Delimiters        Declared delimiter set ("" = none)
+   --  @param Default_Hint      Display-only default text (A, C)
+   --  @return Capturable Argument_Access handle
+
+   --  Overload A: one implicit value, no default.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)
+   function Create_Optional_Value_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Implicit_Value      : T;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default_Hint        : String_Type := Empty_String) return Argument_Access
+   with
+     Pre =>
+       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
+       and then (Length (Delimiters) = 0) = (Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1)
+       and then Aclida.CLI.Arity.Satisfies_Arity (Arity_In, 1)
+       and then (not Required or else Length (Default_Hint) = 0);
+
+   --  Overload B: one implicit value, single default.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
+   function Create_Optional_Value_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Implicit_Value      : T;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default             : T) return Argument_Access
+   with
+     Pre =>
+       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
+       and then (Length (Delimiters) = 0) = (Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1)
+       and then Aclida.CLI.Arity.Satisfies_Arity (Arity_In, 1)
+       and then not Required;
+
+   --  Overload C: implicit value collection, no default.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)
+   function Create_Optional_Value_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Implicit_Values     : Value_Vector;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Default_Hint        : String_Type := Empty_String) return Argument_Access
+   with
+     Pre =>
+       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
+       and then (Length (Delimiters) = 0) = (Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1)
+       and then Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
+       and then (not Required or else Length (Default_Hint) = 0);
+
+   --  Overload D: implicit value collection, default collection.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
+   function Create_Optional_Value_Option
+     (Long_Name           : String_Type := Empty_String;
+      Short_Name          : Character_Type := Character_Type'Val (0);
+      Description         : String_Type := Empty_String;
+      Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
+      Delimiters          : String_Type := Empty_String;
+      Implicit_Values     : Value_Vector;
+      Is_Deprecated       : Boolean := False;
+      Deprecation_Message : String_Type := Empty_String;
+      Group_ID            : String_Type := Empty_String;
+      Category            : Aclida.CLI.Arguments.Category_Access := null;
+      Hidden              : Boolean := False;
+      Inheritable         : Boolean := True;
+      Occurrences         : Aclida.CLI.Occurrences.Occurrence_Declaration := Aclida.CLI.Occurrences.Root_Default;
+      Required            : Boolean := False;
+      Value_Hint          : Aclida.CLI.Completion.Value_Hint_Kind := Aclida.CLI.Completion.No_Hint;
+      Completion_Provider : Aclida.CLI.Completion.Completion_Provider_Access := null;
+      Env_Name            : String_Type := Empty_String;
+      Env_Is_Explicit     : Boolean := False;
+      Sensitive           : Boolean := False;
+      Allow_Empty_Env     : Boolean := False;
+      Defaults            : Value_Vector) return Argument_Access
+   with
+     Pre =>
+       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
+       and then (Length (Delimiters) = 0) = (Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1)
+       and then Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
        and then not Required;
 
    ---------------------------------------------------------------------------

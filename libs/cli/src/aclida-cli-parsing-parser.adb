@@ -11,6 +11,7 @@
 --    @relation(FUNC-PARSE-024)
 --    @relation(FUNC-PARSE-027)
 
+with Aclida.CLI.Arity;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Lexer;
 with String_Types; use String_Types;
@@ -22,6 +23,7 @@ is
    use type Tok.Token_Kind;
 
    package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Ari renames Aclida.CLI.Arity;
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
@@ -58,14 +60,16 @@ is
    --  Option Definition Implementation
    ---------------------------------------------------------------------------
 
-   --  @relation(FUNC-PARSE-024)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Option
      (Short          : Character_Type;
       Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
       Is_Variadic    : Boolean := False;
-      Max_Values     : Positive := Positive'Last) return Option_Def is
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Option_Def is
    begin
       return
         (Short_Name     => Short,
@@ -74,16 +78,20 @@ is
          Description    => Description,
          Is_Variadic    => Is_Variadic,
          Max_Values     => Max_Values,
+         Optional_Value => Optional_Value,
+         Delimiters     => Delimiters,
          others         => <>);
    end Def_Option;
 
-   --  @relation(FUNC-PARSE-024)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Long_Option
      (Long           : String_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
       Is_Variadic    : Boolean := False;
-      Max_Values     : Positive := Positive'Last) return Option_Def is
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Option_Def is
    begin
       return
         (Short_Name     => No_Short_Option,
@@ -92,16 +100,20 @@ is
          Description    => Description,
          Is_Variadic    => Is_Variadic,
          Max_Values     => Max_Values,
+         Optional_Value => Optional_Value,
+         Delimiters     => Delimiters,
          others         => <>);
    end Def_Long_Option;
 
-   --  @relation(FUNC-PARSE-024)
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029)
    function Def_Short_Option
      (Short          : Character_Type;
       Requires_Value : Boolean := True;
       Description    : String_Type := Empty_String;
       Is_Variadic    : Boolean := False;
-      Max_Values     : Positive := Positive'Last) return Option_Def is
+      Max_Values     : Positive := Positive'Last;
+      Optional_Value : Boolean := False;
+      Delimiters     : String_Type := Empty_String) return Option_Def is
    begin
       return
         (Short_Name     => Short,
@@ -110,6 +122,8 @@ is
          Description    => Description,
          Is_Variadic    => Is_Variadic,
          Max_Values     => Max_Values,
+         Optional_Value => Optional_Value,
+         Delimiters     => Delimiters,
          others         => <>);
    end Def_Short_Option;
 
@@ -144,7 +158,9 @@ is
         and then Left.Long_Name = Right.Long_Name
         and then Left.Requires_Value = Right.Requires_Value
         and then Left.Is_Variadic = Right.Is_Variadic
-        and then Left.Max_Values = Right.Max_Values;
+        and then Left.Max_Values = Right.Max_Values
+        and then Left.Optional_Value = Right.Optional_Value
+        and then Left.Delimiters = Right.Delimiters;
    end Options_Equal;
 
    ---------------------------------------------------------------------------
@@ -472,7 +488,13 @@ is
                      if Opt_Def.Requires_Value then
                         --  Option requires value - look for it
                         --  First check for --opt=value syntax (Option_Value token)
-                        if Next_Is_Value (Tokens, Context.Current_Index) then
+                        --  An optional value takes only a value token of the
+                        --  same argv element (FUNC-PARSE-029: a free-standing
+                        --  Option_Value such as an invalid short word is not attached).
+                        if Next_Is_Value (Tokens, Context.Current_Index)
+                          and then (not Opt_Def.Optional_Value
+                                    or else Peek_Next (Tokens, Context.Current_Index).Loc.Arg = Current_Token.Loc.Arg)
+                        then
                            declare
                               Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                            begin
@@ -489,6 +511,14 @@ is
                                     Value_Loc => Value_Token.Loc));
                               Context.Current_Index := Context.Current_Index + 1;
                            end;
+                        elsif Opt_Def.Optional_Value then
+                           --  Bare occurrence of an optional-value option: it
+                           --  binds the implicit values; the next token is NOT
+                           --  consumed (FUNC-PARSE-029)
+                           AST.Add_Option
+                             (Result.Tree,
+                              AST.Make_Option_No_Value
+                                (Token_Value, Is_Long, Position => Opt_Pos, Name_Loc => Current_Token.Loc));
                         else
                            --  Check for space-separated value (--opt value syntax)
                            --  Next token must be Argument (not another option,
@@ -514,10 +544,13 @@ is
                                  --  the SAME occurrence, bounded by the
                                  --  per-occurrence maximum (FUNC-PARSE-024).
                                  --  Tokens beyond it are left to later
-                                 --  parsing (positionals).
+                                 --  parsing (positionals).  With declared
+                                 --  delimiters, Taken counts the FIELDS of
+                                 --  each captured word (FUNC-PARSE-015).
                                  if Opt_Def.Is_Variadic then
                                     declare
-                                       Taken : Positive := 1;
+                                       Taken : Natural :=
+                                         Ari.Delimited_Field_Count (Next_Tok.Value, Opt_Def.Delimiters);
                                     begin
                                        while Taken < Opt_Def.Max_Values
                                          and then Context.Current_Index < Tok.Last_Index (Tokens)
@@ -538,7 +571,11 @@ is
                                                    Name_Loc        => Current_Token.Loc,
                                                    Value_Loc       => Lookahead.Loc));
                                              Context.Current_Index := Context.Current_Index + 1;
-                                             Taken := Taken + 1;
+                                             Taken :=
+                                               Natural'Min
+                                                 (Positive'Last - 1,
+                                                  Taken
+                                                  + Ari.Delimited_Field_Count (Lookahead.Value, Opt_Def.Delimiters));
                                           end;
                                        end loop;
                                     end;
