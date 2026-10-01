@@ -4,8 +4,8 @@ End-to-end scenarios for `package_manager_app` (program name `pkg`, run by
 `tools/run_e2e.sh` in the example directory). bbt 0.3.0 merges standard error
 into the output.
 
-The sub-command option `install --version` is not exercised: it is shadowed by
-the built-in version flag (KI-024).
+The sub-command option `install --version` shadows the built-in version flag
+inside `install` (KI-024).
 
 ## Scenario: without a command the root handler prints an overview
 
@@ -55,11 +55,41 @@ Successfully installed aunit
 ## Scenario: a missing required package argument is a usage error
 
 - When I run `sh -c "./bin/package_manager_app install; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `package: expected exactly 1 value, got 0`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: the argument '<package>' is required
+  |
+  | pkg install
+  |            ^
+exit: 2
+```
 - When I run `sh -c "./bin/package_manager_app remove; echo exit: $?"`
-- Then the output contains `package: expected exactly 1 value, got 0`
+- Then the output contains `error: the argument '<package>' is required`
+- And the output contains `exit: 2`
+
+## Scenario: the install --version option shadows the built-in version flag (KI-024)
+
+Inside `install`, `--version` is the user option: it takes a value and selects
+the version to install. It never prints the application version.
+
+- When I run `./bin/package_manager_app install gnatcoll --version=2.0`
+- Then I get no error
+- And the output is
+```
+Resolving dependencies...
+Installing gnatcoll@2.0...
+Successfully installed gnatcoll
+```
+- And the output does not contain `pkg 1.0.0`
+- When I run `./bin/package_manager_app install gnatcoll --version 2.0`
+- Then the output contains `Installing gnatcoll@2.0...`
+- When I run `sh -c "./bin/package_manager_app install --version=2.0; echo exit: $?"`
+- Then the output contains `error: the argument '<package>' is required`
+- And the output does not contain `pkg 1.0.0`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/package_manager_app install gnatcoll --version; echo exit: $?"`
+- Then the output contains `error: option '--version' requires a value`
+- And the output contains `= help: write a value after '--version'`
 - And the output contains `exit: 2`
 
 ## Scenario: search with a limit, in both spellings
@@ -83,10 +113,16 @@ Successfully installed aunit
 ## Scenario: a limit outside 1 .. 100 is a validation error
 
 - When I run `sh -c "./bin/package_manager_app search json --limit 0; echo exit: $?"`
-- Then the output contains `--limit: Invalid integer value: '0'. Expected value in range 1 .. 100`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: value '0' is not an integer in the range 1 .. 100
+  |
+  | pkg search json --limit 0
+  |                 ------- ^
+exit: 2
+```
 - When I run `sh -c "./bin/package_manager_app search json --limit abc; echo exit: $?"`
-- Then the output contains `--limit: Invalid integer value: 'abc'`
+- Then the output contains `error: value 'abc' is not an integer in the range 1 .. 100`
 - And the output contains `exit: 2`
 
 ## Scenario: search results in JSON
@@ -193,7 +229,12 @@ Installed packages:
 ## Scenario: an unknown command is a usage error
 
 - When I run `sh -c "./bin/package_manager_app bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown command 'bogus'.`
+- Then the output contains `error: unknown command 'bogus'`
+- And the output contains `= help: to list the commands, run 'pkg --help'`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/package_manager_app instal aunit; echo exit: $?"`
+- Then the output contains `error: unknown command 'instal'`
+- And the output contains `= help: a similar command exists: 'install'`
 - And the output contains `exit: 2`
 
 ## Scenario: the version flag prints the application version

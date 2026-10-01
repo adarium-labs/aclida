@@ -29,12 +29,31 @@ into the output.
 
 ## Scenario: build rejects an unknown target
 
-Only the conversion message is checked (the extra "at most 1 value" line is KI-023).
+The conversion error is the only diagnostic: no spurious "at most 1 value"
+error follows it (KI-023).
 
 - When I run `sh -c "./bin/advanced_parsing build invalid; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `target: Invalid enumeration value: 'invalid'. Valid values are: application, docker, archive`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: value 'invalid' is not one of the allowed values: application, docker, archive
+  |
+  | deploy build invalid
+  |              ^^^^^^^ for the argument '<target>'
+exit: 2
+```
+
+## Scenario: build collects a surplus argument as an unknown parameter
+
+The application runs in Collector mode (FUNC-PARSE-007): the surplus
+argument `archive` is collected, not reported (the "unexpected argument"
+error of FUNC-PARSE-023 is for Strict mode only, KI-007 / KI-023). The
+`build` handler does not list the collected parameters.
+
+- When I run `sh -c "./bin/advanced_parsing build docker archive; echo exit: $?"`
+- Then the output contains `Value:          DOCKER`
+- And the output contains `Building Docker image... done.`
+- And the output does not contain `error:`
+- And the output contains `exit: 0`
 
 ## Scenario: push collects unknown parameters for passthrough
 
@@ -92,24 +111,27 @@ bbt ignores white space when comparing, so the absence of the space is checked w
 ## Scenario: run rejects a port out of range or not an integer
 
 - When I run `sh -c "./bin/advanced_parsing run --port 0; echo exit: $?"`
-- Then the output contains `--port: Invalid integer value: '0'. Expected value in range 1 .. 65535`
+- Then the output contains `error: value '0' is not an integer in the range 1 .. 65535`
+- And the output contains `| deploy run --port 0`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/advanced_parsing run --port abc; echo exit: $?"`
-- Then the output contains `--port: Invalid integer value: 'abc'. Expected value in range 1 .. 65535`
+- Then the output contains `error: value 'abc' is not an integer in the range 1 .. 65535`
 - And the output contains `exit: 2`
 
 ## Scenario: an option missing its value is a usage error
 
-The quoted spelling is not checked (KI-029).
+The option keeps its dashes (KI-029).
 
 - When I run `sh -c "./bin/advanced_parsing run --port; echo exit: $?"`
-- Then the output contains `requires a value`
+- Then the output contains `error: option '--port' requires a value`
+- And the output contains `= help: write a value after '--port'`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown command is a usage error
 
 - When I run `sh -c "./bin/advanced_parsing bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown command 'bogus'.`
+- Then the output contains `error: unknown command 'bogus'`
+- And the output contains `= help: to list the commands, run 'deploy --help'`
 - And the output contains `exit: 2`
 
 ## Scenario: the version flag prints the application version

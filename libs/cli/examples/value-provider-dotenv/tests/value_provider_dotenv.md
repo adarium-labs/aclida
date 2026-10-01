@@ -53,21 +53,39 @@ db-pass = <redacted> (source: CONFIGURATION_PROVIDER)
 
 ## Scenario: an option without its value is a usage error
 
+The marker is an insertion point after the option.
+
 - When I run `sh -c "./bin/value_provider_dotenv --host; echo exit: $?"`
-- Then the output contains `requires a value`
+- Then the output contains
+```
+error: option '--host' requires a value
+  |
+  | value_provider_dotenv --host
+  |                             ^
+  = help: write a value after '--host'
+```
+- And the output contains `exit: 2`
+- And the output does not contain `Resolved values`
+
+## Scenario: an option is not taken as the value of the previous option
+
+- When I run `sh -c "./bin/value_provider_dotenv --host --port 1; echo exit: $?"`
+- Then the output contains `error: option '--host' requires a value`
+- And the output contains `  |                             ^`
+- And the output contains `  = help: write a value after '--host'`
 - And the output contains `exit: 2`
 - And the output does not contain `Resolved values`
 
 ## Scenario: a repeated option is a usage error
 
 - When I run `sh -c "./bin/value_provider_dotenv --host=a --host=b; echo exit: $?"`
-- Then the output contains `Error: Option '--host' cannot be used more than once.`
+- Then the output contains `error: option '--host' cannot be used more than once`
+- And the output contains `  |                       ------   ^^^^^^ second occurrence`
+- And the output contains `  = help: remove one of them`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown option is a usage error
 
-The quoted spelling is not checked: the message drops the dashes (KI-029).
-
 - When I run `sh -c "./bin/value_provider_dotenv --bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output contains `error: unknown option '--bogus'`
 - And the output contains `exit: 2`

@@ -93,8 +93,14 @@ example directory). bbt 0.3.0 merges standard error into the output.
 ## Scenario: collect requires at least one path
 
 - When I run `sh -c "./bin/doc_producer_demo collect; echo exit: $?"`
-- Then the output contains `paths: requires at least 1 value`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: the argument '<paths>' is required
+  |
+  | doc_producer_demo collect
+  |                          ^
+exit: 2
+```
 
 ## Scenario: sync stops on an unmet prerequisite
 
@@ -102,7 +108,7 @@ The staging directory `/var/tmp/docprod` and `DOCPROD_SYNC_TOKEN` are not
 provided, so a prerequisite fails with exit code 1.
 
 - When I run `sh -c "env -u DOCPROD_SYNC_TOKEN ./bin/doc_producer_demo sync; echo exit: $?"`
-- Then the output contains `Error: `
+- Then the output contains `error: the document staging directory must exist before syncing`
 - And the output does not contain `stand-in handler`
 - And the output contains `exit: 1`
 
@@ -135,7 +141,8 @@ Inherited Options:
 ## Scenario: an unknown command is a usage error
 
 - When I run `sh -c "./bin/doc_producer_demo bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown command 'bogus'.`
+- Then the output contains `error: unknown command 'bogus'`
+- And the output contains `= help: to list the commands, run 'doc_producer_demo --help'`
 - And the output contains `exit: 2`
 
 ## Scenario: the version flag prints the application version

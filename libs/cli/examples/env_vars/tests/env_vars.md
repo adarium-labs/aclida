@@ -3,8 +3,8 @@
 End-to-end scenarios for `env_vars` (run by `tools/run_e2e.sh` in the
 example directory). bbt 0.3.0 merges standard error into the output.
 
-The `FORCE_COLOR` line is only checked when the variable is set: with the
-variable unset or empty its reported source is wrong (KI-028).
+A value read from the environment has no span on the command line: its
+diagnostic names the variable in a `note:` line (KI-028).
 
 ## Scenario: all variables unset report UNSET
 
@@ -46,6 +46,25 @@ variable unset or empty its reported source is wrong (KI-028).
 - Then I get no error
 - And the output contains `FORCE_COLOR : source=ENVIRONMENT value=TRUE`
 
+## Scenario: FORCE_COLOR unset or empty reports UNSET
+
+In presence mode an unset variable, or an empty one (the entity does not
+allow empty values), gives no value: the source is `UNSET`, not
+`ENVIRONMENT` with `FALSE` (KI-028 point 3, FUNC-ENV-004 amendment). Any
+non-empty value is a presence, `0` included.
+
+- When I run `env -u FORCE_COLOR ./bin/env_vars`
+- Then I get no error
+- And the output contains `FORCE_COLOR : source=UNSET value=`
+- And the output does not contain `FORCE_COLOR : source=ENVIRONMENT`
+- When I run `env FORCE_COLOR= ./bin/env_vars`
+- Then I get no error
+- And the output contains `FORCE_COLOR : source=UNSET value=`
+- And the output does not contain `FORCE_COLOR : source=ENVIRONMENT`
+- When I run `env FORCE_COLOR=0 ./bin/env_vars`
+- Then I get no error
+- And the output contains `FORCE_COLOR : source=ENVIRONMENT value=TRUE`
+
 ## Scenario: the sensitive API_TOKEN is redacted
 
 - When I run `env API_TOKEN=s3cret ./bin/env_vars`
@@ -65,27 +84,32 @@ variable unset or empty its reported source is wrong (KI-028).
 ## Scenario: an out-of-range PORT is a usage error
 
 - When I run `sh -c "PORT=99999 ./bin/env_vars; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `Env PORT: Invalid integer value: '99999'. Expected value in range 1 .. 65535`
-- And the output contains `exit: 2`
-- And the output does not contain `Env Vars Report`
+- Then the output is
+```
+error: value '99999' is not an integer in the range 1 .. 65535
+  = note: the value comes from the environment variable 'PORT'
+exit: 2
+```
 
 ## Scenario: a non-numeric PORT is a usage error
 
 - When I run `sh -c "PORT=abc ./bin/env_vars; echo exit: $?"`
-- Then the output contains `Env PORT: Invalid integer value: 'abc'`
+- Then the output contains `error: value 'abc' is not an integer in the range 1 .. 65535`
+- And the output contains `= note: the value comes from the environment variable 'PORT'`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown LOG_LEVEL is a usage error
 
 - When I run `sh -c "LOG_LEVEL=bogus ./bin/env_vars; echo exit: $?"`
-- Then the output contains `Env LOG_LEVEL: Invalid enumeration value: 'bogus'. Valid values are: trace, debug/verbose, info, warn, err`
+- Then the output contains `error: value 'bogus' is not one of the allowed values: trace, debug/verbose, info, warn, err`
+- And the output contains `= note: the value comes from the environment variable 'LOG_LEVEL'`
 - And the output contains `exit: 2`
 
 ## Scenario: an invalid ENABLE_CACHE is a usage error
 
 - When I run `sh -c "ENABLE_CACHE=maybe ./bin/env_vars; echo exit: $?"`
-- Then the output contains `Env ENABLE_CACHE: Invalid enumeration value: 'maybe'`
+- Then the output contains `error: value 'maybe' is not one of the allowed values: true/yes/1/on, false/no/0/off`
+- And the output contains `= note: the value comes from the environment variable 'ENABLE_CACHE'`
 - And the output contains `exit: 2`
 
 ## Scenario: the help renders the environment section

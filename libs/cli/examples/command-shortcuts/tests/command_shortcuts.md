@@ -55,22 +55,35 @@ application output on standard output.
 ## Scenario: removing an unknown shortcut fails
 
 - When I run `sh -c "./bin/command_shortcuts shortcut remove nope; echo exit: $?"`
-- Then the output contains `shortcut remove failed: Remove: Token not registered`
-- And the output contains `exit: 1`
+- Then the output contains
+```
+error: cannot remove the shortcut 'nope'
+  = note: the shortcut token is not registered
+exit: 1
+```
 
 ## Scenario: an expanded command still validates its arguments
 
+The diagnostic quotes the rewritten command line, with the insertion point of
+the missing argument after `origin`.
+
 - When I run `sh -c "./bin/command_shortcuts radd origin; echo exit: $?"`
 - Then the output contains `Rewritten argv (3): remote add origin`
-- And the output contains `Validation failed:`
-- And the output contains `url: expected exactly 1 value, got 0`
-- And the output contains `exit: 2`
+- And the output contains
+```
+error: the argument '<url>' is required
+  |
+  | myapp remote add origin
+  |                        ^
+exit: 2
+```
 
 ## Scenario: an unknown command is a usage error
 
 - When I run `sh -c "./bin/command_shortcuts bogus; echo exit: $?"`
 - Then the output contains `No expansion applied.`
-- And the output contains `Error: Unknown command 'bogus'.`
+- And the output contains `error: unknown command 'bogus'`
+- And the output contains `= help: to list the commands, run 'myapp --help'`
 - And the output contains `exit: 2`
 
 ## Scenario: the version flag prints the application version

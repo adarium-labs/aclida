@@ -37,11 +37,39 @@ example directory). bbt 0.3.0 merges standard error into the output.
 
 ## Scenario: an unknown option is a usage error
 
-The quoted spelling is not checked: the message drops the dashes (KI-029).
+The diagnostic quotes the option as typed, with its dashes, and points at
+the token on the quoted command line.
 
 - When I run `sh -c "./bin/hello_world --bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: unknown option '--bogus'
+  |
+  | hello_world --bogus
+  |             ^^^^^^^
+exit: 2
+```
+
+## Scenario: the built-in help command prints the root help (KI-026)
+
+In direct mode (no user sub-command), `help` is the built-in sub-command, not
+the value of the optional `[name]` argument. After the argument, `help` is a
+surplus word.
+
+- When I run `sh -c "./bin/hello_world help; echo exit: $?"`
+- Then the output contains `Usage: hello_world [OPTIONS] [COMMAND] [name]`
+- And the output contains `help        Display help for a command`
+- And the output does not contain `Hello, help`
+- And the output contains `exit: 0`
+- When I run `sh -c "./bin/hello_world Alice help; echo exit: $?"`
+- Then the output is
+```
+error: unexpected argument 'help'
+  |
+  | hello_world Alice help
+  |                   ^^^^
+exit: 2
+```
 
 ## Scenario: colour is off when the output is not a terminal
 

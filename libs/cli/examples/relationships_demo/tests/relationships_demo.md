@@ -7,8 +7,9 @@ Every run needs `--ssl` or `--debug` (VCAR `Always` rule), and `--from-file` or
 `--from-stdin`. Each "try these" hint printed by the handler satisfies all the
 other rules, so it reports exactly its announced error.
 
-Mutually-exclusive and conflicts rules print a generic `Constraint violation`
-message: only the bracketed condition and the exit code are checked.
+Every violated rule prints a diagnostic: an `error:` line, the quoted command
+line with the markers, then `help:` / `note:` lines. A conditional rule names
+its condition in a `note: condition of the rule: ...` line.
 
 ## Scenario: a valid run prints the configuration and the hints
 
@@ -54,80 +55,107 @@ message: only the bracketed condition and the exit code are checked.
 ## Scenario: hint — verbose and quiet are mutually exclusive
 
 - When I run `sh -c "./bin/relationships_demo --verbose --quiet --from-file --ssl --cert --key; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `[when (option --verbose is present) and (option --quiet is present)]`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: options '--verbose', '--quiet' cannot be used together`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — an input source is required
 
 - When I run `sh -c "./bin/relationships_demo --debug; echo exit: $?"`
-- Then the output contains `At least one of --from-file and --from-stdin must be present`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: one of '--from-file', '--from-stdin' is required`
+- And the output contains `  = help: add one of '--from-file', '--from-stdin'`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — encrypt and sign occur together
 
 - When I run `sh -c "./bin/relationships_demo --encrypt --from-file --debug; echo exit: $?"`
-- Then the output contains `Required option --sign is missing`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: '--encrypt' requires '--sign'`
+- And the output contains `  = help: add '--sign'`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — json conflicts with xml
 
 - When I run `sh -c "./bin/relationships_demo --json --xml --from-file --debug; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `[when (option --json is present) and (option --xml is present)]`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: options '--json', '--xml' cannot be used together`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — compress requires an output file
 
 - When I run `sh -c "./bin/relationships_demo --compress --from-file --debug; echo exit: $?"`
-- Then the output contains `Required option --output-file is missing [when option --compress is present]`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: '--compress' requires '--output-file'`
+- And the output contains `  = help: add '--output-file'`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — basic login requires the credentials
 
 - When I run `sh -c "./bin/relationships_demo --login-method=basic --from-file --debug; echo exit: $?"`
-- Then the output contains `Required options --username, --password are missing [when option --login-method = basic]`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: '--login-method' requires '--username', '--password'`
+- And the output contains `  = help: add '--username', '--password'`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — the restricted mode forbids admin
 
 - When I run `sh -c "./bin/relationships_demo --mode=restricted --admin --from-file --debug; echo exit: $?"`
-- Then the output contains `Forbidden option --admin is not allowed [when option --mode = restricted]`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: '--admin' cannot be used with '--mode'`
+- And the output contains `  = help: remove '--admin'`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — under 18 the nightclub is forbidden
 
 - When I run `sh -c "./bin/relationships_demo --age=15 --nightclub --from-file --debug; echo exit: $?"`
-- Then the output contains `Forbidden option --nightclub is not allowed`
-- And the output contains `(option --age < 18)`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains
+```
+error: '--nightclub' cannot be used with '--age'
+  |
+  | relationships_demo --age=15 --nightclub --from-file --debug
+  |                          -- ^^^^^^^^^^^
+  = help: remove '--nightclub'
+  = note: condition of the rule: ('--age' is present) and ('--age' < 18)
+```
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — ssl or debug is always required
 
 - When I run `sh -c "./bin/relationships_demo --from-file; echo exit: $?"`
-- Then the output contains `At least one of --ssl and --debug must be present [when always]`
+- Then the output contains `error: one of '--ssl', '--debug' is required`
+- And the output contains `  = help: add one of '--ssl', '--debug'`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — ssl requires a certificate and a key
 
 - When I run `sh -c "./bin/relationships_demo --ssl --from-file; echo exit: $?"`
-- Then the output contains `Required options --cert, --key are missing [when option --ssl is present]`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: '--ssl' requires '--cert', '--key'`
+- And the output contains `  = help: add '--cert', '--key'`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: hint — debug forbids quiet
 
 - When I run `sh -c "./bin/relationships_demo --debug --quiet --from-file; echo exit: $?"`
-- Then the output contains `Forbidden option --quiet is not allowed [when option --debug is present]`
-- And the output does not contain `At least one of --ssl and --debug`
+- Then the output contains `error: '--quiet' cannot be used with '--debug'`
+- And the output contains `  = help: remove '--quiet'`
+- And the output does not contain `error: one of '--ssl', '--debug' is required`
+- And the output contains `exit: 2`
+
+## Scenario: a mutual exclusion marks the later option and labels the other one
+
+- When I run `sh -c "./bin/relationships_demo --xml --json --from-file --debug; echo exit: $?"`
+- Then the output contains
+```
+error: options '--json', '--xml' cannot be used together
+  |
+  | relationships_demo --xml --json --from-file --debug
+  |                    ----- ^^^^^^
+  |                    |
+  |                    cannot be used with this
+```
 - And the output contains `exit: 2`
 
 ## Scenario: an age under 18 without the nightclub flag is accepted with a note

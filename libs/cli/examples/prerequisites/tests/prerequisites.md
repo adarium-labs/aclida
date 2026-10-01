@@ -9,12 +9,16 @@ touch, the default `/tmp/aclida_session.txt`.
 
 ## Scenario: publish without a session fails its prerequisite
 
-The custom failure message is shown and the handler never runs.
+The custom failure message (application text) is the message of the error,
+with no span, and the handler never runs.
 
 - Given there is no file `e2e-session.txt`
 - When I run `sh -c "ACLIDA_SESSION_FILE=e2e-session.txt ./bin/prerequisites_example publish; echo exit: $?"`
-- Then the output contains `Error: You must login first`
-- And the output contains `exit: 1`
+- Then the output is
+```
+error: You must login first
+exit: 1
+```
 - And the output does not contain `Publishing artifact...`
 
 ## Scenario: login, publish, then logout
@@ -64,8 +68,17 @@ The custom failure message is shown and the handler never runs.
 
 ## Scenario: an unknown command is a usage error
 
-Suggestion lists are not checked (KI-029).
-
 - When I run `sh -c "./bin/prerequisites_example bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown command 'bogus'.`
+- Then the output is
+```
+error: unknown command 'bogus'
+  |
+  | prerequisites_example bogus
+  |                       ^^^^^
+  = help: to list the commands, run 'prerequisites_example --help'
+exit: 2
+```
+- When I run `sh -c "./bin/prerequisites_example pubish; echo exit: $?"`
+- Then the output contains `error: unknown command 'pubish'`
+- And the output contains `= help: a similar command exists: 'publish'`
 - And the output contains `exit: 2`

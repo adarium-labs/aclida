@@ -5,8 +5,9 @@ example directory). bbt 0.3.0 merges standard error into the output, and the
 program prints an "i18n demo" block on standard error before every run: the
 checks use `output contains`, never `output is`.
 
-Not checked here: the On_Pre_Parse / On_Post_Parse / On_Parse_Error /
-On_Command_Not_Found hooks and the `--tag a,b` folding hook (KI-025); the
+Not checked here: the On_Pre_Parse, On_Parse_Error and On_Command_Not_Found
+hooks (their traces depend on `--verbose`, which is not resolved when they
+run, KI-025); the
 `install --port` values below 1024 (a Forbids rule treats the `--use-cache`
 default as present); inherited options in sub-command help (KI-022).
 
@@ -48,8 +49,8 @@ default as present); inherited options in sub-command help (KI-022).
 ## Scenario: the json format requires a token
 
 - When I run `sh -c "./bin/showcase_app install ada --format json; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `Required option --token is missing [when option --format = json]`
+- Then the output contains `error: '--format' requires '--token'`
+- And the output contains `  = help: add '--token'`
 - And the output contains `exit: 2`
 - And the output does not contain `install: package`
 
@@ -76,22 +77,33 @@ default as present); inherited options in sub-command help (KI-022).
 ## Scenario: a single-occurrence option given twice is a usage error
 
 - When I run `sh -c "./bin/showcase_app install ada --port 1 --port 2; echo exit: $?"`
-- Then the output contains `Error: Option '--port' cannot be used more than once.`
+- Then the output contains
+```
+error: option '--port' cannot be used more than once
+  |
+  | showcase_app install ada --port 1 --port 2
+  |                          ------   ^^^^^^ second occurrence
+  |                          |
+  |                          first occurrence
+  = help: remove one of them
+```
 - And the output contains `exit: 2`
 
 ## Scenario: typed option values are range-checked
 
 - When I run `sh -c "./bin/showcase_app install ada --port 70000; echo exit: $?"`
-- Then the output contains `--port: Invalid integer value: '70000'. Expected value in range 1 .. 65535`
+- Then the output contains `error: value '70000' is not an integer in the range 1 .. 65535`
+- And the output contains `  |                          ------ ^^^^^`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/showcase_app install ada --format xml; echo exit: $?"`
-- Then the output contains `--format: Invalid value: 'xml'.`
+- Then the output contains `  | showcase_app install ada --format xml`
+- And the output contains `  |                          -------- ^^^`
 - And the output contains `exit: 2`
 
 ## Scenario: install requires its package argument
 
 - When I run `sh -c "./bin/showcase_app install; echo exit: $?"`
-- Then the output contains `package: expected exactly 1 value, got 0`
+- Then the output contains `error: the argument '<package>' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: option values come from SHOWCASE_* environment variables
@@ -135,8 +147,26 @@ it.
 ## Scenario: verbose and quiet are mutually exclusive
 
 - When I run `sh -c "./bin/showcase_app --verbose --quiet install ada; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `[when (option --verbose is present) and (option --quiet is present)]`
+- Then the output contains `error: options '--verbose', '--quiet' cannot be used together`
+- And the output contains `  |              cannot be used with this`
+- And the output contains `exit: 2`
+
+## Scenario: the install On_Post_Parse hook folds the tag values in verbose mode
+
+- When I run `./bin/showcase_app --verbose install ada --tag a,b`
+- Then I get no error
+- And the output contains `[hook on_post_parse/install] delimiter-separated tag values folded`
+- And the output contains `[hook on_validation_success] resolved value set logged`
+- And the output contains `install: tag             = a,b`
+- When I run `./bin/showcase_app install ada --tag a,b`
+- Then the output does not contain `[hook on_post_parse/install]`
+
+## Scenario: a float value out of range is marked on the value
+
+- When I run `sh -c "./bin/showcase_app install ada --timeout 0.05; echo exit: $?"`
+- Then the output contains `  | showcase_app install ada --timeout 0.05`
+- And the output contains `  |                          --------- ^^^^`
+- And the output does not contain `install: package`
 - And the output contains `exit: 2`
 
 ## Scenario: tag with a checksum, a ratio and a format
@@ -160,16 +190,18 @@ it.
 ## Scenario: tag rejects a missing checksum, a bad ratio and a bad name
 
 - When I run `sh -c "./bin/showcase_app tag svc-backend; echo exit: $?"`
-- Then the output contains `--checksum: required option is missing`
+- Then the output contains `error: the option '--checksum' is required`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/showcase_app tag svc-x --ratio 1.5 --checksum 0x1; echo exit: $?"`
-- Then the output contains `--ratio: Invalid fixed-point value: '1.5'`
+- Then the output contains `error: value '1.5' is not a number in the range 0.000 .. 1.000`
+- And the output contains `  |                        ------- ^^^`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/showcase_app tag svc-x --checksum zz; echo exit: $?"`
-- Then the output contains `--checksum: Invalid modular value: 'zz'. Expected value in range 0 .. 4294967295`
+- Then the output contains `error: value 'zz' is not an integer in the range 0 .. 4294967295`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/showcase_app tag bad --checksum 0x1; echo exit: $?"`
-- Then the output contains `tag-name: Value must start with 'svc-'`
+- Then the output contains `error: the value does not start with 'svc-'`
+- And the output contains `  |                  ^^^`
 - And the output contains `exit: 2`
 
 ## Scenario: remove several packages
@@ -185,10 +217,10 @@ it.
 ## Scenario: remove rejects force with dry-run and an empty list
 
 - When I run `sh -c "./bin/showcase_app remove pkg1 --force --dry-run; echo exit: $?"`
-- Then the output contains `[when (option --force is present) and (option --dry-run is present)]`
+- Then the output contains `error: options '--force', '--dry-run' cannot be used together`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/showcase_app remove; echo exit: $?"`
-- Then the output contains `packages: requires at least 1 value`
+- Then the output contains `error: the argument '<packages>' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: nested config get and set
@@ -218,7 +250,7 @@ it.
 - And the output contains `  src`
 - And the output contains `  bin`
 - When I run `sh -c "./bin/showcase_app stats; echo exit: $?"`
-- Then the output contains `paths: requires at least 1 value`
+- Then the output contains `error: the argument '<paths>' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: help topics print their long description
@@ -278,5 +310,6 @@ it.
 ## Scenario: an unknown command is a usage error
 
 - When I run `sh -c "./bin/showcase_app bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown command 'bogus'.`
+- Then the output contains `error: unknown command 'bogus'`
+- And the output contains `  = help: to list the commands, run 'showcase_app --help'`
 - And the output contains `exit: 2`

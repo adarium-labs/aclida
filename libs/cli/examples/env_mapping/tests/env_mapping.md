@@ -85,27 +85,40 @@ caller's environment cannot leak into the scenario.
 - Then I get no error
 - And the output contains `value = warn`
 
-## Scenario: an invalid log level from the environment is a usage error
+## Scenario: an invalid log level from the environment names the variable
 
-The attribution of the message (option vs. variable) is not checked (KI-028).
+The value does not come from the command line, so the diagnostic has no
+span: a note names the environment variable (KI-028). The empty string is
+one of the declared allowed values.
 
 - When I run `sh -c "env -u APP_TOKEN -u MYAPP_OUTPUT_DIR -u MYAPP_SEARCH_PATH MYAPP_LOG_LEVEL=bogus ./bin/env_mapping; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `Value 'bogus' is not in allowed values: '', 'debug', 'info', 'warn', 'error'`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: value 'bogus' is not one of the allowed values: '', 'debug', 'info', 'warn', 'error'
+  = note: the value comes from the environment variable 'MYAPP_LOG_LEVEL'
+exit: 2
+```
 
 ## Scenario: an invalid log level on the command line is a usage error
 
 - When I run `sh -c "env -u MYAPP_LOG_LEVEL ./bin/env_mapping --log-level bogus; echo exit: $?"`
-- Then the output contains `--log-level: Value 'bogus' is not in allowed values: '', 'debug', 'info', 'warn', 'error'`
-- And the output contains `exit: 2`
+- Then the output contains
+```
+error: value 'bogus' is not one of the allowed values: '', 'debug', 'info', 'warn', 'error'
+  |
+  | env_mapping --log-level bogus
+  |             ----------- ^^^^^
+exit: 2
+```
+- And the output does not contain `environment variable`
 
 ## Scenario: an unknown option is a usage error
 
-The quoted spelling is not checked (KI-029).
+The option keeps its dashes (KI-029).
 
 - When I run `sh -c "./bin/env_mapping --bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output contains `error: unknown option '--bogus'`
+- And the output contains `| env_mapping --bogus`
 - And the output contains `exit: 2`
 
 ## Scenario: the version flag prints the application version

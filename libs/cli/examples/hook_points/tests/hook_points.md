@@ -4,10 +4,10 @@ End-to-end scenarios for `hook_points` (binary `hook_points_example`, the
 `deploy` command, run by `tools/run_e2e.sh` in the example directory).
 bbt 0.3.0 merges standard error into the output.
 
-Not covered on purpose: the On_Pre_Parse / On_Post_Parse / On_Parse_Error /
-On_Command_Not_Found hooks and On_Finalize after a parse error (KI-025), and
-the `rollback` / `status` sub-commands, whose words the direct mode swallows
-(KI-026).
+Not covered: the On_Pre_Parse / On_Post_Parse / On_Parse_Error /
+On_Command_Not_Found hooks, because the example registers no hook at these
+points and so prints no trace for them (KI-025). On_Finalize after a parse
+error is covered below.
 
 ## Scenario: a deployment runs the hooks around the handler in order
 
@@ -72,23 +72,48 @@ the `rollback` / `status` sub-commands, whose words the direct mode swallows
 
 - When I run `sh -c "./bin/hook_points_example; echo exit: $?"`
 - Then the output contains `[On_Initialize] Loading configuration...`
-- And the output contains `env: expected exactly 1 value, got 0`
+- And the output contains `error: the argument '<env>' is required`
 - And the output contains `exit: 2`
 - And the output does not contain `[Handler:deploy]`
 
 ## Scenario: a second environment is a usage error
 
 - When I run `sh -c "./bin/hook_points_example production staging; echo exit: $?"`
-- Then the output contains `Error: Unexpected argument 'staging'.`
+- Then the output contains
+```
+error: unexpected argument 'staging'
+  |
+  | deploy production staging
+  |                   ^^^^^^^
+```
 - And the output contains `exit: 2`
 - And the output does not contain `[Handler:deploy]`
 
 ## Scenario: an unknown option is a usage error
 
 - When I run `sh -c "./bin/hook_points_example --bogus production; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output contains `error: unknown option '--bogus'`
 - And the output contains `exit: 2`
 - And the output does not contain `[Handler:deploy]`
+
+## Scenario: On_Finalize still runs after a parse error (KI-025)
+
+The parse error stops the pipeline before validation and the handler, but the
+On_Finalize hook still runs after the diagnostic.
+
+- When I run `sh -c "./bin/hook_points_example --bogus; echo exit: $?"`
+- Then the output is
+```
+[On_Initialize] Loading configuration...
+[On_Initialize] Configuration loaded successfully.
+error: unknown option '--bogus'
+  |
+  | deploy --bogus
+  |        ^^^^^^^
+[On_Finalize] Cleaning up resources...
+[On_Finalize] Shutdown complete.
+exit: 2
+```
 
 ## Scenario: the help lists the argument, the options and the commands
 

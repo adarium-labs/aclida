@@ -64,34 +64,63 @@ The handler reads the flag value, not whether the flag appeared.
 ## Scenario: a repeated short flag is a usage error
 
 - When I run `sh -c "./bin/flags_demo -vv; echo exit: $?"`
-- Then the output contains `cannot be used more than once`
+- Then the output contains `error: option '-v' cannot be used more than once`
+- And the output contains `= help: remove one of them`
 - And the output contains `exit: 2`
 - And the output does not contain `Verbose mode`
 
 ## Scenario: a repeated long flag is a usage error
 
 - When I run `sh -c "./bin/flags_demo --verbose --verbose; echo exit: $?"`
-- Then the output contains `Option '--verbose' cannot be used more than once.`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: option '--verbose' cannot be used more than once
+  |
+  | flags_demo --verbose --verbose
+  |            --------- ^^^^^^^^^ second occurrence
+  |            |
+  |            first occurrence
+  = help: remove one of them
+exit: 2
+```
 
 ## Scenario: a flag and its negation together are a usage error
 
-Only the exit code is checked: the message wording is misleading (KI-029).
+The message quotes the form typed second; a note names the relation
+between the two forms (KI-029).
 
 - When I run `sh -c "./bin/flags_demo --verbose --no-verbose; echo exit: $?"`
-- Then the output contains `exit: 2`
-- And the output does not contain `Verbose mode`
+- Then the output is
+```
+error: option '--no-verbose' cannot be used more than once
+  |
+  | flags_demo --verbose --no-verbose
+  |            --------- ^^^^^^^^^^^^ second occurrence
+  |            |
+  |            first occurrence
+  = help: remove one of them
+  = note: '--verbose' and '--no-verbose' set the same option
+exit: 2
+```
 
 ## Scenario: the non-negatable flag has no negated form
 
 - When I run `sh -c "./bin/flags_demo --no-force; echo exit: $?"`
-- Then the output contains `Unknown option`
+- Then the output contains `error: unknown option '--no-force'`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown option is a usage error
 
 - When I run `sh -c "./bin/flags_demo --bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output contains `error: unknown option '--bogus'`
+- And the output contains `| flags_demo --bogus`
+- And the output contains `exit: 2`
+
+## Scenario: a misspelled option gets a suggestion
+
+- When I run `sh -c "./bin/flags_demo --verbos; echo exit: $?"`
+- Then the output contains `error: unknown option '--verbos'`
+- And the output contains `= help: a similar option exists: '--verbose'`
 - And the output contains `exit: 2`
 
 ## Scenario: the help lists the flag kinds

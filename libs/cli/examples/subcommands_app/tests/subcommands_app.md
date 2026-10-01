@@ -53,28 +53,33 @@ exit: 1
 ## Scenario: a missing required argument is a usage error
 
 - When I run `sh -c "./bin/subcommands_app get; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `key: expected exactly 1 value, got 0`
+- Then the output contains
+```
+error: the argument '<key>' is required
+  |
+  | subcommands_app get
+  |                    ^
+```
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/subcommands_app set database.port; echo exit: $?"`
-- Then the output contains `value: expected exactly 1 value, got 0`
+- Then the output contains `error: the argument '<value>' is required`
 - And the output contains `exit: 2`
 
 ## Scenario: a surplus argument is a usage error
 
 - When I run `sh -c "./bin/subcommands_app get a b; echo exit: $?"`
-- Then the output contains `Error: Unexpected argument 'b'.`
+- Then the output contains `error: unexpected argument 'b'`
+- And the output contains `  |                       ^`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown command or option is a usage error
 
-The quoted option spelling is not checked (KI-029).
-
 - When I run `sh -c "./bin/subcommands_app bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown command 'bogus'.`
+- Then the output contains `error: unknown command 'bogus'`
+- And the output contains `  = help: to list the commands, run 'subcommands_app --help'`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/subcommands_app list --bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output contains `error: unknown option '--bogus'`
 - And the output contains `exit: 2`
 
 ## Scenario: the version flag prints the application version

@@ -31,8 +31,14 @@ candidate per line.
 ## Scenario: generate rejects a format outside the allowed values
 
 - When I run `sh -c "./bin/completion_demo generate --format xml; echo exit: $?"`
-- Then the output contains `--format: Value 'xml' is not in allowed values: 'json', 'yaml', 'text'`
-- And the output contains `exit: 2`
+- Then the output contains
+```
+error: value 'xml' is not one of the allowed values: 'json', 'yaml', 'text'
+  |
+  | completion_demo generate --format xml
+  |                          -------- ^^^
+exit: 2
+```
 
 ## Scenario: inspect reports the configuration directory
 
@@ -57,7 +63,8 @@ candidate per line.
 ## Scenario: project build rejects a tag outside the allowed values
 
 - When I run `sh -c "./bin/completion_demo project build --tag nope; echo exit: $?"`
-- Then the output contains `--tag: Value 'nope' is not in allowed values: 'quick', 'slow', 'debug'`
+- Then the output contains `error: value 'nope' is not one of the allowed values: 'quick', 'slow', 'debug'`
+- And the output contains `| completion_demo project build --tag nope`
 - And the output contains `exit: 2`
 
 ## Scenario: completion bash prints a bash completion script
@@ -87,18 +94,23 @@ candidate per line.
 ## Scenario: an undetermined or unsupported shell exits with 1
 
 - When I run `sh -c "env -u SHELL ./bin/completion_demo completion; echo exit: $?"`
-- Then the output contains `Error: cannot determine the current shell.`
+- Then the output contains `error: cannot find the current shell`
+- And the output contains `= help: write the name of the shell: 'completion_demo completion <bash|zsh|fish|powershell>'`
 - And the output contains `exit: 1`
 - When I run `sh -c "SHELL=/bin/tcsh ./bin/completion_demo completion; echo exit: $?"`
-- Then the output contains `Error: current shell 'tcsh' is not supported.`
+- Then the output contains `error: the current shell 'tcsh' is not supported`
+- And the output contains `= note: supported shells: bash >= 4.4, zsh >= 5.0, fish >= 3.0, powershell >= 5.1`
 - And the output contains `exit: 1`
 
 ## Scenario: an unknown shell selector is a usage error
 
-Suggestions are not checked (KI-029).
+The suggestion is not checked: it is still part of the message, in
+parentheses, instead of a `help:` line.
 
 - When I run `sh -c "./bin/completion_demo completion csh; echo exit: $?"`
-- Then the output contains `shell: Invalid value: 'csh'.`
+- Then the output contains `error: value 'csh' is not allowed`
+- And the output contains `| completion_demo completion csh`
+- And the output contains `^^^ for the argument '<shell>'`
 - And the output contains `exit: 2`
 
 ## Scenario: completion --install writes the script under the given HOME

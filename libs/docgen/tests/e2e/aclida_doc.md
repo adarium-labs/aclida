@@ -156,7 +156,31 @@ Exit codes (README): 0 pages written, 1 usage error, 2 invalid dump,
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --format pdf --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `--format: Invalid value: 'pdf'.`
+- Then the output contains
+```
+error: value 'pdf' is not one of the allowed values: man, markdown
+  |
+  | aclida-doc --format pdf --input …
+  |            -------- ^^^
+```
+- And the output contains `exit: 1`
+- And there is no file `e2e-out/hello_world.1`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: a second value after a single-value option is an unexpected argument
+
+- Given the new directory `e2e-out`
+- When I run `sh -c "./bin/aclida-doc --no-section EXAMPLES AUTHORS --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
+- Then the output contains
+```
+error: unexpected argument 'AUTHORS'
+  |
+  | aclida-doc --no-section EXAMPLES AUTHORS --input …
+  |            ------------          ^^^^^^^
+  = help: repeat the option or use a list: '--no-section EXAMPLES,AUTHORS'
+  = note: option '--no-section' takes one value per occurrence
+```
 - And the output contains `exit: 1`
 - And there is no file `e2e-out/hello_world.1`
 - When I run `rm -rf e2e-out`
@@ -176,7 +200,8 @@ Exit codes (README): 0 pages written, 1 usage error, 2 invalid dump,
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --section 10 --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `--section: Invalid integer value: '10'. Expected value in range 1 .. 9`
+- Then the output contains `error: value '10' is not an integer in the range 1 .. 9`
+- And the output contains `  |            --------- ^^`
 - And the output contains `exit: 1`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
@@ -212,17 +237,17 @@ Exit codes (README): 0 pages written, 1 usage error, 2 invalid dump,
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --format man --format man --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `Error: Option '--format' cannot be used more than once.`
+- Then the output contains `error: option '--format' cannot be used more than once`
+- And the output contains `  |            --------     ^^^^^^^^ second occurrence`
+- And the output contains `  = help: remove one of them`
 - And the output contains `exit: 1`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
 
 ## Scenario: an unknown option is a usage error
 
-The quoted spelling is not checked: the message drops the dashes (KI-029).
-
 - When I run `sh -c "./bin/aclida-doc --bogus --input test-data/dumps/hello_world.json; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output contains `error: unknown option '--bogus'`
 - And the output contains `exit: 1`
 
 ## Scenario: an unreadable input file is a usage error

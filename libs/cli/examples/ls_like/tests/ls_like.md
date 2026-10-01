@@ -4,8 +4,8 @@ End-to-end scenarios for `ls_like` (run by `tools/run_e2e.sh` in the
 example directory). bbt 0.3.0 merges standard error into the output.
 `| cat -e` marks each line end with `$`, which makes trailing spaces visible.
 
-Not covered on purpose: `ls_like help` lists a directory named `help`
-(KI-026).
+Not covered on purpose: `ls_like help` runs the built-in help command, so
+a directory named `help` cannot be listed by that name alone (KI-026).
 
 ## Background:
 
@@ -96,10 +96,18 @@ x.txt
 
 ## Scenario: an unknown option is a usage error
 
-Suggestion lists are not checked (KI-029).
-
 - When I run `sh -c "./bin/ls_like -l scratch; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output is
+```
+error: unknown option '-l'
+  |
+  | ls_like -l scratch
+  |         ^^
+exit: 2
+```
+- When I run `sh -c "./bin/ls_like --al scratch; echo exit: $?"`
+- Then the output contains `error: unknown option '--al'`
+- And the output contains `= help: a similar option exists: '--all'`
 - And the output contains `exit: 2`
 - And the output does not contain `a.txt`
 

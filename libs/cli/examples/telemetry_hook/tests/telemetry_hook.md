@@ -53,7 +53,8 @@ Status: all systems operational
 ## Scenario: the version flag prints the application version
 
 - When I run `./bin/telemetry_hook_example --version`
-- Then the output is `telemetry_demo 1.0.0`
+- Then the output contains `telemetry_demo 1.0.0`
+- And the output contains `[TELEMETRY] command.finalised | exit_code=0 has_error=FALSE`
 - And I get no error
 
 ## Scenario: the help lists the subcommands
@@ -76,27 +77,50 @@ Status: all systems operational
 ## Scenario: deploy without an environment is a usage error
 
 - When I run `sh -c "./bin/telemetry_hook_example deploy; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `env:`
+- Then the output contains
+```
+error: the argument '<env>' is required
+  |
+  | telemetry_demo deploy
+  |                      ^
+```
 - And the output contains `exit: 2`
 - And the output does not contain `Deploying to environment`
 
 ## Scenario: an extra positional argument is a usage error
 
 - When I run `sh -c "./bin/telemetry_hook_example deploy a b; echo exit: $?"`
-- Then the output contains `Error: Unexpected argument 'b'.`
+- Then the output contains `error: unexpected argument 'b'`
+- And the output contains `  |                         ^`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown command is a usage error
 
 - When I run `sh -c "./bin/telemetry_hook_example bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown command 'bogus'.`
+- Then the output contains `error: unknown command 'bogus'`
+- And the output contains `exit: 2`
+
+## Scenario: an unknown command still runs the finalize hook
+
+The example registers no On_Command_Not_Found / On_Parse_Error hook: only the
+On_Finalize trace follows the diagnostic, and no handler hook runs.
+
+- When I run `sh -c "./bin/telemetry_hook_example bogus; echo exit: $?"`
+- Then the output contains
+```
+error: unknown command 'bogus'
+  |
+  | telemetry_demo bogus
+  |                ^^^^^
+  = help: to list the commands, run 'telemetry_demo --help'
+```
+- And the output contains `[TELEMETRY] command.finalised | exit_code=`
+- And the output does not contain `command.validation_success`
+- And the output does not contain `command.executed`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown option is a usage error
 
-The quoted spelling is not checked: the message drops the dashes (KI-029).
-
 - When I run `sh -c "./bin/telemetry_hook_example status --bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output contains `error: unknown option '--bogus'`
 - And the output contains `exit: 2`

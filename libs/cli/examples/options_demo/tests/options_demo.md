@@ -67,36 +67,56 @@ example directory). bbt 0.3.0 merges standard error into the output.
 
 ## Scenario: an out-of-range port is a validation error
 
+The primary marker is on the value, the secondary one on the option.
+
 - When I run `sh -c "./bin/options_demo --port=99999; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `--port: Invalid integer value: '99999'. Expected value in range 0 .. 65535`
-- And the output contains `exit: 2`
-- And the output does not contain `Options Demo Output`
+- Then the output is
+```
+error: value '99999' is not an integer in the range 0 .. 65535
+  |
+  | options_demo --port=99999
+  |              ------ ^^^^^
+exit: 2
+```
+- When I run `sh -c "./bin/options_demo -p 99999; echo exit: $?"`
+- Then the output contains
+```
+  | options_demo -p 99999
+  |              -- ^^^^^
+```
 
 ## Scenario: a non-numeric port is a validation error
 
 - When I run `sh -c "./bin/options_demo --port=abc; echo exit: $?"`
-- Then the output contains `--port: Invalid integer value: 'abc'`
+- Then the output contains `error: value 'abc' is not an integer in the range 0 .. 65535`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown format value lists the valid values
 
 - When I run `sh -c "./bin/options_demo --format=yaml; echo exit: $?"`
-- Then the output contains `--format: Invalid enumeration value: 'yaml'. Valid values are: plain-text, json, xml-doc, pretty-json`
+- Then the output contains `error: value 'yaml' is not one of the allowed values: plain-text, json, xml-doc, pretty-json`
 - And the output contains `exit: 2`
 
 ## Scenario: a single-occurrence option given twice is a usage error
 
 - When I run `sh -c "./bin/options_demo --port=1 --port=2; echo exit: $?"`
-- Then the output contains `Error: Option '--port' cannot be used more than once.`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: option '--port' cannot be used more than once
+  |
+  | options_demo --port=1 --port=2
+  |              ------   ^^^^^^ second occurrence
+  |              |
+  |              first occurrence
+  = help: remove one of them
+exit: 2
+```
 
 ## Scenario: an option without its value is a usage error
 
-The quoted spelling is not checked (KI-029).
-
 - When I run `sh -c "./bin/options_demo --port; echo exit: $?"`
-- Then the output contains `requires a value`
+- Then the output contains `error: option '--port' requires a value`
+- And the output contains `= help: write a value after '--port'`
 - And the output contains `exit: 2`
 
 ## Scenario: the version flag prints the application version

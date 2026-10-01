@@ -54,53 +54,87 @@ usage error (exit 2) and the handler prints nothing.
 ## Scenario: an age out of the declared range is a usage error
 
 - When I run `sh -c "./bin/validation_app --age=200; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `--age: Invalid integer value: '200'. Expected value in range 0 .. 150`
+- Then the output contains `error: value '200' is not an integer in the range 0 .. 150`
+- And the output contains `  |                ----- ^^^`
 - And the output contains `exit: 2`
 - And the output does not contain `Registration Summary`
 
 ## Scenario: a non-numeric age is a usage error
 
 - When I run `sh -c "./bin/validation_app --age=abc; echo exit: $?"`
-- Then the output contains `--age: Invalid integer value: 'abc'`
+- Then the output contains `error: value 'abc' is not an integer in the range 0 .. 150`
 - And the output contains `exit: 2`
 
 ## Scenario: the custom validator rejects a minor
 
-The doubled `Validation failed:` header is a known defect: only the first
-header line and the validator message are checked.
+The validator message is the text of the application.
 
 - When I run `sh -c "./bin/validation_app --age=15; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `Age must be at least 18`
+- Then the output contains `error: Age must be at least 18 for registration`
 - And the output contains `exit: 2`
 - And the output does not contain `Registration Summary`
 
 ## Scenario: the custom validator rejects a privileged port
 
 - When I run `sh -c "./bin/validation_app --age=25 --port=80; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `Ports 1-1024 require root privileges`
+- Then the output contains `error: Ports 1-1024 require root privileges`
+- And the output contains `  |                         ------ ^^`
 - And the output contains `exit: 2`
 - And the output does not contain `Registration Summary`
+
+## Scenario: a rejected value is marked on the value, after the option name
+
+- When I run `sh -c "./bin/validation_app --age=15; echo exit: $?"`
+- Then the output contains
+```
+error: Age must be at least 18 for registration
+  |
+  | validation_app --age=15
+  |                ----- ^^
+```
+- And the output contains `exit: 2`
+
+## Scenario: a deprecated option prints a warning and the command still runs
+
+- When I run `sh -c "./bin/validation_app --age=25 --old-verbose; echo exit: $?"`
+- Then the output contains
+```
+warning: option '--old-verbose' is deprecated
+  |
+  | validation_app --age=25 --old-verbose
+  |                         -------------
+```
+- And the output contains `  = note: use --verbose instead`
+- And the output does not contain `error:`
+- And the output contains `All validations PASSED!`
+- And the output contains `  Age:  25`
+- And the output contains `exit: 0`
+- When I run `sh -c "./bin/validation_app --age=25 --old-verbose 2>/dev/null"`
+- Then the output does not contain `warning:`
+- And the output contains `All validations PASSED!`
 
 ## Scenario: a port out of the declared range is a usage error
 
 - When I run `sh -c "./bin/validation_app --age=25 --port=70000; echo exit: $?"`
-- Then the output contains `--port: Invalid integer value: '70000'. Expected value in range 1 .. 65535`
+- Then the output contains `error: value '70000' is not an integer in the range 1 .. 65535`
 - And the output contains `exit: 2`
 
 ## Scenario: an unknown role lists the configured CLI values
 
 - When I run `sh -c "./bin/validation_app --age=25 --role=bogus; echo exit: $?"`
-- Then the output contains `--role: Invalid enumeration value: 'bogus'. Valid values are: regular-user, admin-user, guest-mode`
+- Then the output contains `error: value 'bogus' is not one of the allowed values: regular-user, admin-user, guest-mode`
 - And the output contains `exit: 2`
 
 ## Scenario: a missing required age is a usage error
 
 - When I run `sh -c "./bin/validation_app --port=8080 --role=admin-user; echo exit: $?"`
-- Then the output contains `Validation failed:`
-- And the output contains `--age: required option is missing`
+- Then the output contains
+```
+error: the option '--age' is required
+  |
+  | validation_app --port=8080 --role=admin-user
+  |               ^ add '--age' here
+```
 - And the output contains `exit: 2`
 - And the output does not contain `Registration Summary`
 
@@ -127,8 +161,6 @@ header line and the validator message are checked.
 
 ## Scenario: an unknown option is a usage error
 
-The quoted spelling is not checked: the message drops the dashes (KI-029).
-
 - When I run `sh -c "./bin/validation_app --age=25 --json; echo exit: $?"`
-- Then the output contains `Error: Unknown option`
+- Then the output contains `error: unknown option '--json'`
 - And the output contains `exit: 2`

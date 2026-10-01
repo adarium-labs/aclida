@@ -57,11 +57,18 @@ error into the output.
 
 ## Scenario: the message option without its value is a usage error
 
-The quoted option name is not checked (KI-029).
+The insertion point is just after the option.
 
 - When I run `sh -c "./bin/git_like_app commit --message; echo exit: $?"`
-- Then the output contains `requires a value`
-- And the output contains `exit: 2`
+- Then the output is
+```
+error: option '--message' requires a value
+  |
+  | mygit commit --message
+  |                       ^
+  = help: write a value after '--message'
+exit: 2
+```
 
 ## Scenario: branch lists local branches, and remote ones with -a
 
@@ -93,9 +100,24 @@ upstream
 ## Scenario: remote add without the url is a usage error
 
 - When I run `sh -c "./bin/git_like_app remote add origin; echo exit: $?"`
-- Then the output contains `url: expected exactly 1 value, got 0`
+- Then the output contains `error: the argument '<url>' is required`
 - And the output contains `exit: 2`
 - And the output does not contain `Added remote`
+
+## Scenario: remote add with an unknown option points at the option
+
+`<url>` is an argument, not an option: `--url` is an unknown option of
+`remote add`, and the marker is on the `--url` token.
+
+- When I run `sh -c "./bin/git_like_app remote add origin --url x; echo exit: $?"`
+- Then the output is
+```
+error: unknown option '--url'
+  |
+  | mygit remote add origin --url x
+  |                         ^^^^^
+exit: 2
+```
 
 ## Scenario: remote remove and its rm alias remove a remote
 
@@ -146,8 +168,43 @@ upstream  https://github.com/org/repo.git (push)
 ## Scenario: an unknown command is a usage error
 
 - When I run `sh -c "./bin/git_like_app bogus; echo exit: $?"`
-- Then the output contains `Error: Unknown command 'bogus'.`
+- Then the output contains `error: unknown command 'bogus'`
+- And the output contains `= help: to list the commands, run 'mygit --help'`
 - And the output contains `exit: 2`
+- When I run `sh -c "./bin/git_like_app remote ad; echo exit: $?"`
+- Then the output is
+```
+error: unknown command 'ad'
+  |
+  | mygit remote ad
+  |              ^^
+  = help: a similar command exists: 'add'
+exit: 2
+```
+
+## Scenario: the deprecated co alias warns and still runs (KI-034)
+
+`checkout` (alias `co`) is deprecated. The warning names the word as typed,
+goes to standard error, and the handler still runs.
+
+- When I run `sh -c "./bin/git_like_app co; echo exit: $?"`
+- Then the output is
+```
+warning: command 'co' is deprecated
+  |
+  | mygit co
+  |       --
+  = note: use 'branch' or 'switch' instead
+* main
+  develop
+  feature/new-feature
+exit: 0
+```
+- When I run `sh -c "./bin/git_like_app co 2>/dev/null"`
+- Then the output does not contain `warning:`
+- And the output contains `* main`
+- When I run `sh -c "./bin/git_like_app checkout >/dev/null"`
+- Then the output contains `warning: command 'checkout' is deprecated`
 
 ## Scenario: the root help lists the commands and the deprecation
 
