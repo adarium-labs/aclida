@@ -1446,6 +1446,14 @@ is
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
 
+   --  The option as the diagnostics name it, with its dashes (FUNC-DIAG-010)
+   function Quoted_Name (Arg : Argument_Access) return String_Type
+   is (To_String_Type ("'") & Aclida.CLI.Arguments.Get_Display_Name (Arg) & To_String_Type ("'"));
+
+   --  A condition on the value of Arg involves it by value (FUNC-DIAG-007)
+   procedure Add_Value_Involvement
+     (Arg : Argument_Access; Is_Present : not null Cond_If.Argument_Present_Function; Into : in out Cond_If.Involvement_List);
+
    --  -----------------------------------------------------------------------
    --  Equals condition
    --  -----------------------------------------------------------------------
@@ -1466,6 +1474,13 @@ is
 
    overriding
    function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : String_Equals_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
 
    function Evaluate
      (Self       : String_Equals_Condition;
@@ -1496,13 +1511,13 @@ is
    begin
       if Self.Negated then
          return
-           Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+           Quoted_Name (Self.Option_Ref)
            & To_String_Type (" /= '")
            & Self.Expected
            & To_String_Type ("'");
       else
          return
-           Aclida.CLI.Arguments.Get_Name (Self.Option_Ref)
+           Quoted_Name (Self.Option_Ref)
            & To_String_Type (" = '")
            & Self.Expected
            & To_String_Type ("'");
@@ -1534,6 +1549,13 @@ is
 
    overriding
    function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : String_One_Of_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
 
    function Evaluate
      (Self       : String_One_Of_Condition;
@@ -1622,6 +1644,13 @@ is
    overriding
    function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type;
 
+   overriding
+   procedure Collect_Involved
+     (Self       : String_Length_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
+
    function Evaluate
      (Self       : String_Length_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -1659,17 +1688,54 @@ is
    end Evaluate;
 
    function To_String (Self : String_Length_Condition) return String_Type is
+      --  I18N-LOCALIZATION (§4.6.Z, D4 identity): one msgid per comparison;
+      --  the bounds travel AS-IS.
+      Name : constant String_Type := Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref);
+      Low  : constant String_Type := To_String_Type (Ada.Strings.Fixed.Trim (Self.Threshold'Image, Ada.Strings.Left));
+      High : constant String_Type := To_String_Type (Ada.Strings.Fixed.Trim (Self.Max_Threshold'Image, Ada.Strings.Left));
+      Head : constant String_Type := To_String_Type ("the length of '") & Name & To_String_Type ("' ");
    begin
-      --  I18N-LOCALIZATION (§4.6.Z, D4 identity).
-      return
-        I18n_Calls.Tr_Template
-          (Msgid   => "the value of '{0}' has the given length",
-           Ctxt    => "error",
-           Params  => [1 => Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)],
-           Default =>
-             To_String_Type ("the value of '")
-             & Aclida.CLI.Arguments.Get_Display_Name (Self.Option_Ref)
-             & To_String_Type ("' has the given length"));
+      case Self.Kind is
+         when Lt            =>
+            return
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is less than {1}",
+                 Ctxt    => "error",
+                 Params  => [Name, Low],
+                 Default => Head & To_String_Type ("is less than ") & Low);
+
+         when Le            =>
+            return
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is at most {1}",
+                 Ctxt    => "error",
+                 Params  => [Name, Low],
+                 Default => Head & To_String_Type ("is at most ") & Low);
+
+         when Gt            =>
+            return
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is more than {1}",
+                 Ctxt    => "error",
+                 Params  => [Name, Low],
+                 Default => Head & To_String_Type ("is more than ") & Low);
+
+         when Ge            =>
+            return
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is at least {1}",
+                 Ctxt    => "error",
+                 Params  => [Name, Low],
+                 Default => Head & To_String_Type ("is at least ") & Low);
+
+         when In_Range_Kind =>
+            return
+              I18n_Calls.Tr_Template
+                (Msgid   => "the length of '{0}' is in the range {1} .. {2}",
+                 Ctxt    => "error",
+                 Params  => [Name, Low, High],
+                 Default => Head & To_String_Type ("is in the range ") & Low & To_String_Type (" .. ") & High);
+      end case;
    end To_String;
 
    function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type is
@@ -1699,6 +1765,13 @@ is
 
    overriding
    function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : String_Pattern_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
 
    function Evaluate
      (Self       : String_Pattern_Condition;
@@ -1821,6 +1894,13 @@ is
    overriding
    function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type;
 
+   overriding
+   procedure Collect_Involved
+     (Self       : String_Char_Set_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List);
+
    function Evaluate
      (Self       : String_Char_Set_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -1880,10 +1960,10 @@ is
    begin
       case Self.Kind is
          when Only_Chars_Kind    =>
-            return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" uses only allowed characters");
+            return Quoted_Name (Self.Option_Ref) & To_String_Type (" uses only allowed characters");
 
          when Without_Chars_Kind =>
-            return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref) & To_String_Type (" has no forbidden characters");
+            return Quoted_Name (Self.Option_Ref) & To_String_Type (" has no forbidden characters");
       end case;
    end To_String;
 
@@ -2417,5 +2497,79 @@ is
    begin
       return Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index));
    end Get_Default_Value;
+
+   ---------------------------------------------------------------------------
+   --  Involved arguments of the string conditions (FUNC-DIAG-007): each one
+   --  reads the value of its option.
+   ---------------------------------------------------------------------------
+
+   procedure Add_Value_Involvement
+     (Arg : Argument_Access; Is_Present : not null Cond_If.Argument_Present_Function; Into : in out Cond_If.Involvement_List)
+   is
+   begin
+      if Is_Present (Arg) then
+         Cond_If.Add (Into, Arg, Cond_If.Role_Value);
+      end if;
+   end Add_Value_Involvement;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : String_Equals_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
+   end Collect_Involved;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : String_One_Of_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
+   end Collect_Involved;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : String_Length_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
+   end Collect_Involved;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : String_Pattern_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
+   end Collect_Involved;
+
+   overriding
+   procedure Collect_Involved
+     (Self       : String_Char_Set_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      pragma Unreferenced (Get_Value);
+   begin
+      Add_Value_Involvement (Self.Option_Ref, Is_Present, Into);
+   end Collect_Involved;
 
 end Aclida.CLI.Types.Constrained.Strings;

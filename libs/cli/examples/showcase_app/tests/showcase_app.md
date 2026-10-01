@@ -48,7 +48,7 @@ by the Forbids rule on the `--use-cache` default (KI-032).
 ## Scenario: the json format requires a token
 
 - When I run `sh -c "./bin/showcase_app install ada --format json; echo exit: $?"`
-- Then the output contains `error: '--format' requires '--token'`
+- Then the output contains `error: when '--format' = 'json', '--token' is required`
 - And the output contains `  = help: add '--token'`
 - And the output contains `exit: 2`
 - And the output does not contain `install: package`

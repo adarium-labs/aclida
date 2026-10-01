@@ -8,8 +8,8 @@ Every run needs `--ssl` or `--debug` (VCAR `Always` rule), and `--from-file` or
 other rules, so it reports exactly its announced error.
 
 Every violated rule prints a diagnostic: an `error:` line, the quoted command
-line with the markers, then `help:` / `note:` lines. A conditional rule names
-its condition in a `note: condition of the rule: ...` line.
+line with the markers, then `help:` / `note:` lines. A rule whose condition
+reads a value states it first (`when '--age' < '18', ...`).
 
 ## Scenario: a valid run prints the configuration and the hints
 
@@ -93,7 +93,7 @@ its condition in a `note: condition of the rule: ...` line.
 ## Scenario: hint — basic login requires the credentials
 
 - When I run `sh -c "./bin/relationships_demo --login-method=basic --from-file --debug; echo exit: $?"`
-- Then the output contains `error: '--login-method' requires '--username', '--password'`
+- Then the output contains `error: when '--login-method' = 'basic', '--username', '--password' are required`
 - And the output contains `  = help: add '--username', '--password'`
 - And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
@@ -101,7 +101,7 @@ its condition in a `note: condition of the rule: ...` line.
 ## Scenario: hint — the restricted mode forbids admin
 
 - When I run `sh -c "./bin/relationships_demo --mode=restricted --admin --from-file --debug; echo exit: $?"`
-- Then the output contains `error: '--admin' cannot be used with '--mode'`
+- Then the output contains `error: when '--mode' = 'restricted', '--admin' cannot be used`
 - And the output contains `  = help: remove '--admin'`
 - And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`
@@ -111,12 +111,11 @@ its condition in a `note: condition of the rule: ...` line.
 - When I run `sh -c "./bin/relationships_demo --age=15 --nightclub --from-file --debug; echo exit: $?"`
 - Then the output contains
 ```
-error: '--nightclub' cannot be used with '--age'
+error: when '--age' < '18', '--nightclub' cannot be used
   |
   | relationships_demo --age=15 --nightclub --from-file --debug
   |                          -- ^^^^^^^^^^^
   = help: remove '--nightclub'
-  = note: condition of the rule: ('--age' is present) and ('--age' < '18')
 ```
 - And the output does not contain `error: one of '--ssl', '--debug' is required`
 - And the output contains `exit: 2`

@@ -190,8 +190,7 @@ error: unexpected argument 'AUTHORS'
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --format markdown --section 3 --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `error: '--section' cannot be used with '--format'`
-- And the output contains `= note: condition of the rule: '--format' = 'markdown'`
+- Then the output contains `error: when '--format' = 'markdown', '--section' cannot be used`
 - And the output contains `exit: 1`
 - And there is no file `e2e-out/hello_world.md`
 - When I run `rm -rf e2e-out`

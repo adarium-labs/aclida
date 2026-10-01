@@ -321,6 +321,32 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--age 15");
    end Test_Requires_Value_Condition;
 
+   --  A string condition reads a value too: "when '--format' = 'json',
+   --  '--email' is required"
+   procedure Test_String_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Format : constant Args.Argument_Access := Value_Option ("format");
+      Email  : constant Args.Argument_Access := Value_Option ("email");
+   begin
+      Root.Add_Option (App, Format);
+      Root.Add_Option (App, Email);
+      Root.Add_Constraint (App, String_Args.When_Value_Requires (Format, +"json", [Email]));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--format json"),
+         "error: when '--format' = 'json', '--email' is required"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --format json"
+         & LF
+         & "  |              ---- ^ add it here"
+         & LF
+         & "  = help: add '--email'"
+         & LF,
+         "--format json");
+   end Test_String_Value_Condition;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -332,6 +358,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Requires_One_Of'Access, "One of, no condition token (DIAG-007)");
       Register_Routine (T, Test_Forbids_Value_Condition'Access, "Forbids under a value condition (DIAG-007)");
       Register_Routine (T, Test_Requires_Value_Condition'Access, "Requires under a value condition (DIAG-007)");
+      Register_Routine (T, Test_String_Value_Condition'Access, "String condition on a value (DIAG-007)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

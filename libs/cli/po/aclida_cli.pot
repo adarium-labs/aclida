@@ -419,6 +419,31 @@ msgctxt "error"
 msgid "the current shell '{0}' is not supported"
 msgstr ""
 
+#: src/aclida-cli-types-constrained-strings.adb:1725
+msgctxt "error"
+msgid "the length of '{0}' is at least {1}"
+msgstr ""
+
+#: src/aclida-cli-types-constrained-strings.adb:1709
+msgctxt "error"
+msgid "the length of '{0}' is at most {1}"
+msgstr ""
+
+#: src/aclida-cli-types-constrained-strings.adb:1733
+msgctxt "error"
+msgid "the length of '{0}' is in the range {1} .. {2}"
+msgstr ""
+
+#: src/aclida-cli-types-constrained-strings.adb:1701
+msgctxt "error"
+msgid "the length of '{0}' is less than {1}"
+msgstr ""
+
+#: src/aclida-cli-types-constrained-strings.adb:1717
+msgctxt "error"
+msgid "the length of '{0}' is more than {1}"
+msgstr ""
+
 #: src/aclida-cli-types-constrained-strings.adb:323
 msgctxt "error"
 msgid "the length of the value is {0}, expected at least {1}"
@@ -543,32 +568,27 @@ msgctxt "error"
 msgid "the value is shorter than {0} characters"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:1783
+#: src/aclida-cli-types-constrained-strings.adb:1856
 msgctxt "error"
 msgid "the value of '{0}' contains '{1}'"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:1770
+#: src/aclida-cli-types-constrained-strings.adb:1843
 msgctxt "error"
 msgid "the value of '{0}' ends with '{1}'"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:1665
-msgctxt "error"
-msgid "the value of '{0}' has the given length"
-msgstr ""
-
-#: src/aclida-cli-types-constrained-strings.adb:1575
+#: src/aclida-cli-types-constrained-strings.adb:1597
 msgctxt "error"
 msgid "the value of '{0}' is not one of the allowed values"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:1585
+#: src/aclida-cli-types-constrained-strings.adb:1607
 msgctxt "error"
 msgid "the value of '{0}' is one of the allowed values"
 msgstr ""
 
-#: src/aclida-cli-types-constrained-strings.adb:1757
+#: src/aclida-cli-types-constrained-strings.adb:1830
 msgctxt "error"
 msgid "the value of '{0}' starts with '{1}'"
 msgstr ""

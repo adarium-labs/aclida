@@ -3,9 +3,8 @@
 End-to-end scenarios for `constrained_strings_demo` (run by `tools/run_e2e.sh`
 in the example directory). bbt 0.3.0 merges standard error into the output.
 
-Relationship-rule messages are only checked on their correct parts: the
-message does not state the condition of the rule (`'--format' requires
-'--email'` for a rule that applies only to `--format=json`), a known defect.
+Relationship-rule messages state their condition first when it reads a
+value (`when '--format' = 'json', '--email' is required`, FUNC-DIAG-007).
 
 ## Scenario: register accepts a valid account
 
