@@ -10,6 +10,8 @@
 --    @relation(FUNC-DIAG-010) @relation(FUNC-DIAG-011) @relation(FUNC-PARSE-023)
 --    @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
 
+with Ada.Strings.Fixed;
+
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -38,6 +40,9 @@ package body Aclida_Parse_Diagnostics_Tests is
    LF : constant String := Integ.LF;
 
    function "+" (S : String) return String_Type renames To_String_Type;
+
+   function Has (S : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
 
    --  A root "app" without the translation spy (the text a user sees).
    function New_Plain_App return Root.Root_Command_Access is
@@ -448,6 +453,45 @@ package body Aclida_Parse_Diagnostics_Tests is
       end;
    end Test_Collected_Argument_Warning;
 
+   --  FUNC-DIAG-010: an option typed in its short form is named as typed,
+   --  then its long name: "'-n' ('--number')"
+   procedure Test_Short_Form_Named_As_Typed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name   => +"number",
+            Short_Name  => Character_Type'Val (Character'Pos ('n')),
+            Description => +"option"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "-n 1 -n 2"),
+         "error: option '-n' ('--number') cannot be used more than once"
+         & LF
+         & "  |"
+         & LF
+         & "  | app -n 1 -n 2"
+         & LF
+         & "  |     --   ^^ second occurrence"
+         & LF
+         & "  |     |"
+         & LF
+         & "  |     first occurrence"
+         & LF
+         & "  = help: remove one of them"
+         & LF,
+         "-n 1 -n 2");
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "-n");
+      begin
+         Assert
+           (Has (Run.Stderr, "error: option '-n' ('--number') requires a value"),
+            "missing value names the short form and the long name: " & Run.Stderr);
+      end;
+   end Test_Short_Form_Named_As_Typed;
+
    overriding
    procedure Register_Tests (T : in out Parse_Diagnostics_Test) is
       use AUnit.Test_Cases.Registration;
@@ -466,6 +510,7 @@ package body Aclida_Parse_Diagnostics_Tests is
       Register_Routine (T, Test_Env_Value_Error'Access, "Environment value error names the variable (ENV-008)");
       Register_Routine (T, Test_Value_Suggestion'Access, "Value suggestion as a help line (DIAG-008)");
       Register_Routine (T, Test_Collected_Argument_Warning'Access, "Collector warning, on and off (DIAG-013)");
+      Register_Routine (T, Test_Short_Form_Named_As_Typed'Access, "Short form named as typed, long name after (DIAG-010)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

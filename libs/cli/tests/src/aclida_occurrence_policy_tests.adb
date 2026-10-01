@@ -58,6 +58,12 @@ package body Aclida_Occurrence_Policy_Tests is
    function New_Color (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Flag_Access
    is (Args.New_Flag (Long_Name => +"color", Description => +"Colorize", Occurrences => Policy));
 
+   --  The repeat parameter names the option as typed, quoted, with the long
+   --  name after a short form (FUNC-DIAG-010).
+   function Starts_With_Quoted (Param : String; Spelling : String) return Boolean
+   is (Param'Length >= Spelling'Length + 2
+       and then Param (Param'First .. Param'First + Spelling'Length + 1) = "'" & Spelling & "'");
+
    --  Assert the Single-policy usage error of FUNC-PARSE-025.
    procedure Assert_Repeat_Error (Code : Root.Exit_Code; Spelling : String; Label : String) is
    begin
@@ -66,8 +72,8 @@ package body Aclida_Occurrence_Policy_Tests is
         (Repeat_Calls = 1,
          Label & ": the repeat msgid must be emitted exactly once, got" & Natural'Image (Repeat_Calls));
       Assert
-        (To_Latin_1 (Repeat_Param) = Spelling,
-         Label & ": {0} must be '" & Spelling & "', got '" & To_Latin_1 (Repeat_Param) & "'");
+        (Starts_With_Quoted (To_Latin_1 (Repeat_Param), Spelling),
+         Label & ": {0} must start with '" & Spelling & "', got " & To_Latin_1 (Repeat_Param));
       Assert (No_Handler_Ran, Label & ": no handler may run");
    end Assert_Repeat_Error;
 
@@ -642,7 +648,7 @@ package body Aclida_Occurrence_Policy_Tests is
       Assert (Repeat_Calls = 1, "AC14: the callback receives the repeat msgid once");
       Assert (Repeat_Ctxt = +"error", "AC14: ctxt 'error'");
       Assert (Repeat_Param_Count = 1, "AC14: exactly one parameter");
-      Assert (Repeat_Param = +"-n", "AC14: the parameter is the spelling '-n'");
+      Assert (Repeat_Param = +"'-n' ('--name')", "AC14: the parameter is the spelling '-n' and the long name");
       Assert (No_Handler_Ran, "AC14: no handler runs");
    end Test_AC14_Repeat_Msgid_Routed_Through_Callback;
 

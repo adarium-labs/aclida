@@ -2921,16 +2921,85 @@ package body Aclida.CLI.Commands.Root_Command is
       return D;
    end Env_Value_Error;
 
-   --  "wrong number of values for '{0}'" with the arity fragment as a note.
+   --  The text of the argv token at Loc (the character range when set).
+   function Loc_Text (Loc : Source_Loc) return String_Type is
+      Whole : constant String_Type :=
+        (if Loc.Arg + 1 in 1 .. Natural (Run_Argv.Length) then Run_Argv.Element (Loc.Arg + 1) else Empty_String);
+      WW    : constant Wide_Wide_String := To_Wide_Wide_String (Whole);
+   begin
+      if Loc.First = 0 or else Loc.First > WW'Length then
+         return Whole;
+      end if;
+      return From_Wide_Wide_String (WW (Loc.First .. Natural'Min (Loc.Last, WW'Length)));
+   end Loc_Text;
+
+   --  True for a spelling of the long form ("--name", "--no-name").
+   function Is_Long_Spelling (Spelling : String_Type) return Boolean
+   is (Length (Spelling) >= 2 and then Slice (Spelling, 1, 2) = To_String_Type ("--"));
+
+   --  An option as the user typed it, quoted; a short form is followed by
+   --  its long name: "'-n' ('--number')" (FUNC-DIAG-010).
+   --  @relation(FUNC-DIAG-010)
+   function Typed_Name (Spelling : String_Type; Arg : Args.Argument_Access) return String_Type is
+      Long : constant String_Type := Display_Name (Arg);
+   begin
+      if not Is_Long_Spelling (Spelling) and then Is_Long_Spelling (Long) then
+         return Quoted (Spelling) & To_String_Type (" (") & Quoted (Long) & To_String_Type (")");
+      end if;
+      return Quoted (Spelling);
+   end Typed_Name;
+
+   --  The same when only the spelling is known: the registered option with
+   --  that short name gives the long name.
+   function Typed_Name (Spelling : String_Type) return String_Type is
+   begin
+      if not Is_Long_Spelling (Spelling) and then Length (Spelling) = 2 and then Current_Root /= null then
+         for J in 1 .. Current_Root.Custom_Args.Count loop
+            declare
+               Arg : constant Args.Argument_Access := Current_Root.Custom_Args.Args (J).Arg;
+            begin
+               if not Args.Is_Argument (Arg)
+                 and then To_String_Type ("-") & From_Character (Args.Get_Short_Name (Arg)) = Spelling
+               then
+                  return Typed_Name (Spelling, Arg);
+               end if;
+            end;
+         end loop;
+      end if;
+      return Quoted (Spelling);
+   end Typed_Name;
+
+   --  The argument J of Root_Cmd as the user typed it on its last
+   --  occurrence, else its display name (positionals, other sources).
+   function Typed_Name_Of (Root_Cmd : Root_Command_Access; J : Positive) return String_Type is
+      Arg : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
+   begin
+      if not Args.Is_Argument (Arg) and then not Run_Locations (J).Is_Empty then
+         declare
+            Last : constant Arg_Location := Run_Locations (J).Last_Element;
+         begin
+            if Last.Word.Arg > 0 then
+               return Typed_Name (Loc_Text (Last.Word), Arg);
+            end if;
+         end;
+      end if;
+      return Quoted (Display_Name (Arg));
+   end Typed_Name_Of;
+
+   --  "wrong number of values for {0}" with the arity fragment as a note.
    function Arity_Error (Arg : Args.Argument_Access; Fragment : String_Type) return Diag.Diagnostic is
-      D : Diag.Diagnostic :=
+      Name : constant String_Type :=
+        (if Index_Of (Current_Root, Arg) > 0
+         then Typed_Name_Of (Current_Root, Index_Of (Current_Root, Arg))
+         else Quoted (Display_Name (Arg)));
+      D    : Diag.Diagnostic :=
         Diag.Error
           ("wrong-value-count",
            I18n_Calls.Tr_Text
-             (Msgid   => "wrong number of values for '{0}'",
+             (Msgid   => "wrong number of values for {0}",
               Ctxt    => "error",
-              Params  => [1 => Display_Name (Arg)],
-              Default => To_String_Type ("wrong number of values for ") & Quoted (Display_Name (Arg))));
+              Params  => [1 => Name],
+              Default => To_String_Type ("wrong number of values for ") & Name));
    begin
       Diag.Add_Note (D, Fragment);
       return D;
@@ -3007,7 +3076,7 @@ package body Aclida.CLI.Commands.Root_Command is
             if K > 1 then
                Joined := Joined & To_String_Type (", ");
             end if;
-            Joined := Joined & Quoted (Display_Name (Root_Cmd.Custom_Args.Args (Items (K)).Arg));
+            Joined := Joined & Typed_Name_Of (Root_Cmd, Items (K));
          end loop;
          return Joined;
       end Names;
@@ -4302,19 +4371,20 @@ package body Aclida.CLI.Commands.Root_Command is
                   declare
                      Opt_Node : constant AST.AST_Node := AST.Element (Tree.Nodes, Start);
                      Spelling : constant String_Type := Node_Spelling (Opt_Node);
+                     Typed    : constant String_Type := Typed_Name (Spelling, Reg_Arg);
                   begin
                      Diag.Add_Span (D, Span_Of (Word_Loc (Opt_Node), Diag.Secondary));
                      Diag.Add_Note
                        (D,
                         I18n_Calls.Tr_Text_Plural
-                          (Msgid        => "option '{0}' takes one value per occurrence",
-                           Msgid_Plural => "option '{0}' takes {1} values per occurrence",
+                          (Msgid        => "option {0} takes one value per occurrence",
+                           Msgid_Plural => "option {0} takes {1} values per occurrence",
                            Ctxt         => "note",
                            N            => Max,
-                           Params       => [1 => Spelling, 2 => Image (Max)],
+                           Params       => [1 => Typed, 2 => Image (Max)],
                            Default      =>
                              To_String_Type ("option ")
-                             & Quoted (Spelling)
+                             & Typed
                              & (if Max = 1
                                 then To_String_Type (" takes one value per occurrence")
                                 else
@@ -4378,11 +4448,13 @@ package body Aclida.CLI.Commands.Root_Command is
         Diag.Error
           ("repeated-option",
            I18n_Calls.Tr_Text
-             (Msgid   => "option '{0}' cannot be used more than once",
+             (Msgid   => "option {0} cannot be used more than once",
               Ctxt    => "error",
-              Params  => [1 => Repeat_Word],
+              Params  => [1 => Typed_Name (Repeat_Word)],
               Default =>
-                To_String_Type ("option ") & Quoted (Repeat_Word) & To_String_Type (" cannot be used more than once")));
+                To_String_Type ("option ")
+                & Typed_Name (Repeat_Word)
+                & To_String_Type (" cannot be used more than once")));
    begin
       Diag.Add_Span
         (D,
@@ -4573,12 +4645,12 @@ package body Aclida.CLI.Commands.Root_Command is
                   Diag.Add_Note
                     (D,
                      I18n_Calls.Tr_Text
-                       (Msgid   => "option '{0}' belongs to the command '{1}'",
+                       (Msgid   => "option {0} belongs to the command '{1}'",
                         Ctxt    => "note",
-                        Params  => [1 => Spelling, 2 => Owner_Name],
+                        Params  => [1 => Typed_Name (Spelling), 2 => Owner_Name],
                         Default =>
                           To_String_Type ("option ")
-                          & Quoted (Spelling)
+                          & Typed_Name (Spelling)
                           & To_String_Type (" belongs to the command ")
                           & Quoted (Owner_Name)));
                end if;
@@ -4799,11 +4871,11 @@ package body Aclida.CLI.Commands.Root_Command is
                        Diag.Error
                          ("missing-value",
                           I18n_Calls.Tr_Text
-                            (Msgid   => "option '{0}' requires a value",
+                            (Msgid   => "option {0} requires a value",
                              Ctxt    => "error",
-                             Params  => [1 => Spelling],
+                             Params  => [1 => Typed_Name (Spelling)],
                              Default =>
-                               To_String_Type ("option ") & Quoted (Spelling) & To_String_Type (" requires a value")));
+                               To_String_Type ("option ") & Typed_Name (Spelling) & To_String_Type (" requires a value")));
                   begin
                      Fire_Error_Hooks (Hks.On_Parse_Error);
                      Diag.Add_Span (D, Diag.Insertion_Span (Parse_Result.Error_Loc.Arg));
@@ -5348,12 +5420,12 @@ package body Aclida.CLI.Commands.Root_Command is
                                       Diag.Warning
                                         ("deprecated-option",
                                          I18n_Calls.Tr_Text
-                                           (Msgid   => "option '{0}' is deprecated",
+                                           (Msgid   => "option {0} is deprecated",
                                             Ctxt    => "warning",
-                                            Params  => [1 => Text],
+                                            Params  => [1 => Typed_Name (Text, Reg_Arg)],
                                             Default =>
                                               To_String_Type ("option ")
-                                              & Quoted (Text)
+                                              & Typed_Name (Text, Reg_Arg)
                                               & To_String_Type (" is deprecated")));
                                  begin
                                     Diag.Add_Span (D, Span_Of (Loc, Diag.Secondary));

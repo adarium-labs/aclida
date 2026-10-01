@@ -156,7 +156,7 @@ package body Aclida_Option_Level_Binding_Tests is
          Root.Add_Option (App, New_X (Occ.Single));
          Code := Root.Run (App, Argv ("--x a sub --x b"));
          Assert (Code = Root.Exit_Usage_Error, "027-AC2 Single: two occurrences of one handle -> usage error");
-         Assert (Repeat_Calls = 1 and then Repeat_Param = +"--x", "027-AC2 Single: repeat error on '--x'");
+         Assert (Repeat_Calls = 1 and then Repeat_Param = +"'--x'", "027-AC2 Single: repeat error on '--x'");
          Assert (No_Handler_Ran, "027-AC2 Single: no handler runs");
       end;
    end Test_AC2_Inherited_Declaration_Receives_Both;
