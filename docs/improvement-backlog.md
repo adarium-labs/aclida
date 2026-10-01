@@ -907,7 +907,9 @@ amended (Draft).**
 * A surplus positional is no longer dropped: Strict mode reports
   `unexpected argument`; Collector mode (`advanced_parsing`) collects it as
   an unknown parameter, by maintainer decision, so `build docker archive`
-  still exits 0 there.
+  still exits 0 there. Follow-up (2026-10-01, `b3ffbd6`, FUNC-DIAG-013): a
+  warning names the collected argument; `Set_Collected_Argument_Warning`
+  turns it off for the application or for one command.
 * bbt: `positional_args_demo`, `advanced_parsing`.
 
 ## KI-024 — Declaration checks ignore built-ins and duplicate positionals
@@ -1295,7 +1297,8 @@ is deprecated`, a secondary span on the word as typed and the
 declaration's deprecation message as a note; the command runs and the
 exit code is unchanged. Test `Test_Deprecated_Option`; bbt:
 `git_like_app` (`co`, `checkout`), `validation_app` (`--old-verbose`).
-Not done: `checkout --help` still does not mention the deprecation.
+Follow-up (2026-10-01, `9e8adfe`): the help of a deprecated command starts
+with `(DEPRECATED: <message>)` (`checkout --help`, `co --help`).
 
 ## KI-035 — aclida-doc and dump details
 
