@@ -479,7 +479,8 @@ message depends on the context of the surplus token:
 
 In Collector mode, a surplus positional token SHALL be collected with the
 unknown parameters (marked as positional, value empty) instead of being
-ignored; Permissive mode still ignores it (criterion 8 amended). Direct
+ignored, and a warning names it (FUNC-DIAG-013, can be turned off);
+Permissive mode still ignores it (criterion 8 amended). Direct
 mode: a first positional word that names a visible sub-command is a
 command word (FUNC-CMD-006, amended), so "direct mode: never" applies to
 the other words.
@@ -490,7 +491,8 @@ the other words.
 14. ``app foo`` on a root whose only sub-commands are the built-ins:
     ``unexpected argument 'foo'``.
 15. ``advanced_parsing build docker archive`` (Collector mode): the build
-    handler runs and the collected unknown parameters contain ``archive``.
+    handler runs, the collected unknown parameters contain ``archive``, and
+    a warning names ``archive``.
 <<<
 COMMENT: >>>
 Precedent: clap ``error: unexpected argument 'x' found``; picocli

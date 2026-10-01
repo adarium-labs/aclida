@@ -65,20 +65,27 @@ Quote every name and every value with ASCII single quotes (`'`).
 
 | Item | Form | Example |
 |---|---|---|
-| Option, when a token exists | As the user typed it | `'--no-verbose'`, `'-s'`, `'--out'` |
+| Option, when a token exists | As the user typed it; a short form is followed by the long name | `'--no-verbose'`, `'-n' ('--number')`, `'--out'` |
 | Option, when no token exists | Primary long form, with the dashes | `'--output-dir'` |
 | Positional argument | Value name in angle brackets, as in the usage line | `'<file>'` |
 | Command | The command word | `'install'` |
 | Value | As typed, without escapes | `'0.05'`, `'bogus'` |
 | Environment variable | Its name | `'MYAPP_LOG_LEVEL'` |
 | Set of names | Comma-separated, each one quoted | `'--json', '--yaml'` |
+| List of allowed values | Comma-separated, each one quoted; aliases after a slash | `'man', 'markdown'`, `'yaml'/'yml'` |
+| Value in a rule condition | Quoted | `'--format' = 'markdown'`, `'--age' < '18'` |
+| Range | The bounds, not quoted | `1 .. 16`, `0.1 .. 3600` |
 
 Rules:
 
 1. Never drop the dashes of an option name (KI-029). The name of the
    argument in the registry (`output-dir`) is not what the user reads.
 2. When the user typed a short form or a negated form, quote that form:
-   `'--no-verbose'`, not `'--verbose'`. When the rule is about the option as
+   `'--no-verbose'`, not `'--verbose'`. A short form is followed by the
+   long name in parentheses, so the reader finds the option in the help:
+   `option '-n' ('--number') cannot be used more than once`. A msgid that
+   names an option takes the formatted name as its parameter (`option {0}
+   ...`, without quotes around `{0}`). When the rule is about the option as
    a whole, add a `note:` that names the relation:
    `note: '--no-verbose' and '--verbose' set the same option`.
 3. Do not escape quotes in a value (`\'0.05\'` is a defect, KI-029). If a
@@ -86,6 +93,21 @@ Rules:
    escapes it, not the msgid.
 4. A list of suggestions has no duplicates and is sorted by distance, then
    by name.
+5. Every value is quoted, also in a list and in a condition. click and
+   cliffy do the same; it keeps an empty value (`''`) or a value with
+   spaces readable without color. The bounds of a range are a range, not
+   values, and stay unquoted.
+
+### Styles
+
+With color, the renderer styles the quoted pieces of the message and of
+the `help:` / `note:` lines as clap does
+(`clap_builder/src/builder/styling.rs`): the rejected value yellow, the
+allowed and suggested values green, an option or argument name bold. The
+quotes stay plain, so the text is the same without color. A producer marks
+the values with `Diagnostics.Add_Highlight`; the renderer marks the text of
+the primary spans as rejected and the quoted names that start with `-` or
+`<` by itself.
 
 ## 4. Fixed terms
 
@@ -143,6 +165,7 @@ ASD-STE100 rules without the controlled dictionary
 | Conditional rule | the rule's `With_Message` text, else `the combination of '--vip', '--age' is not allowed` | primary on the value (`17`), secondary on `--vip` and `--age` |
 | Environment | the conversion message, `value 'bogus' is not one of the allowed values: debug, info, warn` | no span, `note: the value comes from the environment variable 'MYAPP_LOG_LEVEL'` |
 | Deprecation (warning) | `option '--old-verbose' is deprecated` | secondary span, the deprecation message of the declaration as a note |
+| Collected argument (warning, Collector mode) | `unexpected argument 'archive'` | primary span on the token, `note: the command collects it as an unknown parameter`; `Set_Collected_Argument_Warning` turns it off |
 
 The exact msgids of the framework are in `libs/cli/po/aclida_cli.pot`.
 This table shows the shape, not the final text.

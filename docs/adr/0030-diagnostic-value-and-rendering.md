@@ -106,6 +106,24 @@ error: option '--section' cannot be used more than once
   primary markers and label red + bold, secondary markers and labels dimmed,
   `help` / `note` words bold. Capture sinks are never colored unless opened
   with `Always` (ADR-0019).
+* **Highlights** (amended 2026-10-01, clap `Styles::styled`,
+  `clap_builder/src/builder/styling.rs:52-67`, `error/format.rs`). Inside the
+  message and the `help:` / `note:` lines, the rejected value is yellow, the
+  allowed and suggested values green, a quoted option or argument name bold;
+  the quotes stay plain. The value carries the highlights of the producer
+  (`Add_Highlight`: name, invalid, valid), which a structured renderer can
+  use too; the terminal renderer also marks the text of the primary spans as
+  rejected and the quoted names that start with `-` or `<`. Of the other
+  frameworks studied, picocli and cliffy color the whole error line red,
+  oclif only its gutter; click, cobra, commander and optparse-applicative do
+  not color it, and none styles the pieces inside the message.
+* **Names and values** (amended 2026-10-01). An option is named as typed;
+  a short form is followed by its long name (`'-n' ('--number')`). Every
+  value is quoted, list items and rule conditions included, as click and
+  cliffy do (clap, commander, picocli and oclif leave lists unquoted).
+* **Outside a run.** `Rendering.Emit_On_Stderr` renders one diagnostic on
+  the process standard error at the resolved width, for the own checks of
+  an application (aclida-doc, ADR-0028 point 5 amended).
 * The rightmost label is drawn inline. The other labels hang below their
   spans, with vertical bars, from right to left (rustc).
 * **Re-quoting.** Each token is shown in minimal POSIX quoting: plain when

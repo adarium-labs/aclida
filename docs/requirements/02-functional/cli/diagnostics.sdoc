@@ -115,6 +115,12 @@ The framework SHALL render a diagnostic on standard error in this layout
 * With color enabled: the severity word red and bold (``warning``: yellow
   and bold), the message bold, primary markers and labels red and bold,
   secondary markers and labels dim, the words ``help`` and ``note`` bold.
+  Inside the message and the help / note lines (the clap styles): the
+  rejected value or token yellow, the allowed and suggested values green,
+  a quoted option or argument name bold; the quotes stay plain. The
+  producer marks the values (``Add_Highlight``); the renderer marks the
+  text of the primary spans as rejected and the quoted names that start
+  with ``-`` or ``<`` (amended 2026-10-01).
   Color follows the sink (``Aclida.Terminal``, ADR-0019): off for a non-TTY
   sink, when ``NO_COLOR`` is set, and for a Capture sink opened with
   ``Never``.
@@ -132,6 +138,10 @@ Acceptance criteria:
    present.
 3. A diagnostic without spans is its first line followed by its help and
    note lines.
+4. ``app --format pdf`` (allowed values ``man``, ``markdown``) shows ``pdf``
+   in yellow, ``man`` and ``markdown`` in green in the message and the
+   suggestion, and a quoted option name in bold, on a Capture sink with
+   color.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -398,7 +408,12 @@ SHALL follow ``docs/guides/diagnostic-messages.md``:
   --help`` suffix;
 * option names carry their dashes and are quoted as typed when a token
   exists (``'--no-verbose'``, ``'-s'``), the primary long form otherwise;
-  values are quoted without escape characters (KI-029);
+  a short form is followed by the long name in parentheses
+  (``'-n' ('--number')``, amended 2026-10-01);
+* every value is quoted without escape characters (KI-029): the rejected
+  value, each item of a list of allowed values (``'man', 'markdown'``) and
+  the value of a rule condition (``'--format' = 'markdown'``); the bounds
+  of a range are not quoted (``1 .. 16``) (amended 2026-10-01);
 * it uses the fixed terms of the guide (option, argument, command, value).
 
 ``libs/cli/po/aclida_cli.pot`` SHALL be regenerated with these msgids;
@@ -411,6 +426,9 @@ Acceptance criteria:
    ``label`` in the ``.pot`` starts with ``Error:`` or ends with ``.``.
 2. ``flags_demo --verbose --no-verbose`` reports that ``'--verbose'`` and
    ``'--no-verbose'`` set the same option (KI-029).
+3. ``app -n 1 -n 2`` (``-n, --number``) reports ``option '-n' ('--number')
+   cannot be used more than once``.
+4. An enumeration value error lists ``'text', 'json', 'yaml'/'yml'``.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -456,14 +474,51 @@ runs, and the command SHALL still run (KI-034):
 One warning per deprecated declaration, in command-line order. The exit
 code is the handler's.
 
+The help of a deprecated command SHALL say so before its description, as
+the command lists do: ``(DEPRECATED: <message>) <description>`` (amended
+2026-10-01).
+
 Acceptance criteria:
 
 1. ``validation_app --old-verbose ...`` prints the warning and runs.
 2. ``git_like_app co main`` prints the warning for ``co`` and runs
    ``checkout``.
+3. ``git_like_app checkout --help`` and ``co --help`` start with
+   ``(DEPRECATED: use 'branch' or 'switch' instead) Switch branches``.
 <<<
 RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-DIAG-001
+
+[REQUIREMENT]
+UID: FUNC-DIAG-013
+STATUS: Draft
+PRIORITY: Should
+TITLE: Collected Argument Warning
+STATEMENT: >>>
+In Collector mode (FUNC-PARSE-007), when the run collects surplus
+positional arguments as unknown parameters (FUNC-PARSE-023), the framework
+SHALL print one warning diagnostic before the handler runs:
+``unexpected argument 'x'`` (plural ``unexpected arguments 'x', 'y'``), a
+primary span on each collected token and the note ``the command collects
+it as an unknown parameter``. The run goes on and the exit code does not
+change.
+
+The warning is on by default. ``Set_Collected_Argument_Warning (Root,
+Enabled)`` turns it on or off for the application, and
+``Set_Collected_Argument_Warning (Root, Command_Id, Enabled)`` for one
+command; the command setting wins.
+
+Acceptance criteria:
+
+1. ``advanced_parsing build docker archive`` prints the warning on
+   ``archive`` and builds the image (exit 0).
+2. After ``Set_Collected_Argument_Warning (App, False)`` the same run
+   prints no warning; ``Set_Collected_Argument_Warning (App, Sub, True)``
+   brings it back for ``Sub``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-023
 
 [[/SECTION]]
