@@ -8,6 +8,8 @@
 --  Requirements Verification:
 --    @relation(FUNC-DIAG-007) @relation(FUNC-VAL-003)
 
+with Ada.Strings.Fixed;
+
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
@@ -44,7 +46,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    package Age_Args is new Aclida.CLI.Types.Constrained.Integers (T => Age_Range);
 
    function Age_Image (V : Age_Range) return String_Type
-   is (To_String_Type (V'Image));
+   is (To_String_Type (Ada.Strings.Fixed.Trim (V'Image, Ada.Strings.Left)));
 
    package Age_Rules is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -234,6 +236,67 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--tmp --output o");
    end Test_Default_Not_Present;
 
+   --  Must_Have_One without a condition token: the insertion point is the
+   --  primary span, the wording says "one of"
+   procedure Test_Requires_One_Of (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Ssl_F : constant Args.Flag_Access := Switch ("ssl");
+      Dbg_F : constant Args.Flag_Access := Switch ("debug");
+   begin
+      Root.Add_Flag (App, Ssl_F);
+      Root.Add_Flag (App, Dbg_F);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Conds.Always, Effects.Must_Have_One ([Args.To_Argument_Access (Ssl_F), Args.To_Argument_Access (Dbg_F)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, ""),
+         "error: one of '--ssl', '--debug' is required"
+         & LF
+         & "  |"
+         & LF
+         & "  | app"
+         & LF
+         & "  |    ^ add one of them here"
+         & LF
+         & "  = help: add one of '--ssl', '--debug'"
+         & LF,
+         "no option");
+   end Test_Requires_One_Of;
+
+   --  Forbids under a condition on a value: the secondary span is on the
+   --  value, and a note shows the condition
+   procedure Test_Forbids_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Night_F : constant Args.Flag_Access := Switch ("nightclub");
+      Age     : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Root.Add_Flag (App, Night_F);
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint
+        (App,
+         Rules.Rule
+           (Age_Rules.Make_Less_Than_Condition (Age, 18),
+            Effects.Must_Not_Have ([Args.To_Argument_Access (Night_F)])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age 15 --nightclub"),
+         "error: '--nightclub' cannot be used with '--age'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age 15 --nightclub"
+         & LF
+         & "  |           -- ^^^^^^^^^^^"
+         & LF
+         & "  = help: remove '--nightclub'"
+         & LF
+         & "  = note: condition of the rule: '--age' < 18"
+         & LF,
+         "--age 15 --nightclub");
+   end Test_Forbids_Value_Condition;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -242,6 +305,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Requires'Access, "Requires, help for the missing option");
       Register_Routine (T, Test_Value_Condition'Access, "Condition on a value, With_Message (DIAG-007 AC2-3)");
       Register_Routine (T, Test_Default_Not_Present'Access, "A default is not present (VAL-003 AC1, KI-032)");
+      Register_Routine (T, Test_Requires_One_Of'Access, "One of, no condition token (DIAG-007)");
+      Register_Routine (T, Test_Forbids_Value_Condition'Access, "Forbids under a value condition (DIAG-007)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

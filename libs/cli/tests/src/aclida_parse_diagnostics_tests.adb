@@ -18,6 +18,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Suggestions;
+with Aclida.CLI.Types.Constrained.Integers;
 
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
@@ -48,6 +49,13 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    function Repeatable_Option (Long : String) return Args.Argument_Access
    is (String_Args.Create_Option (Long_Name => +Long, Description => +"option", Occurrences => Args.Repeatable));
+
+   type Workers is range 1 .. 16;
+
+   package Workers_Args is new Aclida.CLI.Types.Constrained.Integers (T => Workers);
+
+   function New_Workers return Args.Argument_Access
+   is (Workers_Args.Create_Option (Long_Name => +"workers", Description => +"workers"));
 
    function Switch (Long : String) return Args.Flag_Access
    is (Args.New_Flag (Long_Name => +Long, Description => +"flag"));
@@ -321,6 +329,44 @@ package body Aclida_Parse_Diagnostics_Tests is
       Assert (Sug.Suggestion_Count (Far) = 0, "pdf is too far from man");
    end Test_Suggestion_Limits;
 
+   --  A conversion error on the command line: the primary span on the
+   --  value, the option word as a secondary span (FUNC-DIAG-002)
+   procedure Test_Conversion_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Option (App, New_Workers);
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--workers 17"),
+         "error: value '17' is not an integer in the range 1 .. 16"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --workers 17"
+         & LF
+         & "  |     --------- ^^"
+         & LF,
+         "--workers 17");
+   end Test_Conversion_Error;
+
+   --  A value from the environment that fails conversion: no span, a note
+   --  names the variable (FUNC-ENV-008, KI-028)
+   procedure Test_Env_Value_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Integ.Set_Env ("APP_WORKERS", "bogus");
+      Root.Set_Env_Prefix (App, +"APP");
+      Root.Add_Option (App, New_Workers);
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, ""),
+         "error: value 'bogus' is not an integer in the range 1 .. 16"
+         & LF
+         & "  = note: the value comes from the environment variable 'APP_WORKERS'"
+         & LF,
+         "APP_WORKERS=bogus");
+   end Test_Env_Value_Error;
+
    overriding
    procedure Register_Tests (T : in out Parse_Diagnostics_Test) is
       use AUnit.Test_Cases.Registration;
@@ -335,6 +381,8 @@ package body Aclida_Parse_Diagnostics_Tests is
       Register_Routine (T, Test_Unknown_Command'Access, "Unknown command with suggestion");
       Register_Routine (T, Test_BSD_Usage_Code'Access, "BSD usage exit code (DIAG-011 AC1)");
       Register_Routine (T, Test_Suggestion_Limits'Access, "Suggestion limits (DIAG-008 AC1-2)");
+      Register_Routine (T, Test_Conversion_Error'Access, "Conversion error on the value (DIAG-002)");
+      Register_Routine (T, Test_Env_Value_Error'Access, "Environment value error names the variable (ENV-008)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
