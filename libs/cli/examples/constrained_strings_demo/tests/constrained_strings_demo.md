@@ -32,7 +32,7 @@ value (`when '--format' = 'json', '--email' is required`, FUNC-DIAG-007).
 ## Scenario: a 3 to 5 character username requires an e-mail
 
 - When I run `sh -c "./bin/constrained_strings_demo register ada; echo exit: $?"`
-- Then the output contains `requires '--email'`
+- Then the output contains `error: when the length of '<username>' is in the range 3 .. 5, '--email' is required`
 - And the output contains `| constrained_strings_demo register ada`
 - And the output contains `= help: add '--email'`
 - And the output contains `exit: 2`
@@ -40,7 +40,7 @@ value (`when '--format' = 'json', '--email' is required`, FUNC-DIAG-007).
 ## Scenario: the json format requires an e-mail
 
 - When I run `sh -c "./bin/constrained_strings_demo register adalovelace --format=json; echo exit: $?"`
-- Then the output contains `requires '--email'`
+- Then the output contains `error: when '--format' = 'json', '--email' is required`
 - And the output contains `= help: add '--email'`
 - And the output contains `exit: 2`
 
@@ -121,7 +121,7 @@ exit: 2
 ## Scenario: a temporary tag forbids the output option
 
 - When I run `sh -c "./bin/constrained_strings_demo tag svc-tmp-x --output=/tmp/a.log; echo exit: $?"`
-- Then the output contains `error: '--output' cannot be used with`
+- Then the output contains `error: when the value of '<name>' starts with 'svc-tmp-', '--output' cannot be used`
 - And the output contains `| constrained_strings_demo tag svc-tmp-x --output=/tmp/a.log`
 - And the output contains `= help: remove '--output'`
 - And the output contains `exit: 2`
