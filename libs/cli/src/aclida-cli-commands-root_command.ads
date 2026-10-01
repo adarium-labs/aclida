@@ -238,6 +238,12 @@ package Aclida.CLI.Commands.Root_Command is
    --  Get read-only access to the command registry
    function Get_Registry (Root : Root_Command_Access) return Aclida.CLI.Command.Command_Registry;
 
+   --  True when Command_Id names a declared topic (Mode_Topic).  Reads the
+   --  registry in place: a Get_Registry copy (about 9 MB under the vss
+   --  backend) in a precondition overflows the main stack (KI-037).
+   --  @relation(REQ-TOPIC-003)
+   function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
+
    --  Get read-only access to the execution engine
    function Get_Engine (Root : Root_Command_Access) return Aclida.CLI.Execution.Execution_Engine;
 
@@ -909,10 +915,7 @@ package Aclida.CLI.Commands.Root_Command is
      (Root       : Root_Command_Access;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Handler    : Aclida.CLI.Execution.Handler_Procedure)
-   with
-     Pre =>
-       not Aclida.CLI.Command.Is_Topic_Mode
-             (Aclida.CLI.Command.Get_Command (Get_Registry (Root), Command_Id));  --  @relation(REQ-TOPIC-003)
+   with Pre => not Is_Topic_Command (Root, Command_Id);  --  @relation(REQ-TOPIC-003)
 
    ---------------------------------------------------------------------------
    --  Command Category Management

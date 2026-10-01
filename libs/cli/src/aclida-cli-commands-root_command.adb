@@ -809,8 +809,11 @@ package body Aclida.CLI.Commands.Root_Command is
       Root_Cmd : Cmd.Command;
       Root_Id  : Cmd.Command_Id;
    begin
-      --  Create the command registry
-      Result.Registry := Cmd.Create_Registry;
+      --  Empty the command registry in place: assigning Cmd.Create_Registry
+      --  builds a registry temporary on the stack (about 9 MB under the vss
+      --  backend, beyond the 8 MB main stack, KI-037)
+      Cmd.Command_Vectors.Clear (Result.Registry.Commands);
+      Result.Registry.Root_Id := Cmd.No_Command;
 
       --  Create the root command entry
       Root_Cmd := Cmd.Make_Root_Command (Name => Name, Description => Description);
@@ -897,6 +900,11 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Root.Registry;
    end Get_Registry;
+
+   function Is_Topic_Command (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Boolean is
+   begin
+      return Cmd.Is_Topic_Mode (Cmd.Get_Command (Root.Registry, Command_Id));
+   end Is_Topic_Command;
 
    function Get_Engine (Root : Root_Command_Access) return Exec.Execution_Engine is
    begin
