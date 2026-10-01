@@ -77,12 +77,18 @@ package body Aclida_Application_Diagnostics_Tests is
       Result := Hks.Hook_Continue;
    end Count_Parse_Error;
 
+   --  The outcome On_Finalize sees (FUNC-HOOK-006): exit code and error.
+   Finalize_Exit_Code : Integer := -1;
+   Finalize_Has_Error : Boolean := False;
+
    procedure Count_Finalize
      (Context : in out Aclida.CLI.Context.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
-      pragma Unreferenced (Context, Hook_Ctx);
+      pragma Unreferenced (Hook_Ctx);
    begin
       Finalize_Count := Finalize_Count + 1;
+      Finalize_Exit_Code := Aclida.CLI.Context.Get_Exit_Code (Context);
+      Finalize_Has_Error := Aclida.CLI.Context.Has_Error (Context);
       Result := Hks.Hook_Continue;
    end Count_Finalize;
 
@@ -228,6 +234,9 @@ package body Aclida_Application_Diagnostics_Tests is
          Assert (Parse_Error_Count = 1, "On_Parse_Error runs once, got" & Parse_Error_Count'Image);
          Assert (Post_Parse_Count = 0, "no On_Post_Parse after a parse error");
          Assert (Finalize_Count = 1, "On_Finalize runs after a parse error, got" & Finalize_Count'Image);
+         Assert
+           (Finalize_Exit_Code = 2 and then Finalize_Has_Error,
+            "On_Finalize sees the usage error, got exit" & Finalize_Exit_Code'Image);
       end;
 
       Pre_Parse_Count := 0;
@@ -238,6 +247,9 @@ package body Aclida_Application_Diagnostics_Tests is
          Assert (Run.Code = Root.Exit_Success and then Root_Ran, "the valid run succeeds");
          Assert (Post_Parse_Count = 1, "On_Post_Parse runs once, got" & Post_Parse_Count'Image);
          Assert (Finalize_Count = 1, "On_Finalize runs once, got" & Finalize_Count'Image);
+         Assert
+           (Finalize_Exit_Code = 0 and then not Finalize_Has_Error,
+            "On_Finalize sees a success, got exit" & Finalize_Exit_Code'Image);
       end;
 
       Finalize_Count := 0;

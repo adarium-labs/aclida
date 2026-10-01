@@ -103,7 +103,8 @@ error: the argument '<env>' is required
 ## Scenario: an unknown command still runs the finalize hook
 
 The example registers no On_Command_Not_Found / On_Parse_Error hook: only the
-On_Finalize trace follows the diagnostic, and no handler hook runs.
+On_Finalize trace follows the diagnostic, with the exit code and the error of
+the run, and no handler hook runs.
 
 - When I run `sh -c "./bin/telemetry_hook_example bogus; echo exit: $?"`
 - Then the output contains
@@ -114,7 +115,7 @@ error: unknown command 'bogus'
   |                ^^^^^
   = help: to list the commands, run 'telemetry_demo --help'
 ```
-- And the output contains `[TELEMETRY] command.finalised | exit_code=`
+- And the output contains `[TELEMETRY] command.finalised | exit_code=2 has_error=TRUE error_msg="unknown command 'bogus'"`
 - And the output does not contain `command.validation_success`
 - And the output does not contain `command.executed`
 - And the output contains `exit: 2`

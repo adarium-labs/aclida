@@ -21,12 +21,12 @@
 --    FUNC-CMD-016 - declarative prerequisite registration
 --    FUNC-CMD-017 - built-in file-existence prerequisite
 --    FUNC-CMD-018 - short-circuit failure (stops before handler)
---    FUNC-CMD-019 - custom failure message ("You must login first")
+--    FUNC-CMD-019 - custom failure message ("you must log in first")
 --
 --  Usage:
 --    cd libs/cli/examples/prerequisites && alr build
 --    ./bin/prerequisites_example publish
---      -> Error: You must login first
+--      -> error: you must log in first
 --    ./bin/prerequisites_example login
 --      -> Created session at /tmp/aclida_session.txt
 --    ./bin/prerequisites_example publish
@@ -84,7 +84,7 @@ begin
    Cmd.Add_Prerequisite
      (Publish_Cmd,
       Pre.Require_File
-        (Path => To_String_Type (Demo.Session_File_Path), Message => To_String_Type ("You must login first")));
+        (Path => To_String_Type (Demo.Session_File_Path), Message => To_String_Type ("you must log in first")));
 
    --  Register subcommands (after prerequisites are attached)
    Root.Add_Subcommand (App, Login_Cmd, Login_Id, Demo.Handle_Login'Access);

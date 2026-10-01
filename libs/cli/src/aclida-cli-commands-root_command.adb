@@ -149,6 +149,9 @@ package body Aclida.CLI.Commands.Root_Command is
    Run_Finalized     : Boolean := False;
    Run_Skip_Finalize : Boolean := False;
 
+   --  Text of the last error rendered by the run (the On_Finalize context).
+   Run_Last_Error : String_Type := Empty_String;
+
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
 
@@ -178,6 +181,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Render one diagnostic on the active stderr sink.  @relation(FUNC-DIAG-002)
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
    begin
+      if Diag."=" (Diag.Severity (D), Diag.Error) then
+         Run_Last_Error := Diag.Message (D).Text;
+      end if;
       Term.Emit (Active_Stderr.all, Diag_Render.Render (Completed (D), Diagnostic_Width));
    end Emit_Diagnostic;
 
@@ -188,6 +194,9 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       for K in 1 .. Diag.Length (Sorted) loop
          Diag.Replace_Element (Sorted, K, Completed (Diag.Element (Sorted, K)));
+         if Diag."=" (Diag.Severity (Diag.Element (Sorted, K)), Diag.Error) then
+            Run_Last_Error := Diag.Message (Diag.Element (Sorted, K)).Text;
+         end if;
       end loop;
       Diag.Sort_By_Position (Sorted);
       Term.Emit (Active_Stderr.all, Diag_Render.Render_All (Sorted, Diagnostic_Width));
@@ -440,6 +449,25 @@ package body Aclida.CLI.Commands.Root_Command is
          end case;
       end if;
    end Add_Suggestions;
+
+   --  A did-you-mean help line for a rejected value of an argument with a
+   --  closed set of values (allowed values, enumeration literals).
+   --  @relation(FUNC-DIAG-008)
+   procedure Add_Value_Suggestion (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Value : String_Type) is
+      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Completion_Values (Arg.all);
+      Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
+   begin
+      if Count > 0 then
+         declare
+            Candidates : Sug.String_Array (1 .. Count);
+         begin
+            for K in 1 .. Count loop
+               Candidates (K) := Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (K));
+            end loop;
+            Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates), Value_Suggestion);
+         end;
+      end if;
+   end Add_Value_Suggestion;
 
    function Parsed_Value_Count (Arg : Args.Argument_Access) return Natural is
    begin
@@ -3520,6 +3548,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Params  => [1 => Display_Name (Reg_Arg)],
                                           Default =>
                                             To_String_Type ("for the argument ") & Quoted (Display_Name (Reg_Arg)))));
+                                 Add_Value_Suggestion (D, Reg_Arg, Positional_Value);
                                  Diag.Append (Diags, D);
                                  Run_Conversion_Failed (J) := True;
                               end;
@@ -3592,6 +3621,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   begin
                      Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                      Diag.Add_Span (D, Span_Of (Value_Loc));
+                     Add_Value_Suggestion (D, Reg_Arg, Value);
                      Diag.Append (Diags, D);
                      Run_Conversion_Failed (J) := True;
                   end;
@@ -5398,10 +5428,10 @@ package body Aclida.CLI.Commands.Root_Command is
                                        Diag.Add_Help
                                          (D,
                                           I18n_Calls.Tr_Text
-                                            (Msgid   => "or set the environment variable '{0}'",
+                                            (Msgid   => "to give the value from the environment, set '{0}'",
                                              Ctxt    => "help",
                                              Params  => [1 => Env_Name],
-                                             Default => To_String_Type ("or set the environment variable ") & Quoted (Env_Name)));
+                                             Default => To_String_Type ("to give the value from the environment, set ") & Quoted (Env_Name)));
                                     end if;
                                     Diag.Append (Diags, D);
                                  end;
@@ -5639,6 +5669,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Run_Initialized := False;
       Run_Finalized := False;
       Run_Skip_Finalize := False;
+      Run_Last_Error := Empty_String;
       Code := Run_Core (Root_Cmd, Raw_Argv);
       if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
          declare
@@ -5647,6 +5678,12 @@ package body Aclida.CLI.Commands.Root_Command is
             Error_Msg   : String_Type;
          begin
             Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
+            --  The hooks see the outcome of the run: its exit code and the
+            --  last error it reported.
+            if Length (Run_Last_Error) > 0 then
+               Ctx.Set_Error (Fin_Context, Run_Last_Error);
+            end if;
+            Ctx.Set_Exit_Code (Fin_Context, Integer (Code));
             Hks.Execute_Hooks_At_Point
               (Hooks      => Root_Cmd.Engine.Hooks,
                Hook_Point => Hks.On_Finalize,

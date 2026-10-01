@@ -87,6 +87,11 @@ package Hook_Points_Handlers is
    procedure On_Finalize_Print_Stats
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result);
 
+   --  On_Parse_Error: global event hook, fired when the command line cannot
+   --  be parsed (before On_Finalize).  @relation(FUNC-HOOK-006)
+   procedure On_Parse_Error_Log
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result);
+
    --  (c) On_Pre_Handler: Per-command authentication check for 'deploy'.
    --  Demonstrates per-command hook registration (Lifecycle category).
    --  @relation(FUNC-HOOK-003)

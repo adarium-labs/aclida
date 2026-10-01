@@ -5,11 +5,10 @@ example directory). bbt 0.3.0 merges standard error into the output, and the
 program prints an "i18n demo" block on standard error before every run: the
 checks use `output contains`, never `output is`.
 
-Not checked here: the On_Pre_Parse, On_Parse_Error and On_Command_Not_Found
-hooks (their traces depend on `--verbose`, which is not resolved when they
-run, KI-025); the
-`install --port` values below 1024 (a Forbids rule treats the `--use-cache`
-default as present); inherited options in sub-command help (KI-022).
+Not checked here: the On_Pre_Parse hook (it prints nothing: no flag has a
+value before parsing); inherited options in sub-command help (KI-022). The
+`install --port` values below 1024 are rejected by the port validator, not
+by the Forbids rule on the `--use-cache` default (KI-032).
 
 ## Scenario: without a command the root handler prints a hint
 
@@ -312,4 +311,17 @@ it.
 - When I run `sh -c "./bin/showcase_app bogus; echo exit: $?"`
 - Then the output contains `error: unknown command 'bogus'`
 - And the output contains `  = help: to list the commands, run 'showcase_app --help'`
+- And the output contains `exit: 2`
+
+## Scenario: the parse-error hooks run before the diagnostic (KI-025)
+
+On_Command_Not_Found and On_Parse_Error print a trace on every run: no flag is
+bound when they run.
+
+- When I run `sh -c "./bin/showcase_app bogus; echo exit: $?"`
+- Then the output contains `[hook on_command_not_found] nearest-command suggestion surface`
+- And the output contains `exit: 2`
+- When I run `sh -c "./bin/showcase_app install ada --bogus; echo exit: $?"`
+- Then the output contains `[hook on_parse_error] parse error observed`
+- And the output contains `error: unknown option '--bogus'`
 - And the output contains `exit: 2`

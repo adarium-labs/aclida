@@ -4,10 +4,10 @@ End-to-end scenarios for `hook_points` (binary `hook_points_example`, the
 `deploy` command, run by `tools/run_e2e.sh` in the example directory).
 bbt 0.3.0 merges standard error into the output.
 
-Not covered: the On_Pre_Parse / On_Post_Parse / On_Parse_Error /
-On_Command_Not_Found hooks, because the example registers no hook at these
-points and so prints no trace for them (KI-025). On_Finalize after a parse
-error is covered below.
+Not covered: the On_Pre_Parse / On_Post_Parse / On_Command_Not_Found hooks,
+because the example registers no hook at these points (unit tests cover
+them, KI-025). On_Parse_Error and On_Finalize after a parse error are
+covered below.
 
 ## Scenario: a deployment runs the hooks around the handler in order
 
@@ -96,16 +96,18 @@ error: unexpected argument 'staging'
 - And the output contains `exit: 2`
 - And the output does not contain `[Handler:deploy]`
 
-## Scenario: On_Finalize still runs after a parse error (KI-025)
+## Scenario: On_Parse_Error and On_Finalize run on a parse error (KI-025)
 
-The parse error stops the pipeline before validation and the handler, but the
-On_Finalize hook still runs after the diagnostic.
+The parse error stops the pipeline before validation and the handler. The
+On_Parse_Error hook runs before the diagnostic, and On_Finalize still runs
+after it.
 
 - When I run `sh -c "./bin/hook_points_example --bogus; echo exit: $?"`
 - Then the output is
 ```
 [On_Initialize] Loading configuration...
 [On_Initialize] Configuration loaded successfully.
+[On_Parse_Error] The command line was rejected
 error: unknown option '--bogus'
   |
   | deploy --bogus

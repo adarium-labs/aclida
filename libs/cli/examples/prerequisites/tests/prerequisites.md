@@ -16,7 +16,7 @@ with no span, and the handler never runs.
 - When I run `sh -c "ACLIDA_SESSION_FILE=e2e-session.txt ./bin/prerequisites_example publish; echo exit: $?"`
 - Then the output is
 ```
-error: You must login first
+error: you must log in first
 exit: 1
 ```
 - And the output does not contain `Publishing artifact...`
@@ -58,7 +58,7 @@ exit: 1
 - When I run `env ACLIDA_SESSION_FILE=e2e-session.txt ./bin/prerequisites_example publish --help`
 - Then I get no error
 - And the output contains `Usage: prerequisites_example publish [OPTIONS]`
-- And the output does not contain `You must login first`
+- And the output does not contain `you must log in first`
 
 ## Scenario: the version flag prints the application version
 

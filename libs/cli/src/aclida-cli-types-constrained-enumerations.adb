@@ -859,59 +859,21 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    function Validation_Failed_Message (Inner : String_Type) return String_Type
    is (Inner);
 
-   --  representations or registered aliases, emit a "did you mean" hint;
-   --  otherwise fall back to listing the allowed values.
+   --  representations: list the allowed values.  The did-you-mean is a help
+   --  line of the diagnostic (FUNC-DIAG-008), never part of this message.
    --  @relation(FUNC-VAL-004)
    function Format_Invalid_Value_Error (Input : String_Type) return String_Type is
-      Enum_Count  : constant Natural := Natural (T'Pos (T'Last) - T'Pos (T'First) + 1);
-      Alias_Count : constant Natural := Natural (Alias_Maps.Length (Alias_Map));
-      Total       : constant Natural := Enum_Count + Alias_Count;
-      Candidates  : Sug.String_Array (1 .. Total);
-      Pos         : Natural := 0;
    begin
-      for E in T'First .. T'Last loop
-         Pos := Pos + 1;
-         Candidates (Pos) := Representation_Of (E);
-      end loop;
-
-      declare
-         Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
-      begin
-         while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
-            Pos := Pos + 1;
-            Candidates (Pos) := Alias_Maps.Key (Alias_Map, Cursor);
-            Alias_Maps.Next (Alias_Map, Cursor);
-         end loop;
-      end;
-
-      declare
-         Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Input, Candidates);
-      begin
-         if Sug.Has_Suggestions (Suggestions) then
-            return
-              I18n_Calls.Tr_Template
-                (Msgid   => "value '{0}' is not allowed (a similar value exists: '{1}')",
-                 Ctxt    => "error",
-                 Params  => [Input, Sug.Best_Suggestion (Suggestions).Name],
-                 Default =>
-                   To_String_Type ("value '")
-                   & Input
-                   & To_String_Type ("' is not allowed (a similar value exists: '")
-                   & Sug.Best_Suggestion (Suggestions).Name
-                   & To_String_Type ("')"));
-         else
-            return
-              I18n_Calls.Tr_Template
-                (Msgid   => "value '{0}' is not one of the allowed values: {1}",
-                 Ctxt    => "error",
-                 Params  => [Input, Valid_Values_Description],
-                 Default =>
-                   To_String_Type ("value '")
-                   & Input
-                   & To_String_Type ("' is not one of the allowed values: ")
-                   & Valid_Values_Description);
-         end if;
-      end;
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "value '{0}' is not one of the allowed values: {1}",
+           Ctxt    => "error",
+           Params  => [Input, Valid_Values_Description],
+           Default =>
+             To_String_Type ("value '")
+             & Input
+             & To_String_Type ("' is not one of the allowed values: ")
+             & Valid_Values_Description);
    end Format_Invalid_Value_Error;
 
    ---------------------------------------------------------------------------

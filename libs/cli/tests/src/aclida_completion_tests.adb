@@ -3109,7 +3109,8 @@ package body Aclida_Completion_Tests is
    begin
       Shell_Args.Register_Catalog_Aliases (Arg);
 
-      --  A close miss (Levenshtein) gets the standard did-you-mean hint.
+      --  A close miss lists the values; the did-you-mean is a help line of
+      --  the run diagnostic (FUNC-DIAG-008).
       begin
          Args.Add_Value_From_String (Arg.all, +"zhs");
          Assert (False, "Unknown shell value must raise Constraint_Error");
@@ -3119,8 +3120,8 @@ package body Aclida_Completion_Tests is
                Message : constant String := Ada.Exceptions.Exception_Message (E);
             begin
                Assert
-                 (Message = "value 'zhs' is not allowed (a similar value exists: 'zsh')",
-                  "Close miss must produce the standard did-you-mean hint, got: " & Message);
+                 (Message = "value 'zhs' is not one of the allowed values: bash, zsh, fish, powershell/pwsh",
+                  "Close miss must list the allowed values, got: " & Message);
             end;
       end;
 

@@ -12,6 +12,8 @@
 --    @relation(FUNC-VAL-011)
 
 with Ada.Containers;
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
 with Aclida.Conversion;
 with Aclida.Errors;
 with Aclida.CLI.Completion;
@@ -31,6 +33,30 @@ package body Aclida.CLI.Types.Constrained.Floats is
    --  error reporting and is intentionally left untouched.
    package Numeric is new
      Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
+
+   --  A decimal image for messages and help: "0.1", "3600" (no exponent,
+   --  no trailing zero); the exponent form from 1.0E15 on.
+   function Display_Image (Value : T) return String_Type is
+      package F_IO is new Ada.Text_IO.Float_IO (T);
+      Buffer : String (1 .. 64);
+   begin
+      if abs Long_Long_Float (Value) >= 1.0E15 then
+         return Numeric.Image (Value);
+      end if;
+      F_IO.Put (Buffer, Value, Aft => Natural'Min (T'Digits - 1, 15), Exp => 0);
+      declare
+         Text : constant String := Ada.Strings.Fixed.Trim (Buffer, Ada.Strings.Both);
+         Last : Natural := Text'Last;
+      begin
+         while Last > Text'First and then Text (Last) = '0' loop
+            Last := Last - 1;
+         end loop;
+         if Text (Last) = '.' then
+            Last := Last - 1;
+         end if;
+         return To_String_Type (Text (Text'First .. Last));
+      end;
+   end Display_Image;
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -556,7 +582,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
 
    function Range_Description return String_Type is
    begin
-      return Numeric.Image (T'First) & To_String_Type (" .. ") & Numeric.Image (T'Last);
+      return Display_Image (T'First) & To_String_Type (" .. ") & Display_Image (T'Last);
    end Range_Description;
 
    --  I18N-LOCALIZATION (§4.6.U, ctxt "error", D4): conversion-failure
@@ -773,7 +799,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    ---------------------------------------------------------------------------
 
    function Image (Value : T) return String_Type
-   is (Numeric.Image (Value));
+   is (Display_Image (Value));
 
    package Float_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints

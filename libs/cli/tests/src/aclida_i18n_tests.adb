@@ -1476,8 +1476,9 @@ package body Aclida_I18n_Tests is
    end Test_Constrained_Integer_Invalid_Value_Identity;
 
    --  @relation(FUNC-I18N-001)
-   --  Enumeration close-miss identity: the did-you-mean hint carries
-   --  (input, suggestion).
+   --  Enumeration close-miss identity: the listing carries (the did-you-mean
+   --  is a help line of the run diagnostic, FUNC-DIAG-008)
+   --  (input, canonical values).
    procedure Test_Constrained_Enum_Suggestion_Identity (T : in out I18n_Test) is
       pragma Unreferenced (T);
       Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
@@ -1486,7 +1487,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert (Message'Length > 0, "Parsing 'stat' into a Start/Stop enumeration shall raise Constraint_Error");
       Assert
-        (Message = "value 'stat' is not allowed (a similar value exists: 'start')",
+        (Message = "value 'stat' is not one of the allowed values: start, stop",
          String'("Enumeration suggestion identity golden mismatch, got '") & Message & String'("'"));
    end Test_Constrained_Enum_Suggestion_Identity;
 
@@ -1545,8 +1546,8 @@ package body Aclida_I18n_Tests is
       Assert (Message'Length > 0, "Parsing '99.0' into a 0.0 .. 10.0 float shall raise Constraint_Error");
       declare
          --  NOTE: the value is quoted without escapes (KI-029) and the
-         --  range uses the digits-6 'Image notation.
-         Golden   : constant String := "value '99.0' is not in the range 0.00000E+00 .. 1.00000E+01";
+         --  range uses the decimal notation, without trailing zeros.
+         Golden   : constant String := "value '99.0' is not in the range 0 .. 10";
          Diff_Pos : Natural := 0;
       begin
          if Message'Length = Golden'Length then

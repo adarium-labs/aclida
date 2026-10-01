@@ -154,6 +154,11 @@ begin
    Root.Register_Global_Hook
      (Root => App, Hook_Point => Hks.On_Finalize, Hook => Handler.On_Finalize_Print_Stats'Access, Priority => 90);
 
+   --  On_Parse_Error: Global event hook on a rejected command line.
+   --  @relation(FUNC-HOOK-006)
+   Root.Register_Global_Hook
+     (Root => App, Hook_Point => Hks.On_Parse_Error, Hook => Handler.On_Parse_Error_Log'Access, Priority => 50);
+
    --  (d) On_Validation_Success: Global hook to log validated arguments.
    --  Priority 50 -- default ordering.
    --  Lifecycle category: can short-circuit if needed.

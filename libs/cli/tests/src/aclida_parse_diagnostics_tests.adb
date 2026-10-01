@@ -19,6 +19,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Enumerations;
 
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
@@ -53,6 +54,10 @@ package body Aclida_Parse_Diagnostics_Tests is
    type Workers is range 1 .. 16;
 
    package Workers_Args is new Aclida.CLI.Types.Constrained.Integers (T => Workers);
+
+   type Mode is (Start, Stop);
+
+   package Mode_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Mode);
 
    function New_Workers return Args.Argument_Access
    is (Workers_Args.Create_Option (Long_Name => +"workers", Description => +"workers"));
@@ -367,6 +372,27 @@ package body Aclida_Parse_Diagnostics_Tests is
          "APP_WORKERS=bogus");
    end Test_Env_Value_Error;
 
+   --  FUNC-DIAG-008: the did-you-mean of a rejected value is a help line
+   procedure Test_Value_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Option (App, Mode_Args.Create_Option (Long_Name => +"mode", Description => +"mode"));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--mode stat"),
+         "error: value 'stat' is not one of the allowed values: start, stop"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --mode stat"
+         & LF
+         & "  |     ------ ^^^^"
+         & LF
+         & "  = help: a similar value exists: 'start'"
+         & LF,
+         "--mode stat");
+   end Test_Value_Suggestion;
+
    overriding
    procedure Register_Tests (T : in out Parse_Diagnostics_Test) is
       use AUnit.Test_Cases.Registration;
@@ -383,6 +409,7 @@ package body Aclida_Parse_Diagnostics_Tests is
       Register_Routine (T, Test_Suggestion_Limits'Access, "Suggestion limits (DIAG-008 AC1-2)");
       Register_Routine (T, Test_Conversion_Error'Access, "Conversion error on the value (DIAG-002)");
       Register_Routine (T, Test_Env_Value_Error'Access, "Environment value error names the variable (ENV-008)");
+      Register_Routine (T, Test_Value_Suggestion'Access, "Value suggestion as a help line (DIAG-008)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

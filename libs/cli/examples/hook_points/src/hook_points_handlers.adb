@@ -78,6 +78,21 @@ package body Hook_Points_Handlers is
    end On_Finalize_Print_Stats;
 
    -------------------------------------------------------------------------
+   --  On_Parse_Error_Log
+   --  Global event hook: the command line could not be parsed.
+   --  @relation(FUNC-HOOK-006)
+   -------------------------------------------------------------------------
+
+   procedure On_Parse_Error_Log
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      IO.Put_Line ("[On_Parse_Error] The command line was rejected");
+      Result := Hks.Hook_Continue;
+   end On_Parse_Error_Log;
+
+   -------------------------------------------------------------------------
    --  (c) On_Pre_Handler_Auth_Check
    --  Per-command hook for 'deploy'. Lifecycle category.
    --  Demonstrates: per-command hook registration, Hook_Context for

@@ -469,6 +469,21 @@ package body Aclida.CLI.Diagnostics.Rendering is
          end;
       end loop;
 
+      --  An insertion point right after a marked token keeps one blank
+      --  column, so its marker does not touch the other one ("^^^^ -").
+      for K in Spans'Range loop
+         if Span_At (D, K).Insertion
+           and then (for some J in Spans'Range =>
+                       J /= K
+                       and then not Span_At (D, J).Insertion
+                       and then Spans (J).Token = Spans (K).Token
+                       and then Spans (J).R2 + 1 = Spans (K).R1)
+         then
+            Spans (K).R1 := Spans (K).R1 + 1;
+            Spans (K).R2 := Spans (K).R2 + 1;
+         end if;
+      end loop;
+
       declare
          All_Keep : constant Bool_Array (0 .. N - 1) := [others => True];
          Starts_0 : Col_Array (0 .. N - 1);

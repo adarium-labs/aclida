@@ -258,9 +258,7 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
-         IO.Put_Line (IO.Standard_Error, "[hook on_pre_parse] argv shortcuts expanded");
-      end if;
+      --  Before parsing no flag has a value: this hook only marks the point.
       Result := Hks.Hook_Continue;
    end Expand_Shortcuts_Pre_Parse;
 
@@ -270,8 +268,9 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      --  On_Parse_Error hooks report before the framework aborts with a usage
-      --  error (exit 2).
+      --  On_Parse_Error hooks run before the framework aborts with a usage
+      --  error (exit 2).  No flag is bound yet: unconditional trace.
+      IO.Put_Line (IO.Standard_Error, "[hook on_parse_error] parse error observed");
       Result := Hks.Hook_Continue;
    end Report_Parse_Error;
 
@@ -305,9 +304,8 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
-      if A.Verbose_Flag.Is_Set then
-         IO.Put_Line (IO.Standard_Error, "[hook on_command_not_found] nearest-command suggestion surface");
-      end if;
+      --  A parse error stops before the flags are bound: unconditional trace.
+      IO.Put_Line (IO.Standard_Error, "[hook on_command_not_found] nearest-command suggestion surface");
       Result := Hks.Hook_Continue;
    end Suggest_Command_On_Not_Found;
 

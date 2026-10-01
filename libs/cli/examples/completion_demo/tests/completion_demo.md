@@ -104,13 +104,13 @@ exit: 2
 
 ## Scenario: an unknown shell selector is a usage error
 
-The suggestion is not checked: it is still part of the message, in
-parentheses, instead of a `help:` line.
+The value is listed in the message; the suggestion is a `help:` line.
 
 - When I run `sh -c "./bin/completion_demo completion csh; echo exit: $?"`
-- Then the output contains `error: value 'csh' is not allowed`
+- Then the output contains `error: value 'csh' is not one of the allowed values: bash, zsh, fish, powershell/pwsh`
 - And the output contains `| completion_demo completion csh`
 - And the output contains `^^^ for the argument '<shell>'`
+- And the output contains `= help: a similar value exists: 'zsh'`
 - And the output contains `exit: 2`
 
 ## Scenario: completion --install writes the script under the given HOME
