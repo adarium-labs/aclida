@@ -292,6 +292,27 @@ There are four overloads:
 * **Precondition.** A non-empty `Delimiters` requires
   `Maximum_Allowed (Arity_In) > 1`. Splitting a single-value occurrence could
   only fail the arity; picocli rejects the same case.
+* **Words per occurrence (`Word_Capture`).** A delimited option takes
+  `Word_Capture : Word_Capture_Mode := One_Word`, with
+  `type Word_Capture_Mode is (One_Word, Variadic)` declared in
+  `Aclida.CLI.Arity`.
+  * `One_Word` (default): an occurrence consumes **exactly one word**,
+    either attached or separate. The delimiters replace greedy capture:
+    `--no-section A,B C` gives `[A, B]`, and `C` is an operand (the
+    non-greedy repeatable of ADR-0029 §1 is kept). The FUNC-PARSE-023 hint
+    "use `--no-section A,B`" applies.
+  * `Variadic` (opt-in): the occurrence captures words greedily, as an
+    undelimited option with a maximum > 1 does, and each word is split.
+    `--tag a,b c` gives `[a, b, c]`. The capture stops when the values
+    after splitting reach the arity maximum.
+  * Precondition: `Variadic` requires a non-empty `Delimiters`. Without
+    delimiters, a maximum > 1 is already variadic (ADR-0029).
+    `Create_Optional_Value_Option` has no `Word_Capture`: its value is
+    always the single attached word.
+  * IR: `"x-aclida-word-capture": "variadic"` on the value holder, emitted
+    only for the non-default mode. Help placeholders are unchanged: values
+    can be multiple in both modes, so both keep the inside-bracket ellipsis
+    (FUNC-HELP-013/014), and the delimiter annotation names the separators.
 * **Splitting.** Each value word of an occurrence (attached or separate) is
   split on every declared character.
   * There is no escaping or quoting (as in clap).
