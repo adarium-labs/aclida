@@ -149,7 +149,7 @@ Exit codes (README): 0 pages written, 1 usage error, 2 invalid dump,
 ## Scenario: a missing --output-dir is a usage error
 
 - When I run `sh -c "./bin/aclida-doc --input test-data/dumps/hello_world.json; echo exit: $?"`
-- Then the output contains `aclida-doc: missing required --output-dir`
+- Then the output contains `error: the option '--output-dir' is required`
 - And the output contains `exit: 1`
 
 ## Scenario: an unknown --format value is a usage error
@@ -190,7 +190,8 @@ error: unexpected argument 'AUTHORS'
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --format markdown --section 3 --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `aclida-doc: man-only flags (--section, --title, --source, --manual, --see-also, --no-section) are not valid with --format markdown`
+- Then the output contains `error: '--section' cannot be used with '--format'`
+- And the output contains `= note: condition of the rule: '--format' = markdown`
 - And the output contains `exit: 1`
 - And there is no file `e2e-out/hello_world.md`
 - When I run `rm -rf e2e-out`
@@ -210,7 +211,8 @@ error: unexpected argument 'AUTHORS'
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --date 2026-13-45 --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `aclida-doc: --date must be YYYY-MM-DD: 2026-13-45`
+- Then the output contains `error: the date must have the form YYYY-MM-DD`
+- And the output contains `------ ^^^^^^^^^^`
 - And the output contains `exit: 1`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
@@ -219,7 +221,7 @@ error: unexpected argument 'AUTHORS'
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --separator / --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `aclida-doc: --separator must be 1..4 printable characters`
+- Then the output contains `error: the separator must have 1 to 4 printable characters`
 - And the output contains `exit: 1`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
@@ -228,7 +230,7 @@ error: unexpected argument 'AUTHORS'
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "SOURCE_DATE_EPOCH=abc ./bin/aclida-doc --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `aclida-doc: invalid SOURCE_DATE_EPOCH value`
+- Then the output contains `error: the value of the environment variable 'SOURCE_DATE_EPOCH' is not a number`
 - And the output contains `exit: 1`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
@@ -254,7 +256,8 @@ error: unexpected argument 'AUTHORS'
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --input e2e-no-such-dump.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `aclida-doc: cannot read dump from input at e2e-no-such-dump.json`
+- Then the output contains `error: cannot open the dump file`
+- And the output contains `= note: the path is 'e2e-no-such-dump.json'`
 - And the output contains `exit: 1`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
@@ -264,7 +267,8 @@ error: unexpected argument 'AUTHORS'
 - Given the new directory `e2e-out`
 - Given the new file `e2e-malformed.json` containing `{"opencli": "0.1", `
 - When I run `sh -c "./bin/aclida-doc --input e2e-malformed.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `aclida-doc: expected a JSON string value at $`
+- Then the output contains `error: expected a JSON string value`
+- And the output contains `= note: the error is at '$' in the dump`
 - And the output contains `exit: 2`
 - And there is no file `e2e-out/hello_world.1`
 - When I run `rm -rf e2e-out`
@@ -274,7 +278,7 @@ error: unexpected argument 'AUTHORS'
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "echo '[1, 2]' | ./bin/aclida-doc --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `aclida-doc: the dump document must be a JSON object (aclida-1 envelope) at $`
+- Then the output contains `error: the dump document must be a JSON object (aclida-1 envelope)`
 - And the output contains `exit: 2`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
@@ -284,7 +288,7 @@ error: unexpected argument 'AUTHORS'
 - Given the new directory `e2e-out`
 - Given the new file `e2e-envelope.json` containing `{"foo": 1}`
 - When I run `sh -c "./bin/aclida-doc --input e2e-envelope.json --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `aclida-doc: envelope must carry exactly the opencli, schema, info and command members at $`
+- Then the output contains `error: envelope must carry exactly the opencli, schema, info and command members`
 - And the output contains `exit: 2`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
@@ -293,5 +297,6 @@ error: unexpected argument 'AUTHORS'
 
 - Given the new file `e2e-blocker` containing `not a directory`
 - When I run `sh -c "./bin/aclida-doc --input test-data/dumps/hello_world.json --output-dir e2e-blocker/man; echo exit: $?"`
-- Then the output contains `aclida-doc: cannot create output directory at e2e-blocker/man`
+- Then the output contains `error: cannot create the output directory`
+- And the output contains `= note: the path is 'e2e-blocker/man'`
 - And the output contains `exit: 3`

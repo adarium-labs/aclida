@@ -39,8 +39,6 @@ procedure Aclida_Docgen_Main is
    use Ada.Strings.Unbounded;
    use Aclida_Docgen.Errors;
 
-   Tool_Label : constant String := "aclida-doc";
-
    ---------------------------------------------------------------------
    --  argv (Ada.Command_Line.Argument_Count already EXCLUDES the program
    --  name; Argument (1 .. Count) are the tokens — the same shape
@@ -51,25 +49,9 @@ procedure Aclida_Docgen_Main is
    Raw_Arguments : Aclida_Docgen.Options.Argument_Array (1 .. Arg_Count) :=
      [others => Ada.Strings.Unbounded.Null_Unbounded_String];
 
-   ---------------------------------------------------------------------
-   --  One stderr diagnostic: "aclida-doc: <message>[ at <path>]".
-   --  A Usage failure whose message is empty means the FRAMEWORK already
-   --  printed its own diagnostic (ADR-0028 dogfooding path); reprinting
-   --  would duplicate it, so an empty image is suppressed.
-   ---------------------------------------------------------------------
-   procedure Report_Error (E : Error_Record) is
-      Image : constant String := Diagnostic_Image (E);
-   begin
-      if Image'Length = 0 then
-         return;
-      end if;
-      Ada.Text_IO.Put_Line (Ada.Text_IO.Current_Error, Tool_Label & ": " & Image);
-   end Report_Error;
-
-   procedure Report_Warning (Text : String) is
-   begin
-      Ada.Text_IO.Put_Line (Ada.Text_IO.Current_Error, "warning: " & Text);
-   end Report_Warning;
+   --  The diagnostics of the tool, in the framework format (ADR-0030).
+   procedure Report_Error (E : Error_Record) renames Aclida_Docgen.Options.Report_Error;
+   procedure Report_Warning (Message : String) renames Aclida_Docgen.Options.Report_Warning;
 
 begin
    if Arg_Count > 0 then

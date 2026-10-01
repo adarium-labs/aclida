@@ -333,4 +333,13 @@ is
    --  @relation(REQ-MKDN-006)
    function Usage_Text return String;
 
+   --  Report a failure of the tool on standard error as a framework
+   --  diagnostic (ADR-0030): "error: <message>", the file or dump path as a
+   --  note.  An empty message is skipped: the framework already printed its
+   --  own diagnostic for it.
+   procedure Report_Error (E : Aclida_Docgen.Errors.Error_Record);
+
+   --  Report a warning of the tool ("warning: <message>").
+   procedure Report_Warning (Message : String);
+
 end Aclida_Docgen.Options;

@@ -14,6 +14,8 @@
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Typed_Rules;
 
 with Aclida_Docgen.Command_Handlers;
 
@@ -83,7 +85,8 @@ is
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("output-dir")),
            Description =>
-             String_Types.To_String_Type (String'("(REQUIRED) directory for generated pages (created if missing)")));
+             String_Types.To_String_Type (String'("(REQUIRED) directory for generated pages (created if missing)")),
+           Required    => True);
 
       Current.Input_Path :=
         Strings.Create_Option
@@ -170,10 +173,32 @@ is
       Root.Add_Option (Current.App, Current.No_Section);
       Root.Add_Flag (Current.App, Current.Verbose);
 
+      --  The man-only options cannot be used with --format markdown: a rule
+      --  of the framework, reported on their tokens (ADR-0030).
+      Root.Add_Constraint
+        (Current.App,
+         Aclida.CLI.Validation.Typed_Rules.Rule
+           (Format_Enum_Args.Constraints (Current.Format).Equals (Aclida_Docgen.Defaults.Format_Markdown),
+            Aclida.CLI.Validation.Concrete_Effects.Must_Not_Have
+              ([Current.Section,
+                Current.Title,
+                Current.Source,
+                Current.Manual,
+                Current.See_Also,
+                Current.No_Section])));
+
       Run_Dispatched := False;
       Handlers.Reset;
       Framework_Status := Root.Exit_Success;
    end New_Run;
+
+   procedure Set_Value_Checks (Date, Separator, See_Also, No_Section : Strings.Type_Validator_Access) is
+   begin
+      Strings.Set_Type_Validator (Current.Date, Date);
+      Strings.Set_Type_Validator (Current.Separator, Separator);
+      Strings.Set_Type_Validator (Current.See_Also, See_Also);
+      Strings.Set_Type_Validator (Current.No_Section, No_Section);
+   end Set_Value_Checks;
 
    procedure Run_Parse (Argv : Aclida.Containers.String_Vectors.Vector) is
    begin

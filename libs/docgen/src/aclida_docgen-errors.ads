@@ -155,10 +155,10 @@ is
    function Path_Image (E : Error_Record) return String
    with Post => Path_Image'Result'Length <= Max_Path;
 
-   --  Renders the stderr diagnostic body "aclida-doc: <message>[ at
-   --  <document path>]" (§7.1) minus the "aclida-doc: " prefix, which the
-   --  caller (main) owns.  The " at <path>" part appears only when a path
-   --  was recorded.
+   --  Renders "<message>[ at <document path>]" (§7.1), the plain text form
+   --  of a failure; the tool reports a failure as a framework diagnostic
+   --  (Options.Report_Error, ADR-0030) with the path as a note.  The
+   --  " at <path>" part appears only when a path was recorded.
    --
    --  @relation(REQ-MAN-001)
    function Diagnostic_Image (E : Error_Record) return String;

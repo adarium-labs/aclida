@@ -28,7 +28,7 @@ is
    function Read_Whole_File (Path : String) return Read_Results.Result is
    begin
       if Path'Length = 0 then
-         return Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "empty input file path"));
+         return Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "the input file path is empty"));
       end if;
       declare
          use Ada.Strings.Unbounded;
@@ -44,11 +44,11 @@ is
       exception
          when Ada.Text_IO.Name_Error =>
             return
-              Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot read dump from input", Path));
+              Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot open the dump file", Path));
          when Ada.Text_IO.End_Error | Ada.Text_IO.Data_Error | Ada.Text_IO.Device_Error | Ada.Text_IO.Status_Error =>
             return
               Read_Results.Failure
-                (Aclida_Docgen.Errors.Make_Error (K_Usage, "invalid or unreadable dump input", Path));
+                (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot read the dump file", Path));
       end;
    end Read_Whole_File;
 
@@ -64,7 +64,7 @@ is
    exception
       when Ada.Text_IO.End_Error | Ada.Text_IO.Data_Error | Ada.Text_IO.Device_Error | Ada.Text_IO.Status_Error =>
          return
-           Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "invalid or unreadable standard input"));
+           Read_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Usage, "cannot read the dump from standard input"));
    end Read_Standard_Input;
 
    ---------------------------------------------------------------------------
@@ -131,7 +131,7 @@ is
            | Ada.Streams.Stream_IO.Status_Error
          =>
             return
-              Boolean_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot write page file", Full_Path));
+              Boolean_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot write the page file", Full_Path));
       end;
    end Write_Page;
 
@@ -162,7 +162,7 @@ is
       Written         : Natural := 0;
    begin
       if Clean_Directory'Length = 0 then
-         return Write_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Io, "empty output directory"));
+         return Write_Results.Failure (Aclida_Docgen.Errors.Make_Error (K_Io, "the output directory path is empty"));
       end if;
 
       --  Create the output directory when missing (tech spec section
@@ -174,12 +174,12 @@ is
             when Ada.Directories.Name_Error | Ada.Directories.Use_Error =>
                return
                  Write_Results.Failure
-                   (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot create output directory", Clean_Directory));
+                   (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot create the output directory", Clean_Directory));
          end;
          if not Ada.Directories.Exists (Clean_Directory) then
             return
               Write_Results.Failure
-                (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot create output directory", Clean_Directory));
+                (Aclida_Docgen.Errors.Make_Error (K_Io, "cannot create the output directory", Clean_Directory));
          end if;
       end if;
 
@@ -192,7 +192,7 @@ is
                   Failed_Error : constant Aclida_Docgen.Errors.Error_Record :=
                     (if Boolean_Results.Is_Failure (Page_Result)
                      then Boolean_Results.Get_Error (Page_Result)
-                     else Aclida_Docgen.Errors.Make_Error (K_Io, "page write reported no bytes"));
+                     else Aclida_Docgen.Errors.Make_Error (K_Io, "no bytes were written to the page file"));
                begin
                   return Write_Results.Failure (Failed_Error);
                end;

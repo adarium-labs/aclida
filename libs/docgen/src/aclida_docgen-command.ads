@@ -77,6 +77,11 @@ is
    --  run; resets every previous run's outcome).
    procedure New_Run;
 
+   --  Installs the value checks of the current run: the framework reports
+   --  a rejected value as a diagnostic on its token (ADR-0030).  Must be
+   --  called after New_Run, before Run_Parse.  A null check is skipped.
+   procedure Set_Value_Checks (Date, Separator, See_Also, No_Section : Strings.Type_Validator_Access);
+
    --  Dispatches the synthetic argv (user tokens only, no program-name
    --  slot) through the framework's Run pipeline, exactly as the real
    --  argv path would.  Must be preceded by New_Run.

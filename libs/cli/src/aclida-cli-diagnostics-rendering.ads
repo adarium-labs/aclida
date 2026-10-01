@@ -77,4 +77,10 @@ is
      (List : Diagnostic_List; Width : Positive := Termicap.Dimensions.DEFAULT_COLUMNS)
       return Aclida.Terminal.Terminal_Buffer;
 
+   --  Render D on the standard error of the process, outside a run, at the
+   --  resolved terminal width (ADR-0016); the sink applies the color
+   --  decision (NO_COLOR, non-TTY).  For the own checks of an application
+   --  that run before or after Root_Command.Run.  @relation(FUNC-DIAG-002)
+   procedure Emit_On_Stderr (D : Diagnostic);
+
 end Aclida.CLI.Diagnostics.Rendering;

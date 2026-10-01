@@ -41,6 +41,9 @@ with Ada.Calendar.Formatting;
 with String_Types;
 
 with Aclida.Containers.String_Vectors;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Diagnostics.Rendering;
+with Aclida.CLI.Types;
 with Aclida.CLI.Commands.Root_Command;
 
 with Aclida_Docgen.Command;
@@ -348,6 +351,55 @@ is
    end Suppression_Slot;
 
    ---------------------------------------------------------------------------
+   --  Value checks run by the framework (ADR-0030): a rejected value is a
+   --  diagnostic on its token, in the style of the framework messages.
+   ---------------------------------------------------------------------------
+
+   function Failure (Text : String) return Aclida.CLI.Types.Validation_Result
+   is (Aclida.CLI.Types.Validation_Failure (String_Types.Get_Value (String_Types.From_UTF_8 (Text))));
+
+   function Check_Date (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result
+   is (if Is_Well_Formed_Date (String_Types.To_UTF_8 (Value))
+       then Aclida.CLI.Types.Validation_Success
+       else Failure ("the date must have the form YYYY-MM-DD"));
+
+   function Check_Separator (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result
+   is (if Is_Well_Formed_Separator (String_Types.To_UTF_8 (Value))
+       then Aclida.CLI.Types.Validation_Success
+       else Failure ("the separator must have 1 to 4 printable characters, without '/', '.', '\' or a space"));
+
+   function Check_See_Also (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result is
+      Reference : Parsed_Reference;
+   begin
+      if Parse_See_Also_Spec (String_Types.To_UTF_8 (Value), Reference) then
+         return Aclida.CLI.Types.Validation_Success;
+      end if;
+      return Failure ("a reference must have the form NAME or NAME(S), with S from 1 to 9");
+   end Check_See_Also;
+
+   function Check_No_Section (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      for Field_It of Split_On_Comma (String_Types.To_UTF_8 (Value)) loop
+         declare
+            Name_Img : constant String := To_String (Field_It);
+            Slot     : Optional_Section;
+         begin
+            case Suppression_Slot (Name_Img, Slot) is
+               when Slot_Known              =>
+                  null;
+
+               when Slot_Mandatory_Rejected =>
+                  return Failure ("the section '" & Name_Img & "' cannot be suppressed");
+
+               when Slot_Unknown            =>
+                  return Failure ("unknown section name '" & Name_Img & "'");
+            end case;
+         end;
+      end loop;
+      return Aclida.CLI.Types.Validation_Success;
+   end Check_No_Section;
+
+   ---------------------------------------------------------------------------
    --  Format selector image (REQ-MKDN-006)
    ---------------------------------------------------------------------------
 
@@ -373,7 +425,6 @@ is
    function Parse (Arguments : Argument_Array; Source_Date_Epoch : String := "") return Options_Results.Result is
       Result         : Tool_Options := Tool_Options'(others => <>);
       Pending_Extras : Parsed_Ref_Vectors.Vector;
-      Man_Only_Used  : Boolean := False;
    begin
       --  1. --help always wins: pre-emptive scan for the usage path (exit
       --     0) regardless of any other invalid argument.
@@ -400,10 +451,10 @@ is
       begin
          if Epoch_Set then
             if not Parse_Nonnegative_Integer (Source_Date_Epoch, Epoch_Seconds) then
-               return Usage_Failure ("invalid SOURCE_DATE_EPOCH value");
+               return Usage_Failure ("the value of the environment variable 'SOURCE_DATE_EPOCH' is not a number");
             end if;
             if Epoch_Seconds > Seconds_Cap then
-               return Usage_Failure ("SOURCE_DATE_EPOCH out of range");
+               return Usage_Failure ("the value of the environment variable 'SOURCE_DATE_EPOCH' is too large");
             end if;
             Epoch_Days := Epoch_Seconds / 86_400;
             Epoch_Image := Image_Of_Day_Number (Epoch_Days);
@@ -413,11 +464,8 @@ is
          end if;
       end;
 
-      --  3. An EMPTY argv is a usage error (the pipe recipe always has a
-      --     --output-dir; step 1 did not find "--help" either).
-      if Arguments'Length = 0 then
-         return Usage_Failure ("missing required --output-dir");
-      end if;
+      --  3. An EMPTY argv goes through the framework too: --output-dir is a
+      --     required option, reported as a framework diagnostic.
 
       --  4. Token walk on the framework machinery: marshal argv, allocate
       --     a fresh command, dispatch.  Interpretation errors print their
@@ -428,7 +476,7 @@ is
          --  which a real invocation easily exceeds).
          Marshal : Aclida.Containers.String_Vectors.Vector :=
            Aclida.Containers.String_Vectors.Empty_Vector
-             (Aclida.Containers.String_Vectors.Capacity_Range (Arguments'Length));
+             (Aclida.Containers.String_Vectors.Capacity_Range (Natural'Max (1, Arguments'Length)));
       begin
          --  argv bytes are UTF-8: decode them (To_String_Type would read
          --  them as Latin-1 on the wide backends and double-encode every
@@ -440,12 +488,17 @@ is
             begin
                if not String_Types.Is_Ok (Decoded) then
                   return
-                    Usage_Failure ("argument" & Positive'Image (Index - Arguments'First + 1) & " is not valid UTF-8");
+                    Usage_Failure ("the argument" & Positive'Image (Index - Arguments'First + 1) & " of the command line is not valid UTF-8");
                end if;
                Aclida.Containers.String_Vectors.Append (Marshal, String_Types.Get_Value (Decoded));
             end;
          end loop;
          Command.New_Run;
+         Command.Set_Value_Checks
+           (Date       => Check_Date'Access,
+            Separator  => Check_Separator'Access,
+            See_Also   => Check_See_Also'Access,
+            No_Section => Check_No_Section'Access);
          Command.Run_Parse (Marshal);
       end;
 
@@ -467,25 +520,14 @@ is
          end;
       end if;
 
-      --  7. Semantic mapping of the bound values.
-      Man_Only_Used := Command.Man_Only_Used;
-      if Command.Format_Value = Format_Markdown and then Man_Only_Used then
-         return
-           Usage_Failure
-             ("man-only flags (--section, --title, --source, --manual,"
-              & " --see-also, --no-section) are not valid with"
-              & " --format markdown");
-      end if;
-
+      --  7. Semantic mapping of the bound values.  The framework already
+      --     checked them: --output-dir is required, the man-only options are
+      --     rejected with --format markdown (a rule), and the value checks
+      --     of Set_Value_Checks passed.
       Result.Format := Command.Format_Value;
       Result.Section := Section_Number (Command.Section_Value);
       Result.Verbose := Command.Verbose_Value;
-
-      if Command.Output_Dir_Bound then
-         Result.Output_Directory := To_Unbounded_String (Command.Output_Dir_Value);
-      else
-         return Usage_Failure ("missing required --output-dir");
-      end if;
+      Result.Output_Directory := To_Unbounded_String (Command.Output_Dir_Value);
 
       if Command.Input_Path_Bound then
          Result.Input_Path := To_Unbounded_String (Command.Input_Path_Value);
@@ -506,28 +548,12 @@ is
       end if;
 
       if Command.Separator_Bound then
-         declare
-            Image : constant String := Command.Separator_Value;
-         begin
-            if not Is_Well_Formed_Separator (Image) then
-               return
-                 Usage_Failure
-                   ("--separator must be 1..4 printable characters" & " excluding / . \ SP and controls: " & Image);
-            end if;
-            Result.Separator := To_Unbounded_String (Image);
-         end;
+         Result.Separator := To_Unbounded_String (Command.Separator_Value);
       end if;
 
-      --  7b. Explicit --date validated and winning over the epoch base.
+      --  7b. Explicit --date (checked by Check_Date) wins over the epoch base.
       if Command.Date_Bound then
-         declare
-            Image : constant String := Command.Date_Value;
-         begin
-            if not Is_Well_Formed_Date (Image) then
-               return Usage_Failure ("--date must be YYYY-MM-DD: " & Image);
-            end if;
-            Result.Resolved_Date := To_Unbounded_String (Image);
-         end;
+         Result.Resolved_Date := To_Unbounded_String (Command.Date_Value);
       end if;
 
       --  8. SEE ALSO extras: NAME(S) parse, final-section binding of bare
@@ -537,10 +563,10 @@ is
          declare
             New_Reference : Parsed_Reference;
          begin
-            if not Parse_See_Also_Spec (Command.See_Also_Value_At (I), New_Reference) then
-               return Usage_Failure ("--see-also expects NAME or NAME(S), S in 1..9: " & Command.See_Also_Value_At (I));
+            --  Check_See_Also accepted every value.
+            if Parse_See_Also_Spec (Command.See_Also_Value_At (I), New_Reference) then
+               Pending_Extras.Append (New_Reference);
             end if;
-            Pending_Extras.Append (New_Reference);
          end;
       end loop;
 
@@ -574,16 +600,10 @@ is
                   Name_Img : constant String := To_String (Field_It);
                   Slot     : Optional_Section;
                begin
-                  case Suppression_Slot (Name_Img, Slot) is
-                     when Slot_Known              =>
-                        Result.Suppress_Section (Slot) := True;
-
-                     when Slot_Mandatory_Rejected =>
-                        return Usage_Failure ("--no-section cannot suppress the mandatory" & " section " & Name_Img);
-
-                     when Slot_Unknown            =>
-                        return Usage_Failure ("--no-section: unknown section name " & Name_Img);
-                  end case;
+                  --  Check_No_Section rejected the other names.
+                  if Suppression_Slot (Name_Img, Slot) = Slot_Known then
+                     Result.Suppress_Section (Slot) := True;
+                  end if;
                end;
             end loop;
          end;
@@ -603,5 +623,39 @@ is
    begin
       return String_Types.To_UTF_8 (Framework);
    end Usage_Text;
+
+   ---------------------------------------------------------------------------
+   --  Diagnostics of the tool (ADR-0030)
+   ---------------------------------------------------------------------------
+
+   function Text (S : String) return String_Types.String_Type
+   is (String_Types.Get_Value (String_Types.From_UTF_8 (S)));
+
+   procedure Report_Error (E : Error_Record) is
+      Message : constant String := Message_Image (E);
+      Path    : constant String := Path_Image (E);
+   begin
+      if Message'Length = 0 then
+         return;
+      end if;
+      declare
+         D : Aclida.CLI.Diagnostics.Diagnostic := Aclida.CLI.Diagnostics.Error ("docgen-error", Text (Message));
+      begin
+         if Path'Length > 0 then
+            Aclida.CLI.Diagnostics.Add_Note
+              (D,
+               Text
+                 (if E.Kind = K_Invalid_Dump
+                  then "the error is at '" & Path & "' in the dump"
+                  else "the path is '" & Path & "'"));
+         end if;
+         Aclida.CLI.Diagnostics.Rendering.Emit_On_Stderr (D);
+      end;
+   end Report_Error;
+
+   procedure Report_Warning (Message : String) is
+   begin
+      Aclida.CLI.Diagnostics.Rendering.Emit_On_Stderr (Aclida.CLI.Diagnostics.Warning ("docgen-warning", Text (Message)));
+   end Report_Warning;
 
 end Aclida_Docgen.Options;

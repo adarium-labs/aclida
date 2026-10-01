@@ -100,13 +100,20 @@ parser.
    backends). The renderers and their single golden set (REQ-MAN-004)
    are unaffected.
 5. **Accepted surface deltas.** Parse-time diagnostics are the
-   framework's own (`Error: …` / `Validation failed: …`, not the
-   `aclida-doc: ` prefix used for dump and I/O errors); `--format` values
+   framework's own (ADR-0030 format: `error: …`, the command line with
+   markers, `help:` / `note:` lines). Amended 2026-10-01: the tool's own
+   checks use that format too — `--output-dir` is a required option, the
+   value checks of `--date`, `--separator`, `--see-also` and
+   `--no-section` are type validators, the man-only options with
+   `--format markdown` are a framework rule, and the dump and I/O errors
+   are span-less diagnostics with the path as a `note:` line
+   (`Aclida.CLI.Diagnostics.Rendering.Emit_On_Stderr`); the former
+   `aclida-doc: ` prefix is gone. `--format` values
    match case-insensitively; the framework adds `-h`, `-V`/`--version`,
    `--no-verbose` and the `help` / `version` / `completion` subcommands.
    Every option except `--see-also` / `--no-section` is `Single`
    (ADR-0029 occurrence policy): a repeat is a framework usage error
-   (`Error: Option '--x' cannot be used more than once.`, exit 1).
+   (`error: option '--x' cannot be used more than once`, exit 1).
    `--see-also` / `--no-section` are `Repeatable` and take exactly one
    value per occurrence. *(Amended 2026-09-28 by ADR-0029 — this point
    formerly kept the hand-rolled parser's last-one-wins rule for repeated

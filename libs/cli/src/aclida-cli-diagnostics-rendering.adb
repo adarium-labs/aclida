@@ -11,6 +11,7 @@
 --    @relation(FUNC-DIAG-004)
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.Defaults;
 with Aclida.Style;
 
 package body Aclida.CLI.Diagnostics.Rendering is
@@ -633,5 +634,11 @@ package body Aclida.CLI.Diagnostics.Rendering is
       end loop;
       return Result;
    end Render_All;
+
+   procedure Emit_On_Stderr (D : Diagnostic) is
+      Sink : Aclida.Terminal.Terminal := Aclida.Terminal.Open (Aclida.Terminal.Stderr);
+   begin
+      Aclida.Terminal.Emit (Sink, Render (D, Aclida.Defaults.Resolved_Terminal_Width));
+   end Emit_On_Stderr;
 
 end Aclida.CLI.Diagnostics.Rendering;
