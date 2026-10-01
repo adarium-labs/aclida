@@ -5216,6 +5216,60 @@ package body Aclida.CLI.Commands.Root_Command is
                         return Usage_Code (Root_Cmd);
                      end if;
 
+                     --  Collector collected the surplus arguments at Step
+                     --  7.4.1: one warning names them, unless the command or
+                     --  the application turned it off; the run goes on.
+                     --  @relation(FUNC-DIAG-013)
+                     if First_Surplus_Index > 0
+                       and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector)
+                       and then (if Resolved_Cmd.Collected_Warning_Override
+                                 then Resolved_Cmd.Collected_Warning
+                                 else Root_Cmd.Collected_Warning)
+                     then
+                        declare
+                           Last  : constant Natural := Parse_Result.Tree.Argument_Count;
+                           Count : constant Positive := Last - First_Surplus_Index + 1;
+                           Names : String_Type := Empty_String;
+                           D     : Diag.Diagnostic;
+                        begin
+                           for P in First_Surplus_Index .. Last loop
+                              if Length (Names) > 0 then
+                                 Names := Names & To_String_Type (", ");
+                              end if;
+                              Names := Names & Quoted (AST.Get_Argument (Parse_Result.Tree, P));
+                           end loop;
+                           D :=
+                             Diag.Warning
+                               ("collected-argument",
+                                I18n_Calls.Tr_Text_Plural
+                                  (Msgid        => "unexpected argument {0}",
+                                   Msgid_Plural => "unexpected arguments {0}",
+                                   Ctxt         => "warning",
+                                   N            => Count,
+                                   Params       => [1 => Names],
+                                   Default      =>
+                                     To_String_Type (if Count = 1 then "unexpected argument " else "unexpected arguments ")
+                                     & Names));
+                           for P in First_Surplus_Index .. Last loop
+                              Diag.Add_Span (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, P)));
+                           end loop;
+                           Diag.Add_Note
+                             (D,
+                              I18n_Calls.Tr_Text_Plural
+                                (Msgid        => "the command collects it as an unknown parameter",
+                                 Msgid_Plural => "the command collects them as unknown parameters",
+                                 Ctxt         => "note",
+                                 N            => Count,
+                                 Params       => [],
+                                 Default      =>
+                                   To_String_Type
+                                     (if Count = 1
+                                      then "the command collects it as an unknown parameter"
+                                      else "the command collects them as unknown parameters")));
+                           Emit_Diagnostic (D);
+                        end;
+                     end if;
+
                      --  Step 7.5.2: Repeated Single option/flag
                      --  (FUNC-PARSE-025).  After the help/version dispatch
                      --  (help wins) and the surplus check, before
@@ -5823,6 +5877,21 @@ package body Aclida.CLI.Commands.Root_Command is
       Target_Cmd.Unknown_Mode_Override := True;
       Cmd.Update_Command (Root.Registry, Command_Id, Target_Cmd);
    end Set_Unknown_Parameter_Mode;
+
+   procedure Set_Collected_Argument_Warning (Root : Root_Command_Access; Enabled : Boolean) is
+   begin
+      Root.Collected_Warning := Enabled;
+   end Set_Collected_Argument_Warning;
+
+   procedure Set_Collected_Argument_Warning
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Enabled : Boolean)
+   is
+      Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Command_Id);
+   begin
+      Target_Cmd.Collected_Warning := Enabled;
+      Target_Cmd.Collected_Warning_Override := True;
+      Cmd.Update_Command (Root.Registry, Command_Id, Target_Cmd);
+   end Set_Collected_Argument_Warning;
 
    ---------------------------------------------------------------------------
    --  Completion Support

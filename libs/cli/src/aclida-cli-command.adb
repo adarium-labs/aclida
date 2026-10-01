@@ -55,7 +55,9 @@ is
          Deprecated_Msg        => Empty_String,
          Hidden                => False,
          Unknown_Mode          => Par.Mode_Strict,
-         Unknown_Mode_Override => False);
+         Unknown_Mode_Override => False,
+         Collected_Warning          => True,
+         Collected_Warning_Override => False);
    end Make_Command;
 
    function Make_Root_Command (Name : String_Type; Description : String_Type := Empty_String) return Command is

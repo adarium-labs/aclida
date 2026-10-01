@@ -17,6 +17,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -28,6 +29,7 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
+   package Par renames Aclida.CLI.Parsing.Parser;
    package Sug renames Aclida.CLI.Suggestions;
    package Integ renames Aclida_Integration_Support;
 
@@ -404,6 +406,48 @@ package body Aclida_Parse_Diagnostics_Tests is
          "--mode stat");
    end Test_Value_Suggestion;
 
+   --  FUNC-DIAG-013: Collector warns on a collected surplus argument and the
+   --  run goes on; the application or one command turns the warning off
+   procedure Test_Collected_Argument_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_Plain_App;
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+      Warning : constant String :=
+        "warning: unexpected argument 'extra'"
+        & LF
+        & "  |"
+        & LF
+        & "  | app sub extra"
+        & LF
+        & "  |         ^^^^^"
+        & LF
+        & "  = note: the command collects it as an unknown parameter"
+        & LF;
+   begin
+      Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub extra");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "the sub-command runs");
+         Assert_Text (Run.Stderr, Warning, "warning by default");
+      end;
+      Reset_Spies;
+      Root.Set_Collected_Argument_Warning (App, False);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub extra");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Sub_Ran, "the sub-command runs");
+         Assert_Text (Run.Stderr, "", "no warning when the application turns it off");
+      end;
+      Reset_Spies;
+      Root.Set_Collected_Argument_Warning (App, Sub_Id, True);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub extra");
+      begin
+         Assert_Text (Run.Stderr, Warning, "the command setting overrides the application one");
+      end;
+   end Test_Collected_Argument_Warning;
+
    overriding
    procedure Register_Tests (T : in out Parse_Diagnostics_Test) is
       use AUnit.Test_Cases.Registration;
@@ -421,6 +465,7 @@ package body Aclida_Parse_Diagnostics_Tests is
       Register_Routine (T, Test_Conversion_Error'Access, "Conversion error on the value (DIAG-002)");
       Register_Routine (T, Test_Env_Value_Error'Access, "Environment value error names the variable (ENV-008)");
       Register_Routine (T, Test_Value_Suggestion'Access, "Value suggestion as a help line (DIAG-008)");
+      Register_Routine (T, Test_Collected_Argument_Warning'Access, "Collector warning, on and off (DIAG-013)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

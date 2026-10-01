@@ -217,6 +217,17 @@ package Aclida.CLI.Commands.Root_Command is
       Command_Id : Aclida.CLI.Command.Command_Id;
       Mode       : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode);
 
+   --  Collector mode: a surplus argument that the run collects as an
+   --  unknown parameter prints a warning ("warning: unexpected argument
+   --  'x'"); the exit code does not change.  On by default; this turns it
+   --  on or off for the whole application.  @relation(FUNC-DIAG-013)
+   procedure Set_Collected_Argument_Warning (Root : Root_Command_Access; Enabled : Boolean);
+
+   --  The same for one command only; it overrides the application setting
+   --  for that command.  @relation(FUNC-DIAG-013)
+   procedure Set_Collected_Argument_Warning
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Enabled : Boolean);
+
    ---------------------------------------------------------------------------
    --  Command Infrastructure Accessors
    ---------------------------------------------------------------------------
@@ -1738,6 +1749,9 @@ private
 
       --  Unknown parameter handling mode (root-level default) @relation(FUNC-PARSE-007)
       Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode := Aclida.CLI.Parsing.Parser.Mode_Strict;
+
+      --  Collector mode: warn on a collected surplus argument @relation(FUNC-DIAG-013)
+      Collected_Warning : Boolean := True;
 
       --  Conflict resolution strategy (default: Local_Priority) @relation(FUNC-PARSE-005)
       Conflict : Aclida.CLI.Command.Options.Conflict_Strategy := Aclida.CLI.Command.Options.Local_Priority;
