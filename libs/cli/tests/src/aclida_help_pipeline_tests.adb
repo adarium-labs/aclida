@@ -11,6 +11,8 @@
 --    @relation(FUNC-HELP-004)
 --    @relation(FUNC-HELP-013)
 --    @relation(FUNC-HELP-014)
+--    @relation(FUNC-HELP-020)
+--    @relation(FUNC-HELP-021)
 
 with Ada.Assertions;
 with Ada.Strings.Fixed;
@@ -28,6 +30,8 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Arity;
+with Aclida.CLI.I18n;
+with Aclida.CLI.Occurrences;
 
 package body Aclida_Help_Pipeline_Tests is
 
@@ -53,6 +57,7 @@ package body Aclida_Help_Pipeline_Tests is
    use type Root.Options_Format_Config;
 
    use type Help.Section_Kind;
+   use type Help.Annotation_Kind;
 
    --  Helper: create a minimal root command for tests.
    --
@@ -1508,6 +1513,588 @@ package body Aclida_Help_Pipeline_Tests is
    end Test_Blank_Line_Between_Groups;
 
    ---------------------------------------------------------------------------
+   --  Suite I: Option value surface (ADR-0031) -- default hint, optional-value
+   --  placeholder, delimiter annotation
+   --  @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
+   ---------------------------------------------------------------------------
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   --  U+2026 HORIZONTAL ELLIPSIS as UTF-8 bytes.
+   ELLIPSIS_UTF_8 : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
+
+   HINT_TITLE_VERSION : constant String := "<title> <version>";
+
+   --  Rendered help of App as UTF-8 bytes (backend independent).
+   function Help_Bytes (App : Root.Root_Command_Access) return String
+   is (To_UTF_8 (Root.Generate_Help (App, Width => 120)));
+
+   function Pos_Of (Text : String; Pattern : String) return Natural
+   is (Ada.Strings.Fixed.Index (Text, Pattern));
+
+   --  The options-table row that contains Spelling followed by a blank or a
+   --  line end, plus its indented continuation lines (not starting with
+   --  '-'), so a wrapped annotation tail stays attached to its option.
+   function Row_Of (Text : String; Spelling : String) return String is
+      Start : constant Natural := Pos_Of (Text, Spelling & " ");
+      Alt   : constant Natural := Pos_Of (Text, Spelling & ASCII.LF);
+      First : constant Natural := (if Start > 0 then Start elsif Alt > 0 then Alt else 0);
+      Last  : Natural;
+   begin
+      if First = 0 then
+         return "";
+      end if;
+      Last := First;
+      while Last <= Text'Last and then Text (Last) /= ASCII.LF loop
+         Last := Last + 1;
+      end loop;
+      loop
+         exit when Last >= Text'Last;
+         declare
+            Next  : Natural := Last + 1;
+            Blank : Boolean := False;
+         begin
+            while Next <= Text'Last and then Text (Next) = ' ' loop
+               Next := Next + 1;
+               Blank := True;
+            end loop;
+            exit when not Blank or else Next > Text'Last or else Text (Next) = '-' or else Text (Next) = ASCII.LF;
+            Last := Next;
+            while Last <= Text'Last and then Text (Last) /= ASCII.LF loop
+               Last := Last + 1;
+            end loop;
+         end;
+      end loop;
+      return Text (First .. Natural'Min (Last, Text'Last));
+   end Row_Of;
+
+   --  The first line of the rendered help (the usage line).
+   function Usage_Line_Of (Text : String) return String is
+      Usage_End : constant Natural := Pos_Of (Text, [1 => ASCII.LF]);
+   begin
+      return (if Usage_End > 0 then Text (Text'First .. Usage_End) else Text);
+   end Usage_Line_Of;
+
+   --  Options-section entry of the help IR whose left column contains Token.
+   type Entry_Lookup is record
+      Found : Boolean := False;
+      Item  : Help.Definition_Entry;
+   end record;
+
+   function Find_Option_Entry (Doc : Help.Help_Document; Token : String) return Entry_Lookup is
+      Result : Entry_Lookup;
+
+      procedure Check (E : Help.Definition_Entry) is
+      begin
+         if not Result.Found and then Ada.Strings.Fixed.Index (To_UTF_8 (E.Left_Column), Token) > 0 then
+            Result := (Found => True, Item => E);
+         end if;
+      end Check;
+   begin
+      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+         declare
+            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
+         begin
+            if Sec.Kind = Help.Section_Options then
+               case Sec.Content.Kind is
+                  when Help.Content_Definition_List =>
+                     for I in 1 .. Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) loop
+                        Check (Help.Definition_Vectors.Element (Sec.Content.Entries, I));
+                     end loop;
+
+                  when Help.Content_Group_List      =>
+                     for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
+                        declare
+                           Grp : constant Help.Section_Group := Help.Group_Vectors.Element (Sec.Content.Groups, G);
+                        begin
+                           for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
+                              Check (Help.Definition_Vectors.Element (Grp.Entries, I));
+                           end loop;
+                        end;
+                     end loop;
+
+                  when Help.Content_Free_Text       =>
+                     null;
+               end case;
+            end if;
+         end;
+      end loop;
+      return Result;
+   end Find_Option_Entry;
+
+   --  1-based index of the first annotation of Kind in E (0 when absent).
+   function Annotation_Index (E : Help.Definition_Entry; Kind : Help.Annotation_Kind) return Natural is
+   begin
+      for I in 1 .. Natural (Help.Annotation_Vectors.Length (E.Annotations)) loop
+         if Help.Annotation_Vectors.Element (E.Annotations, I).Kind = Kind then
+            return I;
+         end if;
+      end loop;
+      return 0;
+   end Annotation_Index;
+
+   function Build_Doc (R : Root.Root_Command_Access) return Help.Help_Document
+   is (Builder.Build_Help_Document
+         (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Root_Path (R), Use_Path => True, Width => 120));
+
+   --  Translation spy for FUNC-HELP-020 "the hint is never passed to the
+   --  catalogue": records every msgid and returns the host-substituted
+   --  template ({0}, {1} replaced by the parameters), as a real host does.
+   Max_Spy_Records : constant := 128;
+   Spy_Msgids      : array (1 .. Max_Spy_Records) of String_Type;
+   Spy_Count       : Natural := 0;
+
+   function Replace_Token (Source : String; Token : String; By : String) return String is
+      P : constant Natural := Ada.Strings.Fixed.Index (Source, Token);
+   begin
+      if P = 0 then
+         return Source;
+      end if;
+      return Source (Source'First .. P - 1) & By & Replace_Token (Source (P + Token'Length .. Source'Last), Token, By);
+   end Replace_Token;
+
+   function Substituting_Spy (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+      Text : constant String := To_Latin_1 (Request.Msgid);
+   begin
+      if Spy_Count < Max_Spy_Records then
+         Spy_Count := Spy_Count + 1;
+         Spy_Msgids (Spy_Count) := Request.Msgid;
+      end if;
+      if Request.Param_Count >= 2 then
+         return
+           +Replace_Token
+              (Replace_Token (Text, "{0}", To_Latin_1 (Request.Params (1))), "{1}", To_Latin_1 (Request.Params (2)));
+      elsif Request.Param_Count = 1 then
+         return +Replace_Token (Text, "{0}", To_Latin_1 (Request.Params (1)));
+      else
+         return Request.Msgid;
+      end if;
+   end Substituting_Spy;
+
+   --  FUNC-HELP-020 AC1 / AC6: the hint renders exactly like a declared
+   --  default, at the default's place in the annotation order (before the
+   --  env annotation); no hint and no default -> no default annotation.
+   --  @relation(FUNC-HELP-020)
+   procedure Test_Default_Hint_Renders_Like_Default (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Make_Test_Root;
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name       => +"source",
+            Description     => +"Source field",
+            Env_Name        => +"APP_SOURCE",
+            Env_Is_Explicit => True,
+            Default_Hint    => +HINT_TITLE_VERSION));
+      Root.Add_Option
+        (App, String_Args.Create_Option (Long_Name => +"manual", Description => +"Manual field", Default => +"Manual"));
+      Root.Add_Option (App, String_Args.Create_Option (Long_Name => +"plain", Description => +"Plain field"));
+      declare
+         Text   : constant String := Help_Bytes (App);
+         Source : constant String := Row_Of (Text, "--source");
+         Manual : constant String := Row_Of (Text, "--manual");
+         Plain  : constant String := Row_Of (Text, "--plain");
+      begin
+         Assert
+           (Contains (Source, "[default: " & HINT_TITLE_VERSION & "]"),
+            "020-AC1: --source shows [default: <title> <version>]: " & Source);
+         Assert
+           (Pos_Of (Source, "[default: ") < Pos_Of (Source, "[env: APP_SOURCE"),
+            "020-AC1: the hint sits at the default's place (before [env: ...]): " & Source);
+         Assert (Contains (Manual, "[default: Manual]"), "020-AC1: a declared default keeps its spelling: " & Manual);
+         Assert (Plain /= "", "020-AC6: --plain row must be rendered");
+         Assert (not Contains (Plain, "[default:"), "020-AC6: no hint, no default -> no [default: ...]: " & Plain);
+      end;
+   end Test_Default_Hint_Renders_Like_Default;
+
+   --  FUNC-HELP-020 (Rendering, FUNC-ENV-010): a standalone environment
+   --  entity declared with a hint shows [default: <hint>] in the
+   --  "Environment variables:" section; an empty hint renders nothing.
+   --  @relation(FUNC-HELP-020)
+   procedure Test_Default_Hint_In_Env_Section (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Make_Test_Root;
+   begin
+      --  Strings generic: Default_Hint precedes Allow_Empty_Env, so the
+      --  call uses named associations only.
+      Root.Add_Environment_Variable
+        (App,
+         String_Args.Create_Environment_Variable
+           (Name            => +"APP_HOME",
+            Description     => +"Home directory",
+            Default_Hint    => +"the user home",
+            Allow_Empty_Env => False));
+      Root.Add_Environment_Variable
+        (App, String_Args.Create_Environment_Variable (Name => +"APP_CACHE", Description => +"Cache directory"));
+      Root.Set_Env_Section_In_Help (App, True);
+      declare
+         Text        : constant String := Help_Bytes (App);
+         Section_Pos : constant Natural := Pos_Of (Text, "Environment variables:");
+      begin
+         Assert (Section_Pos > 0, "020: the Environment variables section must be rendered when enabled");
+         if Section_Pos > 0 then
+            declare
+               Section : constant String := Text (Section_Pos .. Text'Last);
+               Home    : constant String := Row_Of (Section, "APP_HOME");
+               Cache   : constant String := Row_Of (Section, "APP_CACHE");
+            begin
+               Assert
+                 (Contains (Home, "[default: the user home]"),
+                  "020: env entity APP_HOME shows [default: the user home]: " & Home);
+               Assert (Cache /= "", "020: env entity APP_CACHE row must be rendered");
+               Assert (not Contains (Cache, "[default:"), "020: an empty hint renders nothing: " & Cache);
+            end;
+         end if;
+      end;
+   end Test_Default_Hint_In_Env_Section;
+
+   --  FUNC-HELP-020: the hint is application text rendered verbatim; it is
+   --  never handed to the translation callback as a msgid.
+   --  @relation(FUNC-HELP-020)
+   procedure Test_Default_Hint_Not_Translated (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Make_Test_Root;
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name => +"source", Description => +"Source field", Default_Hint => +HINT_TITLE_VERSION));
+      Spy_Count := 0;
+      Root.Set_Translation_Function (App, Substituting_Spy'Access);
+      declare
+         Text   : constant String := Help_Bytes (App);
+         Source : constant String := Row_Of (Text, "--source");
+      begin
+         Aclida.CLI.I18n.Deactivate;
+         Assert (Spy_Count > 0, "020: the help must consult the installed translation callback");
+         for I in 1 .. Spy_Count loop
+            Assert
+              (Ada.Strings.Fixed.Index (To_Latin_1 (Spy_Msgids (I)), HINT_TITLE_VERSION) = 0,
+               "020: the hint must never be passed as (part of) a msgid, got: " & To_Latin_1 (Spy_Msgids (I)));
+         end loop;
+         Assert
+           (Contains (Source, "[default: " & HINT_TITLE_VERSION & "]"),
+            "020: the hint is rendered verbatim under a translation callback: " & Source);
+      end;
+   end Test_Default_Hint_Not_Translated;
+
+   --  FUNC-HELP-020 (Required analogue for environment entities, tech spec
+   --  §4.3): Create_Environment_Variable accepts a hint only when the entity
+   --  is not mandatory (Minimum_Required (Arity_In) = 0).
+   --  @relation(FUNC-HELP-020)
+   procedure Test_Env_Default_Hint_Precondition (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+   begin
+      --  Mandatory entity (minimum 1) + non-empty hint: rejected.
+      begin
+         declare
+            H : constant Aclida.CLI.Arguments.Argument_Access :=
+              String_Args.Create_Environment_Variable
+                (Name         => +"APP_KEY",
+                 Arity_In     => Aclida.CLI.Arguments.Required_Single_Arity,
+                 Default_Hint => +"generated");
+            pragma Unreferenced (H);
+         begin
+            Assert (False, "020: a mandatory string env entity with a hint must fail the precondition");
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+
+      begin
+         declare
+            H : constant Aclida.CLI.Arguments.Argument_Access :=
+              Port_Options.Create_Environment_Variable
+                (Name         => +"APP_PORT",
+                 Arity_In     => Aclida.CLI.Arguments.Required_Single_Arity,
+                 Default_Hint => +"a free port");
+            pragma Unreferenced (H);
+         begin
+            Assert (False, "020: a mandatory integer env entity with a hint must fail the precondition");
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+
+      --  Mandatory entity with the empty hint, optional entity with a hint:
+      --  both accepted.
+      declare
+         Mandatory : constant Aclida.CLI.Arguments.Argument_Access :=
+           String_Args.Create_Environment_Variable
+             (Name => +"APP_KEY", Arity_In => Aclida.CLI.Arguments.Required_Single_Arity);
+         Optional  : constant Aclida.CLI.Arguments.Argument_Access :=
+           String_Args.Create_Environment_Variable (Name => +"APP_HOME", Default_Hint => +"the user home");
+      begin
+         Assert
+           (Length (Aclida.CLI.Arguments.Get_Default_Hint (Mandatory)) = 0,
+            "020: a mandatory env entity with the empty hint is accepted and has no hint");
+         Assert
+           (To_Latin_1 (Aclida.CLI.Arguments.Get_Default_Hint (Optional)) = "the user home",
+            "020: an optional env entity keeps its hint verbatim");
+         Assert
+           (To_Latin_1 (Aclida.CLI.Arguments.Get_Default_Display (Optional)) = "the user home",
+            "020: Get_Default_Display falls back on the hint when no default is declared");
+      end;
+   end Test_Env_Default_Hint_Precondition;
+
+   --  FUNC-HELP-021 AC1: optional-value placeholder bracketed after '=',
+   --  attached to the long name (or to the short name when there is none);
+   --  the META comes from the long name (tech spec §4.8 / Q4: COLOR, not
+   --  WHEN); the implicit value is never printed; the usage line is
+   --  unaffected.
+   --  @relation(FUNC-HELP-021)
+   procedure Test_Optional_Value_Placeholder (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      Both  : constant Root.Root_Command_Access := Make_Test_Root;
+      Long  : constant Root.Root_Command_Access := Make_Test_Root;
+      Short : constant Root.Root_Command_Access := Make_Test_Root;
+   begin
+      Root.Add_Option
+        (Both,
+         String_Args.Create_Optional_Value_Option
+           (Long_Name      => +"color",
+            Short_Name     => 'c',
+            Description    => +"Colorize the output",
+            Implicit_Value => +"implicitalways"));
+      Root.Add_Option
+        (Long,
+         String_Args.Create_Optional_Value_Option
+           (Long_Name => +"color", Description => +"Colorize the output", Implicit_Value => +"implicitalways"));
+      Root.Add_Option
+        (Short,
+         String_Args.Create_Optional_Value_Option
+           (Short_Name => 'c', Description => +"Colorize the output", Implicit_Value => +"implicitalways"));
+      declare
+         Both_Text  : constant String := Help_Bytes (Both);
+         Long_Text  : constant String := Help_Bytes (Long);
+         Short_Text : constant String := Help_Bytes (Short);
+      begin
+         Assert
+           (Contains (Both_Text, "-c, --color[=<COLOR>]"),
+            "021-AC1: short + long optional-value option renders -c, --color[=<COLOR>]: " & Both_Text);
+         Assert
+           (not Contains (Both_Text, "--color <COLOR>"),
+            "021-AC1: the value-requiring form --color <COLOR> must not be rendered: " & Both_Text);
+         Assert
+           (not Contains (Both_Text, "implicitalways"), "021-AC1: the implicit value is never printed: " & Both_Text);
+         Assert
+           (not Contains (Usage_Line_Of (Both_Text), "--color"),
+            "021: the usage line is not affected: " & Usage_Line_Of (Both_Text));
+
+         Assert
+           (Contains (Long_Text, "--color[=<COLOR>]"),
+            "021-AC1: long-only optional-value option renders --color[=<COLOR>]: " & Long_Text);
+         Assert (not Contains (Long_Text, ", --color"), "021-AC1: long-only row has no short name: " & Long_Text);
+         Assert
+           (not Contains (Long_Text, "implicitalways"), "021-AC1: the implicit value is never printed: " & Long_Text);
+
+         Assert
+           (Contains (Short_Text, "-c[=<VALUE>]"),
+            "021-AC1: short-only optional-value option renders -c[=<VALUE>] (tech spec Q5): " & Short_Text);
+         Assert
+           (not Contains (Short_Text, "implicitalways"), "021-AC1: the implicit value is never printed: " & Short_Text);
+      end;
+   end Test_Optional_Value_Placeholder;
+
+   --  FUNC-HELP-021 AC2: an optional-value option whose values can be
+   --  multiple (Repeatable, or a multi-value delimited arity) keeps the
+   --  inside-placeholder ellipsis of FUNC-HELP-015 (U+2026, ASCII '...'
+   --  fallback).
+   --  @relation(FUNC-HELP-021)
+   procedure Test_Optional_Value_Multiple_Ellipsis (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Make_Test_Root;
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Optional_Value_Option
+           (Long_Name      => +"tags",
+            Description    => +"Tags to apply",
+            Implicit_Value => +"all",
+            Occurrences    => Aclida.CLI.Occurrences.Repeatable));
+      Root.Add_Option
+        (App,
+         String_Args.Create_Optional_Value_Option
+           (Long_Name      => +"labels",
+            Description    => +"Labels to apply",
+            Arity_In       => Ari.One_Plus,
+            Delimiters     => +",",
+            Implicit_Value => +"all"));
+      declare
+         Text : constant String := Help_Bytes (App);
+      begin
+         Assert
+           (Contains (Text, "--tags[=<TAGS" & ELLIPSIS_UTF_8 & ">]") or else Contains (Text, "--tags[=<TAGS...>]"),
+            "021-AC2: Repeatable optional-value option renders --tags[=<TAGS" & ELLIPSIS_UTF_8 & ">]: " & Text);
+         Assert
+           (Contains (Text, "--labels[=<LABELS" & ELLIPSIS_UTF_8 & ">]")
+            or else Contains (Text, "--labels[=<LABELS...>]"),
+            "021-AC2: multi-value optional-value option renders --labels[=<LABELS" & ELLIPSIS_UTF_8 & ">]: " & Text);
+      end;
+   end Test_Optional_Value_Multiple_Ellipsis;
+
+   --  FUNC-HELP-021 AC3: the delimiter annotation lists the declared
+   --  characters, quoted, in declaration order, joined per tech spec §4.13;
+   --  the placeholder itself is unchanged.
+   --  @relation(FUNC-HELP-021)
+   procedure Test_Delimiter_Annotation (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Make_Test_Root;
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name => +"tag", Description => +"Tag", Arity_In => Ari.One_Plus, Delimiters => +","));
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name => +"label", Description => +"Label", Arity_In => Ari.One_Plus, Delimiters => +",;"));
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name    => +"part",
+            Description  => +"Part",
+            Arity_In     => Ari.One_Plus,
+            Delimiters   => +",;:",
+            Word_Capture => Aclida.CLI.Arguments.Variadic));
+      Root.Add_Option
+        (App, String_Args.Create_Option (Long_Name => +"many", Description => +"Many", Arity_In => Ari.One_Plus));
+      declare
+         Text  : constant String := Help_Bytes (App);
+         Tag   : constant String := Row_Of (Text, "--tag");
+         Label : constant String := Row_Of (Text, "--label");
+         Part  : constant String := Row_Of (Text, "--part");
+         Many  : constant String := Row_Of (Text, "--many");
+      begin
+         Assert
+           (Contains (Tag, "(values separated by ',')"),
+            "021-AC3: --tag with ',' carries (values separated by ','): " & Tag);
+         Assert
+           (Contains (Tag, "--tag <TAG" & ELLIPSIS_UTF_8 & ">") or else Contains (Tag, "--tag <TAG...>"),
+            "021-AC3: the placeholder of a delimited option is unchanged: " & Tag);
+         Assert
+           (Contains (Label, "(values separated by ',' or ';')"),
+            "021-AC3: --label with ',;' carries (values separated by ',' or ';'): " & Label);
+         Assert
+           (Contains (Part, "(values separated by ',', ';' or ':')"),
+            "021-AC3: --part with ',;:' carries (values separated by ',', ';' or ':'): " & Part);
+         Assert (Many /= "", "021-AC5: --many row must be rendered");
+         Assert
+           (not Contains (Many, "values separated by"),
+            "021-AC5: an option without delimiters has no delimiter annotation: " & Many);
+      end;
+   end Test_Delimiter_Annotation;
+
+   --  FUNC-HELP-021 (tech spec §4.8): Annot_Delimiters carries the raw
+   --  declared set, and the canonical build order is Arity, Repeatable,
+   --  Delimiters, Default, Allowed, Env, Deprecated.
+   --  @relation(FUNC-HELP-021) @relation(FUNC-HELP-020)
+   procedure Test_Delimiter_Annotation_IR_And_Order (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Make_Test_Root;
+   begin
+      Root.Add_Option
+        (App,
+         Port_Options.Create_Option
+           (Long_Name           => +"ports",
+            Description         => +"Ports to listen on",
+            Arity_In            => Ari.At_Least (2),
+            Delimiters          => +",;",
+            Occurrences         => Aclida.CLI.Occurrences.Repeatable,
+            Is_Deprecated       => True,
+            Deprecation_Message => +"use --listen",
+            Env_Name            => +"APP_PORTS",
+            Env_Is_Explicit     => True,
+            Default_Hint        => +"<auto>"));
+      declare
+         Doc    : constant Help.Help_Document := Build_Doc (App);
+         Lookup : constant Entry_Lookup := Find_Option_Entry (Doc, "--ports");
+      begin
+         Assert (Lookup.Found, "021: the --ports entry must be in the Options section of the help IR");
+         if not Lookup.Found then
+            return;
+         end if;
+         declare
+            E       : constant Help.Definition_Entry := Lookup.Item;
+            I_Arity : constant Natural := Annotation_Index (E, Help.Annot_Arity);
+            I_Rep   : constant Natural := Annotation_Index (E, Help.Annot_Repeatable);
+            I_Delim : constant Natural := Annotation_Index (E, Help.Annot_Delimiters);
+            I_Def   : constant Natural := Annotation_Index (E, Help.Annot_Default_Value);
+            I_Allow : constant Natural := Annotation_Index (E, Help.Annot_Allowed_Values);
+            I_Env   : constant Natural := Annotation_Index (E, Help.Annot_Env);
+            I_Depr  : constant Natural := Annotation_Index (E, Help.Annot_Deprecated);
+         begin
+            Assert (I_Delim > 0, "021: a delimited option carries an Annot_Delimiters annotation");
+            if I_Delim > 0 then
+               Assert
+                 (To_Latin_1 (Help.Annotation_Vectors.Element (E.Annotations, I_Delim).Text) = ",;",
+                  "021: Annot_Delimiters.Text holds the raw declared set ',;', got '"
+                  & To_Latin_1 (Help.Annotation_Vectors.Element (E.Annotations, I_Delim).Text)
+                  & "'");
+            end if;
+            Assert (I_Def > 0, "020: the hint yields an Annot_Default_Value annotation");
+            if I_Def > 0 then
+               Assert
+                 (To_Latin_1 (Help.Annotation_Vectors.Element (E.Annotations, I_Def).Text) = "<auto>",
+                  "020: Annot_Default_Value.Text holds the hint verbatim, got '"
+                  & To_Latin_1 (Help.Annotation_Vectors.Element (E.Annotations, I_Def).Text)
+                  & "'");
+            end if;
+            Assert
+              (I_Arity > 0 and then I_Rep > 0 and then I_Allow > 0 and then I_Env > 0,
+               "021: arity, repeatable, allowed and env annotations must all be present");
+            Assert
+              (I_Arity < I_Rep and then I_Rep < I_Delim and then I_Delim < I_Def,
+               "021: canonical order Arity < Repeatable < Delimiters < Default");
+            Assert (I_Def < I_Allow and then I_Allow < I_Env, "021: canonical order Default < Allowed < Env");
+            Assert (I_Depr = 0 or else I_Env < I_Depr, "021: canonical order Env < Deprecated");
+         end;
+      end;
+
+      --  Same order in the rendered row (Deprecated renders before the
+      --  description by FUNC-HELP-008, so it is not part of this check).
+      declare
+         Row : constant String := Row_Of (Help_Bytes (App), "--ports");
+      begin
+         Assert
+           (Pos_Of (Row, "(at least 2 values)") > 0
+            and then Pos_Of (Row, "(at least 2 values)") < Pos_Of (Row, "(repeatable)")
+            and then Pos_Of (Row, "(repeatable)") < Pos_Of (Row, "(values separated by ',' or ';')")
+            and then Pos_Of (Row, "(values separated by ',' or ';')") < Pos_Of (Row, "[default: <auto>]")
+            and then Pos_Of (Row, "[default: <auto>]") < Pos_Of (Row, "Allowed:")
+            and then Pos_Of (Row, "Allowed:") < Pos_Of (Row, "[env: APP_PORTS"),
+            "021: rendered annotations follow the canonical order: " & Row);
+      end;
+   end Test_Delimiter_Annotation_IR_And_Order;
+
+   --  FUNC-HELP-021 AC5: options without these declarations render as
+   --  before (no bracketed placeholder, no delimiter annotation, no
+   --  Annot_Delimiters in the IR).
+   --  @relation(FUNC-HELP-021)
+   procedure Test_Value_Surface_Absent_Renders_As_Before (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      Annotated : constant Root.Root_Command_Access := Make_Annotated_Root;
+      Variadic  : constant Root.Root_Command_Access := Make_Variadic_Option_Root;
+      Text_A    : constant String := Help_Bytes (Annotated);
+      Text_V    : constant String := Help_Bytes (Variadic);
+      Lookup    : constant Entry_Lookup := Find_Option_Entry (Build_Doc (Variadic), "--files");
+   begin
+      Assert
+        (not Contains (Text_A, "[=") and then not Contains (Text_V, "[="),
+         "021-AC5: no bracketed optional-value placeholder without the declaration");
+      Assert
+        (not Contains (Text_A, "values separated by") and then not Contains (Text_V, "values separated by"),
+         "021-AC5: no delimiter annotation without declared delimiters");
+      Assert (Lookup.Found, "021-AC5: --files entry must be in the Options section");
+      Assert
+        (not Lookup.Found or else Annotation_Index (Lookup.Item, Help.Annot_Delimiters) = 0,
+         "021-AC5: no Annot_Delimiters annotation without declared delimiters");
+   end Test_Value_Surface_Absent_Renders_As_Before;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Registration
    ---------------------------------------------------------------------------
 
@@ -1670,6 +2257,22 @@ package body Aclida_Help_Pipeline_Tests is
            ("Test_Group_Description_Blank_Line_Before_Entries",
             Test_Group_Description_Blank_Line_Before_Entries'Access));
       S.Add_Test (Caller.Create ("Test_Blank_Line_Between_Groups", Test_Blank_Line_Between_Groups'Access));
+
+      --  Suite I: Option value surface (FUNC-HELP-020, FUNC-HELP-021)
+      S.Add_Test
+        (Caller.Create ("Test_Default_Hint_Renders_Like_Default", Test_Default_Hint_Renders_Like_Default'Access));
+      S.Add_Test (Caller.Create ("Test_Default_Hint_In_Env_Section", Test_Default_Hint_In_Env_Section'Access));
+      S.Add_Test (Caller.Create ("Test_Default_Hint_Not_Translated", Test_Default_Hint_Not_Translated'Access));
+      S.Add_Test (Caller.Create ("Test_Env_Default_Hint_Precondition", Test_Env_Default_Hint_Precondition'Access));
+      S.Add_Test (Caller.Create ("Test_Optional_Value_Placeholder", Test_Optional_Value_Placeholder'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Optional_Value_Multiple_Ellipsis", Test_Optional_Value_Multiple_Ellipsis'Access));
+      S.Add_Test (Caller.Create ("Test_Delimiter_Annotation", Test_Delimiter_Annotation'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Delimiter_Annotation_IR_And_Order", Test_Delimiter_Annotation_IR_And_Order'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Value_Surface_Absent_Renders_As_Before", Test_Value_Surface_Absent_Renders_As_Before'Access));
 
       return S;
    end Suite;

@@ -27,6 +27,8 @@
 --    @relation(FUNC-HELP-004)
 --    @relation(FUNC-HELP-013)
 --    @relation(FUNC-HELP-014)
+--    @relation(FUNC-HELP-020)  (Suite I, body-only routines)
+--    @relation(FUNC-HELP-021)  (Suite I, body-only routines)
 --
 --  External Effects: None (test suite definition only)
 --  Thread Safety: Not applicable

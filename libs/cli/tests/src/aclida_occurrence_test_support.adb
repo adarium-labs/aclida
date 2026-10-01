@@ -102,6 +102,7 @@ package body Aclida_Occurrence_Test_Support is
         or else Starts (Request.Msgid, "expected at least")
         or else Starts (Request.Msgid, "expected at most")
         or else Starts (Request.Msgid, "expected no value")
+        or else Starts (Request.Msgid, "expected {0} to {1} values")
       then
          Arity_Calls := Arity_Calls + 1;
          Arity_Msgid := Request.Msgid;
@@ -109,7 +110,13 @@ package body Aclida_Occurrence_Test_Support is
          if Request.Param_Count >= 1 then
             Arity_Param_1 := Request.Params (1);
          end if;
-         if Request.Param_Count >= 2 then
+         --  Arity_Param_2 is the value count ("got {N}"): the range msgid
+         --  "expected {0} to {1} values, got {2}" carries it third.
+         if Starts (Request.Msgid, "expected {0} to {1} values") then
+            if Request.Param_Count >= 3 then
+               Arity_Param_2 := Request.Params (3);
+            end if;
+         elsif Request.Param_Count >= 2 then
             Arity_Param_2 := Request.Params (2);
          end if;
       end if;

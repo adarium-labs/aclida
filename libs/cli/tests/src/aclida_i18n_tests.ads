@@ -13,6 +13,7 @@
 --                                default
 --    @relation(FUNC-I18N-004) -- parameters passed AS-IS, framework never
 --                                formats
+--    @relation(FUNC-HELP-021) -- delimiter annotation msgids (AC4)
 --
 --  @summary
 --  Unit tests for Aclida.CLI.I18n (translation seam + locale metadata) and
@@ -301,6 +302,20 @@ package Aclida_I18n_Tests is
    --  Test that the shell-catalog Kind_Description getter keeps its exact
    --  current bytes @relation(FUNC-I18N-001)
    procedure Test_Completion_Shell_Descriptions_Identity (T : in out I18n_Test);
+
+   ---------------------------------------------------------------------------
+   --  Delimiter annotation messages (ADR-0031)
+   ---------------------------------------------------------------------------
+
+   --  Test that the help routes the delimiter annotation through the seam as
+   --  msgid "values separated by {0}", ctxt "annotation", with the
+   --  quoted character list as its only parameter @relation(FUNC-HELP-021)
+   procedure Test_Delimiter_Annotation_Msgid_Through_Seam (T : in out I18n_Test);
+
+   --  Test that the character list is joined through the translatable
+   --  msgids "{0}, {1}" and "{0} or {1}" (ctxt "annotation")
+   --  @relation(FUNC-HELP-021) @relation(FUNC-I18N-004)
+   procedure Test_Delimiter_Joining_Msgids_Through_Seam (T : in out I18n_Test);
 
    ---------------------------------------------------------------------------
    --  Test Suite

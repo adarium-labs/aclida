@@ -7,16 +7,27 @@
 -------------------------------------------------------------------------------
 --
 --  Requirements Verification:
---    @relation(FUNC-SHELL-019) @relation(FUNC-SHELL-014)
+--    @relation(FUNC-SHELL-019) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-020)
 --
 --  KI-027: the hidden `__complete` sub-command run in process through the
 --  Capture sinks; its stdout (directive line, then one candidate per line,
 --  bash format) is compared byte for byte.
+--
+--  FUNC-SHELL-020: attached delimited values and bare optional-value
+--  options, with ACLIDA_COMPLETE_SHELL=bash (words split on '=') and
+--  ACLIDA_COMPLETE_SHELL=zsh (one cursor word, zsh output format).
+
+with Ada.Strings.Fixed;
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
 with String_Types; use String_Types;
+
+with Aclida.CLI.Arity;
+with Aclida.CLI.Completion;
+with Aclida.CLI.Completion.Shells.Zsh_Backend;
+with Aclida.CLI.Types.Constrained.Enumerations;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
@@ -27,6 +38,14 @@ package body Aclida_Completion_Runtime_Tests is
    package Args renames Occ.Args;
    package Cmd renames Occ.Cmd;
    package Strs renames Occ.String_Args;
+   package Comp renames Aclida.CLI.Completion;
+   package Zsh_Backend renames Aclida.CLI.Completion.Shells.Zsh_Backend;
+
+   use type Comp.Completion_Directive;
+
+   type Color_Choice is (Always, Never, Auto);
+
+   package Color_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Color_Choice);
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -83,6 +102,104 @@ package body Aclida_Completion_Runtime_Tests is
         (R.Stdout = Expected,
          "__complete -- " & Line & ": expected" & LF & "[" & Expected & "]" & LF & "got" & LF & "[" & R.Stdout & "]");
    end Assert_Output;
+
+   --  FUNC-SHELL-020 tree:
+   --  app
+   --    project           --project-dir <PROJECT_DIR> (inheritable)
+   --      build           --tag (delimiters ",;", at least 1; quick, slow, debug)
+   --                      --color[=COLOR] (optional value; always, never, auto)
+   --                      <target> (alpha, beta)
+   function New_Surface_Tree return Root.Root_Command_Access is
+      App        : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      Project    : Cmd.Command := Cmd.Make_Command (+"project", +"Project commands");
+      Build      : Cmd.Command := Cmd.Make_Command (+"build", +"Build the project");
+      Project_Id : Cmd.Command_Id;
+      Build_Id   : Cmd.Command_Id;
+      Tag        : constant Args.Argument_Access :=
+        Strs.Create_Option
+          (Long_Name => +"tag", Description => +"Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => +",;");
+      Color      : constant Args.Argument_Access :=
+        Color_Args.Create_Optional_Value_Option
+          (Long_Name => +"color", Description => +"Colour mode", Implicit_Value => Always);
+      Target     : constant Args.Argument_Access := Strs.Create_Argument (+"target", +"Target");
+      Tags       : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
+      Targets    : Strs.Value_Vector := Strs.Value_Vectors.Empty_Vector;
+   begin
+      Color_Args.Set_Value_Representation (Always, +"always");
+      Color_Args.Set_Value_Representation (Never, +"never");
+      Color_Args.Set_Value_Representation (Auto, +"auto");
+      Root.Clear_Translation_Function (App);
+      Root.Add_Subcommand (App, Project, Project_Id);
+      Root.Add_Option
+        (App, Project_Id, Strs.Create_Option (Long_Name => +"project-dir", Description => +"Project directory"));
+      Root.Add_Subcommand (App, Project_Id, Build, Build_Id);
+      Strs.Value_Vectors.Append (Tags, +"quick");
+      Strs.Value_Vectors.Append (Tags, +"slow");
+      Strs.Value_Vectors.Append (Tags, +"debug");
+      Strs.Allow_Values (Tag, Tags);
+      Strs.Value_Vectors.Append (Targets, +"alpha");
+      Strs.Value_Vectors.Append (Targets, +"beta");
+      Strs.Allow_Values (Target, Targets);
+      Root.Add_Option (App, Build_Id, Tag);
+      Root.Add_Option (App, Build_Id, Color);
+      Root.Add_Argument (App, Build_Id, Target);
+      return App;
+   end New_Surface_Tree;
+
+   --  `app __complete -- <Line> ['']` on the FUNC-SHELL-020 tree.
+   function Complete_Surface (Line : String; Empty_Cursor : Boolean) return Captured_Run is
+      Argv : Occ.Str_Vec.Vector := Occ.Argv ("__complete -- " & Line);
+   begin
+      if Empty_Cursor then
+         Occ.Str_Vec.Append (Argv, +"");
+      end if;
+      return Run_Captured (New_Surface_Tree, Argv);
+   end Complete_Surface;
+
+   procedure Assert_Surface_Output (Line : String; Expected : String; Label : String; Empty_Cursor : Boolean := False)
+   is
+      R : constant Captured_Run := Complete_Surface (Line, Empty_Cursor);
+   begin
+      Assert
+        (R.Stdout = Expected,
+         Label
+         & ": __complete -- "
+         & Line
+         & ": expected"
+         & LF
+         & "["
+         & Expected
+         & "]"
+         & LF
+         & "got"
+         & LF
+         & "["
+         & R.Stdout
+         & "]");
+   end Assert_Surface_Output;
+
+   --  Value candidates (no description) as the zsh backend prints them, with
+   --  the directive of value candidates (no file completion, keep order).
+   function Zsh_Values (A : String; B : String := ""; C : String := "") return String is
+      Result : Comp.Completion_Result := Comp.Empty_Result;
+
+      procedure Add (S : String) is
+      begin
+         if S'Length > 0 then
+            Comp.Append (Result, +S);
+         end if;
+      end Add;
+   begin
+      Result.Directive := Comp.Directive_No_File_Completion or Comp.Directive_Keep_Order;
+      Add (A);
+      Add (B);
+      Add (C);
+      return To_UTF_8 (Zsh_Backend.Format_Output (Result));
+   end Zsh_Values;
+
+   --  True when Output has a candidate line that starts with Value.
+   function Has_Line_Starting (Output : String; Value : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Output, LF & Value) > 0);
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -182,6 +299,93 @@ package body Aclida_Completion_Runtime_Tests is
       Assert_Output ("completion z", "6" & LF & "zsh" & LF, Empty_Cursor => False);
    end Test_Positional_Values_Offered;
 
+   --  bash splits `--tag=quick,d` into `--tag`, `=`, `quick,d` and replaces
+   --  only the cursor word: the candidates carry no `--tag=` part, and a
+   --  cursor on the `=` word gets `=<value>` candidates.
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Bash_Attached_Delimited_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  Arrange
+      Set_Env ("ACLIDA_COMPLETE_SHELL", "bash");
+
+      --  Act/Assert
+      Assert_Surface_Output
+        ("project build --tag = quick,d", "6" & LF & "quick,debug" & LF, "020-AC2: bash attached delimited value");
+      Assert_Surface_Output
+        ("project build --tag =",
+         "6" & LF & "=quick" & LF & "=slow" & LF & "=debug" & LF,
+         "020-AC2: bash cursor on '='");
+      Assert_Surface_Output
+        ("project build --tag quick,s", "6" & LF & "quick,slow" & LF, "020-AC1: bash separate delimited value");
+      Assert_Surface_Output ("project build --color = n", "6" & LF & "never" & LF, "020-AC4: bash --color=n");
+      Assert_Surface_Output
+        ("project build --color =",
+         "6" & LF & "=always" & LF & "=never" & LF & "=auto" & LF,
+         "020-AC4: bash --color= (cursor on '=')");
+   end Test_Bash_Attached_Delimited_Value;
+
+   --  zsh keeps `--tag=quick,d` as one word: the candidates are spelled
+   --  with the `--tag=` part.
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Zsh_Attached_Delimited_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  Arrange
+      Set_Env ("ACLIDA_COMPLETE_SHELL", "zsh");
+
+      --  Act/Assert
+      Assert_Surface_Output
+        ("project build --tag=quick,d", Zsh_Values ("--tag=quick,debug"), "020-AC2: zsh attached delimited value");
+      Assert_Surface_Output
+        ("project build --tag=slow;",
+         Zsh_Values ("--tag=slow;quick", "--tag=slow;slow", "--tag=slow;debug"),
+         "020-AC2: zsh attached value after the alternative delimiter");
+      Assert_Surface_Output
+        ("project build --color=",
+         Zsh_Values ("--color=always", "--color=never", "--color=auto"),
+         "020-AC4: zsh --color=");
+      Assert_Surface_Output ("project build --color=n", Zsh_Values ("--color=never"), "020-AC4: zsh --color=n");
+   end Test_Zsh_Attached_Delimited_Value;
+
+   --  A bare optional-value option does not take the next word: the
+   --  positional, then the options are offered, never always/never/auto.
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Bash_Bare_Optional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  Arrange
+      Set_Env ("ACLIDA_COMPLETE_SHELL", "bash");
+
+      --  Act/Assert: --color is used (Single) and so not offered again.
+      Assert_Surface_Output
+        ("project build --color",
+         "6" & LF & "alpha" & LF & "beta" & LF & "--tag" & LF & "--help" & LF & "-h" & LF & "--project-dir" & LF,
+         "020-AC3: bash --color <TAB>",
+         Empty_Cursor => True);
+   end Test_Bash_Bare_Optional_Value;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Zsh_Bare_Optional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  Arrange
+      Set_Env ("ACLIDA_COMPLETE_SHELL", "zsh");
+
+      --  Act
+      declare
+         Run      : constant Captured_Run := Complete_Surface ("project build --color", Empty_Cursor => True);
+         Out_Text : constant String := Run.Stdout;
+      begin
+         --  Assert
+         Assert (Has_Line_Starting (Out_Text, "alpha"), "020-AC3: zsh --color <TAB> must offer the positional alpha");
+         Assert (Has_Line_Starting (Out_Text, "--tag"), "020-AC3: zsh --color <TAB> must offer --tag");
+         Assert (not Has_Line_Starting (Out_Text, "always"), "020-AC3: zsh --color <TAB> must not offer always");
+         Assert (not Has_Line_Starting (Out_Text, "never"), "020-AC3: zsh --color <TAB> must not offer never");
+         Assert (not Has_Line_Starting (Out_Text, "auto"), "020-AC3: zsh --color <TAB> must not offer auto");
+      end;
+   end Test_Zsh_Bare_Optional_Value;
+
    ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
@@ -199,6 +403,10 @@ package body Aclida_Completion_Runtime_Tests is
       Add (Test_Used_Single_Option_Not_Offered'Access, "FUNC-SHELL-014/019: used option not offered, long or short");
       Add (Test_Allowed_Values_Offered'Access, "FUNC-SHELL-019: Allow_Values offered, prefix filtered");
       Add (Test_Positional_Values_Offered'Access, "FUNC-SHELL-019: positional values offered (completion SHELL)");
+      Add (Test_Bash_Attached_Delimited_Value'Access, "FUNC-SHELL-020: bash attached and delimited values");
+      Add (Test_Zsh_Attached_Delimited_Value'Access, "FUNC-SHELL-020: zsh attached and delimited values");
+      Add (Test_Bash_Bare_Optional_Value'Access, "FUNC-SHELL-020: bash bare optional-value option");
+      Add (Test_Zsh_Bare_Optional_Value'Access, "FUNC-SHELL-020: zsh bare optional-value option");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

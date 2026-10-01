@@ -30,6 +30,8 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Arity;
 
 package body Aclida_Completion_Tests is
 
@@ -3167,6 +3169,428 @@ package body Aclida_Completion_Tests is
    end Test_Typed_Shell_Catalog_Text;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020)
+   ---------------------------------------------------------------------------
+   --
+   --  Fixture (tech spec option-value-surface section 4.10), command myapp:
+   --    --tag    delimiters ",;" (canonical ','), at least one value, allowed
+   --             values quick, slow, debug
+   --    --color  optional-value enumeration (always, never, auto), implicit
+   --             value always
+   --    --name   single value, no delimiters, allowed values a,b  a,bc  x
+   --    --label  delimiter ',', completion provider recording its input
+   --    run      sub-command (own flag --verbose), only when requested
+   --  Positional lookup: index 1 -> target (alpha, beta), any other index ->
+   --  extra (wrong), so a miscounted positional index is visible.
+   --
+   --  Word shapes of the cursor word (tech spec 4.10 step 1): Whole
+   --  (zsh/fish/PowerShell: "--tag=quick,d"), After_Equals (bash:
+   --  "--tag", "=", "quick,d") and Equals_Only (bash: "--tag", "=").
+
+   type Color_Choice is (Always, Never, Auto);
+
+   package Color_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Color_Choice);
+
+   type Value_Surface_Completion_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Value_Surface_Completion_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Value_Surface_Completion_Test_Case);
+
+   procedure Test_Delimited_Separate_Value_Completes_After_Last_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Delimited_Provider_Receives_Remainder (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Attached_Delimited_Value_Whole_Word (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Attached_Delimited_Value_Bash_After_Equals (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Attached_Value_Bash_Equals_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bare_Optional_Value_Next_Word_Is_Not_A_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bare_Optional_Value_Next_Word_Is_First_Positional (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Optional_Value_Attached_Whole_Word (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Optional_Value_Attached_Bash_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Undelimited_Value_Filtered_As_A_Whole (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Bash_Split_Words_Not_Counted_As_Positionals (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Value_Surface_Completion_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Value_Surface_Completion_Test_Case) is
+      use AUnit.Test_Cases;
+
+      procedure Add (Routine : Test_Routine; Label : String) is
+      begin
+         Add_Routine (T, (Routine, AUnit.Format (Label)));
+      end Add;
+   begin
+      Add
+        (Test_Delimited_Separate_Value_Completes_After_Last_Delimiter'Access,
+         "FUNC-SHELL-020 AC1: --tag a,b completes after the last delimiter, prefix kept");
+      Add
+        (Test_Delimited_Provider_Receives_Remainder'Access,
+         "FUNC-SHELL-020: a provider of a delimited option receives the part after the last delimiter");
+      Add
+        (Test_Attached_Delimited_Value_Whole_Word'Access,
+         "FUNC-SHELL-020 AC2: --tag=quick,d completes to --tag=quick,debug (whole word)");
+      Add
+        (Test_Attached_Delimited_Value_Bash_After_Equals'Access,
+         "FUNC-SHELL-020 AC2: bash --tag = quick,d completes to quick,debug");
+      Add
+        (Test_Attached_Value_Bash_Equals_Only'Access,
+         "FUNC-SHELL-020 AC2: bash --tag = (cursor on '=') completes to =<value>");
+      Add
+        (Test_Bare_Optional_Value_Next_Word_Is_Not_A_Value'Access,
+         "FUNC-SHELL-020 AC3: --color <TAB> offers sub-commands and options, never the values");
+      Add
+        (Test_Bare_Optional_Value_Next_Word_Is_First_Positional'Access,
+         "FUNC-SHELL-020 AC3: --color <TAB> offers the first positional's candidates");
+      Add
+        (Test_Optional_Value_Attached_Whole_Word'Access,
+         "FUNC-SHELL-020 AC4: --color= and --color=n complete the attached value (whole word)");
+      Add
+        (Test_Optional_Value_Attached_Bash_Shapes'Access,
+         "FUNC-SHELL-020 AC4: bash --color = n and --color = complete the attached value");
+      Add
+        (Test_Undelimited_Value_Filtered_As_A_Whole'Access,
+         "FUNC-SHELL-020 AC5: --name a,b without delimiters filters on a,b as a whole");
+      Add
+        (Test_Bash_Split_Words_Not_Counted_As_Positionals'Access,
+         "FUNC-SHELL-020: bash '=' and attached value are not sub-command or positional words");
+   end Register_Tests;
+
+   --  Handles returned by the lookups (rebuilt by every Surface_Complete).
+   Surface_Tag    : Args.Nullable_Argument_Access := null;
+   Surface_Color  : Args.Nullable_Argument_Access := null;
+   Surface_Name   : Args.Nullable_Argument_Access := null;
+   Surface_Label  : Args.Nullable_Argument_Access := null;
+   Surface_Target : Args.Nullable_Argument_Access := null;
+   Surface_Extra  : Args.Nullable_Argument_Access := null;
+
+   --  What the --label provider was last called with, and how many times.
+   Label_Provider_Input : String_Type := Empty_String;
+   Label_Provider_Calls : Natural := 0;
+
+   function Label_Provider (Incomplete : String_Type) return Completion_Result is
+   begin
+      Label_Provider_Input := Incomplete;
+      Label_Provider_Calls := Label_Provider_Calls + 1;
+      return Single_Result (+"abc", Empty_String);
+   end Label_Provider;
+
+   function Surface_Lookup (Long_Name : String_Type) return Args.Nullable_Argument_Access is
+      Name_Str : constant String := To_Latin_1 (Long_Name);
+   begin
+      if Name_Str = "tag" then
+         return Surface_Tag;
+      elsif Name_Str = "color" then
+         return Surface_Color;
+      elsif Name_Str = "name" then
+         return Surface_Name;
+      elsif Name_Str = "label" then
+         return Surface_Label;
+      end if;
+      return null;
+   end Surface_Lookup;
+
+   function Surface_Positional_Lookup
+     (Command_Id : Cmd.Command_Id; Index : Positive) return Args.Nullable_Argument_Access
+   is
+      pragma Unreferenced (Command_Id);
+   begin
+      if Index = 1 then
+         return Surface_Target;
+      end if;
+      return Surface_Extra;
+   end Surface_Positional_Lookup;
+
+   --  Up to three ASCII values (empty actuals are skipped).
+   function Values_Of (A : String; B : String := ""; C : String := "") return String_Args.Value_Vector is
+      V : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
+
+      procedure Add (S : String) is
+      begin
+         if S'Length > 0 then
+            String_Args.Value_Vectors.Append (V, +S);
+         end if;
+      end Add;
+   begin
+      Add (A);
+      Add (B);
+      Add (C);
+      return V;
+   end Values_Of;
+
+   procedure Build_Surface_Handles is
+      Tag       : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"tag", Description => +"Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => +",;");
+      Color     : constant Args.Argument_Access :=
+        Color_Args.Create_Optional_Value_Option
+          (Long_Name => +"color", Description => +"Colour mode", Implicit_Value => Always);
+      Name_Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
+      Label_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name           => +"label",
+           Description         => +"Labels",
+           Arity_In            => Aclida.CLI.Arity.At_Least (1),
+           Delimiters          => +",",
+           Completion_Provider => Label_Provider'Access);
+      Target    : constant Args.Argument_Access := String_Args.Create_Argument (+"target", +"Target");
+      Extra     : constant Args.Argument_Access := String_Args.Create_Argument (+"extra", +"Extra");
+   begin
+      Color_Args.Set_Value_Representation (Always, +"always");
+      Color_Args.Set_Value_Representation (Never, +"never");
+      Color_Args.Set_Value_Representation (Auto, +"auto");
+      String_Args.Allow_Values (Tag, Values_Of ("quick", "slow", "debug"));
+      String_Args.Allow_Values (Name_Opt, Values_Of ("a,b", "a,bc", "x"));
+      String_Args.Allow_Values (Target, Values_Of ("alpha", "beta"));
+      String_Args.Allow_Values (Extra, Values_Of ("wrong"));
+      Surface_Tag := Tag;
+      Surface_Color := Color;
+      Surface_Name := Name_Opt;
+      Surface_Label := Label_Opt;
+      Surface_Target := Target;
+      Surface_Extra := Extra;
+      Label_Provider_Input := Empty_String;
+      Label_Provider_Calls := 0;
+   end Build_Surface_Handles;
+
+   --  Complete the LAST word of Words (Words (1) is the program name).
+   function Surface_Complete
+     (Words : Args.String_Type_Array; With_Subcommand : Boolean := True) return Completion_Result
+   is
+      Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_Id      : Cmd.Command_Id;
+      Run_Id       : Cmd.Command_Id;
+      Root_Command : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
+      Run_Cmd      : Cmd.Command := Cmd.Make_Command (+"run", +"Run command");
+   begin
+      Build_Surface_Handles;
+      Cmd.Add_Option (Root_Command, Par.Def_Long_Option (+"tag", True, +"Tags", Delimiters => +",;"));
+      Cmd.Add_Option
+        (Root_Command, Par.Def_Long_Option (+"color", True, +"Colour mode", Max_Values => 1, Optional_Value => True));
+      Cmd.Add_Option (Root_Command, Par.Def_Long_Option (+"name", True, +"Name", Max_Values => 1));
+      Cmd.Add_Option (Root_Command, Par.Def_Long_Option (+"label", True, +"Labels", Delimiters => +","));
+      Cmd.Add_Option (Run_Cmd, Par.Def_Flag ('v', +"verbose", +"Verbose output"));
+      Cmd.Add_Command (Registry, Root_Command, Root_Id);
+      if With_Subcommand then
+         Cmd.Add_Subcommand (Registry, Root_Id, Run_Cmd, Run_Id);
+      end if;
+      return
+        Engine.Generate_Completions
+          (Registry,
+           Root_Id,
+           Words,
+           Words'Length,
+           Argument_Lookup   => Surface_Lookup'Access,
+           Positional_Lookup => Surface_Positional_Lookup'Access);
+   end Surface_Complete;
+
+   --  The candidate values, in order, joined with '|'.
+   function Items_Image (Result : Completion_Result) return String is
+      Acc : String_Type := Empty_String;
+   begin
+      for I in 1 .. Item_Count (Result) loop
+         if I > 1 then
+            Acc := Acc & To_String_Type ("|");
+         end if;
+         Acc := Acc & Completion_Item_Vectors.Element (Result.Items, I).Value;
+      end loop;
+      return To_Latin_1 (Acc);
+   end Items_Image;
+
+   procedure Assert_Candidates (Words : Args.String_Type_Array; Expected : String; Label : String) is
+      Got : constant String := Items_Image (Surface_Complete (Words));
+   begin
+      Assert (Got = Expected, Label & ": expected [" & Expected & "], got [" & Got & "]");
+   end Assert_Candidates;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Delimited_Separate_Value_Completes_After_Last_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      pragma Unreferenced (T);
+   begin
+      --  Arrange/Act/Assert: --tag declares ",;" and quick, slow, debug.
+      Assert_Candidates ([+"myapp", +"--tag", +"q"], "quick", "020-AC1: --tag q");
+      Assert_Candidates ([+"myapp", +"--tag", +"quick,s"], "quick,slow", "020-AC1: --tag quick,s");
+      Assert_Candidates
+        ([+"myapp", +"--tag", +"slow;"], "slow;quick|slow;slow|slow;debug", "020-AC1: --tag 'slow;' (alternative)");
+      Assert_Candidates
+        ([+"myapp", +"--tag", +"quick,"],
+         "quick,quick|quick,slow|quick,debug",
+         "020-AC1: --tag quick, (trailing canonical delimiter)");
+      --  The LAST delimiter wins, whichever of the set it is.
+      Assert_Candidates ([+"myapp", +"--tag", +"slow;quick,d"], "slow;quick,debug", "020-AC1: --tag slow;quick,d");
+      --  An empty cursor word: every value, as before (FUNC-SHELL-019).
+      Assert_Candidates ([+"myapp", +"--tag", +""], "quick|slow|debug", "020-AC1: --tag <empty>");
+   end Test_Delimited_Separate_Value_Completes_After_Last_Delimiter;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Delimited_Provider_Receives_Remainder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Result : Completion_Result;
+   begin
+      --  Act: --label (delimiter ',', provider) with "x,ab" at the cursor.
+      Result := Surface_Complete ([+"myapp", +"--label", +"x,ab"]);
+
+      --  Assert: the provider sees the remainder, the kept part is prefixed.
+      Assert (Label_Provider_Calls >= 1, "020-AC1: the provider of a delimited option must be called");
+      Assert
+        (To_Latin_1 (Label_Provider_Input) = "ab",
+         "020-AC1: the provider must receive the part after the last delimiter, got ["
+         & To_Latin_1 (Label_Provider_Input)
+         & "]");
+      Assert
+        (Items_Image (Result) = "x,abc", "020-AC1: provider candidate prefixed with x, got " & Items_Image (Result));
+
+      --  Same in the attached whole-word shape.
+      Result := Surface_Complete ([+"myapp", +"--label=x,ab"]);
+      Assert
+        (To_Latin_1 (Label_Provider_Input) = "ab",
+         "020-AC2: attached: the provider must receive the part after the last delimiter");
+      Assert
+        (Items_Image (Result) = "--label=x,abc",
+         "020-AC2: attached provider candidate spelled --label=x,abc, got " & Items_Image (Result));
+   end Test_Delimited_Provider_Receives_Remainder;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Attached_Delimited_Value_Whole_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  zsh / fish / PowerShell keep "--tag=quick,d" as one cursor word.
+      Assert_Candidates ([+"myapp", +"--tag=quick,d"], "--tag=quick,debug", "020-AC2: whole --tag=quick,d");
+      Assert_Candidates ([+"myapp", +"--tag=q"], "--tag=quick", "020-AC2: whole --tag=q");
+      Assert_Candidates
+        ([+"myapp", +"--tag="], "--tag=quick|--tag=slow|--tag=debug", "020-AC2: whole --tag= (every value)");
+      Assert_Candidates
+        ([+"myapp", +"--tag=slow;"],
+         "--tag=slow;quick|--tag=slow;slow|--tag=slow;debug",
+         "020-AC2: whole --tag=slow; (alternative delimiter)");
+   end Test_Attached_Delimited_Value_Whole_Word;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Attached_Delimited_Value_Bash_After_Equals (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  bash (COMP_WORDBREAKS holds '=') gives "--tag", "=", "quick,d" and
+      --  replaces only the cursor word "quick,d": no "--tag=" in the result.
+      Assert_Candidates ([+"myapp", +"--tag", +"=", +"quick,d"], "quick,debug", "020-AC2: bash --tag = quick,d");
+      Assert_Candidates ([+"myapp", +"--tag", +"=", +"q"], "quick", "020-AC2: bash --tag = q");
+      Assert_Candidates
+        ([+"myapp", +"--tag", +"=", +"slow;"], "slow;quick|slow;slow|slow;debug", "020-AC2: bash --tag = slow;");
+   end Test_Attached_Delimited_Value_Bash_After_Equals;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Attached_Value_Bash_Equals_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  bash with the cursor on the "=" word: bash replaces "=", so every
+      --  candidate is spelled "=<value>".
+      Assert_Candidates ([+"myapp", +"--tag", +"="], "=quick|=slow|=debug", "020-AC2: bash --tag = (equals only)");
+   end Test_Attached_Value_Bash_Equals_Only;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Bare_Optional_Value_Next_Word_Is_Not_A_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Result : Completion_Result;
+   begin
+      --  Act: the word after a bare optional-value option.
+      Result := Surface_Complete ([+"myapp", +"--color", +""]);
+
+      --  Assert: sub-commands and options, never the option's values.
+      Assert (Has_Item (Result, "run"), "020-AC3: --color <TAB> must offer the sub-command run");
+      Assert (Has_Item (Result, "--tag"), "020-AC3: --color <TAB> must offer the option --tag");
+      Assert (Has_Item (Result, "--help"), "020-AC3: --color <TAB> must offer --help");
+      Assert (not Has_Item (Result, "always"), "020-AC3: --color <TAB> must not offer always");
+      Assert (not Has_Item (Result, "never"), "020-AC3: --color <TAB> must not offer never");
+      Assert (not Has_Item (Result, "auto"), "020-AC3: --color <TAB> must not offer auto");
+
+      --  A prefix of a value is not completed as a value either.
+      Result := Surface_Complete ([+"myapp", +"--color", +"n"]);
+      Assert (not Has_Item (Result, "never"), "020-AC3: --color n<TAB> must not offer never");
+
+      --  The bare option does not swallow the next word: run is resolved.
+      Result := Surface_Complete ([+"myapp", +"--color", +"run", +"--"]);
+      Assert (Has_Item (Result, "--verbose"), "020-AC3: --color run --<TAB> must resolve run and offer its --verbose");
+   end Test_Bare_Optional_Value_Next_Word_Is_Not_A_Value;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Bare_Optional_Value_Next_Word_Is_First_Positional (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Result : Completion_Result;
+   begin
+      --  Act: no sub-command, so the next word is the FIRST positional.
+      Result := Surface_Complete ([+"myapp", +"--color", +""], With_Subcommand => False);
+
+      --  Assert
+      Assert (Has_Item (Result, "alpha"), "020-AC3: --color <TAB> must offer the first positional's alpha");
+      Assert (Has_Item (Result, "beta"), "020-AC3: --color <TAB> must offer the first positional's beta");
+      Assert (not Has_Item (Result, "wrong"), "020-AC3: --color must not be counted as a positional");
+      Assert (not Has_Item (Result, "always"), "020-AC3: --color <TAB> must not offer always");
+   end Test_Bare_Optional_Value_Next_Word_Is_First_Positional;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Optional_Value_Attached_Whole_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Candidates
+        ([+"myapp", +"--color="], "--color=always|--color=never|--color=auto", "020-AC4: whole --color=");
+      Assert_Candidates ([+"myapp", +"--color=n"], "--color=never", "020-AC4: whole --color=n");
+   end Test_Optional_Value_Attached_Whole_Word;
+
+   --  @relation(FUNC-SHELL-020)
+   procedure Test_Optional_Value_Attached_Bash_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Candidates ([+"myapp", +"--color", +"=", +"n"], "never", "020-AC4: bash --color = n");
+      Assert_Candidates ([+"myapp", +"--color", +"="], "=always|=never|=auto", "020-AC4: bash --color = (equals only)");
+   end Test_Optional_Value_Attached_Bash_Shapes;
+
+   --  @relation(FUNC-SHELL-020) @relation(FUNC-SHELL-019)
+   procedure Test_Undelimited_Value_Filtered_As_A_Whole (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  --name declares no delimiter: ',' is an ordinary character.
+      Assert_Candidates ([+"myapp", +"--name", +"a,b"], "a,b|a,bc", "020-AC5: --name a,b");
+      Assert_Candidates ([+"myapp", +"--name", +"a,"], "a,b|a,bc", "020-AC5: --name a,");
+      Assert_Candidates ([+"myapp", +"--name=a,b"], "--name=a,b|--name=a,bc", "020-AC5: whole --name=a,b");
+      Assert_Candidates ([+"myapp", +"--name", +"=", +"a,b"], "a,b|a,bc", "020-AC5: bash --name = a,b");
+   end Test_Undelimited_Value_Filtered_As_A_Whole;
+
+   --  Tech spec 4.10 step 1: the normalised words feed command resolution,
+   --  context analysis and the already-used collection.
+   --  @relation(FUNC-SHELL-020) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-019)
+   procedure Test_Bash_Split_Words_Not_Counted_As_Positionals (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Result : Completion_Result;
+   begin
+      --  "=" and "quick" belong to --tag: the sub-command is still expected.
+      Result := Surface_Complete ([+"myapp", +"--tag", +"=", +"quick", +""]);
+      Assert (Has_Item (Result, "run"), "020: bash --tag = quick <TAB> must still offer the sub-command run");
+      Assert (not Has_Item (Result, "--tag"), "020: bash --tag = quick: the used Single --tag is not offered");
+      Assert (Has_Item (Result, "--name"), "020: bash --tag = quick <TAB> must offer the unused --name");
+
+      --  The sub-command after the split value is resolved.
+      Result := Surface_Complete ([+"myapp", +"--tag", +"=", +"quick", +"run", +"--"]);
+      Assert (Has_Item (Result, "--verbose"), "020: bash --tag = quick run --<TAB> must offer run's --verbose");
+
+      --  Without sub-command: the cursor word is the FIRST positional.
+      Result := Surface_Complete ([+"myapp", +"--tag", +"=", +"quick", +""], With_Subcommand => False);
+      Assert (Has_Item (Result, "alpha"), "020: bash --tag = quick <TAB> must offer the first positional");
+      Assert (not Has_Item (Result, "wrong"), "020: bash '=' and the value must not be counted as positionals");
+
+      --  The same with the optional-value option.
+      Result := Surface_Complete ([+"myapp", +"--color", +"=", +"never", +""], With_Subcommand => False);
+      Assert (Has_Item (Result, "alpha"), "020: bash --color = never <TAB> must offer the first positional");
+      Assert (not Has_Item (Result, "wrong"), "020: bash --color = never: no positional miscount");
+   end Test_Bash_Split_Words_Not_Counted_As_Positionals;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
 
@@ -3188,6 +3612,7 @@ package body Aclida_Completion_Tests is
       Result.Add_Test (new Completion_Install_Test_Case);
       Result.Add_Test (new Shell_Detect_Test_Case);
       Result.Add_Test (new Shell_Enum_Argument_Test_Case);
+      Result.Add_Test (new Value_Surface_Completion_Test_Case);
       return Result;
    end Suite;
 

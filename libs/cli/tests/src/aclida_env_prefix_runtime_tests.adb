@@ -500,6 +500,15 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  @relation(REQ-ENVPREF-001) @relation(FUNC-SHELL-002-H)
    procedure Test_Variadic_Env_Value_Splits_On_Colon (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
+   procedure Test_Shell_002H_AC4_Repeatable_Delimited_Elements (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
+   procedure Test_Shell_002H_AC5_Declared_Delimiters_Split (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
+   procedure Test_Shell_002H_AC6_Single_Delimited_Arity_Violation (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  @relation(REQ-ENVPREF-001)
    procedure Test_Env_Presence_Sets_Flag (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -551,6 +560,19 @@ package body Aclida_Env_Prefix_Runtime_Tests is
         (T,
          (Test_Variadic_Env_Value_Splits_On_Colon'Access,
           AUnit.Format ("Variadic option: env value 'a:b:c' decodes to three values in order")));
+      --  @relation(FUNC-SHELL-002-H)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Shell_002H_AC4_Repeatable_Delimited_Elements'Access,
+          AUnit.Format ("002-H AC4: APP_TAGS=a,b:c Repeatable delimited: occurrences [a, b] and [c]")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Shell_002H_AC5_Declared_Delimiters_Split'Access,
+          AUnit.Format ("002-H AC5: APP_TAGS=a;b and a,,b split on the declared ',;'")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Shell_002H_AC6_Single_Delimited_Arity_Violation'Access,
+          AUnit.Format ("002-H AC6: APP_PAIR=a,b:c Single exactly 2: three values, arity violation")));
       --  @relation(REQ-ENVPREF-001)
       AUnit.Test_Cases.Add_Routine
         (T,
@@ -804,6 +826,135 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
       Clear_Env_Var (Env_Var);
    end Test_Variadic_Env_Value_Splits_On_Colon;
+
+   --  -------------------------------------------------------------------------
+   --  FUNC-SHELL-002-H amendment (ADR-0031): declared delimiters run AFTER
+   --  the ':' decoding, on each decoded element, empty fields kept.
+
+   --  The values bound to a string handle joined with ", " (tags image).
+   function Joined_Values (Opt : Args.Argument_Access) return String is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. String_Args.Value_Count (Opt) loop
+         if I > 1 then
+            Result := Result & String'(", ");
+         end if;
+         Result := Result & String_Args.Get_Value_At (Opt, I);
+      end loop;
+      return To_Latin_1 (Result);
+   end Joined_Values;
+
+   --  AC4: APP_TAGS=a,b:c on a Repeatable option with delimiter ',' and
+   --  arity 1 or more: occurrences [a, b] and [c]; the handler sees a, b, c.
+   procedure Test_Shell_002H_AC4_Repeatable_Delimited_Elements (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Env_Var : constant String := "MYAPP_TAGS";
+      App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Opt     : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name   => +"tags",
+           Description => +"Tags",
+           Arity_In    => Ar.One_Plus,
+           Delimiters  => +",",
+           Occurrences => Args.Repeatable);
+      Code    : Root.Exit_Code;
+   begin
+      Reset_Handler_Counter;
+      Ensure_Env_Absent (Env_Var);
+      Ada.Environment_Variables.Set (Env_Var, "a,b:c");
+
+      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Add_Option (App, Opt);
+
+      Code := Root.Run (App, Make_Argv);
+
+      Assert (Code = Root.Exit_Success, "002-H AC4: the run succeeds (each element is one valid occurrence)");
+      Assert (Handler_Invocations = 1, "002-H AC4: the handler runs");
+      Assert
+        (Joined_Values (Opt) = "a, b, c",
+         "002-H AC4: ':' decoding then ',' splitting gives 'a, b, c', got '" & Joined_Values (Opt) & "'");
+      Assert (Args.Get_Value_Source (Opt) = VS.Environment, "002-H AC4: the values come from the environment");
+
+      Clear_Env_Var (Env_Var);
+   end Test_Shell_002H_AC4_Repeatable_Delimited_Elements;
+
+   --  AC5: APP_TAGS=a;b on an option declaring ',;': two values a, b;
+   --  APP_TAGS=a,,b: three values a, "", b.
+   procedure Test_Shell_002H_AC5_Declared_Delimiters_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Env_Var : constant String := "MYAPP_TAGS";
+
+      function New_Tags return Args.Argument_Access
+      is (String_Args.Create_Option
+            (Long_Name => +"tags", Description => +"Tags", Arity_In => Ar.One_Plus, Delimiters => +",;"));
+   begin
+      Ensure_Env_Absent (Env_Var);
+      Ada.Environment_Variables.Set (Env_Var, "a;b");
+      declare
+         App  : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+         Opt  : constant Args.Argument_Access := New_Tags;
+         Code : Root.Exit_Code;
+      begin
+         Reset_Handler_Counter;
+         Root.Set_Env_Prefix (App, +App_Prefix);
+         Root.Add_Option (App, Opt);
+         Code := Root.Run (App, Make_Argv);
+         Assert (Code = Root.Exit_Success, "002-H AC5 a;b: the run succeeds");
+         Assert (String_Args.Value_Count (Opt) = 2, "002-H AC5 a;b: two values");
+         Assert (Joined_Values (Opt) = "a, b", "002-H AC5 a;b: values 'a, b', got '" & Joined_Values (Opt) & "'");
+         Assert (Args.Get_Value_Source (Opt) = VS.Environment, "002-H AC5: the values come from the environment");
+      end;
+
+      Ada.Environment_Variables.Set (Env_Var, "a,,b");
+      declare
+         App  : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+         Opt  : constant Args.Argument_Access := New_Tags;
+         Code : Root.Exit_Code;
+      begin
+         Reset_Handler_Counter;
+         Root.Set_Env_Prefix (App, +App_Prefix);
+         Root.Add_Option (App, Opt);
+         Code := Root.Run (App, Make_Argv);
+         Assert (Code = Root.Exit_Success, "002-H AC5 a,,b: the run succeeds");
+         Assert (String_Args.Value_Count (Opt) = 3, "002-H AC5 a,,b: three values (empty field kept)");
+         Assert (String_Args.Get_Value_At (Opt, 1) = +"a", "002-H AC5 a,,b: value 1 is 'a'");
+         Assert (String_Args.Get_Value_At (Opt, 2) = Empty_String, "002-H AC5 a,,b: value 2 is ''");
+         Assert (String_Args.Get_Value_At (Opt, 3) = +"b", "002-H AC5 a,,b: value 3 is 'b'");
+      end;
+
+      Clear_Env_Var (Env_Var);
+   end Test_Shell_002H_AC5_Declared_Delimiters_Split;
+
+   --  AC6: APP_PAIR=a,b:c on a Single option with delimiter ',' and arity
+   --  exactly 2: three values in one occurrence, arity violation (usage
+   --  error, no handler, nothing bound).
+   procedure Test_Shell_002H_AC6_Single_Delimited_Arity_Violation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Env_Var : constant String := "MYAPP_PAIR";
+      App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
+      Opt     : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name   => +"pair",
+           Description => +"Pair",
+           Arity_In    => Ar.Exactly (2),
+           Delimiters  => +",",
+           Occurrences => Args.Single);
+      Code    : Root.Exit_Code;
+   begin
+      Reset_Handler_Counter;
+      Ensure_Env_Absent (Env_Var);
+      Ada.Environment_Variables.Set (Env_Var, "a,b:c");
+
+      Root.Set_Env_Prefix (App, +App_Prefix);
+      Root.Add_Option (App, Opt);
+
+      Code := Root.Run (App, Make_Argv);
+
+      Assert (Code = Root.Exit_Usage_Error, "002-H AC6: three values in the one occurrence is a usage error");
+      Assert (Handler_Invocations = 0, "002-H AC6: the arity violation aborts Run before the handler");
+
+      Clear_Env_Var (Env_Var);
+   end Test_Shell_002H_AC6_Single_Delimited_Arity_Violation;
 
    --  -------------------------------------------------------------------------
 

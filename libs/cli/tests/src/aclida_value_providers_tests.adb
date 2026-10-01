@@ -18,12 +18,16 @@ with AUnit.Test_Caller;
 with String_Types; use String_Types;
 with Aclida.Errors;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
+with Aclida.CLI.Context;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
+
+with Aclida_Integration_Support;
 
 package body Aclida_Value_Providers_Tests is
 
@@ -41,11 +45,12 @@ package body Aclida_Value_Providers_Tests is
    package Int_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Range);
 
    type Log_Level is (Trace, Debug, Info, Warn, Err);
+   pragma Unreferenced (Trace, Debug, Warn, Err);
    package Enum_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Log_Level);
 
    use type VP.Lookup_Status;
    use type VS.Value_Source;
-   use type Args.Argument_Access;
+   use type Root.Exit_Code;
 
    ---------------------------------------------------------------------------
    --  In-Test Stub Provider
@@ -215,13 +220,13 @@ package body Aclida_Value_Providers_Tests is
    begin
       --  Each result satisfies exactly one Is_* inspector.
       Assert
-        (VP.Is_Found (F) and not VP.Is_Absent (F) and not VP.Is_Skipped (F) and not VP.Is_Failed (F),
+        (VP.Is_Found (F) and then not VP.Is_Absent (F) and then not VP.Is_Skipped (F) and then not VP.Is_Failed (F),
          "Found result must satisfy only Is_Found");
       Assert
-        (VP.Is_Absent (A) and not VP.Is_Found (A) and not VP.Is_Skipped (A) and not VP.Is_Failed (A),
+        (VP.Is_Absent (A) and then not VP.Is_Found (A) and then not VP.Is_Skipped (A) and then not VP.Is_Failed (A),
          "Absent result must satisfy only Is_Absent");
       Assert
-        (VP.Is_Skipped (S) and not VP.Is_Found (S) and not VP.Is_Absent (S) and not VP.Is_Failed (S),
+        (VP.Is_Skipped (S) and then not VP.Is_Found (S) and then not VP.Is_Absent (S) and then not VP.Is_Failed (S),
          "Skipped result must satisfy only Is_Skipped");
    end Test_Inspectors_Mutually_Exclusive;
 
@@ -512,6 +517,158 @@ package body Aclida_Value_Providers_Tests is
    end Test_Failed_Provider_Does_Not_Abort;
 
    ---------------------------------------------------------------------------
+   --  Declared delimiters on provider elements (FUNC-SHELL-003-F amended,
+   --  ADR-0031): each element returned by a provider is split on the
+   --  declared delimiters, like an element of a decoded environment value.
+   ---------------------------------------------------------------------------
+
+   --  A provider returning a canned list of elements for one long name.
+   type List_Provider is new VP.Value_Provider with record
+      Match_Name : String_Type := Empty_String;
+      Elements   : VP.Value_Vector := VP.Empty_Values;
+   end record;
+
+   overriding
+   function Name (Self : List_Provider) return String_Type;
+
+   overriding
+   function Lookup (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result;
+
+   overriding
+   function Name (Self : List_Provider) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"list-stub";
+   end Name;
+
+   overriding
+   function Lookup (Self : List_Provider; Long_Name : String_Type; Path : VP.Command_Path) return VP.Lookup_Result is
+      pragma Unreferenced (Path);
+   begin
+      if Self.Match_Name /= Long_Name then
+         return VP.Make_Skipped;
+      end if;
+      return VP.Make_Found (Self.Elements);
+   end Lookup;
+
+   --  Handler spy: the provider scenarios check whether a handler ran.
+   Delimited_Handler_Runs : Natural := 0;
+
+   procedure Delimited_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Delimited_Handler_Runs := Delimited_Handler_Runs + 1;
+   end Delimited_Handler;
+
+   function New_Delimited_Root return Root.Root_Command_Access is
+   begin
+      Delimited_Handler_Runs := 0;
+      return Root.New_Root_Command (Name => +"app", Description => +"app", Handler => Delimited_Handler'Access);
+   end New_Delimited_Root;
+
+   --  The values bound to a string handle joined with ", ".
+   function Joined_Values (Opt : Args.Argument_Access) return String is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. String_Args.Value_Count (Opt) loop
+         if I > 1 then
+            Result := Result & String'(", ");
+         end if;
+         Result := Result & String_Args.Get_Value_At (Opt, I);
+      end loop;
+      return To_Latin_1 (Result);
+   end Joined_Values;
+
+   --  FUNC-SHELL-003-F AC1: elements 'a,b' and 'c' for a Repeatable option
+   --  with delimiter ',' and arity 1 or more: occurrences [a, b] and [c];
+   --  the handler sees a, b, c.
+   --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
+   procedure Test_003F_AC1_Repeatable_Elements_Split (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := New_Delimited_Root;
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name   => +"tags",
+           Description => +"Tags",
+           Arity_In    => Aclida.CLI.Arity.One_Plus,
+           Delimiters  => +",",
+           Occurrences => Args.Repeatable);
+      P    : aliased List_Provider;
+      Code : Root.Exit_Code;
+   begin
+      P.Match_Name := +"tags";
+      VP.Append (P.Elements, +"a,b");
+      VP.Append (P.Elements, +"c");
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Run (R);
+
+      Assert (Code = Root.Exit_Success, "003-F AC1: the run succeeds (each element is one valid occurrence)");
+      Assert (Delimited_Handler_Runs = 1, "003-F AC1: the handler runs");
+      Assert
+        (Joined_Values (Opt) = "a, b, c", "003-F AC1: the handler sees 'a, b, c', got '" & Joined_Values (Opt) & "'");
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
+         "003-F AC1: the values come from the configuration provider");
+   end Test_003F_AC1_Repeatable_Elements_Split;
+
+   --  FUNC-SHELL-003-F AC2: 'a,b,c' for a Single option with delimiter ','
+   --  and arity exactly 2: arity violation (three values), reported with
+   --  the provider as source.
+   --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
+   procedure Test_003F_AC2_Single_Arity_Violation_Names_Provider (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access := New_Delimited_Root;
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name   => +"pair",
+           Description => +"Pair",
+           Arity_In    => Aclida.CLI.Arity.Exactly (2),
+           Delimiters  => +",",
+           Occurrences => Args.Single);
+      P   : aliased List_Provider;
+   begin
+      P.Match_Name := +"pair";
+      VP.Append (P.Elements, +"a,b,c");
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "003-F AC2: the arity violation is a usage error");
+         Assert (Delimited_Handler_Runs = 0, "003-F AC2: no handler runs");
+         Assert
+           (Contains (Run.Stderr, "expected exactly 2 values, got 3"),
+            "003-F AC2: three values after splitting, the existing arity fragment: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "configuration provider 'list-stub'"),
+            "003-F AC2: the error names the provider as the source: " & Run.Stderr);
+      end;
+   end Test_003F_AC2_Single_Arity_Violation_Names_Provider;
+
+   --  FUNC-SHELL-003-F AC3: 'a,b' for an option WITHOUT delimiters: one
+   --  value 'a,b'.
+   --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015)
+   procedure Test_003F_AC3_No_Delimiter_No_Split (T : in out Value_Providers_Test) is
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := New_Delimited_Root;
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"tags", Description => +"Tags", Arity_In => Aclida.CLI.Arity.One_Plus);
+      P    : aliased List_Provider;
+      Code : Root.Exit_Code;
+   begin
+      P.Match_Name := +"tags";
+      VP.Append (P.Elements, +"a,b");
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Run (R);
+
+      Assert (Code = Root.Exit_Success, "003-F AC3: the run succeeds");
+      Assert (String_Args.Value_Count (Opt) = 1, "003-F AC3: one value");
+      Assert (Joined_Values (Opt) = "a,b", "003-F AC3: the value 'a,b', got '" & Joined_Values (Opt) & "'");
+   end Test_003F_AC3_No_Delimiter_No_Split;
+
+   ---------------------------------------------------------------------------
    --  Suite
    ---------------------------------------------------------------------------
 
@@ -560,6 +717,17 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test (Caller.Create ("Test_Skipped_And_Absent_Fall_Through", Test_Skipped_And_Absent_Fall_Through'Access));
       S.Add_Test (Caller.Create ("Test_First_Found_Wins_No_Merge", Test_First_Found_Wins_No_Merge'Access));
       S.Add_Test (Caller.Create ("Test_Failed_Provider_Does_Not_Abort", Test_Failed_Provider_Does_Not_Abort'Access));
+
+      --  Declared delimiters on provider elements (FUNC-SHELL-003-F, ADR-0031)
+      S.Add_Test
+        (Caller.Create
+           ("003-F AC1: Repeatable delimited elements split", Test_003F_AC1_Repeatable_Elements_Split'Access));
+      S.Add_Test
+        (Caller.Create
+           ("003-F AC2: Single exactly 2, 'a,b,c' arity error names the provider",
+            Test_003F_AC2_Single_Arity_Violation_Names_Provider'Access));
+      S.Add_Test
+        (Caller.Create ("003-F AC3: no delimiter, one value 'a,b'", Test_003F_AC3_No_Delimiter_No_Split'Access));
 
       return S;
    end Suite;

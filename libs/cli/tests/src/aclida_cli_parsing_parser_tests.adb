@@ -7,11 +7,13 @@
 --
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-021) @relation(FUNC-PARSE-022)
+--    @relation(FUNC-PARSE-030)
 
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
-with Aclida.CLI.Parsing.Tokens;
+with Aclida.Containers.String_Vectors;
+
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
@@ -21,14 +23,12 @@ package body Aclida_CLI_Parsing_Parser_Tests is
 
    use AUnit.Assertions;
 
-   package Tok renames Aclida.CLI.Parsing.Tokens;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package AST renames Aclida.CLI.Parsing.AST;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package SV renames Aclida.Containers.String_Vectors;
 
-   use type Tok.Token_Kind;
    use type AST.AST_Node_Kind;
-   use type Par.Parse_Status;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -726,6 +726,129 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Variadic_Option_Followed_By_Positional;
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Explicit Empty Values (FUNC-PARSE-030)
+   ---------------------------------------------------------------------------
+   --  Former behaviour replaced: AST.Make_Option recorded an empty value
+   --  with Has_Value => False (Post: Has_Value = (Length (Value) > 0)), and
+   --  the lexer dropped empty argv elements, so "--name ''" reported a
+   --  missing value.  Has_Value now comes from the presence of the value
+   --  token, whatever its length (FUNC-PARSE-030, tech spec §3.4).
+
+   --  The Nth option node of a parse tree
+   function Nth_Option (Tree : AST.Parse_Tree; Nth : Positive := 1) return AST.Parsed_Option is
+      Seen : Natural := 0;
+   begin
+      if not AST.Is_Empty (Tree.Nodes) then
+         for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
+            declare
+               Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
+            begin
+               if Node.Kind = AST.Node_Option then
+                  Seen := Seen + 1;
+                  if Seen = Nth then
+                     return Node.Option_Data;
+                  end if;
+               end if;
+            end;
+         end loop;
+      end if;
+      Assert (False, "the parse tree has no option node #" & Nth'Image);
+      return AST.Make_Option (To_String_Type ("none"), To_String_Type ("none"));
+   end Nth_Option;
+
+   --  Tokenize an argv with Tokenize_Args_Leveled (-m takes a value) and
+   --  parse it against Options.
+   function Parse_Argv (Args : SV.Vector; Options : Par.Option_Vector) return Par.Parse_Result is
+      Defs       : constant Lex.Leveled_Option_Def_Array :=
+        [(Def => (Short_Name => 'm', Requires_Value => True), Level => 0, Inherited => True)];
+      No_Levels  : constant Lex.Level_Array (1 .. 0) := [others => 0];
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (Args, Defs, No_Levels);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+      return Par.Parse_With_Options (Lex_Result.Tokens, Options);
+   end Parse_Argv;
+
+   --  AST.Make_Option with an empty value: Has_Value is True.
+   --  @relation(FUNC-PARSE-030)
+   procedure Test_Make_Option_Empty_Value_Has_Value (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Empty_Opt : constant AST.Parsed_Option := AST.Make_Option (To_String_Type ("name"), Empty_String);
+   begin
+      Assert (Empty_Opt.Has_Value, "030: Make_Option with an empty value has Has_Value = True");
+      Assert (Empty_Opt.Value = Empty_String, "030: the value is ''");
+   end Test_Make_Option_Empty_Value_Has_Value;
+
+   --  --name= : the attached empty value is a value (030 AC2).
+   --  @relation(FUNC-PARSE-030)
+   procedure Test_Long_Option_Equals_Empty_Has_Value (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name="));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "Lexer should succeed");
+      Par.Option_Vectors.Append (Options, Par.Def_Long_Option (To_String_Type ("name"), Max_Values => 1));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result), "030-AC2: --name= parses");
+         Assert (Result.Tree.Option_Count = 1, "030-AC2: one option node");
+         Assert (Nth_Option (Result.Tree).Has_Value, "030-AC2: --name= has a value");
+         Assert (Nth_Option (Result.Tree).Value = Empty_String, "030-AC2: the value is ''");
+      end;
+   end Test_Long_Option_Equals_Empty_Has_Value;
+
+   --  A required-value option takes an empty Argument token as its value:
+   --  --name "" and -m "" (030 AC1 / AC2); --pair "" b gives two values
+   --  (030 AC4).
+   --  @relation(FUNC-PARSE-030)
+   procedure Test_Required_Value_Takes_Empty_Argument (T : in out Parser_Test) is
+      pragma Unreferenced (T);
+      Options : Par.Option_Vector (Par.Max_Options);
+
+      procedure Check (Word : String; Label : String) is
+         Args : SV.Vector := SV.Create (10);
+      begin
+         SV.Append_String (Args, To_String_Type (Word));
+         SV.Append_String (Args, Empty_String);
+         declare
+            Result : constant Par.Parse_Result := Parse_Argv (Args, Options);
+         begin
+            Assert (Par.Is_Success (Result), Label & ": no missing-value error");
+            Assert (Result.Tree.Option_Count = 1, Label & ": one option node");
+            Assert (Nth_Option (Result.Tree).Has_Value, Label & ": the occurrence carries a value");
+            Assert (Nth_Option (Result.Tree).Value = Empty_String, Label & ": the value is ''");
+            Assert (Result.Tree.Argument_Count = 0, Label & ": the empty element is not a positional");
+         end;
+      end Check;
+
+      Pair_Args : SV.Vector := SV.Create (10);
+   begin
+      Par.Option_Vectors.Append (Options, Par.Def_Long_Option (To_String_Type ("name"), Max_Values => 1));
+      Par.Option_Vectors.Append (Options, Par.Def_Option ('m', To_String_Type ("message"), Max_Values => 1));
+      Par.Option_Vectors.Append
+        (Options, Par.Def_Long_Option (To_String_Type ("pair"), Is_Variadic => True, Max_Values => 2));
+      Check ("--name", "030-AC2 --name """"");
+      Check ("-m", "030-AC1 -m """"");
+
+      SV.Append_String (Pair_Args, To_String_Type ("--pair"));
+      SV.Append_String (Pair_Args, Empty_String);
+      SV.Append_String (Pair_Args, To_String_Type ("b"));
+      declare
+         Result : constant Par.Parse_Result := Parse_Argv (Pair_Args, Options);
+      begin
+         Assert (Par.Is_Success (Result), "030-AC4: --pair """" b parses");
+         Assert (Result.Tree.Option_Count = 2, "030-AC4: two values in the occurrence");
+         Assert
+           (Nth_Option (Result.Tree, 1).Value = Empty_String and then not Nth_Option (Result.Tree, 1).Is_Continuation,
+            "030-AC4: the first value is '' (start of the occurrence)");
+         Assert
+           (Nth_Option (Result.Tree, 2).Value = To_String_Type ("b")
+            and then Nth_Option (Result.Tree, 2).Is_Continuation,
+            "030-AC4: the second value is 'b' (continuation)");
+      end;
+   end Test_Required_Value_Takes_Empty_Argument;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -805,6 +928,14 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test (Caller.Create ("Test_Get_Option_Value_Query", Test_Get_Option_Value_Query'Access));
       S.Add_Test (Caller.Create ("Test_Has_Flag_Query", Test_Has_Flag_Query'Access));
       S.Add_Test (Caller.Create ("Test_Get_Argument_Query", Test_Get_Argument_Query'Access));
+
+      --  Explicit empty values (FUNC-PARSE-030)
+      S.Add_Test
+        (Caller.Create ("030: Make_Option with '' has Has_Value", Test_Make_Option_Empty_Value_Has_Value'Access));
+      S.Add_Test (Caller.Create ("030: --name= carries ''", Test_Long_Option_Equals_Empty_Has_Value'Access));
+      S.Add_Test
+        (Caller.Create
+           ("030: a required value takes an empty Argument token", Test_Required_Value_Takes_Empty_Argument'Access));
 
       return S;
    end Suite;

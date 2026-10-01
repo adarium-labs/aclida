@@ -13,6 +13,8 @@
 --                                default
 --    @relation(FUNC-I18N-004) -- parameters passed AS-IS, framework never
 --                                formats
+--    @relation(FUNC-HELP-021) -- delimiter annotation msgid and joining
+--                                msgids (AC4, ADR-0031)
 --
 --  Call-site sweep (I18N-LOCALIZATION follow-up): the second half of this
 --  body pins identity goldens (current en-US bytes, FUNC-I18N-001) and raw
@@ -25,6 +27,7 @@
 --  untranslated).
 
 with Ada.Exceptions;
+with Ada.Strings.Fixed;
 
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -1039,13 +1042,16 @@ package body Aclida_I18n_Tests is
    --  "requires at least {0} values, got {1}", "accepts at most 1 value,
    --  got {0}", "accepts at most {0} values, got {1}", "accepts no values,
    --  got {0}".
+   --  The inherited constructors are qualified with Ary.Arity'(...):
+   --  Option_Arity inherits every constructor and query (ADR-0031 §1,
+   --  FUNC-PARSE-024), so Validate_Arity (Exactly (1), 2) is ambiguous.
    procedure Test_Arity_Validation_Messages_Identity_Exact (T : in out I18n_Test) is
       pragma Unreferenced (T);
       R : Ary.Arity_Result;
    begin
       I18n.Deactivate;
 
-      R := Ary.Validate_Arity (Ary.Exactly (1), 2);
+      R := Ary.Validate_Arity (Ary.Arity'(Ary.Exactly (1)), 2);
       Assert (not R.Is_Valid, "Exactly (1) with 2 values shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "expected exactly 1 value, got 2",
@@ -1053,7 +1059,7 @@ package body Aclida_I18n_Tests is
          & To_Latin_1 (R.Error_Message)
          & String'("'"));
 
-      R := Ary.Validate_Arity (Ary.Exactly (3), 2);
+      R := Ary.Validate_Arity (Ary.Arity'(Ary.Exactly (3)), 2);
       Assert (not R.Is_Valid, "Exactly (3) with 2 values shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "expected exactly 3 values, got 2",
@@ -1061,7 +1067,7 @@ package body Aclida_I18n_Tests is
          & To_Latin_1 (R.Error_Message)
          & String'("'"));
 
-      R := Ary.Validate_Arity (Ary.One_Plus, 0);
+      R := Ary.Validate_Arity (Ary.Arity'(Ary.One_Plus), 0);
       Assert (not R.Is_Valid, "One_Plus with 0 values shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "expected at least 1 value, got none",
@@ -1069,7 +1075,7 @@ package body Aclida_I18n_Tests is
          & To_Latin_1 (R.Error_Message)
          & String'("'"));
 
-      R := Ary.Validate_Arity (Ary.At_Least (3), 1);
+      R := Ary.Validate_Arity (Ary.Arity'(Ary.At_Least (3)), 1);
       Assert (not R.Is_Valid, "At_Least (3) with 1 value shall fail");
       Assert
         (To_Latin_1 (R.Error_Message) = "expected at least 3 values, got 1",
@@ -1107,19 +1113,19 @@ package body Aclida_I18n_Tests is
    begin
       I18n.Deactivate;
       Assert
-        (To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (1))) = "exactly 1",
+        (To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.Exactly (1)))) = "exactly 1",
          String'("Describe_Arity identity golden for Exactly(1) mismatch, got '")
-         & To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (1)))
+         & To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.Exactly (1))))
          & String'("'"));
       Assert
-        (To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (3))) = "exactly 3",
+        (To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.Exactly (3)))) = "exactly 3",
          String'("Describe_Arity identity golden for Exactly(3) mismatch, got '")
-         & To_Latin_1 (Ary.Describe_Arity (Ary.Exactly (3)))
+         & To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.Exactly (3))))
          & String'("'"));
       Assert
-        (To_Latin_1 (Ary.Describe_Arity (Ary.At_Least (2))) = "at least 2",
+        (To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.At_Least (2)))) = "at least 2",
          String'("Describe_Arity identity golden for At_Least(2) mismatch, got '")
-         & To_Latin_1 (Ary.Describe_Arity (Ary.At_Least (2)))
+         & To_Latin_1 (Ary.Describe_Arity (Ary.Arity'(Ary.At_Least (2))))
          & String'("'"));
       Assert
         (To_Latin_1 (Ary.Describe_Arity (Ary.At_Most (4))) = "at most 4",
@@ -1146,7 +1152,7 @@ package body Aclida_I18n_Tests is
       I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
       Reset_Recording;
 
-      R := Ary.Validate_Arity (Ary.Exactly (3), 2);
+      R := Ary.Validate_Arity (Ary.Arity'(Ary.Exactly (3)), 2);
 
       Assert
         (To_Latin_1 (R.Error_Message) = "expected exactly 3 values, got 2",
@@ -1660,6 +1666,169 @@ package body Aclida_I18n_Tests is
    end Test_Completion_Shell_Descriptions_Identity;
 
    ---------------------------------------------------------------------------
+   --  Delimiter Annotation Messages (FUNC-HELP-021 AC4, tech spec
+   --  option-value-surface.md section 4.13)
+   --
+   --  The help routes "values separated by {0}" (ctxt "annotation")
+   --  and the joining msgids "{0}, {1}" / "{0} or {1}" (ctxt "annotation")
+   --  through the seam.  The spy records every request and returns the
+   --  host-substituted template, as a real host catalogue does, so the
+   --  joined list it receives as {0} of the outer msgid is the composed text.
+   ---------------------------------------------------------------------------
+
+   Max_Delim_Records : constant := 128;
+
+   type Delim_Record is record
+      Msgid       : String_Type;
+      Msgctxt     : String_Type;
+      Param_Count : Natural;
+      Param_1     : String_Type;
+      Param_2     : String_Type;
+   end record;
+
+   Delim_Records : array (1 .. Max_Delim_Records) of Delim_Record;
+   Delim_Count   : Natural := 0;
+
+   function Delim_Spy (Request : I18n.Translation_Request) return String_Type is
+   begin
+      if Delim_Count < Max_Delim_Records then
+         Delim_Count := Delim_Count + 1;
+         Delim_Records (Delim_Count) :=
+           (Msgid       => Request.Msgid,
+            Msgctxt     => Request.Msgctxt,
+            Param_Count => Request.Param_Count,
+            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else Empty_String),
+            Param_2     => (if Request.Param_Count >= 2 then Request.Params (2) else Empty_String));
+      end if;
+      return To_String_Type (Substitute_Tokens (To_Latin_1 (Request.Msgid), Request.Params, Request.Param_Count));
+   end Delim_Spy;
+
+   --  Index of the first recorded request with Msgid and the parameters
+   --  P1 (and P2 when non-empty); 0 when none.
+   function Find_Delim (Msgid : String; P1 : String; P2 : String := "") return Natural is
+   begin
+      for I in 1 .. Delim_Count loop
+         if To_Latin_1 (Delim_Records (I).Msgid) = Msgid
+           and then To_Latin_1 (Delim_Records (I).Param_1) = P1
+           and then (P2 = "" or else To_Latin_1 (Delim_Records (I).Param_2) = P2)
+         then
+            return I;
+         end if;
+      end loop;
+      return 0;
+   end Find_Delim;
+
+   --  Number of recorded requests with Msgid.
+   function Count_Delim (Msgid : String) return Natural is
+      N : Natural := 0;
+   begin
+      for I in 1 .. Delim_Count loop
+         if To_Latin_1 (Delim_Records (I).Msgid) = Msgid then
+            N := N + 1;
+         end if;
+      end loop;
+      return N;
+   end Count_Delim;
+
+   --  Help text (UTF-8 bytes) of a fresh root carrying one delimited option
+   --  "--tag" with the given delimiter set, rendered with Delim_Spy
+   --  installed; the recording is reset first.
+   function Delimited_Help (Delimiters : String) return String is
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
+   begin
+      Root.Add_Option
+        (App,
+         Format_Args.Create_Option
+           (Long_Name   => To_String_Type ("tag"),
+            Description => To_String_Type ("Tag"),
+            Arity_In    => Ary.One_Plus,
+            Delimiters  => To_String_Type (Delimiters)));
+      Delim_Count := 0;
+      Root.Set_Translation_Function (App, Delim_Spy'Access);
+      declare
+         Text : constant String := To_UTF_8 (Root.Generate_Help (App, Width => 120));
+      begin
+         I18n.Deactivate;
+         return Text;
+      end;
+   end Delimited_Help;
+
+   VALUES_MSGID : constant String := "values separated by {0}";
+   OR_MSGID     : constant String := "{0} or {1}";
+   COMMA_MSGID  : constant String := "{0}, {1}";
+
+   --  @relation(FUNC-HELP-021) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
+   procedure Test_Delimiter_Annotation_Msgid_Through_Seam (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+      Text : constant String := Delimited_Help (",");
+      I    : constant Natural := Find_Delim (VALUES_MSGID, "','");
+   begin
+      Assert (I > 0, "021-AC4: the callback must receive msgid 'values separated by {0}' with {0} = the quoted ','");
+      if I > 0 then
+         Assert
+           (To_Latin_1 (Delim_Records (I).Msgctxt) = "annotation",
+            "021-AC4: msgid 'values separated by {0}' travels with ctxt 'annotation', got '"
+            & To_Latin_1 (Delim_Records (I).Msgctxt)
+            & "'");
+         Assert (Delim_Records (I).Param_Count = 1, "021-AC4: 'values separated by {0}' carries exactly 1 parameter");
+      end if;
+      Assert
+        (Count_Delim (OR_MSGID) = 0 and then Count_Delim (COMMA_MSGID) = 0,
+         "021 (tech spec 4.13): a single delimiter needs no joining msgid");
+      Assert
+        (Ada.Strings.Fixed.Index (Text, "(values separated by ',')") > 0,
+         "021-AC3: the help renders the parentheses around the translated annotation");
+   end Test_Delimiter_Annotation_Msgid_Through_Seam;
+
+   --  @relation(FUNC-HELP-021) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
+   procedure Test_Delimiter_Joining_Msgids_Through_Seam (T : in out I18n_Test) is
+      pragma Unreferenced (T);
+   begin
+      --  Two characters: "{0} or {1}" joins the pair.
+      declare
+         Text  : constant String := Delimited_Help (",;");
+         I_Or  : constant Natural := Find_Delim (OR_MSGID, "','", "';'");
+         I_Out : constant Natural := Find_Delim (VALUES_MSGID, "',' or ';'");
+      begin
+         Assert (I_Or > 0, "021 (tech spec 4.13): ',;' -> '{0} or {1}' with params (',' and ';' quoted)");
+         if I_Or > 0 then
+            Assert
+              (To_Latin_1 (Delim_Records (I_Or).Msgctxt) = "annotation" and then Delim_Records (I_Or).Param_Count = 2,
+               "021 (tech spec 4.13): '{0} or {1}' travels with ctxt 'annotation' and 2 parameters");
+         end if;
+         Assert (Count_Delim (COMMA_MSGID) = 0, "021 (tech spec 4.13): two characters need no '{0}, {1}'");
+         Assert (I_Out > 0, "021-AC4: the outer msgid receives the joined list (',' or ';' quoted) as its parameter");
+         Assert
+           (Ada.Strings.Fixed.Index (Text, "(values separated by ',' or ';')") > 0,
+            "021-AC3: two delimiters render (values separated by ',' or ';')");
+      end;
+
+      --  Three characters: "{0}, {1}" for the earlier pair, then
+      --  "{0} or {1}" with the list so far and the last character.
+      declare
+         Text    : constant String := Delimited_Help (",;:");
+         I_Comma : constant Natural := Find_Delim (COMMA_MSGID, "','", "';'");
+         I_Or    : constant Natural := Find_Delim (OR_MSGID, "',', ';'", "':'");
+         I_Out   : constant Natural := Find_Delim (VALUES_MSGID, "',', ';' or ':'");
+      begin
+         Assert (I_Comma > 0, "021 (tech spec 4.13): ',;:' -> '{0}, {1}' with params (',' and ';' quoted)");
+         if I_Comma > 0 then
+            Assert
+              (To_Latin_1 (Delim_Records (I_Comma).Msgctxt) = "annotation"
+               and then Delim_Records (I_Comma).Param_Count = 2,
+               "021 (tech spec 4.13): '{0}, {1}' travels with ctxt 'annotation' and 2 parameters");
+         end if;
+         Assert (I_Or > 0, "021 (tech spec 4.13): ',;:' -> '{0} or {1}' with params (list so far, ':' quoted)");
+         Assert
+           (I_Out > 0, "021-AC4: the outer msgid receives the joined list (',', ';' or ':' quoted) as its parameter");
+         Assert
+           (Ada.Strings.Fixed.Index (Text, "(values separated by ',', ';' or ':')") > 0,
+            "021-AC3: three delimiters render (values separated by ',', ';' or ':')");
+      end;
+   end Test_Delimiter_Joining_Msgids_Through_Seam;
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 
@@ -1841,6 +2010,14 @@ package body Aclida_I18n_Tests is
             Test_Prerequisite_Callback_Params_In_Documented_Order'Access));
       S.Add_Test
         (Caller.Create ("Test_Validation_Pattern_Callback_Params", Test_Validation_Pattern_Callback_Params'Access));
+
+      --  Delimiter annotation messages (FUNC-HELP-021 AC4, ADR-0031)
+      S.Add_Test
+        (Caller.Create
+           ("Test_Delimiter_Annotation_Msgid_Through_Seam", Test_Delimiter_Annotation_Msgid_Through_Seam'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Delimiter_Joining_Msgids_Through_Seam", Test_Delimiter_Joining_Msgids_Through_Seam'Access));
 
       return S;
    end Suite;

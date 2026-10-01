@@ -7,6 +7,7 @@
 
 --  Requirements Verification:
 --    @relation(REQ-IRJSON-001) through @relation(REQ-IRJSON-010)
+--    @relation(REQ-IRJSON-018) (Suite 11: option value surface facets)
 --  See package spec for the coverage map.
 
 with Ada.Strings.Fixed;
@@ -15,6 +16,7 @@ with AUnit.Test_Cases;
 with String_Types;     use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Commands.Root_Command;
@@ -1512,6 +1514,424 @@ package body Aclida_Command_Serialization_Tests is
    end Test_Minimal_Dump_Omits_Empty_Facets;
 
    ---------------------------------------------------------------------------
+   --  Suite 11: option value surface facets  @relation(REQ-IRJSON-018)
+   --  (ADR-0031; tech spec option-value-surface.md section 4.9)
+   ---------------------------------------------------------------------------
+
+   type Value_Surface_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Value_Surface_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Value_Surface_Test);
+
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Optional_Value_Holder (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Delimiter_And_Word_Capture_Holder (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Holder_Member_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-018) @relation(FUNC-HELP-020)
+   procedure Test_Option_Default_Hint_Member (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-018) @relation(FUNC-HELP-020)
+   procedure Test_Environment_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Positional_Carries_No_Surface_Members (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Holder_Real_Minimum (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Value_Surface_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Option Value Surface Facets (REQ-IRJSON-018)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Value_Surface_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Optional_Value_Holder'Access,
+          AUnit.Format ("018-AC1: optional-value holder required=false + implicit value")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Delimiter_And_Word_Capture_Holder'Access,
+          AUnit.Format ("018-AC2: delimiter, alternatives and word-capture members")));  --  @relation(REQ-IRJSON-018)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Holder_Member_Order'Access,
+          AUnit.Format ("018: member order inside the value holder")));  --  @relation(REQ-IRJSON-018)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Default_Hint_Member'Access,
+          AUnit.Format ("018-AC3: x-aclida-default-hint on options, never with x-aclida-default")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Environment_Entity_Default_Hint'Access,
+          AUnit.Format ("018: x-aclida-default-hint on standalone environment entities")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Positional_Carries_No_Surface_Members'Access,
+          AUnit.Format ("018: positional objects carry none of the value surface members")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Holder_Real_Minimum'Access,
+          AUnit.Format ("018: the holder arity carries the real per-occurrence minimum")));
+   end Register_Tests;
+
+   --  Member keys (with their quotes, so a key is never a prefix match of a
+   --  longer one: "x-aclida-delimiter" vs "x-aclida-delimiter-alternatives").
+   KEY_IMPLICIT     : constant String := """x-aclida-implicit-value""";
+   KEY_DELIMITER    : constant String := """x-aclida-delimiter""";
+   KEY_ALTERNATIVES : constant String := """x-aclida-delimiter-alternatives""";
+   KEY_WORD_CAPTURE : constant String := """x-aclida-word-capture""";
+   KEY_DEFAULT_HINT : constant String := """x-aclida-default-hint""";
+   KEY_DEFAULT      : constant String := """x-aclida-default""";
+
+   use type Args.Nullable_Argument_Access;
+
+   function Has (Text : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Text, Pattern) > 0);
+
+   function Pos (Text : String; Pattern : String) return Natural
+   is (Ada.Strings.Fixed.Index (Text, Pattern));
+
+   --  Dump (Latin-1 text, pure ASCII by D7) of a root "vsapp" carrying the
+   --  given feed options, in order.
+   function Dump_Of
+     (A1 : Args.Argument_Access; A2 : Args.Nullable_Argument_Access := null; A3 : Args.Nullable_Argument_Access := null)
+      return String
+   is
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"vsapp", +"Value surface fixture");
+      Root_Id : Cmd.Command_Id;
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      declare
+         Input : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      begin
+         Ser.Add_Dump_Arg (Input, Root_Id, A1);
+         if A2 /= null then
+            Ser.Add_Dump_Arg (Input, Root_Id, A2);
+         end if;
+         if A3 /= null then
+            Ser.Add_Dump_Arg (Input, Root_Id, A3);
+         end if;
+         return To_Latin_1 (Ser.Serialize_To_JSON (Input));
+      end;
+   end Dump_Of;
+
+   --  The option object of Option_Name ("--color"): from its "name" member
+   --  to the next option object's "name" member (or the end of the text).
+   --  The holder's own "name" is a META ("COLOR"), never a "--" spelling.
+   function Option_Object (Text : String; Option_Name : String) return String is
+      Start : constant Natural := Pos (Text, """name"": " & Quoted (Option_Name));
+      Next  : Natural;
+   begin
+      if Start = 0 then
+         return "";
+      end if;
+      Next := Ada.Strings.Fixed.Index (Text (Start + 1 .. Text'Last), """name"": ""-");
+      return Text (Start .. (if Next = 0 then Text'Last else Next - 1));
+   end Option_Object;
+
+   --  A flat object (no nested object) starting at its "name" member Name:
+   --  up to the first closing brace.
+   function Flat_Object (Text : String; Entry_Name : String) return String is
+      Start : constant Natural := Pos (Text, """name"": " & Quoted (Entry_Name));
+      Close : Natural;
+   begin
+      if Start = 0 then
+         return "";
+      end if;
+      Close := Ada.Strings.Fixed.Index (Text (Start .. Text'Last), "}");
+      return Text (Start .. (if Close = 0 then Text'Last else Close));
+   end Flat_Object;
+
+   --  The content of the JSON array bound to Key in Text (between its '['
+   --  and the first following ']'); "" when the key is absent.
+   function Array_Of (Text : String; Key : String) return String is
+      K     : constant Natural := Pos (Text, Key);
+      Open  : Natural;
+      Close : Natural;
+   begin
+      if K = 0 then
+         return "";
+      end if;
+      Open := Ada.Strings.Fixed.Index (Text (K .. Text'Last), "[");
+      if Open = 0 then
+         return "";
+      end if;
+      Close := Ada.Strings.Fixed.Index (Text (Open .. Text'Last), "]");
+      return Text (Open .. (if Close = 0 then Text'Last else Close));
+   end Array_Of;
+
+   --  REQ-IRJSON-018 AC1: the optional-value holder carries the OpenCLI
+   --  "required": false and x-aclida-implicit-value (display string of the
+   --  implicit value(s), canonical-delimiter join for several); a
+   --  value-requiring option keeps "required": true and no implicit value.
+   --  Its arity stays the per-occurrence arity (minimum >= 1).
+   procedure Test_Optional_Value_Holder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Implicits : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
+   begin
+      String_Args.Value_Vectors.Append (Implicits, +"a");
+      String_Args.Value_Vectors.Append (Implicits, +"b");
+      declare
+         Color : constant Args.Argument_Access :=
+           String_Args.Create_Optional_Value_Option
+             (Long_Name => +"color", Description => +"Colorize", Implicit_Value => +"always");
+         Name  : constant Args.Argument_Access :=
+           String_Args.Create_Option (Long_Name => +"name", Description => +"A name");
+         Tags  : constant Args.Argument_Access :=
+           String_Args.Create_Optional_Value_Option
+             (Long_Name       => +"tags",
+              Description     => +"Tags",
+              Arity_In        => Aclida.CLI.Arity.One_Plus,
+              Delimiters      => +",",
+              Implicit_Values => Implicits);
+         Text  : constant String := Dump_Of (Color, Name, Tags);
+         Col_O : constant String := Option_Object (Text, "--color");
+         Nam_O : constant String := Option_Object (Text, "--name");
+         Tag_O : constant String := Option_Object (Text, "--tags");
+      begin
+         Assert
+           (Col_O /= "" and then Nam_O /= "" and then Tag_O /= "", "018-AC1: the three option objects are emitted");
+         Assert (Has (Col_O, """required"": false"), "018-AC1: the --color holder carries ""required"": false");
+         Assert (not Has (Col_O, """required"": true"), "018-AC1: the --color holder is not required: " & Col_O);
+         Assert
+           (Has (Col_O, KEY_IMPLICIT & ": ""always"""),
+            "018-AC1: the --color holder carries ""x-aclida-implicit-value"": ""always"": " & Col_O);
+         Assert (Has (Col_O, """minimum"": 1"), "018-AC1: the holder arity stays per occurrence (minimum 1): " & Col_O);
+         Assert (Has (Nam_O, """required"": true"), "018-AC1: a value-requiring holder keeps ""required"": true");
+         Assert (not Has (Nam_O, KEY_IMPLICIT), "018-AC1: a value-requiring holder has no implicit-value member");
+         Assert
+           (Has (Tag_O, KEY_IMPLICIT & ": ""a,b"""),
+            "018-AC1: several implicit values are joined with the canonical delimiter (""a,b""): " & Tag_O);
+      end;
+   end Test_Optional_Value_Holder;
+
+   --  REQ-IRJSON-018 AC2: x-aclida-delimiter (canonical, first character),
+   --  x-aclida-delimiter-alternatives (others, declaration order, only when
+   --  more than one), x-aclida-word-capture "variadic" (only Variadic).
+   procedure Test_Delimiter_And_Word_Capture_Holder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Tag    : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name    => +"tag",
+           Description  => +"Tags",
+           Arity_In     => Aclida.CLI.Arity.One_Plus,
+           Delimiters   => +",;:",
+           Word_Capture => Args.Variadic);
+      Single : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"single", Description => +"Single", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => +",");
+      Plain  : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"plain", Description => +"Plain", Arity_In => Aclida.CLI.Arity.One_Plus);
+      Text   : constant String := Dump_Of (Tag, Single, Plain);
+      Tag_O  : constant String := Option_Object (Text, "--tag");
+      Sgl_O  : constant String := Option_Object (Text, "--single");
+      Pln_O  : constant String := Option_Object (Text, "--plain");
+      Alts   : constant String := Array_Of (Tag_O, KEY_ALTERNATIVES);
+   begin
+      Assert (Has (Tag_O, KEY_DELIMITER & ": "","""), "018-AC2: --tag holder carries ""x-aclida-delimiter"": "",""");
+      Assert (Alts /= "", "018-AC2: --tag holder carries x-aclida-delimiter-alternatives: " & Tag_O);
+      Assert
+        (Has (Alts, """;""") and then Has (Alts, """:""") and then Pos (Alts, """;""") < Pos (Alts, """:"""),
+         "018-AC2: the alternatives are ["";"", "":""] in declaration order: " & Alts);
+      Assert (not Has (Alts, ""","""), "018-AC2: the canonical delimiter is not repeated in the alternatives");
+      Assert
+        (Has (Tag_O, KEY_WORD_CAPTURE & ": ""variadic"""),
+         "018-AC2: a Variadic delimited holder carries ""x-aclida-word-capture"": ""variadic""");
+
+      Assert (Has (Sgl_O, KEY_DELIMITER & ": "","""), "018-AC2: --single holder carries ""x-aclida-delimiter"": "",""");
+      Assert (not Has (Sgl_O, KEY_ALTERNATIVES), "018-AC2: one delimiter -> no alternatives member: " & Sgl_O);
+      Assert (not Has (Sgl_O, KEY_WORD_CAPTURE), "018-AC2: One_Word -> no word-capture member: " & Sgl_O);
+
+      Assert
+        (not Has (Pln_O, KEY_DELIMITER)
+         and then not Has (Pln_O, KEY_ALTERNATIVES)
+         and then not Has (Pln_O, KEY_WORD_CAPTURE),
+         "018-AC2: no declared delimiter -> no delimiter or word-capture member: " & Pln_O);
+      Assert (not Has (Text, KEY_IMPLICIT), "018: no optional-value option -> no implicit-value member");
+   end Test_Delimiter_And_Word_Capture_Holder;
+
+   --  Tech spec section 4.9: name, required, arity, x-aclida-delimiter,
+   --  x-aclida-delimiter-alternatives, x-aclida-word-capture,
+   --  x-aclida-implicit-value.
+   procedure Test_Holder_Member_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Vtag  : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name    => +"vtag",
+           Description  => +"Tags",
+           Arity_In     => Aclida.CLI.Arity.One_Plus,
+           Delimiters   => +",;",
+           Word_Capture => Args.Variadic);
+      Opt   : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name      => +"otag",
+           Description    => +"Optional tags",
+           Arity_In       => Aclida.CLI.Arity.One_Plus,
+           Delimiters     => +",;",
+           Implicit_Value => +"all");
+      Text  : constant String := Dump_Of (Vtag, Opt);
+      Vtg_O : constant String := Option_Object (Text, "--vtag");
+      Otg_O : constant String := Option_Object (Text, "--otag");
+   begin
+      Assert
+        (Pos (Vtg_O, """name"": ""VTAG""") > 0
+         and then Pos (Vtg_O, """name"": ""VTAG""") < Pos (Vtg_O, """required""")
+         and then Pos (Vtg_O, """required""") < Pos (Vtg_O, """arity""")
+         and then Pos (Vtg_O, """arity""") < Pos (Vtg_O, KEY_DELIMITER)
+         and then Pos (Vtg_O, KEY_DELIMITER) < Pos (Vtg_O, KEY_ALTERNATIVES)
+         and then Pos (Vtg_O, KEY_ALTERNATIVES) < Pos (Vtg_O, KEY_WORD_CAPTURE),
+         "018: holder order name, required, arity, delimiter, alternatives, word-capture: " & Vtg_O);
+      Assert
+        (Pos (Otg_O, """arity""") > 0
+         and then Pos (Otg_O, """arity""") < Pos (Otg_O, KEY_DELIMITER)
+         and then Pos (Otg_O, KEY_DELIMITER) < Pos (Otg_O, KEY_ALTERNATIVES)
+         and then Pos (Otg_O, KEY_ALTERNATIVES) < Pos (Otg_O, KEY_IMPLICIT),
+         "018: holder order arity, delimiter, alternatives, implicit-value: " & Otg_O);
+   end Test_Holder_Member_Order;
+
+   --  REQ-IRJSON-018 AC3 / FUNC-HELP-020 AC5: the hint is emitted verbatim
+   --  (after the env member, at the default's place), only when non-empty,
+   --  and never together with x-aclida-default.
+   procedure Test_Option_Default_Hint_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Source : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name       => +"source",
+           Description     => +"Source field",
+           Env_Name        => +"VS_SOURCE",
+           Env_Is_Explicit => True,
+           Default_Hint    => +"<title> <version>");
+      Manual : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"manual", Description => +"Manual field", Default_Hint => +"<title>");
+      Plain  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"plain", Description => +"Plain field", Default_Hint => Empty_String);
+      Text   : constant String := Dump_Of (Source, Manual, Plain);
+      Src_O  : constant String := Option_Object (Text, "--source");
+      Man_O  : constant String := Option_Object (Text, "--manual");
+      Pln_O  : constant String := Option_Object (Text, "--plain");
+   begin
+      Assert
+        (Has (Src_O, KEY_DEFAULT_HINT & ": ""<title> <version>"""),
+         "020-AC5: --source carries ""x-aclida-default-hint"": ""<title> <version>"": " & Src_O);
+      Assert (not Has (Src_O, KEY_DEFAULT & ":"), "020-AC5: --source carries no x-aclida-default: " & Src_O);
+      Assert
+        (Pos (Src_O, """x-aclida-env""") > 0 and then Pos (Src_O, """x-aclida-env""") < Pos (Src_O, KEY_DEFAULT_HINT),
+         "018: the hint sits where x-aclida-default would (after x-aclida-env): " & Src_O);
+      Assert
+        (Has (Man_O, KEY_DEFAULT_HINT & ": ""<title>"""),
+         "018-AC3: --manual carries ""x-aclida-default-hint"": ""<title>"": " & Man_O);
+      Assert (not Has (Man_O, KEY_DEFAULT & ":"), "018-AC3: --manual carries no x-aclida-default: " & Man_O);
+      Assert
+        (not Has (Pln_O, KEY_DEFAULT_HINT) and then not Has (Pln_O, KEY_DEFAULT & ":"),
+         "018-AC3: an empty hint emits neither member: " & Pln_O);
+   end Test_Option_Default_Hint_Member;
+
+   --  REQ-IRJSON-018 (DEFAULT HINT, standalone environment entities):
+   --  Environment_Entry.Default_Hint is emitted as x-aclida-default-hint
+   --  after x-aclida-default's place; an entry with a default and no hint
+   --  carries no hint member.
+   procedure Test_Environment_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"vsenv", +"Environment fixture");
+      Root_Id : Cmd.Command_Id;
+      Input   : Ser.Dump_Input;
+      Envs    : constant Ser.Environment_Array (1 .. 2) :=
+        [1 =>
+           (Name         => +"VS_HOME",
+            Description  => +"Home directory",
+            Default      => Empty_String,
+            Allowed      => Empty_String,
+            Default_Hint => +"the user home"),
+         2 =>
+           (Name         => +"VS_MODE",
+            Description  => +"Mode",
+            Default      => +"fast",
+            Allowed      => Empty_String,
+            Default_Hint => Empty_String)];
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Set_Environment_Entities (Input, Envs);
+      declare
+         Text   : constant String := To_Latin_1 (Ser.Serialize_To_JSON (Input));
+         Home_O : constant String := Flat_Object (Text, "VS_HOME");
+         Mode_O : constant String := Flat_Object (Text, "VS_MODE");
+      begin
+         Assert (Home_O /= "" and then Mode_O /= "", "018: both environment entities are emitted: " & Text);
+         Assert
+           (Has (Home_O, KEY_DEFAULT_HINT & ": ""the user home"""),
+            "018: VS_HOME carries ""x-aclida-default-hint"": ""the user home"": " & Home_O);
+         Assert (not Has (Home_O, KEY_DEFAULT & ":"), "018: VS_HOME carries no x-aclida-default: " & Home_O);
+         Assert
+           (Pos (Home_O, """description""") < Pos (Home_O, KEY_DEFAULT_HINT),
+            "018: the hint follows the description (x-aclida-default's place): " & Home_O);
+         Assert (Has (Mode_O, KEY_DEFAULT & ": ""fast"""), "018: VS_MODE keeps its x-aclida-default: " & Mode_O);
+         Assert (not Has (Mode_O, KEY_DEFAULT_HINT), "018: an entry without hint carries no hint member: " & Mode_O);
+      end;
+   end Test_Environment_Entity_Default_Hint;
+
+   --  REQ-IRJSON-018: positional argument objects carry none of the value
+   --  surface members, even when a hint was set on the positional handle.
+   procedure Test_Positional_Carries_No_Surface_Members (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Input_Pos : constant Args.Argument_Access :=
+        String_Args.Create_Argument
+          (Name => +"input", Description => +"Input file", Arity_In => Aclida.CLI.Arity.Optional);
+   begin
+      Args.Set_Default_Hint (Input_Pos.all, +"stdin");
+      declare
+         Text : constant String := Dump_Of (Input_Pos);
+      begin
+         Assert (Has (Text, """input"""), "018: the positional object is emitted: " & Text);
+         Assert
+           (not Has (Text, KEY_IMPLICIT)
+            and then not Has (Text, KEY_DELIMITER)
+            and then not Has (Text, KEY_ALTERNATIVES)
+            and then not Has (Text, KEY_WORD_CAPTURE)
+            and then not Has (Text, KEY_DEFAULT_HINT),
+            "018: a positional object carries no value surface member: " & Text);
+      end;
+   end Test_Positional_Carries_No_Surface_Members;
+
+   --  REQ-IRJSON-018 / tech spec section 4.9: the option holder's minimum
+   --  is the real per-occurrence minimum (previously hard-coded to 1).
+   procedure Test_Holder_Real_Minimum (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Pair      : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"pair", Description => +"A pair", Arity_In => Aclida.CLI.Arity.Exactly (2));
+      Range_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"span", Description => +"A span", Arity_In => Aclida.CLI.Arity.In_Range (2, 4));
+      Text      : constant String := Dump_Of (Pair, Range_Opt);
+      Par_O     : constant String := Option_Object (Text, "--pair");
+      Spn_O     : constant String := Option_Object (Text, "--span");
+   begin
+      Assert
+        (Has (Par_O, """minimum"": 2") and then Has (Par_O, """maximum"": 2"),
+         "018: Exactly (2) -> holder minimum 2, maximum 2: " & Par_O);
+      Assert
+        (Has (Spn_O, """minimum"": 2") and then Has (Spn_O, """maximum"": 4"),
+         "018: In_Range (2, 4) -> holder minimum 2, maximum 4: " & Spn_O);
+   end Test_Holder_Real_Minimum;
+
+   ---------------------------------------------------------------------------
    --  Suite registration
    ---------------------------------------------------------------------------
 
@@ -1529,6 +1949,7 @@ package body Aclida_Command_Serialization_Tests is
       Result.Add_Test (new Escaping_Test);
       Result.Add_Test (new Validity_Test);
       Result.Add_Test (new End_To_End_Test);
+      Result.Add_Test (new Value_Surface_Test);
       return Result;
    end Suite;
 

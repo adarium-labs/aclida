@@ -18,6 +18,7 @@
 --
 --  Requirements Verification:
 --    @relation(REQ-IRJSON-001) through @relation(REQ-IRJSON-010)
+--    @relation(REQ-IRJSON-018)
 --
 --  Coverage map:
 --    REQ-IRJSON-001 : Serialize_To_JSON entry points, Make_Dump_Input,
@@ -54,6 +55,12 @@
 --                     byte-exact pinning of a two-command document (shared
 --                     literal across all four backend binaries); the
 --                     registry-only overload equals the empty-feed form.
+--    REQ-IRJSON-018 : option value surface on the holder ("required": false
+--                     + x-aclida-implicit-value for an optional value,
+--                     x-aclida-delimiter / -alternatives / -word-capture,
+--                     member order, real per-occurrence minimum) and
+--                     x-aclida-default-hint on option and environment
+--                     objects; none on positional objects.
 --
 --  TDD note: written BEFORE the serialization body exists (tests encode the
 --  .ads contract + the D1..D8 tech-spec decisions).  The suite MUST COMPILE

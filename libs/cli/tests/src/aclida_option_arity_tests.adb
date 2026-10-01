@@ -8,7 +8,8 @@
 --
 --  Requirements Verification:
 --    @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-014)
---    @relation(FUNC-SHELL-002-H)
+--    @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
+--    @relation(FUNC-HELP-020) @relation(FUNC-SHELL-002-F)
 
 with Ada.Assertions;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -84,7 +85,8 @@ package body Aclida_Option_Arity_Tests is
 
    function New_Opt
      (Long        : String;
-      Arity_In    : Ari.Arity := Args.Single_Value_Arity;
+      --  Option_Arity (ADR-0031 §1): every option factory takes this type
+      Arity_In    : Ari.Option_Arity := Args.Single_Value_Arity;
       Policy      : Occ.Occurrence_Declaration := Occ.Root_Default;
       Is_Required : Boolean := False) return Args.Argument_Access
    is (String_Args.Create_Option
@@ -396,16 +398,22 @@ package body Aclida_Option_Arity_Tests is
          return True;
    end Raises_Assertion;
 
-   function Make_Optional_String return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.Optional));
-   function Make_Any_Count_String return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.Any_Count, Default => +"d"));
-   function Make_At_Most_Integer return Args.Argument_Access
-   is (Int_Args.Create_Option (Long_Name => +"n", Arity_In => Ari.At_Most (3)));
+   --  AC2 (amended, ADR-0031 §1): Arity_In => Optional / Any_Count /
+   --  At_Most (N) on an option factory no longer COMPILES (the three
+   --  constructors are abstract for Option_Arity), so the former run-time
+   --  precondition cases are deleted.  What remains testable at run time is
+   --  the Option_Arity predicate: an option arity of minimum 0 built from
+   --  the inherited In_Range, or converted from a positional Arity.
+   function Make_In_Range_Zero_String return Args.Argument_Access
+   is (String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.In_Range (0, 2)));
+   function Make_Converted_Optional_String return Args.Argument_Access
+   is (String_Args.Create_Option (Long_Name => +"x", Arity_In => Ari.Option_Arity (Ari.Arity'(Ari.Optional))));
+   function Make_In_Range_Zero_Integer return Args.Argument_Access
+   is (Int_Args.Create_Option (Long_Name => +"n", Arity_In => Ari.In_Range (0, 3), Default => 1));
 
-   function Optional_String_Raises is new Raises_Assertion (Make_Optional_String);
-   function Any_Count_String_Raises is new Raises_Assertion (Make_Any_Count_String);
-   function At_Most_Integer_Raises is new Raises_Assertion (Make_At_Most_Integer);
+   function In_Range_Zero_String_Raises is new Raises_Assertion (Make_In_Range_Zero_String);
+   function Converted_Optional_String_Raises is new Raises_Assertion (Make_Converted_Optional_String);
+   function In_Range_Zero_Integer_Raises is new Raises_Assertion (Make_In_Range_Zero_Integer);
 
    --  Required => True combined with a declared default (FUNC-PARSE-026 AC12).
    function Make_Required_Default_String return Args.Argument_Access
@@ -423,15 +431,51 @@ package body Aclida_Option_Arity_Tests is
    function Required_Default_Integer_Raises is new Raises_Assertion (Make_Required_Default_Integer);
    function Required_Defaults_Integer_Raises is new Raises_Assertion (Make_Required_Defaults_Integer);
 
-   --  AC2: an option arity with minimum 0 fails the factory precondition.
+   --  AC2 (amended 2026-10-01): an option arity whose minimum is 0 fails the
+   --  Option_Arity predicate (Assertion_Error with assertions enabled).
+   --  Optional / Any_Count / At_Most as an option arity do not compile (not
+   --  testable at run time).  A positional factory still accepts Optional
+   --  and Any_Count (AC12, second sentence).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-014)
    procedure Test_AC2_Minimum_Zero_Arity_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
+      Opt_Pos : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"maybe", Arity_In => Ari.Optional);
+      Any_Pos : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"rest", Arity_In => Ari.Any_Count);
    begin
-      Assert (Optional_String_Raises, "Arity_In => Optional must fail the Create_Option precondition");
-      Assert (Any_Count_String_Raises, "Arity_In => Any_Count (with Default) must fail the precondition");
-      Assert (At_Most_Integer_Raises, "Arity_In => At_Most (3) (integer) must fail the precondition");
+      Assert (In_Range_Zero_String_Raises, "Arity_In => In_Range (0, 2) must fail the Option_Arity predicate");
+      Assert
+        (Converted_Optional_String_Raises,
+         "Arity_In => Option_Arity (Arity'(Optional)) must fail the Option_Arity predicate");
+      Assert
+        (In_Range_Zero_Integer_Raises, "Arity_In => In_Range (0, 3) (integer, with Default) must fail the predicate");
+      Assert (Ari.Minimum_Required (Args.Get_Arity (Opt_Pos)) = 0, "a positional factory still accepts Optional");
+      Assert (Ari.Minimum_Required (Args.Get_Arity (Any_Pos)) = 0, "a positional factory still accepts Any_Count");
    end Test_AC2_Minimum_Zero_Arity_Rejected;
+
+   --  AC12: Exactly (2), At_Least (1), One_Plus and In_Range (2, 4) are
+   --  accepted as option arities, written without a type qualification.
+   --  @relation(FUNC-PARSE-024)
+   procedure Test_AC12_Option_Arity_Constructors_Unqualified (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Pair      : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"pair", Arity_In => Ari.Exactly (2));
+      Least     : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"n", Arity_In => Ari.At_Least (1));
+      Plus      : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"tags", Arity_In => Ari.One_Plus);
+      Range_Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"span", Arity_In => Ari.In_Range (2, 4));
+   begin
+      Assert (Ari.Maximum_Allowed (Args.Get_Arity (Pair)) = 2, "Exactly (2) is stored as the option arity");
+      Assert (Ari.Minimum_Required (Args.Get_Arity (Least)) = 1, "At_Least (1) is stored as the option arity");
+      Assert (Ari.Maximum_Allowed (Args.Get_Arity (Plus)) = Natural'Last, "One_Plus is stored as the option arity");
+      Assert
+        (Ari.Minimum_Required (Args.Get_Arity (Range_Opt)) = 2
+         and then Ari.Maximum_Allowed (Args.Get_Arity (Range_Opt)) = 4,
+         "In_Range (2, 4) is stored as the option arity");
+   end Test_AC12_Option_Arity_Constructors_Unqualified;
 
    --  Single_Value_Arity, the option factories' default, is exactly 1.
    --  @relation(FUNC-PARSE-024)
@@ -982,6 +1026,292 @@ package body Aclida_Option_Arity_Tests is
    end Test_Req_AC11_Resolved_Path_Scope;
 
    ---------------------------------------------------------------------------
+   --  Run: FUNC-PARSE-024 AC13 / AC14 (delimiters, ADR-0031)
+   ---------------------------------------------------------------------------
+
+   --  A string option with delimiter ',' (One_Word capture by default).
+   function New_Delimited
+     (Long     : String;
+      Arity_In : Ari.Option_Arity := Ari.One_Plus;
+      Policy   : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Argument_Access
+   is (String_Args.Create_Option
+         (Long_Name   => +Long,
+          Description => +"delimited option",
+          Arity_In    => Arity_In,
+          Delimiters  => +",",
+          Occurrences => Policy));
+
+   --  AC13: --tag=a,b c and --tag a,b c (One_Word): two values; 'c' is
+   --  handed to positional binding.
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-015)
+   procedure Test_AC13_Delimited_Word_Split_Not_Greedy (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      procedure Check (Line : String) is
+         App  : constant Root.Root_Command_Access := New_App;
+         Tag  : constant Args.Argument_Access := New_Delimited ("tag");
+         Rest : constant Args.Argument_Access := New_Variadic_Pos ("rest");
+      begin
+         Reset_Spies;
+         Root.Set_Direct_Mode (App);
+         Root.Add_Option (App, Tag);
+         Root.Add_Argument (App, Rest);
+         Assert_Ok (Root.Run (App, Argv (Line)), "024-AC13 " & Line);
+         Assert
+           (Values_Image (Tag) = "a, b",
+            "024-AC13 " & Line & ": --tag receives 'a, b', got '" & Values_Image (Tag) & "'");
+         Assert
+           (Values_Image (Rest) = "c", "024-AC13 " & Line & ": 'c' is positional, got '" & Values_Image (Rest) & "'");
+      end Check;
+   begin
+      Check ("--tag=a,b c");
+      Check ("--tag a,b c");
+   end Test_AC13_Delimited_Word_Split_Not_Greedy;
+
+   --  AC14: APP_TAGS=a,b:c on a Repeatable delimited option: occurrences
+   --  [a, b] and [c]; on a Single option of arity In_Range (1, 2): three
+   --  values in the one occurrence, arity violation.
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015)
+   procedure Test_AC14_Env_Delimited_Elements (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Set_Env ("APP_TAGS", "a,b:c");
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Tags : constant Args.Argument_Access := New_Delimited ("tags", Policy => Occ.Repeatable);
+      begin
+         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Add_Option (App, Tags);
+         Assert_Ok (Root.Run (App, Argv ("")), "024-AC14 Repeatable");
+         Assert
+           (Values_Image (Tags) = "a, b, c", "024-AC14: the handler sees 'a, b, c', got '" & Values_Image (Tags) & "'");
+         Assert (Args.Get_Value_Source (Tags) = VS.Environment, "024-AC14: the values come from the environment");
+      end;
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+      begin
+         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Add_Option (App, New_Delimited ("tags", Arity_In => Ari.In_Range (1, 2), Policy => Occ.Single));
+         Assert_Arity_Usage_Error (Root.Run (App, Argv ("")), "024-AC14 Single In_Range (1, 2)");
+         Assert (Arity_Param_2 = +"3", "024-AC14: three values in the one occurrence");
+      end;
+      Clear_Env ("APP_TAGS");
+   end Test_AC14_Env_Delimited_Elements;
+
+   ---------------------------------------------------------------------------
+   --  Run: FUNC-PARSE-030 (explicit empty values)
+   ---------------------------------------------------------------------------
+
+   --  Argv with an empty element appended after the words of Line.
+   function Argv_Then_Empty (Line : String) return Str_Vec.Vector is
+      V : Str_Vec.Vector := Argv (Line);
+   begin
+      Str_Vec.Append (V, Empty_String);
+      return V;
+   end Argv_Then_Empty;
+
+   --  AC1 (in-process analogue of git_like_app commit -m ""): a short
+   --  option followed by an empty element binds "" (no missing-value
+   --  error); -m= binds "" too.
+   --  @relation(FUNC-PARSE-030)
+   procedure Test_030_AC1_Short_Option_Empty_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      procedure Check (V : Str_Vec.Vector; Label : String) is
+         App : constant Root.Root_Command_Access := New_App;
+         Msg : constant Args.Argument_Access :=
+           String_Args.Create_Option (Long_Name => +"message", Short_Name => 'm', Description => +"message");
+      begin
+         Reset_Spies;
+         Root.Add_Option (App, Msg);
+         Assert_Ok (Root.Run (App, V), "030-AC1 " & Label);
+         Assert (Root_Ran, "030-AC1 " & Label & ": the handler runs");
+         Assert (String_Args.Has_Value (Msg), "030-AC1 " & Label & ": the option carries a value");
+         Assert (String_Args.Value_Count (Msg) = 1, "030-AC1 " & Label & ": exactly one value");
+         Assert (String_Args.Get_Value_At (Msg, 1) = Empty_String, "030-AC1 " & Label & ": the value is empty");
+      end Check;
+   begin
+      Check (Argv_Then_Empty ("-m"), "-m """"");
+      Check (Argv ("-m="), "-m=");
+   end Test_030_AC1_Short_Option_Empty_Value;
+
+   --  AC2: --name "" and --name= bind ""; Has_Value True; source CLI.
+   --  @relation(FUNC-PARSE-030)
+   procedure Test_030_AC2_Long_Option_Empty_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      procedure Check (V : Str_Vec.Vector; Label : String) is
+         App  : constant Root.Root_Command_Access := New_App;
+         Name : constant Args.Argument_Access := New_Opt ("name");
+      begin
+         Reset_Spies;
+         Root.Add_Option (App, Name);
+         Assert_Ok (Root.Run (App, V), "030-AC2 " & Label);
+         Assert (String_Args.Has_Value (Name), "030-AC2 " & Label & ": Has_Value is True");
+         Assert (String_Args.Value_Count (Name) = 1, "030-AC2 " & Label & ": one value");
+         Assert (String_Args.Get_Value_At (Name, 1) = Empty_String, "030-AC2 " & Label & ": the value is ''");
+         Assert (Args.Get_Value_Source (Name) = VS.CLI, "030-AC2 " & Label & ": the value source is the command line");
+      end Check;
+   begin
+      Check (Argv_Then_Empty ("--name"), "--name """"");
+      Check (Argv ("--name="), "--name=");
+   end Test_030_AC2_Long_Option_Empty_Value;
+
+   --  AC3: --count "" on an integer option: conversion error.
+   --  @relation(FUNC-PARSE-030)
+   procedure Test_030_AC3_Empty_Integer_Is_Conversion_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Add_Option (App, Int_Args.Create_Option (Long_Name => +"count", Description => +"count"));
+      Assert
+        (Root.Run (App, Argv_Then_Empty ("--count")) = Root.Exit_Usage_Error,
+         "030-AC3: the empty value is a conversion error (usage error)");
+      Assert (No_Handler_Ran, "030-AC3: no handler runs");
+      Assert (Arity_Calls = 0, "030-AC3: a conversion error, not an arity error");
+   end Test_030_AC3_Empty_Integer_Is_Conversion_Error;
+
+   --  AC4: --pair "" b on an option of arity exactly 2: two values.
+   --  @relation(FUNC-PARSE-030) @relation(FUNC-PARSE-024)
+   procedure Test_030_AC4_Empty_Counts_Toward_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Pair : constant Args.Argument_Access := New_Opt ("pair", Arity_In => Ari.Exactly (2));
+      V    : Str_Vec.Vector := Argv_Then_Empty ("--pair");
+   begin
+      Str_Vec.Append (V, +"b");
+      Root.Add_Option (App, Pair);
+      Assert_Ok (Root.Run (App, V), "030-AC4");
+      Assert (String_Args.Value_Count (Pair) = 2, "030-AC4: two values");
+      Assert (Values_Image (Pair) = ", b", "030-AC4: values '' and 'b', got '" & Values_Image (Pair) & "'");
+   end Test_030_AC4_Empty_Counts_Toward_Arity;
+
+   --  AC5: app "" binds "" to the positional; without positional: surplus
+   --  "unexpected argument ''" (Strict).
+   --  @relation(FUNC-PARSE-030) @relation(FUNC-PARSE-023)
+   procedure Test_030_AC5_Empty_Positional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Pos : constant Args.Argument_Access := New_Pos ("word");
+      begin
+         Root.Set_Direct_Mode (App);
+         Root.Add_Argument (App, Pos);
+         Assert_Ok (Root.Run (App, Argv_Then_Empty ("")), "030-AC5 with positional");
+         Assert (String_Args.Value_Count (Pos) = 1, "030-AC5: the positional holds one value");
+         Assert (String_Args.Get_Value_At (Pos, 1) = Empty_String, "030-AC5: the positional holds ''");
+      end;
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+      begin
+         Root.Set_Direct_Mode (App);
+         Assert
+           (Root.Run (App, Argv_Then_Empty ("")) = Root.Exit_Usage_Error, "030-AC5 without positional: usage error");
+         Assert (Unexpected_Calls = 1, "030-AC5: 'unexpected argument' is reported once");
+         Assert (Unexpected_Param = Empty_String, "030-AC5: the surplus token is ''");
+         Assert (No_Handler_Ran, "030-AC5: no handler runs");
+      end;
+   end Test_030_AC5_Empty_Positional_Value;
+
+   --  AC6: app -- "" binds the empty operand to the positional.
+   --  @relation(FUNC-PARSE-030)
+   procedure Test_030_AC6_Empty_Operand_After_Double_Dash (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Pos : constant Args.Argument_Access := New_Pos ("word");
+   begin
+      Root.Set_Direct_Mode (App);
+      Root.Add_Argument (App, Pos);
+      Assert_Ok (Root.Run (App, Argv_Then_Empty ("--")), "030-AC6");
+      Assert
+        (String_Args.Value_Count (Pos) = 1 and then String_Args.Get_Value_At (Pos, 1) = Empty_String,
+         "030-AC6: the empty operand is bound");
+   end Test_030_AC6_Empty_Operand_After_Double_Dash;
+
+   --  AC7: an empty environment variable follows FUNC-SHELL-002-F,
+   --  unchanged: treated as unset unless Allow_Empty_Env.
+   --  @relation(FUNC-PARSE-030) @relation(FUNC-SHELL-002-F)
+   procedure Test_030_AC7_Empty_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Set_Env ("APP_NAME", "");
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Name : constant Args.Argument_Access := New_Opt ("name");
+      begin
+         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Add_Option (App, Name);
+         Assert_Ok (Root.Run (App, Argv ("")), "030-AC7 default");
+         Assert (not String_Args.Has_Value (Name), "030-AC7: an empty variable is treated as unset");
+      end;
+      Reset_Spies;
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Name : constant Args.Argument_Access :=
+           String_Args.Create_Option (Long_Name => +"name", Description => +"name", Allow_Empty_Env => True);
+      begin
+         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Add_Option (App, Name);
+         Assert_Ok (Root.Run (App, Argv ("")), "030-AC7 Allow_Empty_Env");
+         Assert
+           (String_Args.Value_Count (Name) = 1 and then String_Args.Get_Value_At (Name, 1) = Empty_String,
+            "030-AC7: with Allow_Empty_Env the empty value is bound");
+         Assert (Args.Get_Value_Source (Name) = VS.Environment, "030-AC7: from the environment");
+      end;
+      Clear_Env ("APP_NAME");
+   end Test_030_AC7_Empty_Env_Unchanged;
+
+   ---------------------------------------------------------------------------
+   --  FUNC-HELP-020: default hint declaration rules
+   ---------------------------------------------------------------------------
+
+   function Make_Required_Hint_String return Args.Argument_Access
+   is (String_Args.Create_Option (Long_Name => +"x", Required => True, Default_Hint => +"<title> <version>"));
+   function Make_Required_Hint_Integer return Args.Argument_Access
+   is (Int_Args.Create_Option (Long_Name => +"n", Required => True, Default_Hint => +"number of CPUs"));
+
+   function Required_Hint_String_Raises is new Raises_Assertion (Make_Required_Hint_String);
+   function Required_Hint_Integer_Raises is new Raises_Assertion (Make_Required_Hint_Integer);
+
+   --  AC4: Required => True with a non-empty hint fails the factory
+   --  precondition; with the empty hint it is accepted.  (AC3, Default and
+   --  Default_Hint together, is a compile-time rejection: not testable here.)
+   --  @relation(FUNC-HELP-020)
+   procedure Test_Help_020_AC4_Required_With_Hint_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Accepted : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"y", Required => True, Default_Hint => Empty_String);
+   begin
+      Assert (Required_Hint_String_Raises, "Required + Default_Hint (string) must fail the precondition");
+      Assert (Required_Hint_Integer_Raises, "Required + Default_Hint (integer) must fail the precondition");
+      Assert (Args.Is_Required (Accepted), "Required + empty hint is accepted");
+   end Test_Help_020_AC4_Required_With_Hint_Rejected;
+
+   --  AC2: with the option absent from every source, the hint binds
+   --  nothing: no value, value source Unset; it does not satisfy Required.
+   --  @relation(FUNC-HELP-020)
+   procedure Test_Help_020_AC2_Hint_Binds_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Source : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name => +"source", Description => +"override the .TH source", Default_Hint => +"<title> <version>");
+   begin
+      Root.Add_Option (App, Source);
+      Assert_Ok (Root.Run (App, Argv ("")), "020-AC2");
+      Assert (Root_Ran, "020-AC2: the handler runs");
+      Assert (not String_Args.Has_Value (Source), "020-AC2: the handler sees no value");
+      Assert (Args.Get_Value_Source (Source) = VS.Unset, "020-AC2: the value source is Unset");
+      Assert (Args.Get_Default_Hint (Source) = +"<title> <version>", "020-AC2: the hint is stored verbatim");
+      Assert
+        (Args.Get_Default_Display (Source) = +"<title> <version>",
+         "020-AC2: the display default falls back to the hint");
+   end Test_Help_020_AC2_Hint_Binds_Nothing;
+
+   ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
 
@@ -1023,7 +1353,46 @@ package body Aclida_Option_Arity_Tests is
       Add_Routine
         (T,
          (Test_AC2_Minimum_Zero_Arity_Rejected'Access,
-          AUnit.Format ("024-AC2: minimum-0 option arity fails the precondition")));
+          AUnit.Format ("024-AC2: minimum-0 option arity fails the Option_Arity predicate")));
+      Add_Routine
+        (T,
+         (Test_AC12_Option_Arity_Constructors_Unqualified'Access,
+          AUnit.Format ("024-AC12: option arities written without qualification")));
+      Add_Routine
+        (T,
+         (Test_AC13_Delimited_Word_Split_Not_Greedy'Access,
+          AUnit.Format ("024-AC13: --tag=a,b c / --tag a,b c split one word")));
+      Add_Routine
+        (T,
+         (Test_AC14_Env_Delimited_Elements'Access,
+          AUnit.Format ("024-AC14: APP_TAGS=a,b:c Repeatable / Single In_Range (1, 2)")));
+      Add_Routine
+        (T, (Test_030_AC1_Short_Option_Empty_Value'Access, AUnit.Format ("030-AC1: -m """" and -m= bind ''")));
+      Add_Routine
+        (T, (Test_030_AC2_Long_Option_Empty_Value'Access, AUnit.Format ("030-AC2: --name """" and --name= bind ''")));
+      Add_Routine
+        (T,
+         (Test_030_AC3_Empty_Integer_Is_Conversion_Error'Access,
+          AUnit.Format ("030-AC3: --count """" is a conversion error")));
+      Add_Routine
+        (T, (Test_030_AC4_Empty_Counts_Toward_Arity'Access, AUnit.Format ("030-AC4: --pair """" b gives two values")));
+      Add_Routine
+        (T,
+         (Test_030_AC5_Empty_Positional_Value'Access,
+          AUnit.Format ("030-AC5: app """" binds the positional / surplus ''")));
+      Add_Routine
+        (T,
+         (Test_030_AC6_Empty_Operand_After_Double_Dash'Access,
+          AUnit.Format ("030-AC6: app -- """" binds the operand")));
+      Add_Routine
+        (T,
+         (Test_030_AC7_Empty_Env_Unchanged'Access, AUnit.Format ("030-AC7: empty environment variable follows 002-F")));
+      Add_Routine
+        (T,
+         (Test_Help_020_AC4_Required_With_Hint_Rejected'Access,
+          AUnit.Format ("HELP-020-AC4: Required with a default hint fails the precondition")));
+      Add_Routine
+        (T, (Test_Help_020_AC2_Hint_Binds_Nothing'Access, AUnit.Format ("HELP-020-AC2: a default hint binds nothing")));
       Add_Routine
         (T,
          (Test_Single_Value_Arity_Is_Exactly_One'Access,

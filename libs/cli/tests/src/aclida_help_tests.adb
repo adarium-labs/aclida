@@ -956,6 +956,7 @@ package body Aclida_Help_Tests is
 
    procedure Test_Default_Value_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enum_Representations_Appear_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Legacy_Format_Reads_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Default_Value_Help_Test_Case) return AUnit.Message_String is
@@ -975,6 +976,10 @@ package body Aclida_Help_Tests is
         (T,
          (Test_Enum_Representations_Appear_In_Help'Access,
           AUnit.Format ("Enum default and allowed values use configured representation")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Legacy_Format_Reads_Default_Hint'Access,
+          AUnit.Format ("Legacy formatters show the default hint like a default"))); --  @relation(FUNC-HELP-020)
    end Register_Tests;
 
    --  @relation(FUNC-VAL-007)
@@ -1023,6 +1028,42 @@ package body Aclida_Help_Tests is
 
       Help_Mode_Args.Reset_Representation_Configuration;
    end Test_Enum_Representations_Appear_In_Help;
+
+   --  FUNC-HELP-020 (tech spec §4.8): the legacy Format_Option_Or_Flag and
+   --  Format_Argument read Get_Default_Display, so a display-only hint
+   --  renders where a declared default would; no hint and no default ->
+   --  no default part (AC6).
+   --  @relation(FUNC-HELP-020)
+   procedure Test_Legacy_Format_Reads_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Hinted_Opt : constant Arg.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name    => To_String_Type ("manual"),
+           Description  => To_String_Type ("Manual name"),
+           Default_Hint => To_String_Type ("<title>"));
+      Plain_Opt  : constant Arg.Argument_Access :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("plain"), Description => To_String_Type ("Plain"));
+      Hinted_Pos : constant Arg.Argument_Access :=
+        String_Args.Create_Argument
+          (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"), Arity_In => Ari.Optional);
+   begin
+      Arg.Set_Default_Hint (Hinted_Pos.all, To_String_Type ("<stdin>"));
+      declare
+         Opt_Text   : constant String := As_UTF_8 (Format_Option_Or_Flag (Hinted_Opt));
+         Plain_Text : constant String := As_UTF_8 (Format_Option_Or_Flag (Plain_Opt));
+         Pos_Text   : constant String := As_UTF_8 (Format_Argument (Hinted_Pos));
+      begin
+         Assert
+           (Contains (Opt_Text, "[default: <title>]"),
+            "020: Format_Option_Or_Flag shows the hint as [default: <title>], got: " & Opt_Text);
+         Assert
+           (not Contains (Plain_Text, "default"),
+            "020-AC6: Format_Option_Or_Flag shows no default part without hint or default, got: " & Plain_Text);
+         Assert
+           (Contains (Pos_Text, "<stdin>"),
+            "020: Format_Argument reads Get_Default_Display (the hint), got: " & Pos_Text);
+      end;
+   end Test_Legacy_Format_Reads_Default_Hint;
 
    ---------------------------------------------------------------------------
    --  Test Case: Env Var Annotation in Help (FUNC-SHELL-002-E) @relation(FUNC-SHELL-002-E)

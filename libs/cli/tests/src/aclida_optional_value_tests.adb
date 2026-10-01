@@ -1,0 +1,1215 @@
+-------------------------------------------------------------------------------
+--  Aclida_Optional_Value_Tests - Optional-value options (FUNC-PARSE-029)
+--  (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-030)
+--    @relation(FUNC-SHELL-002-H) @relation(FUNC-SHELL-002-F)
+--    @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-026)
+--    @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-028)
+--    @relation(FUNC-HELP-020)
+
+with Ada.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arity;
+with Aclida.CLI.I18n;
+with Aclida.CLI.Occurrences;
+with Aclida.CLI.Parsing;
+with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Parsing.Lexer;
+with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Fixed_Point;
+with Aclida.CLI.Types.Constrained.Floats;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Modular;
+with Aclida.CLI.Value_Source;
+
+with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
+
+package body Aclida_Optional_Value_Tests is
+
+   package Ari renames Aclida.CLI.Arity;
+   package Occ renames Aclida.CLI.Occurrences;
+   package AST renames Aclida.CLI.Parsing.AST;
+   package Lex renames Aclida.CLI.Parsing.Lexer;
+   package Par renames Aclida.CLI.Parsing.Parser;
+   package VS renames Aclida.CLI.Value_Source;
+
+   --  The FUNC-PARSE-029 acceptance-criteria enumeration
+   type Color is (Always, Never, Auto);
+   package Color_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Color);
+
+   --  Numeric generics (declaration checks)
+   type Level_Value is range 0 .. 9;
+   package Int_Args is new Aclida.CLI.Types.Constrained.Integers (T => Level_Value);
+
+   type Ratio_Value is digits 6 range 0.0 .. 10.0;
+   package Float_Args is new Aclida.CLI.Types.Constrained.Floats (T => Ratio_Value);
+
+   type Step_Value is delta 0.25 range 0.0 .. 10.0;
+   package Fixed_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Step_Value);
+
+   type Byte_Value is mod 256;
+   package Mod_Args is new Aclida.CLI.Types.Constrained.Modular (T => Byte_Value);
+
+   use type AST.AST_Node_Kind;
+   use type Aclida.CLI.Parsing.Source_Loc;
+   use type Root.Exit_Code;
+   use type VS.Value_Source;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Fixtures
+   ---------------------------------------------------------------------------
+
+   --  -c / --color: enumeration (Always, Never, Auto), implicit value
+   --  Always, default Auto (overload B), default arity, given policy.
+   function New_Color
+     (Policy : Occ.Occurrence_Declaration := Occ.Root_Default; Allow_Empty : Boolean := False)
+      return Args.Argument_Access
+   is (Color_Args.Create_Optional_Value_Option
+         (Long_Name       => +"color",
+          Short_Name      => 'c',
+          Description     => +"when to colorize the output",
+          Implicit_Value  => Always,
+          Occurrences     => Policy,
+          Allow_Empty_Env => Allow_Empty,
+          Default         => Auto));
+
+   --  -v / --verbose flag
+   function New_Verbose return Args.Flag_Access
+   is (Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"verbose output"));
+
+   --  A string value vector of one or two elements ("" second = one element)
+   function Str_Values (First : String; Second : String := "") return String_Args.Value_Vector is
+      V : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
+   begin
+      String_Args.Value_Vectors.Append (V, +First);
+      if Second'Length > 0 then
+         String_Args.Value_Vectors.Append (V, +Second);
+      end if;
+      return V;
+   end Str_Values;
+
+   --  An enumeration value vector
+   function Color_Values (First : Color; Second : Color) return Color_Args.Value_Vector is
+      V : Color_Args.Value_Vector := Color_Args.Value_Vectors.Empty_Vector;
+   begin
+      Color_Args.Value_Vectors.Append (V, First);
+      Color_Args.Value_Vectors.Append (V, Second);
+      return V;
+   end Color_Values;
+
+   --  --tags: string, implicit values a, b, delimiter ',', arity 1 or more
+   --  (overload C), given policy.
+   function New_Tags (Policy : Occ.Occurrence_Declaration := Occ.Root_Default) return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"tags",
+          Description     => +"tags",
+          Arity_In        => Ari.One_Plus,
+          Delimiters      => +",",
+          Implicit_Values => Str_Values ("a", "b"),
+          Occurrences     => Policy));
+
+   --  The enumeration values bound to a color handle, as "ALWAYS, NEVER"
+   function Colors_Image (Opt : Args.Argument_Access; From : Positive := 1) return String is
+   begin
+      if From > Color_Args.Value_Count (Opt) then
+         return "";
+      elsif From = Color_Args.Value_Count (Opt) then
+         return Color'Image (Color_Args.Get_Value_At (Opt, From));
+      else
+         return Color'Image (Color_Args.Get_Value_At (Opt, From)) & String'(", ") & Colors_Image (Opt, From + 1);
+      end if;
+   end Colors_Image;
+
+   procedure Assert_Ok (Code : Root.Exit_Code; Label : String) is
+   begin
+      Assert (Code = Root.Exit_Success, Label & ": exit code must be Exit_Success");
+      Assert (Root_Ran or else Sub_Ran, Label & ": the handler runs");
+      Assert (Arity_Calls = 0, Label & ": no arity error may be reported");
+      Assert (Required_Calls = 0, Label & ": no required error may be reported");
+   end Assert_Ok;
+
+   procedure Assert_Usage_Error (Code : Root.Exit_Code; Label : String) is
+   begin
+      Assert (Code = Root.Exit_Usage_Error, Label & ": exit code must be Exit_Usage_Error");
+      Assert (No_Handler_Ran, Label & ": no handler may run");
+   end Assert_Usage_Error;
+
+   --  Try a declaration expected to fail its precondition.
+   generic
+      with function Make return Args.Argument_Access;
+   function Raises_Assertion return Boolean;
+
+   function Raises_Assertion return Boolean is
+   begin
+      declare
+         Dummy : constant Args.Argument_Access := Make;
+         pragma Unreferenced (Dummy);
+      begin
+         return False;
+      end;
+   exception
+      when Ada.Assertions.Assertion_Error =>
+         return True;
+   end Raises_Assertion;
+
+   ---------------------------------------------------------------------------
+   --  Parser-level fixtures
+   ---------------------------------------------------------------------------
+
+   --  Lexer view: -c takes a value (required or optional is a parser
+   --  decision, tech spec §3.5 principle 3), -v is a flag.
+   LEX_DEFS : constant Lex.Leveled_Option_Def_Array :=
+     [(Def => (Short_Name => 'c', Requires_Value => True), Level => 0, Inherited => True),
+      (Def => (Short_Name => 'v', Requires_Value => False), Level => 0, Inherited => True)];
+
+   NO_LEVELS : constant Lex.Level_Array (1 .. 0) := [others => 0];
+
+   --  Parser view: --color / -c optional value, -v / --verbose flag
+   function Color_Defs return Par.Option_Vector is
+      Defs : Par.Option_Vector (Par.Max_Options);
+   begin
+      Par.Option_Vectors.Append (Defs, Par.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True));
+      Par.Option_Vectors.Append (Defs, Par.Def_Flag ('v', +"verbose"));
+      return Defs;
+   end Color_Defs;
+
+   --  Tokenize (leveled, argv locations recorded) and parse an argv
+   function Parse_Argv (V : Str_Vec.Vector) return Par.Parse_Result is
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize_Args_Leveled (V, LEX_DEFS, NO_LEVELS);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "the lexer must succeed");
+      return Par.Parse_With_Options (Lex_Result.Tokens, Color_Defs);
+   end Parse_Argv;
+
+   --  The Nth option node of a parse tree
+   function Option_Node (Tree : AST.Parse_Tree; Nth : Positive := 1) return AST.Parsed_Option is
+      Seen : Natural := 0;
+   begin
+      if not AST.Is_Empty (Tree.Nodes) then
+         for I in AST.First_Index (Tree.Nodes) .. AST.Last_Index (Tree.Nodes) loop
+            declare
+               Node : constant AST.AST_Node := AST.Element (Tree.Nodes, I);
+            begin
+               if Node.Kind = AST.Node_Option then
+                  Seen := Seen + 1;
+                  if Seen = Nth then
+                     return Node.Option_Data;
+                  end if;
+               end if;
+            end;
+         end loop;
+      end if;
+      Assert (False, "the parse tree has no option node #" & Nth'Image);
+      return AST.Make_Option_No_Value (+"none");
+   end Option_Node;
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Optional_Value_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Optional_Value_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Optional_Value_Test);
+   overriding
+   procedure Set_Up (T : in out Optional_Value_Test);
+   overriding
+   procedure Tear_Down (T : in out Optional_Value_Test);
+
+   overriding
+   function Name (T : Optional_Value_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Optional-value options (FUNC-PARSE-029)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Optional_Value_Test) is
+      pragma Unreferenced (T);
+   begin
+      Reset_Spies;
+      Clear_Env ("APP_COLOR");
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Optional_Value_Test) is
+      pragma Unreferenced (T);
+   begin
+      Aclida.CLI.I18n.Deactivate;
+      Reset_Spies;
+      Clear_Env ("APP_COLOR");
+   end Tear_Down;
+
+   ---------------------------------------------------------------------------
+   --  Unit: factory overloads and accessors
+   ---------------------------------------------------------------------------
+
+   --  The four overloads of the Strings generic: A (one implicit value,
+   --  Default_Hint), B (one implicit value, Default), C (implicit values,
+   --  Default_Hint), D (implicit values, Defaults).
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
+   procedure Test_String_Overloads_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      A : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name => +"name", Implicit_Value => +"x", Default_Hint => +"the user name");
+      B : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option (Long_Name => +"name", Implicit_Value => +"x", Default => +"d");
+      C : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name       => +"tags",
+           Arity_In        => Ari.One_Plus,
+           Delimiters      => +",",
+           Implicit_Values => Str_Values ("a", "b"),
+           Default_Hint    => +"none");
+      D : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name       => +"tags",
+           Arity_In        => Ari.One_Plus,
+           Delimiters      => +",",
+           Implicit_Values => Str_Values ("a", "b"),
+           Defaults        => Str_Values ("c"));
+   begin
+      --  A
+      Assert (Args.Is_Optional_Value (A), "029 A: an optional-value option");
+      Assert (Args.Implicit_Count (A) = 1, "029 A: one implicit value");
+      Assert (Args.Get_Implicit_Value (A, 1) = +"x", "029 A: the implicit value is 'x'");
+      Assert (Args.Get_Default_Hint (A) = +"the user name", "029 A / HELP-020: the default hint is stored verbatim");
+      Assert (Args.Get_Default_Display (A) = +"the user name", "029 A / HELP-020: the display falls back to the hint");
+      --  B
+      Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B: one implicit value");
+      Assert (Args.Get_Implicit_Value (B, 1) = +"x", "029 B: the implicit value is 'x'");
+      Assert (Args.Get_Default_Value_As_String (B) = +"d", "029 B: the default is 'd' (independent of 'x')");
+      Assert (Args.Get_Default_Hint (B) = Empty_String, "029 B: no default hint");
+      --  C
+      Assert (Args.Is_Optional_Value (C) and then Args.Implicit_Count (C) = 2, "029 C: two implicit values");
+      Assert
+        (Args.Get_Implicit_Value (C, 1) = +"a" and then Args.Get_Implicit_Value (C, 2) = +"b",
+         "029 C: implicit values 'a', 'b' in declaration order");
+      Assert (Args.Get_Default_Hint (C) = +"none", "029 C / HELP-020: the default hint is stored");
+      Assert (Args.Get_Delimiters (C) = +",", "029 C: the delimiters are stored");
+      --  D
+      Assert (Args.Is_Optional_Value (D) and then Args.Implicit_Count (D) = 2, "029 D: two implicit values");
+      Assert (Args.Get_Default_Value_As_String (D) = +"c", "029 D: the defaults are 'c'");
+      Assert (Args.Get_Default_Hint (D) = Empty_String, "029 D: no default hint");
+   end Test_String_Overloads_Declare;
+
+   --  The four overloads of the Enumerations generic.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
+   procedure Test_Enumeration_Overloads_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      A : constant Args.Argument_Access :=
+        Color_Args.Create_Optional_Value_Option
+          (Long_Name => +"color", Implicit_Value => Always, Default_Hint => +"terminal-dependent");
+      B : constant Args.Argument_Access := New_Color;
+      C : constant Args.Argument_Access :=
+        Color_Args.Create_Optional_Value_Option
+          (Long_Name       => +"colors",
+           Arity_In        => Ari.One_Plus,
+           Delimiters      => +",",
+           Implicit_Values => Color_Values (Always, Never),
+           Default_Hint    => +"none");
+      D : constant Args.Argument_Access :=
+        Color_Args.Create_Optional_Value_Option
+          (Long_Name       => +"colors",
+           Arity_In        => Ari.One_Plus,
+           Delimiters      => +",",
+           Implicit_Values => Color_Values (Always, Never),
+           Defaults        => Color_Values (Auto, Auto));
+   begin
+      Assert (Args.Is_Optional_Value (A) and then Args.Implicit_Count (A) = 1, "029 A (enum): one implicit value");
+      Assert
+        (Args.Get_Implicit_Value (A, 1) = Color_Args.Representation_Of (Always),
+         "029 A (enum): the implicit value is the representation of Always");
+      Assert (Args.Get_Default_Hint (A) = +"terminal-dependent", "029 A (enum): the hint is stored");
+      Assert (Args.Is_Optional_Value (B) and then Args.Implicit_Count (B) = 1, "029 B (enum): one implicit value");
+      Assert
+        (Args.Get_Default_Value_As_String (B) = Color_Args.Representation_Of (Auto),
+         "029 B (enum): the default is Auto, independent of the implicit value");
+      Assert (Args.Is_Optional_Value (C) and then Args.Implicit_Count (C) = 2, "029 C (enum): two implicit values");
+      Assert
+        (Args.Get_Implicit_Value (C, 2) = Color_Args.Representation_Of (Never),
+         "029 C (enum): the second implicit value is Never");
+      Assert (Args.Get_Default_Hint (C) = +"none", "029 C (enum): the hint is stored");
+      Assert (Args.Is_Optional_Value (D) and then Args.Implicit_Count (D) = 2, "029 D (enum): two implicit values");
+      Assert (Args.Get_Default_Hint (D) = Empty_String, "029 D (enum): no default hint");
+   end Test_Enumeration_Overloads_Declare;
+
+   --  Every typed option generic offers the declaration (integers, floats,
+   --  fixed-point, modular); the implicit value is stored as text.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Numeric_Generics_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Byte_Implicit : Mod_Args.Value_Vector := Mod_Args.Value_Vectors.Empty_Vector;
+   begin
+      Mod_Args.Value_Vectors.Append (Byte_Implicit, 7);
+      Mod_Args.Value_Vectors.Append (Byte_Implicit, 9);
+      declare
+         Level : constant Args.Argument_Access :=
+           Int_Args.Create_Optional_Value_Option (Long_Name => +"level", Implicit_Value => 3, Default => 1);
+         Ratio : constant Args.Argument_Access :=
+           Float_Args.Create_Optional_Value_Option (Long_Name => +"ratio", Implicit_Value => 1.5);
+         Step  : constant Args.Argument_Access :=
+           Fixed_Args.Create_Optional_Value_Option
+             (Long_Name => +"step", Implicit_Value => 0.5, Default_Hint => +"automatic");
+         Bytes : constant Args.Argument_Access :=
+           Mod_Args.Create_Optional_Value_Option
+             (Long_Name       => +"bytes",
+              Arity_In        => Ari.In_Range (1, 2),
+              Delimiters      => +",",
+              Implicit_Values => Byte_Implicit);
+      begin
+         Assert (Args.Is_Optional_Value (Level) and then Args.Implicit_Count (Level) = 1, "029: integer declaration");
+         Assert (Args.Get_Implicit_Value (Level, 1) = +"3", "029: the integer implicit value is stored as '3'");
+         Assert (Args.Is_Optional_Value (Ratio) and then Args.Implicit_Count (Ratio) = 1, "029: float declaration");
+         Assert (Args.Is_Optional_Value (Step) and then Args.Implicit_Count (Step) = 1, "029: fixed-point declaration");
+         Assert (Args.Get_Default_Hint (Step) = +"automatic", "029: fixed-point Default_Hint is stored");
+         Assert (Args.Is_Optional_Value (Bytes) and then Args.Implicit_Count (Bytes) = 2, "029: modular declaration");
+         Assert
+           (Args.Get_Implicit_Value_As_String (Bytes) = +"7,9",
+            "029: modular implicit values joined with the canonical delimiter");
+      end;
+   end Test_Numeric_Generics_Declare;
+
+   --  Get_Implicit_Value_As_String: one value gives its text; several are
+   --  joined with the canonical (first) delimiter; none gives "".
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Implicit_Value_As_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Tags  : constant Args.Argument_Access := New_Tags;
+      Multi : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name       => +"multi",
+           Arity_In        => Ari.One_Plus,
+           Delimiters      => +";,",
+           Implicit_Values => Str_Values ("a", "b"));
+      Plain : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"plain");
+      Pos   : constant Args.Argument_Access := New_Pos ("word");
+   begin
+      Assert (Args.Get_Implicit_Value_As_String (New_Color) = Color_Args.Representation_Of (Always), "one value");
+      Assert (Args.Get_Implicit_Value_As_String (Tags) = +"a,b", "two values joined with ','");
+      Assert (Args.Get_Implicit_Value_As_String (Multi) = +"a;b", "joined with the canonical delimiter ';'");
+      Assert (not Args.Is_Optional_Value (Plain), "Create_Option is not an optional-value option");
+      Assert (Args.Implicit_Count (Plain) = 0, "Create_Option: no implicit value");
+      Assert (Args.Get_Implicit_Value_As_String (Plain) = Empty_String, "Create_Option: '' (none)");
+      Assert (not Args.Is_Optional_Value (Pos) and then Args.Implicit_Count (Pos) = 0, "positional: neutral values");
+   end Test_Implicit_Value_As_String;
+
+   --  "No greedy capture ... whatever the arity": an optional-value option
+   --  never captures the following words, even with an arity maximum > 1.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Captures_Following_Words_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Tags   : constant Args.Argument_Access := New_Tags;
+      Ranged : constant Args.Argument_Access :=
+        String_Args.Create_Optional_Value_Option
+          (Long_Name => +"span", Arity_In => Ari.In_Range (1, 3), Delimiters => +",", Implicit_Value => +"a");
+      Greedy : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"files", Arity_In => Ari.One_Plus);
+   begin
+      Assert (Args.Is_Variadic (Tags), "029: --tags has an arity maximum > 1 (Is_Variadic)");
+      Assert (not Args.Captures_Following_Words (Tags), "029: --tags (One_Plus) never captures following words");
+      Assert (not Args.Captures_Following_Words (Ranged), "029: In_Range (1, 3) optional value: no capture");
+      Assert (not Args.Captures_Following_Words (New_Color), "029: --color (max 1): no capture");
+      Assert (Args.Captures_Following_Words (Greedy), "control: an undelimited One_Plus Create_Option captures");
+   end Test_Captures_Following_Words_False;
+
+   --  Has_Consistent_Value_Surface for optional-value options: a maximum > 1
+   --  needs delimiters, the implicit count must satisfy the arity, a
+   --  required option has no hint (Set_Arity / Set_Required stay public).
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
+   procedure Test_Consistent_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Color_Opt : constant Args.Argument_Access := New_Color;
+      Tags      : constant Args.Argument_Access := New_Tags;
+      Hinted    : constant Args.Argument_Access :=
+        Color_Args.Create_Optional_Value_Option
+          (Long_Name => +"color", Implicit_Value => Always, Default_Hint => +"terminal-dependent");
+   begin
+      Assert (Args.Has_Consistent_Value_Surface (Color_Opt), "factory output is consistent (--color)");
+      Assert (Args.Has_Consistent_Value_Surface (Tags), "factory output is consistent (--tags)");
+      Assert (Args.Has_Consistent_Value_Surface (Hinted), "factory output is consistent (hint)");
+
+      --  Two implicit values no longer satisfy an arity of exactly 3
+      Args.Set_Arity (Tags.all, Ari.Arity'(Ari.Exactly (3)));
+      Assert
+        (not Args.Has_Consistent_Value_Surface (Tags),
+         "029-AC10: Set_Arity (Exactly (3)) makes the two implicit values violate the arity");
+
+      --  A maximum > 1 without delimiters: an attached word cannot carry a
+      --  second value
+      Args.Set_Arity (Color_Opt.all, Ari.Arity'(Ari.One_Plus));
+      Assert
+        (not Args.Has_Consistent_Value_Surface (Color_Opt),
+         "029: Set_Arity (One_Plus) on an undelimited optional-value option is inconsistent");
+
+      --  Required with a default hint
+      Args.Set_Required (Args.Option'Class (Hinted.all), True);
+      Assert (not Args.Has_Consistent_Value_Surface (Hinted), "HELP-020: Required with a default hint");
+   end Test_Consistent_Value_Surface;
+
+   --  Add_Option rejects an inconsistent value surface (precondition).
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Add_Option_Rejects_Inconsistent_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Tags   : constant Args.Argument_Access := New_Tags;
+      Raised : Boolean := False;
+   begin
+      Args.Set_Arity (Tags.all, Ari.Arity'(Ari.Exactly (3)));
+      begin
+         Root.Add_Option (App, Tags);
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "029: Add_Option must fail its precondition on an inconsistent value surface");
+   end Test_Add_Option_Rejects_Inconsistent_Surface;
+
+   --  AC10: preconditions of the declaration.
+   function Make_Pair_No_Delimiters return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name => +"pair", Arity_In => Ari.Exactly (2), Implicit_Values => Str_Values ("a", "b")));
+   function Make_Enum_Pair_No_Delimiters return Args.Argument_Access
+   is (Color_Args.Create_Optional_Value_Option
+         (Long_Name => +"color", Arity_In => Ari.Exactly (2), Implicit_Value => Always, Default => Auto));
+   function Make_Pair_Single_Implicit return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name => +"pair", Arity_In => Ari.Exactly (2), Delimiters => +",", Implicit_Value => +"a"));
+   function Make_Delimiters_Max_One return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option (Long_Name => +"name", Delimiters => +",", Implicit_Value => +"a"));
+   function Make_Required_With_Hint return Args.Argument_Access
+   is (Color_Args.Create_Optional_Value_Option
+         (Long_Name => +"color", Implicit_Value => Always, Required => True, Default_Hint => +"auto"));
+   function Make_Pair_Accepted return Args.Argument_Access
+   is (String_Args.Create_Optional_Value_Option
+         (Long_Name       => +"pair",
+          Arity_In        => Ari.Exactly (2),
+          Delimiters      => +",",
+          Implicit_Values => Str_Values ("a", "b")));
+
+   function Pair_No_Delimiters_Raises is new Raises_Assertion (Make_Pair_No_Delimiters);
+   function Enum_Pair_No_Delimiters_Raises is new Raises_Assertion (Make_Enum_Pair_No_Delimiters);
+   function Pair_Single_Implicit_Raises is new Raises_Assertion (Make_Pair_Single_Implicit);
+   function Delimiters_Max_One_Raises is new Raises_Assertion (Make_Delimiters_Max_One);
+   function Required_With_Hint_Raises is new Raises_Assertion (Make_Required_With_Hint);
+   function Pair_Accepted_Raises is new Raises_Assertion (Make_Pair_Accepted);
+
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-HELP-020)
+   procedure Test_AC10_Declaration_Preconditions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Pair_No_Delimiters_Raises, "029-AC10: Exactly (2) without delimiters must fail (strings)");
+      Assert (Enum_Pair_No_Delimiters_Raises, "029-AC10: Exactly (2) without delimiters must fail (enumerations)");
+      Assert
+        (Pair_Single_Implicit_Raises,
+         "029-AC10: Exactly (2), delimiter ',' and a single implicit value must fail (arity violated)");
+      Assert (Delimiters_Max_One_Raises, "029 / 015-AC6: delimiters with an arity maximum of 1 must fail");
+      Assert (Required_With_Hint_Raises, "029 / HELP-020-AC4: Required with a default hint must fail");
+      Assert (not Pair_Accepted_Raises, "029-AC10 control: Exactly (2), ',' and two implicit values is accepted");
+   end Test_AC10_Declaration_Preconditions;
+
+   ---------------------------------------------------------------------------
+   --  Unit: declarations of one spelling with different token shapes
+   ---------------------------------------------------------------------------
+
+   --  FUNC-PARSE-029 "Token shape": an optional-value spelling has its own
+   --  token shape, and under the classification by level the nearest
+   --  visible declaration decides it.  FUNC-PARSE-028 (amended, KI-024):
+   --  only two declarations of one spelling on the SAME command conflict,
+   --  whatever their shapes; on related levels they are accepted.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
+   procedure Test_Spelling_Shape_Declarations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
+   begin
+      Root.Add_Option (App, New_Color);
+      Assert
+        (Root.Has_Conflicting_Declaration (App, String_Args.Create_Option (Long_Name => +"color")),
+         "028: a required-value --color conflicts with the optional-value --color of the same command");
+      Assert
+        (Root.Has_Conflicting_Declaration (App, New_Color), "028: two optional-value --color on one command conflict");
+      Assert
+        (not Root.Has_Conflicting_Declaration
+               (App, Sub_Id, String_Args.Create_Option (Long_Name => +"color", Short_Name => 'c')),
+         "029 / 028: a required-value --color / -c on sub is accepted next to the root optional-value --color");
+      Root.Add_Option (App, Sub_Id, String_Args.Create_Option (Long_Name => +"output", Short_Name => 'o'));
+      Assert
+        (not Root.Has_Conflicting_Declaration
+               (App,
+                Color_Args.Create_Optional_Value_Option
+                  (Long_Name => +"output", Implicit_Value => Always, Default => Auto))
+         and then not Root.Has_Conflicting_Declaration (App, Sub_Id, New_Color),
+         "029 / 028: an optional-value spelling on the root next to a required-value one on sub is accepted");
+   end Test_Spelling_Shape_Declarations;
+
+   --  Run: the nearest visible declaration decides the token shape.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-027)
+   procedure Test_Spelling_Shape_Nearest_Declaration_Decides (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      procedure Build
+        (App        : out Root.Root_Command_Access;
+         Root_Color : out Args.Argument_Access;
+         Sub_Color  : out Args.Argument_Access)
+      is
+         New_Root : constant Root.Root_Command_Access := New_App;
+         Sub_Id   : constant Cmd.Command_Id := Add_Sub (New_Root, "sub", Sub_Handler'Access);
+      begin
+         App := New_Root;
+         Root_Color := New_Color;
+         Sub_Color := String_Args.Create_Option (Long_Name => +"color", Description => +"sub color");
+         Root.Add_Option (App, Root_Color);
+         Root.Add_Option (App, Sub_Id, Sub_Color);
+      end Build;
+
+      App        : Root.Root_Command_Access;
+      Root_Color : Args.Argument_Access := New_Color;
+      Sub_Color  : Args.Argument_Access := New_Color;
+   begin
+      --  At the sub level, --color takes its required value 'never'
+      Build (App, Root_Color, Sub_Color);
+      Assert_Ok (Root.Run (App, Argv ("sub --color never")), "029 shape: app sub --color never");
+      Assert (Sub_Ran, "029 shape: the sub handler runs");
+      Assert
+        (Values_Image (Sub_Color) = "never",
+         "029 shape: the sub --color (required value) takes 'never', got '" & Values_Image (Sub_Color) & "'");
+      Assert (Args.Get_Value_Source (Root_Color) /= VS.CLI, "029 shape: the root --color is not set");
+
+      --  At the root level, --color is a bare occurrence: 'sub' is the
+      --  command word
+      Reset_Spies;
+      Build (App, Root_Color, Sub_Color);
+      Assert_Ok (Root.Run (App, Argv ("--color sub")), "029 shape: app --color sub");
+      Assert (Sub_Ran, "029 shape: 'sub' is the command word, the sub handler runs");
+      Assert
+        (Color_Args.Get_Value (Root_Color) = Always and then Args.Get_Value_Source (Root_Color) = VS.CLI,
+         "029 shape: the root --color binds its implicit value Always");
+      Assert (not String_Args.Has_Value (Sub_Color), "029 shape: the sub --color has no value");
+   end Test_Spelling_Shape_Nearest_Declaration_Decides;
+
+   ---------------------------------------------------------------------------
+   --  Unit: parse tree and parser
+   ---------------------------------------------------------------------------
+
+   --  AST.Make_Option_No_Value: the bare occurrence (Has_Value False,
+   --  Value_Loc No_Loc), with Position and Name_Loc recorded.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-024)
+   procedure Test_Make_Option_No_Value_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Word_Loc : constant Aclida.CLI.Parsing.Source_Loc := (Arg => 2, First => 0, Last => 0);
+      Bare     : constant AST.Parsed_Option :=
+        AST.Make_Option_No_Value (+"color", Is_Long => True, Position => 4, Name_Loc => Word_Loc);
+      Short    : constant AST.Parsed_Option := AST.Make_Option_No_Value (+"c", Is_Long => False);
+   begin
+      Assert (Bare.Name = +"color" and then Bare.Is_Long, "Make_Option_No_Value: name and long form");
+      Assert (not Bare.Has_Value, "Make_Option_No_Value: Has_Value is False");
+      Assert (not Bare.Is_Continuation, "Make_Option_No_Value: start of an occurrence");
+      Assert (Bare.Position = 4, "Make_Option_No_Value: Position is recorded");
+      Assert (Bare.Name_Loc = Word_Loc, "Make_Option_No_Value: Name_Loc is recorded");
+      Assert (Bare.Value_Loc = Aclida.CLI.Parsing.No_Loc, "Make_Option_No_Value: Value_Loc is No_Loc");
+      Assert (not Short.Is_Long and then not Short.Has_Value, "Make_Option_No_Value: short form");
+      Assert
+        (Short.Position = 0 and then Short.Name_Loc = Aclida.CLI.Parsing.No_Loc,
+         "Make_Option_No_Value: Position 0 and Name_Loc No_Loc by default");
+   end Test_Make_Option_No_Value_Fields;
+
+   --  Def_* carry Optional_Value (default False); Options_Equal compares it.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Def_Option_Optional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Opt_Def   : constant Par.Option_Def := Par.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True);
+      Req_Def   : constant Par.Option_Def := Par.Def_Option ('c', +"color", Max_Values => 1);
+      Long_Def  : constant Par.Option_Def := Par.Def_Long_Option (+"color", Max_Values => 1, Optional_Value => True);
+      Short_Def : constant Par.Option_Def := Par.Def_Short_Option ('c', Max_Values => 1, Optional_Value => True);
+   begin
+      Assert (Opt_Def.Optional_Value and then Opt_Def.Requires_Value, "an optional-value option takes a value");
+      Assert (not Opt_Def.Is_Variadic, "an optional-value option does not capture following words");
+      Assert (not Req_Def.Optional_Value, "Optional_Value defaults to False");
+      Assert (Long_Def.Optional_Value and then Short_Def.Optional_Value, "Def_Long_Option / Def_Short_Option carry it");
+      Assert (not Par.Options_Equal (Opt_Def, Req_Def), "Options_Equal compares Optional_Value");
+      Assert
+        (Par.Options_Equal (Opt_Def, Par.Def_Option ('c', +"color", Max_Values => 1, Optional_Value => True)),
+         "identical optional-value definitions are equal");
+   end Test_Def_Option_Optional_Value;
+
+   --  AC4 at parser level: a bare --color does NOT consume the next word.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Parser_Bare_Long_Does_Not_Consume (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Parse_Argv (Argv ("--color never"));
+   begin
+      Assert (Par.Is_Success (Result), "029-AC4: --color never parses");
+      declare
+         Opt : constant AST.Parsed_Option := Option_Node (Result.Tree);
+      begin
+         Assert (Opt.Name = +"color" and then Opt.Is_Long, "029-AC4: the option node is --color");
+         Assert (not Opt.Has_Value, "029-AC4: the bare occurrence has no value");
+         Assert (not Opt.Is_Continuation, "029-AC4: the bare occurrence starts an occurrence");
+         Assert (Opt.Position > 0, "029-AC4: the option token position is recorded");
+         Assert (Opt.Name_Loc.Arg = 1, "029-AC4: Name_Loc points at argv element 1");
+         Assert (Opt.Value_Loc = Aclida.CLI.Parsing.No_Loc, "029-AC4: Value_Loc is No_Loc");
+      end;
+      Assert (Result.Tree.Option_Count = 1, "029-AC4: one option node");
+      Assert
+        (Result.Tree.Argument_Count = 1 and then AST.Get_Argument (Result.Tree, 1) = +"never",
+         "029-AC4: 'never' is left to the rest of the command line");
+   end Test_Parser_Bare_Long_Does_Not_Consume;
+
+   --  AC2 / AC6 at parser level: --color=never, -cnever, -c=never carry
+   --  'never'; --color= and -c= carry the empty value (FUNC-PARSE-030).
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-030)
+   procedure Test_Parser_Attached_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      procedure Check (Line : String; Expected : String) is
+         Result : constant Par.Parse_Result := Parse_Argv (Argv (Line));
+      begin
+         Assert (Par.Is_Success (Result), "029: " & Line & " parses");
+         declare
+            Opt : constant AST.Parsed_Option := Option_Node (Result.Tree);
+         begin
+            Assert (Opt.Has_Value, "029: " & Line & " carries a value");
+            Assert
+              (Opt.Value = +Expected,
+               "029: " & Line & " carries '" & Expected & "', got '" & To_UTF_8 (Opt.Value) & "'");
+         end;
+         Assert (Result.Tree.Option_Count = 1, "029: " & Line & ": one option node");
+         Assert (Result.Tree.Argument_Count = 0, "029: " & Line & ": no positional");
+      end Check;
+   begin
+      Check ("--color=never", "never");
+      Check ("-cnever", "never");
+      Check ("-c=never", "never");
+      Check ("--color=", "");
+      Check ("-c=", "");
+   end Test_Parser_Attached_Forms;
+
+   --  AC5 at parser level: -vc (c last in its cluster) is a bare
+   --  occurrence; -cv attaches 'v'.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Parser_Short_Cluster (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Bare     : constant Par.Parse_Result := Parse_Argv (Argv ("-vc never"));
+      Attached : constant Par.Parse_Result := Parse_Argv (Argv ("-cv"));
+   begin
+      Assert (Par.Is_Success (Bare), "029-AC5: -vc never parses");
+      Assert (Bare.Tree.Flag_Count = 1, "029-AC5: -v is a flag");
+      Assert
+        (not Option_Node (Bare.Tree).Has_Value and then not Option_Node (Bare.Tree).Is_Long,
+         "029-AC5: -c last in its cluster is a bare occurrence");
+      Assert
+        (Bare.Tree.Argument_Count = 1 and then AST.Get_Argument (Bare.Tree, 1) = +"never",
+         "029-AC5: the next word is not consumed");
+      Assert (Par.Is_Success (Attached), "029-AC5: -cv parses");
+      Assert
+        (Option_Node (Attached.Tree).Has_Value and then Option_Node (Attached.Tree).Value = +"v",
+         "029-AC5: -cv attaches the rest of the cluster 'v'");
+      Assert (Attached.Tree.Flag_Count = 0, "029-AC5: -cv sets no flag");
+   end Test_Parser_Short_Cluster;
+
+   --  Same-element rule (tech spec §4.5): a free-standing Option_Value token
+   --  (the lexer emits one for "-é", an invalid short character) is not the
+   --  value of a preceding optional-value option.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Parser_Same_Element_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Eacute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      Decoded : constant UTF_8_Decode_Result := From_UTF_8 (String'("-") & Eacute);
+      V       : Str_Vec.Vector := Argv ("--color");
+   begin
+      Assert (Is_Ok (Decoded), "test fixture UTF-8 must decode");
+      Str_Vec.Append (V, Get_Value (Decoded));
+      declare
+         Result : constant Par.Parse_Result := Parse_Argv (V);
+      begin
+         --  Whatever the parser does with the stray word, it is never the
+         --  value of --color.
+         if Par.Is_Success (Result) then
+            Assert
+              (not Option_Node (Result.Tree).Has_Value,
+               "029: --color followed by the separate word '-" & Eacute & "' is a bare occurrence");
+            Assert (Result.Tree.Option_Count = 1, "029: the stray word is not an option value node");
+         end if;
+      end;
+   end Test_Parser_Same_Element_Rule;
+
+   ---------------------------------------------------------------------------
+   --  Run: FUNC-PARSE-029 acceptance criteria
+   ---------------------------------------------------------------------------
+
+   --  AC1: --color and -c bind Always, value source command line.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_AC1_Bare_Occurrence_Binds_Implicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      procedure Check (Line : String) is
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Color;
+      begin
+         Reset_Spies;
+         Root.Add_Option (App, Opt);
+         Assert_Ok (Root.Run (App, Argv (Line)), "029-AC1 " & Line);
+         Assert
+           (Colors_Image (Opt) = "ALWAYS", "029-AC1 " & Line & ": the handler sees Always, got " & Colors_Image (Opt));
+         Assert (Args.Get_Value_Source (Opt) = VS.CLI, "029-AC1 " & Line & ": value source command line");
+      end Check;
+   begin
+      Check ("--color");
+      Check ("-c");
+   end Test_AC1_Bare_Occurrence_Binds_Implicit;
+
+   --  AC2: --color=never, -cnever, -c=never bind Never.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_AC2_Attached_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      procedure Check (Line : String) is
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Color;
+      begin
+         Reset_Spies;
+         Root.Add_Option (App, Opt);
+         Assert_Ok (Root.Run (App, Argv (Line)), "029-AC2 " & Line);
+         Assert
+           (Colors_Image (Opt) = "NEVER", "029-AC2 " & Line & ": the handler sees Never, got " & Colors_Image (Opt));
+         Assert (Args.Get_Value_Source (Opt) = VS.CLI, "029-AC2 " & Line & ": value source command line");
+      end Check;
+   begin
+      Check ("--color=never");
+      Check ("-cnever");
+      Check ("-c=never");
+   end Test_AC2_Attached_Value;
+
+   --  AC3: absent option: the default Auto, value source default.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_AC3_Absent_Option_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Opt : constant Args.Argument_Access := New_Color;
+   begin
+      Root.Add_Option (App, Opt);
+      Assert_Ok (Root.Run (App, Argv ("")), "029-AC3");
+      Assert (Color_Args.Get_Value (Opt) = Auto, "029-AC3: the handler sees the default Auto");
+      Assert (Args.Get_Value_Source (Opt) = VS.Default, "029-AC3: value source default");
+   end Test_AC3_Absent_Option_Default;
+
+   --  AC4: --color never: no greedy capture.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-023)
+   procedure Test_AC4_No_Greedy_Capture (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Color;
+         Pos : constant Args.Argument_Access := New_Pos ("word");
+      begin
+         Root.Set_Direct_Mode (App);
+         Root.Add_Option (App, Opt);
+         Root.Add_Argument (App, Pos);
+         Assert_Ok (Root.Run (App, Argv ("--color never")), "029-AC4 with positional");
+         Assert (Colors_Image (Opt) = "ALWAYS", "029-AC4: the option is Always, got " & Colors_Image (Opt));
+         Assert (Values_Image (Pos) = "never", "029-AC4: the positional receives 'never'");
+      end;
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+      begin
+         Root.Set_Direct_Mode (App);
+         Root.Add_Option (App, New_Color);
+         Assert_Usage_Error (Root.Run (App, Argv ("--color never")), "029-AC4 without positional");
+         Assert
+           (Unexpected_Calls = 1 and then Unexpected_Param = +"never",
+            "029-AC4: 'unexpected argument 'never'' is reported once");
+      end;
+   end Test_AC4_No_Greedy_Capture;
+
+   --  AC5: -vc sets -v and binds Always; -cv attaches 'v' (conversion error).
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_AC5_Short_Clusters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      declare
+         App     : constant Root.Root_Command_Access := New_App;
+         Opt     : constant Args.Argument_Access := New_Color;
+         Verbose : constant Args.Flag_Access := New_Verbose;
+      begin
+         Root.Add_Flag (App, Verbose);
+         Root.Add_Option (App, Opt);
+         Assert_Ok (Root.Run (App, Argv ("-vc")), "029-AC5 -vc");
+         Assert (Args.Is_Set (Verbose), "029-AC5: -v is set");
+         Assert (Colors_Image (Opt) = "ALWAYS", "029-AC5: --color is Always, got " & Colors_Image (Opt));
+      end;
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+      begin
+         Root.Add_Flag (App, New_Verbose);
+         Root.Add_Option (App, New_Color);
+         Assert_Usage_Error (Root.Run (App, Argv ("-cv")), "029-AC5 -cv");
+         Assert (Arity_Calls = 0, "029-AC5: -cv is a conversion error on 'v', not an arity error");
+      end;
+   end Test_AC5_Short_Clusters;
+
+   --  AC6: --color= binds the empty value, whose conversion fails (also -c=).
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-030)
+   procedure Test_AC6_Empty_Attached_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      procedure Check (Line : String) is
+         App : constant Root.Root_Command_Access := New_App;
+      begin
+         Reset_Spies;
+         Root.Add_Option (App, New_Color);
+         Assert_Usage_Error (Root.Run (App, Argv (Line)), "029-AC6 " & Line);
+         Assert (Arity_Calls = 0, "029-AC6 " & Line & ": a conversion error, not an arity error");
+      end Check;
+   begin
+      Check ("--color=");
+      Check ("-c=");
+   end Test_AC6_Empty_Attached_Value;
+
+   --  AC7: --color --color=never under Single / Repeatable / Last_Wins.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-025)
+   procedure Test_AC7_Occurrence_Policies (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+      begin
+         Root.Add_Option (App, New_Color (Policy => Occ.Single));
+         Assert_Usage_Error (Root.Run (App, Argv ("--color --color=never")), "029-AC7 Single");
+         Assert (Repeat_Calls = 1, "029-AC7 Single: the repeated option is reported once");
+      end;
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Color (Policy => Occ.Repeatable);
+      begin
+         Root.Add_Option (App, Opt);
+         Assert_Ok (Root.Run (App, Argv ("--color --color=never")), "029-AC7 Repeatable");
+         Assert
+           (Colors_Image (Opt) = "ALWAYS, NEVER",
+            "029-AC7 Repeatable: the handler sees Always, Never, got " & Colors_Image (Opt));
+      end;
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Color (Policy => Occ.Last_Wins);
+      begin
+         Root.Add_Option (App, Opt);
+         Assert_Ok (Root.Run (App, Argv ("--color --color=never")), "029-AC7 Last_Wins");
+         Assert (Colors_Image (Opt) = "NEVER", "029-AC7 Last_Wins: the handler sees Never, got " & Colors_Image (Opt));
+      end;
+   end Test_AC7_Occurrence_Policies;
+
+   --  AC8 + FUNC-SHELL-002-H AC7: APP_COLOR=never binds Never; an empty
+   --  APP_COLOR follows FUNC-SHELL-002-F and never yields Always.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-SHELL-002-H) @relation(FUNC-SHELL-002-F)
+   procedure Test_AC8_Environment_Is_Always_A_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Set_Env ("APP_COLOR", "never");
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Color;
+      begin
+         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Add_Option (App, Opt);
+         Assert_Ok (Root.Run (App, Argv ("")), "029-AC8 APP_COLOR=never");
+         Assert
+           (Colors_Image (Opt) = "NEVER", "029-AC8 / 002-H AC7: the handler sees Never, got " & Colors_Image (Opt));
+         Assert (Args.Get_Value_Source (Opt) = VS.Environment, "029-AC8: value source environment");
+      end;
+
+      --  Empty variable, not accepted as empty: treated as unset (default)
+      Reset_Spies;
+      Set_Env ("APP_COLOR", "");
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Color;
+      begin
+         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Add_Option (App, Opt);
+         Assert_Ok (Root.Run (App, Argv ("")), "029-AC8 APP_COLOR=''");
+         Assert
+           (Colors_Image (Opt) = "AUTO",
+            "029-AC8 / 002-F: an empty APP_COLOR is unset, the default Auto applies, got " & Colors_Image (Opt));
+         Assert (Args.Get_Value_Source (Opt) = VS.Default, "029-AC8: value source default");
+      end;
+
+      --  Empty variable accepted as empty (Allow_Empty_Env): the empty value
+      --  is a value, its conversion fails; never the implicit Always
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Color (Allow_Empty => True);
+      begin
+         Root.Set_Env_Prefix (App, +ENV_PREFIX);
+         Root.Add_Option (App, Opt);
+         Assert_Usage_Error (Root.Run (App, Argv ("")), "029-AC8 APP_COLOR='' with Allow_Empty_Env");
+         Assert
+           (not (Color_Args.Has_Value (Opt)
+                 and then Args.Get_Value_Source (Opt) = VS.Environment
+                 and then Color_Args.Get_Value (Opt) = Always),
+            "029-AC8: an empty APP_COLOR never yields Always");
+      end;
+      Clear_Env ("APP_COLOR");
+   end Test_AC8_Environment_Is_Always_A_Value;
+
+   --  AC9: string --tags with implicit values a, b, delimiter ',', 1 or more.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015)
+   procedure Test_AC9_Implicit_Value_List (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Tags : constant Args.Argument_Access := New_Tags;
+      begin
+         Root.Add_Option (App, Tags);
+         Assert_Ok (Root.Run (App, Argv ("--tags")), "029-AC9 --tags");
+         Assert (Values_Image (Tags) = "a, b", "029-AC9: --tags binds 'a, b', got '" & Values_Image (Tags) & "'");
+         Assert (Args.Get_Value_Source (Tags) = VS.CLI, "029-AC9: value source command line");
+      end;
+      Reset_Spies;
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Tags : constant Args.Argument_Access := New_Tags;
+      begin
+         Root.Add_Option (App, Tags);
+         Assert_Ok (Root.Run (App, Argv ("--tags=x,y,z")), "029-AC9 --tags=x,y,z");
+         Assert
+           (Values_Image (Tags) = "x, y, z",
+            "029-AC9: --tags=x,y,z binds 'x, y, z', got '" & Values_Image (Tags) & "'");
+      end;
+      Reset_Spies;
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Tags : constant Args.Argument_Access := New_Tags;
+         Rest : constant Args.Argument_Access := New_Variadic_Pos ("rest");
+      begin
+         Root.Set_Direct_Mode (App);
+         Root.Add_Option (App, Tags);
+         Root.Add_Argument (App, Rest);
+         Assert_Ok (Root.Run (App, Argv ("--tags x")), "029-AC9 --tags x");
+         Assert (Values_Image (Tags) = "a, b", "029-AC9: --tags x binds 'a, b', got '" & Values_Image (Tags) & "'");
+         Assert (Values_Image (Rest) = "x", "029-AC9: 'x' is handed on, got '" & Values_Image (Rest) & "'");
+      end;
+   end Test_AC9_Implicit_Value_List;
+
+   --  AC11: a Required optional-value option is satisfied by a bare --color.
+   --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-026)
+   procedure Test_AC11_Bare_Occurrence_Satisfies_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      function New_Required_Color return Args.Argument_Access
+      is (Color_Args.Create_Optional_Value_Option
+            (Long_Name => +"color", Short_Name => 'c', Implicit_Value => Always, Required => True));
+   begin
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+         Opt : constant Args.Argument_Access := New_Required_Color;
+      begin
+         Root.Add_Option (App, Opt);
+         Assert_Ok (Root.Run (App, Argv ("--color")), "029-AC11 --color");
+         Assert (Colors_Image (Opt) = "ALWAYS", "029-AC11: the handler sees Always");
+      end;
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_App;
+      begin
+         Root.Add_Option (App, New_Required_Color);
+         Assert_Usage_Error (Root.Run (App, Argv ("")), "029-AC11 absent");
+         Assert (Required_Calls = 1, "029-AC11 control: the absent Required option is reported");
+      end;
+   end Test_AC11_Bare_Occurrence_Satisfies_Required;
+
+   --  AC12: after --, --color is an operand; the option is not set.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_AC12_Operand_After_Double_Dash (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Opt  : constant Args.Argument_Access := New_Color;
+      Rest : constant Args.Argument_Access := New_Variadic_Pos ("rest");
+   begin
+      Root.Set_Direct_Mode (App);
+      Root.Add_Option (App, Opt);
+      Root.Add_Argument (App, Rest);
+      Assert_Ok (Root.Run (App, Argv ("-- --color")), "029-AC12");
+      Assert (Values_Image (Rest) = "--color", "029-AC12: '--color' is an operand, got '" & Values_Image (Rest) & "'");
+      Assert (Args.Get_Value_Source (Opt) /= VS.CLI, "029-AC12: the option is not set from the command line");
+      Assert (Colors_Image (Opt) = "AUTO", "029-AC12: the option keeps its default Auto");
+   end Test_AC12_Operand_After_Double_Dash;
+
+   --  Overload D at run time: the defaults apply when absent, the implicit
+   --  values on a bare occurrence (they differ); the integer generic binds
+   --  its implicit value through the standard conversion.
+   --  @relation(FUNC-PARSE-029)
+   procedure Test_Default_Independent_Of_Implicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      function New_D return Args.Argument_Access
+      is (String_Args.Create_Optional_Value_Option
+            (Long_Name       => +"tags",
+             Arity_In        => Ari.One_Plus,
+             Delimiters      => +",",
+             Implicit_Values => Str_Values ("a", "b"),
+             Defaults        => Str_Values ("c")));
+   begin
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Tags : constant Args.Argument_Access := New_D;
+      begin
+         Root.Add_Option (App, Tags);
+         Assert_Ok (Root.Run (App, Argv ("")), "029 D absent");
+         Assert (Values_Image (Tags) = "c", "029 D: absent binds the defaults 'c', got '" & Values_Image (Tags) & "'");
+         Assert (Args.Get_Value_Source (Tags) = VS.Default, "029 D: absent: value source default");
+      end;
+      Reset_Spies;
+      declare
+         App  : constant Root.Root_Command_Access := New_App;
+         Tags : constant Args.Argument_Access := New_D;
+      begin
+         Root.Add_Option (App, Tags);
+         Assert_Ok (Root.Run (App, Argv ("--tags")), "029 D bare");
+         Assert
+           (Values_Image (Tags) = "a, b", "029 D: bare binds the implicit 'a, b', got '" & Values_Image (Tags) & "'");
+      end;
+      Reset_Spies;
+      declare
+         App   : constant Root.Root_Command_Access := New_App;
+         Level : constant Args.Argument_Access :=
+           Int_Args.Create_Optional_Value_Option (Long_Name => +"level", Implicit_Value => 3, Default => 1);
+      begin
+         Root.Add_Option (App, Level);
+         Assert_Ok (Root.Run (App, Argv ("--level")), "029 integer bare");
+         Assert (Int_Args.Get_Value (Level) = 3, "029 integer: --level binds the implicit value 3");
+         Assert (Args.Get_Value_Source (Level) = VS.CLI, "029 integer: value source command line");
+      end;
+   end Test_Default_Independent_Of_Implicit;
+
+   ---------------------------------------------------------------------------
+   --  Registration
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Register_Tests (T : in out Optional_Value_Test) is
+      use AUnit.Test_Cases;
+   begin
+      --  Unit: factories and accessors
+      Add_Routine
+        (T, (Test_String_Overloads_Declare'Access, AUnit.Format ("029: string overloads A/B/C/D declare and store")));
+      Add_Routine
+        (T,
+         (Test_Enumeration_Overloads_Declare'Access,
+          AUnit.Format ("029: enumeration overloads A/B/C/D declare and store")));
+      Add_Routine
+        (T,
+         (Test_Numeric_Generics_Declare'Access,
+          AUnit.Format ("029: integers / floats / fixed-point / modular declare")));
+      Add_Routine
+        (T,
+         (Test_Implicit_Value_As_String'Access,
+          AUnit.Format ("029: Get_Implicit_Value_As_String joins with the canonical delimiter")));
+      Add_Routine
+        (T,
+         (Test_Captures_Following_Words_False'Access,
+          AUnit.Format ("029: an optional-value option never captures following words")));
+      Add_Routine
+        (T,
+         (Test_Consistent_Value_Surface'Access,
+          AUnit.Format ("029: Has_Consistent_Value_Surface for optional values")));
+      Add_Routine
+        (T,
+         (Test_Add_Option_Rejects_Inconsistent_Surface'Access,
+          AUnit.Format ("029: Add_Option rejects an inconsistent value surface")));
+      Add_Routine
+        (T, (Test_AC10_Declaration_Preconditions'Access, AUnit.Format ("029-AC10: declaration preconditions")));
+      Add_Routine
+        (T,
+         (Test_Spelling_Shape_Declarations'Access,
+          AUnit.Format ("029 / 028: one spelling, two token shapes: same command vs related levels")));
+      Add_Routine
+        (T,
+         (Test_Spelling_Shape_Nearest_Declaration_Decides'Access,
+          AUnit.Format ("029 / 027: the nearest declaration decides the token shape")));
+      --  Unit: parse tree and parser
+      Add_Routine
+        (T, (Test_Make_Option_No_Value_Fields'Access, AUnit.Format ("AST: Make_Option_No_Value bare occurrence")));
+      Add_Routine
+        (T,
+         (Test_Def_Option_Optional_Value'Access,
+          AUnit.Format ("Parser: Def_* Optional_Value, Options_Equal compares it")));
+      Add_Routine
+        (T,
+         (Test_Parser_Bare_Long_Does_Not_Consume'Access,
+          AUnit.Format ("Parser: bare --color does not consume the next word")));
+      Add_Routine
+        (T,
+         (Test_Parser_Attached_Forms'Access, AUnit.Format ("Parser: --color=never, -cnever, -c=never, --color=, -c=")));
+      Add_Routine (T, (Test_Parser_Short_Cluster'Access, AUnit.Format ("Parser: -vc bare, -cv attached")));
+      Add_Routine
+        (T,
+         (Test_Parser_Same_Element_Rule'Access,
+          AUnit.Format ("Parser: a separate Option_Value word is not attached (same-element rule)")));
+      --  Run: acceptance criteria
+      Add_Routine
+        (T, (Test_AC1_Bare_Occurrence_Binds_Implicit'Access, AUnit.Format ("029-AC1: --color / -c bind Always")));
+      Add_Routine
+        (T, (Test_AC2_Attached_Value'Access, AUnit.Format ("029-AC2: --color=never / -cnever / -c=never bind Never")));
+      Add_Routine (T, (Test_AC3_Absent_Option_Default'Access, AUnit.Format ("029-AC3: absent option: default Auto")));
+      Add_Routine
+        (T, (Test_AC4_No_Greedy_Capture'Access, AUnit.Format ("029-AC4: --color never does not capture 'never'")));
+      Add_Routine (T, (Test_AC5_Short_Clusters'Access, AUnit.Format ("029-AC5: -vc bare, -cv conversion error")));
+      Add_Routine
+        (T, (Test_AC6_Empty_Attached_Value'Access, AUnit.Format ("029-AC6: --color= / -c= conversion error")));
+      Add_Routine
+        (T,
+         (Test_AC7_Occurrence_Policies'Access,
+          AUnit.Format ("029-AC7: Single / Repeatable / Last_Wins with a bare occurrence")));
+      Add_Routine
+        (T,
+         (Test_AC8_Environment_Is_Always_A_Value'Access,
+          AUnit.Format ("029-AC8 / 002-H AC7: environment value, never the implicit value")));
+      Add_Routine (T, (Test_AC9_Implicit_Value_List'Access, AUnit.Format ("029-AC9: --tags implicit values a, b")));
+      Add_Routine
+        (T,
+         (Test_AC11_Bare_Occurrence_Satisfies_Required'Access,
+          AUnit.Format ("029-AC11: a bare occurrence satisfies Required")));
+      Add_Routine
+        (T, (Test_AC12_Operand_After_Double_Dash'Access, AUnit.Format ("029-AC12: -- --color is an operand")));
+      Add_Routine
+        (T,
+         (Test_Default_Independent_Of_Implicit'Access,
+          AUnit.Format ("029: default and implicit values are independent")));
+   end Register_Tests;
+
+   ---------------------------------------------------------------------------
+   --  Suite
+   ---------------------------------------------------------------------------
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Optional_Value_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Optional_Value_Tests;

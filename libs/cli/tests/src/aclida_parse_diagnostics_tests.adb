@@ -8,7 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-DIAG-002) @relation(FUNC-DIAG-005) @relation(FUNC-DIAG-008)
 --    @relation(FUNC-DIAG-010) @relation(FUNC-DIAG-011) @relation(FUNC-PARSE-023)
---    @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
+--    @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027) @relation(FUNC-PARSE-015)
 
 with Ada.Strings.Fixed;
 
@@ -18,6 +18,7 @@ with AUnit.Test_Cases;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Suggestions;
@@ -63,6 +64,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    package Workers_Args is new Aclida.CLI.Types.Constrained.Integers (T => Workers);
 
    type Mode is (Start, Stop);
+   pragma Unreferenced (Start, Stop);  --  only their images are used
 
    package Mode_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Mode);
 
@@ -188,14 +190,24 @@ package body Aclida_Parse_Diagnostics_Tests is
          "missing value");
    end Test_Missing_Value;
 
-   --  FUNC-PARSE-023 AC13 (KI-007): a surplus token after a one-value
-   --  option with a list form
+   --  FUNC-PARSE-023 AC13 / AC16 (KI-007, ADR-0031): a surplus token after
+   --  a delimited option (One_Word).  Migrated from Set_List_Delimiter (removed)
+   --  to the declared delimiter ','.  Behaviour change by design (tech spec
+   --  §4.7.4): the "takes one value per occurrence" note is omitted for a
+   --  delimited One_Word occurrence (its arity maximum counts fields, not
+   --  words); the list-form help is derived from the canonical delimiter.
+   --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-015)
    procedure Test_Surplus_After_List_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       App        : constant Root.Root_Command_Access := New_Plain_App;
-      No_Section : constant Args.Argument_Access := Repeatable_Option ("no-section");
+      No_Section : constant Args.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name   => +"no-section",
+           Description => +"option",
+           Arity_In    => Aclida.CLI.Arity.One_Plus,
+           Delimiters  => +",",
+           Occurrences => Args.Repeatable);
    begin
-      Args.Set_List_Delimiter (No_Section.all, ',');
       Root.Add_Option (App, No_Section);
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--no-section EXAMPLES AUTHORS"),
@@ -211,8 +223,6 @@ package body Aclida_Parse_Diagnostics_Tests is
          & [1 .. 7 => '^']
          & LF
          & "  = help: repeat the option or use a list: '--no-section EXAMPLES,AUTHORS'"
-         & LF
-         & "  = note: option '--no-section' takes one value per occurrence"
          & LF,
          "surplus after --no-section");
    end Test_Surplus_After_List_Option;
@@ -239,6 +249,158 @@ package body Aclida_Parse_Diagnostics_Tests is
          & LF,
          "surplus after --section");
    end Test_Surplus_After_Option;
+
+   --  FUNC-PARSE-023 AC17 (ADR-0031): the list form joins with the
+   --  CANONICAL declared delimiter, the first of ";,".  Delimited One_Word
+   --  occurrence: no note (tech spec §4.7.4).
+   --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-015)
+   procedure Test_Surplus_List_Uses_Canonical_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name   => +"x",
+            Description => +"option",
+            Arity_In    => Aclida.CLI.Arity.One_Plus,
+            Delimiters  => +";,",
+            Occurrences => Args.Repeatable));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--x A B"),
+         "error: unexpected argument 'B'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --x A B"
+         & LF
+         & "  |     ---   ^"
+         & LF
+         & "  = help: repeat the option or use a list: '--x A;B'"
+         & LF,
+         "023-AC17 surplus after --x (';,')");
+   end Test_Surplus_List_Uses_Canonical_Delimiter;
+
+   --  FUNC-PARSE-023 AC18 (ADR-0031): an option without declared delimiters
+   --  never gets the list form, even with an arity maximum > 1; its help
+   --  line is the "repeat the option" form.
+   --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-015)
+   procedure Test_Surplus_Without_Delimiters_No_List_Form (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name   => +"pair",
+            Description => +"option",
+            Arity_In    => Aclida.CLI.Arity.Exactly (2),
+            Occurrences => Args.Repeatable));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--pair a b c");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "023-AC18: exit code 2, got" & Run.Code'Image);
+         Assert (No_Handler_Ran, "023-AC18: no handler runs");
+         Assert (Has (Run.Stderr, "error: unexpected argument 'c'"), "023-AC18: 'c' is the surplus: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "= help: repeat the option: '--pair c'"),
+            "023-AC18: the repeat-the-option form: " & Run.Stderr);
+         Assert (not Has (Run.Stderr, "use a list"), "023-AC18: never the list form: " & Run.Stderr);
+      end;
+   end Test_Surplus_Without_Delimiters_No_List_Form;
+
+   --  FUNC-PARSE-023 AC19 (ADR-0031): a delimited Variadic option captures
+   --  words up to its arity maximum (fields counted); the token left over
+   --  is reported like after any full occurrence.  Separate form of an
+   --  option that captures following words: the note is true and kept
+   --  (tech spec §4.7.4).
+   --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-015)
+   procedure Test_Surplus_After_Variadic_Delimited_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+   begin
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name    => +"tag",
+            Description  => +"option",
+            Arity_In     => Aclida.CLI.Arity.In_Range (1, 3),
+            Delimiters   => +",",
+            Word_Capture => Args.Variadic,
+            Occurrences  => Args.Repeatable));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--tag a,b c d");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "023-AC19: exit code 2, got" & Run.Code'Image);
+         Assert (No_Handler_Ran, "023-AC19: no handler runs");
+         Assert
+           (Has (Run.Stderr, "error: unexpected argument 'd'"),
+            "023-AC19: 'd' is left over after the maximum (3 fields): " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "  | app --tag a,b c d" & LF & "  |     -----       ^" & LF),
+            "023-AC19: secondary span on --tag, primary on 'd': " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "= help: repeat the option or use a list: '--tag a,b,c,d'"),
+            "023-AC19: list form with the canonical delimiter: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "= note: option '--tag' takes 3 values per occurrence"),
+            "023-AC19: the note is true for a capturing occurrence (separate form): " & Run.Stderr);
+      end;
+   end Test_Surplus_After_Variadic_Delimited_Option;
+
+   --  Tech spec §4.7.4 (FUNC-PARSE-023): the "takes N values" note is
+   --  omitted for an attached occurrence.  --files=a b on a 1+ option used
+   --  to print "takes 2147483647 values per occurrence".  Same for an
+   --  attached delimited occurrence (--tag=a,b c), whose list form remains.
+   --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-024)
+   procedure Test_Surplus_After_Attached_No_Note (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      declare
+         App : constant Root.Root_Command_Access := New_Plain_App;
+      begin
+         Root.Add_Option
+           (App,
+            String_Args.Create_Option
+              (Long_Name   => +"files",
+               Description => +"option",
+               Arity_In    => Aclida.CLI.Arity.One_Plus,
+               Occurrences => Args.Repeatable));
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--files=a b");
+         begin
+            Assert (Run.Code = Root.Exit_Usage_Error, "4.7.4 --files=a b: exit code 2, got" & Run.Code'Image);
+            Assert
+              (Has (Run.Stderr, "error: unexpected argument 'b'"), "4.7.4 --files=a b: 'b' is surplus: " & Run.Stderr);
+            Assert
+              (not Has (Run.Stderr, "= note:"), "4.7.4 --files=a b: no note for an attached occurrence: " & Run.Stderr);
+            Assert (not Has (Run.Stderr, "2147483647"), "4.7.4 --files=a b: never 'takes 2147483647 values'");
+         end;
+      end;
+      Reset_Spies;
+      declare
+         App : constant Root.Root_Command_Access := New_Plain_App;
+      begin
+         Root.Add_Option
+           (App,
+            String_Args.Create_Option
+              (Long_Name   => +"tag",
+               Description => +"option",
+               Arity_In    => Aclida.CLI.Arity.One_Plus,
+               Delimiters  => +",",
+               Occurrences => Args.Repeatable));
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--tag=a,b c");
+         begin
+            Assert (Run.Code = Root.Exit_Usage_Error, "4.7.4 --tag=a,b c: exit code 2, got" & Run.Code'Image);
+            Assert
+              (Has (Run.Stderr, "error: unexpected argument 'c'"), "4.7.4 --tag=a,b c: 'c' is surplus: " & Run.Stderr);
+            Assert
+              (Has (Run.Stderr, "'--tag a,b,c'"), "023-AC16/4.7.4 --tag=a,b c: the list form remains: " & Run.Stderr);
+            Assert (not Has (Run.Stderr, "= note:"), "4.7.4 --tag=a,b c: no note (attached, delimited): " & Run.Stderr);
+         end;
+      end;
+   end Test_Surplus_After_Attached_No_Note;
 
    --  FUNC-DIAG-002 AC1 / FUNC-PARSE-025: repeated option
    procedure Test_Repeated_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -499,6 +661,14 @@ package body Aclida_Parse_Diagnostics_Tests is
       Register_Routine (T, Test_Missing_Value'Access, "Missing value, insertion point (DIAG-005)");
       Register_Routine (T, Test_Surplus_After_List_Option'Access, "Surplus after a list option (023 AC13)");
       Register_Routine (T, Test_Surplus_After_Option'Access, "Surplus after an option (KI-007)");
+      Register_Routine
+        (T, Test_Surplus_List_Uses_Canonical_Delimiter'Access, "Surplus list form uses ';' of ';,' (023 AC17)");
+      Register_Routine
+        (T, Test_Surplus_Without_Delimiters_No_List_Form'Access, "No delimiters, no list form (023 AC18)");
+      Register_Routine
+        (T, Test_Surplus_After_Variadic_Delimited_Option'Access, "Surplus after a Variadic delimited option (AC19)");
+      Register_Routine
+        (T, Test_Surplus_After_Attached_No_Note'Access, "No 'takes N values' note after an attached form (4.7.4)");
       Register_Routine (T, Test_Repeated_Option'Access, "Repeated option block (DIAG-002 AC1)");
       Register_Routine (T, Test_Repeated_Negated_Flag'Access, "--verbose --no-verbose (DIAG-010 AC2)");
       Register_Routine (T, Test_Unknown_Command'Access, "Unknown command with suggestion");

@@ -6,8 +6,9 @@
 -------------------------------------------------------------------------------
 --
 --  Requirements Verification:
---    @relation(FUNC-PARSE-014) @relation(FUNC-PARSE-015)
+--    @relation(FUNC-PARSE-014) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
 
+with Ada.Assertions;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
@@ -89,10 +90,13 @@ package body Aclida_Arity_Tests is
       pragma Unreferenced (T);
    begin
       Assert (Optional.Kind = Zero_Or_One, "Optional should be Zero_Or_One");
-      Assert (Required.Kind = Exactly_N, "Required should be Exactly_N");
-      Assert (Required.Exact_Count = 1, "Required exact count should be 1");
+      --  Required and One_Plus are inherited by Option_Arity (ADR-0031 §1):
+      --  a selected component of the bare call is ambiguous, hence Arity'(...)
+      --  (FUNC-PARSE-024).
+      Assert (Arity'(Required).Kind = Exactly_N, "Required should be Exactly_N");
+      Assert (Arity'(Required).Exact_Count = 1, "Required exact count should be 1");
       Assert (Any_Count.Kind = Zero_Or_More, "Any_Count should be Zero_Or_More");
-      Assert (One_Plus.Kind = One_Or_More, "One_Plus should be One_Or_More");
+      Assert (Arity'(One_Plus).Kind = One_Or_More, "One_Plus should be One_Or_More");
    end Test_Convenience_Constructors;
 
    ---------------------------------------------------------------------------
@@ -407,51 +411,55 @@ package body Aclida_Arity_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Satisfies_Arity'Access, AUnit.Format ("Satisfies_Arity boolean check")));
    end Register_Tests;
 
+   --  The query tests below qualify the inherited constructors with
+   --  Arity'(...): Option_Arity inherits every constructor and query
+   --  (ADR-0031 §1, FUNC-PARSE-024), so Minimum_Required (Exactly (3)) is
+   --  ambiguous between the Arity and the Option_Arity chains.
    procedure Test_Minimum_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Minimum_Required (Exactly (3)) = 3, "Exactly(3) min = 3");
-      Assert (Minimum_Required (At_Least (2)) = 2, "At_Least(2) min = 2");
+      Assert (Minimum_Required (Arity'(Exactly (3))) = 3, "Exactly(3) min = 3");
+      Assert (Minimum_Required (Arity'(At_Least (2))) = 2, "At_Least(2) min = 2");
       Assert (Minimum_Required (At_Most (5)) = 0, "At_Most(5) min = 0");
-      Assert (Minimum_Required (In_Range (1, 4)) = 1, "Range(1,4) min = 1");
+      Assert (Minimum_Required (Arity'(In_Range (1, 4))) = 1, "Range(1,4) min = 1");
       Assert (Minimum_Required (Optional) = 0, "Optional min = 0");
       Assert (Minimum_Required (Any_Count) = 0, "Any_Count min = 0");
-      Assert (Minimum_Required (One_Plus) = 1, "One_Plus min = 1");
+      Assert (Minimum_Required (Arity'(One_Plus)) = 1, "One_Plus min = 1");
    end Test_Minimum_Required;
 
    procedure Test_Maximum_Allowed (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Maximum_Allowed (Exactly (3)) = 3, "Exactly(3) max = 3");
-      Assert (Maximum_Allowed (At_Least (2)) = Natural'Last, "At_Least unbounded");
+      Assert (Maximum_Allowed (Arity'(Exactly (3))) = 3, "Exactly(3) max = 3");
+      Assert (Maximum_Allowed (Arity'(At_Least (2))) = Natural'Last, "At_Least unbounded");
       Assert (Maximum_Allowed (At_Most (5)) = 5, "At_Most(5) max = 5");
-      Assert (Maximum_Allowed (In_Range (1, 4)) = 4, "Range(1,4) max = 4");
+      Assert (Maximum_Allowed (Arity'(In_Range (1, 4))) = 4, "Range(1,4) max = 4");
       Assert (Maximum_Allowed (Optional) = 1, "Optional max = 1");
       Assert (Maximum_Allowed (Any_Count) = Natural'Last, "Any_Count unbounded");
-      Assert (Maximum_Allowed (One_Plus) = Natural'Last, "One_Plus unbounded");
+      Assert (Maximum_Allowed (Arity'(One_Plus)) = Natural'Last, "One_Plus unbounded");
    end Test_Maximum_Allowed;
 
    procedure Test_Describe_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (As_UTF_8 (Describe_Arity (Exactly (1))) = "exactly 1", "Exactly(1) description");
-      Assert (As_UTF_8 (Describe_Arity (Exactly (3))) = "exactly 3", "Exactly(3) description");
-      Assert (As_UTF_8 (Describe_Arity (At_Least (2))) = "at least 2", "At_Least(2) description");
+      Assert (As_UTF_8 (Describe_Arity (Arity'(Exactly (1)))) = "exactly 1", "Exactly(1) description");
+      Assert (As_UTF_8 (Describe_Arity (Arity'(Exactly (3)))) = "exactly 3", "Exactly(3) description");
+      Assert (As_UTF_8 (Describe_Arity (Arity'(At_Least (2)))) = "at least 2", "At_Least(2) description");
       Assert (As_UTF_8 (Describe_Arity (At_Most (5))) = "at most 5", "At_Most(5) description");
-      Assert (As_UTF_8 (Describe_Arity (In_Range (1, 4))) = "1 to 4", "Range description");
+      Assert (As_UTF_8 (Describe_Arity (Arity'(In_Range (1, 4)))) = "1 to 4", "Range description");
       Assert (As_UTF_8 (Describe_Arity (Optional)) = "0 or 1", "Optional description");
       Assert (As_UTF_8 (Describe_Arity (Any_Count)) = "any number", "Any_Count description");
-      Assert (As_UTF_8 (Describe_Arity (One_Plus)) = "1 or more", "One_Plus description");
+      Assert (As_UTF_8 (Describe_Arity (Arity'(One_Plus))) = "1 or more", "One_Plus description");
    end Test_Describe_Arity;
 
    procedure Test_Satisfies_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
    begin
-      Assert (Satisfies_Arity (Exactly (2), 2), "Exactly(2) satisfied by 2");
-      Assert (not Satisfies_Arity (Exactly (2), 3), "Exactly(2) not by 3");
+      Assert (Satisfies_Arity (Arity'(Exactly (2)), 2), "Exactly(2) satisfied by 2");
+      Assert (not Satisfies_Arity (Arity'(Exactly (2)), 3), "Exactly(2) not by 3");
       Assert (Satisfies_Arity (Any_Count, 100), "Any_Count satisfied by 100");
-      Assert (Satisfies_Arity (One_Plus, 1), "One_Plus satisfied by 1");
-      Assert (not Satisfies_Arity (One_Plus, 0), "One_Plus not by 0");
+      Assert (Satisfies_Arity (Arity'(One_Plus), 1), "One_Plus satisfied by 1");
+      Assert (not Satisfies_Arity (Arity'(One_Plus), 0), "One_Plus not by 0");
    end Test_Satisfies_Arity;
 
    ---------------------------------------------------------------------------
@@ -644,7 +652,7 @@ package body Aclida_Arity_Tests is
    procedure Test_Integration_With_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       use Aclida.CLI.Validation;
-      Arity_Res : constant Arity_Result := Validate_Arity (At_Least (3), 1);
+      Arity_Res : constant Arity_Result := Validate_Arity (Arity'(At_Least (3)), 1);
       Val_Res   : Validation_Result;
       Aggregate : Aggregate_Result := Create_Aggregate;
    begin
@@ -657,6 +665,151 @@ package body Aclida_Arity_Tests is
       Assert (Has_Errors (Aggregate), "Aggregate should have error");
       Assert (Error_Count (Aggregate) = 1, "Should have 1 error");
    end Test_Integration_With_Validation;
+
+   ---------------------------------------------------------------------------
+   --  Test Case: Option_Arity (ADR-0031 §1, FUNC-PARSE-024 amended)
+   ---------------------------------------------------------------------------
+   --  Option_Arity is declared after the queries, so every constructor and
+   --  query is inherited; its predicate rejects a minimum of 0.  The
+   --  positional-only Optional / Any_Count / At_Most are abstract for it:
+   --  passing them where an Option_Arity is expected does not compile, which
+   --  cannot be asserted by a run-time test (see aclida_option_arity_tests,
+   --  AC2).
+
+   type Option_Arity_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Option_Arity_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Option_Arity_Test_Case);
+
+   procedure Test_Option_Arity_Inherited_Constructors (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Arity_Inherited_Queries (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Arity_Predicate_Rejects_Minimum_Zero (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Arity_Positional_Arity_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Word_Capture_Mode_Literals (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Option_Arity_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Option_Arity Tests (FUNC-PARSE-024)");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Option_Arity_Test_Case) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Arity_Inherited_Constructors'Access,
+          AUnit.Format ("Option_Arity: inherited constructors written without qualification")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Arity_Inherited_Queries'Access,
+          AUnit.Format ("Option_Arity: inherited queries apply without conversion")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Arity_Predicate_Rejects_Minimum_Zero'Access,
+          AUnit.Format ("Option_Arity: the predicate rejects a minimum of 0")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Arity_Positional_Arity_Unchanged'Access,
+          AUnit.Format ("Arity keeps accepting Optional / Any_Count / At_Most")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Word_Capture_Mode_Literals'Access, AUnit.Format ("Word_Capture_Mode: One_Word, Variadic")));
+   end Register_Tests;
+
+   --  Converts an Arity to an Option_Arity at run time (the predicate is
+   --  checked on the conversion; a parameter keeps the check dynamic).
+   function To_Option_Arity (Spec : Arity) return Option_Arity
+   is (Option_Arity (Spec));
+
+   --  True when converting Spec to an Option_Arity fails the predicate.
+   function Fails_Option_Predicate (Spec : Arity) return Boolean is
+   begin
+      declare
+         Converted : constant Option_Arity := To_Option_Arity (Spec);
+         pragma Unreferenced (Converted);
+      begin
+         return False;
+      end;
+   exception
+      when Ada.Assertions.Assertion_Error =>
+         return True;
+   end Fails_Option_Predicate;
+
+   --  AC12: Exactly (2), At_Least (1), One_Plus, In_Range (2, 4) and Required
+   --  are accepted as option arities, written without a type qualification.
+   --  @relation(FUNC-PARSE-024)
+   procedure Test_Option_Arity_Inherited_Constructors (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Two      : constant Option_Arity := Exactly (2);
+      One_Up   : constant Option_Arity := At_Least (1);
+      Plus     : constant Option_Arity := One_Plus;
+      Two_Four : constant Option_Arity := In_Range (2, 4);
+      Req      : constant Option_Arity := Required;
+   begin
+      Assert (Two.Kind = Exactly_N and then Two.Exact_Count = 2, "Exactly (2) as an Option_Arity");
+      Assert (One_Up.Kind = At_Least_N and then One_Up.Min_Count = 1, "At_Least (1) as an Option_Arity");
+      Assert (Plus.Kind = One_Or_More, "One_Plus as an Option_Arity");
+      Assert
+        (Two_Four.Kind = Range_N_M and then Two_Four.Range_Min = 2 and then Two_Four.Range_Max = 4,
+         "In_Range (2, 4) as an Option_Arity");
+      Assert (Req.Kind = Exactly_N and then Req.Exact_Count = 1, "Required as an Option_Arity (exactly 1)");
+   end Test_Option_Arity_Inherited_Constructors;
+
+   --  Every query is inherited: no Arity (...) conversion is needed.
+   --  @relation(FUNC-PARSE-024)
+   procedure Test_Option_Arity_Inherited_Queries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Two_Four : constant Option_Arity := In_Range (2, 4);
+      Plus     : constant Option_Arity := One_Plus;
+   begin
+      Assert (Minimum_Required (Two_Four) = 2, "inherited Minimum_Required");
+      Assert (Maximum_Allowed (Two_Four) = 4, "inherited Maximum_Allowed");
+      Assert (Maximum_Allowed (Plus) = Natural'Last, "inherited Maximum_Allowed, unbounded");
+      Assert (Satisfies_Arity (Two_Four, 3), "inherited Satisfies_Arity (3 in 2..4)");
+      Assert (not Satisfies_Arity (Two_Four, 5), "inherited Satisfies_Arity (5 not in 2..4)");
+      Assert (not Validate_Arity (Two_Four, 1).Is_Valid, "inherited Validate_Arity rejects 1 value");
+      Assert (As_UTF_8 (Describe_Arity (Two_Four)) = "2 to 4", "inherited Describe_Arity");
+   end Test_Option_Arity_Inherited_Queries;
+
+   --  AC2 (second sentence): an option arity whose minimum is 0 fails the
+   --  Option_Arity predicate when it is created or converted.
+   --  @relation(FUNC-PARSE-024)
+   procedure Test_Option_Arity_Predicate_Rejects_Minimum_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Fails_Option_Predicate (In_Range (0, 2)), "In_Range (0, 2) as an Option_Arity fails the predicate");
+      Assert (Fails_Option_Predicate (Optional), "Option_Arity (Arity'(Optional)) fails the predicate");
+      Assert (Fails_Option_Predicate (Any_Count), "Option_Arity (Arity'(Any_Count)) fails the predicate");
+      Assert (Fails_Option_Predicate (At_Most (3)), "Option_Arity (Arity'(At_Most (3))) fails the predicate");
+      Assert (not Fails_Option_Predicate (Exactly (1)), "Exactly (1) satisfies the predicate");
+      Assert (not Fails_Option_Predicate (In_Range (1, 3)), "In_Range (1, 3) satisfies the predicate");
+   end Test_Option_Arity_Predicate_Rejects_Minimum_Zero;
+
+   --  Positional arities keep the Arity type and its full constructor set.
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-014)
+   procedure Test_Option_Arity_Positional_Arity_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Opt  : constant Arity := Optional;
+      Any  : constant Arity := Any_Count;
+      Most : constant Arity := At_Most (2);
+   begin
+      Assert (Minimum_Required (Opt) = 0 and then Maximum_Allowed (Opt) = 1, "Optional stays 0..1");
+      Assert (Minimum_Required (Any) = 0, "Any_Count stays 0..unbounded");
+      Assert (Maximum_Allowed (Most) = 2, "At_Most (2) stays 0..2");
+   end Test_Option_Arity_Positional_Arity_Unchanged;
+
+   --  @relation(FUNC-PARSE-015)
+   procedure Test_Word_Capture_Mode_Literals (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Word_Capture_Mode'First = One_Word, "One_Word is the first (default) mode");
+      Assert (Word_Capture_Mode'Last = Variadic, "Variadic is the opt-in mode");
+      Assert (Word_Capture_Mode'Pos (Variadic) = 1, "two modes only");
+   end Test_Word_Capture_Mode_Literals;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
@@ -673,6 +826,7 @@ package body Aclida_Arity_Tests is
       Result.Add_Test (new Helper_Test_Case);
       Result.Add_Test (new Delimiter_Test_Case);
       Result.Add_Test (new Combined_Test_Case);
+      Result.Add_Test (new Option_Arity_Test_Case);
       return Result;
    end Suite;
 

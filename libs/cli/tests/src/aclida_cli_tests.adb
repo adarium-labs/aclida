@@ -64,6 +64,8 @@ with Aclida_Utf8_Argv_Tests;
 with Aclida_Delimiter_Dispatch_Tests;
 with Aclida_Occurrence_Policy_Tests;
 with Aclida_Option_Arity_Tests;
+with Aclida_Option_Delimiter_Tests;
+with Aclida_Optional_Value_Tests;
 with Aclida_Option_Level_Binding_Tests;
 with Aclida_Occurrence_Help_IR_Tests;
 with Aclida_Run_Reset_Tests;
@@ -144,6 +146,8 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Delimiter_Dispatch_Tests.Suite);
       Result.Add_Test (Aclida_Occurrence_Policy_Tests.Suite);
       Result.Add_Test (Aclida_Option_Arity_Tests.Suite);
+      Result.Add_Test (Aclida_Option_Delimiter_Tests.Suite);
+      Result.Add_Test (Aclida_Optional_Value_Tests.Suite);
       Result.Add_Test (Aclida_Option_Level_Binding_Tests.Suite);
       Result.Add_Test (Aclida_Occurrence_Help_IR_Tests.Suite);
       Result.Add_Test (Aclida_Run_Reset_Tests.Suite);

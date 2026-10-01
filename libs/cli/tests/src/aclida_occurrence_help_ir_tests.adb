@@ -176,7 +176,9 @@ package body Aclida_Occurrence_Help_IR_Tests is
    end Dump_One;
 
    function Opt_With
-     (Policy : Occ.Occurrence_Declaration; Arity_In : Ari.Arity := Args.Single_Value_Arity) return Args.Argument_Access
+     (Policy   : Occ.Occurrence_Declaration;
+      --  Option_Arity (ADR-0031 §1): every option factory takes this type
+      Arity_In : Ari.Option_Arity := Args.Single_Value_Arity) return Args.Argument_Access
    is (String_Args.Create_Option
          (Long_Name => +"see-also", Description => +"See also", Arity_In => Arity_In, Occurrences => Policy));
 
