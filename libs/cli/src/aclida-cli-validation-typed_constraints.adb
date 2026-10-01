@@ -99,11 +99,11 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       return
         To_String_Type ("'")
         & Option_Name
-        & To_String_Type ("'")
-        & To_String_Type (" ")
+        & To_String_Type ("' ")
         & To_String_Type (Operator)
-        & To_String_Type (" ")
-        & Value_Str;
+        & To_String_Type (" '")
+        & Value_Str
+        & To_String_Type ("'");
    end To_String;
 
    overriding

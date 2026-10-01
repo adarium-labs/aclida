@@ -3120,7 +3120,7 @@ package body Aclida_Completion_Tests is
                Message : constant String := Ada.Exceptions.Exception_Message (E);
             begin
                Assert
-                 (Message = "value 'zhs' is not one of the allowed values: bash, zsh, fish, powershell/pwsh",
+                 (Message = "value 'zhs' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'",
                   "Close miss must list the allowed values, got: " & Message);
             end;
       end;
@@ -3138,7 +3138,7 @@ package body Aclida_Completion_Tests is
                  (Contains (Message, "value 'notashell123' is not one of the allowed values: "),
                   "Error must identify the invalid shell value and list the supported shells");
                Assert
-                 (Contains (Message, "powershell/pwsh"), "Error must show catalog aliases next to canonical names");
+                 (Contains (Message, "'powershell'/'pwsh'"), "Error must show catalog aliases next to canonical names");
             end;
       end;
       Assert (not Shell_Args.Shell_Enums.Has_Value (Arg), "A rejected value must not set a typed result");

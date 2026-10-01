@@ -291,7 +291,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          & LF
          & "  = help: remove '--nightclub'"
          & LF
-         & "  = note: condition of the rule: '--age' < 18"
+         & "  = note: condition of the rule: '--age' < '18'"
          & LF,
          "--age 15 --nightclub");
    end Test_Forbids_Value_Condition;

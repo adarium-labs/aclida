@@ -463,8 +463,10 @@ package Aclida.CLI.Types.Constrained.Enumerations is
    is (T'Last)
    with Inline;
 
-   --  Returns a comma-separated list of valid enumeration values.
-   function Valid_Values_Description return String_Type;
+   --  Returns a comma-separated list of valid enumeration values; with
+   --  Quoted, each value is between single quotes, as in the diagnostics
+   --  (FUNC-DIAG-010): 'text', 'json', 'yaml'/'yml'.
+   function Valid_Values_Description (Quoted : Boolean := False) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Type-Safe Rule Helpers

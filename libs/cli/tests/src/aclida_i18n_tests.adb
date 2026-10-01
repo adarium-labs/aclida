@@ -1489,7 +1489,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert (Message'Length > 0, "Parsing 'stat' into a Start/Stop enumeration shall raise Constraint_Error");
       Assert
-        (Message = "value 'stat' is not one of the allowed values: start, stop",
+        (Message = "value 'stat' is not one of the allowed values: 'start', 'stop'",
          String'("Enumeration suggestion identity golden mismatch, got '") & Message & String'("'"));
    end Test_Constrained_Enum_Suggestion_Identity;
 
@@ -1504,7 +1504,7 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
       Assert (Message'Length > 0, "Parsing 'zzz' into a Start/Stop enumeration shall raise Constraint_Error");
       Assert
-        (Message = "value 'zzz' is not one of the allowed values: start, stop",
+        (Message = "value 'zzz' is not one of the allowed values: 'start', 'stop'",
          String'("Enumeration valid-values identity golden mismatch, got '") & Message & String'("'"));
    end Test_Constrained_Enum_No_Suggestion_Identity;
 

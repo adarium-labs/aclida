@@ -813,10 +813,12 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    --  Enumeration Information
    ---------------------------------------------------------------------------
 
-   function Valid_Values_Description return String_Type is
+   function Valid_Values_Description (Quoted : Boolean := False) return String_Type is
       --  Build a comma-separated list of valid enumeration values, grouping
       --  each canonical value with any aliases registered via Add_Alias_For.
       --  Format: "canonical/alias1/alias2, next_canonical/...".
+      function Q (S : String_Type) return String_Type
+      is (if Quoted then To_String_Type ("'") & S & To_String_Type ("'") else S);
       Result : String_Type := Empty_String;
       First  : Boolean := True;
    begin
@@ -828,12 +830,12 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
                Result := Result & To_String_Type (", ");
             end if;
 
-            Result := Result & Representation_Of (E);
+            Result := Result & Q (Representation_Of (E));
 
             --  Append "/<alias>" for every alias whose target is E.
             while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
                if Alias_Maps.Element (Alias_Map, Cursor) = E then
-                  Result := Result & To_String_Type ("/") & Alias_Maps.Key (Alias_Map, Cursor);
+                  Result := Result & To_String_Type ("/") & Q (Alias_Maps.Key (Alias_Map, Cursor));
                end if;
                Alias_Maps.Next (Alias_Map, Cursor);
             end loop;
@@ -868,12 +870,12 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
         I18n_Calls.Tr_Template
           (Msgid   => "value '{0}' is not one of the allowed values: {1}",
            Ctxt    => "error",
-           Params  => [Input, Valid_Values_Description],
+           Params  => [Input, Valid_Values_Description (Quoted => True)],
            Default =>
              To_String_Type ("value '")
              & Input
              & To_String_Type ("' is not one of the allowed values: ")
-             & Valid_Values_Description);
+             & Valid_Values_Description (Quoted => True));
    end Format_Invalid_Value_Error;
 
    ---------------------------------------------------------------------------

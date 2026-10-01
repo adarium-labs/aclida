@@ -388,7 +388,7 @@ package body Aclida_Typed_Constraints_Tests is
          Condition   : constant Cond_If.Condition_Interface_Ref := Log_Args.Constraints (Level_Option).Equals (Fatal);
          Condition_S : constant String := To_Latin_1 (Condition.To_String);
       begin
-         Assert (Condition_S = "'--level' = fatal-error", "Condition string should use custom enum representation");
+         Assert (Condition_S = "'--level' = 'fatal-error'", "Condition string should use custom enum representation");
       end;
 
       Log_Args.Reset_Representation_Configuration;
