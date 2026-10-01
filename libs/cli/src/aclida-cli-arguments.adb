@@ -272,6 +272,11 @@ package body Aclida.CLI.Arguments is
       return String_Type_Vectors.Empty_Vector;
    end Get_Completion_Values;
 
+   function Get_Accepted_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector is
+   begin
+      return Abstract_Argument'Class (Argument_Instance).Get_Completion_Values;
+   end Get_Accepted_Values;
+
    ---------------------------------------------------------------------------
    --  Argument Type Implementation
    ---------------------------------------------------------------------------

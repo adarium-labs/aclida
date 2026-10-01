@@ -47,6 +47,10 @@ package body Aclida.CLI.Types.Constrained.Booleans is
 
    function Forms (Arg : Boolean_Value_Env_Var; Quoted : Boolean) return String_Type;
 
+   --  "true", "false" and the forms in effect (FUNC-DIAG-008).
+   overriding
+   function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+
    overriding
    procedure Add_Value_From_String (Arg : in out Boolean_Value_Env_Var; Value : String_Type) is
       Lower      : constant String_Type := To_Lower (Value);
@@ -97,6 +101,30 @@ package body Aclida.CLI.Types.Constrained.Booleans is
    overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type
    is (Forms (Arg, Quoted => False));
+
+   overriding
+   function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+      use Aclida.CLI.Arguments.String_Type_Vectors;
+      Values : Vector;
+
+      procedure Pair (T, F : String) is
+      begin
+         Append (Values, To_String_Type (T));
+         Append (Values, To_String_Type (F));
+      end Pair;
+   begin
+      Pair ("true", "false");
+      if Arg.Yes_No_Enabled then
+         Pair ("yes", "no");
+      end if;
+      if Arg.Numeric_Enabled then
+         Pair ("1", "0");
+      end if;
+      if Arg.On_Off_Enabled then
+         Pair ("on", "off");
+      end if;
+      return Values;
+   end Get_Accepted_Values;
 
    ---------------------------------------------------------------------------
    --  Boolean Bodies  @relation(FUNC-ENV-002)  @relation(FUNC-ENV-007)

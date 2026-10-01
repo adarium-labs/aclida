@@ -660,6 +660,12 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-SHELL-019)
    function Get_Completion_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector;
 
+   --  The values the argument accepts, aliases included, for the
+   --  diagnostics (highlights and suggestions of a rejected value).  The
+   --  BASE implementation returns Get_Completion_Values; enumeration and
+   --  boolean entities add their aliases.  @relation(FUNC-DIAG-008)
+   function Get_Accepted_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector;
+
    --  Returns the default value as a string for help display.
    function Get_Default_Value_As_String (Argument_Instance : access Abstract_Argument) return String_Type
    is (Empty_String);

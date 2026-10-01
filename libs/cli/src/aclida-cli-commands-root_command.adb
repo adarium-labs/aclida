@@ -451,11 +451,24 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Add_Suggestions;
 
+   --  The accepted values of Arg, aliases included, green where the message
+   --  or a line quotes them (FUNC-DIAG-002).
+   procedure Add_Accepted_Highlights (D : in out Diag.Diagnostic; Arg : Args.Argument_Access) is
+      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
+   begin
+      for K in 1 .. Natural (Args.String_Type_Vectors.Length (Values)) loop
+         Diag.Add_Highlight
+           (D,
+            Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (K)),
+            Diag.Highlight_Valid);
+      end loop;
+   end Add_Accepted_Highlights;
+
    --  A did-you-mean help line for a rejected value of an argument with a
    --  closed set of values (allowed values, enumeration literals).
    --  @relation(FUNC-DIAG-008)
    procedure Add_Value_Suggestion (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Value : String_Type) is
-      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Completion_Values (Arg.all);
+      Values : constant Args.String_Type_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
       if Count > 0 then
@@ -465,10 +478,7 @@ package body Aclida.CLI.Commands.Root_Command is
             for K in 1 .. Count loop
                Candidates (K) := Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (K));
             end loop;
-            --  The allowed values in the message, green (FUNC-DIAG-002)
-            for K in Candidates'Range loop
-               Diag.Add_Highlight (D, Candidates (K), Diag.Highlight_Valid);
-            end loop;
+            Add_Accepted_Highlights (D, Arg);
             Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates), Value_Suggestion);
          end;
       end if;
@@ -2915,6 +2925,10 @@ package body Aclida.CLI.Commands.Root_Command is
                    & To_String_Type (" is not valid")));
       else
          D := Diag.Error ("invalid-env-value", Message_Of (Occurrence));
+         Add_Accepted_Highlights (D, Entity);
+         if String_Types.Environment.Env_Exists (Var_Name) then
+            Diag.Add_Highlight (D, String_Types.Environment.Get_Env (Var_Name), Diag.Highlight_Invalid);
+         end if;
          Diag.Add_Note
            (D,
             I18n_Calls.Tr_Text

@@ -623,6 +623,10 @@ private
    overriding
    function Get_Completion_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
+   --  The canonical values and the aliases (FUNC-DIAG-008).
+   overriding
+   function Get_Accepted_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+
    overriding
    function Get_Default_Value_As_String (Arg : access Enum_Argument) return String_Type;
 
@@ -665,6 +669,10 @@ private
    overriding
    function Get_Completion_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
+   --  The canonical values and the aliases (FUNC-DIAG-008).
+   overriding
+   function Get_Accepted_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
+
    overriding
    function Get_Default_Value_As_String (Arg : access Enum_Option) return String_Type;
 
@@ -699,6 +707,9 @@ private
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type;
+
+   overriding
+   function Get_Accepted_Values (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
 
    overriding
    function Get_Allowed_Values_Detailed

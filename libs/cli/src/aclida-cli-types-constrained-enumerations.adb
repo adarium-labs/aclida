@@ -809,6 +809,18 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       return Values;
    end Build_Completion_Values;
 
+   --  The canonical values, then the registered aliases (FUNC-DIAG-008).
+   function Build_Accepted_Values return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+      Values : Aclida.CLI.Arguments.String_Type_Vectors.Vector := Build_Completion_Values;
+      Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
+   begin
+      while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
+         Aclida.CLI.Arguments.String_Type_Vectors.Append (Values, Alias_Maps.Key (Alias_Map, Cursor));
+         Alias_Maps.Next (Alias_Map, Cursor);
+      end loop;
+      return Values;
+   end Build_Accepted_Values;
+
    ---------------------------------------------------------------------------
    --  Enumeration Information
    ---------------------------------------------------------------------------
@@ -1378,5 +1390,32 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       return Representation_Of (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
+
+   ---------------------------------------------------------------------------
+   --  Accepted values, aliases included (FUNC-DIAG-008)
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Get_Accepted_Values (Arg : Enum_Argument) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+      pragma Unreferenced (Arg);
+   begin
+      return Build_Accepted_Values;
+   end Get_Accepted_Values;
+
+   overriding
+   function Get_Accepted_Values (Arg : Enum_Option) return Aclida.CLI.Arguments.String_Type_Vectors.Vector is
+      pragma Unreferenced (Arg);
+   begin
+      return Build_Accepted_Values;
+   end Get_Accepted_Values;
+
+   overriding
+   function Get_Accepted_Values
+     (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.String_Type_Vectors.Vector
+   is
+      pragma Unreferenced (Arg);
+   begin
+      return Build_Accepted_Values;
+   end Get_Accepted_Values;
 
 end Aclida.CLI.Types.Constrained.Enumerations;
