@@ -54,6 +54,7 @@ with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Diagnostics;
@@ -3082,6 +3083,7 @@ package body Aclida.CLI.Commands.Root_Command is
       N_Conds, N_Missing, N_Forbidden : Natural := 0;
       Has_Value_Role                  : Boolean := False;
       Any_Of                          : Boolean := False;  --  one of the missing arguments is enough
+      Condition_Shown                 : Boolean := False;  --  the message shows the condition
 
       --  The condition argument J takes part through its value.
       function Is_Value (J : Positive) return Boolean
@@ -3140,6 +3142,63 @@ package body Aclida.CLI.Commands.Root_Command is
       --  The message: the rule's own text, else one built from the roles
       if Length (Rule.Message) > 0 then
          D := Diag.Error ("constraint", Rule.Message);
+      elsif Has_Value_Role and then Rule.Condition /= null and then (N_Forbidden > 0 or else N_Missing > 0) then
+         --  A condition on a value: the message says when the effect
+         --  applies, condition first ("when '--age' < '18', '-n'
+         --  ('--nightclub') cannot be used"); the options are not
+         --  incompatible as such.  @relation(FUNC-DIAG-007)
+         declare
+            When_Text : constant String_Type :=
+              Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all);
+         begin
+            Condition_Shown := True;
+            Any_Of := Any_Of and then N_Missing > 1;
+            if N_Forbidden > 0 then
+               D :=
+                 Diag.Error
+                   ("constraint-forbids",
+                    I18n_Calls.Tr_Text
+                      (Msgid   => "when {0}, {1} cannot be used",
+                       Ctxt    => "error",
+                       Params  => [1 => When_Text, 2 => Names (Forbidden, N_Forbidden)],
+                       Default =>
+                         To_String_Type ("when ")
+                         & When_Text
+                         & To_String_Type (", ")
+                         & Names (Forbidden, N_Forbidden)
+                         & To_String_Type (" cannot be used")));
+            elsif Any_Of then
+               D :=
+                 Diag.Error
+                   ("constraint-requires",
+                    I18n_Calls.Tr_Text
+                      (Msgid   => "when {0}, one of {1} is required",
+                       Ctxt    => "error",
+                       Params  => [1 => When_Text, 2 => Names (Missing, N_Missing)],
+                       Default =>
+                         To_String_Type ("when ")
+                         & When_Text
+                         & To_String_Type (", one of ")
+                         & Names (Missing, N_Missing)
+                         & To_String_Type (" is required")));
+            else
+               D :=
+                 Diag.Error
+                   ("constraint-requires",
+                    I18n_Calls.Tr_Text_Plural
+                      (Msgid        => "when {0}, {1} is required",
+                       Msgid_Plural => "when {0}, {1} are required",
+                       Ctxt         => "error",
+                       N            => N_Missing,
+                       Params       => [1 => When_Text, 2 => Names (Missing, N_Missing)],
+                       Default      =>
+                         To_String_Type ("when ")
+                         & When_Text
+                         & To_String_Type (", ")
+                         & Names (Missing, N_Missing)
+                         & To_String_Type (if N_Missing = 1 then " is required" else " are required")));
+            end if;
+         end;
       elsif N_Forbidden > 0 and then N_Conds > 0 then
          D :=
            Diag.Error
@@ -3228,14 +3287,16 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
 
       --  A condition on a value: the built message does not show it
-      if Has_Value_Role and then Length (Rule.Message) = 0 and then Rule.Condition /= null then
+      if Has_Value_Role and then not Condition_Shown and then Length (Rule.Message) = 0 and then Rule.Condition /= null then
          Diag.Add_Note
            (D,
             I18n_Calls.Tr_Text
               (Msgid   => "condition of the rule: {0}",
                Ctxt    => "note",
-               Params  => [1 => Rule.Condition.To_String],
-               Default => To_String_Type ("condition of the rule: ") & Rule.Condition.To_String));
+               Params  => [1 => Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all)],
+               Default =>
+                 To_String_Type ("condition of the rule: ")
+                 & Aclida.CLI.Validation.Concrete_Conditions.Rule_Text (Rule.Condition.all)));
       end if;
 
       --  The spans
@@ -3260,18 +3321,19 @@ package body Aclida.CLI.Commands.Root_Command is
       elsif N_Missing > 0 then
          for K in 1 .. N_Conds loop
             if Is_Value (Conds (K)) then
-               Point_At_Argument (Root_Cmd, D, Conds (K), Primary => K = 1);
+               Point_At_Argument (Root_Cmd, D, Conds (K), Primary => K = 1 and then not Condition_Shown);
             else
-               Point_At_Word (Root_Cmd, D, Conds (K), (if K = 1 then Diag.Primary else Diag.Secondary));
+               Point_At_Word (Root_Cmd, D, Conds (K), (if K = 1 and then not Condition_Shown then Diag.Primary else Diag.Secondary));
             end if;
          end loop;
          --  The insertion point at the end of the command line: the primary
-         --  span when no condition token exists.
+         --  span when no condition token exists or when the message shows
+         --  the condition (the missing options are the fault).
          Diag.Add_Span
            (D,
             Diag.Insertion_Span
               (Natural (Run_Argv.Length) - 1,
-               (if N_Conds = 0 then Diag.Primary else Diag.Secondary),
+               (if N_Conds = 0 or else Condition_Shown then Diag.Primary else Diag.Secondary),
                (if Any_Of
                 then
                   I18n_Calls.Tr_Text

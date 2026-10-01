@@ -281,7 +281,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
            (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Must_Not_Have ([Args.To_Argument_Access (Night_F)])));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--age 15 --nightclub"),
-         "error: '--nightclub' cannot be used with '--age'"
+         "error: when '--age' < '18', '--nightclub' cannot be used"
          & LF
          & "  |"
          & LF
@@ -290,11 +290,36 @@ package body Aclida_Constraint_Diagnostics_Tests is
          & "  |           -- ^^^^^^^^^^^"
          & LF
          & "  = help: remove '--nightclub'"
-         & LF
-         & "  = note: condition of the rule: '--age' < '18'"
          & LF,
          "--age 15 --nightclub");
    end Test_Forbids_Value_Condition;
+
+   --  Requires under a condition on a value: the message says when, the
+   --  insertion point is the primary span, the value a secondary one
+   procedure Test_Requires_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_Plain_App;
+      Age      : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Guardian : constant Args.Argument_Access := Value_Option ("guardian");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Option (App, Guardian);
+      Root.Add_Constraint
+        (App, Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Must_Have ([Guardian])));
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--age 15"),
+         "error: when '--age' < '18', '--guardian' is required"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --age 15"
+         & LF
+         & "  |           -- ^ add it here"
+         & LF
+         & "  = help: add '--guardian'"
+         & LF,
+         "--age 15");
+   end Test_Requires_Value_Condition;
 
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
@@ -306,6 +331,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Default_Not_Present'Access, "A default is not present (VAL-003 AC1, KI-032)");
       Register_Routine (T, Test_Requires_One_Of'Access, "One of, no condition token (DIAG-007)");
       Register_Routine (T, Test_Forbids_Value_Condition'Access, "Forbids under a value condition (DIAG-007)");
+      Register_Routine (T, Test_Requires_Value_Condition'Access, "Requires under a value condition (DIAG-007)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

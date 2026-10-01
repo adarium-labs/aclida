@@ -330,4 +330,50 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       end if;
    end Collect_Involved;
 
+   ---------------------------------------------------------------------------
+   --  Rule text for the diagnostics (ADR-0030)  @relation(FUNC-DIAG-007)
+   ---------------------------------------------------------------------------
+
+   function Rule_Text (Condition : Cond_If.Condition_Interface'Class) return String_Type is
+
+      function Is_Group (C : Cond_If.Condition_Interface'Class) return Boolean
+      is (C in And_Condition'Class or else C in Or_Condition'Class);
+
+      --  A nested group between parentheses
+      function Part (C : Cond_If.Condition_Interface'Class) return String_Type
+      is (if Is_Group (C) then To_String_Type ("(") & Rule_Text (C) & To_String_Type (")") else Rule_Text (C));
+
+      --  Presence is implied: P tests the presence of the option that V tests
+      --  by value.
+      function Implied (P, V : Cond_If.Condition_Interface'Class) return Boolean
+      is (P in Present_Condition'Class
+          and then not (V in Present_Condition'Class)
+          and then not (V in Absent_Condition'Class)
+          and then not Is_Group (V)
+          and then Length (P.Get_Primary_Option_Name) > 0
+          and then P.Get_Primary_Option_Name = V.Get_Primary_Option_Name);
+   begin
+      if Condition in And_Condition'Class then
+         declare
+            L : Cond_If.Condition_Interface'Class renames And_Condition (Condition).Left.all;
+            R : Cond_If.Condition_Interface'Class renames And_Condition (Condition).Right.all;
+         begin
+            if Implied (L, R) then
+               return Rule_Text (R);
+            elsif Implied (R, L) then
+               return Rule_Text (L);
+            end if;
+            return Part (L) & To_String_Type (" and ") & Part (R);
+         end;
+      elsif Condition in Or_Condition'Class then
+         declare
+            L : Cond_If.Condition_Interface'Class renames Or_Condition (Condition).Left.all;
+            R : Cond_If.Condition_Interface'Class renames Or_Condition (Condition).Right.all;
+         begin
+            return Part (L) & To_String_Type (" or ") & Part (R);
+         end;
+      end if;
+      return Condition.To_String;
+   end Rule_Text;
+
 end Aclida.CLI.Validation.Concrete_Conditions;

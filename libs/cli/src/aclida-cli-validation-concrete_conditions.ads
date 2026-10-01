@@ -121,6 +121,14 @@ package Aclida.CLI.Validation.Concrete_Conditions is
    --  @return A condition that always evaluates to false
    function Never return Condition_Interface_Ref;
 
+   --  The condition of a rule as a diagnostic shows it (FUNC-DIAG-007): the
+   --  text of the condition without a presence test that a test on the
+   --  value of the same option implies ("'--age' < '18'", not
+   --  "('--age' is present) and ('--age' < '18')"); "and" / "or" join
+   --  the parts, with parentheses around a nested group.
+   --  @relation(FUNC-DIAG-007)
+   function Rule_Text (Condition : Cond_If.Condition_Interface'Class) return String_Type;
+
 private
 
    ---------------------------------------------------------------------------
