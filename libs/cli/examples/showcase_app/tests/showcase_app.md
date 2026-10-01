@@ -21,7 +21,7 @@ default as present); inherited options in sub-command help (KI-022).
 - When I run `sh -c "./bin/showcase_app --version 2>&1 >/dev/null"`
 - Then the output contains `--- i18n demo: French stub seam (FUNC-I18N-003/004) ---`
 - And the output contains `simple               : Installe un paquet depuis le registre`
-- And the output contains `parameterized        : Voulez-vous dire 'instal' ?`
+- And the output contains `parameterized        : une commande proche existe : 'install'`
 - And the output contains `untranslated msgid   : Remove one or more installed packages`
 - When I run `sh -c "./bin/showcase_app --version 2>/dev/null"`
 - Then the output is `showcase_app 0.1.0`

@@ -38,9 +38,9 @@ package body Showcase_App_I18n is
       --  contextual
 
       3 =>
-        (Ctxt => Empty_String,
-         Key  => To_String_Type ("Did you mean '{0}'?"),
-         Text => To_String_Type ("Voulez-vous dire '{0}' ?"))];              --  parameterized
+         (Ctxt => To_String_Type ("help"),
+          Key  => To_String_Type ("a similar command exists: '{0}'"),
+          Text => To_String_Type ("une commande proche existe : '{0}'"))];        --  parameterized
 
    --  Host-side "{0}" expansion (FUNC-I18N-004): the framework passes the
    --  parameters AS-IS, unformatted, in the fixed documented per-msgid

@@ -329,9 +329,12 @@ package body Aclida_Captured_Run_Tests is
          Assert (R.Code = Root.Exit_Failure, "exit code must be Exit_Failure (not a usage error)");
          Assert_Text
            (R.Stderr,
-            "Error: --install requires a shell argument (e.g. `app completion --install bash`)" & LF,
+            "error: the option '--install' requires a shell"
+            & LF
+            & "  = help: write the name of the shell: 'app completion --install bash'"
+            & LF,
             "stderr");
-         Assert (not Has (R.Stderr, "Unknown option"), "--install is not an unknown option");
+         Assert (not Has (R.Stderr, "unknown option"), "--install is not an unknown option");
          Assert_Text (R.Stdout, "", "stdout");
          Assert
            (not Ada.Directories.Exists (Dir & "/.local") and then not Ada.Directories.Exists (Dir & "/.zfunc"),

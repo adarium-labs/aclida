@@ -583,9 +583,10 @@ begin
       & To_Latin_1
           (I18n.Translate
              (I18n.Translation_Request'
-                (Kind        => Message_Simple,
-                 Msgid       => To_String_Type ("Did you mean '{0}'?"),
-                 Params      => [1 => To_String_Type ("instal"), others => <>],
+                (Kind        => Message_Contextual,
+                 Msgid       => To_String_Type ("a similar command exists: '{0}'"),
+                 Msgctxt     => To_String_Type ("help"),
+                 Params      => [1 => To_String_Type ("install"), others => <>],
                  Param_Count => 1,
                  others      => <>))));
 

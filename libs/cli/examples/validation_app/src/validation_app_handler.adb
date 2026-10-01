@@ -24,7 +24,7 @@ package body Validation_App_Handler is
    --  The handler runs only after the framework has converted every value
    --  (radix literals included), checked the ranges, run the custom
    --  validators and checked that the required --age is present; any
-   --  failure is a usage error (exit 2) reported under "Validation failed:".
+   --  failure is a usage error (exit 2) reported as an "error:" diagnostic.
    --  So it only reads the typed values (defaults apply to --port / --role).
    procedure Handle_Registration (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);

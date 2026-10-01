@@ -1517,6 +1517,54 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Index-th value of its captured path argument).
    function Help_Word_Loc (Index : Positive) return Source_Loc;
 
+   --  A built-in handler failure: one span-less error diagnostic on stderr,
+   --  exit code 1 (unchanged).  @relation(FUNC-DIAG-010)
+   procedure Builtin_Failure (Context : in out Ctx.Execution_Context; D : Diag.Diagnostic) is
+   begin
+      Emit_Diagnostic (D);
+      Ctx.Set_Exit_Code (Context, 1);
+   end Builtin_Failure;
+
+   function No_Root_Error return Diag.Diagnostic
+   is (Diag.Error
+         ("no-root",
+          I18n_Calls.Tr_Text
+            (Msgid   => "no root command is set",
+             Ctxt    => "error",
+             Params  => [],
+             Default => To_String_Type ("no root command is set"))));
+
+   function No_Provider_Error return Diag.Diagnostic
+   is (Diag.Error
+         ("shortcut-error",
+          I18n_Calls.Tr_Text
+            (Msgid   => "no shortcut provider is registered",
+             Ctxt    => "error",
+             Params  => [],
+             Default => To_String_Type ("no shortcut provider is registered"))));
+
+   --  A missing argument of a built-in shortcut command, with its usage form.
+   function Shortcut_Usage_Error (Message : Translated_Text; Form : String) return Diag.Diagnostic is
+      D : Diag.Diagnostic := Diag.Error ("missing-argument", Message);
+   begin
+      Diag.Add_Help
+        (D,
+         I18n_Calls.Tr_Text
+           (Msgid   => "use the form '{0}'",
+            Ctxt    => "help",
+            Params  => [1 => To_String_Type (Form)],
+            Default => To_String_Type ("use the form '" & Form & "'")));
+      return D;
+   end Shortcut_Usage_Error;
+
+   --  A provider failure: the provider's (already translated) message is a note.
+   function Shortcut_Failure (Message : Translated_Text; Reason : String_Type) return Diag.Diagnostic is
+      D : Diag.Diagnostic := Diag.Error ("shortcut-error", Message);
+   begin
+      Diag.Add_Note (D, Reason);
+      return D;
+   end Shortcut_Failure;
+
    procedure Handle_Help (Context : in out Ctx.Execution_Context) is
       use type Cmd.Command_Id_Extended;
 
@@ -1527,9 +1575,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Path_Values));
    begin
       if Current_Root = null then
-         Term.Emit_Line
-           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
-         Ctx.Set_Exit_Code (Context, 1);
+         Builtin_Failure (Context, No_Root_Error);
          return;
       end if;
 
@@ -1607,16 +1653,14 @@ package body Aclida.CLI.Commands.Root_Command is
    end Handle_Help;
 
    procedure Handle_Version (Context : in out Ctx.Execution_Context) is
-      pragma Unreferenced (Context);
    begin
       if Current_Root = null then
-         Term.Emit_Line
-           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
+         Builtin_Failure (Context, No_Root_Error);
          return;
       end if;
 
       declare
-         Ver      : constant String_Type := Get_Version (Current_Root);
+         Ver     : constant String_Type := Get_Version (Current_Root);
          App_Name : constant String_Type := Get_Name (Current_Root);
       begin
          if String_Types.Length (Ver) > 0 then
@@ -1647,17 +1691,19 @@ package body Aclida.CLI.Commands.Root_Command is
       --  identity): the built-in shortcut handler diagnostics route
       --  through the seam; identity keeps today's bytes.
       if Current_Shortcut_Provider = null then
-         Term.Emit_Line
-           (Active_Stderr.all,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut add: no provider registered"), "error")));
-         Ctx.Set_Exit_Code (Context, 1);
+         Builtin_Failure (Context, No_Provider_Error);
          return;
       end if;
       if Count < 2 then
-         Term.Emit_Line
-           (Active_Stderr.all,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("Usage: shortcut add <token> <expansion...>"), "error")));
-         Ctx.Set_Exit_Code (Context, 1);
+         Builtin_Failure
+           (Context,
+            Shortcut_Usage_Error
+              (I18n_Calls.Tr_Text
+                 (Msgid   => "a token and an expansion are required",
+                  Ctxt    => "error",
+                  Params  => [],
+                  Default => To_String_Type ("a token and an expansion are required")),
+               "shortcut add <token> <expansion...>"));
          return;
       end if;
       declare
@@ -1673,16 +1719,15 @@ package body Aclida.CLI.Commands.Root_Command is
          if Shr.Is_Failure (R) then
             --  The provider's (already seam-translated) message travels
             --  AS-IS as the parameter (single consultation per layer).
-            Term.Emit_Line
-              (Active_Stderr.all,
-               Term.Plain
-                 (I18n_Calls.Tr_Template
-                    (Msgid   => "shortcut add failed: {0}",
+            Builtin_Failure
+              (Context,
+               Shortcut_Failure
+                 (I18n_Calls.Tr_Text
+                    (Msgid   => "cannot add the shortcut '{0}'",
                      Ctxt    => "error",
-                     Params  => [1 => Aclida.Errors.Get_Message (Shr.Get_Error (R))],
-                     Default =>
-                       To_String_Type ("shortcut add failed: ") & Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
-            Ctx.Set_Exit_Code (Context, 1);
+                     Params  => [1 => Tok],
+                     Default => To_String_Type ("cannot add the shortcut ") & Quoted (Tok)),
+                  Aclida.Errors.Get_Message (Shr.Get_Error (R))));
          else
             Term.Emit_Line
               (Active_Stdout.all,
@@ -1705,16 +1750,19 @@ package body Aclida.CLI.Commands.Root_Command is
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
       if Current_Shortcut_Provider = null then
-         Term.Emit_Line
-           (Active_Stderr.all,
-            Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut remove: no provider registered"), "error")));
-         Ctx.Set_Exit_Code (Context, 1);
+         Builtin_Failure (Context, No_Provider_Error);
          return;
       end if;
       if Count = 0 then
-         Term.Emit_Line
-           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Usage: shortcut remove <token>"), "error")));
-         Ctx.Set_Exit_Code (Context, 1);
+         Builtin_Failure
+           (Context,
+            Shortcut_Usage_Error
+              (I18n_Calls.Tr_Text
+                 (Msgid   => "a token is required",
+                  Ctxt    => "error",
+                  Params  => [],
+                  Default => To_String_Type ("a token is required")),
+               "shortcut remove <token>"));
          return;
       end if;
       declare
@@ -1724,16 +1772,15 @@ package body Aclida.CLI.Commands.Root_Command is
       begin
          Current_Shortcut_Provider.all.Remove (Tok, R);
          if Shr.Is_Failure (R) then
-            Term.Emit_Line
-              (Active_Stderr.all,
-               Term.Plain
-                 (I18n_Calls.Tr_Template
-                    (Msgid   => "shortcut remove failed: {0}",
+            Builtin_Failure
+              (Context,
+               Shortcut_Failure
+                 (I18n_Calls.Tr_Text
+                    (Msgid   => "cannot remove the shortcut '{0}'",
                      Ctxt    => "error",
-                     Params  => [1 => Aclida.Errors.Get_Message (Shr.Get_Error (R))],
-                     Default =>
-                       To_String_Type ("shortcut remove failed: ") & Aclida.Errors.Get_Message (Shr.Get_Error (R)))));
-            Ctx.Set_Exit_Code (Context, 1);
+                     Params  => [1 => Tok],
+                     Default => To_String_Type ("cannot remove the shortcut ") & Quoted (Tok)),
+                  Aclida.Errors.Get_Message (Shr.Get_Error (R))));
          else
             Term.Emit_Line
               (Active_Stdout.all,
@@ -1749,11 +1796,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
    procedure Handle_Shortcut_List (Context : in out Ctx.Execution_Context) is
       package Shr renames Aclida.CLI.Shortcuts;
-      pragma Unreferenced (Context);
    begin
       if Current_Root = null then
-         Term.Emit_Line
-           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("shortcut list: no root set"), "error")));
+         Builtin_Failure (Context, No_Root_Error);
          return;
       end if;
 
@@ -4576,21 +4621,19 @@ package body Aclida.CLI.Commands.Root_Command is
          --  expansion.  Args_Vector has already been populated (with
          --  the possibly-rewritten argv) at Run's elaboration time.
          --  @relation(FUNC-SHELL-011-G)
+         --  The messages come translated from the shortcut layer.
          for K in 1 .. Val.Error_Count (Shortcut_Errors) loop
-            Term.Emit_Line
-              (Active_Stderr.all,
-               Term.Plain (To_String_Type ("Error: ") & Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
+            Emit_Diagnostic
+              (Diag.Error ("shortcut-error", Aclida.Errors.Get_Message (Val.Get_Error (Shortcut_Errors, K))));
          end loop;
 
          --  Spelling-shape conflict (FUNC-PARSE-027/028): a developer-facing
          --  configuration error, reported before parsing (not a msgid).
          if Length (Shape_Conflict) > 0 then
-            Term.Emit_Line
-              (Active_Stderr.all,
-               Term.Plain
-                 (To_String_Type ("Internal error: conflicting declarations of option '")
-                  & Shape_Conflict
-                  & To_String_Type ("'")));
+            Emit_Diagnostic
+              (Diag.Error
+                 ("internal-error",
+                  To_String_Type ("conflicting declarations of option ") & Quoted (Shape_Conflict)));
             return Exit_Internal;
          end if;
 
@@ -5508,8 +5551,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
    exception
       when others =>
-         Term.Emit_Line
-           (Active_Stderr.all, Term.Plain (To_String_Type ("Internal error: An unexpected error occurred")));
+         Emit_Diagnostic (Diag.Error ("internal-error", To_String_Type ("an unexpected error occurred")));
          return Exit_Internal;
    end Run_Core;
 
@@ -5822,21 +5864,32 @@ package body Aclida.CLI.Commands.Root_Command is
       end Write_And_Report;
    begin
       if Current_Root = null then
-         Term.Emit_Line
-           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
-         Ctx.Set_Exit_Code (Context, 1);
+         Builtin_Failure (Context, No_Root_Error);
          return;
       end if;
 
       if Install_Requested and then not Shell_Set then
          --  --install requires a shell selector (FUNC-SHELL-016).
-         Term.Emit_Line
-           (Active_Stderr.all,
-            Term.Plain
-              (To_String_Type ("Error: --install requires a shell argument (e.g. `")
-               & App_Name
-               & To_String_Type (" completion --install bash`)")));
-         Ctx.Set_Exit_Code (Context, 1);
+         declare
+            Example : constant String_Type := App_Name & To_String_Type (" completion --install bash");
+            D       : Diag.Diagnostic :=
+              Diag.Error
+                ("missing-argument",
+                 I18n_Calls.Tr_Text
+                   (Msgid   => "the option '{0}' requires a shell",
+                    Ctxt    => "error",
+                    Params  => [1 => To_String_Type ("--install")],
+                    Default => To_String_Type ("the option '--install' requires a shell")));
+         begin
+            Diag.Add_Help
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "write the name of the shell: '{0}'",
+                  Ctxt    => "help",
+                  Params  => [1 => Example],
+                  Default => To_String_Type ("write the name of the shell: ") & Quoted (Example)));
+            Builtin_Failure (Context, D);
+         end;
          return;
       end if;
 
@@ -5848,41 +5901,81 @@ package body Aclida.CLI.Commands.Root_Command is
             Detection : constant Shell_Detect.Shell_Detection := Shell_Detect.Detect_Shell;
          begin
             if Detection.Status = Shell_Detect.Not_Detected then
-               Term.Emit_Line
-                 (Active_Stderr.all,
-                  Term.Plain
-                    (To_String_Type ("Error: cannot determine the current shell. Invoke '")
-                     & App_Name
-                     & To_String_Type (" completion <")
-                     & Supported_Shell_Selectors
-                     & To_String_Type (">' explicitly.")));
-               Ctx.Set_Exit_Code (Context, 1);
+               declare
+                  Form : constant String_Type :=
+                    App_Name & To_String_Type (" completion <") & Supported_Shell_Selectors & To_String_Type (">");
+                  D    : Diag.Diagnostic :=
+                    Diag.Error
+                      ("completion-error",
+                       I18n_Calls.Tr_Text
+                         (Msgid   => "cannot find the current shell",
+                          Ctxt    => "error",
+                          Params  => [],
+                          Default => To_String_Type ("cannot find the current shell")));
+               begin
+                  Diag.Add_Help
+                    (D,
+                     I18n_Calls.Tr_Text
+                       (Msgid   => "write the name of the shell: '{0}'",
+                        Ctxt    => "help",
+                        Params  => [1 => Form],
+                        Default => To_String_Type ("write the name of the shell: ") & Quoted (Form)));
+                  Builtin_Failure (Context, D);
+               end;
                return;
             elsif Detection.Status = Shell_Detect.Unrecognized_Shell then
-               Term.Emit_Line
-                 (Active_Stderr.all,
-                  Term.Plain
-                    (To_String_Type ("Error: current shell '")
-                     & Detection.Shell_Name
-                     & To_String_Type ("' is not supported. Supported shells and minimum versions: ")
-                     & Supported_Version_Summary
-                     & To_String_Type (".")));
-               Ctx.Set_Exit_Code (Context, 1);
+               declare
+                  D : Diag.Diagnostic :=
+                    Diag.Error
+                      ("completion-error",
+                       I18n_Calls.Tr_Text
+                         (Msgid   => "the current shell '{0}' is not supported",
+                          Ctxt    => "error",
+                          Params  => [1 => Detection.Shell_Name],
+                          Default =>
+                            To_String_Type ("the current shell ")
+                            & Quoted (Detection.Shell_Name)
+                            & To_String_Type (" is not supported")));
+               begin
+                  Diag.Add_Note
+                    (D,
+                     I18n_Calls.Tr_Text
+                       (Msgid   => "supported shells: {0}",
+                        Ctxt    => "note",
+                        Params  => [1 => Supported_Version_Summary],
+                        Default => To_String_Type ("supported shells: ") & Supported_Version_Summary));
+                  Builtin_Failure (Context, D);
+               end;
                return;
             elsif Detection.Status = Shell_Detect.Unsupported_Version then
-               Term.Emit_Line
-                 (Active_Stderr.all,
-                  Term.Plain
-                    (To_String_Type ("Error: detected ")
-                     & Kind_Name (Detection.Kind)
-                     & To_String_Type (" version ")
-                     & Detection.Version
-                     & To_String_Type (" is not supported. Required: ")
-                     & Kind_Name (Detection.Kind)
-                     & To_String_Type (" >= ")
-                     & Minimum_Version (Detection.Kind)
-                     & To_String_Type (".")));
-               Ctx.Set_Exit_Code (Context, 1);
+               declare
+                  D : Diag.Diagnostic :=
+                    Diag.Error
+                      ("completion-error",
+                       I18n_Calls.Tr_Text
+                         (Msgid   => "version {1} of {0} is not supported",
+                          Ctxt    => "error",
+                          Params  => [1 => Kind_Name (Detection.Kind), 2 => Detection.Version],
+                          Default =>
+                            To_String_Type ("version ")
+                            & Detection.Version
+                            & To_String_Type (" of ")
+                            & Kind_Name (Detection.Kind)
+                            & To_String_Type (" is not supported")));
+               begin
+                  Diag.Add_Note
+                    (D,
+                     I18n_Calls.Tr_Text
+                       (Msgid   => "the minimum version is {0} {1}",
+                        Ctxt    => "note",
+                        Params  => [1 => Kind_Name (Detection.Kind), 2 => Minimum_Version (Detection.Kind)],
+                        Default =>
+                          To_String_Type ("the minimum version is ")
+                          & Kind_Name (Detection.Kind)
+                          & To_String_Type (" ")
+                          & Minimum_Version (Detection.Kind)));
+                  Builtin_Failure (Context, D);
+               end;
                return;
             end if;
 
@@ -5905,8 +5998,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
             --  FUNC-SHELL-016: --install auto-install mode.
             if not Inst.Is_Install_Supported (Shell) then
-               Term.Emit_Line (Active_Stderr.all, Term.Plain (Inst.Unsupported_Message (Shell, App_Name)));
-               Ctx.Set_Exit_Code (Context, 1);
+               Builtin_Failure (Context, Diag.Error ("completion-error", Inst.Unsupported_Message (Shell, App_Name)));
                return;
             end if;
 
@@ -5915,13 +6007,25 @@ package body Aclida.CLI.Commands.Root_Command is
                  Inst.Resolve_Install_Path_From_Environment (Shell, App_Name);
             begin
                if Resolved.Status = Inst.Undeterminable or else Is_Empty (Resolved.Path) then
-                  Term.Emit_Line
-                    (Active_Stderr.all,
-                     Term.Plain
-                       (To_String_Type ("Error: could not determine the install path for ")
-                        & Shell_Kind'Image (Shell)
-                        & To_String_Type (". Set $HOME or the relevant XDG environment variable and retry.")));
-                  Ctx.Set_Exit_Code (Context, 1);
+                  declare
+                     D : Diag.Diagnostic :=
+                       Diag.Error
+                         ("completion-error",
+                          I18n_Calls.Tr_Text
+                            (Msgid   => "cannot find the installation path for {0}",
+                             Ctxt    => "error",
+                             Params  => [1 => Kind_Name (Shell)],
+                             Default => To_String_Type ("cannot find the installation path for ") & Kind_Name (Shell)));
+                  begin
+                     Diag.Add_Help
+                       (D,
+                        I18n_Calls.Tr_Text
+                          (Msgid   => "set the environment variable 'HOME'",
+                           Ctxt    => "help",
+                           Params  => [],
+                           Default => To_String_Type ("set the environment variable 'HOME'")));
+                     Builtin_Failure (Context, D);
+                  end;
                   return;
                end if;
 
@@ -5942,9 +6046,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Arg_Count   : constant Natural := Natural (Args.String_Type_Vectors.Length (Word_Values));
    begin
       if Current_Root = null then
-         Term.Emit_Line
-           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
-         Ctx.Set_Exit_Code (Context, 1);
+         Builtin_Failure (Context, No_Root_Error);
          return;
       end if;
 
@@ -6057,9 +6159,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Doc   : String_Type;
    begin
       if Current_Root = null then
-         Term.Emit_Line
-           (Active_Stderr.all, Term.Plain (I18n_Calls.Tr (To_String_Type ("Error: No root command set"), "error")));
-         Ctx.Set_Exit_Code (Context, 1);
+         Builtin_Failure (Context, No_Root_Error);
          return;
       end if;
 
