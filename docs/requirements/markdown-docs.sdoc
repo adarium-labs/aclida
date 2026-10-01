@@ -94,11 +94,14 @@ Revision history:
   * 2026-09-28 — OPTION-OCCURRENCE-POLICY (ADR-0029): FUNC-MKDN-008
     amended (repeatable options/flags: "..." placeholder suffix +
     "repeatable" description part) and reset to ``Draft``.
+  * 2026-10-01 — option value surface (ADR-0031, KI-012, KI-015): new
+    REQ-MKDN-007 (default hint, optional-value placeholder, delimiter
+    part), ``Draft``.
 
 Requirement status: ALL 25 requirements (FUNC-MKDN-001..019,
 REQ-MKDN-001..006) are ``Approved`` as of the 2026-09-25 Phase 1 gate,
 except FUNC-MKDN-008 (``Draft`` since its 2026-09-28 occurrence-policy
-amendment).
+amendment); REQ-MKDN-007 (2026-10-01) is ``Draft``.
 <<<
 
 [[SECTION]]
@@ -912,6 +915,54 @@ COMMENT: >>>
 The man renderer remains the reference behaviour; the Markdown renderer is
 selected through the same surface.  Whether ``man`` is the default format or
 the selector is mandatory is a technical-specification decision.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-007
+STATUS: Draft
+PRIORITY: Should
+TITLE: Option Value Surface Rendering — Optional Value, Delimiters, Default Hint
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-008
+- TYPE: Parent
+  VALUE: REQ-IRJSON-018
+STATEMENT: >>>
+The Markdown renderer SHALL render the option value surface facets of
+REQ-IRJSON-018 (read through the shared reader, REQ-MAN-010) with the same
+facts as the CLI help (FUNC-HELP-020, FUNC-HELP-021) and the man renderer:
+
+  * Default hint: an entry carrying ``x-aclida-default-hint`` SHALL render
+    its default part exactly as an ``x-aclida-default`` would
+    (``(default: <hint>)``, Markdown-escaped per FUNC-MKDN-016), in the
+    Options, inherited-options and ENVIRONMENT entries.
+  * Optional value: an option whose value holder carries
+    ``"required": false`` SHALL render its placeholder bracketed after an
+    equals sign in the code-span cell: ``--color[=WHEN]``, with the
+    ``...`` suffix inside the brackets when the option is variadic or
+    repeatable. The implicit value is not rendered.
+  * Delimiters: an option whose holder carries ``x-aclida-delimiter``
+    SHALL carry the description part ``values may be separated by {0}``,
+    ``{0}`` holding the canonical delimiter then the alternatives, each in
+    single quotes, with the help's wording (``','``, ``',' or ';'``).
+
+Acceptance criteria:
+
+  * AC-1: an option with ``"x-aclida-default-hint": "<title>"`` renders
+    the default part ``(default: \<title\>)`` (or the escaping chosen by
+    FUNC-MKDN-016) where a default would render.
+  * AC-2: an optional-value option ``--color`` with holder ``WHEN`` renders
+    the cell ``--color[=WHEN]``.
+  * AC-3: an option whose holder carries ``"x-aclida-delimiter": ","`` and
+    the alternatives ``[";"]`` carries the part
+    ``values may be separated by ',' or ';'``.
+  * AC-4: a dump without these members renders byte-identically to the
+    current goldens.
+<<<
+COMMENT: >>>
+ADR-0031 sections 2-4, KI-012, KI-015. The position of the delimiter part
+among the description parts follows FUNC-MKDN-008 and the help's technical
+specification.
 <<<
 
 [[/SECTION]]

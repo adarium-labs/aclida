@@ -610,4 +610,130 @@ RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-HELP-003
 
+[REQUIREMENT]
+UID: FUNC-HELP-020
+STATUS: Draft
+PRIORITY: Should
+TITLE: Display-Only Default Hint
+STATEMENT: >>>
+The framework SHALL let a declaration state a display-only default text, a
+"default hint", for a default that is computed at run time and cannot be
+declared as a value (``"<title> <version>"``).
+
+* **Declaration.** A ``Default_Hint`` text parameter, empty by default,
+  SHALL be offered by the factory overloads that take NO declared default:
+  ``Create_Option``, the no-default overloads of the optional-value
+  factories (FUNC-PARSE-029), and the no-default overloads of the flag and
+  standalone environment-entity factories where such overloads exist. The
+  overloads that take ``Default`` / ``Defaults`` SHALL NOT offer it, so a
+  declaration cannot carry both: the exclusion is enforced at compile time.
+* **Display only.** A default hint SHALL NOT bind any value: when no source
+  supplies a value, the option stays absent for the handler (no value, value
+  source ``Unset``), exactly as if no hint were declared. It SHALL NOT
+  satisfy ``Required`` and SHALL NOT make the option present for
+  relationship conditions.
+* **Required.** Declaring ``Required => True`` together with a non-empty
+  ``Default_Hint`` SHALL be rejected at declaration by the factory
+  precondition, the rule FUNC-PARSE-026 applies to ``Default``.
+* **Rendering.** A non-empty hint SHALL be rendered exactly like a declared
+  default, at the same place in the annotation order and with the same
+  spelling: ``[default: <hint>]`` in the help (FUNC-HELP-007), in the help
+  section of standalone environment variables (FUNC-ENV-010), and, through
+  the Command IR (REQ-IRJSON-018), in the man and Markdown pages
+  (REQ-MAN-010, REQ-MKDN-007). The text is application text, rendered
+  verbatim: the framework SHALL NOT pass it through its own message
+  catalogue, as for a description.
+* An empty hint SHALL render nothing.
+
+Acceptance criteria:
+
+1. An option declared with ``Default_Hint => "<title> <version>"`` shows
+   ``[default: <title> <version>]`` in its help row, where a declared
+   default would show ``[default: …]``.
+2. With the option absent from every source, the handler sees no value and
+   the value source ``Unset``.
+3. A ``Create_Option`` call passing both ``Default`` and ``Default_Hint``
+   does not compile.
+4. ``Required => True`` with a non-empty ``Default_Hint`` fails the factory
+   precondition (``Assertion_Error`` when assertions are enabled);
+   ``Required => True`` with the empty hint is accepted.
+5. The Command IR dump of that option carries ``"x-aclida-default-hint":
+   "<title> <version>"`` and no ``x-aclida-default``.
+6. An option declared without hint and without default shows no
+   ``[default: …]`` annotation.
+<<<
+COMMENT: >>>
+ADR-0031 section 4 (option D1), KI-012 (decision Q-012-1). Use case:
+``aclida-doc --source`` (default ``"<title> <version>"`` read from the
+dump) and ``--manual`` (default ``"<title>"``), which hard-coded the default
+in their descriptions. Precedent: click ``show_default="text"``,
+commander.js ``.default(value, description)``; clap and picocli have no
+equivalent (``hide_default_value`` plus free text). Rejected: free text in
+the description (D2), duplicated by hand and invisible to the IR.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-007
+- TYPE: Parent
+  VALUE: FUNC-PARSE-026
+
+[REQUIREMENT]
+UID: FUNC-HELP-021
+STATUS: Draft
+PRIORITY: Should
+TITLE: Optional-Value Placeholder and Delimiter Annotation
+STATEMENT: >>>
+The generated help SHALL show, in the options table, how an option takes
+an optional value and which delimiters it accepts.
+
+* **Optional value** (FUNC-PARSE-029). The value placeholder of an
+  optional-value option SHALL be bracketed after an equals sign, attached
+  to the long name, or to the short name when the option has no long name:
+  ``-c, --color[=<WHEN>]``, ``-c[=<WHEN>]``. An option whose values can be
+  multiple keeps the inside-placeholder ellipsis of FUNC-HELP-015
+  (``--tags[=<TAGS…>]``). The implicit value SHALL NOT be printed.
+* **Delimiters** (FUNC-PARSE-015). The placeholder of an option with
+  declared delimiters is unchanged. Its row SHALL carry the annotation
+  ``(values may be separated by {0})``, whose text is routed through the
+  translation seam (FUNC-I18N-003) as the new framework-owned msgid
+  ``values may be separated by {0}`` in context ``annotation``. ``{0}``
+  holds the declared characters, each in single quotes, in declaration
+  order: ``','``, or ``',' or ';'`` for two characters. Any connecting word
+  used to list several characters SHALL be translatable too.
+* Options without these declarations render as before. The usage line is
+  not affected (options are summarised by ``[OPTIONS]``).
+
+Acceptance criteria:
+
+1. An optional-value option ``-c, --color`` with placeholder ``WHEN``
+   renders ``-c, --color[=<WHEN>]`` in the left column; a long-only one
+   ``--color[=<WHEN>]``.
+2. A ``Repeatable`` optional-value option renders ``--tags[=<TAGS…>]``
+   (ASCII ``...`` fallback).
+3. An option ``--tag <TAG…>`` with the delimiter ``,`` carries
+   ``(values may be separated by ',')``; with ``,;``,
+   ``(values may be separated by ',' or ';')``.
+4. An installed translation callback receives the msgid
+   ``values may be separated by {0}`` with context ``annotation`` and the
+   quoted characters as its parameter.
+5. Help goldens of options without these declarations are byte-identical.
+<<<
+COMMENT: >>>
+ADR-0031 sections 2 ("Help") and 3 ("Help, man and Markdown"), KI-015.
+The bracket-after-equals form is clap's and picocli's
+(``--color[=<WHEN>]``); clap does not show delimiters, picocli shows
+``PARAM[,PARAM...]``. The annotation wording comes from the pivot workbench
+(``existing/spec-cli/workbench/src/render/common.ts``). Its exact position
+in the canonical annotation order (Arity, Default, Allowed, Env,
+Deprecated) is a technical-specification detail. Man and Markdown render
+the same facts from the Command IR (REQ-MAN-010, REQ-MKDN-007).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-HELP-015
+- TYPE: Parent
+  VALUE: FUNC-PARSE-015
+- TYPE: Parent
+  VALUE: FUNC-PARSE-029
+
 [[/SECTION]]

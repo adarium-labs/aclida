@@ -229,28 +229,117 @@ validated positional arguments only).
 [REQUIREMENT]
 UID: FUNC-PARSE-015
 STATUS: Draft
-PRIORITY: Could
+PRIORITY: Should
 TITLE: Delimiter-Separated Values
 STATEMENT: >>>
-The framework SHALL support configurable delimiter characters for
-multi-value options and arguments (e.g., comma, colon, semicolon),
-allowing users to specify multiple values in a single logical value
-source (``--ports 80:443:8080``).
+The framework SHALL let an option declare delimiter characters, so that
+one value word carries several values (``--tag a,b,c``,
+``--ports 80;443``).
 
-* Pre-defined delimiters: comma, colon, semicolon, pipe
-* Custom delimiter characters are supported
-* Values are split and validated according to arity rules; for an option,
-  the values obtained after splitting count toward the per-occurrence arity
-  of the occurrence that carried them (FUNC-PARSE-024)
+* **Declaration.** The option factories (``Create_Option`` and the
+  optional-value factories of FUNC-PARSE-029) SHALL take the delimiters as
+  a set of characters, empty by default (no splitting). The FIRST character
+  is the canonical delimiter; the others are accepted alternatives. Any
+  character MAY be declared (comma, colon, semicolon, pipe, ...).
+* **Arity precondition.** A non-empty delimiter set SHALL require an option
+  arity whose maximum is greater than 1 (FUNC-PARSE-024). A declaration
+  with delimiters and an arity maximum of 1 SHALL be rejected at
+  declaration time (factory precondition).
+* **Words per occurrence.** ``Create_Option`` SHALL take a word-capture
+  mode, ``One_Word`` (default) or ``Variadic``:
+
+  * ``One_Word``: an occurrence of a delimited option SHALL consume
+    EXACTLY ONE word, attached or separate, whatever its arity maximum;
+    the delimiters replace greedy capture. In ``--no-section A,B C``, the
+    occurrence carries ``A``, ``B`` and ``C`` is handed to the rest of the
+    command line (FUNC-PARSE-023 surplus, with its list-form hint, when no
+    positional accepts it).
+  * ``Variadic`` (opt-in): the occurrence SHALL capture the following bare
+    words greedily, as an undelimited option of arity maximum > 1 does
+    (FUNC-PARSE-024), each word being split; the capture SHALL stop when
+    the values obtained after splitting reach the arity maximum, or at the
+    stop tokens of FUNC-PARSE-024.
+  * ``Variadic`` SHALL require a non-empty delimiter set (declaration
+    precondition): without delimiters, a maximum > 1 is already variadic.
+  * The optional-value factories (FUNC-PARSE-029) SHALL NOT offer the
+    mode: their value is always the single attached word.
+* **Splitting.** Every value word of an occurrence, attached
+  (``--tag=a,b``, ``-ta,b``) or separate (``--tag a,b``), SHALL be split on
+  EVERY declared character. No escaping or quoting mechanism exists: a
+  declared character always separates. Empty fields SHALL be kept as empty
+  values (``a,,b`` gives ``a``, ``""``, ``b``; ``a,`` gives ``a``, ``""``),
+  consistent with FUNC-PARSE-030.
+* **Counting.** The values obtained after splitting SHALL count toward the
+  per-occurrence arity of the occurrence that carried them
+  (FUNC-PARSE-024), and each of them is converted and validated on its own.
+* **Environment.** Environment values of an option with delimiters are
+  decoded as specified by FUNC-SHELL-002-H (``:`` decoding first, then the
+  delimiters); each value element of a configuration provider is split on
+  the delimiters (FUNC-SHELL-003-F).
+* **Positional arguments** SHALL NOT declare delimiters (out of scope).
+
+Acceptance criteria (``--tag`` declares the delimiters ``,;``, arity 1 or
+more, policy ``Single``, unless stated):
+
+1. ``--tag a,b;c``: the handler sees the three values ``a``, ``b``, ``c``
+   in that order.
+2. ``--tag=a,b`` and ``-ta,b`` (short name ``-t``): two values ``a``,
+   ``b``.
+3. ``--tag a,,b``: three values ``a``, ``""``, ``b``.
+4. ``--pair a,b`` on an option with delimiter ``,`` and arity exactly 2:
+   accepted; ``--pair a,b,c``: arity violation (three values after
+   splitting), usage-error exit code, no handler runs.
+5. ``--tag a,b`` on an option WITHOUT declared delimiters and arity 1 or
+   more: one value ``a,b``.
+6. Declaring delimiters on an option of arity exactly 1 fails the factory
+   precondition.
+7. ``--tag a,b --tag c`` on a ``Repeatable`` option of arity 1 or more: the
+   handler sees ``a``, ``b``, ``c`` (two occurrences).
+8. ``--port 80,x`` on an integer option with delimiter ``,``: conversion
+   error on ``x``; no handler runs.
+9. ``--tag a,b c`` (default ``One_Word``) on a command with one positional
+   argument: ``--tag`` receives ``a``, ``b`` and the positional receives
+   ``c``. On a command without positional argument: ``unexpected argument
+   'c'`` with the list-form hint ``'--tag a,b,c'`` (FUNC-PARSE-023).
+10. ``--tag a,b c --out x`` on the same option declared ``Variadic``:
+    ``--tag`` receives ``a``, ``b``, ``c``. With arity ``In_Range (1, 3)``:
+    ``--tag a,b,c d`` stops after the first word (maximum reached) and
+    hands ``d`` on; ``--tag a,b c,d`` captures both words (the maximum was
+    not reached after the first), giving four values, an arity violation.
+11. Declaring ``Variadic`` without delimiters fails the factory
+    precondition.
 <<<
 COMMENT: >>>
 Amended 2026-09-28 for OPTION-OCCURRENCE-POLICY (ADR-0029, KI-003): the
-per-occurrence arity counts split values (maintainer decision). Today no
-option can declare a delimiter: the split helpers of ``Aclida.CLI.Arity``
-are not wired into the command-line runtime (they serve environment
-decoding, FUNC-SHELL-002-H, and standalone environment entities). The rule applies
-when/if an option declares one; this lot adds no runtime delimiter
-declaration.
+per-occurrence arity counts split values (maintainer decision).
+
+Amended 2026-10-01 (ADR-0031, KI-015): delimiters become declarable on
+options and are wired into option binding; priority raised from Could to
+Should. The earlier comment claimed that the split helpers of
+``Aclida.CLI.Arity`` (``Split_By_Char``, ``Split_By_Delimiter``) served
+environment decoding and standalone environment entities. That was
+inaccurate: they had no caller outside their own package and its tests
+(environment decoding uses ``Aclida.CLI.Environment.Decode_Multi_Value``),
+and ``Lexer.Split_Value`` had none either. ADR-0031 wires
+``Split_By_Char`` into option binding and removes ``Lexer.Split_Value``.
+The predefined ``Delimiter_Spec`` constants of ``Aclida.CLI.Arity`` remain
+for standalone environment entities (FUNC-ENV-009).
+
+Design choices (ADR-0031 section 3): a character set, not a single
+character (C1), so that the pivot's ``x-aclida-delimiter`` /
+``x-aclida-delimiter-alternatives`` are both expressible; no escaping (as
+clap); counting after splitting (unlike clap, which counts words;
+ADR-0029 decision kept). Word capture (maintainer decision 2026-10-01,
+ADR-0031 section 3 "Words per occurrence"): ``Word_Capture :
+Word_Capture_Mode := One_Word`` with ``type Word_Capture_Mode is
+(One_Word, Variadic)`` in ``Aclida.CLI.Arity``; the default keeps the
+non-greedy repeatable of ADR-0029 section 1 although the arity maximum is
+> 1. Help placeholders are unchanged in both modes (values can be
+multiple: inside-placeholder ellipsis). Help, man, Markdown, the Command IR and
+completion derive their delimiter facts from this declaration
+(FUNC-HELP-021, REQ-IRJSON-018, REQ-MAN-010, REQ-MKDN-007,
+FUNC-SHELL-020). Reference: clap ``value_delimiter``
+(``clap/clap_builder/src/parser/parser.rs:1170-1189``), picocli ``split``.
 <<<
 
 [REQUIREMENT]
@@ -493,6 +582,33 @@ the other words.
 15. ``advanced_parsing build docker archive`` (Collector mode): the build
     handler runs, the collected unknown parameters contain ``archive``, and
     a warning names ``archive``.
+
+Amendment (ADR-0031, KI-015, 2026-10-01). "An option that accepts a
+delimited list" SHALL mean an option that declares delimiters
+(FUNC-PARSE-015); the list form of the ``help`` line SHALL join the values
+with the option's CANONICAL declared delimiter (its first declared
+character), never with a separately configured display character. An
+option without declared delimiters gets the "repeat the option" form
+only. The display-only list-delimiter setting (``Set_List_Delimiter``) is
+removed.
+
+A delimited option with the default ``One_Word`` capture
+(FUNC-PARSE-015) takes exactly one word per occurrence, so the token that
+follows it is a surplus candidate and criterion 13 keeps holding.
+
+16. ``aclida-doc --output-dir out --no-section EXAMPLES AUTHORS`` where
+    ``--no-section`` declares the delimiter ``,`` (``One_Word``):
+    ``--no-section`` binds ``EXAMPLES``, ``unexpected argument 'AUTHORS'``
+    is reported with a secondary span on the ``--no-section`` occurrence,
+    and the ``help`` line reads ``'--no-section EXAMPLES,AUTHORS'``, derived
+    from the declaration (criterion 13).
+17. Same situation for an option ``--x`` declaring the delimiters ``;,``:
+    the list form reads ``'--x A;B'``.
+18. An option without declared delimiters never gets the list form: its
+    ``help`` line, when one is emitted, is the "repeat the option" form.
+19. A delimited option declared ``Variadic`` captures the following words
+    up to its arity maximum (FUNC-PARSE-015); a token left over after it
+    reached the maximum is reported like after any full occurrence.
 <<<
 COMMENT: >>>
 Precedent: clap ``error: unexpected argument 'x' found``; picocli
@@ -517,6 +633,14 @@ is the more useful diagnostic for it.
 
 Ordering relative to other validation errors (e.g. a missing required
 argument or option) is not specified by this requirement.
+
+Amended 2026-10-01 (ADR-0031, KI-015): the list-form hint of the
+surplus-token diagnostic was fed by ``Set_List_Delimiter``
+(``aclida-cli-arguments.ads``), a display-only character that did not
+split anything; ``aclida-doc`` split ``--no-section`` by hand
+(``Split_On_Comma``). Both are removed: the hint uses the canonical
+delimiter declared under FUNC-PARSE-015, so the advice always matches what
+the parser accepts. Status kept Draft.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -667,9 +791,24 @@ governed separately by the occurrence policy (FUNC-PARSE-025).
 
 * The default arity of every option factory SHALL be exactly 1 value per
   occurrence.
-* An option arity whose minimum is 0 SHALL be rejected at declaration time
-  (factory precondition). Options with an optional value (``--color`` vs
-  ``--color=always``) are out of scope of this requirement.
+* **Option arity type.** Every option factory SHALL take its arity as a
+  distinct type ``Option_Arity``, derived from the positional ``Arity``
+  type, whose minimum is at least 1 (type predicate). Every arity
+  constructor and query SHALL be inherited, so that ``Exactly (2)``,
+  ``At_Least (1)``, ``In_Range (2, 4)`` and the like are written as for a
+  positional argument.
+
+  * The positional-only constructors ``Optional``, ``Any_Count`` and
+    ``At_Most`` SHALL NOT be available for ``Option_Arity``: passing one
+    where an option arity is expected SHALL be rejected at COMPILE time.
+  * Any other option arity whose minimum is 0 (an aggregate,
+    ``In_Range (0, N)``) SHALL be rejected by the type predicate when the
+    value is created or converted.
+  * Positional argument factories and standalone environment entities
+    SHALL keep the ``Arity`` type.
+  * Options with an optional value (``--color`` vs ``--color=always``) are
+    not expressed by a minimum of 0: they are declared through
+    FUNC-PARSE-029.
 * Absence of an option (zero occurrences) SHALL NOT be constrained by the
   option's arity. The arity of an option SHALL NOT make the option
   mandatory and SHALL NOT cause it to be reported as required in help
@@ -682,12 +821,18 @@ governed separately by the occurrence policy (FUNC-PARSE-025).
   its values, stopping at the next option token, at ``--``, at ``++``
   (FUNC-PARSE-020), at end of input, or when the arity maximum is reached.
   An option whose arity maximum is 1 SHALL consume exactly one value per
-  occurrence and SHALL NOT consume further bare tokens.
+  occurrence and SHALL NOT consume further bare tokens. Exception: an
+  option with declared delimiters is variadic only when declared with the
+  ``Variadic`` word capture; with the default ``One_Word`` capture each
+  occurrence consumes exactly one word, whatever its arity maximum
+  (FUNC-PARSE-015). An optional-value option never consumes a following
+  word (FUNC-PARSE-029).
 * **Attached form.** An occurrence whose value is attached to the option
-  spelling (``--files=a``, ``-fa``) SHALL carry exactly that one value and
-  SHALL NOT consume any following bare token, whatever its arity maximum
-  (no greedy continuation). Its per-occurrence arity is validated like any
-  other occurrence.
+  spelling (``--files=a``, ``-fa``) SHALL carry exactly that one value word
+  and SHALL NOT consume any following bare token, whatever its arity
+  maximum (no greedy continuation). For an option with declared delimiters
+  the word is split into several values (FUNC-PARSE-015). Its
+  per-occurrence arity is validated like any other occurrence.
 * The per-occurrence arity SHALL be validated for every occurrence of every
   option before the command handler runs, except an occurrence replaced
   under the ``Last_Wins`` policy, whose values are discarded
@@ -709,6 +854,14 @@ governed separately by the occurrence policy (FUNC-PARSE-025).
     source SHALL be treated as one occurrence carrying that single value;
     each value is converted and validated on its own and no arity check is
     applied to the list as a whole.
+  * option with declared delimiters (FUNC-PARSE-015): each element of an
+    environment value decoded on ``:`` is split on the delimiters, and the
+    values it yields form the occurrence that element stands for
+    (FUNC-SHELL-002-H); each value element returned by a configuration
+    provider is split the same way (FUNC-SHELL-003-F). Under ``Single`` /
+    ``Last_Wins`` all the values obtained form the ONE occurrence; under
+    ``Repeatable`` each element is one occurrence, checked against the
+    per-occurrence arity.
 
   A violation SHALL be reported as a validation error under the
   ``Validation failed:`` header, labelled like the other binding errors of
@@ -721,8 +874,11 @@ Acceptance criteria:
 
 1. An option declared through a factory without an explicit arity accepts
    ``--name v`` and binds exactly one value.
-2. Declaring an option with an arity of minimum 0 (e.g. ``Optional``,
-   ``Zero_Or_More``) fails the factory precondition.
+2. (Amended 2026-10-01) Passing ``Optional``, ``Any_Count`` or
+   ``At_Most (N)`` as the arity of any option factory does not compile.
+   Passing ``In_Range (0, 2)`` as an option arity fails the
+   ``Option_Arity`` predicate (``Assertion_Error`` when assertions are
+   enabled).
 3. A command whose only option has arity exactly 1 and is not declared
    ``Required`` runs its handler when the option is absent; help and the
    Command IR dump do not mark that option as required.
@@ -753,6 +909,19 @@ Acceptance criteria:
     exactly 1: the handler sees ``a, b, c`` without arity error (each value
     is one occurrence). A provider supplying ``a, b, c`` for the same option
     gives the same result.
+12. ``Exactly (2)``, ``At_Least (1)``, ``One_Plus`` and ``In_Range (2, 4)``
+    are accepted as option arities, written without a type qualification;
+    a positional argument factory still accepts ``Optional`` and
+    ``Any_Count``.
+13. ``--tag=a,b c`` on an option with delimiter ``,`` and arity 1 or more:
+    ``--tag`` receives ``a`` and ``b`` (one attached word split in two);
+    ``c`` is handed to positional binding. ``--tag a,b c`` (separate form,
+    default ``One_Word`` capture): the same result.
+14. ``APP_TAGS=a,b:c`` bound to a ``Repeatable`` option ``--tags`` with
+    delimiter ``,`` and arity 1 or more: two occurrences ``[a, b]`` and
+    ``[c]``; the handler sees ``a, b, c``. The same variable on a
+    ``Single`` option ``--tags`` of arity ``In_Range (1, 2)`` is an arity
+    violation (three values in the one occurrence).
 <<<
 COMMENT: >>>
 Roadmap OPTION-OCCURRENCE-POLICY, known issue KI-003, ADR-0029 section 1.
@@ -788,6 +957,28 @@ Maintainer decisions (2026-09-28, tech-spec review): the attached form
 configuration-provider values: ``Single``/``Last_Wins`` validate the whole
 list as one occurrence; ``Repeatable`` treats each value as one occurrence
 (no global arity check). See also FUNC-SHELL-002-H.
+
+Amended 2026-10-01 (ADR-0031, KI-008, KI-015): the minimum-of-1 rule
+moves from the factory preconditions into a derived type
+``Option_Arity is new Arity with Dynamic_Predicate => Minimum_Required
+(Arity (Option_Arity)) >= 1``, declared in ``Aclida.CLI.Arity`` right after
+the constructors it inherits; ``Optional``, ``Any_Count`` and ``At_Most``
+are overridden as abstract for it (prototype checked with GNAT 16.1).
+Option factories take ``Arity_In : Option_Arity := Single_Value_Arity``
+(``Single_Value_Arity : constant Option_Arity := Exactly (1)``); storage
+stays ``Arity.Arity`` through a view conversion, so ``Set_Arity`` /
+``Get_Arity`` and everything downstream are unchanged. The
+``Minimum_Required (Arity_In) >= 1`` clause disappears from the
+``Create_Option`` preconditions, and ``Command.Options.Make_Multi_Option``
+takes an ``Option_Arity``. No ``Option_Arity`` object may be
+default-initialised (the discriminant default ``Zero_Or_One`` fails the
+predicate). The "optional value out of scope" sentence is replaced by a
+pointer to FUNC-PARSE-029. The delimiter paragraph above ("no runtime
+delimiter declaration") is superseded: delimiters are declarable
+(FUNC-PARSE-015), the attached word is split, and the environment rule
+gains the delimiter case (FUNC-SHELL-002-H). A delimited option is
+greedy only with the ``Variadic`` word capture (maintainer decision
+2026-10-01, ADR-0031 section 3 "Words per occurrence"). Status kept Draft.
 <<<
 RELATIONS:
 - TYPE: Parent
@@ -796,6 +987,8 @@ RELATIONS:
   VALUE: FUNC-PARSE-011
 - TYPE: Parent
   VALUE: FUNC-PARSE-014
+- TYPE: Parent
+  VALUE: FUNC-PARSE-015
 
 [REQUIREMENT]
 UID: FUNC-PARSE-025
@@ -1411,6 +1604,198 @@ the maintainer deferred it to S4 with KI-026.
 RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-PARSE-027
+- TYPE: Parent
+  VALUE: FUNC-PARSE-024
+
+[REQUIREMENT]
+UID: FUNC-PARSE-029
+STATUS: Draft
+PRIORITY: Should
+TITLE: Optional-Value Options
+STATEMENT: >>>
+The framework SHALL let an option be declared with an OPTIONAL value
+(``--color`` / ``--color=always``) through a dedicated declaration, distinct
+from ``Create_Option``, available in every typed option generic (strings,
+integers, floats, fixed-point, modular, enumerations). Booleans are not
+covered: flags serve that need.
+
+* **Implicit value.** The declaration SHALL require an implicit value: one
+  typed value, or a non-empty list of typed values. No overload SHALL allow
+  omitting it.
+* **Attached form only.** Only a value attached to the option spelling
+  SHALL be a value of the occurrence:
+
+  * long form: ``--color=never`` carries ``never``; ``--color=`` carries
+    the empty value (FUNC-PARSE-030);
+  * short form: as in getopt, a short option with an optional value takes
+    the REST of its cluster as its value: ``-cnever`` and ``-c=never``
+    carry ``never``, ``-c=`` carries the empty value, and ``-vc`` with
+    ``-c`` last in its cluster is a bare occurrence.
+* **Bare occurrence.** An occurrence without an attached value (``--color``,
+  ``-c``) SHALL bind the implicit value(s). The bound values SHALL have the
+  command line as their value source, exactly as if they had been attached.
+* **No greedy capture.** An optional-value occurrence SHALL NEVER consume
+  the following word: in ``--color never``, ``never`` is handed to the rest
+  of the command line (sub-command word, positional value or surplus,
+  FUNC-PARSE-023). This holds whatever the arity.
+* **Several values per occurrence.** The attached word SHALL be split on
+  the option's declared delimiters (FUNC-PARSE-015), and the values after
+  splitting count toward its per-occurrence arity (FUNC-PARSE-024). An
+  option arity whose maximum is greater than 1 SHALL require a non-empty
+  delimiter set (declaration precondition): without one, an attached word
+  cannot carry a second value.
+* **Arity of the implicit values.** The implicit value(s) SHALL satisfy the
+  declared per-occurrence arity (declaration precondition). Every
+  occurrence therefore carries at least one value, and the ``Option_Arity``
+  minimum of 1 always holds.
+* **Default is independent.** A declared default (``Default`` /
+  ``Defaults``) SHALL apply only when the option is ABSENT from every
+  source; the implicit values SHALL apply only to a BARE command-line
+  occurrence. The two MAY differ.
+* **Environment and providers.** An environment variable value
+  (FUNC-SHELL-002) or a configuration-provider value (FUNC-SHELL-003) SHALL
+  always be a value, never a "bare" occurrence: the implicit values SHALL
+  NOT apply to them. An empty environment value follows FUNC-SHELL-002-F.
+* **Occurrences and requirement.** The occurrence policy (FUNC-PARSE-025),
+  the ``Required`` declaration (FUNC-PARSE-026; a bare occurrence satisfies
+  it), inheritance, binding by command level (FUNC-PARSE-027) and the
+  environment binding SHALL apply as for any other option.
+* **Token shape.** A spelling declared with an optional value has its own
+  token shape (value only when attached); under the classification by
+  level of FUNC-PARSE-027 the nearest visible declaration decides it.
+* After ``--``, ``--color`` is an operand like any other word.
+
+Acceptance criteria (``-c`` / ``--color`` is an enumeration option
+``(Always, Never, Auto)`` declared with implicit value ``Always``, default
+``Auto``, the default arity and policy ``Single``, unless stated):
+
+1. ``app --color``, ``app -c``: the handler sees ``Always``, value source
+   command line.
+2. ``app --color=never``, ``app -cnever``, ``app -c=never``: the handler
+   sees ``Never``.
+3. ``app``: the handler sees ``Auto`` (default, value source default).
+4. ``app --color never`` on a command with one positional argument: the
+   option is ``Always`` and the positional receives ``never``. On a
+   command without positional argument: ``unexpected argument 'never'``,
+   usage-error exit code, no handler runs.
+5. ``app -vc`` (``-v`` a flag): ``-v`` set, ``--color`` is ``Always``.
+   ``app -cv``: ``--color`` receives ``v``, a conversion error.
+6. ``app --color=``: the empty value is bound; its conversion to the
+   enumeration fails (usage-error exit code, no handler runs).
+7. ``app --color --color=never``: ``Single`` reports the repeated option;
+   under ``Repeatable`` the handler sees ``Always, Never``; under
+   ``Last_Wins``, ``Never``.
+8. ``APP_COLOR=never app``: ``Never``. ``APP_COLOR`` set to the empty
+   string follows FUNC-SHELL-002-F; it never yields ``Always``.
+9. A string option ``--tags`` with implicit values ``a, b``, delimiter
+   ``,`` and arity 1 or more: ``--tags`` binds ``a, b``; ``--tags=x,y,z``
+   binds ``x, y, z``; ``--tags x`` binds ``a, b`` and hands ``x`` on.
+10. Declaring an optional-value option with arity ``Exactly (2)`` and no
+    delimiters fails the declaration precondition; with arity
+    ``Exactly (2)``, delimiter ``,`` and a single implicit value it fails
+    too (the implicit values violate the arity).
+11. A ``Required`` optional-value option is satisfied by a bare
+    ``--color``.
+12. ``app -- --color``: ``--color`` is an operand, the option is not set.
+<<<
+COMMENT: >>>
+ADR-0031 section 2 (option B1), KI-015. Factory shape
+(``Create_Optional_Value_Option``), four overloads per typed generic:
+``Implicit_Value : T`` without default or with ``Default : T``;
+``Implicit_Values : Value_Vector`` without defaults or with ``Defaults :
+Value_Vector``. Other parameters as ``Create_Option`` (``Arity_In :
+Option_Arity``, ``Delimiters``, ``Required``, ``Occurrences``,
+``Inheritable``, ``Env_Name``, ...); the no-default overloads take
+``Default_Hint`` (FUNC-HELP-020).
+
+Rejected alternatives: a fourth ``Create_Option`` overload (B2); a Boolean
+"value optional" without implicit value, which leaves the handler an
+untyped "no value" case (B3); a greedy optional value that consumes the
+next word unless it looks like an option (picocli ``arity = "0..1"``, B4),
+whose ambiguity picocli documents. Precedent for the attached-only form:
+getopt ``::``, pflag ``NoOptDefVal``, clap ``num_args(0..=1)`` +
+``require_equals(true)`` + ``default_missing_value`` (bare occurrence keeps
+the command line as value source).
+
+Derived surfaces: help placeholder ``--color[=<WHEN>]`` (FUNC-HELP-021),
+Command IR ``"required": false`` and ``x-aclida-implicit-value`` on the
+value holder (REQ-IRJSON-018), man / Markdown (REQ-MAN-010,
+REQ-MKDN-007), completion (FUNC-SHELL-020). The implicit value is not
+printed in help (as in clap and picocli): the description says what the
+bare option means.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-004
+- TYPE: Parent
+  VALUE: FUNC-PARSE-017
+- TYPE: Parent
+  VALUE: FUNC-PARSE-024
+- TYPE: Parent
+  VALUE: FUNC-PARSE-025
+
+[REQUIREMENT]
+UID: FUNC-PARSE-030
+STATUS: Draft
+PRIORITY: Must
+TITLE: Explicit Empty Values
+STATEMENT: >>>
+An empty command-line element (``""``) SHALL be a value token wherever a
+value is expected, and SHALL count as one value.
+
+* **Option values.** ``-m ""`` and ``--name ""`` SHALL bind the empty
+  value, like ``--name=`` and ``-m=`` (and the attached forms of
+  FUNC-PARSE-029). The occurrence SHALL be recorded as carrying a value: a
+  value token is present, whatever its length.
+* **Positional values.** An empty element SHALL be a positional value
+  wherever a positional argument can take one, before and after ``--``.
+  An empty element that no positional argument accepts is a surplus
+  positional token (FUNC-PARSE-023).
+* **Counting.** The empty value counts as one value toward the arity of
+  the option occurrence (FUNC-PARSE-024) or of the positional argument; for
+  an option with declared delimiters, ``""`` splits into one empty value
+  (FUNC-PARSE-015).
+* **Validity.** Whether the empty value is acceptable SHALL be decided by
+  the conversion and the validators of the argument, as for any other
+  value: it is a valid string value, and a conversion error for a numeric
+  or enumeration option. An application that requires a non-empty string
+  declares it through a constraint or a validator.
+* **Environment unchanged.** An environment variable set to the empty
+  string keeps following FUNC-SHELL-002-F (``Allow_Empty_Env``).
+
+Acceptance criteria:
+
+1. ``git_like_app commit -m ""``: the handler runs and sees the empty
+   message (no "missing value" error).
+2. ``app --name ""`` and ``app --name=`` bind ``""`` to a string option;
+   ``Has_Value`` is True and the value source is the command line.
+3. ``app --count ""`` on an integer option: conversion error, usage-error
+   exit code, no handler runs.
+4. ``app --pair "" b`` on an option of arity exactly 2: two values ``""``
+   and ``b``, no arity error.
+5. ``app ""`` on a command with one positional string argument: the
+   argument holds ``""``. On a command without positional argument:
+   ``unexpected argument ''`` (Strict mode).
+6. ``app -- ""``: the empty operand is bound to the positional argument.
+7. ``APP_NAME= app`` (empty variable) behaves as specified by
+   FUNC-SHELL-002-F, unchanged.
+<<<
+COMMENT: >>>
+ADR-0031 section 5, KI-036 (maintainer decision 2026-09-29: an explicit
+empty value counts as a value). Root cause: ``Tokenize_Args_Leveled``
+(``aclida-cli-parsing-lexer.adb``) drops every empty argv element before
+``--``, and ``AST.Make_Option`` records ``--name=`` with ``Has_Value =>
+False``; ``Has_Value`` must come from the presence of the value token, not
+from its length. Precedent: clap (``--config ""``, ``--config=``, ``-c=``
+all store ``""``; rejecting it is the value parser's job,
+``NonEmptyStringValueParser``), picocli (``--owner=`` and a standalone
+``""`` are values).
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-PARSE-002
+- TYPE: Parent
+  VALUE: FUNC-PARSE-021
 - TYPE: Parent
   VALUE: FUNC-PARSE-024
 

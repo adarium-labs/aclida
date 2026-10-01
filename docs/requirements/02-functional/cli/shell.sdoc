@@ -475,11 +475,40 @@ code), labelled like the other environment binding errors
 3. ``APP_NAME=a:b`` on a ``Single`` option of arity exactly 1: one value
    ``a:b`` (no decoding).
 
-Decoding SHALL use the same delimiter-separated value mechanism defined by
-FUNC-PARSE-015. The resulting logical values SHALL preserve source order
+Decoding SHALL split the raw string on ``:`` (the occurrence separator of
+every multi-value environment variable, ADR-0029), whatever the option
+declares. The resulting logical values SHALL preserve source order
 and SHALL then be processed using the same type conversion, validation,
 and arity rules that apply to command-line input (FUNC-SHELL-002-D and
 FUNC-PARSE-014).
+
+Amendment (ADR-0031, KI-015, 2026-10-01). Options with declared
+delimiters and optional-value options:
+
+* **Declared delimiters** (FUNC-PARSE-015). For an option that declares
+  delimiters, the ``:`` decoding SHALL run first (such an option always has
+  an arity maximum greater than 1, so decoding applies); each decoded
+  element SHALL then be split on the declared delimiters, like a
+  command-line value word, empty fields kept. Each element yields the
+  values of the occurrence it stands for: under ``Repeatable`` each element
+  is one occurrence checked against the per-occurrence arity; under
+  ``Single`` / ``Last_Wins`` the values of all elements, in order, form the
+  ONE occurrence.
+* **Optional-value options** (FUNC-PARSE-029). An environment value is
+  always a value: the implicit values of the option SHALL NOT apply to it.
+  An empty variable follows FUNC-SHELL-002-F.
+
+4. ``APP_TAGS=a,b:c`` on a ``Repeatable`` option with delimiter ``,`` and
+   arity 1 or more: occurrences ``[a, b]`` and ``[c]``; the handler sees
+   ``a, b, c``.
+5. ``APP_TAGS=a;b`` on an option declaring the delimiters ``,;``: two
+   values ``a``, ``b``. ``APP_TAGS=a,,b``: three values ``a``, ``""``,
+   ``b``.
+6. ``APP_PAIR=a,b:c`` on a ``Single`` option with delimiter ``,`` and
+   arity exactly 2: three values in one occurrence, arity violation.
+7. ``APP_COLOR=never`` on an optional-value option ``--color`` (implicit
+   value ``always``): the handler sees ``never``; the implicit value is
+   never bound from the environment.
 
 The framework MUST NOT apply shell-style whitespace splitting to
 environment variable values and MUST NOT interpret CLI-only separators
@@ -505,6 +534,18 @@ validate the decoded list as one occurrence; ``Repeatable`` treats each
 decoded value as one occurrence, with no global arity check. This
 generalises the earlier arity-1 rule. Relevant code: ``Bind_Option_Env_Bindings``
 (libs/cli/src/aclida-cli-commands-root_command.adb, Step 7.4.5).
+
+Amended 2026-10-01 (ADR-0031, KI-015): the sentence "Decoding SHALL use the
+same delimiter-separated value mechanism defined by FUNC-PARSE-015" did
+not match the code, which decodes on ``:`` through
+``Aclida.CLI.Environment.Decode_Multi_Value`` (the ``Arity`` split helpers
+had no caller); it now states the ``:`` decoding. Declared delimiters are
+applied AFTER it, to each element (ADR-0031 option C1; option C3, splitting
+the environment value on the declared delimiters instead of ``:``, was
+rejected so that every multi-value variable decodes the same way).
+Standalone environment entities (FUNC-ENV-009) are unchanged. Configuration
+providers follow the same per-element rule (maintainer decision
+2026-10-01, FUNC-SHELL-003-F amended). Status kept Draft.
 <<<
 
 [REQUIREMENT]
@@ -791,7 +832,7 @@ mandatory and framework-owned.
 
 [REQUIREMENT]
 UID: FUNC-SHELL-003-F
-STATUS: Approved
+STATUS: Draft
 PRIORITY: Must
 TITLE: Type Conversion and Validation Reuse for Provider Values
 RELATIONS:
@@ -817,12 +858,37 @@ discard the malformed value. Subject to FUNC-SHELL-003-E, the error message
 SHALL identify the value source by the provider's ``Name`` and the affected
 argument's long name (for example,
 ``error for field 'port' provided by the TOML provider``).
+
+Amendment (ADR-0031, KI-015, 2026-10-01). For an option with declared
+delimiters (FUNC-PARSE-015), each value element returned by a provider
+SHALL be split on the declared delimiters exactly like an element of a
+decoded environment value (FUNC-SHELL-002-H): empty fields kept; under
+``Repeatable`` each element is one occurrence carrying the values it
+yields, checked against the per-occurrence arity; under ``Single`` /
+``Last_Wins`` the values of all elements, in order, form the ONE occurrence
+(FUNC-PARSE-024). A provider value is always a value: the implicit values
+of an optional-value option (FUNC-PARSE-029) SHALL NOT apply to it.
+
+1. A provider returning the elements ``a,b`` and ``c`` for a
+   ``Repeatable`` option with delimiter ``,`` and arity 1 or more: two
+   occurrences ``[a, b]`` and ``[c]``; the handler sees ``a, b, c``.
+2. A provider returning ``a,b,c`` for a ``Single`` option with delimiter
+   ``,`` and arity exactly 2: arity violation (three values), reported
+   with the provider as source.
+3. A provider returning ``a,b`` for an option WITHOUT delimiters: one
+   value ``a,b``.
 <<<
 COMMENT: >>>
 Reusing the FUNC-SHELL-002-D pipeline guarantees that a value coming from a
 provider is validated identically to one typed on the command line: there is
 no second, divergent code path and error reporting stays consistent
 regardless of source.
+
+Amended 2026-10-01 (ADR-0031, KI-015; maintainer decision 2026-10-01):
+configuration providers follow the environment rule for declared
+delimiters and implicit values. A provider returns its elements already
+separated, so the ``:`` decoding of environment variables has no
+counterpart here. Status reset from Approved to Draft pending review.
 <<<
 
 
@@ -1454,5 +1520,71 @@ RELATIONS:
   VALUE: FUNC-SHELL-014
 - TYPE: Parent
   VALUE: FUNC-SHELL-015
+
+[REQUIREMENT]
+UID: FUNC-SHELL-020
+STATUS: Draft
+PRIORITY: Should
+TITLE: Delimiter-Aware and Optional-Value Completion
+STATEMENT: >>>
+The runtime completion callback (FUNC-SHELL-005, FUNC-SHELL-019) SHALL
+complete the values of options with declared delimiters and of
+optional-value options as the parser reads them.
+
+* **Delimited values.** When the cursor word is a value of an option that
+  declares delimiters (FUNC-PARSE-015), the part of the word up to and
+  including its LAST declared delimiter character SHALL be kept as a
+  prefix; the value candidates of the option (provider, value hint or
+  allowed values, FUNC-SHELL-019) SHALL be filtered on the remainder and
+  emitted with the prefix prepended. The separate form
+  (``--tag a,b<TAB>``) and the attached form (``--tag=a,b<TAB>``) SHALL
+  give the same candidate values.
+* **Attached values.** A cursor word of the form ``--opt=<partial>``, for a
+  value-taking option ``--opt`` visible at the cursor's level, SHALL be
+  completed with the option's value candidates filtered on ``<partial>``
+  (delimiter rule above included).
+* **Optional-value options** (FUNC-PARSE-029). A bare optional-value option
+  is a complete occurrence: the word that follows it SHALL be completed as
+  if the option took no value (sub-commands, positionals, options), never
+  with the option's values. Its values SHALL be offered only after
+  ``--opt=`` (attached rule above).
+* Options without delimiters and value-requiring options keep the
+  behaviour of FUNC-SHELL-019.
+
+Acceptance criteria (``--tag`` declares the delimiters ``,;`` and the
+allowed values ``quick``, ``slow``, ``debug``; ``--color`` is an
+optional-value enumeration option ``(always, never, auto)``):
+
+1. ``--tag q<TAB>`` offers ``quick``; ``--tag quick,s<TAB>`` offers
+   ``quick,slow``; ``--tag 'slow;'<TAB>`` (the alternative delimiter,
+   quoted for the shell) offers ``slow;quick``, ``slow;slow``,
+   ``slow;debug``.
+2. ``--tag=quick,d<TAB>`` offers the value ``quick,debug`` (spelled with
+   the ``--tag=`` part as the shell backend requires).
+3. ``--color <TAB>`` offers the sub-commands, positional candidates and
+   options of the command, never ``always`` / ``never`` / ``auto``.
+4. ``--color=<TAB>`` offers ``always``, ``never``, ``auto``;
+   ``--color=n<TAB>`` offers ``never``.
+5. An option without delimiters: ``--name a,b<TAB>`` filters the
+   candidates on ``a,b`` as a whole (unchanged).
+<<<
+COMMENT: >>>
+ADR-0031 sections 2 ("Completion") and 3 ("Completion"), KI-015. Precedent:
+clap completes the part after the last delimiter
+(``clap/clap_complete/src/engine/complete.rs:337-338``, ``:416-425``). The
+current engine (``Classify_Option_Word`` in
+``aclida-cli-completion-engine.adb``) returns early on a ``--opt=`` word and
+never completes attached values. How the ``--opt=`` part is spelled in the
+emitted candidates depends on each shell's word splitting (bash
+``COMP_WORDBREAKS`` contains ``=``); this is a technical-specification
+detail, under the per-backend golden determinism of FUNC-SHELL-012.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-SHELL-019
+- TYPE: Parent
+  VALUE: FUNC-PARSE-015
+- TYPE: Parent
+  VALUE: FUNC-PARSE-029
 
 [[/SECTION]]
