@@ -14,7 +14,7 @@ package body Aclida.CLI.Validation.Typed_Constraints is
    ---------------------------------------------------------------------------
 
    function Get_Option_Name (Option_Ref : Argument_Access) return String_Type
-   is (Aclida.CLI.Arguments.Get_Name (Option_Ref));
+   is (Aclida.CLI.Arguments.Get_Display_Name (Option_Ref));
 
    ---------------------------------------------------------------------------
    --  Helper: Get Typed Value from Option
@@ -97,8 +97,9 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Value_Str   : constant String_Type := Image (Self.Value);
    begin
       return
-        To_String_Type ("option --")
+        To_String_Type ("'")
         & Option_Name
+        & To_String_Type ("'")
         & To_String_Type (" ")
         & To_String_Type (Operator)
         & To_String_Type (" ")
@@ -137,9 +138,10 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Max_Str     : constant String_Type := Image (Self.Max_Value);
    begin
       return
-        To_String_Type ("option --")
+        To_String_Type ("'")
         & Option_Name
-        & To_String_Type (" in range ")
+        & To_String_Type ("'")
+        & To_String_Type (" in the range ")
         & Min_Str
         & To_String_Type (" .. ")
         & Max_Str;

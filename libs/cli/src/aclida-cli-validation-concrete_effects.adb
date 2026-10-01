@@ -510,7 +510,7 @@ package body Aclida.CLI.Validation.Concrete_Effects is
    begin
       for Arg of Self.Arguments loop
          if not Is_Present (Arg) then
-            Cond_If.Add (Into, Arg, Cond_If.Role_Missing);
+            Cond_If.Add (Into, Arg, Cond_If.Role_Missing_Any);
          end if;
       end loop;
    end Collect_Involved;

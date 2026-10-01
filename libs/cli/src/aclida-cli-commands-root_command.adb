@@ -2964,6 +2964,12 @@ package body Aclida.CLI.Commands.Root_Command is
       Conds, Missing, Forbidden : Index_Array := [others => 0];
       N_Conds, N_Missing, N_Forbidden : Natural := 0;
       Has_Value_Role : Boolean := False;
+      Any_Of         : Boolean := False;  --  one of the missing arguments is enough
+
+      --  The condition argument J takes part through its value.
+      function Is_Value (J : Positive) return Boolean
+      is (for some I in 1 .. Involved.Count =>
+            Index_Of (Root_Cmd, Involved.Items (I).Arg) = J and then Involved.Items (I).Role = Cond_If.Role_Value);
 
       function Names (Items : Index_Array; Count : Natural) return String_Type is
          Joined : String_Type := Empty_String;
@@ -3000,9 +3006,10 @@ package body Aclida.CLI.Commands.Root_Command is
                      end if;
                      Has_Value_Role := Has_Value_Role or else Involved.Items (K).Role = Cond_If.Role_Value;
 
-                  when Cond_If.Role_Missing                      =>
+                  when Cond_If.Role_Missing | Cond_If.Role_Missing_Any =>
                      N_Missing := N_Missing + 1;
                      Missing (N_Missing) := J;
+                     Any_Of := Any_Of or else Involved.Items (K).Role = Cond_If.Role_Missing_Any;
 
                   when Cond_If.Role_Forbidden                    =>
                      N_Forbidden := N_Forbidden + 1;
@@ -3035,28 +3042,46 @@ package body Aclida.CLI.Commands.Root_Command is
                  Params  => [1 => Names (Forbidden, N_Forbidden)],
                  Default => Names (Forbidden, N_Forbidden) & To_String_Type (" cannot be used here")));
       elsif N_Missing > 0 and then N_Conds > 0 then
+         Any_Of := Any_Of and then N_Missing > 1;
          D :=
            Diag.Error
              ("constraint-requires",
-              I18n_Calls.Tr_Text
-                (Msgid   => "{0} requires {1}",
-                 Ctxt    => "error",
-                 Params  => [1 => Names (Conds, N_Conds), 2 => Names (Missing, N_Missing)],
-                 Default => Names (Conds, N_Conds) & To_String_Type (" requires ") & Names (Missing, N_Missing)));
+              (if Any_Of
+               then
+                 I18n_Calls.Tr_Text
+                   (Msgid   => "{0} requires one of {1}",
+                    Ctxt    => "error",
+                    Params  => [1 => Names (Conds, N_Conds), 2 => Names (Missing, N_Missing)],
+                    Default =>
+                      Names (Conds, N_Conds) & To_String_Type (" requires one of ") & Names (Missing, N_Missing))
+               else
+                 I18n_Calls.Tr_Text
+                   (Msgid   => "{0} requires {1}",
+                    Ctxt    => "error",
+                    Params  => [1 => Names (Conds, N_Conds), 2 => Names (Missing, N_Missing)],
+                    Default => Names (Conds, N_Conds) & To_String_Type (" requires ") & Names (Missing, N_Missing))));
       elsif N_Missing > 0 then
+         Any_Of := Any_Of and then N_Missing > 1;
          D :=
            Diag.Error
              ("constraint-requires",
-              I18n_Calls.Tr_Text_Plural
-                (Msgid        => "{0} is required",
-                 Msgid_Plural => "one of {0} is required",
-                 Ctxt         => "error",
-                 N            => N_Missing,
-                 Params       => [1 => Names (Missing, N_Missing)],
-                 Default      =>
-                   (if N_Missing = 1
-                    then Names (Missing, N_Missing) & To_String_Type (" is required")
-                    else To_String_Type ("one of ") & Names (Missing, N_Missing) & To_String_Type (" is required"))));
+              (if Any_Of
+               then
+                 I18n_Calls.Tr_Text
+                   (Msgid   => "one of {0} is required",
+                    Ctxt    => "error",
+                    Params  => [1 => Names (Missing, N_Missing)],
+                    Default => To_String_Type ("one of ") & Names (Missing, N_Missing) & To_String_Type (" is required"))
+               else
+                 I18n_Calls.Tr_Text_Plural
+                   (Msgid        => "{0} is required",
+                    Msgid_Plural => "{0} are required",
+                    Ctxt         => "error",
+                    N            => N_Missing,
+                    Params       => [1 => Names (Missing, N_Missing)],
+                    Default      =>
+                      Names (Missing, N_Missing)
+                      & To_String_Type (if N_Missing = 1 then " is required" else " are required"))));
       elsif N_Conds >= 2 and then not Has_Value_Role then
          D :=
            Diag.Error
@@ -3079,13 +3104,28 @@ package body Aclida.CLI.Commands.Root_Command is
          D := Diag.Error ("constraint", Aclida.Errors.Get_Message (Val.Single_Results.Get_Error (Result)));
       end if;
 
+      --  A condition on a value: the built message does not show it
+      if Has_Value_Role and then Length (Rule.Message) = 0 and then Rule.Condition /= null then
+         Diag.Add_Note
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "condition of the rule: {0}",
+               Ctxt    => "note",
+               Params  => [1 => Rule.Condition.To_String],
+               Default => To_String_Type ("condition of the rule: ") & Rule.Condition.To_String));
+      end if;
+
       --  The spans
       if N_Forbidden > 0 then
          for K in 1 .. N_Forbidden loop
             Point_At_Word (Root_Cmd, D, Forbidden (K), (if K = 1 then Diag.Primary else Diag.Secondary));
          end loop;
          for K in 1 .. N_Conds loop
-            Point_At_Word (Root_Cmd, D, Conds (K), Diag.Secondary);
+            if Is_Value (Conds (K)) then
+               Point_At_Argument (Root_Cmd, D, Conds (K), Primary => False);
+            else
+               Point_At_Word (Root_Cmd, D, Conds (K), Diag.Secondary);
+            end if;
          end loop;
          Diag.Add_Help
            (D,
@@ -3096,16 +3136,49 @@ package body Aclida.CLI.Commands.Root_Command is
                Default => To_String_Type ("remove ") & Names (Forbidden, N_Forbidden)));
       elsif N_Missing > 0 then
          for K in 1 .. N_Conds loop
-            Point_At_Word (Root_Cmd, D, Conds (K), (if K = 1 then Diag.Primary else Diag.Secondary));
+            if Is_Value (Conds (K)) then
+               Point_At_Argument (Root_Cmd, D, Conds (K), Primary => K = 1);
+            else
+               Point_At_Word (Root_Cmd, D, Conds (K), (if K = 1 then Diag.Primary else Diag.Secondary));
+            end if;
          end loop;
-         Diag.Add_Span (D, Diag.Insertion_Span (Natural (Run_Argv.Length) - 1, Diag.Secondary));
+         --  The insertion point at the end of the command line: the primary
+         --  span when no condition token exists.
+         Diag.Add_Span
+           (D,
+            Diag.Insertion_Span
+              (Natural (Run_Argv.Length) - 1,
+               (if N_Conds = 0 then Diag.Primary else Diag.Secondary),
+               (if Any_Of
+                then
+                  I18n_Calls.Tr_Text
+                    (Msgid   => "add one of them here",
+                     Ctxt    => "label",
+                     Params  => [],
+                     Default => To_String_Type ("add one of them here"))
+                else
+                  I18n_Calls.Tr_Text_Plural
+                    (Msgid        => "add it here",
+                     Msgid_Plural => "add them here",
+                     Ctxt         => "label",
+                     N            => N_Missing,
+                     Params       => [],
+                     Default      => To_String_Type (if N_Missing = 1 then "add it here" else "add them here")))));
          Diag.Add_Help
            (D,
-            I18n_Calls.Tr_Text
-              (Msgid   => "add {0}",
-               Ctxt    => "help",
-               Params  => [1 => Names (Missing, N_Missing)],
-               Default => To_String_Type ("add ") & Names (Missing, N_Missing)));
+            (if Any_Of
+             then
+               I18n_Calls.Tr_Text
+                 (Msgid   => "add one of {0}",
+                  Ctxt    => "help",
+                  Params  => [1 => Names (Missing, N_Missing)],
+                  Default => To_String_Type ("add one of ") & Names (Missing, N_Missing))
+             else
+               I18n_Calls.Tr_Text
+                 (Msgid   => "add {0}",
+                  Ctxt    => "help",
+                  Params  => [1 => Names (Missing, N_Missing)],
+                  Default => To_String_Type ("add ") & Names (Missing, N_Missing))));
       elsif N_Conds > 0 then
          --  The fault: a value when the condition reads one, else the last
          --  occurrence on the command line

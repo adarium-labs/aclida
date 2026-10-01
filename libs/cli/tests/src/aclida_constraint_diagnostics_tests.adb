@@ -162,7 +162,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          & LF
          & "  | app --output x"
          & LF
-         & "  |     ^^^^^^^^  -"
+         & "  |     ^^^^^^^^  - add it here"
          & LF
          & "  = help: add '--format'"
          & LF,

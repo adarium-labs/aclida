@@ -133,6 +133,7 @@ package Aclida.CLI.Validation.Condition_Interface is
      (Role_Present,    --  present, it makes the condition true
       Role_Value,      --  its value makes the condition true
       Role_Missing,    --  the effect requires it and it is absent
+      Role_Missing_Any, --  the effect requires one of a set, and none is present
       Role_Forbidden); --  the effect forbids it and it is present
 
    type Involvement is record
