@@ -14,6 +14,7 @@
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Rules;
 
@@ -84,8 +85,7 @@ is
       Current.Output_Dir :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("output-dir")),
-           Description =>
-             String_Types.To_String_Type (String'("(REQUIRED) directory for generated pages (created if missing)")),
+           Description => String_Types.To_String_Type (String'("directory for generated pages (created if missing)")),
            Required    => True);
 
       Current.Input_Path :=
@@ -96,20 +96,20 @@ is
       Current.Format :=
         Format_Enum_Args.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("format")),
-           Description => String_Types.To_String_Type (String'("output format: man | markdown (default: man)")),
+           Description => String_Types.To_String_Type (String'("output format")),
            Default     => Aclida_Docgen.Defaults.Default_Format);
 
       Current.Section :=
         Section_Int_Args.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("section")),
-           Description => String_Types.To_String_Type (String'("man section N, 1..9 (default: 1)")));
+           Description => String_Types.To_String_Type (String'("man section")),
+           Default     => Section_Domain (Aclida_Docgen.Defaults.Default_Section));
 
       Current.Separator :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("separator")),
            Description =>
-             String_Types.To_String_Type
-               (String'("filename/reference separator, default ""-""" & " (shared by both formats)")),
+             String_Types.To_String_Type (String'("filename/reference separator (shared by both formats)")),
            Default     => String_Types.To_String_Type (String'(Aclida_Docgen.Defaults.Default_Separator)));
 
       Current.Date :=
@@ -126,17 +126,21 @@ is
 
       Current.Source :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("source")),
-           Description =>
-             String_Types.To_String_Type (String'("override .TH source (default: ""<title> <version>"")")));
+          (Long_Name    => String_Types.To_String_Type (String'("source")),
+           Description  => String_Types.To_String_Type (String'("override the .TH source")),
+           Default_Hint => String_Types.To_String_Type (String'("<title> <version>")));
 
       Current.Manual :=
         Strings.Create_Option
-          (Long_Name   => String_Types.To_String_Type (String'("manual")),
-           Description => String_Types.To_String_Type (String'("override .TH manual (default: ""<title>"")")));
+          (Long_Name    => String_Types.To_String_Type (String'("manual")),
+           Description  => String_Types.To_String_Type (String'("override the .TH manual")),
+           Default_Hint => String_Types.To_String_Type (String'("<title>")));
 
-      --  The only repeatable options: one value per occurrence, never a
+      --  The only repeatable options: one word per occurrence, never a
       --  greedy capture of the following bare tokens (ADR-0029).
+      --  --no-section declares the delimiter ',' (One_Word): the framework
+      --  splits EXAMPLES,AUTHORS into two values (FUNC-PARSE-015) and
+      --  proposes the list form after a surplus word (FUNC-PARSE-023).
       Current.See_Also :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("see-also")),
@@ -148,12 +152,10 @@ is
       Current.No_Section :=
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("no-section")),
-           Description =>
-             String_Types.To_String_Type (String'("suppress one optional man section (comma-separated list allowed)")),
+           Description => String_Types.To_String_Type (String'("suppress an optional man section")),
+           Arity_In    => Aclida.CLI.Arity.One_Plus,
+           Delimiters  => String_Types.To_String_Type (String'(",")),
            Occurrences => Aclida.CLI.Arguments.Repeatable);
-      --  Options splits the comma list; the framework proposes it in the
-      --  diagnostic of a surplus token (KI-007).
-      Aclida.CLI.Arguments.Set_List_Delimiter (Current.No_Section.all, ',');
 
       Current.Verbose :=
         Aclida.CLI.Arguments.New_Flag
@@ -313,16 +315,8 @@ is
    is (String_Types.To_UTF_8 (Strings.Get_Value_At (Current.No_Section, Index)));
 
    --------------------------------------------------------------------------
-   --  Man-only usage detection + early-exit verdict
+   --  Early-exit verdict (man-only usage is a framework rule, see New_Run)
    --------------------------------------------------------------------------
-
-   function Man_Only_Used return Boolean
-   is (Was_Set (Current.Title)
-       or else Was_Set (Current.Source)
-       or else Was_Set (Current.Manual)
-       or else Was_Set (Current.See_Also)
-       or else Was_Set (Current.No_Section)
-       or else Was_Set (Current.Section));
 
    function Handler_Did_Run return Boolean
    is (Handlers.Ran);

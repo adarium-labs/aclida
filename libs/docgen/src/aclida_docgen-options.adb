@@ -17,9 +17,6 @@
 --    * --help always wins (pre-emptive scan, exit 0 even among invalid
 --      arguments);
 --    * an EMPTY argv is a usage error;
---    * --output-dir is required when the run completed;
---    * the man-only flags are rejected under --format markdown (explicit,
---      order-independent);
 --    * separator = 1..4 printable-ASCII chars excluding '/' '.' '\' ' '
 --      and controls (charset beyond value-typed domains);
 --    * --date must be structurally YYYY-MM-DD;
@@ -27,8 +24,13 @@
 --      invalid = usage error even when overridden) > today (UTC);
 --    * --see-also parses NAME or NAME(S) and binds bare names to the FINAL
 --      --section of the run, deduplicated by name+section;
---    * --no-section is repeatable and comma-separated; mandatory sections
---      rejected at parse time.
+--    * --no-section values: mandatory sections rejected at parse time.
+--
+--  Declared on the framework side (Aclida_Docgen.Command): --output-dir is
+--  required (FUNC-PARSE-026); the man-only options are rejected under
+--  --format markdown by a framework rule; --no-section is repeatable and
+--  split on ',' by the framework (FUNC-PARSE-015), so every value seen
+--  here is one section name.
 --
 --  Every failure is a Result Failure (Kind K_Usage); no exceptions
 --  anywhere (Parse_Nonnegative_Integer and the civil-calendar conversion
@@ -299,26 +301,6 @@ is
       end;
    end Parse_See_Also_Spec;
 
-   --  One comma-separated field of a --no-section value.
-   package Comma_Field_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Unbounded_String);
-
-   --  Splits Text on ',' preserving empty fields.
-   function Split_On_Comma (Text : String) return Comma_Field_Vectors.Vector is
-      Fields : Comma_Field_Vectors.Vector;
-      Tail   : Unbounded_String := Null_Unbounded_String;
-   begin
-      for C of Text loop
-         if C = ',' then
-            Fields.Append (Tail);
-            Tail := Null_Unbounded_String;
-         else
-            Append (Tail, C);
-         end if;
-      end loop;
-      Fields.Append (Tail);
-      return Fields;
-   end Split_On_Comma;
-
    --  Slot resolution of one --no-section field name.  Mandatory section
    --  names and unknown names are distinct failure causes (both usage
    --  errors, FUNC-MAN-023).
@@ -377,26 +359,23 @@ is
       return Failure ("a reference must have the form NAME or NAME(S), with S from 1 to 9");
    end Check_See_Also;
 
+   --  One --no-section value: the framework already split the delimited
+   --  word on ',' (FUNC-PARSE-015), so Value is one section name.
+   --  @relation(REQ-MAN-011)
    function Check_No_Section (Value : String_Types.String_Type) return Aclida.CLI.Types.Validation_Result is
+      Name_Img : constant String := String_Types.To_UTF_8 (Value);
+      Slot     : Optional_Section;
    begin
-      for Field_It of Split_On_Comma (String_Types.To_UTF_8 (Value)) loop
-         declare
-            Name_Img : constant String := To_String (Field_It);
-            Slot     : Optional_Section;
-         begin
-            case Suppression_Slot (Name_Img, Slot) is
-               when Slot_Known              =>
-                  null;
+      case Suppression_Slot (Name_Img, Slot) is
+         when Slot_Known              =>
+            return Aclida.CLI.Types.Validation_Success;
 
-               when Slot_Mandatory_Rejected =>
-                  return Failure ("the section '" & Name_Img & "' cannot be suppressed");
+         when Slot_Mandatory_Rejected =>
+            return Failure ("the section '" & Name_Img & "' cannot be suppressed");
 
-               when Slot_Unknown            =>
-                  return Failure ("unknown section name '" & Name_Img & "'");
-            end case;
-         end;
-      end loop;
-      return Aclida.CLI.Types.Validation_Success;
+         when Slot_Unknown            =>
+            return Failure ("unknown section name '" & Name_Img & "'");
+      end case;
    end Check_No_Section;
 
    ---------------------------------------------------------------------------
@@ -592,23 +571,17 @@ is
          end loop;
       end;
 
-      --  9. Optional man section suppressions (comma-split already done by
-      --     the multi bound occurrences).
+      --  9. Optional man section suppressions: one section name per bound
+      --     value (the framework split the delimited words, FUNC-PARSE-015).
       for I in 1 .. Command.No_Section_Count loop
          declare
-            Fields : constant Comma_Field_Vectors.Vector := Split_On_Comma (Command.No_Section_Value_At (I));
+            Name_Img : constant String := Command.No_Section_Value_At (I);
+            Slot     : Optional_Section;
          begin
-            for Field_It of Fields loop
-               declare
-                  Name_Img : constant String := To_String (Field_It);
-                  Slot     : Optional_Section;
-               begin
-                  --  Check_No_Section rejected the other names.
-                  if Suppression_Slot (Name_Img, Slot) = Slot_Known then
-                     Result.Suppress_Section (Slot) := True;
-                  end if;
-               end;
-            end loop;
+            --  Check_No_Section rejected the other names.
+            if Suppression_Slot (Name_Img, Slot) = Slot_Known then
+               Result.Suppress_Section (Slot) := True;
+            end if;
          end;
       end loop;
 

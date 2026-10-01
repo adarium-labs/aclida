@@ -269,6 +269,38 @@
             "x-aclida-default": "127.0.0.1"
           },
           {
+            "name": "--open",
+            "description": "Open the index in a browser (a bare --open uses the system browser)",
+            "arguments": [
+              {
+                "name": "OPEN",
+                "required": false,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                },
+                "x-aclida-implicit-value": "system"
+              }
+            ],
+            "x-aclida-env": "DOCGEN_OPEN"
+          },
+          {
+            "name": "--title",
+            "description": "Title of the served document index",
+            "arguments": [
+              {
+                "name": "TITLE",
+                "required": true,
+                "arity": {
+                  "minimum": 1,
+                  "maximum": 1
+                }
+              }
+            ],
+            "x-aclida-env": "DOCGEN_TITLE",
+            "x-aclida-default-hint": "<app name> <version>"
+          },
+          {
             "name": "--help",
             "aliases": [
               "-h"
@@ -298,7 +330,9 @@
           }
         ],
         "x-aclida-envNames": [
-          "DOCGEN_BIND"
+          "DOCGEN_BIND",
+          "DOCGEN_OPEN",
+          "DOCGEN_TITLE"
         ]
       },
       {
@@ -311,15 +345,19 @@
             "aliases": [
               "-x"
             ],
-            "description": "Glob to exclude (may be repeated, e.g. --exclude *.tmp)",
+            "description": "Glob to exclude (may be repeated or listed, e.g. --exclude '*.tmp;*.bak')",
             "arguments": [
               {
                 "name": "EXCLUDE",
                 "required": true,
                 "arity": {
                   "minimum": 1,
-                  "maximum": 1
-                }
+                  "maximum": 1024
+                },
+                "x-aclida-delimiter": ",",
+                "x-aclida-delimiter-alternatives": [
+                  ";"
+                ]
               }
             ],
             "x-aclida-env": "DOCGEN_EXCLUDE",

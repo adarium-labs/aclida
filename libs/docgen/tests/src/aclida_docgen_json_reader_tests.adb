@@ -15,6 +15,7 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
+with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Aclida_Docgen.Errors;
 with Aclida_Docgen.Json_Reader;
@@ -287,6 +288,44 @@ package body Aclida_Docgen_Json_Reader_Tests is
       Assert (M /= "", Context & ": failure must name the violated expectation in its message");
    end Assert_Invalid_Dump;
 
+   --  One-command document for the option value surface corpus
+   --  (REQ-IRJSON-018, REQ-MAN-010): Options_Text fills the options array
+   --  and Environments_Text the x-aclida-environments array (both inlined
+   --  verbatim; an empty Environments_Text omits the member).
+   function Value_Surface_Document (Options_Text : String; Environments_Text : String := "") return String
+   is ("{"
+       & NL
+       & "  ""opencli"": ""0.1"","
+       & NL
+       & "  ""schema"": ""aclida-1"","
+       & NL
+       & "  ""info"": { ""title"": ""x"", ""version"": ""1.0.0"" },"
+       & NL
+       & "  ""command"": { ""name"": ""x"", ""options"": ["
+       & NL
+       & Options_Text
+       & NL
+       & "  ]"
+       & (if Environments_Text = "" then "" else "," & NL & "  ""x-aclida-environments"": [" & Environments_Text & "]")
+       & " }"
+       & NL
+       & "}"
+       & NL);
+
+   --  The "arguments" member of a value surface corpus option: one holder
+   --  named Name with the "required" member, the 1..Max arity, then Extra
+   --  (members appended verbatim after the arity, each starting ", ").
+   function Holder (Name : String; Required : Boolean; Max : Positive; Extra : String := "") return String
+   is ("""arguments"": [{ ""name"": """
+       & Name
+       & """, ""required"": "
+       & (if Required then "true" else "false")
+       & ", ""arity"": { ""minimum"": 1, ""maximum"": "
+       & Ada.Strings.Fixed.Trim (Positive'Image (Max), Ada.Strings.Left)
+       & " }"
+       & Extra
+       & " }]");
+
    ---------------------------------------------------------------------------
    --  Test case group: Nominal document parse
    ---------------------------------------------------------------------------
@@ -325,6 +364,23 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  @relation(REQ-IRJSON-017)
    procedure Test_Read_Inheritable_Facet (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-010)
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Read_Optional_Value_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-010)
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Read_Delimiter_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-010)
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Read_Value_Surface_Absent_Leaves_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-010)
+   --  @relation(REQ-MKDN-007)
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Read_Default_Hint_On_Option_Flag_And_Environment (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Nominal_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -345,6 +401,22 @@ package body Aclida_Docgen_Json_Reader_Tests is
       Register_Routine (T, Test_Read_Nominal_Authors_Facet'Access, "x-aclida-authors root facet in registration order");
       Register_Routine (T, Test_Read_Examples_Facet'Access, "examples[] objects and strings in declaration order");
       Register_Routine (T, Test_Read_Inheritable_Facet'Access, "x-aclida-inheritable: false read; absent = True");
+      Register_Routine
+        (T,
+         Test_Read_Optional_Value_Holder_Members'Access,
+         "Holder required=false + x-aclida-implicit-value are accepted members (optional value)");
+      Register_Routine
+        (T,
+         Test_Read_Delimiter_Holder_Members'Access,
+         "Holder x-aclida-delimiter(-alternatives) + x-aclida-word-capture are accepted members");
+      Register_Routine
+        (T,
+         Test_Read_Value_Surface_Absent_Leaves_Defaults'Access,
+         "No value surface member: Value_Optional False, no delimiter, no hint");
+      Register_Routine
+        (T,
+         Test_Read_Default_Hint_On_Option_Flag_And_Environment'Access,
+         "x-aclida-default-hint accepted on option, flag and environment objects");
    end Register_Tests;
 
    procedure Test_Read_Minimal_Valid_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -565,6 +637,191 @@ package body Aclida_Docgen_Json_Reader_Tests is
             "x-aclida-inheritable: false is kept in the model");
       end;
    end Test_Read_Inheritable_Facet;
+
+   procedure Test_Read_Optional_Value_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Doc : constant String :=
+        Value_Surface_Document
+          ("    { ""name"": ""--color"", ""description"": ""Colourise"", "
+           & Holder ("WHEN", Required => False, Max => 1, Extra => ", ""x-aclida-implicit-value"": ""always""")
+           & " },"
+           & NL
+           & "    { ""name"": ""--tags"", ""x-aclida-occurrences"": ""repeatable"", "
+           & Holder ("TAGS", Required => False, Max => 3, Extra => ", ""x-aclida-implicit-value"": ""a b""")
+           & " }");
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "REQ-MAN-010: a holder carrying ""required"": false and x-aclida-implicit-value reads successfully");
+      declare
+         D     : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         Color : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (1);
+         Tags  : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (2);
+      begin
+         Assert (Color.Has_Value, "REQ-MAN-010: an optional-value option still carries its value holder");
+         Assert (Color.Value_Optional, "REQ-MAN-010: holder ""required"": false sets Value_Optional");
+         Assert
+           (To_String (Color.Placeholder) = "WHEN" and then Color.Value_Max = 1,
+            "REQ-MAN-010: the holder name and per-occurrence arity are read as before");
+         Assert
+           (To_String (Color.Implicit_Value) = "always",
+            "REQ-MAN-010: x-aclida-implicit-value is read verbatim into Implicit_Value");
+         Assert
+           (not Color.Required,
+            "REQ-MAN-010: the holder ""required"" member never leaks into the option-level Required");
+         Assert
+           (Tags.Value_Optional and then Tags.Value_Max = 3 and then To_String (Tags.Implicit_Value) = "a b",
+            "REQ-MAN-010: a variadic optional-value holder keeps its arity and its implicit display string");
+         Assert
+           (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
+            "REQ-MAN-010: the holder members are accepted members, not tolerated content (no warning)");
+         Assert
+           (D.Root.all.Unknown_X_Count = 0,
+            "REQ-MAN-010: x-aclida-implicit-value is a known member (not counted as unknown x content)");
+      end;
+   end Test_Read_Optional_Value_Holder_Members;
+
+   procedure Test_Read_Delimiter_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Doc : constant String :=
+        Value_Surface_Document
+          ("    { ""name"": ""--exclude"", "
+           & Holder
+               ("EXCLUDE",
+                Required => True,
+                Max      => 65535,
+                Extra    => ", ""x-aclida-delimiter"": "","", ""x-aclida-delimiter-alternatives"": ["";""]")
+           & " },"
+           & NL
+           & "    { ""name"": ""--no-section"", ""x-aclida-occurrences"": ""repeatable"", "
+           & Holder ("NO_SECTION", Required => True, Max => 65535, Extra => ", ""x-aclida-delimiter"": "",""")
+           & " },"
+           & NL
+           & "    { ""name"": ""--tag"", "
+           & Holder
+               ("TAG",
+                Required => True,
+                Max      => 65535,
+                Extra    =>
+                  ", ""x-aclida-delimiter"": "","", ""x-aclida-delimiter-alternatives"": ["";"", "":""],"
+                  & " ""x-aclida-word-capture"": ""variadic""")
+           & " }");
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "REQ-MAN-010: holders carrying the delimiter and word-capture members read successfully");
+      declare
+         D       : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         Exclude : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (1);
+         Section : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (2);
+         Tag     : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (3);
+      begin
+         Assert
+           (To_String (Exclude.Delimiters) = ",;",
+            "REQ-MAN-010: Delimiters holds the canonical x-aclida-delimiter then the alternatives (got """
+            & To_String (Exclude.Delimiters)
+            & """)");
+         Assert (not Exclude.Value_Optional, "REQ-MAN-010: a holder with ""required"": true is not an optional value");
+         Assert
+           (not Exclude.Word_Capture_Variadic,
+            "REQ-MAN-010: an absent x-aclida-word-capture is the default One_Word mode");
+         Assert
+           (To_String (Section.Delimiters) = ",",
+            "REQ-MAN-010: without alternatives, Delimiters holds the canonical delimiter alone");
+         Assert
+           (To_String (Tag.Delimiters) = ",;:",
+            "REQ-MAN-010: the alternatives keep their declaration order after the canonical delimiter");
+         Assert
+           (Tag.Word_Capture_Variadic, "REQ-MAN-010: x-aclida-word-capture ""variadic"" sets Word_Capture_Variadic");
+         Assert
+           (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
+            "REQ-MAN-010: the delimiter members are accepted members, not tolerated content (no warning)");
+         Assert
+           (D.Root.all.Unknown_X_Count = 0,
+            "REQ-MAN-010: the delimiter / word-capture members are known (not counted as unknown x content)");
+      end;
+   end Test_Read_Delimiter_Holder_Members;
+
+   procedure Test_Read_Value_Surface_Absent_Leaves_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Doc : constant String :=
+        Value_Surface_Document
+          ("    { ""name"": ""--level"", "
+           & Holder ("LEVEL", Required => True, Max => 1)
+           & " },"
+           & NL
+           & "    { ""name"": ""--quiet"" }",
+           "{ ""name"": ""X_HOME"", ""description"": ""Home"" }");
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "REQ-MAN-010 AC-4: a plain document reads");
+      declare
+         D     : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         Level : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (1);
+         Quiet : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (2);
+         Env   : constant Aclida_Docgen.Model.Environment_Node := D.Root.all.Environments.Element (1);
+      begin
+         Assert
+           (Level.Has_Value
+            and then not Level.Value_Optional
+            and then Length (Level.Delimiters) = 0
+            and then Length (Level.Implicit_Value) = 0
+            and then not Level.Word_Capture_Variadic
+            and then Length (Level.Default_Hint) = 0,
+            "REQ-MAN-010 AC-4: a ""required"": true holder without the new members leaves every facet default");
+         Assert
+           (not Quiet.Value_Optional and then Length (Quiet.Delimiters) = 0 and then Length (Quiet.Default_Hint) = 0,
+            "REQ-MAN-010 AC-4: a flag without the new members leaves every facet default");
+         Assert
+           (Length (Env.Default_Hint) = 0,
+            "REQ-MAN-010 AC-4: an environment entry without x-aclida-default-hint has no hint");
+      end;
+   end Test_Read_Value_Surface_Absent_Leaves_Defaults;
+
+   procedure Test_Read_Default_Hint_On_Option_Flag_And_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Doc : constant String :=
+        Value_Surface_Document
+          ("    { ""name"": ""--source"", "
+           & Holder ("SOURCE", Required => True, Max => 1)
+           & ", ""x-aclida-default-hint"": ""<title> <version>"" },"
+           & NL
+           & "    { ""name"": ""--fast"", ""x-aclida-default-hint"": ""auto-detected"" }",
+           "{ ""name"": ""X_MANUAL"", ""description"": ""Manual"", ""x-aclida-default-hint"": ""<title>"" }");
+      R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
+   begin
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "REQ-MAN-010: x-aclida-default-hint on option, flag and environment objects reads successfully");
+      declare
+         D      : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+         Source : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (1);
+         Fast   : constant Aclida_Docgen.Model.Option_Node := D.Root.all.Options.Element (2);
+         Env    : constant Aclida_Docgen.Model.Environment_Node := D.Root.all.Environments.Element (1);
+      begin
+         Assert
+           (To_String (Source.Default_Hint) = "<title> <version>",
+            "REQ-MAN-010: option x-aclida-default-hint read verbatim into Default_Hint");
+         Assert
+           (Length (Source.Default_Value) = 0,
+            "REQ-MAN-010: the hint is not a default value (Default_Value stays empty)");
+         Assert
+           (To_String (Fast.Default_Hint) = "auto-detected",
+            "REQ-MAN-010: flag x-aclida-default-hint read verbatim into Default_Hint");
+         Assert
+           (To_String (Env.Default_Hint) = "<title>",
+            "REQ-MAN-010: environment x-aclida-default-hint read verbatim into Environment_Node.Default_Hint");
+         Assert (Length (Env.Default) = 0, "REQ-MAN-010: the environment hint is not its Default");
+         Assert
+           (Aclida_Docgen.Model.String_Vectors.Length (D.Unknown_Member_Warnings) = 0,
+            "REQ-MAN-010: x-aclida-default-hint is an accepted member, not tolerated content (no warning)");
+         Assert
+           (D.Root.all.Unknown_X_Count = 0,
+            "REQ-MAN-010: x-aclida-default-hint is known (not counted as unknown x content)");
+      end;
+   end Test_Read_Default_Hint_On_Option_Flag_And_Environment;
 
    ---------------------------------------------------------------------------
    --  Test case group: Tolerance policy (tech spec §3.5)
@@ -988,6 +1245,10 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  @relation(REQ-MAN-001)
    procedure Test_Malformed_Raw_Control_Byte_In_String (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-010)
+   --  @relation(REQ-IRJSON-018)
+   procedure Test_Malformed_Delimiter_Alternative_Not_One_Character (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Malformed_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1016,6 +1277,10 @@ package body Aclida_Docgen_Json_Reader_Tests is
         (T,
          Test_Malformed_Raw_Control_Byte_In_String'Access,
          "raw control byte inside a JSON string is a reader-level error");
+      Register_Routine
+        (T,
+         Test_Malformed_Delimiter_Alternative_Not_One_Character'Access,
+         "x-aclida-delimiter-alternatives entry of more (or less) than one character");
    end Register_Tests;
 
    procedure Test_Malformed_Truncated_At_Top_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1252,6 +1517,36 @@ package body Aclida_Docgen_Json_Reader_Tests is
          "raw bytes < 0x20 inside a JSON string are a reader-level JSON error"
          & " (the input contract is pure-ASCII printable per REQ-IRJSON-009)");
    end Test_Malformed_Raw_Control_Byte_In_String;
+
+   procedure Test_Malformed_Delimiter_Alternative_Not_One_Character (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+
+      function Doc (Alternatives : String) return String
+      is (Value_Surface_Document
+            ("    { ""name"": ""--exclude"", "
+             & Holder
+                 ("EXCLUDE",
+                  Required => True,
+                  Max      => 65535,
+                  Extra    => ", ""x-aclida-delimiter"": "","", ""x-aclida-delimiter-alternatives"": " & Alternatives)
+             & " }"));
+   begin
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (Aclida_Docgen.Json_Reader.Read (Doc ("["";""]"))),
+         "REQ-MAN-010: control case, one-character alternatives read successfully");
+      Assert_Invalid_Dump
+        (Doc ("["";;""]"),
+         "x-aclida-delimiter-alternatives",
+         "REQ-MAN-010: an alternative of two characters makes the reader fail");
+      Assert_Invalid_Dump
+        (Doc ("["";"", ""ab""]"),
+         "x-aclida-delimiter-alternatives",
+         "REQ-MAN-010: a later alternative of two characters makes the reader fail");
+      Assert_Invalid_Dump
+        (Doc ("[""""]"),
+         "x-aclida-delimiter-alternatives",
+         "REQ-MAN-010: an empty alternative (not one character) makes the reader fail");
+   end Test_Malformed_Delimiter_Alternative_Not_One_Character;
 
    ---------------------------------------------------------------------------
    --  Suite Construction

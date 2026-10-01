@@ -18,6 +18,8 @@ document store is unavailable (see EXIT STATUS).
 | Option | Description |
 | --- | --- |
 | `--bind, -b BIND` | Address the demo document server listens on (default: 127.0.0.1; env: DOCGEN_BIND) |
+| `--open[=OPEN]` | Open the index in a browser (a bare --open uses the system browser) (env: DOCGEN_OPEN) |
+| `--title TITLE` | Title of the served document index (default: \<app name\> \<version\>; env: DOCGEN_TITLE) |
 | `--help, -h` | Display this help message and exit |
 
 ## Options inherited from parent commands
@@ -35,6 +37,8 @@ document store is unavailable (see EXIT STATUS).
 | Variable | Effect |
 | --- | --- |
 | `DOCGEN_BIND` | Read as the fallback value for `--bind`. |
+| `DOCGEN_OPEN` | Read as the fallback value for `--open`. |
+| `DOCGEN_TITLE` | Read as the fallback value for `--title`. |
 | `DOCGEN_LOG_LEVEL` | Read as the fallback value for `--log-level`. |
 | `DOCPROD_CONFIG` | Read as the fallback value for `--config`. |
 | `DOCGEN_TOKEN` | Read as the fallback value for `--token`. |

@@ -15,7 +15,7 @@ Gather document sources for rendering
 
 | Option | Description |
 | --- | --- |
-| `--exclude, -x EXCLUDE...` | Glob to exclude (may be repeated, e.g. --exclude \*.tmp) (repeatable; env: DOCGEN_EXCLUDE) |
+| `--exclude, -x EXCLUDE...` | Glob to exclude (may be repeated or listed, e.g. --exclude '\*.tmp;\*.bak') (repeatable; values separated by ',' or ';'; env: DOCGEN_EXCLUDE) |
 | `--help, -h` | Display this help message and exit |
 
 ## Options inherited from parent commands

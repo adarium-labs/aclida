@@ -739,6 +739,18 @@ package body Aclida_Docgen_Renderer_Tests is
    --  @relation(REQ-MAN-009)
    procedure Test_Last_Wins_And_Variadic_Occurrence_Rendering (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-010)
+   procedure Test_Default_Hint_Renders_As_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-010)
+   procedure Test_Optional_Value_Head (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-010)
+   procedure Test_Delimiter_Annotation_Position (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-010)
+   procedure Test_Value_Surface_Absent_Renders_As_Before (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Options_Render_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -773,6 +785,22 @@ package body Aclida_Docgen_Renderer_Tests is
         (T,
          Test_Last_Wins_And_Variadic_Occurrence_Rendering'Access,
          "Last-wins/Single carry no indicator; variadic keeps multiple values");
+      Register_Routine
+        (T,
+         Test_Default_Hint_Renders_As_Default'Access,
+         "x-aclida-default-hint renders [default: <hint>] where a default would (REQ-MAN-010 AC-1)");
+      Register_Routine
+        (T,
+         Test_Optional_Value_Head'Access,
+         "An optional value renders [=\fI<META>\fR] glued to the name, ... inside (REQ-MAN-010 AC-2)");
+      Register_Routine
+        (T,
+         Test_Delimiter_Annotation_Position'Access,
+         "(values separated by ...) right after the arity token, before the default (AC-3)");
+      Register_Routine
+        (T,
+         Test_Value_Surface_Absent_Renders_As_Before'Access,
+         "Without the value surface facets an entry renders as before (REQ-MAN-010 AC-4)");
    end Register_Tests;
 
    procedure Test_Annotation_Fixed_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1042,6 +1070,166 @@ package body Aclida_Docgen_Renderer_Tests is
       end;
    end Test_Last_Wins_And_Variadic_Occurrence_Rendering;
 
+   procedure Test_Default_Hint_Renders_As_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root   : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D      : constant Model.Document := Doc_Of (Root, Title => "app");
+      Source : Model.Option_Node := Value_Opt ("--source", "", "Override the source");
+      Fast   : Model.Option_Node := Opt ("--fast", "", "Fast mode");
+      Both   : Model.Option_Node := Value_Opt ("--level", "", "Log level");
+   begin
+      Source.Placeholder := To_Unbounded_String ("SOURCE");
+      Source.Default_Hint := To_Unbounded_String ("<title> <version>");
+      Source.Has_Env := True;
+      Source.Env_Name := To_Unbounded_String ("APP_SOURCE");
+      Fast.Default_Hint := To_Unbounded_String ("auto-detected");
+      Both.Placeholder := To_Unbounded_String ("LEVEL");
+      Both.Default_Value := To_Unbounded_String ("info");
+      Both.Default_Hint := To_Unbounded_String ("from the profile");
+      Add_Opt (Root, Source);
+      Add_Opt (Root, Fast);
+      Add_Opt (Root, Both);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert
+           (Has
+              (Page_Text,
+               "\fB\-\-source\fR \fI<SOURCE>\fR"
+               & NL
+               & "Override the source (optional) [default: <title> <version>] [env: APP_SOURCE]"
+               & NL),
+            "REQ-MAN-010 AC-1: the hint renders [default: <title> <version>] at the default's place (after the"
+            & " arity token, before env), got"
+            & NL
+            & Page_Text);
+         Assert
+           (Has (Page_Text, "Fast mode [default: auto\-detected]" & NL),
+            "REQ-MAN-010 AC-1: a flag hint renders [default: <hint>] ROFF-escaped (FUNC-MAN-013 hyphen rule)");
+         Assert
+           (Has (Page_Text, "Log level (optional) [default: info]" & NL),
+            "REQ-MAN-010: x-aclida-default wins over the hint when both are present");
+         Assert
+           (not Has (Page_Text, "from the profile"), "REQ-MAN-010: the hint is not rendered next to a real default");
+      end;
+   end Test_Default_Hint_Renders_As_Default;
+
+   procedure Test_Optional_Value_Head (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root  : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D     : constant Model.Document := Doc_Of (Root, Title => "app");
+      Color : Model.Option_Node := Value_Opt ("--color", "-c", "Colourise output");
+      Tags  : Model.Option_Node := Value_Opt ("--tags", "", "Tags to apply", Maximum => 3);
+      Label : Model.Option_Node := Value_Opt ("--label", "", "Labels to add");
+   begin
+      Color.Placeholder := To_Unbounded_String ("WHEN");
+      Color.Value_Optional := True;
+      Color.Implicit_Value := To_Unbounded_String ("always");
+      Tags.Placeholder := To_Unbounded_String ("TAGS");
+      Tags.Value_Optional := True;
+      Tags.Implicit_Value := To_Unbounded_String ("a b");
+      Label.Placeholder := To_Unbounded_String ("LABEL");
+      Label.Value_Optional := True;
+      Label.Occurrences := Model.Policy_Repeatable;
+      Add_Opt (Root, Color);
+      Add_Opt (Root, Tags);
+      Add_Opt (Root, Label);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert
+           (Has (Page_Text, "\fB\-c, \-\-color\fR[=\fI<WHEN>\fR]" & NL & "Colourise output (optional)" & NL),
+            "REQ-MAN-010 AC-2: the optional value renders [=\\fI<WHEN>\\fR] glued to the last spelling, got"
+            & NL
+            & Page_Text);
+         Assert
+           (Has (Page_Text, "\fB\-\-tags\fR[=\fI<TAGS>\fR...]" & NL),
+            "REQ-MAN-010 AC-2: a variadic optional value carries the ... inside the brackets");
+         Assert
+           (Has (Page_Text, "\fB\-\-label\fR[=\fI<LABEL>\fR...]" & NL),
+            "REQ-MAN-010 AC-2: a repeatable optional value carries the ... inside the brackets");
+         Assert
+           (not Has (Page_Text, "\fI<WHEN>\fR]...") and then not Has (Page_Text, "\fR \fI<WHEN>"),
+            "REQ-MAN-010 AC-2: no space before the bracket, no ... outside it");
+         Assert (not Has (Page_Text, "always"), "REQ-MAN-010: the implicit value is not rendered");
+      end;
+   end Test_Optional_Value_Head;
+
+   procedure Test_Delimiter_Annotation_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D       : constant Model.Document := Doc_Of (Root, Title => "app");
+      Exclude : Model.Option_Node := Value_Opt ("--exclude", "", "Exclude globs", Maximum => 65535);
+      Section : Model.Option_Node := Value_Opt ("--no-section", "", "Suppress a section", Maximum => 65535);
+      Tag     : Model.Option_Node := Value_Opt ("--tag", "", "Tags", Maximum => 65535);
+      Range_O : Model.Option_Node := Value_Opt ("--range", "", "Bounds", Maximum => 2);
+      Words   : Model.Option_Node := Value_Opt ("--word", "", "Words", Maximum => 65535);
+   begin
+      Exclude.Placeholder := To_Unbounded_String ("EXCLUDE");
+      Exclude.Delimiters := To_Unbounded_String (",;");
+      Exclude.Default_Value := To_Unbounded_String ("tmp");
+      Section.Placeholder := To_Unbounded_String ("NO_SECTION");
+      Section.Delimiters := To_Unbounded_String (",");
+      Section.Occurrences := Model.Policy_Repeatable;
+      Tag.Delimiters := To_Unbounded_String (",;:");
+      Tag.Required := True;
+      Range_O.Delimiters := To_Unbounded_String ("-");
+      Words.Placeholder := To_Unbounded_String ("WORD");
+      Words.Delimiters := To_Unbounded_String (",");
+      Words.Word_Capture_Variadic := True;
+      Add_Opt (Root, Exclude);
+      Add_Opt (Root, Section);
+      Add_Opt (Root, Tag);
+      Add_Opt (Root, Range_O);
+      Add_Opt (Root, Words);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert
+           (Has
+              (Page_Text,
+               "Exclude globs (optional, multiple values) (values separated by ',' or ';') [default: tmp]" & NL),
+            "REQ-MAN-010 AC-3: canonical then alternative, after the arity token and before the default, got"
+            & NL
+            & Page_Text);
+         Assert
+           (Has
+              (Page_Text, "Suppress a section (optional, multiple values, repeatable) (values separated by ',')" & NL),
+            "REQ-MAN-010 AC-3: one delimiter renders (values separated by ','), after the repeatable token");
+         Assert
+           (Has (Page_Text, "Tags (multiple values) (values separated by ',', ';' or ':')" & NL),
+            "REQ-MAN-010: three delimiters join with the help's wording (', ' then ' or ')");
+         Assert
+           (Has (Page_Text, "(values separated by '\-')"),
+            "REQ-MAN-010: the quoted delimiter characters are ROFF-escaped");
+         Assert
+           (Has (Page_Text, "\fB\-\-word\fR \fI<WORD>\fR..." & NL),
+            "REQ-MAN-010: the variadic word capture has no rendering effect on the placeholder");
+      end;
+   end Test_Delimiter_Annotation_Position;
+
+   procedure Test_Value_Surface_Absent_Renders_As_Before (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root  : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D     : constant Model.Document := Doc_Of (Root, Title => "app");
+      Level : Model.Option_Node := Value_Opt ("--level", "-l", "Log level");
+   begin
+      Level.Placeholder := To_Unbounded_String ("LEVEL");
+      Add_Opt (Root, Level);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert
+           (Has (Page_Text, "\fB\-l, \-\-level\fR \fI<LEVEL>\fR" & NL & "Log level (optional)" & NL),
+            "REQ-MAN-010 AC-4: a plain value option keeps its head and tail");
+         Assert
+           (not Has (Page_Text, "[=")
+            and then not Has (Page_Text, "separated by")
+            and then not Has (Page_Text, "[default:"),
+            "REQ-MAN-010 AC-4: no bracketed value, no delimiter annotation, no default without the facets");
+      end;
+   end Test_Value_Surface_Absent_Renders_As_Before;
+
    ---------------------------------------------------------------------------
    --  Test case group: Inherited options (FUNC-MAN-026)
    ---------------------------------------------------------------------------
@@ -1063,6 +1251,10 @@ package body Aclida_Docgen_Renderer_Tests is
    --  @relation(FUNC-MAN-026)
    --  @relation(REQ-IRJSON-017)
    procedure Test_Non_Inheritable_Option_Not_Inherited (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-010)
+   --  @relation(FUNC-MAN-026)
+   procedure Test_Inherited_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Inherited_Test_Case) return AUnit.Message_String is
@@ -1086,6 +1278,10 @@ package body Aclida_Docgen_Renderer_Tests is
         (T,
          Test_Non_Inheritable_Option_Not_Inherited'Access,
          "An x-aclida-inheritable: false ancestor option is not inherited (KI-038)");
+      Register_Routine
+        (T,
+         Test_Inherited_Value_Surface'Access,
+         "Inherited entries carry the default hint, optional value and delimiters (REQ-MAN-010)");
    end Register_Tests;
 
    --  Tree: root(--global-cfg, --verbose) -> mid(--verbose, --mid) -> leaf(--leaf, --verbose).
@@ -1169,6 +1365,54 @@ package body Aclida_Docgen_Renderer_Tests is
       end;
    end Test_Non_Inheritable_Option_Not_Inherited;
 
+   --  Tree: root(--manual [hint], --color [optional value], --exclude
+   --  [delimiters]) -> leaf(--leaf).
+   procedure Test_Inherited_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      Leaf    : constant Model.Command_Ptr := New_Cmd ("leaf", "Leaf level");
+      Manual  : Model.Option_Node := Opt ("--manual", "", "Override the manual");
+      Color   : Model.Option_Node := Opt ("--color", "", "Colourise output");
+      Exclude : Model.Option_Node := Opt ("--exclude", "", "Exclude globs");
+   begin
+      Manual.Has_Value := True;
+      Manual.Value_Max := 1;
+      Manual.Placeholder := To_Unbounded_String ("MANUAL");
+      Manual.Default_Hint := To_Unbounded_String ("<title>");
+      Color.Has_Value := True;
+      Color.Value_Max := 1;
+      Color.Placeholder := To_Unbounded_String ("WHEN");
+      Color.Value_Optional := True;
+      Exclude.Has_Value := True;
+      Exclude.Value_Max := 65535;
+      Exclude.Placeholder := To_Unbounded_String ("EXCLUDE");
+      Exclude.Delimiters := To_Unbounded_String (",;");
+      Add_Opt (Root, Manual);
+      Add_Opt (Root, Color);
+      Add_Opt (Root, Exclude);
+      Add_Opt (Leaf, Opt ("--leaf", "", "Leaf only"));
+      Add_Sub (Root, Leaf);
+      declare
+         Leaf_Page     : constant String := Body_Of (Render_Ok (Doc_Of (Root, Title => "app")), 2);
+         Inherited_Pos : constant Natural := Section_Pos (Leaf_Page, "OPTIONS INHERITED FROM PARENT COMMANDS");
+      begin
+         Assert (Inherited_Pos > 0, "the leaf page carries the inherited section");
+         declare
+            Slice : constant String := Leaf_Page (Inherited_Pos .. Leaf_Page'Last);
+         begin
+            Assert
+              (Has (Slice, "Override the manual (optional) [default: <title>]" & NL),
+               "REQ-MAN-010 AC-1: an inherited entry renders its hint as [default: <hint>], got" & NL & Slice);
+            Assert
+              (Has (Slice, "\fB\-\-color\fR[=\fI<WHEN>\fR]" & NL),
+               "REQ-MAN-010 AC-2: an inherited optional value keeps its bracketed head");
+            Assert
+              (Has (Slice, "Exclude globs (optional, multiple values) (values separated by ',' or ';')" & NL),
+               "REQ-MAN-010 AC-3: an inherited entry keeps its delimiter annotation");
+         end;
+      end;
+   end Test_Inherited_Value_Surface;
+
    ---------------------------------------------------------------------------
    --  Test case group: ENVIRONMENT (FUNC-MAN-016 + REQ-MAN-007)
    ---------------------------------------------------------------------------
@@ -1188,6 +1432,10 @@ package body Aclida_Docgen_Renderer_Tests is
    --  @relation(FUNC-MAN-016)
    procedure Test_Env_Names_Fallback_Entries (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-010)
+   --  @relation(FUNC-MAN-016)
+   procedure Test_Env_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Environment_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1202,6 +1450,10 @@ package body Aclida_Docgen_Renderer_Tests is
         (T, Test_Env_Names_Verbatim'Access, "Names carried VERBATIM (never re-derived/re-cased/re-prefixed) + note");
       Register_Routine
         (T, Test_Env_Names_Fallback_Entries'Access, "envNames roll-up entries not covered by options append verbatim");
+      Register_Routine
+        (T,
+         Test_Env_Entity_Default_Hint'Access,
+         "A standalone environment entry renders its hint as [default: <hint>] (REQ-MAN-010 AC-1)");
    end Register_Tests;
 
    procedure Test_Env_Names_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1261,6 +1513,35 @@ package body Aclida_Docgen_Renderer_Tests is
             "presence follows the document: no env facets -> no ENVIRONMENT section");
       end;
    end Test_Env_Names_Fallback_Entries;
+
+   procedure Test_Env_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root     : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      D        : constant Model.Document := Doc_Of (Root, Title => "app");
+      Hinted   : Model.Environment_Node := (others => <>);
+      Defaults : Model.Environment_Node := (others => <>);
+   begin
+      Hinted.Name := To_Unbounded_String ("APP_MANUAL");
+      Hinted.Description := To_Unbounded_String ("Manual name");
+      Hinted.Default_Hint := To_Unbounded_String ("<title> <version>");
+      Defaults.Name := To_Unbounded_String ("APP_HOME");
+      Defaults.Description := To_Unbounded_String ("Home directory");
+      Defaults.Default := To_Unbounded_String ("/tmp");
+      Defaults.Default_Hint := To_Unbounded_String ("the user home");
+      Model.Environment_Vectors.Append (Root.all.Environments, Hinted);
+      Model.Environment_Vectors.Append (Root.all.Environments, Defaults);
+      declare
+         Page_Text : constant String := Body_Of (Render_Ok (D), 1);
+      begin
+         Assert
+           (Has (Page_Text, "\fBAPP_MANUAL\fR" & NL & "Manual name [default: <title> <version>]" & NL),
+            "REQ-MAN-010 AC-1: the ENVIRONMENT entry renders its hint as [default: <hint>], got" & NL & Page_Text);
+         Assert
+           (Has (Page_Text, "Home directory [default: /tmp]" & NL),
+            "REQ-MAN-010: an entry's x-aclida-default wins over its hint");
+         Assert (not Has (Page_Text, "the user home"), "REQ-MAN-010: the hint is not rendered next to a real default");
+      end;
+   end Test_Env_Entity_Default_Hint;
 
    ---------------------------------------------------------------------------
    --  Test case group: EXIT STATUS + AUTHORS facts (REQ-MAN-008)

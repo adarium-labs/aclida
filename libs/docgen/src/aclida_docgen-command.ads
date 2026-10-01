@@ -140,10 +140,6 @@ is
    function No_Section_Value_At (Index : Positive) return String
    with Pre => Index <= No_Section_Count;
 
-   --  Any man-only option (--section, --title/--source/--manual,
-   --  --see-also, --no-section) was explicitly bound in this run.
-   function Man_Only_Used return Boolean;
-
    --  True when the framework executed the root handler (a successful,
    --  non-early-exit dispatch); False when the run early-exited (help /
    --  version — the framework has already printed its output).

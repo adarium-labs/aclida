@@ -21,6 +21,7 @@ with Aclida_Docgen.Errors;
 with Aclida_Docgen.Filename;
 with Aclida_Docgen.Markdown;
 with Aclida_Docgen.Markdown_Escape;
+with Aclida_Docgen.Unicode;
 
 package body Aclida_Docgen.Markdown_Renderer
   with SPARK_Mode => Off
@@ -181,6 +182,43 @@ is
       --  Option cells (FUNC-MKDN-008).
       ---------------------------------------------------------------------
 
+      --  "(values separated by ',', ';' or ':')": each declared
+      --  delimiter character (UTF-8) quoted, joined with ", " and a final
+      --  " or ", the help's English wording (FUNC-HELP-021, tech spec
+      --  section 4.13).  Not translated (docgen).
+      --  @relation(REQ-MAN-010) @relation(REQ-MKDN-007)
+      function Delimiter_Annotation (Delimiters : String) return String is
+         Chars  : array (1 .. Delimiters'Length) of Ada.Strings.Unbounded.Unbounded_String;
+         Count  : Natural := 0;
+         Index  : Positive := Delimiters'First;
+         Code   : Aclida_Docgen.Unicode.Code_Point;
+         Ok     : Boolean;
+         Joined : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         while Index <= Delimiters'Last loop
+            declare
+               Start : constant Positive := Index;
+            begin
+               Aclida_Docgen.Unicode.Decode_Next (Delimiters, Index, Code, Ok);
+               if not Ok then
+                  Index := Start + 1;
+               end if;
+               Count := Count + 1;
+               Chars (Count) := To_Unbounded_String ("'" & Delimiters (Start .. Index - 1) & "'");
+            end;
+         end loop;
+         for K in 1 .. Count loop
+            if K = 1 then
+               Joined := Chars (K);
+            elsif K < Count then
+               Append (Joined, ", " & To_String (Chars (K)));
+            else
+               Append (Joined, " or " & To_String (Chars (K)));
+            end if;
+         end loop;
+         return "(values separated by " & To_String (Joined) & ")";
+      end Delimiter_Annotation;
+
       --  @relation(FUNC-MKDN-008)
       function Option_Cell (O : Option_Node) return String is
          Spellings : Unbounded_String := O.Name;
@@ -188,7 +226,15 @@ is
          for Alias of O.Aliases loop
             Spellings := Spellings & ", " & Alias;
          end loop;
-         if O.Has_Value then
+         if O.Has_Value and then O.Value_Optional then
+            --  Optional value (REQ-MKDN-007 AC-2): --color[=WHEN],
+            --  --tags[=TAGS...]
+            Spellings := Spellings & "[=" & Option_Value_Placeholder (O);
+            if O.Value_Max > 1 or else O.Occurrences = Policy_Repeatable then
+               Spellings := Spellings & "...";
+            end if;
+            Spellings := Spellings & "]";
+         elsif O.Has_Value then
             Spellings := Spellings & " " & Option_Value_Placeholder (O);
             --  One ASCII "..." for a variadic holder OR a repeatable
             --  option (2026-09-28 amendment, ADR-0029).
@@ -217,8 +263,22 @@ is
          if O.Occurrences = Policy_Repeatable then
             Add_Part ("repeatable");
          end if;
+         --  After repeatable, before default (REQ-MKDN-007 AC-3)
+         if Length (O.Delimiters) > 0 then
+            declare
+               Annotation : constant String := Delimiter_Annotation (To_String (O.Delimiters));
+            begin
+               --  Without its parentheses: the part list adds them
+               Add_Part (Escape_Table_Cell (Annotation (Annotation'First + 1 .. Annotation'Last - 1)));
+            end;
+         end if;
+         --  The declared default, else the display-only hint; the text is
+         --  escaped with its "default: " lead, so the line-start guard never
+         --  fires inside the cell (REQ-MKDN-007 AC-1, tech spec R7)
          if Length (O.Default_Value) > 0 then
-            Add_Part ("default: " & To_String (O.Default_Value));
+            Add_Part (Escape_Table_Cell ("default: " & To_String (O.Default_Value)));
+         elsif Length (O.Default_Hint) > 0 then
+            Add_Part (Escape_Table_Cell ("default: " & To_String (O.Default_Hint)));
          end if;
          if O.Has_Allowed then
             Add_Part ("allowed: " & To_String (O.Allowed_Text));
@@ -617,6 +677,9 @@ is
             begin
                if Length (Standalone.Default) > 0 then
                   Effect := Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default)) & ")";
+               elsif Length (Standalone.Default_Hint) > 0 then
+                  --  @relation(REQ-MKDN-007)
+                  Effect := Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default_Hint)) & ")";
                end if;
                if Length (Standalone.Allowed) > 0 then
                   Effect := Effect & " (allowed: " & Escape_Table_Cell (To_String (Standalone.Allowed)) & ")";

@@ -118,52 +118,71 @@ is
    --  REQ-IRJSON-003/005/006).
    type Option_Node is record
       --  options[].name / options[].description (REQ-IRJSON-003).
-      Name                 : Unbounded_String;
-      Description          : Unbounded_String;
+      Name                  : Unbounded_String;
+      Description           : Unbounded_String;
       --  options[].aliases (short spellings), registration order.
-      Aliases              : String_Vectors.Vector;
-      Required             : Boolean := False;  --  [required] annotation
-      Hidden               : Boolean := False;  --  filtered from all sections
+      Aliases               : String_Vectors.Vector;
+      Required              : Boolean := False;  --  [required] annotation
+      Hidden                : Boolean := False;  --  filtered from all sections
       --  x-aclida-inheritable (REQ-IRJSON-017): False when the option is
       --  not accepted at the descendants; such an ancestor option is left
       --  out of the inherited options (FUNC-MAN-026, FUNC-MKDN-015).
-      Inheritable          : Boolean := True;
+      Inheritable           : Boolean := True;
       --  options[].arguments value holder (§4.6 row 19): Has_Value True
       --  when the option carries a value holder; Value_Max is the holder
       --  arity maximum (> 1 = variadic).  Placeholder is the holder
       --  "name" (the display hint, e.g. TIMEOUT), fallback "VALUE".
-      Has_Value            : Boolean := False;
-      Value_Max            : Natural := 0;
-      Placeholder          : Unbounded_String;
+      Has_Value             : Boolean := False;
+      Value_Max             : Natural := 0;
+      Placeholder           : Unbounded_String;
       --  x-aclida-occurrences (2026-09-28, ADR-0029): the holder arity
       --  above is PER OCCURRENCE; a repeatable option repeats the whole
       --  option.  An unknown facet value degrades to Policy_Single.
-      Occurrences          : Occurrence_Policy := Policy_Single;
+      Occurrences           : Occurrence_Policy := Policy_Single;
       --  x-aclida-note: x-aclida-no-negation facet (a flag rendered
       --  WITHOUT the --[no-] negation alias).
-      No_Negation          : Boolean := False;
+      No_Negation           : Boolean := False;
       --  x-aclida-allowed (2026-09-24 amendment, REQ-IRJSON-012): the
       --  single-line allowed-values description verbatim ("1 .. 65535"
       --  style range or comma enumeration); rendered in the entry tail
       --  after the default annotation (help §4.2.1 canonical order).
-      Has_Allowed          : Boolean := False;
-      Allowed_Text         : Unbounded_String;
+      Has_Allowed           : Boolean := False;
+      Allowed_Text          : Unbounded_String;
       --  x-aclida-category.name / .description (§4.6 row 21; empty =
       --  uncategorised).  The description renders under the .SS head
       --  (help-side parity, 2026-09-25 REQ-MAN-009 follow-up).
-      Category_Name        : Unbounded_String;
-      Category_Description : Unbounded_String;
+      Category_Name         : Unbounded_String;
+      Category_Description  : Unbounded_String;
       --  x-aclida-env binding (§4.6 rows 22-23; REQ-MAN-007: name is the
       --  effective, prefix-resolved variable name, never re-derived here).
-      Has_Env              : Boolean := False;
-      Env_Name             : Unbounded_String;
-      Env_Allow_Empty      : Boolean := False;
+      Has_Env               : Boolean := False;
+      Env_Name              : Unbounded_String;
+      Env_Allow_Empty       : Boolean := False;
       --  x-aclida-sensitive (§4.6 row 24); x-aclida-deprecated + message
       --  (§4.6 row 26); x-aclida-default verbatim text (§4.6 row 25).
-      Sensitive            : Boolean := False;
-      Deprecated           : Boolean := False;
-      Default_Value        : Unbounded_String;
-      Deprecation_Message  : Unbounded_String;
+      Sensitive             : Boolean := False;
+      Deprecated            : Boolean := False;
+      Default_Value         : Unbounded_String;
+      Deprecation_Message   : Unbounded_String;
+      --  Option value surface (REQ-IRJSON-018, ADR-0031), read from the
+      --  first value holder and the option object:
+      --    Value_Optional        holder "required": false (optional value;
+      --                          rendered --name[=META]) @relation(REQ-MAN-010, REQ-MKDN-007)
+      --    Delimiters            x-aclida-delimiter then the
+      --                          x-aclida-delimiter-alternatives, canonical
+      --                          first ("" = none; rendered "values may be
+      --                          separated by ...")
+      --    Implicit_Value        x-aclida-implicit-value (read, not rendered)
+      --    Word_Capture_Variadic x-aclida-word-capture = "variadic" (read,
+      --                          not rendered)
+      --    Default_Hint          x-aclida-default-hint: display-only default
+      --                          text, rendered "[default: <hint>]" when
+      --                          Default_Value is empty (FUNC-HELP-020)
+      Value_Optional        : Boolean := False;
+      Delimiters            : Unbounded_String;
+      Implicit_Value        : Unbounded_String;
+      Word_Capture_Variadic : Boolean := False;
+      Default_Hint          : Unbounded_String;
    end record;
 
    --  One positional argument (dump arguments[]; REQ-IRJSON-003).
@@ -193,10 +212,13 @@ is
    --  documents these on every command's help, so the renderer surfaces
    --  them on every generated page's ENVIRONMENT section).
    type Environment_Node is record
-      Name        : Unbounded_String;
-      Description : Unbounded_String;
-      Default     : Unbounded_String;
-      Allowed     : Unbounded_String;
+      Name         : Unbounded_String;
+      Description  : Unbounded_String;
+      Default      : Unbounded_String;
+      Allowed      : Unbounded_String;
+      --  x-aclida-default-hint (REQ-IRJSON-018): rendered as the default
+      --  when Default is empty (REQ-MAN-010, REQ-MKDN-007)
+      Default_Hint : Unbounded_String;
    end record;
 
    --  One declared exit code (dump exitCodes[]; REQ-IRJSON-004;

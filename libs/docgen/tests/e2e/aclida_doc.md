@@ -24,6 +24,36 @@ Exit codes (README): 0 pages written, 1 usage error, 2 invalid dump,
 - And the output contains `--section <SECTION>`
 - And the output contains `--date <DATE>`
 
+## Scenario: the option constraints are declared, the descriptions carry only the meaning
+
+REQ-MAN-011 AC1, FUNC-HELP-020 AC1, FUNC-HELP-021 AC3 (ADR-0031, KI-012).
+The constraints are rendered by the framework annotations; the
+descriptions no longer repeat them. The help is flattened (`tr -s`) so
+that a wrapped description or annotation still matches.
+
+- When I run `sh -c "./bin/aclida-doc --help | tr -s '[:space:]' ' '"`
+- Then I get no error
+- And the output contains `directory for generated pages (created if missing)`
+- And the output contains `output format`
+- And the output contains `man section`
+- And the output contains `filename/reference separator (shared by both formats)`
+- And the output contains `override the .TH source`
+- And the output contains `override the .TH manual`
+- And the output contains `suppress an optional man section`
+- And the output contains `(required)`
+- And the output contains `[default: man]`
+- And the output contains `[default: 1]`
+- And the output contains `Allowed: [1 .. 9]`
+- And the output contains `[default: -]`
+- And the output contains `[default: <title> <version>]`
+- And the output contains `[default: <title>]`
+- And the output contains `(values separated by ',')`
+- And the output does not contain `(REQUIRED)`
+- And the output does not contain `(default:`
+- And the output does not contain `1..9`
+- And the output does not contain `man | markdown`
+- And the output does not contain `comma-separated`
+
 ## Scenario: the version flag prints the tool version
 
 - When I run `./bin/aclida-doc --version`
@@ -168,7 +198,13 @@ error: value 'pdf' is not one of the allowed values: 'man', 'markdown'
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
 
-## Scenario: a second value after a single-value option is an unexpected argument
+## Scenario: a second word after the delimited --no-section is an unexpected argument
+
+FUNC-PARSE-023 AC16, REQ-MAN-011 AC2. Changed by design (ADR-0031, tech
+spec 4.7.4): `--no-section` now declares the delimiter `,` with `One_Word`,
+so the `= note: option '--no-section' takes one value per occurrence` line
+is no longer printed (its maximum counts fields, not words); the help line
+comes from the declaration.
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "./bin/aclida-doc --no-section EXAMPLES AUTHORS --input test-data/dumps/hello_world.json --output-dir e2e-out; echo exit: $?"`
@@ -179,12 +215,52 @@ error: unexpected argument 'AUTHORS'
   | aclida-doc --no-section EXAMPLES AUTHORS --input …
   |            ------------          ^^^^^^^
   = help: repeat the option or use a list: '--no-section EXAMPLES,AUTHORS'
-  = note: option '--no-section' takes one value per occurrence
 ```
+- And the output does not contain `= note:`
 - And the output contains `exit: 1`
 - And there is no file `e2e-out/hello_world.1`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`
+
+## Scenario: a --no-section list and repeated --no-section suppress the same sections
+
+REQ-MAN-011 AC2, FUNC-PARSE-015: the framework splits `EXAMPLES,AUTHORS`
+into two values. `hello_world.1` has an AUTHORS section and
+`hello_world-help.1` an EXAMPLES section in the goldens.
+
+- Given the new directory `e2e-out`
+- When I run `./bin/aclida-doc --no-section EXAMPLES,AUTHORS --input test-data/dumps/hello_world.json --output-dir e2e-out --date 2026-09-24`
+- Then I get no error
+- And there is a file `e2e-out/hello_world.1`
+- And file `e2e-out/hello_world.1` does not contain `.SH AUTHORS`
+- And file `e2e-out/hello_world-help.1` does not contain `.SH EXAMPLES`
+- And file `e2e-out/hello_world-help.1` contains `.SH OPTIONS`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+- Given the new directory `e2e-out`
+- When I run `./bin/aclida-doc --no-section EXAMPLES --no-section AUTHORS --input test-data/dumps/hello_world.json --output-dir e2e-out --date 2026-09-24`
+- Then I get no error
+- And file `e2e-out/hello_world.1` does not contain `.SH AUTHORS`
+- And file `e2e-out/hello_world-help.1` does not contain `.SH EXAMPLES`
+- When I run `rm -rf e2e-out`
+- Then there is no dir `e2e-out`
+
+## Scenario: the own dump of aclida-doc carries the default hints and the delimiter
+
+REQ-MAN-011 AC4, REQ-IRJSON-018 AC2/AC3: `--source` and `--manual` carry
+`x-aclida-default-hint` (and no `x-aclida-default`), the `--no-section`
+holder carries `x-aclida-delimiter` (one character, no alternatives, no
+word-capture member for `One_Word`).
+
+- When I run `./bin/aclida-doc __dump-registry`
+- Then I get no error
+- And the output contains `"x-aclida-default-hint": "<title> <version>"`
+- And the output contains `"x-aclida-default-hint": "<title>"`
+- And the output contains `"x-aclida-delimiter": ","`
+- And the output contains `"description": "suppress an optional man section",`
+- And the output does not contain `x-aclida-delimiter-alternatives`
+- And the output does not contain `x-aclida-word-capture`
+- And the output does not contain `comma-separated`
 
 ## Scenario: a man-only flag under --format markdown is a usage error
 

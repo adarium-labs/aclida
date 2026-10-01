@@ -15,7 +15,10 @@ with Ada.Strings.Unbounded;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida_Docgen.Errors;
+with Aclida_Docgen.Man_Renderer;
+with Aclida_Docgen.Model;
 with Aclida_Docgen.Options;
+with Aclida_Docgen.Renderer;
 
 package body Aclida_Docgen_Options_Tests is
 
@@ -174,6 +177,9 @@ package body Aclida_Docgen_Options_Tests is
    --  @relation(FUNC-MAN-003)
    procedure Test_Utf_8_Arguments_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-011)
+   procedure Test_Usage_Text_Descriptions_Carry_Meaning_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Defaults_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -208,6 +214,10 @@ package body Aclida_Docgen_Options_Tests is
         (T,
          Test_Utf_8_Arguments_Round_Trip'Access,
          "UTF-8 argv bytes round-trip verbatim; invalid UTF-8 is a usage error");
+      Register_Routine
+        (T,
+         Test_Usage_Text_Descriptions_Carry_Meaning_Only'Access,
+         "Usage_Text descriptions repeat no constraint the framework renders (REQ-MAN-011 AC-1)");
    end Register_Tests;
 
    procedure Test_Missing_Output_Directory_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -363,6 +373,24 @@ package body Aclida_Docgen_Options_Tests is
       Assert_Usage
         (Args ("--output-dir", "bad" & Character'Val (16#FF#)), "an argument that is not valid UTF-8 is a usage error");
    end Test_Utf_8_Arguments_Round_Trip;
+
+   procedure Test_Usage_Text_Descriptions_Carry_Meaning_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      U : constant String := Usage_Text;
+   begin
+      --  The positive annotations of AC-1 ([default: ...], (required), the
+      --  delimiter annotation) are pinned on the real --help output by the
+      --  e2e scenario (tests/e2e/aclida_doc.md); here the descriptions must
+      --  not repeat a constraint by hand.
+      Assert
+        (not Text_Contains_Full (U, "(REQUIRED)"), "REQ-MAN-011 AC-1: no hand-written (REQUIRED) in a description");
+      Assert
+        (not Text_Contains_Full (U, "comma-separated"),
+         "REQ-MAN-011 AC-1: --no-section no longer describes the comma list by hand");
+      Assert
+        (not Text_Contains_Full (U, "man | markdown"),
+         "REQ-MAN-011 AC-1: --format takes its allowed values from the enumeration");
+   end Test_Usage_Text_Descriptions_Carry_Meaning_Only;
 
    ---------------------------------------------------------------------------
    --  Test case group: --section (FUNC-MAN-009)
@@ -521,6 +549,14 @@ package body Aclida_Docgen_Options_Tests is
    --  @relation(FUNC-MAN-012)
    procedure Test_Date_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-011)
+   --  @relation(FUNC-MAN-012)
+   procedure Test_Th_Fields_Computed_When_Hinted_Options_Absent (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-011)
+   --  @relation(REQ-MKDN-006)
+   procedure Test_Section_Default_Is_Not_A_Man_Only_Use (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Th_Fields_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -535,6 +571,14 @@ package body Aclida_Docgen_Options_Tests is
       Register_Routine (T, Test_Explicit_Date_Used'Access, "--date pins the .TH date");
       Register_Routine (T, Test_Bad_Date_Is_Usage'Access, "malformed --date images are usage errors");
       Register_Routine (T, Test_Date_Predicate_Direct'Access, "Is_Well_Formed_Date pins structural YYYY-MM-DD");
+      Register_Routine
+        (T,
+         Test_Th_Fields_Computed_When_Hinted_Options_Absent'Access,
+         "Without --source/--manual the .TH fields still come from the dump (REQ-MAN-011 AC-3)");
+      Register_Routine
+        (T,
+         Test_Section_Default_Is_Not_A_Man_Only_Use'Access,
+         "The declared --section default 1 does not trip the markdown man-only rule (REQ-MAN-011)");
    end Register_Tests;
 
    procedure Test_Th_Overrides_Carried (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -579,6 +623,66 @@ package body Aclida_Docgen_Options_Tests is
       Assert (not Is_Well_Formed_Date ("2026-09"), "truncated shape rejected");
       Assert (not Is_Well_Formed_Date ("202a-09-24"), "non-digit year rejected");
    end Test_Date_Predicate_Direct;
+
+   procedure Test_Th_Fields_Computed_When_Hinted_Options_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"));
+   begin
+      --  --source / --manual declare a Default_Hint (display text only,
+      --  FUNC-HELP-020): absent, they bind no value, so the overrides stay
+      --  empty and the renderer derives the fields from the dump.
+      Assert
+        (Length (V.Source_Override) = 0,
+         "REQ-MAN-011 AC-3: the --source hint is not a value (no override when absent)");
+      Assert
+        (Length (V.Manual_Override) = 0,
+         "REQ-MAN-011 AC-3: the --manual hint is not a value (no override when absent)");
+      Assert
+        (To_String (V.Source_Override) /= "<title> <version>" and then To_String (V.Manual_Override) /= "<title>",
+         "REQ-MAN-011 AC-3: the hint text never leaks into the .TH overrides");
+      declare
+         Root : constant Aclida_Docgen.Model.Command_Ptr := new Aclida_Docgen.Model.Command_Node'(others => <>);
+         D    : Aclida_Docgen.Model.Document := (Root => Root, others => <>);
+         R    : Aclida_Docgen.Renderer.Render_Results.Result;
+      begin
+         Root.all.Name := To_Unbounded_String ("myapp");
+         Root.all.Description := To_Unbounded_String ("Test application");
+         D.Title := To_Unbounded_String ("myapp");
+         D.Version := To_Unbounded_String ("1.2.0");
+         R := Aclida_Docgen.Man_Renderer.Render_Man_Tree (D, V);
+         Assert (Aclida_Docgen.Renderer.Render_Results.Is_Success (R), "REQ-MAN-011 AC-3: the page renders");
+         declare
+            Page_Text : constant String :=
+              To_String
+                (Aclida_Docgen.Renderer.Page_Vectors.Element (Aclida_Docgen.Renderer.Render_Results.Get_Value (R), 1)
+                   .Body_Text);
+         begin
+            Assert
+              (Text_Contains_Full (Page_Text, ".TH MYAPP 1 ""2026-09-24"" ""myapp 1.2.0"" ""myapp""" & ASCII.LF),
+               "REQ-MAN-011 AC-3: the .TH source and manual are computed from the dump (<title> <version>, <title>),"
+               & " got"
+               & ASCII.LF
+               & Page_Text);
+         end;
+      end;
+   end Test_Th_Fields_Computed_When_Hinted_Options_Absent;
+
+   procedure Test_Section_Default_Is_Not_A_Man_Only_Use (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Man_Run      : constant Tool_Options := Must_Parse (Args ("--output-dir", "out"));
+      Markdown_Run : constant Tool_Options := Must_Parse (Args ("--output-dir", "docs", "--format", "markdown"));
+   begin
+      --  REQ-MAN-011 / tech spec 4.12: --section now declares Default => 1.
+      --  The "--format markdown excludes --section" rule looks at source
+      --  presence (command line / env / provider), never at the default.
+      Assert (Man_Run.Section = 1, "REQ-MAN-011: --section defaults to 1 through the declared Default");
+      Assert
+        (Markdown_Run.Format = Format_Markdown,
+         "REQ-MAN-011: a markdown run without --section parses (the default is not a man-only use)");
+      Assert_Usage
+        (Args ("--output-dir", "docs", "--format", "markdown", "--section", "1"),
+         "REQ-MAN-011: an explicit --section 1 (equal to the default) is still a man-only use under markdown");
+   end Test_Section_Default_Is_Not_A_Man_Only_Use;
 
    ---------------------------------------------------------------------------
    --  Test case group: SOURCE_DATE_EPOCH (FUNC-MAN-012 date policy)
@@ -750,6 +854,7 @@ package body Aclida_Docgen_Options_Tests is
    procedure Test_No_Section_Suppresses_Optional (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MAN-023)
+   --  @relation(REQ-MAN-011)
    procedure Test_No_Section_Comma_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-MAN-023)
@@ -757,6 +862,18 @@ package body Aclida_Docgen_Options_Tests is
 
    --  @relation(FUNC-MAN-023)
    procedure Test_No_Section_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-011)
+   --  @relation(FUNC-PARSE-015)
+   procedure Test_No_Section_Split_By_Framework (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-011)
+   --  @relation(FUNC-PARSE-023)
+   procedure Test_No_Section_Space_Separated_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-011)
+   --  @relation(FUNC-MAN-023)
+   procedure Test_No_Section_Each_Field_Validated (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : No_Section_Test_Case) return AUnit.Message_String is
@@ -775,6 +892,18 @@ package body Aclida_Docgen_Options_Tests is
         (T, Test_No_Section_Rejects_Mandatory'Access, "NAME/SYNOPSIS/DESCRIPTION/OPTIONS are NOT suppressible");
       Register_Routine
         (T, Test_No_Section_Rejects_Unknown'Access, "Unknown section names are usage errors, not silent no-ops");
+      Register_Routine
+        (T,
+         Test_No_Section_Split_By_Framework'Access,
+         "A,B / --opt=A,B / two occurrences give the same two values (REQ-MAN-011 AC-2)");
+      Register_Routine
+        (T,
+         Test_No_Section_Space_Separated_Is_Usage'Access,
+         "--no-section EXAMPLES AUTHORS is a usage error (REQ-MAN-011 AC-2)");
+      Register_Routine
+        (T,
+         Test_No_Section_Each_Field_Validated'Access,
+         "Every field of a delimited value is validated; ';' is not a delimiter (REQ-MAN-011)");
    end Register_Tests;
 
    procedure Test_No_Section_Suppresses_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -817,6 +946,55 @@ package body Aclida_Docgen_Options_Tests is
       Assert_Usage
         (Args ("--output-dir", "out", "--no-section", "NOT_A_SECTION"), "an unknown section name is a usage error");
    end Test_No_Section_Rejects_Unknown;
+
+   procedure Test_No_Section_Split_By_Framework (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Expected  : constant Section_Suppressions := [Sec_Examples | Sec_Authors => True, others => False];
+      Delimited : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--no-section", "EXAMPLES,AUTHORS"));
+      Attached  : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--no-section=EXAMPLES,AUTHORS"));
+      Repeated  : constant Tool_Options :=
+        Must_Parse (Args ("--output-dir", "out", "--no-section", "EXAMPLES", "--no-section", "AUTHORS"));
+   begin
+      --  REQ-MAN-011 / tech spec 4.12: --no-section declares
+      --  Delimiters => "," (FUNC-PARSE-015); the tool no longer splits the
+      --  value itself (Split_On_Comma removed), it iterates the values the
+      --  framework bound.
+      Assert
+        (Delimited.Suppress_Section = Expected,
+         "REQ-MAN-011 AC-2: --no-section EXAMPLES,AUTHORS suppresses exactly both sections");
+      Assert
+        (Attached.Suppress_Section = Expected,
+         "REQ-MAN-011 AC-2: the attached form --no-section=EXAMPLES,AUTHORS splits the same way");
+      Assert
+        (Repeated.Suppress_Section = Expected,
+         "REQ-MAN-011 AC-2: two occurrences give the same two values as the delimited form");
+   end Test_No_Section_Split_By_Framework;
+
+   procedure Test_No_Section_Space_Separated_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      --  One_Word capture: the delimited value is ONE argv word; AUTHORS is
+      --  a surplus positional (the framework's "unexpected argument" with
+      --  the '--no-section EXAMPLES,AUTHORS' hint, pinned by the e2e).
+      Assert_Usage
+        (Args ("--output-dir", "out", "--no-section", "EXAMPLES", "AUTHORS"),
+         "REQ-MAN-011 AC-2: --no-section EXAMPLES AUTHORS is a usage error");
+   end Test_No_Section_Space_Separated_Is_Usage;
+
+   procedure Test_No_Section_Each_Field_Validated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert_Usage
+        (Args ("--output-dir", "out", "--no-section", "EXAMPLES,NAME"),
+         "REQ-MAN-011: a mandatory section inside the delimited list is still rejected");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--no-section", "EXAMPLES,NOT_A_SECTION"),
+         "REQ-MAN-011: an unknown name inside the delimited list is still rejected");
+      Assert_Usage
+        (Args ("--output-dir", "out", "--no-section", "EXAMPLES;AUTHORS"),
+         "REQ-MAN-011: only ',' is declared: 'EXAMPLES;AUTHORS' is one unknown section name");
+   end Test_No_Section_Each_Field_Validated;
 
    ---------------------------------------------------------------------------
    --  Test case group: --format selector (REQ-MKDN-006)

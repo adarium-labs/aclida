@@ -24,6 +24,7 @@ with Ada.Strings.Unbounded;
 with Aclida_Docgen.Errors;
 with Aclida_Docgen.Roff;
 with Aclida_Docgen.Roff_Escape;
+with Aclida_Docgen.Unicode;
 
 package body Aclida_Docgen.Man_Renderer
   with SPARK_Mode => Off
@@ -202,6 +203,43 @@ is
          end;
       end Escape_Leading_Dashes;
 
+      --  "(values separated by ',', ';' or ':')": each declared
+      --  delimiter character (UTF-8) quoted, joined with ", " and a final
+      --  " or ", the help's English wording (FUNC-HELP-021, tech spec
+      --  section 4.13).  Not translated (docgen).
+      --  @relation(REQ-MAN-010) @relation(REQ-MKDN-007)
+      function Delimiter_Annotation (Delimiters : String) return String is
+         Chars  : array (1 .. Delimiters'Length) of Ada.Strings.Unbounded.Unbounded_String;
+         Count  : Natural := 0;
+         Index  : Positive := Delimiters'First;
+         Code   : Aclida_Docgen.Unicode.Code_Point;
+         Ok     : Boolean;
+         Joined : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         while Index <= Delimiters'Last loop
+            declare
+               Start : constant Positive := Index;
+            begin
+               Aclida_Docgen.Unicode.Decode_Next (Delimiters, Index, Code, Ok);
+               if not Ok then
+                  Index := Start + 1;
+               end if;
+               Count := Count + 1;
+               Chars (Count) := To_Unbounded_String ("'" & Delimiters (Start .. Index - 1) & "'");
+            end;
+         end loop;
+         for K in 1 .. Count loop
+            if K = 1 then
+               Joined := Chars (K);
+            elsif K < Count then
+               Append (Joined, ", " & To_String (Chars (K)));
+            else
+               Append (Joined, " or " & To_String (Chars (K)));
+            end if;
+         end loop;
+         return "(values separated by " & To_String (Joined) & ")";
+      end Delimiter_Annotation;
+
       --  2026-09-24 amendment (REQ-MAN-009): a boolean flag whose
       --  negation is NOT suppressed renders as the help pipeline's
       --  "--[no-]name" spelling (long-named flags only; short-only
@@ -266,7 +304,15 @@ is
          end;
          Head := Head & "\fR";
 
-         if O.Has_Value then
+         if O.Has_Value and then O.Value_Optional then
+            --  Optional value (REQ-MAN-010 AC-2): bracketed, glued to the
+            --  last spelling, the "..." inside the brackets.
+            Head := Head & "[=\fI<" & To_String (Option_Value_Placeholder (O)) & ">\fR";
+            if O.Value_Max > 1 or else O.Occurrences = Policy_Repeatable then
+               Head := Head & "...";
+            end if;
+            Head := Head & "]";
+         elsif O.Has_Value then
             Head := Head & " \fI<" & To_String (Option_Value_Placeholder (O)) & ">\fR";
             --  One ASCII "..." for a variadic holder OR a repeatable
             --  option (2026-09-28 amendment, ADR-0029: the help's single
@@ -306,8 +352,15 @@ is
                   Annotations := "(" & Arity_Tokens & ")";
                end if;
             end;
+            --  Delimiters right after the arity token (REQ-MAN-010 AC-3)
+            if Length (O.Delimiters) > 0 then
+               Annotations := Annotations & " " & Delimiter_Annotation (To_String (O.Delimiters));
+            end if;
+            --  The declared default, else the display-only hint (AC-1)
             if Length (O.Default_Value) > 0 then
                Annotations := Annotations & " [default: " & To_String (O.Default_Value) & "]";
+            elsif Length (O.Default_Hint) > 0 then
+               Annotations := Annotations & " [default: " & To_String (O.Default_Hint) & "]";
             end if;
             if O.Has_Allowed then
                Annotations := Annotations & " Allowed: " & To_String (O.Allowed_Text);
@@ -800,6 +853,9 @@ is
                      begin
                         if Length (Standalone.Default) > 0 then
                            Env_Line := Env_Line & " [default: " & To_String (Standalone.Default) & "]";
+                        elsif Length (Standalone.Default_Hint) > 0 then
+                           --  @relation(REQ-MAN-010)
+                           Env_Line := Env_Line & " [default: " & To_String (Standalone.Default_Hint) & "]";
                         end if;
                         if Length (Standalone.Allowed) > 0 then
                            Env_Line := Env_Line & " Allowed: " & To_String (Standalone.Allowed);

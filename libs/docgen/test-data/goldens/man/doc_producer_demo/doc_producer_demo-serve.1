@@ -13,6 +13,12 @@ document store is unavailable (see EXIT STATUS).
 .B \fB\-b, \-\-bind\fR \fI<BIND>\fR
 Address the demo document server listens on (optional) [default: 127.0.0.1] [env: DOCGEN_BIND]
 .TP
+.B \fB\-\-open\fR[=\fI<OPEN>\fR]
+Open the index in a browser (a bare \-\-open uses the system browser) (optional) [env: DOCGEN_OPEN]
+.TP
+.B \fB\-\-title\fR \fI<TITLE>\fR
+Title of the served document index (optional) [default: <app name> <version>] [env: DOCGEN_TITLE]
+.TP
 .B \fB\-h, \-\-help\fR
 Display this help message and exit
 .SH OPTIONS INHERITED FROM PARENT COMMANDS
@@ -35,6 +41,12 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .TP
 \fBDOCGEN_BIND\fR
 Read as the fallback value for \fB\-\-bind\fR.
+.TP
+\fBDOCGEN_OPEN\fR
+Read as the fallback value for \fB\-\-open\fR.
+.TP
+\fBDOCGEN_TITLE\fR
+Read as the fallback value for \fB\-\-title\fR.
 .TP
 \fBDOCGEN_LOG_LEVEL\fR
 Read as the fallback value for \fB\-\-log\-level\fR.

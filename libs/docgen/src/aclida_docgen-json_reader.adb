@@ -855,6 +855,9 @@ is
                   Parse_String_Value (Env.Description);
                elsif Key_Text = "x-aclida-default" then
                   Parse_String_Value (Env.Default);
+               elsif Key_Text = "x-aclida-default-hint" then
+                  --  @relation(REQ-IRJSON-018) @relation(REQ-MAN-010)
+                  Parse_String_Value (Env.Default_Hint);
                elsif Key_Text = "x-aclida-allowed" then
                   Parse_String_Value (Env.Allowed);
                else
@@ -878,12 +881,41 @@ is
       --  Option value holder (options[].arguments[].{name,required,arity})
       ---------------------------------------------------------------------
 
-      procedure Parse_Holder_Value (Holder_Max : out Natural; Placeholder_Name : out Unbounded_String) is
+      --  The value surface members of a holder (REQ-IRJSON-018): "required"
+      --  (False = optional value), x-aclida-delimiter and its
+      --  x-aclida-delimiter-alternatives (each one character, otherwise the
+      --  reader fails), x-aclida-word-capture, x-aclida-implicit-value.
+      type Holder_Surface is record
+         Optional     : Boolean := False;
+         Canonical    : Unbounded_String;
+         Alternatives : Unbounded_String;
+         Variadic     : Boolean := False;
+         Implicit     : Unbounded_String;
+      end record;
+
+      --  True when S holds exactly one UTF-8 encoded character.
+      function Is_One_Character (S : String) return Boolean is
+         Index : Positive := S'First;
+         Code  : Uni.Code_Point;
+         Ok    : Boolean;
+      begin
+         if S'Length = 0 then
+            return False;
+         end if;
+         Uni.Decode_Next (S, Index, Code, Ok);
+         return Ok and then Index = S'Last + 1;
+      end Is_One_Character;
+
+      --  @relation(REQ-IRJSON-012) @relation(REQ-IRJSON-018) @relation(REQ-MAN-010)
+      procedure Parse_Holder_Value
+        (Holder_Max : out Natural; Placeholder_Name : out Unbounded_String; Surface : out Holder_Surface)
+      is
          Seen_Keys : Key_Vectors.Vector;
          Key_Img   : Unbounded_String;
       begin
          Holder_Max := 0;
          Placeholder_Name := Null_Unbounded_String;
+         Surface := (others => <>);
          Skip_Whitespace;
          if Peek /= '{' then
             Fail_Now ("expected a JSON object for the value holder");
@@ -956,6 +988,50 @@ is
                   --  spelling the help pipeline derives.  "required"
                   --  (value-requiredness) stays unconsumed.
                   Parse_String_Value (Placeholder_Name);
+               elsif Key_Text = "required" then
+                  --  Value-requiredness: "required": false is an optional
+                  --  value (REQ-IRJSON-018); never the option's Required.
+                  declare
+                     B : Boolean;
+                  begin
+                     Parse_Bool_Value (B);
+                     if not Fail then
+                        Surface.Optional := not B;
+                     end if;
+                  end;
+               elsif Key_Text = "x-aclida-delimiter" then
+                  Parse_String_Value (Surface.Canonical);
+               elsif Key_Text = "x-aclida-delimiter-alternatives" then
+                  declare
+                     Alternatives : Model.String_Vectors.Vector;
+                  begin
+                     Parse_String_Array (Alternatives, "x-aclida-delimiter-alternatives");
+                     if not Fail then
+                        for K in 1 .. Natural (Model.String_Vectors.Length (Alternatives)) loop
+                           declare
+                              Alt : constant String := To_String (Model.String_Vectors.Element (Alternatives, K));
+                           begin
+                              if not Is_One_Character (Alt) then
+                                 Push_Segment ("[" & Decimal_Image (K - 1) & "]");
+                                 Fail_Now ("a delimiter alternative must be exactly one character");
+                                 return;
+                              end if;
+                              Append (Surface.Alternatives, Alt);
+                           end;
+                        end loop;
+                     end if;
+                  end;
+               elsif Key_Text = "x-aclida-word-capture" then
+                  declare
+                     V : Unbounded_String;
+                  begin
+                     Parse_String_Value (V);
+                     if not Fail then
+                        Surface.Variadic := To_String (V) = "variadic";
+                     end if;
+                  end;
+               elsif Key_Text = "x-aclida-implicit-value" then
+                  Parse_String_Value (Surface.Implicit);
                else
                   Skip_Value;
                end if;
@@ -1043,11 +1119,18 @@ is
                            Push_Segment ("[" & Decimal_Image (Holder_Index) & "]");
                            declare
                               Holder_Maximum : Natural := 0;
+                              Surface        : Holder_Surface;
                            begin
-                              Parse_Holder_Value (Holder_Maximum, Option.Placeholder);
+                              Parse_Holder_Value (Holder_Maximum, Option.Placeholder, Surface);
                               if not Fail and then Holder_Seen = 0 then
                                  Option.Has_Value := True;
                                  Option.Value_Max := Holder_Maximum;
+                                 --  Value surface: the first holder only
+                                 --  (REQ-IRJSON-018)
+                                 Option.Value_Optional := Surface.Optional;
+                                 Option.Delimiters := Surface.Canonical & Surface.Alternatives;
+                                 Option.Word_Capture_Variadic := Surface.Variadic;
+                                 Option.Implicit_Value := Surface.Implicit;
                                  Holder_Seen := 1;
                               end if;
                            end;
@@ -1196,6 +1279,9 @@ is
                         Option.Default_Value := V;
                      end if;
                   end;
+               elsif Key_Text = "x-aclida-default-hint" then
+                  --  Display-only default text (REQ-IRJSON-018)
+                  Parse_String_Value (Option.Default_Hint);
                elsif Key_Text = "x-aclida-deprecated" then
                   declare
                      B : Boolean;

@@ -527,6 +527,23 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    --  @relation(FUNC-MKDN-008)
    procedure Test_Last_Wins_And_Variadic_Occurrence_Rows (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MKDN-007)
+   --  @relation(FUNC-MKDN-016)
+   procedure Test_Default_Hint_Part_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MKDN-007)
+   --  @relation(FUNC-MKDN-016)
+   procedure Test_Default_Text_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MKDN-007)
+   procedure Test_Optional_Value_Cell (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MKDN-007)
+   procedure Test_Delimiter_Part_Position (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MKDN-007)
+   procedure Test_Value_Surface_Absent_Rows_As_Before (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Options_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -557,6 +574,24 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
         (T,
          Test_Last_Wins_And_Variadic_Occurrence_Rows'Access,
          "Last-wins/Single carry no indicator; variadic keeps its ... suffix");
+      Register_Routine
+        (T,
+         Test_Default_Hint_Part_Escaped'Access,
+         "x-aclida-default-hint renders the escaped (default: <hint>) part (REQ-MKDN-007 AC-1)");
+      Register_Routine
+        (T, Test_Default_Text_Escaped'Access, "The default text is escaped like the cell text (tech spec R7)");
+      Register_Routine
+        (T,
+         Test_Optional_Value_Cell'Access,
+         "An optional value renders --name[=META] with ... inside the brackets (REQ-MKDN-007 AC-2)");
+      Register_Routine
+        (T,
+         Test_Delimiter_Part_Position'Access,
+         "values separated by ... after repeatable, before default (REQ-MKDN-007 AC-3)");
+      Register_Routine
+        (T,
+         Test_Value_Surface_Absent_Rows_As_Before'Access,
+         "Without the value surface facets a row renders as before (REQ-MKDN-007 AC-4)");
    end Register_Tests;
 
    procedure Test_Options_Table_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -751,6 +786,169 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       end;
    end Test_Last_Wins_And_Variadic_Occurrence_Rows;
 
+   procedure Test_Default_Hint_Part_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Source : Model.Option_Node := Value_Opt ("--source", "", "Override the source");
+      Manual : Model.Option_Node := Value_Opt ("--manual", "", "Override the manual");
+      Fast   : Model.Option_Node := Opt ("--fast", "", "Fast mode");
+      Both   : Model.Option_Node := Value_Opt ("--level", "", "Log level");
+   begin
+      Source.Placeholder := To_Unbounded_String ("SOURCE");
+      Source.Default_Hint := To_Unbounded_String ("<title> <version>");
+      Manual.Placeholder := To_Unbounded_String ("MANUAL");
+      Manual.Default_Hint := To_Unbounded_String ("<title>");
+      Manual.Has_Env := True;
+      Manual.Env_Name := To_Unbounded_String ("APP_MANUAL");
+      Fast.Default_Hint := To_Unbounded_String ("auto-detected");
+      Both.Placeholder := To_Unbounded_String ("LEVEL");
+      Both.Default_Value := To_Unbounded_String ("info");
+      Both.Default_Hint := To_Unbounded_String ("from the profile");
+      Add_Opt (Root, Source);
+      Add_Opt (Root, Manual);
+      Add_Opt (Root, Fast);
+      Add_Opt (Root, Both);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert
+           (Has_Table_Row (Page, "`--source SOURCE`", "Override the source (default: \<title\> \<version\>)"),
+            "REQ-MKDN-007 AC-1: the hint renders (default: <hint>) escaped per FUNC-MKDN-016, got" & NL & Page);
+         Assert
+           (Has_Table_Row (Page, "`--manual MANUAL`", "Override the manual (default: \<title\>; env: APP_MANUAL)"),
+            "REQ-MKDN-007 AC-1: the hint takes the default's place in the part order (before env)");
+         Assert
+           (Has_Table_Row (Page, "`--fast`", "Fast mode (default: auto-detected)"),
+            "REQ-MKDN-007 AC-1: a flag hint renders the default part too");
+         Assert
+           (Has_Table_Row (Page, "`--level LEVEL`", "Log level (default: info)"),
+            "REQ-MKDN-007: x-aclida-default wins over the hint when both are present");
+         Assert (not Has (Page, "from the profile"), "REQ-MKDN-007: the hint is not rendered next to a real default");
+         Assert (not Has (Page, "<title>"), "REQ-MKDN-007 AC-1: the hint never reaches the page as raw HTML");
+      end;
+   end Test_Default_Hint_Part_Escaped;
+
+   procedure Test_Default_Text_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Glob  : Model.Option_Node := Value_Opt ("--glob", "", "File pattern");
+      Plain : Model.Option_Node := Value_Opt ("--home", "", "Home directory");
+   begin
+      Glob.Placeholder := To_Unbounded_String ("GLOB");
+      Glob.Default_Value := To_Unbounded_String ("src/*.adb|<none>");
+      Plain.Placeholder := To_Unbounded_String ("HOME");
+      Plain.Default_Value := To_Unbounded_String ("/tmp");
+      Add_Opt (Root, Glob);
+      Add_Opt (Root, Plain);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert
+           (Has_Table_Row (Page, "`--glob GLOB`", "File pattern (default: src/\*.adb\|\<none\>)"),
+            "tech spec R7 / REQ-MKDN-007: the default text goes through Escape_Table_Cell, got" & NL & Page);
+         Assert
+           (Has_Table_Row (Page, "`--home HOME`", "Home directory (default: /tmp)"),
+            "REQ-MKDN-007 AC-4: a default without special characters renders unchanged");
+      end;
+   end Test_Default_Text_Escaped;
+
+   procedure Test_Optional_Value_Cell (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Color : Model.Option_Node := Value_Opt ("--color", "", "Colourise output");
+      Tags  : Model.Option_Node := Value_Opt ("--tags", "", "Tags to apply", Maximum => 3);
+      Label : Model.Option_Node := Value_Opt ("--label", "", "Labels to add");
+   begin
+      Color.Placeholder := To_Unbounded_String ("WHEN");
+      Color.Value_Optional := True;
+      Color.Implicit_Value := To_Unbounded_String ("always");
+      Tags.Placeholder := To_Unbounded_String ("TAGS");
+      Tags.Value_Optional := True;
+      Label.Placeholder := To_Unbounded_String ("LABEL");
+      Label.Value_Optional := True;
+      Label.Occurrences := Model.Policy_Repeatable;
+      Add_Opt (Root, Color);
+      Add_Opt (Root, Tags);
+      Add_Opt (Root, Label);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert
+           (Has_Table_Row (Page, "`--color[=WHEN]`", "Colourise output"),
+            "REQ-MKDN-007 AC-2: the optional value renders --color[=WHEN] in the code-span cell, got" & NL & Page);
+         Assert
+           (Has_Table_Row (Page, "`--tags[=TAGS...]`", "Tags to apply"),
+            "REQ-MKDN-007 AC-2: a variadic optional value carries the ... inside the brackets");
+         Assert
+           (Has_Table_Row (Page, "`--label[=LABEL...]`", "Labels to add (repeatable)"),
+            "REQ-MKDN-007 AC-2: a repeatable optional value carries the ... inside the brackets");
+         Assert (not Has (Page, "always"), "REQ-MKDN-007: the implicit value is not rendered");
+      end;
+   end Test_Optional_Value_Cell;
+
+   procedure Test_Delimiter_Part_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root    : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Exclude : Model.Option_Node := Value_Opt ("--exclude", "", "Exclude globs", Maximum => 65535);
+      Section : Model.Option_Node := Value_Opt ("--no-section", "", "Suppress a section", Maximum => 65535);
+      Tag     : Model.Option_Node := Value_Opt ("--tag", "", "Tags", Maximum => 65535);
+      Words   : Model.Option_Node := Value_Opt ("--word", "", "Words", Maximum => 65535);
+   begin
+      Exclude.Placeholder := To_Unbounded_String ("EXCLUDE");
+      Exclude.Delimiters := To_Unbounded_String (",;");
+      Exclude.Occurrences := Model.Policy_Repeatable;
+      Exclude.Default_Value := To_Unbounded_String ("tmp");
+      Section.Placeholder := To_Unbounded_String ("NO_SECTION");
+      Section.Delimiters := To_Unbounded_String (",");
+      Tag.Delimiters := To_Unbounded_String (",;:");
+      Tag.Required := True;
+      Words.Placeholder := To_Unbounded_String ("WORD");
+      Words.Delimiters := To_Unbounded_String (",");
+      Words.Word_Capture_Variadic := True;
+      Add_Opt (Root, Exclude);
+      Add_Opt (Root, Section);
+      Add_Opt (Root, Tag);
+      Add_Opt (Root, Words);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert
+           (Has_Table_Row
+              (Page,
+               "`--exclude EXCLUDE...`",
+               "Exclude globs (repeatable; values separated by ',' or ';'; default: tmp)"),
+            "REQ-MKDN-007 AC-3: the part follows repeatable and precedes default, got" & NL & Page);
+         Assert
+           (Has_Table_Row (Page, "`--no-section NO_SECTION...`", "Suppress a section (values separated by ',')"),
+            "REQ-MKDN-007: one delimiter renders values separated by ','");
+         Assert
+           (Has_Table_Row (Page, "`--tag TAG...`", "Tags (required; values separated by ',', ';' or ':')"),
+            "REQ-MKDN-007: three delimiters join with the help's wording, after required");
+         Assert
+           (Has (Page, "`--word WORD...`"),
+            "REQ-MKDN-007: the variadic word capture has no rendering effect on the placeholder");
+      end;
+   end Test_Delimiter_Part_Position;
+
+   procedure Test_Value_Surface_Absent_Rows_As_Before (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Level : Model.Option_Node := Value_Opt ("--level", "-l", "Log level");
+   begin
+      Level.Placeholder := To_Unbounded_String ("LEVEL");
+      Add_Opt (Root, Level);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert
+           (Has_Table_Row (Page, "`--level, -l LEVEL`", "Log level"),
+            "REQ-MKDN-007 AC-4: a plain value option keeps its cell and description");
+         Assert
+           (not Has (Page, "[=") and then not Has (Page, "separated by") and then not Has (Page, "default:"),
+            "REQ-MKDN-007 AC-4: no bracketed value, no delimiter part, no default without the facets");
+      end;
+   end Test_Value_Surface_Absent_Rows_As_Before;
+
    ---------------------------------------------------------------------------
    --  Test case group: Inherited options (FUNC-MKDN-015)
    ---------------------------------------------------------------------------
@@ -773,6 +971,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    --  @relation(REQ-IRJSON-017)
    procedure Test_Non_Inheritable_Option_Not_Inherited (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MKDN-007)
+   --  @relation(FUNC-MKDN-015)
+   procedure Test_Inherited_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Inherited_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -793,6 +995,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
         (T,
          Test_Non_Inheritable_Option_Not_Inherited'Access,
          "An x-aclida-inheritable: false ancestor option is not inherited (KI-038)");
+      Register_Routine
+        (T,
+         Test_Inherited_Value_Surface'Access,
+         "Inherited rows carry the default hint, optional value and delimiters (REQ-MKDN-007)");
    end Register_Tests;
 
    --  Tree: root(--global-cfg, --verbose) -> mid(--verbose, --mid) ->
@@ -866,6 +1072,48 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Assert (Has (Root_Page, "`--root-only`"), "it stays on its own command's page");
       end;
    end Test_Non_Inheritable_Option_Not_Inherited;
+
+   --  Tree: root(--manual [hint], --color [optional value], --exclude
+   --  [delimiters]) -> leaf(--leaf).
+   procedure Test_Inherited_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
+      Leaf    : constant Model.Command_Ptr := New_Cmd ("leaf", "Leaf level");
+      Manual  : Model.Option_Node := Value_Opt ("--manual", "", "Override the manual");
+      Color   : Model.Option_Node := Value_Opt ("--color", "", "Colourise output");
+      Exclude : Model.Option_Node := Value_Opt ("--exclude", "", "Exclude globs", Maximum => 65535);
+   begin
+      Manual.Placeholder := To_Unbounded_String ("MANUAL");
+      Manual.Default_Hint := To_Unbounded_String ("<title>");
+      Color.Placeholder := To_Unbounded_String ("WHEN");
+      Color.Value_Optional := True;
+      Exclude.Placeholder := To_Unbounded_String ("EXCLUDE");
+      Exclude.Delimiters := To_Unbounded_String (",;");
+      Add_Opt (Root, Manual);
+      Add_Opt (Root, Color);
+      Add_Opt (Root, Exclude);
+      Add_Opt (Leaf, Opt ("--leaf", "", "Leaf only"));
+      Add_Sub (Root, Leaf);
+      declare
+         Leaf_Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "app")), 2);
+         Pos       : constant Natural := Heading_Pos (Leaf_Page, "Options inherited from parent commands");
+      begin
+         Assert (Pos > 0, "the leaf page carries the inherited section");
+         declare
+            Slice : constant String := Leaf_Page (Pos .. Leaf_Page'Last);
+         begin
+            Assert
+              (Has_Table_Row (Slice, "`--manual MANUAL`", "Override the manual (default: \<title\>)"),
+               "REQ-MKDN-007 AC-1: an inherited row renders its escaped hint, got" & NL & Slice);
+            Assert
+              (Has_Table_Row (Slice, "`--color[=WHEN]`", "Colourise output"),
+               "REQ-MKDN-007 AC-2: an inherited optional value keeps its bracketed cell");
+            Assert
+              (Has_Table_Row (Slice, "`--exclude EXCLUDE...`", "Exclude globs (values separated by ',' or ';')"),
+               "REQ-MKDN-007 AC-3: an inherited row keeps its delimiter part");
+         end;
+      end;
+   end Test_Inherited_Value_Surface;
 
    ---------------------------------------------------------------------------
    --  Test case group: Arguments (FUNC-MKDN-009)
@@ -1098,6 +1346,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    --  @relation(FUNC-MKDN-019)
    procedure Test_Environment_Omitted_When_None (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MKDN-007)
+   --  @relation(FUNC-MKDN-012)
+   procedure Test_Environment_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Environment_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1113,6 +1365,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Test_Environment_Order_And_Verbatim'Access,
          "Entities, then option-bound, then roll-up names; names VERBATIM");
       Register_Routine (T, Test_Environment_Omitted_When_None'Access, "No env facets -> no Environment heading");
+      Register_Routine
+        (T,
+         Test_Environment_Entity_Default_Hint'Access,
+         "A standalone environment entry renders its escaped hint as the default part (REQ-MKDN-007 AC-1)");
    end Register_Tests;
 
    procedure Test_Environment_Order_And_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1168,6 +1424,34 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    begin
       Assert (not Has_Heading (Page, "Environment"), "no env facets -> no Environment heading");
    end Test_Environment_Omitted_When_None;
+
+   procedure Test_Environment_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root     : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Hinted   : Model.Environment_Node := (others => <>);
+      Defaults : Model.Environment_Node := (others => <>);
+   begin
+      Hinted.Name := To_Unbounded_String ("APP_MANUAL");
+      Hinted.Description := To_Unbounded_String ("Manual name");
+      Hinted.Default_Hint := To_Unbounded_String ("<title>");
+      Defaults.Name := To_Unbounded_String ("APP_HOME");
+      Defaults.Description := To_Unbounded_String ("Home directory");
+      Defaults.Default := To_Unbounded_String ("/tmp");
+      Defaults.Default_Hint := To_Unbounded_String ("the user home");
+      Model.Environment_Vectors.Append (Root.all.Environments, Hinted);
+      Model.Environment_Vectors.Append (Root.all.Environments, Defaults);
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert
+           (Has_Table_Row (Page, "`APP_MANUAL`", "Manual name (default: \<title\>)"),
+            "REQ-MKDN-007 AC-1: the environment entry renders its escaped hint, got" & NL & Page);
+         Assert
+           (Has_Table_Row (Page, "`APP_HOME`", "Home directory (default: /tmp)"),
+            "REQ-MKDN-007: an entry's x-aclida-default wins over its hint");
+         Assert (not Has (Page, "the user home"), "REQ-MKDN-007: the hint is not rendered next to a real default");
+      end;
+   end Test_Environment_Entity_Default_Hint;
 
    ---------------------------------------------------------------------------
    --  Test case group: Exit status (FUNC-MKDN-011)
