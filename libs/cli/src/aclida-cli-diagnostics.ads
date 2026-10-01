@@ -127,6 +127,27 @@ is
    --  Application note line (shown as is).
    procedure Add_Note (D : in out Diagnostic; Text : String_Type);
 
+   --  What a highlighted piece of text is, for the styles of the renderer
+   --  (clap): an option or command name (bold), the rejected value
+   --  (yellow), an allowed or suggested value (green).  @relation(FUNC-DIAG-002)
+   type Highlight_Role is (Highlight_Name, Highlight_Invalid, Highlight_Valid);
+
+   type Highlight is record
+      Text : String_Type := Empty_String;
+      Role : Highlight_Role := Highlight_Name;
+   end record;
+
+   --  Mark Text with Role where it appears between single quotes in the
+   --  message or in a help or note line.  The renderer also marks, by
+   --  itself, the text of the primary spans (rejected) and the quoted
+   --  names that start with "-" or "<" (names).
+   procedure Add_Highlight (D : in out Diagnostic; Text : String_Type; Role : Highlight_Role);
+
+   function Highlight_Count (D : Diagnostic) return Natural;
+
+   function Highlight_At (D : Diagnostic; Index : Positive) return Highlight
+   with Pre => Index <= Highlight_Count (D);
+
    --  Point the diagnostic at a captured argument handle (ADR-0015).  The
    --  run maps the handle to its tokens (the option word and its value, or
    --  the positional value) when the diagnostic is reported.
@@ -256,6 +277,8 @@ private
 
    package Pending_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Pending_Point);
 
+   package Highlight_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Highlight);
+
    DEFAULT_EXIT_CODE : constant := 2;
 
    type Diagnostic is record
@@ -270,6 +293,7 @@ private
       Exit_Code     : Integer := DEFAULT_EXIT_CODE;
       Explicit_Exit : Boolean := False;
       Pending       : Pending_Vectors.Vector;
+      Highlights    : Highlight_Vectors.Vector;
    end record;
 
    package Diagnostic_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Diagnostic);

@@ -415,11 +415,156 @@ package body Aclida.CLI.Diagnostics.Rendering is
    --  Blocks
    ---------------------------------------------------------------------------
 
-   function Line_Of (Word : String_Type; Text : Translated_Text) return Term.Terminal_Buffer
+   ---------------------------------------------------------------------------
+   --  Highlights (the clap styles): in the message and the help / note
+   --  lines, a quoted name is bold, the rejected value yellow, an allowed
+   --  or suggested value green; the quotes stay plain.
+   --  @relation(FUNC-DIAG-002)
+   ---------------------------------------------------------------------------
+
+   type Mark_Kind is (No_Mark, Name_Mark, Invalid_Mark, Valid_Mark);
+
+   function Mark_Style (K : Mark_Kind; Bold : Boolean) return Sty.Style_Type is
+      Base : constant Sty.Style_Type := (if Bold then Bold_Style else Sty.New_Style);
+   begin
+      case K is
+         when No_Mark      =>
+            return Base;
+
+         when Name_Mark    =>
+            return Bold_Style;
+
+         when Invalid_Mark =>
+            return Base.With_Foreground (Sty.Yellow);
+
+         when Valid_Mark   =>
+            return Base.With_Foreground (Sty.Green);
+      end case;
+   end Mark_Style;
+
+   --  Text styled by its highlights; Bold for the message line.
+   function Highlighted (D : Diagnostic; Text : String_Type; Bold : Boolean) return Term.Terminal_Buffer is
+      W      : constant WWS := To_Wide_Wide_String (Text);
+      Marks  : array (W'Range) of Mark_Kind := [others => No_Mark];
+      Quote  : constant Wide_Wide_Character := ''';
+      Result : Term.Terminal_Buffer := Term.Empty_Buffer;
+
+      --  Mark the occurrences of 'Needle' whose characters have no mark yet.
+      procedure Mark (Needle : WWS; K : Mark_Kind) is
+         Pattern : constant WWS := Quote & Needle & Quote;
+         P       : Integer := W'First;
+      begin
+         if Needle'Length = 0 then
+            return;
+         end if;
+         while P + Pattern'Length - 1 <= W'Last loop
+            if W (P .. P + Pattern'Length - 1) = Pattern
+              and then (for all I in P + 1 .. P + Needle'Length => Marks (I) = No_Mark)
+            then
+               for I in P + 1 .. P + Needle'Length loop
+                  Marks (I) := K;
+               end loop;
+               P := P + Pattern'Length;
+            else
+               P := P + 1;
+            end if;
+         end loop;
+      end Mark;
+   begin
+      --  1. The highlights of the producer
+      for K in 1 .. Highlight_Count (D) loop
+         declare
+            H : constant Highlight := Highlight_At (D, K);
+         begin
+            Mark
+              (To_Wide_Wide_String (H.Text),
+               (case H.Role is
+                  when Highlight_Name    => Name_Mark,
+                  when Highlight_Invalid => Invalid_Mark,
+                  when Highlight_Valid   => Valid_Mark));
+         end;
+      end loop;
+
+      --  2. The text of the primary spans: the rejected token or value
+      for K in 1 .. Span_Count (D) loop
+         declare
+            S : constant Span := Span_At (D, K);
+         begin
+            if S.Kind = Primary
+              and then not S.Insertion
+              and then S.Token >= 1
+              and then S.Token + 1 <= Natural (Diagnostics.Argv (D).Length)
+            then
+               declare
+                  Tok : constant WWS := To_Wide_Wide_String (Diagnostics.Argv (D).Element (S.Token + 1));
+               begin
+                  if S.First = 0 then
+                     Mark (Tok, Invalid_Mark);
+                  elsif S.First <= Tok'Length then
+                     Mark (Tok (Tok'First + S.First - 1 .. Tok'First + Natural'Min (S.Last, Tok'Length) - 1), Invalid_Mark);
+                  end if;
+               end;
+            end if;
+         end;
+      end loop;
+
+      --  3. The other quoted names: options ('-x', '--x') and arguments ('<x>')
+      declare
+         P : Integer := W'First;
+      begin
+         while P < W'Last loop
+            if W (P) = Quote and then (W (P + 1) = '-' or else W (P + 1) = '<') then
+               declare
+                  Q : Integer := P + 1;
+               begin
+                  while Q <= W'Last and then W (Q) /= Quote loop
+                     Q := Q + 1;
+                  end loop;
+                  exit when Q > W'Last;
+                  if (for all I in P + 1 .. Q - 1 => Marks (I) = No_Mark) then
+                     for I in P + 1 .. Q - 1 loop
+                        Marks (I) := Name_Mark;
+                     end loop;
+                  end if;
+                  P := Q + 1;
+               end;
+            else
+               P := P + 1;
+            end if;
+         end loop;
+      end;
+
+      --  Runs of one mark
+      declare
+         I : Integer := W'First;
+         J : Integer;
+      begin
+         while I <= W'Last loop
+            J := I;
+            while J < W'Last and then Marks (J + 1) = Marks (I) loop
+               J := J + 1;
+            end loop;
+            declare
+               Piece : constant String_Type := From_Wide_Wide_String (W (I .. J));
+            begin
+               if Marks (I) = No_Mark and then not Bold then
+                  Result := Result & Term.Plain (Piece);
+               else
+                  Result := Result & Term.Styled (Mark_Style (Marks (I), Bold), Piece);
+               end if;
+            end;
+            I := J + 1;
+         end loop;
+      end;
+      return Result;
+   end Highlighted;
+
+   function Line_Of (D : Diagnostic; Word : String_Type; Text : Translated_Text) return Term.Terminal_Buffer
    is (Term.Append_Newline
          (Term.Plain (To_String_Type ("  = "))
           & Term.Styled (Bold_Style, Word)
-          & Term.Plain (Cat (To_String_Type (": "), Text.Text))));
+          & Term.Plain (To_String_Type (": "))
+          & Highlighted (D, Text.Text, Bold => False)));
 
    --  The command-line rows of D.  Dropped receives the notes of the
    --  secondary spans that the window leaves out.
@@ -602,7 +747,7 @@ package body Aclida.CLI.Diagnostics.Rendering is
       Result  : Term.Terminal_Buffer :=
         Term.Append_Newline
           (Term.Styled (Severity_Style (Severity (D)), Word)
-           & Term.Styled (Bold_Style, Cat (To_String_Type (": "), Message (D).Text)));
+           & Highlighted (D, Cat (To_String_Type (": "), Message (D).Text), Bold => True));
       Dropped : Text_Vectors.Vector;
    begin
       if Span_Count (D) > 0 and then not Diagnostics.Argv (D).Is_Empty then
@@ -610,13 +755,13 @@ package body Aclida.CLI.Diagnostics.Rendering is
       end if;
 
       for K in 1 .. Help_Count (D) loop
-         Result := Result & Line_Of (Calls.Tr (To_String_Type ("help"), "severity"), Help_At (D, K));
+         Result := Result & Line_Of (D, Calls.Tr (To_String_Type ("help"), "severity"), Help_At (D, K));
       end loop;
       for K in 1 .. Note_Count (D) loop
-         Result := Result & Line_Of (Calls.Tr (To_String_Type ("note"), "severity"), Note_At (D, K));
+         Result := Result & Line_Of (D, Calls.Tr (To_String_Type ("note"), "severity"), Note_At (D, K));
       end loop;
       for T of Dropped loop
-         Result := Result & Line_Of (Calls.Tr (To_String_Type ("note"), "severity"), T);
+         Result := Result & Line_Of (D, Calls.Tr (To_String_Type ("note"), "severity"), T);
       end loop;
       return Result;
    end Render;

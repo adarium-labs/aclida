@@ -382,6 +382,7 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
       for I in Suggestions'Range loop
          if Suggestions (I).Distance <= Sug.Max_Distance then
+            Diag.Add_Highlight (D, Suggestions (I).Name, Diag.Highlight_Valid);
             if Length (Joined) > 0 then
                Joined := Joined & To_String_Type (", ");
             end if;
@@ -463,6 +464,10 @@ package body Aclida.CLI.Commands.Root_Command is
          begin
             for K in 1 .. Count loop
                Candidates (K) := Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (K));
+            end loop;
+            --  The allowed values in the message, green (FUNC-DIAG-002)
+            for K in Candidates'Range loop
+               Diag.Add_Highlight (D, Candidates (K), Diag.Highlight_Valid);
             end loop;
             Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates), Value_Suggestion);
          end;

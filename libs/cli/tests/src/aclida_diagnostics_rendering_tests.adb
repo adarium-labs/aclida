@@ -155,12 +155,20 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Dim      : constant String := ESC & "[2m";
       Bold     : constant String := ESC & "[1m";
       Reset    : constant String := ESC & "[0m";
+      --  The rejected token, in the message (FUNC-DIAG-002, clap styles)
+      Yellow_Bold : constant String := ESC & "[1;33m";
       Expected : constant String :=
         Red_Bold
         & "error"
         & Reset
         & Bold
-        & ": option '--section' cannot be used more than once"
+        & ": option '"
+        & Reset
+        & Yellow_Bold
+        & "--section"
+        & Reset
+        & Bold
+        & "' cannot be used more than once"
         & Reset
         & LF
         & "  |"
@@ -200,6 +208,90 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Assert_Text (Color_Text (Render.Render (Repeat_Diagnostic)), Expected, "colored repeat block");
       Assert_Text (Plain_Text (Render.Render (Repeat_Diagnostic)), REPEAT_BLOCK, "same characters without color");
    end Test_Repeat_Block_Color;
+
+   --  FUNC-DIAG-002 (clap styles): the rejected value yellow, the allowed
+   --  and suggested values green, a quoted name bold; the quotes plain
+   procedure Test_Highlight_Roles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Red_Bold    : constant String := ESC & "[1;31m";
+      Dim         : constant String := ESC & "[2m";
+      Bold        : constant String := ESC & "[1m";
+      Reset       : constant String := ESC & "[0m";
+      Yellow_Bold : constant String := ESC & "[1;33m";
+      Green_Bold  : constant String := ESC & "[1;32m";
+      Green       : constant String := ESC & "[32m";
+      D           : Diag.Diagnostic :=
+        Diag.Error ("invalid-value", Text ("value 'pdf' is not one of the allowed values: 'man', 'markdown'"));
+   begin
+      Diag.Set_Argv (D, Argv ("app --format pdf"));
+      Diag.Add_Span (D, Diag.Token_Span (1, Diag.Secondary));
+      Diag.Add_Span (D, Diag.Token_Span (2, Diag.Primary));
+      Diag.Add_Highlight (D, +"man", Diag.Highlight_Valid);
+      Diag.Add_Highlight (D, +"markdown", Diag.Highlight_Valid);
+      Diag.Add_Help (D, Text ("a similar value exists: 'man'"));
+      Diag.Add_Note (D, Text ("the option '--format' has a closed set of values"));
+      Assert_Text
+        (Color_Text (Render.Render (D)),
+         Red_Bold
+         & "error"
+         & Reset
+         & Bold
+         & ": value '"
+         & Reset
+         & Yellow_Bold
+         & "pdf"
+         & Reset
+         & Bold
+         & "' is not one of the allowed values: '"
+         & Reset
+         & Green_Bold
+         & "man"
+         & Reset
+         & Bold
+         & "', '"
+         & Reset
+         & Green_Bold
+         & "markdown"
+         & Reset
+         & Bold
+         & "'"
+         & Reset
+         & LF
+         & "  |"
+         & LF
+         & "  | app --format pdf"
+         & LF
+         & "  |     "
+         & Dim
+         & "--------"
+         & Reset
+         & " "
+         & Red_Bold
+         & "^^^"
+         & Reset
+         & LF
+         & "  = "
+         & Bold
+         & "help"
+         & Reset
+         & ": a similar value exists: '"
+         & Green
+         & "man"
+         & Reset
+         & "'"
+         & LF
+         & "  = "
+         & Bold
+         & "note"
+         & Reset
+         & ": the option '"
+         & Bold
+         & "--format"
+         & Reset
+         & "' has a closed set of values"
+         & LF,
+         "highlight roles");
+   end Test_Highlight_Roles;
 
    --  FUNC-DIAG-002 AC3: no span, no command line
    procedure Test_No_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -462,6 +554,7 @@ package body Aclida_Diagnostics_Rendering_Tests is
       Register_Routine (T, Test_Quote_Token'Access, "Quote_Token: minimal POSIX quoting (FUNC-DIAG-003)");
       Register_Routine (T, Test_Repeat_Block'Access, "Repeat block without color (FUNC-DIAG-002 AC1)");
       Register_Routine (T, Test_Repeat_Block_Color'Access, "Repeat block with color (FUNC-DIAG-002 AC2)");
+      Register_Routine (T, Test_Highlight_Roles'Access, "Highlight roles, clap styles (FUNC-DIAG-002)");
       Register_Routine (T, Test_No_Span'Access, "Block without span (FUNC-DIAG-002 AC3)");
       Register_Routine (T, Test_Insertion'Access, "Insertion point (FUNC-DIAG-005)");
       Register_Routine (T, Test_Range_In_Token'Access, "Character range inside a token");

@@ -65,6 +65,19 @@ package body Aclida.CLI.Diagnostics is
       D.Notes.Append (Aclida.CLI.I18n.Call_Sites.App_Text (Text));
    end Add_Note;
 
+   procedure Add_Highlight (D : in out Diagnostic; Text : String_Type; Role : Highlight_Role) is
+   begin
+      if Length (Text) > 0 then
+         D.Highlights.Append (Highlight'(Text => Text, Role => Role));
+      end if;
+   end Add_Highlight;
+
+   function Highlight_Count (D : Diagnostic) return Natural
+   is (Natural (D.Highlights.Length));
+
+   function Highlight_At (D : Diagnostic; Index : Positive) return Highlight
+   is (D.Highlights.Element (Index));
+
    procedure Point_At
      (D       : in out Diagnostic;
       Handle  : Aclida.CLI.Arguments.Argument_Access;
