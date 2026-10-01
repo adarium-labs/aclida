@@ -192,7 +192,7 @@ it.
 - Then the output contains `error: the option '--checksum' is required`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/showcase_app tag svc-x --ratio 1.5 --checksum 0x1; echo exit: $?"`
-- Then the output contains `error: value '1.5' is not a number in the range 0.000 .. 1.000`
+- Then the output contains `error: value '1.5' is not a number in the range 0 .. 1`
 - And the output contains `  |                        ------- ^^^`
 - And the output contains `exit: 2`
 - When I run `sh -c "./bin/showcase_app tag svc-x --checksum zz; echo exit: $?"`

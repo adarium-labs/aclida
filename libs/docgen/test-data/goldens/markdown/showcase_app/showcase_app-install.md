@@ -23,7 +23,7 @@ Settings that affect remote connectivity.
 | Option | Description |
 | --- | --- |
 | `--port, -p PORT` | Server port (default: 8443; allowed: [1 .. 65535]; env: SHOWCASE_PORT) |
-| `--timeout, -t TIMEOUT` | Connect timeout in seconds (default: 3.00000E+01; allowed: [1.00000E-01 .. 3.60000E+03]; env: SHOWCASE_TIMEOUT) |
+| `--timeout, -t TIMEOUT` | Connect timeout in seconds (default: 30; allowed: [0.1 .. 3600]; env: SHOWCASE_TIMEOUT) |
 | `--host, -H HOST` | Registry hostname (default: registry.local; env: SHOWCASE_HOST) |
 | `--token, -T TOKEN` | API authentication token (env: SHOWCASE_TOKEN; sensitive value) |
 

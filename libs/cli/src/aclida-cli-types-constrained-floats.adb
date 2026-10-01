@@ -689,7 +689,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    function Get_Default_Value_As_String (Arg : access Float_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Display_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -704,7 +704,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    function Get_Default_Value (Arg : access Float_Argument; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Display_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -776,7 +776,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    function Get_Default_Value_As_String (Arg : access Float_Option) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Display_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -791,7 +791,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    function Get_Default_Value (Arg : access Float_Option; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Display_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -1107,7 +1107,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    function Get_Default_Value_As_String (Arg : access Float_Environment_Variable) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Display_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -1122,7 +1122,7 @@ package body Aclida.CLI.Types.Constrained.Floats is
    overriding
    function Get_Default_Value (Arg : access Float_Environment_Variable; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Display_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
 end Aclida.CLI.Types.Constrained.Floats;

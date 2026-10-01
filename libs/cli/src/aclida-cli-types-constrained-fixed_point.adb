@@ -63,6 +63,23 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    package Numeric is new
      Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
+   --  A decimal image for messages and help, in the same form as the float
+   --  one: "0.5", "1" (no trailing zero after the point).  @relation(FUNC-DIAG-010)
+   function Display_Image (Value : T) return String_Type is
+      Text : constant Wide_Wide_String := To_Wide_Wide_String (Numeric.Image (Value));
+      Last : Natural := Text'Last;
+   begin
+      if (for some C of Text => C = '.') then
+         while Last > Text'First and then Text (Last) = '0' loop
+            Last := Last - 1;
+         end loop;
+         if Text (Last) = '.' then
+            Last := Last - 1;
+         end if;
+      end if;
+      return From_Wide_Wide_String (Text (Text'First .. Last));
+   end Display_Image;
+
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
    ---------------------------------------------------------------------------
@@ -552,7 +569,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
 
    function Range_Description return String_Type is
    begin
-      return Numeric.Image (T'First) & To_String_Type (" .. ") & Numeric.Image (T'Last);
+      return Display_Image (T'First) & To_String_Type (" .. ") & Display_Image (T'Last);
    end Range_Description;
 
    ---------------------------------------------------------------------------
@@ -617,7 +634,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    function Get_Default_Value_As_String (Arg : access Fixed_Argument) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Display_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -632,7 +649,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    overriding
    function Get_Default_Value (Arg : access Fixed_Argument; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Display_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -695,7 +712,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    function Get_Default_Value_As_String (Arg : access Fixed_Option) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Display_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -710,7 +727,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    overriding
    function Get_Default_Value (Arg : access Fixed_Option; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Display_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
    ---------------------------------------------------------------------------
@@ -718,7 +735,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    ---------------------------------------------------------------------------
 
    function Image (Value : T) return String_Type
-   is (Numeric.Image (Value));
+   is (Display_Image (Value));
 
    package Fixed_Typed_Constraints is new
      Aclida.CLI.Validation.Typed_Constraints
@@ -1019,7 +1036,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    function Get_Default_Value_As_String (Arg : access Fixed_Point_Environment_Variable) return String_Type is
    begin
       if Value_Vectors.Length (Arg.Default_Values) > 0 then
-         return Numeric.Image (Value_Vectors.First_Element (Arg.Default_Values));
+         return Display_Image (Value_Vectors.First_Element (Arg.Default_Values));
       else
          return Empty_String;
       end if;
@@ -1034,7 +1051,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    overriding
    function Get_Default_Value (Arg : access Fixed_Point_Environment_Variable; Index : Positive) return String_Type is
    begin
-      return Numeric.Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
+      return Display_Image (Value_Vectors.Element (Arg.Default_Values, Value_Vectors.Extended_Index (Index)));
    end Get_Default_Value;
 
 end Aclida.CLI.Types.Constrained.Fixed_Point;
