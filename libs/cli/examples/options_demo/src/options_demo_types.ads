@@ -10,10 +10,14 @@
 --    - Constrained integer type with range validation (Port_Number)
 --    - Enumeration type with configurable user-facing representations
 --      (Output_Format, Output_Profile)
+--    - Option value surface (ADR-0031): a comma-delimited repeatable option
+--      (--include), a variadic option with two delimiters (--tag) and an
+--      integer option with a display-only default hint (--workers)
 --
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
@@ -24,6 +28,7 @@ package Options_Demo_Types is
    pragma Elaborate_Body;
 
    package Args renames Aclida.CLI.Arguments;
+   package Arity renames Aclida.CLI.Arity;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    ---------------------------------------------------------------------------
@@ -32,6 +37,9 @@ package Options_Demo_Types is
 
    --  Port number: 0-65_535 with automatic range validation
    type Port_Number is range 0 .. 65_535;
+
+   --  Worker count: no default value, a display-only default hint instead
+   type Worker_Count is range 1 .. 1_024;
 
    --  Output format: enum names trimmed for CLI/help, with one explicit mapping.
    type Output_Format is (Format_Plain_Text_Enum, Format_Json_Enum, Format_Xml_Enum, Format_Pretty_Json_Enum);
@@ -45,6 +53,9 @@ package Options_Demo_Types is
 
    --  Integer option package for Port_Number
    package Port_Options is new Aclida.CLI.Types.Constrained.Integers (T => Port_Number);
+
+   --  Integer option package for Worker_Count
+   package Worker_Options is new Aclida.CLI.Types.Constrained.Integers (T => Worker_Count);
 
    --  Enumeration option package for Output_Format
    package Format_Options is new Aclida.CLI.Types.Constrained.Enumerations (T => Output_Format);
@@ -83,15 +94,44 @@ package Options_Demo_Types is
         Description => To_String_Type ("Output profile naming style"),
         Default     => Profile_Fast_Mode_Enum);
 
-   --  Repeatable string option: accepts multiple file patterns.
-   --  Each occurrence carries exactly one value (the default option arity)
-   --  and appends it; the option stays optional.
-   --  Help left column will show: --include <INCLUDE>
+   --  Repeatable, comma-delimited string option (FUNC-PARSE-015, ADR-0031).
+   --  One occurrence takes ONE word (One_Word, the default capture) and
+   --  splits it on ',': "--include=*.txt,*.md -i c" binds three values in
+   --  order.  "--include a b" is a usage error whose help proposes the list
+   --  form '--include a,b'.  The arity 1..infinity counts the fields of one
+   --  occurrence; a delimiter needs an arity maximum > 1.
+   --  Help left column will show: -i, --include <INCLUDE…>
    Include_Option : Args.Argument_Access :=
      Strings.Create_Option
        (Long_Name   => To_String_Type ("include"),
         Short_Name  => 'i',
         Description => To_String_Type ("File patterns to include (can be repeated)"),
+        Arity_In    => Arity.One_Plus,
+        Delimiters  => To_String_Type (","),
         Occurrences => Args.Repeatable);
+
+   --  Variadic delimited string option (FUNC-PARSE-015).  The delimiters
+   --  are ',' (canonical) and ';' (alternative).  Word_Capture => Variadic:
+   --  one occurrence also captures the following bare words, each split on
+   --  the delimiters, until the next option: "--tag 'a;b' c,d" binds a, b,
+   --  c, d.
+   --  Help left column will show: --tag <TAG…>
+   Tag_Option : Args.Argument_Access :=
+     Strings.Create_Option
+       (Long_Name    => To_String_Type ("tag"),
+        Description  => To_String_Type ("Tags to attach to the output"),
+        Arity_In     => Arity.One_Plus,
+        Delimiters   => To_String_Type (",;"),
+        Word_Capture => Args.Variadic);
+
+   --  Integer option without a default but with a display-only default hint
+   --  (FUNC-HELP-020): help shows "[default: number of CPUs]", yet an absent
+   --  --workers binds no value (Has_Value is False); the handler decides.
+   --  Help left column will show: --workers <WORKERS>
+   Workers_Option : Args.Argument_Access :=
+     Worker_Options.Create_Option
+       (Long_Name    => To_String_Type ("workers"),
+        Description  => To_String_Type ("Number of worker threads"),
+        Default_Hint => To_String_Type ("number of CPUs"));
 
 end Options_Demo_Types;

@@ -57,6 +57,122 @@ example directory). bbt 0.3.0 merges standard error into the output.
 - And the output contains `[1]  *.txt`
 - And the output contains `[2]  *.md`
 
+## Scenario: the include option splits its value on commas
+
+FUNC-PARSE-015 (ADR-0031): `--include` declares the delimiter `,`, the
+arity 1 or more, the default `One_Word` capture and `Repeatable`. Every
+field is one value; the occurrences append in order.
+
+- When I run `./bin/options_demo --include=*.txt,*.md -i c`
+- Then I get no error
+- And the output contains
+```
+Include (-i, --include):
+  Count: 3
+```
+- And the output contains `[1]  *.txt`
+- And the output contains `[2]  *.md`
+- And the output contains `[3]  c`
+- When I run `./bin/options_demo --include a,b`
+- Then I get no error
+- And the output contains
+```
+Include (-i, --include):
+  Count: 2
+```
+- And the output contains `[1]  a`
+- And the output contains `[2]  b`
+
+## Scenario: a second word after the include option suggests the list form
+
+FUNC-PARSE-023 AC16 / AC18 (amended), tech spec 4.7.4: `One_Word` takes one
+word per occurrence; the help line joins the words with the canonical
+delimiter and no `= note:` line is printed for a delimited option.
+
+- When I run `sh -c "./bin/options_demo --include a b; echo exit: $?"`
+- Then the output contains
+```
+error: unexpected argument 'b'
+  |
+  | options_demo --include a b
+  |              ---------   ^
+  = help: repeat the option or use a list: '--include a,b'
+```
+- And the output does not contain `= note:`
+- And the output contains `exit: 2`
+- And the output does not contain `=== Options Demo Output ===`
+
+## Scenario: the variadic tag option captures the following words
+
+FUNC-PARSE-015 (`Word_Capture => Variadic`, delimiters `,;`), FUNC-PARSE-023
+AC19: the words after `--tag` are tag values, not surplus positionals; the
+next option ends the capture. Every field is one value, in order.
+
+- When I run `./bin/options_demo --tag a,b c`
+- Then I get no error
+- And the output does not contain `unexpected argument`
+- And the output contains
+```
+Tag (--tag):
+  Count: 3
+  Values:
+    [1]  a
+    [2]  b
+    [3]  c
+```
+- When I run `sh -c "./bin/options_demo --tag 'a;b' c,d --include x; echo exit: $?"`
+- Then the output contains `exit: 0`
+- And the output does not contain `unexpected argument`
+- And the output contains
+```
+Include (-i, --include):
+  Count: 1
+  Values:
+    [1]  x
+```
+- And the output contains
+```
+Tag (--tag):
+  Count: 4
+  Values:
+    [1]  a
+    [2]  b
+    [3]  c
+    [4]  d
+```
+
+## Scenario: without the tag option no tag is bound
+
+- When I run `./bin/options_demo`
+- Then I get no error
+- And the output contains
+```
+Tag (--tag):
+  Count: 0
+  (no tags specified)
+```
+
+## Scenario: a non-numeric workers value is a validation error
+
+`--workers` is an integer option declared with
+`Default_Hint => "number of CPUs"` (FUNC-HELP-020): the hint binds no value,
+the conversion still applies.
+
+- When I run `sh -c "./bin/options_demo --workers abc; echo exit: $?"`
+- Then the output contains `error: value 'abc' is not an integer`
+- And the output contains `exit: 2`
+- When I run `./bin/options_demo --workers 4`
+- Then I get no error
+- And the output contains `Threads: 4`
+
+## Scenario: an absent workers option binds no value despite its hint
+
+FUNC-HELP-020 AC2: the default hint is display-only.
+
+- When I run `./bin/options_demo`
+- Then I get no error
+- And the output contains `Threads: no value (the help hint is: number of CPUs)`
+
 ## Scenario: a radix literal is accepted for the port
 
 - When I run `./bin/options_demo --port=0x1F90`
@@ -136,3 +252,19 @@ exit: 2
 - And the output contains `-r, --profile <PROFILE>`
 - And the output contains `[default: fast_mode] Allowed: fast_mode, safe_mode`
 - And the output contains `-i, --include`
+
+## Scenario: the help shows the delimiters and the default hint
+
+FUNC-HELP-021 AC3 (delimiter annotation, placeholder unchanged),
+FUNC-HELP-020 AC1 (`[default: <hint>]`). The second run flattens the help
+(`tr -s`) so that a wrapped annotation still matches.
+
+- When I run `./bin/options_demo --help`
+- Then I get no error
+- And the output contains `-i, --include <INCLUDE…>`
+- And the output contains `--tag <TAG…>`
+- And the output contains `--workers <WORKERS>`
+- When I run `sh -c "./bin/options_demo --help | tr -s '[:space:]' ' '"`
+- Then the output contains `(values separated by ',')`
+- And the output contains `(values separated by ',' or ';')`
+- And the output contains `[default: number of CPUs]`

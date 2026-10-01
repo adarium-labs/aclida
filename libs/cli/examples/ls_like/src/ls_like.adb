@@ -39,6 +39,7 @@ begin
 
    Root.Add_Flag (App, Ls_Flags.All_Flag);
    Root.Add_Flag (App, Ls_Flags.List_Flag);
+   Root.Add_Option (App, Ls_Flags.Color_Option);
    Root.Add_Argument (App, Ls_Flags.Directories_Arg);
 
    --  Set direct mode: treat all positional args as arguments, not subcommands

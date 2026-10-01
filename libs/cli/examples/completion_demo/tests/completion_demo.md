@@ -186,6 +186,7 @@ json
 0
 --tag
 -t
+--color
 --help
 -h
 ```
@@ -206,6 +207,78 @@ debug
 6
 quick
 ```
+
+## Scenario: __complete keeps the delimited prefix of a tag value
+
+FUNC-SHELL-020 AC1, AC5 (ADR-0031). `project build --tag` declares the
+delimiters `,;` and the allowed values `quick`, `slow`, `debug`: the part up
+to the last delimiter is kept and the rest is filtered. The directive line
+is not pinned here (only the candidates).
+
+- When I run `./bin/completion_demo __complete -- project build --tag quick,s`
+- Then I get no error
+- And the output contains `quick,slow`
+- And the output does not contain `quick,quick`
+- And the output does not contain `quick,debug`
+- When I run `sh -c "./bin/completion_demo __complete -- project build --tag 'slow;'"`
+- Then the output contains `slow;quick`
+- And the output contains `slow;slow`
+- And the output contains `slow;debug`
+
+## Scenario: __complete completes an attached tag value
+
+FUNC-SHELL-020 AC2. Whole word (`--tag=quick,d`, zsh/fish/PowerShell shape)
+keeps the `--tag=` part; the bash shape (`--tag`, `=`, `quick,d`) gets the
+value only (tech spec 4.10, step 5).
+
+- When I run `./bin/completion_demo __complete -- project build --tag=quick,d`
+- Then I get no error
+- And the output contains `--tag=quick,debug`
+- When I run `./bin/completion_demo __complete -- project build --tag = quick,d`
+- Then the output contains `quick,debug`
+- And the output does not contain `--tag=quick,debug`
+
+## Scenario: __complete never offers the values of a bare optional-value option
+
+FUNC-SHELL-020 AC3. `project build --color` is an optional-value
+enumeration (`always`, `never`, `auto`): a bare `--color` is a complete
+occurrence, the next word completes as if it took no value.
+
+- When I run `sh -c "./bin/completion_demo __complete -- project build --color ''"`
+- Then I get no error
+- And the output contains `--tag`
+- And the output does not contain `always`
+- And the output does not contain `never`
+- And the output does not contain `auto`
+
+## Scenario: __complete offers the optional values after --color=
+
+FUNC-SHELL-020 AC4 (whole-word shape, then the bash `=` shape).
+
+- When I run `./bin/completion_demo __complete -- project build --color=`
+- Then I get no error
+- And the output contains `--color=always`
+- And the output contains `--color=never`
+- And the output contains `--color=auto`
+- When I run `./bin/completion_demo __complete -- project build --color=n`
+- Then the output contains `--color=never`
+- And the output does not contain `always`
+- And the output does not contain `auto`
+- When I run `sh -c "./bin/completion_demo __complete -- project build --color = n"`
+- Then the output contains `never`
+- And the output does not contain `--color=never`
+- And the output does not contain `always`
+
+## Scenario: a tag list is split and every field is checked
+
+FUNC-PARSE-015: each field is converted on its own; the error points at
+the bad field.
+
+- When I run `sh -c "./bin/completion_demo project build --tag quick,nope; echo exit: $?"`
+- Then the output contains `error: value 'nope' is not one of the allowed values: 'quick', 'slow', 'debug'`
+- And the output contains `exit: 2`
+- When I run `./bin/completion_demo project build --tag quick,slow`
+- Then I get no error
 
 ## Scenario: __complete offers the shell names of the completion command
 
@@ -249,7 +322,15 @@ quick
 - And the output contains `-f, --format <FORMAT>`
 - When I run `./bin/completion_demo project build --help`
 - Then the output contains `Usage: completion_demo project build [OPTIONS]`
-- And the output contains `                    (repeatable) Allowed: ['quick', 'slow', 'debug']`
+- And the output contains
+```
+  -t, --tag <TAG…>             Repeatable tag (suggested again even after use)
+                               (1 or more values) (repeatable) (values separated
+                               by ',' or ';') Allowed: ['quick', 'slow',
+                               'debug']
+  --color[=<COLOR>]            Colorize the build log (a bare --color means
+                               always)
+```
 - And the output does not contain `allowed values:`
 - And the output contains
 ```

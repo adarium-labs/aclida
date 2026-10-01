@@ -252,6 +252,8 @@ begin
 
    Root.Add_Subcommand (App, Serve_Cmd, Serve_Id, H.Handle_Serve'Access);
    Root.Add_Option (App, Serve_Id, A.Serve_Bind_Opt);
+   Root.Add_Option (App, Serve_Id, A.Serve_Open_Opt);
+   Root.Add_Option (App, Serve_Id, A.Serve_Title_Opt);
 
    Root.Add_Subcommand (App, Collect_Cmd, Collect_Id, H.Handle_Collect'Access);
    Root.Add_Argument (App, Collect_Id, A.Collect_Paths_Arg);

@@ -24,6 +24,28 @@ package body Options_Demo_Handler is
    package IO renames Ada.Text_IO;
    package Types renames Options_Demo_Types;
 
+   --  Prints the values of a string option, one numbered line per value
+   --  (every delimited field is one value, in command-line order).
+   procedure Print_String_List (Title : String; Option : Types.Args.Argument_Access; Empty_Notice : String) is
+      Count : constant Natural := Types.Strings.Value_Count (Option);
+   begin
+      IO.Put_Line (Title);
+      IO.Put_Line ("  Count: " & Ada.Strings.Fixed.Trim (Natural'Image (Count), Ada.Strings.Left));
+      if Count > 0 then
+         IO.Put_Line ("  Values:");
+         for I in 1 .. Count loop
+            IO.Put_Line
+              ("    ["
+               & Ada.Strings.Fixed.Trim (Natural'Image (I), Ada.Strings.Left)
+               & "]  "
+               & To_Latin_1 (Types.Strings.Get_Value_At (Option, I)));
+         end loop;
+      else
+         IO.Put_Line ("  " & Empty_Notice);
+      end if;
+      IO.New_Line;
+   end Print_String_List;
+
    procedure Handle_Options (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
 
@@ -42,7 +64,6 @@ package body Options_Demo_Handler is
          then Types.Profile_Options.Get_Value (Types.Profile_Option)
          else Types.Profile_Fast_Mode_Enum);
 
-      Include_Count : constant Natural := Types.Strings.Value_Count (Types.Include_Option);
    begin
       IO.Put_Line ("=== Options Demo Output ===");
       IO.New_Line;
@@ -80,27 +101,31 @@ package body Options_Demo_Handler is
 
       IO.New_Line;
 
+      Print_String_List
+        (Title        => "Include (-i, --include):",
+         Option       => Types.Include_Option,
+         Empty_Notice => "(no include patterns specified)");
+
+      Print_String_List (Title => "Tag (--tag):", Option => Types.Tag_Option, Empty_Notice => "(no tags specified)");
+
       -------------------------------------------------------------------------
-      --  Variadic string option: --include
+      --  Default hint: --workers has no default value, so an absent option
+      --  binds nothing; the hint is only shown by --help.
       -------------------------------------------------------------------------
-      IO.Put_Line ("Include (-i, --include):");
-      IO.Put_Line ("  Count: " & Ada.Strings.Fixed.Trim (Natural'Image (Include_Count), Ada.Strings.Left));
-      if Include_Count > 0 then
-         IO.Put_Line ("  Values:");
-         for I in 1 .. Include_Count loop
-            IO.Put_Line
-              ("    ["
-               & Ada.Strings.Fixed.Trim (Natural'Image (I), Ada.Strings.Left)
-               & "]  "
-               & To_Latin_1 (Types.Strings.Get_Value_At (Types.Include_Option, I)));
-         end loop;
+      IO.Put_Line ("Workers (--workers):");
+      if Types.Worker_Options.Has_Value (Types.Workers_Option) then
+         IO.Put_Line
+           ("  Threads: "
+            & Ada.Strings.Fixed.Trim
+                (Types.Worker_Count'Image (Types.Worker_Options.Get_Value (Types.Workers_Option)), Ada.Strings.Left));
       else
-         IO.Put_Line ("  (no include patterns specified)");
+         IO.Put_Line ("  Threads: no value (the help hint is: number of CPUs)");
       end if;
       IO.New_Line;
 
       IO.Put_Line ("Try: options_demo --port=3000 --format=pretty-json --profile=safe_mode");
-      IO.Put_Line ("Try: options_demo --include=*.txt --include=*.md (repeatable option)");
+      IO.Put_Line ("Try: options_demo --include=*.txt,*.md -i c (comma-delimited, repeatable option)");
+      IO.Put_Line ("Try: options_demo --tag 'a;b' c,d (variadic option with two delimiters)");
       IO.Put_Line ("Try: options_demo --format=xml-doc (explicit value mapping)");
       IO.Put_Line ("Try: options_demo --port=99999 (validation error at parse time)");
       IO.Put_Line ("Try: options_demo --help (to see type info in help)");

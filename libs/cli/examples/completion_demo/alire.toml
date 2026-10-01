@@ -13,6 +13,9 @@
 #   FUNC-SHELL-015  nested chain 'completion_demo project build' offers options
 #                    inherited from the ancestor command 'project' (--project-dir)
 #                    alongside the deepest command's own options.
+#   FUNC-SHELL-020  delimited values (--tag, Delimiters => ",;": the part up to
+#                    the last delimiter is kept) and optional values
+#                    (--color[=WHEN]: offered only after '--color=').
 #
 # Usage:
 #   alr build
@@ -22,6 +25,8 @@
 #   ./bin/completion_demo generate --format json
 #   ./bin/completion_demo inspect --config-dir ~/.config/completion_demo
 #   ./bin/completion_demo project build --help   # repeatable --tag + inherited --project-dir
+#   ./bin/completion_demo project build --tag quick,slow --color=never
+#   ./bin/completion_demo __complete -- project build --tag quick,s   # -> quick,slow
 
 name = "completion_demo"
 version = "0.1.0-dev"

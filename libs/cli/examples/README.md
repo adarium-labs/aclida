@@ -28,7 +28,9 @@ cd flags_demo && alr build && ./bin/flags_demo --verbose --debug
 **Typed options with values**
 
 - Demonstrates: `Add_Option`, `Get_Option_Or`, typed values
-- Features: Port numbers, configurable enum representations, option validation
+- Features: Port numbers, configurable enum representations, option validation,
+  delimited values (`--include a,b`, variadic `--tag 'a;b' c`), a display-only
+  default hint (`--workers`, `[default: number of CPUs]`)
 - Construction note: constrained typed packages use `Create_Argument` /
   `Create_Option` for string and typed value-bearing arguments/options
 

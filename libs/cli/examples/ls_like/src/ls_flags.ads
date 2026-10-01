@@ -14,13 +14,21 @@
 --    * Declare All_Flag and List_Flag as library-level Flag_Access constants
 --      so both the main procedure and the handler body can reference the same
 --      registered instances without a by-name lookup in the context.
+--    * Declare the optional-value --color[=WHEN] option (GNU ls style).
 --
 --  Design Notes:
 --    Per FUNC-HCAA-001..005 and ADR-0015, argument / flag values are read
 --    through the captured handle, not through Ctx.Get_Flag (Name).  This
---    package is the shared registration site for the two flags and the
---    variadic Directories_Arg positional; ls_like.adb registers these same
---    handles with Root.Add_Flag / Root.Add_Argument.
+--    package is the shared registration site for the two flags, the
+--    --color option and the variadic Directories_Arg positional; ls_like.adb
+--    registers these same handles with Root.Add_Flag / Root.Add_Option /
+--    Root.Add_Argument.
+--
+--    --color is an optional-value option (FUNC-PARSE-029, ADR-0031): only an
+--    attached value is a value (--color=never); a bare --color binds the
+--    implicit value Always and never consumes the next word, so in
+--    "ls_like --color never" the word "never" is a directory operand.  When
+--    the option is absent, the default Auto applies.
 --
 --  External Effects: None
 --  Thread Safety:    Not applicable
@@ -30,6 +38,7 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
 with String_Types; use String_Types;
 
@@ -37,6 +46,12 @@ package Ls_Flags is
 
    package Args renames Aclida.CLI.Arguments;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
+
+   --  When to colorize directory names (GNU ls --color[=WHEN]).  The CLI
+   --  values are the lowercase literal names: always, auto, never.
+   type Color_When is (Always, Auto, Never);
+
+   package Colors is new Aclida.CLI.Types.Constrained.Enumerations (T => Color_When);
 
    --  Captured handle for the -a / --all flag.
    --  @relation(FUNC-HCAA-001)
@@ -53,6 +68,20 @@ package Ls_Flags is
        (Long_Name   => To_String_Type ("one-per-line"),
         Short_Name  => '1',
         Description => To_String_Type ("Force output to be one entry per line"));
+
+   --  Captured handle for the optional-value --color[=WHEN] option
+   --  (overload B: one implicit value plus a default).
+   --    ls_like            -> Auto   (the default: no occurrence)
+   --    ls_like --color    -> Always (the implicit value: bare occurrence)
+   --    ls_like --color=no -> usage error (not an allowed value)
+   --  Help shows "--color[=<COLOR>]" and "[default: auto]".
+   --  @relation(FUNC-HCAA-001) @relation(FUNC-PARSE-029)
+   Color_Option : constant Args.Argument_Access :=
+     Colors.Create_Optional_Value_Option
+       (Long_Name      => To_String_Type ("color"),
+        Description    => To_String_Type ("Colorize directory names (a bare --color means always)"),
+        Implicit_Value => Always,
+        Default        => Auto);
 
    --  Captured handle for the variadic <directories> positional (zero or
    --  more; none means the current directory).

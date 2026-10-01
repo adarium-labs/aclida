@@ -53,9 +53,18 @@ package body Git_Like_App_Handlers is
         (if Message_Set then To_Latin_1 (Strings.Get_Value (Commit_Message_Option)) else "");
       All_Set     : constant Boolean := Commit_All_Flag.Is_Set;
    begin
-      if not Message_Set or else Message_Str = "" then
+      --  "Not given" and "given empty" are two different facts (FUNC-PARSE-030):
+      --  -m "" / --message= bind the empty value, so Has_Value is True and the
+      --  handler can refuse the empty message the way git does.
+      if not Message_Set then
          IO.Put_Line ("error: no commit message provided");
          IO.Put_Line ("usage: mygit commit -m <message>");
+         Ctx.Set_Exit_Code (Context, 1);
+         return;
+      end if;
+
+      if Message_Str = "" then
+         IO.Put_Line ("Aborting commit due to empty commit message.");
          Ctx.Set_Exit_Code (Context, 1);
          return;
       end if;

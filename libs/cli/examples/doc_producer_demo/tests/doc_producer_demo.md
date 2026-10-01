@@ -58,6 +58,25 @@ example directory). bbt 0.3.0 merges standard error into the output.
 - And the output contains `"name": "_introspect"`
 - And the output contains `"hidden": true`
 
+## Scenario: the registry dump carries the option value surface facets
+
+REQ-IRJSON-018 AC1-AC3 (ADR-0031): an optional-value option (holder
+`"required": false` with its implicit value), `--exclude` with the
+delimiters `,;` and an option with a default hint. Only the members are
+checked here; the full dump is the regenerated golden
+`libs/docgen/test-data/dumps/doc_producer_demo.json`. The facets come from
+`collect --exclude` (delimiters), `serve --open` (implicit value `system`)
+and `serve --title` (hint `<app name> <version>`).
+
+- When I run `./bin/doc_producer_demo __dump-registry`
+- Then I get no error
+- And the output contains `"name": "--exclude"`
+- And the output contains `"x-aclida-delimiter": ","`
+- And the output contains `"x-aclida-delimiter-alternatives": [`
+- And the output contains `"required": false`
+- And the output contains `"x-aclida-implicit-value": "system"`
+- And the output contains `"x-aclida-default-hint": "<app name> <version>"`
+
 ## Scenario: the help shows the doc-rich metadata
 
 - When I run `./bin/doc_producer_demo --help`
@@ -127,6 +146,8 @@ provided, so a prerequisite fails with exit code 1.
 - And the output contains `Usage: doc_producer_demo serve [OPTIONS]`
 - And the output contains `-b, --bind <BIND>`
 - And the output contains `69  Document store unavailable (EX_UNAVAILABLE)`
+- And the output contains `--open[=<OPEN>]`
+- And the output contains `[default: <app name> <version>]`
 - When I run `./bin/doc_producer_demo config --help`
 - Then the output contains `-s, --store <STORE>`
 - And the output contains `get  Print a configuration value`

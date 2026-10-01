@@ -131,6 +131,97 @@ exit: 2
                            [default: false]
 ```
 
+## Scenario: a bare --color takes its implicit value and leaves the operands alone
+
+FUNC-PARSE-029 AC1, AC4 (ADR-0031). `--color` is an optional-value
+enumeration (`always`, `auto`, `never`; implicit value `always`, default
+`auto`): a bare `--color` never consumes the next word. The color mode is
+visible: `always` colors the directory names like GNU ls (`ESC[01;34m`),
+`cat -v` prints the escape character as `^[`.
+
+- When I run `sh -c "./bin/ls_like --color scratch | cat -v"`
+- Then I get no error
+- And the output is `a.txt b.txt ^[[01;34msub^[[0m`
+- When I run `./bin/ls_like --color`
+- Then I get no error
+- And the output contains `alire.toml`
+
+## Scenario: without --color the default auto colors nothing in a pipe
+
+The default `auto` colors only a terminal; bbt reads the output through a
+pipe.
+
+- When I run `sh -c "./bin/ls_like scratch | cat -v"`
+- Then the output is `a.txt b.txt sub`
+
+## Scenario: --color=WHEN attaches the value
+
+FUNC-PARSE-029 AC2.
+
+- When I run `sh -c "./bin/ls_like --color=never scratch | cat -v"`
+- Then I get no error
+- And the output is `a.txt b.txt sub`
+- When I run `sh -c "./bin/ls_like --color=always scratch | cat -v"`
+- Then I get no error
+- And the output is `a.txt b.txt ^[[01;34msub^[[0m`
+- When I run `sh -c "./bin/ls_like --color=auto scratch | cat -v"`
+- Then I get no error
+- And the output is `a.txt b.txt sub`
+
+## Scenario: the word after a bare --color is a directory operand
+
+FUNC-PARSE-029 AC4: no greedy capture, `never` is listed as a directory and
+the bare `--color` means `always` (colored `sub`).
+
+- When I run `sh -c "./bin/ls_like --color never scratch; echo exit: $?"`
+- Then the output contains `ls_like: cannot access 'never': not a readable directory`
+- And the output contains `scratch:`
+- And the output contains `a.txt b.txt`
+- And the output contains `exit: 2`
+- And the output does not contain `is not one of the allowed values`
+- When I run `sh -c "./bin/ls_like --color never scratch 2>/dev/null | cat -v"`
+- Then the output is
+```
+scratch:
+a.txt b.txt ^[[01;34msub^[[0m
+```
+
+## Scenario: an unknown or empty --color value is a usage error
+
+FUNC-PARSE-029 AC6, FUNC-PARSE-030 (the empty value is bound, then
+rejected by the enumeration conversion).
+
+- When I run `sh -c "./bin/ls_like --color=bogus scratch; echo exit: $?"`
+- Then the output contains `error: value 'bogus' is not one of the allowed values: 'always', 'auto', 'never'`
+- And the output contains `exit: 2`
+- And the output does not contain `a.txt`
+- When I run `sh -c "./bin/ls_like --color= scratch; echo exit: $?"`
+- Then the output contains `error: value '' is not one of the allowed values: 'always', 'auto', 'never'`
+- And the output contains `exit: 2`
+- And the output does not contain `a.txt`
+
+## Scenario: after -- a --color word is an operand
+
+FUNC-PARSE-029 AC12.
+
+- When I run `sh -c "./bin/ls_like -- --color; echo exit: $?"`
+- Then the output contains `ls_like: cannot access '--color': not a readable directory`
+- And the output contains `exit: 2`
+
+## Scenario: the help shows the optional value of --color
+
+FUNC-HELP-021 AC1. The placeholder name comes from the long name (tech spec
+4.8, Q4: `COLOR`, not `WHEN`); the implicit value is not printed. The
+second run flattens the help (`tr -s`) so that a wrapped annotation still
+matches.
+
+- When I run `./bin/ls_like --help`
+- Then I get no error
+- And the output contains `--color[=<COLOR>]`
+- And the output does not contain `--color <COLOR>`
+- When I run `sh -c "./bin/ls_like --help | tr -s '[:space:]' ' '"`
+- Then the output contains `[default: auto] Allowed: always, auto, never`
+
 ## Scenario: the version flag prints the application version
 
 - When I run `./bin/ls_like --version`

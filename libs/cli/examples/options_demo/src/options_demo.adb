@@ -18,6 +18,11 @@
 --    options_demo --format=xml-doc -> Use explicit per-value representation
 --    options_demo --profile=safe_mode -> Use underscore separator configuration
 --    options_demo --include="*.txt" --include="*.md" -> Repeatable string option
+--    options_demo --include="*.txt,*.md" -i c -> Comma-delimited values (3 values)
+--    options_demo --include a b -> Usage error, help proposes '--include a,b'
+--    options_demo --tag 'a;b' c,d -> Variadic delimited option (a, b, c, d)
+--    options_demo --workers 4 -> Integer option; absent: no value, the help
+--                                shows the hint [default: number of CPUs]
 --    options_demo --port=9000 --format=xml-doc --profile=safe_mode -> Multiple options
 --    options_demo --help -> Shows configured values in help
 --    options_demo --port=99999 -> "error:" value out of range (exit 2)
@@ -32,6 +37,11 @@
 --    - Create_Option with Default parameter
 --    - Create_Option with Occurrences => Repeatable (one value per
 --      occurrence, each occurrence appends)
+--    - Create_Option with Arity_In => One_Plus and Delimiters => "," (one
+--      word per occurrence, split on the delimiter)
+--    - Create_Option with Delimiters => ",;" and Word_Capture => Variadic
+--      (the occurrence also captures the following bare words)
+--    - Create_Option with Default_Hint (display-only default text)
 --    - Get_Value / Get_Values / Value_Count for type-safe value access in handlers
 --    - Automatic range/enum validation
 --
@@ -68,6 +78,8 @@ begin
    Root.Add_Option (App, Types.Format_Option);
    Root.Add_Option (App, Types.Profile_Option);
    Root.Add_Option (App, Types.Include_Option);
+   Root.Add_Option (App, Types.Tag_Option);
+   Root.Add_Option (App, Types.Workers_Option);
 
    Exit_Status := Root.Run (App);
    Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status (Exit_Status));

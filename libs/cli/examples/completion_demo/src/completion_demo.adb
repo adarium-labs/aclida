@@ -18,6 +18,10 @@
 --    - FUNC-SHELL-015: in the nested chain "project build", options inherited
 --      from the ancestor command "project" (--project-dir) are offered
 --      alongside the deepest command's own options.
+--    - FUNC-SHELL-020: delimited and optional values in "project build":
+--      "--tag quick,s<TAB>" completes the field after the last delimiter
+--      (quick,slow); a bare "--color" never takes the next word, while
+--      "--color=<TAB>" offers always, never, auto.
 --    - Value_Hint metadata for shell-native path completion
 --    - Custom Completion_Provider callbacks for dynamic suggestions
 --
@@ -28,6 +32,8 @@
 --    completion_demo generate --output ./completion_demo.sh --format json
 --    completion_demo inspect --config-dir ~/.config/completion_demo
 --    completion_demo project build                   # nested chain (FUNC-SHELL-015)
+--    completion_demo project build --tag quick,slow --color=never
+--    completion_demo __complete -- project build --tag quick,s   # quick,slow
 --
 -------------------------------------------------------------------------------
 
@@ -90,6 +96,7 @@ begin
 
    Root.Add_Option (App, Project_Id, Handler.Project_Dir_Option);
    Root.Add_Option (App, Build_Id, Handler.Tag_Option);
+   Root.Add_Option (App, Build_Id, Handler.Color_Option);
 
    --  Register captured handles on the appropriate subcommands.
    --  Completion metadata (Value_Hint, Completion_Provider) is already

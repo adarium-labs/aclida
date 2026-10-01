@@ -26,6 +26,7 @@
 --  Usage Examples:
 --    mygit status                      # or: mygit st
 --    mygit commit -m "Initial commit"  # or: mygit ci -m "..."
+--    mygit commit -m ""                # empty value bound: commit aborted
 --    mygit branch -a                   # or: mygit br -a
 --    mygit remote                      # lists remotes (no subcommand)
 --    mygit remote add origin https://github.com/user/repo.git

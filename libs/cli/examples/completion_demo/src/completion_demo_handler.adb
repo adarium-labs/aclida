@@ -90,6 +90,7 @@ package body Completion_Demo_Handler is
       IO.Put_Line ("  completion_demo project build --<TAB>");
       IO.Put_Line ("    -> --project-dir (inherited from 'project')");
       IO.Put_Line ("    -> --tag        (local to 'build')");
+      IO.Put_Line ("    -> --color      (local to 'build', optional value)");
    end Handle_Project;
 
    procedure Handle_Project_Build (Context : in out Ctx.Execution_Context) is

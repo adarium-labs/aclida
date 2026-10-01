@@ -20,6 +20,9 @@
 #   inherited options       - `config` parent options inherited by get/set
 #   variadic arguments      - One_Plus positional + Repeatable option
 #   prerequisites           - Require_Directory / Require_Environment on `sync`
+#   x-aclida-delimiter(-alternatives) - `collect --exclude`, Delimiters => ",;"
+#   x-aclida-implicit-value - `serve --open[=BROWSER]`, Create_Optional_Value_Option
+#   x-aclida-default-hint   - `serve --title`, Default_Hint => "<app name> <version>"
 #
 # Usage:
 #   alr build

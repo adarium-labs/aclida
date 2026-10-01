@@ -5,10 +5,12 @@
 #   - Multiple subcommands with shared and unique options
 #   - Real-world CLI patterns (commit, branch, remote, stash)
 #   - Comprehensive help system integration
+#   - Empty values are values: commit -m "" reaches the handler (FUNC-PARSE-030)
 #
 # Usage:
 #   alr build && ./bin/git_like_app status
 #   alr build && ./bin/git_like_app commit -m "message"
+#   alr build && ./bin/git_like_app commit -m ""   # Aborting commit due to empty commit message.
 #   alr build && ./bin/git_like_app branch -a
 #   alr build && ./bin/git_like_app remote add origin url
 

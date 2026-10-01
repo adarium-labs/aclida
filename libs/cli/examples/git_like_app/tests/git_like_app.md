@@ -54,6 +54,24 @@ error into the output.
 - Then the output contains `error: no commit message provided`
 - And the output contains `usage: mygit commit -m <message>`
 - And the output contains `exit: 1`
+- And the output does not contain `Aborting commit due to empty commit message.`
+
+## Scenario: an explicit empty message reaches the handler
+
+FUNC-PARSE-030 AC1 (ADR-0031): `-m ""` binds the empty value, so the handler
+tells "empty" (`Aborting commit ...`) from "not given". `--message=` is the
+same value in the attached form.
+
+- When I run `sh -c "./bin/git_like_app commit -m ''; echo exit: $?"`
+- Then the output contains `Aborting commit due to empty commit message.`
+- And the output does not contain `error: no commit message provided`
+- And the output does not contain `requires a value`
+- And the output does not contain `[main abc1234]`
+- When I run `sh -c "./bin/git_like_app commit --message=; echo exit: $?"`
+- Then the output contains `Aborting commit due to empty commit message.`
+- And the output does not contain `requires a value`
+- When I run `sh -c "./bin/git_like_app commit --message ''; echo exit: $?"`
+- Then the output contains `Aborting commit due to empty commit message.`
 
 ## Scenario: the message option without its value is a usage error
 

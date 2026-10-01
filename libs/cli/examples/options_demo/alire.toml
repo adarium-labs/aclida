@@ -5,10 +5,16 @@
 #   - Constrained.Enumerations: Enum options with trimmed and explicit CLI values
 #   - Create_Option with Default parameter
 #   - Get_Value for type-safe value access in handlers
+#   - Option value surface (ADR-0031):
+#       --include: Delimiters => ",", One_Word, Repeatable (FUNC-PARSE-015)
+#       --tag:     Delimiters => ",;", Word_Capture => Variadic (FUNC-PARSE-015)
+#       --workers: Default_Hint => "number of CPUs" (FUNC-HELP-020)
 #
 # Usage:
 #   alr build && ./bin/options_demo --port=3000 --format=pretty-json --profile=safe_mode
 #   alr build && ./bin/options_demo --format=xml-doc
+#   alr build && ./bin/options_demo --include=*.txt,*.md -i c
+#   alr build && ./bin/options_demo --tag 'a;b' c,d --workers 4
 #   alr build && ./bin/options_demo --help
 
 name = "options_demo"

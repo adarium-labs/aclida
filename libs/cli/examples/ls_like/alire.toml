@@ -1,3 +1,19 @@
+# ls_like Example - an ls-like directory listing
+#
+# Demonstrates:
+#   - Captured Flag_Access handles (-a/--all, -1/--one-per-line)
+#   - A variadic positional (zero or more directories)
+#   - An optional-value enumeration option, GNU ls style (FUNC-PARSE-029):
+#     --color[=WHEN] with WHEN in always, auto, never; a bare --color means
+#     always and never consumes the next word; absent, the default is auto
+#
+# Usage:
+#   alr build && ./bin/ls_like -a1 src
+#   alr build && ./bin/ls_like --color src          # directory names colored
+#   alr build && ./bin/ls_like --color=never src
+#   alr build && ./bin/ls_like --color never src    # "never" is a directory operand
+#   alr build && ./bin/ls_like --help
+
 name = "ls_like"
 description = ""
 version = "0.1.0-dev"

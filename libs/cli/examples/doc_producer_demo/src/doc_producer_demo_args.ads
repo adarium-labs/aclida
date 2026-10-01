@@ -20,7 +20,10 @@
 --    Internal_Census_Flag  hidden (never documented by the man pages)
 --    Config_Store_Opt      parent-option inheritance for config get/set
 --    Collect_Paths_Arg     variadic positional (One_Plus)
+--    Serve_Open_Opt        optional-value option (implicit value "system")
+--    Serve_Title_Opt       display-only default hint (Default_Hint)
 --    Collect_Exclude_Opt   repeatable option (Occurrences => Repeatable)
+--                          with the delimiters ',' and ';' (Delimiters)
 --
 --  All root-level handles keep Inheritable => True (the default) so every
 --  subcommand page rendered by aclida-doc shows the "OPTIONS INHERITED FROM
@@ -160,6 +163,25 @@ package Doc_Producer_Demo_Args is
         Description => To_String_Type ("Address the demo document server listens on"),
         Default     => To_String_Type ("127.0.0.1"));
 
+   --  Optional-value option (FUNC-PARSE-029, overload A): "--open" alone
+   --  binds the implicit value "system", "--open=firefox" the attached one;
+   --  the next word is never consumed.  The dump carries the holder with
+   --  "required": false and x-aclida-implicit-value (REQ-IRJSON-018).
+   Serve_Open_Opt : constant Args.Argument_Access :=
+     Strings_Pkg.Create_Optional_Value_Option
+       (Long_Name      => To_String_Type ("open"),
+        Description    => To_String_Type ("Open the index in a browser (a bare --open uses the system browser)"),
+        Implicit_Value => To_String_Type ("system"));
+
+   --  Display-only default hint (FUNC-HELP-020): the help, the man and the
+   --  Markdown pages show "[default: <app name> <version>]"; an absent
+   --  --title binds no value.  The dump carries x-aclida-default-hint.
+   Serve_Title_Opt : constant Args.Argument_Access :=
+     Strings_Pkg.Create_Option
+       (Long_Name    => To_String_Type ("title"),
+        Description  => To_String_Type ("Title of the served document index"),
+        Default_Hint => To_String_Type ("<app name> <version>"));
+
    ---------------------------------------------------------------------------
    --  5. `collect <paths>+` — variadic positional + repeatable option
    ---------------------------------------------------------------------------
@@ -174,7 +196,9 @@ package Doc_Producer_Demo_Args is
      Strings_Pkg.Create_Option
        (Long_Name   => To_String_Type ("exclude"),
         Short_Name  => 'x',
-        Description => To_String_Type ("Glob to exclude (may be repeated, e.g. --exclude *.tmp)"),
+        Description => To_String_Type ("Glob to exclude (may be repeated or listed, e.g. --exclude '*.tmp;*.bak')"),
+        Arity_In    => Arity.One_Plus,
+        Delimiters  => To_String_Type (",;"),
         Occurrences => Args.Repeatable);
 
    ---------------------------------------------------------------------------

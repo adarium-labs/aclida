@@ -14,22 +14,55 @@
 --    Positional directory arguments are read through the captured variadic
 --    positional handle (Ls_Flags.Directories_Arg).
 --
+--    The optional-value --color[=WHEN] option is read through its captured
+--    handle (Ls_Flags.Color_Option): Always colors directory names like GNU
+--    ls (ESC[01;34m), Never does not, Auto colors only when standard output
+--    is a terminal.
+--
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Context; use Aclida.CLI.Context;
 with String_Types;       use String_Types;
+with Ada.Characters.Latin_1;
 with Ada.Containers.Indefinite_Ordered_Sets;
 with Ada.Directories;    use Ada.Directories;
 with Ada.Text_IO;        use Ada.Text_IO;
+with Interfaces.C;
 with Ls_Flags;
 
 procedure Ls_Handler (Context : in out Execution_Context) is
+
+   use type Interfaces.C.int;
+   use type Ls_Flags.Color_When;
+
+   --  POSIX isatty: True when the file descriptor is a terminal.
+   function C_Isatty (File_Descriptor : Interfaces.C.int) return Interfaces.C.int
+   with Import, Convention => C, External_Name => "isatty";
+
+   STDOUT_FILE_DESCRIPTOR : constant Interfaces.C.int := 1;
+
+   --  GNU ls default color of a directory (di=01;34) and the reset sequence.
+   DIRECTORY_COLOR : constant String := Ada.Characters.Latin_1.ESC & "[01;34m";
+   RESET_COLOR     : constant String := Ada.Characters.Latin_1.ESC & "[0m";
 
    --  Read flag values through captured handles — no by-name Ctx lookup.
    --  @relation(FUNC-HCAA-003)
    All_Entries  : constant Boolean := Aclida.CLI.Arguments.Get_Flag (Ls_Flags.All_Flag);
    One_Per_Line : constant Boolean := Aclida.CLI.Arguments.Get_Flag (Ls_Flags.List_Flag);
+
+   --  --color: the attached value, the implicit Always (bare --color) or the
+   --  default Auto (no occurrence).  @relation(FUNC-HCAA-003, FUNC-PARSE-029)
+   Color_Mode : constant Ls_Flags.Color_When :=
+     (if Ls_Flags.Colors.Has_Value (Ls_Flags.Color_Option)
+      then Ls_Flags.Colors.Get_Value (Ls_Flags.Color_Option)
+      else Ls_Flags.Auto);
+
+   Use_Color : constant Boolean :=
+     (case Color_Mode is
+        when Ls_Flags.Always => True,
+        when Ls_Flags.Never  => False,
+        when Ls_Flags.Auto   => C_Isatty (STDOUT_FILE_DESCRIPTOR) /= 0);
 
    --  Directory operands, read through the captured positional handle.
    --  @relation(FUNC-HCAA-003)
@@ -46,12 +79,21 @@ procedure Ls_Handler (Context : in out Execution_Context) is
    --  error (no "dir:" header), the other operands are still listed, and
    --  the exit status is 2.
    procedure List_Directory (Dir_Path : String; With_Header : Boolean := False) is
-      Entries : Set := Empty_Set;
+      Entries     : Set := Empty_Set;
+      Directories : Set := Empty_Set;
 
       procedure Process_File_Entry (Directory_Entry : Directory_Entry_Type) is
       begin
          Entries.Insert (Simple_Name (Directory_Entry));
+         if Kind (Directory_Entry) = Directory then
+            Directories.Insert (Simple_Name (Directory_Entry));
+         end if;
       end Process_File_Entry;
+
+      --  The entry name as printed: directory names are colored when color
+      --  is on.
+      function Display_Name (Name : String) return String
+      is (if Use_Color and then Directories.Contains (Name) then DIRECTORY_COLOR & Name & RESET_COLOR else Name);
 
    begin
       begin
@@ -79,9 +121,9 @@ procedure Ls_Handler (Context : in out Execution_Context) is
                goto Continue;
             end if;
             if One_Per_Line then
-               Put_Line (Dir_Entry);
+               Put_Line (Display_Name (Dir_Entry));
             else
-               Put ((if First then "" else " ") & Dir_Entry);
+               Put ((if First then "" else " ") & Display_Name (Dir_Entry));
             end if;
             First := False;
             <<Continue>>
