@@ -11,9 +11,9 @@ Draft until the maintainer approves them).
 
 | ID     | Area                     | Summary                                                          | Session | Status                     |
 |--------|--------------------------|------------------------------------------------------------------|---------|----------------------------|
-| KI-005 | Diagnostics / wording    | Inconsistent message wording; no message style guide             | S4      | open                       |
-| KI-006 | Diagnostics / rendering  | Errors do not show where the command line is wrong               | S4      | open                       |
-| KI-007 | Diagnostics / context    | "Unknown command" where "Unexpected argument" is meant            | S4      | open                       |
+| KI-005 | Diagnostics / wording    | Inconsistent message wording; no message style guide             | S4      | fixed (6ecab13, bf46123, 5d14828) |
+| KI-006 | Diagnostics / rendering  | Errors do not show where the command line is wrong               | S4      | fixed (1fa3d00, 7a76a0d, 709394d) |
+| KI-007 | Diagnostics / context    | "Unknown command" where "Unexpected argument" is meant            | S4      | fixed (7a76a0d)            |
 | KI-008 | API / types              | Option and positional arity share one type (runtime-only check)   | S5      | open                       |
 | KI-009 | Runtime / state          | Root command state is not reset at the start of a run            | S1      | fixed (fd4c904, af4c359)   |
 | KI-010 | Tests                    | No output capture, no integration or end-to-end layer            | S2      | fixed (1ff89cf, e212530, ff0ef1b) |
@@ -29,19 +29,19 @@ Draft until the maintainer approves them).
 | KI-020 | Help / rendering         | Wrapping, column width and annotation defects in help output     | S2b     | fixed (2267bb7)            |
 | KI-021 | Help / encoding          | Double-encoded ellipsis in an optional variadic positional       | S1b     | fixed (7c93fbd; anystring 57dc941) |
 | KI-022 | Help / inheritance       | Inherited options missing from sub-command help                  | S2b     | fixed (45c18f2)            |
-| KI-023 | Validation               | Spurious arity error after a positional conversion error         | S4      | open                       |
-| KI-024 | API / validation         | Declaration checks ignore built-ins and duplicate positionals    | S1b, S4 | partial (95e6285), rest S4 |
-| KI-025 | Hooks                    | Four hook points never dispatched; no On_Finalize on parse error | S4      | open                       |
-| KI-026 | Parsing / direct mode    | Direct mode swallows sub-command words                           | S4      | open                       |
+| KI-023 | Validation               | Spurious arity error after a positional conversion error         | S4      | fixed (709394d)            |
+| KI-024 | API / validation         | Declaration checks ignore built-ins and duplicate positionals    | S1b, S4 | fixed (95e6285, 4ff6289)   |
+| KI-025 | Hooks                    | Four hook points never dispatched; no On_Finalize on parse error | S4      | fixed (fe2f617, 92c59a8)   |
+| KI-026 | Parsing / direct mode    | Direct mode swallows sub-command words                           | S4      | fixed (4ff6289)            |
 | KI-027 | Completion               | Missing leaf options, re-offered single options, allowed values  | S2b     | fixed (651111d)            |
-| KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | S1b, S4 | partial (ea4ede9), rest S4 |
-| KI-029 | Diagnostics / details    | Small message defects found by the examples audit                | S4      | open                       |
+| KI-028 | Environment              | Standalone env defaults not applied; env errors unattributed     | S1b, S4 | fixed (ea4ede9, 709394d)   |
+| KI-029 | Diagnostics / details    | Small message defects found by the examples audit                | S4      | fixed (7a76a0d, bf46123, 16eaa87, 92c59a8) |
 | KI-030 | Code hygiene / AoRTE     | Uninitialised null-excluding component in `Concrete_Effects`     | S1b     | fixed (fecdca4)            |
 | KI-031 | Examples                 | Example code defects found by the S1 audit                       | S2      | fixed (c1b2a1f)            |
-| KI-032 | Validation / rules       | Relationship conditions count declared defaults as present       | S4      | open                       |
-| KI-033 | Exit codes               | BSD exit-code style declares 64 (EX_USAGE); usage errors exit 2  | S4      | open                       |
-| KI-034 | Deprecation              | Deprecated commands and options print no notice at run time      | S4      | open                       |
-| KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | S2c, S4 | fixed (958ccd0); point 3 S4 |
+| KI-032 | Validation / rules       | Relationship conditions count declared defaults as present       | S4      | fixed (709394d)            |
+| KI-033 | Exit codes               | BSD exit-code style declares 64 (EX_USAGE); usage errors exit 2  | S4      | fixed (7a76a0d)            |
+| KI-034 | Deprecation              | Deprecated commands and options print no notice at run time      | S4      | fixed (fe2f617)            |
+| KI-035 | docgen / aclida-doc      | `--output-dir` creates one level only; dump category names       | S2c, S4 | fixed (958ccd0, 7a76a0d)   |
 | KI-036 | Examples                 | Example defects found while writing the S2 scenarios             | S2c, S5 | fixed (647eceb, c489986); `-m ""` S5 |
 | KI-037 | Runtime / vss            | `__dump-registry` overflows the stack under the vss backend      | S2      | fixed (48b5ef1)            |
 | KI-038 | docgen / inheritance     | Man and Markdown list non-inheritable ancestor options           | S2c     | fixed (31a510d)            |
@@ -119,6 +119,23 @@ rule exists to check a new message against.
   **warning**, not a blocking check (Q-005-3).
 * Every framework msgid is rewritten to the guide (pre-1.0: acceptable).
 
+**Resolution (2026-10-01, `6ecab13`, `bf46123`, `5d14828`) — fixed;
+requirement FUNC-DIAG-010 (Draft).**
+
+* Guide `docs/guides/diagnostic-messages.md`: structure (message, spans,
+  `help:`, `note:`), rustc format, names as typed with their dashes, fixed
+  terms, SimpleEnglish Plain wording, pattern table, translation contexts
+  (`error`, `warning`, `help`, `note`, `label`).
+* `tools/ste_lint/` vendors `ste_lint.py` (SimpleEnglish @ 32ea2d3, MIT);
+  `tools/lint_messages.sh` lints each msgid of the `.pot` as one procedural
+  sentence and always exits 0. 0 warnings at the close of S4.
+* Every framework msgid is rewritten (conversion, arity, validators,
+  relationships, typed rules, prerequisites, shortcuts, completion, parser,
+  built-in commands, internal errors); `Arguments.Get_Display_Name` gives
+  the option name with its dashes. `.pot` regenerated.
+* Application texts (`With_Message`, validator messages, `aclida-doc`'s own
+  checks) stay as the application writes them.
+
 ## KI-006 — Diagnostic rendering: show where the command line is wrong
 
 **Wish (maintainer).** Re-display the invocation, highlight the faulty
@@ -173,6 +190,41 @@ then the explanation.
   block each), i18n of the labels, stderr only, exit codes unchanged. A new
   ADR records the design.
 
+**Resolution (2026-10-01, `1fa3d00`, `4ff6289`, `7a76a0d`, `709394d`,
+`fe2f617`, `16eaa87`, `92c59a8`) — fixed; ADR-0030 (accepted),
+FUNC-DIAG-001 to 012 (Draft).**
+
+* *Value.* `Aclida.CLI.Diagnostics`: severity, kebab-case code (not
+  displayed), message as `Translated_Text` (msgid, msgctxt, untranslated
+  parameters, text), argv, spans (token, character range, primary or
+  secondary, insertion point, label), `help` / `note` lines, command path,
+  exit code. The terminal renderer is one consumer; KI-019 stays open.
+* *Renderer.* `Aclida.CLI.Diagnostics.Rendering`: minimal POSIX re-quoting
+  of the argv, `^` / `-` markers always present, red + bold primary and
+  dimmed secondary through `Aclida.Terminal` (`NO_COLOR` honoured, Capture
+  sinks plain), inline label for the rightmost span, the others hang; long
+  lines elided with `…` around the spans, then a window centred on the
+  primary span fitted to `Resolved_Terminal_Width` (80 for Capture sinks),
+  secondaries outside the window as notes. Several diagnostics: one block
+  each, sorted by position.
+* *Producers.* The lexer and parser record a `Source_Loc` per token
+  (`4ff6289`); parse, conversion, arity, validation, relationship and
+  typed-rule errors, environment and provider values, built-in commands
+  and internal errors all build diagnostics. Did-you-mean suggestions are
+  `help:` lines (options, commands, values).
+* *Constraints.* One span per argument involved (`Collect_Involved` on the
+  conditions and effects): primary on the faulty option, labelled
+  secondaries, the value for a condition on a value, a labelled insertion
+  point for a missing option, `With_Message` kept, a note with the
+  condition when the message is the framework's.
+* *Application API.* `Context.Report (D)` and `Report_Error (Handle,
+  Message)` point an error at a captured handle (ADR-0015); `Set_Error`
+  stays as a span-less diagnostic.
+* Tests: suites `Aclida_Diagnostics_Rendering_Tests`,
+  `Aclida_Parse_Diagnostics_Tests`, `Aclida_Constraint_Diagnostics_Tests`,
+  `Aclida_Application_Diagnostics_Tests` (byte-exact, with and without
+  color); every bbt scenario updated (`8c999a2`).
+
 ## KI-007 — Context-aware "unexpected" diagnostics
 
 **Evidence.** `aclida-doc --output-dir out --no-section EXAMPLES AUTHORS`
@@ -192,6 +244,22 @@ single-value option, nor a command whose only subcommands are the built-ins
 * `--no-section` (and `--see-also`) keep one value per occurrence plus the
   comma list (`--no-section EXAMPLES,AUTHORS`); the greedy form stays
   rejected (Q-007-1).
+
+**Resolution (2026-10-01, `7a76a0d`) — fixed; FUNC-PARSE-023 amended
+(Draft, AC13–AC15).**
+
+* A surplus token after an option that consumed its values reads
+  `unexpected argument 'AUTHORS'`, with a note on the occurrence rule and
+  the help `repeat the option or use a list: '--no-section
+  EXAMPLES,AUTHORS'` (the list form when the option declares a delimiter,
+  `Arguments.Set_List_Delimiter`; aclida-doc declares `,` for
+  `--no-section` / `--see-also`).
+* A command with only built-in sub-commands reports `unexpected argument`;
+  a close match of a real sub-command keeps `unknown command` with its
+  `help:` suggestion, else `help: to list the commands, run '<app> --help'`.
+* Maintainer decision: in Collector mode, surplus positionals are
+  collected as unknown parameters (no error); Strict mode reports them.
+* bbt: `aclida_doc.md` (`--no-section EXAMPLES AUTHORS`).
 
 ## KI-008 — Distinct arity type for options
 
@@ -830,6 +898,18 @@ Same with `advanced_parsing build invalid` (`target: accepts at most 1
 value, got 2`). Related: `advanced_parsing build docker archive` exits 0 and
 silently ignores the extra positional `archive`.
 
+**Resolution (2026-10-01, `709394d`, `7a76a0d`) — fixed; FUNC-PARSE-023
+amended (Draft).**
+
+* A conversion error marks the argument (`Run_Conversion_Failed`): no arity
+  error follows it. `convert a b csv 17` reports one diagnostic, on `17`,
+  labelled `for the argument '<workers>'`.
+* A surplus positional is no longer dropped: Strict mode reports
+  `unexpected argument`; Collector mode (`advanced_parsing`) collects it as
+  an unknown parameter, by maintainer decision, so `build docker archive`
+  still exits 0 there.
+* bbt: `positional_args_demo`, `advanced_parsing`.
+
 ## KI-024 — Declaration checks ignore built-ins and duplicate positionals
 
 KI-016 checks the entries of the registry only; the built-in `--help` /
@@ -862,6 +942,22 @@ built-ins moved to S4.**
   check does not cover; the example was fixed with KI-031 in S2 (the
   positionals now go on their own sub-commands with `Add_Argument`).
 
+**Resolution, built-ins (2026-10-01, `4ff6289`) — fixed; FUNC-PARSE-027
+(AC15–AC16) and FUNC-PARSE-028 amended (Draft).**
+
+* *Classification by level* (maintainer decision). The lexer and parser
+  read each token with the options visible at its command level
+  (`Tokenize_Args_Leveled`, `Classify_Levels`): the nearest definition
+  wins, an off-level one only gives the token shape. A sub-command's own
+  value-taking `--version` shadows the built-in flag below that level:
+  `package_manager_app install gnatcoll --version=2.0` (and `--version
+  2.0`) runs with 2.0; `pkg --version` still prints the version.
+* `Has_Conflicting_Declaration` gains a per-command overload: a conflict is
+  a same spelling with another shape on the same command only.
+* An option typed before its command gets `help: write '--x' after the
+  command 'y'` (or a note naming the command it belongs to).
+* bbt: `package_manager_app` (KI-024 scenario).
+
 ## KI-025 — Hook points never dispatched
 
 `Root_Command` / `Execution` never invoke `On_Pre_Parse`, `On_Post_Parse`,
@@ -874,6 +970,23 @@ error (`hook_points_example`). The S2 scenarios also show it skipped after
 `--help` / `--version` (`hook_points_example`) and after a validation error
 or an unknown command (`telemetry_hook_example deploy`, `bogus`,
 `status --bogus`), against FUNC-HOOK-006.
+
+**Resolution (2026-10-01, `fe2f617`, `92c59a8`) — fixed; FUNC-HOOK-006
+amended (Draft).**
+
+* On_Pre_Parse runs after On_Initialize, On_Post_Parse after the defaults
+  are applied, On_Parse_Error on a parse error and On_Command_Not_Found on
+  an unknown command (both before the diagnostic).
+* `Run_With_Argv` wraps the run and fires On_Finalize on every path after
+  a successful On_Initialize (success, handler error, parse and validation
+  errors, unknown command, help and version exits), except the documented
+  topic dispatch (ADR-0022). The finalize context carries the exit code
+  and the last error of the run (`92c59a8`: it saw exit 0 and no error).
+* Examples: `hook_points` registers an On_Parse_Error hook; the showcase
+  parse-error traces no longer depend on `--verbose` (no flag is bound when
+  they run; `--tag a,b` folding is a trace only).
+* Tests: `Test_Hooks_Dispatched` (counts and the finalize outcome); bbt:
+  `hook_points`, `telemetry_hook`, `showcase_app`.
 
 ## KI-026 — Direct mode swallows sub-command words
 
@@ -890,6 +1003,17 @@ sub-command word:
 
 Needs a design decision: forbid sub-commands on a direct-mode root, or
 resolve sub-command words before binding positionals.
+
+**Resolution (2026-10-01, `4ff6289`) — fixed; FUNC-CMD-006 amended
+(Draft).**
+
+* Maintainer decision: sub-command words are resolved before the
+  positionals of a direct-mode root are bound. `hello_world help` prints
+  the root help; `hook_points_example rollback production` and `status`
+  run their commands; `ls_like help` prints the help.
+* A word that comes after a positional is a value, not a command:
+  `hello_world Alice help` reports `unexpected argument 'help'`.
+* bbt: `hello_world`, `hook_points`, `ls_like`.
 
 ## KI-027 — Completion defects
 
@@ -964,6 +1088,19 @@ S4.**
 * Points 2 (errors not naming the variable) and 3 (`FORCE_COLOR` source)
   belong to the diagnostic rework of S4.
 
+**Resolution, points 2–3 (2026-10-01, `709394d`) — fixed; FUNC-ENV-004
+and FUNC-ENV-008 amended (Draft).**
+
+* Point 2: a value read from the environment that fails conversion or
+  validation is a span-less diagnostic with `note: the value comes from
+  the environment variable 'MYAPP_LOG_LEVEL'` (a sensitive value is never
+  shown: `the value of the environment variable '…' is not valid`). A
+  configuration-provider value names its provider the same way.
+* Point 3: in presence mode an unset or empty variable leaves the flag
+  unset (`source=UNSET`); any non-empty value sets it from the
+  environment.
+* Tests: `Test_Env_Value_Error`; bbt: `env_mapping`, `env_vars`.
+
 ## KI-029 — Diagnostic details (for S4, with KI-005 / KI-007)
 
 * The unknown-option message drops the dashes (`Error: Unknown option
@@ -988,6 +1125,23 @@ S4.**
   * `Option 'host' requires a value` drops the dashes too
     (`value_provider_dotenv --host`);
   * `aclida-doc --format pdf` suggests `man`.
+
+**Resolution (2026-10-01, `7a76a0d`, `bf46123`, `16eaa87`, `92c59a8`) —
+fixed.**
+
+* Option names keep their dashes everywhere (`Get_Display_Name`); a
+  positional is named `'<email>'`, as an argument.
+* `--verbose --no-verbose`: `option '--no-verbose' cannot be used more
+  than once`, spans on both occurrences and `note: '--verbose' and
+  '--no-verbose' set the same option`.
+* Suggestions: no duplicates, sorted by distance then name, at most
+  `max(1, length / 3)` edits away; value suggestions are `help:` lines.
+* Validator text alone, no `Validation failed:` header; relationship
+  rules read `options '--json', '--yaml' cannot be used together`,
+  `'--encrypt' requires '--sign'`, `one of '--ssl', '--debug' is
+  required`; values unescaped; float ranges in decimal form
+  (`0.1 .. 3600`).
+* bbt: every example scenario (`8c999a2`).
 
 ## KI-030 — Uninitialised null-excluding component (AoRTE)
 
@@ -1100,6 +1254,13 @@ count explicit occurrences (and environment values) only.
 line, the environment or a configuration provider makes an option present;
 its declared default does not.
 
+**Resolution (2026-10-01, `709394d`) — fixed; FUNC-VAL-003 amended
+(Draft, AC1).** `Rel_Is_Argument_Present` counts the sources CLI,
+Environment and Configuration_Provider only. Test
+`Test_Default_Not_Present`; bbt: `constrained_strings_demo`,
+`showcase_app` (`install ada --port 80` is now rejected by the port
+validator only).
+
 ## KI-033 — BSD exit-code style declares 64 for usage errors
 
 `Set_Exit_Code_Style` with the BSD style installs `64 Usage error
@@ -1112,6 +1273,11 @@ errors to 64 under that style, or declare 2. The examples declared 64 too
 **Decision (maintainer, 2026-09-29) — S4.** Under the BSD style, usage
 errors exit with 64 (EX_USAGE), so the declared table is true.
 
+**Resolution (2026-10-01, `7a76a0d`) — fixed; REQ-EXIT-004 amended
+(Draft), FUNC-DIAG-011.** A usage diagnostic takes its exit code from the
+style: 64 when the style declares a 64 entry, else `Exit_Usage_Error` (2).
+Test `Test_BSD_Usage_Code`.
+
 ## KI-034 — No deprecation notice at run time
 
 Deprecated commands and options are marked in the help only: `git_like_app
@@ -1122,6 +1288,14 @@ checkout` / `co`, `validation_app --old-verbose`, `showcase_app -u /
 **Decision (maintainer, 2026-09-29) — S4.** Using a deprecated command or
 option prints a notice on standard error (framework msgid, as clap and
 picocli do); the command still runs.
+
+**Resolution (2026-10-01, `fe2f617`) — fixed; FUNC-DIAG-012 (Draft).**
+`warning: command 'co' is deprecated` / `warning: option '--old-verbose'
+is deprecated`, a secondary span on the word as typed and the
+declaration's deprecation message as a note; the command runs and the
+exit code is unchanged. Test `Test_Deprecated_Option`; bbt:
+`git_like_app` (`co`, `checkout`), `validation_app` (`--old-verbose`).
+Not done: `checkout --help` still does not mention the deprecation.
 
 ## KI-035 — aclida-doc and dump details
 
@@ -1146,6 +1320,12 @@ categories `"Output options:"` and so on, while the other examples
 the colon; the dump, the man `.SS` lines and the Markdown bold labels no
 longer end with `:`, and the help sub-headings of these examples read like
 the others. Dumps and goldens regenerated; the diff is the colon only.
+
+**Resolution, point 3 (2026-10-01, `7a76a0d`) — fixed; FUNC-DIAG-008
+(Draft).** A suggestion is at most `max(1, length / 3)` edits away (and
+never more than `Max_Distance`); the prefix bonus only changes the order.
+`aclida-doc --format pdf` gives no suggestion. Test
+`Test_Suggestion_Limits`; bbt: `aclida_doc.md`.
 
 ## KI-036 — Example defects found while writing the S2 scenarios
 
