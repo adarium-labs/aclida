@@ -60,7 +60,6 @@ is
    is
       use Ada.Strings.Unbounded;
       use Aclida_Docgen.Errors;
-      use Aclida_Docgen.Model;
       use Aclida_Docgen.Options;
       use Aclida_Docgen.Markdown;
       use Aclida_Docgen.Markdown_Escape;

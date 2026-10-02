@@ -20,10 +20,8 @@ with Aclida_Docgen.Filename;
 with Ada.Containers;
 with Ada.Containers.Vectors;
 with Ada.Strings.Fixed;
-with Ada.Strings.Unbounded;
 with Aclida_Docgen.Errors;
 with Aclida_Docgen.Roff;
-with Aclida_Docgen.Roff_Escape;
 with Aclida_Docgen.Unicode;
 
 package body Aclida_Docgen.Man_Renderer
@@ -136,7 +134,6 @@ is
       return Aclida_Docgen.Renderer.Render_Results.Result
    is
       use Aclida_Docgen.Errors;
-      use Aclida_Docgen.Model;
       use Aclida_Docgen.Options;
       use Aclida_Docgen.Roff;
       use Aclida_Docgen.Roff_Escape;
@@ -268,7 +265,6 @@ is
          --  pipeline's head order is the FIRST short alias, then the
          --  long name, then any remaining aliases.
          declare
-            use type Ada.Strings.Unbounded.Unbounded_String;
             Primary_Emitted : Boolean := False;
             Short_Token     : Ada.Strings.Unbounded.Unbounded_String;
             Short_Found     : Boolean := False;
@@ -724,7 +720,6 @@ is
                         Append_Text_Line (B, Arg_Head);
                      end;
                      declare
-                        use type Ada.Strings.Unbounded.Unbounded_String;
                         Arg_Line : Ada.Strings.Unbounded.Unbounded_String := Arg_It.Description;
                      begin
                         if Arg_It.Required then
@@ -848,7 +843,6 @@ is
                      Append_Tp (B);
                      Append_Text_Line (B, "\fB" & Protect_Output_Line (To_String (Standalone.Name)) & "\fR");
                      declare
-                        use type Ada.Strings.Unbounded.Unbounded_String;
                         Env_Line : Ada.Strings.Unbounded.Unbounded_String := Standalone.Description;
                      begin
                         if Length (Standalone.Default) > 0 then

@@ -157,18 +157,13 @@ is
    function Today_Utc_Image return String is
       use Ada.Calendar;
       Now_UTC : constant Time := Clock;
-      Y       : Year_Number;
-      Mo      : Month_Number;
-      D       : Day_Number;
-      H       : Formatting.Hour_Number;
-      Mi      : Formatting.Minute_Number;
-      S       : Formatting.Second_Number;
-      Sub     : Day_Duration;
-      Leap    : Boolean;
-      pragma Unreferenced (H, Mi, S, Sub, Leap);
    begin
-      Formatting.Split (Now_UTC, Y, Mo, D, H, Mi, S, Sub, Leap, 0);
-      return Padded_Image (Natural (Y)) & "-" & Padded_Image (Natural (Mo)) & "-" & Padded_Image (Natural (D));
+      return
+        Padded_Image (Natural (Formatting.Year (Now_UTC, Time_Zone => 0)))
+        & "-"
+        & Padded_Image (Natural (Formatting.Month (Now_UTC, Time_Zone => 0)))
+        & "-"
+        & Padded_Image (Natural (Formatting.Day (Now_UTC, Time_Zone => 0)));
    end Today_Utc_Image;
 
    ---------------------------------------------------------------------------

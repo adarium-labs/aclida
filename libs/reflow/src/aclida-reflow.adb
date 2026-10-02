@@ -444,24 +444,6 @@ package body Aclida.Reflow is
    --  @relation(FUNC-REFLOW-015)
    ---------------------------------------------------------------------------
 
-   --  UTF-8 code-point length of the code point starting at S (I).
-   function UTF8_Cp_Len (S : String; I : Positive) return Positive is
-      Bv : constant Natural := Character'Pos (S (I));
-   begin
-      if Bv < 16#80# then
-         return 1;
-      elsif Bv < 16#C0# then
-         --  Continuation byte â treat as 1.
-         return 1;
-      elsif Bv < 16#E0# then
-         return 2;
-      elsif Bv < 16#F0# then
-         return 3;
-      else
-         return 4;
-      end if;
-   end UTF8_Cp_Len;
-
    function Wrap_Core (Text : String_Type; Options : Wrap_Options; Is_First_Paragraph : Boolean) return String_Type is
       Raw     : constant String := To_Latin_1 (Text);
       Max_Exp : constant Natural := Raw'Length * (Options.Tab_Width + 1) + 2;

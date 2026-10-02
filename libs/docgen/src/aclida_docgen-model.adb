@@ -76,7 +76,6 @@ is
          return Command_Ptr_Vectors.Empty_Vector;
       end Search;
 
-      Chain : Command_Ptr_Vectors.Vector;
    begin
       if Dump.Root = null then
          return Command_Ptr_Vectors.Empty_Vector;

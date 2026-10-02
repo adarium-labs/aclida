@@ -112,10 +112,10 @@ package body Aclida.Style is
          Out_Mode      : out Background_Mode);
 
       procedure Install
-        (Strategy  : in Background_Detection_Strategy;
-         Key_FG_BG : in String_Type;
-         Key_TERM  : in String_Type;
-         Detected  : in Background_Mode);
+        (Strategy  : Background_Detection_Strategy;
+         Key_FG_BG : String_Type;
+         Key_TERM  : String_Type;
+         Detected  : Background_Mode);
 
       procedure Reset;
 
@@ -143,10 +143,10 @@ package body Aclida.Style is
       end Snapshot;
 
       procedure Install
-        (Strategy  : in Background_Detection_Strategy;
-         Key_FG_BG : in String_Type;
-         Key_TERM  : in String_Type;
-         Detected  : in Background_Mode) is
+        (Strategy  : Background_Detection_Strategy;
+         Key_FG_BG : String_Type;
+         Key_TERM  : String_Type;
+         Detected  : Background_Mode) is
       begin
          case Strategy is
             when Always_Check                  =>
@@ -244,7 +244,6 @@ package body Aclida.Style is
    function Resolve_Profile
      (Profile : Color_Profile; Target : Termicap.Color.Color_Level) return Termicap.Downsampling.Downsampled_Color
    is
-      use type Termicap.Color.Color_Level;
 
       --  Try emitting a slot at its native level if Target >= native level,
       --  else downsample to Target.  Returns Level=None if the slot is the

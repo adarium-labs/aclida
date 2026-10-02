@@ -1249,6 +1249,9 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  @relation(REQ-IRJSON-018)
    procedure Test_Malformed_Delimiter_Alternative_Not_One_Character (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-001)
+   procedure Test_Malformed_Unknown_Member_Nested_Too_Deeply (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Malformed_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -1281,6 +1284,10 @@ package body Aclida_Docgen_Json_Reader_Tests is
         (T,
          Test_Malformed_Delimiter_Alternative_Not_One_Character'Access,
          "x-aclida-delimiter-alternatives entry of more (or less) than one character");
+      Register_Routine
+        (T,
+         Test_Malformed_Unknown_Member_Nested_Too_Deeply'Access,
+         "unknown member nested deeper than the skip bound fails cleanly (no stack exhaustion)");
    end Register_Tests;
 
    procedure Test_Malformed_Truncated_At_Top_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1298,6 +1305,44 @@ package body Aclida_Docgen_Json_Reader_Tests is
       Assert_Invalid_Dump ("""a string document""", "$", "a bare string is not a dump");
       Assert_Invalid_Dump ("", "$", "the empty document is not a dump");
    end Test_Malformed_Not_An_Object;
+
+   procedure Test_Malformed_Unknown_Member_Nested_Too_Deeply (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      use Ada.Strings.Fixed;
+
+      --  The minimal document whose root command carries an unknown member
+      --  made of Depth nested arrays.
+      function With_Nested_Member (Depth : Natural) return String
+      is ("{"
+          & NL
+          & "  ""opencli"": ""0.1"","
+          & NL
+          & "  ""schema"": ""aclida-1"","
+          & NL
+          & "  ""info"": { ""title"": ""min"", ""summary"": ""Minimal app"" },"
+          & NL
+          & "  ""command"": {"
+          & NL
+          & "    ""name"": ""min"","
+          & NL
+          & "    ""x-aclida-nested"": "
+          & Depth * '['
+          & Depth * ']'
+          & NL
+          & "  }"
+          & NL
+          & "}"
+          & NL);
+
+      R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
+        Aclida_Docgen.Json_Reader.Read (With_Nested_Member (200));
+   begin
+      Assert
+        (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
+         "an unknown member nested within the skip bound is still tolerated");
+      Assert_Invalid_Dump
+        (With_Nested_Member (100_000), "$.command", "deep nesting is a K_Invalid_Dump, never a Storage_Error");
+   end Test_Malformed_Unknown_Member_Nested_Too_Deeply;
 
    procedure Test_Malformed_Missing_Schema_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

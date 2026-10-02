@@ -8,7 +8,6 @@
 with Ada.Numerics.Big_Numbers.Big_Integers;
 with Ada.Numerics.Big_Numbers.Big_Reals;
 with Ada.Strings.Fixed;
-with String_Types; use String_Types;
 with Vaton;
 with Radix_Literals;
 

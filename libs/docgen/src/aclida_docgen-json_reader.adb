@@ -35,6 +35,10 @@ is
    Max_Path_Length : constant Natural := 512;
    Max_Segments    : constant Natural := 128;
 
+   --  Nesting bound of a skipped (unknown) member value: deeper input fails
+   --  cleanly instead of exhausting the stack (AoRTE).
+   Max_Skip_Depth : constant Natural := 256;
+
    --  Un-padded decimal image (array indexes inside document paths).
    function Decimal_Image (N : Natural) return String is
       Reversed : String (1 .. 10) := [others => '0'];
@@ -521,6 +525,9 @@ is
       --  referenced through Skip_Object_Tree below.
       procedure Skip_Value;
 
+      --  Current nesting of Skip_Value, bounded by Max_Skip_Depth.
+      Skip_Depth : Natural := 0;
+
       procedure Skip_Object_Tree is
       begin
          Skip_Whitespace;
@@ -589,7 +596,8 @@ is
          end if;
       end Skip_Number;
 
-      procedure Skip_Value is
+      --  One value of any kind; nested values go back through Skip_Value.
+      procedure Skip_Any_Value is
       begin
          Skip_Whitespace;
          case Peek is
@@ -652,6 +660,17 @@ is
             when others           =>
                Fail_Now ("expected a JSON value");
          end case;
+      end Skip_Any_Value;
+
+      procedure Skip_Value is
+      begin
+         if Skip_Depth = Max_Skip_Depth then
+            Fail_Now ("JSON value nested too deeply");
+            return;
+         end if;
+         Skip_Depth := Skip_Depth + 1;
+         Skip_Any_Value;
+         Skip_Depth := Skip_Depth - 1;
       end Skip_Value;
 
       ---------------------------------------------------------------------
