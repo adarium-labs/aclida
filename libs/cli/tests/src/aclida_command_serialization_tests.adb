@@ -1696,7 +1696,7 @@ package body Aclida_Command_Serialization_Tests is
              (Long_Name       => +"tags",
               Description     => +"Tags",
               Arity_In        => Aclida.CLI.Arity.One_Plus,
-              Delimiters      => +",",
+              Delimiters      => ",",
               Implicit_Values => Implicits);
          Text  : constant String := Dump_Of (Color, Name, Tags);
          Col_O : constant String := Option_Object (Text, "--color");
@@ -1729,11 +1729,11 @@ package body Aclida_Command_Serialization_Tests is
           (Long_Name    => +"tag",
            Description  => +"Tags",
            Arity_In     => Aclida.CLI.Arity.One_Plus,
-           Delimiters   => +",;:",
+           Delimiters   => ",;:",
            Word_Capture => Args.Variadic);
       Single : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"single", Description => +"Single", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => +",");
+          (Long_Name => +"single", Description => +"Single", Arity_In => Aclida.CLI.Arity.One_Plus, Delimiters => ",");
       Plain  : constant Args.Argument_Access :=
         String_Args.Create_Option
           (Long_Name => +"plain", Description => +"Plain", Arity_In => Aclida.CLI.Arity.One_Plus);
@@ -1775,14 +1775,14 @@ package body Aclida_Command_Serialization_Tests is
           (Long_Name    => +"vtag",
            Description  => +"Tags",
            Arity_In     => Aclida.CLI.Arity.One_Plus,
-           Delimiters   => +",;",
+           Delimiters   => ",;",
            Word_Capture => Args.Variadic);
       Opt   : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
           (Long_Name      => +"otag",
            Description    => +"Optional tags",
            Arity_In       => Aclida.CLI.Arity.One_Plus,
-           Delimiters     => +",;",
+           Delimiters     => ",;",
            Implicit_Value => +"all");
       Text  : constant String := Dump_Of (Vtag, Opt);
       Vtg_O : constant String := Option_Object (Text, "--vtag");
@@ -1815,11 +1815,11 @@ package body Aclida_Command_Serialization_Tests is
            Description     => +"Source field",
            Env_Name        => +"VS_SOURCE",
            Env_Is_Explicit => True,
-           Default_Hint    => +"<title> <version>");
+           Default_Hint    => "<title> <version>");
       Manual : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"manual", Description => +"Manual field", Default_Hint => +"<title>");
+        String_Args.Create_Option (Long_Name => +"manual", Description => +"Manual field", Default_Hint => "<title>");
       Plain  : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"plain", Description => +"Plain field", Default_Hint => Empty_String);
+        String_Args.Create_Option (Long_Name => +"plain", Description => +"Plain field", Default_Hint => "");
       Text   : constant String := Dump_Of (Source, Manual, Plain);
       Src_O  : constant String := Option_Object (Text, "--source");
       Man_O  : constant String := Option_Object (Text, "--manual");

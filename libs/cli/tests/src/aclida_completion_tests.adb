@@ -3327,7 +3327,7 @@ package body Aclida_Completion_Tests is
    procedure Build_Surface_Handles is
       Tag       : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"tag", Description => +"Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => +",;");
+          (Long_Name => +"tag", Description => +"Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => ",;");
       Color     : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
           (Long_Name => +"color", Description => +"Colour mode", Implicit_Value => Always);
@@ -3338,7 +3338,7 @@ package body Aclida_Completion_Tests is
           (Long_Name           => +"label",
            Description         => +"Labels",
            Arity_In            => Aclida.CLI.Arity.At_Least (1),
-           Delimiters          => +",",
+           Delimiters          => ",",
            Completion_Provider => Label_Provider'Access);
       Target    : constant Args.Argument_Access := String_Args.Create_Argument (+"target", +"Target");
       Extra     : constant Args.Argument_Access := String_Args.Create_Argument (+"extra", +"Extra");

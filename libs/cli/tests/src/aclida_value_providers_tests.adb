@@ -591,7 +591,7 @@ package body Aclida_Value_Providers_Tests is
           (Long_Name   => +"tags",
            Description => +"Tags",
            Arity_In    => Aclida.CLI.Arity.One_Plus,
-           Delimiters  => +",",
+           Delimiters  => ",",
            Occurrences => Args.Repeatable);
       P    : aliased List_Provider;
       Code : Root.Exit_Code;
@@ -624,7 +624,7 @@ package body Aclida_Value_Providers_Tests is
           (Long_Name   => +"pair",
            Description => +"Pair",
            Arity_In    => Aclida.CLI.Arity.Exactly (2),
-           Delimiters  => +",",
+           Delimiters  => ",",
            Occurrences => Args.Single);
       P   : aliased List_Provider;
    begin

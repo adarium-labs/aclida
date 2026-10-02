@@ -180,7 +180,7 @@ package Doc_Producer_Demo_Args is
      Strings_Pkg.Create_Option
        (Long_Name    => To_String_Type ("title"),
         Description  => To_String_Type ("Title of the served document index"),
-        Default_Hint => To_String_Type ("<app name> <version>"));
+        Default_Hint => "<app name> <version>");
 
    ---------------------------------------------------------------------------
    --  5. `collect <paths>+` — variadic positional + repeatable option
@@ -197,8 +197,8 @@ package Doc_Producer_Demo_Args is
        (Long_Name   => To_String_Type ("exclude"),
         Short_Name  => 'x',
         Description => To_String_Type ("Glob to exclude (may be repeated or listed, e.g. --exclude '*.tmp;*.bak')"),
-        Arity_In    => Arity.One_Plus,
-        Delimiters  => To_String_Type (",;"),
+        Arity_In    => Args.One_Plus,
+        Delimiters  => ",;",
         Occurrences => Args.Repeatable);
 
    ---------------------------------------------------------------------------

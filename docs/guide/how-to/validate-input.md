@@ -153,6 +153,50 @@ begin
 end Upload;
 ```
 
+## Declaration Checks on Option Values
+
+Some mistakes in an option declaration are caught before the program runs
+(ADR-0031). They concern the arity of one occurrence, delimiters and default
+hints.
+
+```ada
+package Args renames Aclida.CLI.Arguments;
+package Strings is new Aclida.CLI.Types.Constrained.Strings;
+
+Tag : constant Args.Argument_Access :=
+  Strings.Create_Option
+    (Long_Name    => To_String_Type ("tag"),
+     Arity_In     => Args.One_Plus,          --  no "with Aclida.CLI.Arity" needed
+     Delimiters   => ",;",                   --  a literal: --tag a,b;c
+     Default_Hint => "all tags");            --  shown as [default: all tags]
+```
+
+- **Option arities.** An option occurrence takes at least one value.
+  `Optional`, `Any_Count` and `At_Most` exist only for positional
+  arguments, so `Arity_In => Aclida.CLI.Arity.Optional` on an option does not
+  compile. GNAT reports `expected type "Option_Arity"` / `found type
+  "Arity"`. For `--color` / `--color=never`, declare the option with
+  `Create_Optional_Value_Option` instead. `Args.Exactly`, `Args.At_Least`,
+  `Args.In_Range` and `Args.One_Plus` are the option arities.
+- **Delimiters.** `Delimiters => ",;"` takes a string literal: the first
+  character is canonical, the others are alternatives. Text known only at run
+  time goes through `Args.Delimiters (S)`. A delimited option needs an arity
+  maximum greater than 1, usually `Arity_In => Args.One_Plus`.
+- **Default hints.** `Default_Hint => "<title> <version>"` also takes a
+  literal (`Args.Hint (S)` for runtime text). It is display-only and is
+  always the last parameter of the factory.
+- **Rule violations.** A declaration that breaks a rule (delimiters with a
+  single-value arity, `Word_Capture => Args.Variadic` without delimiters,
+  `Required => True` with a default or a default hint, and so on) fails the
+  factory precondition with an `Assertion_Error` whose message names the rule
+  and the fix, for example:
+
+  ```text
+  Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)
+  ```
+
+  Under SPARK, the same preconditions are proof obligations of the caller.
+
 ## See Also
 
 - [Types Reference](../reference/types.md) - Built-in type validators

@@ -1038,7 +1038,7 @@ package body Aclida_Option_Arity_Tests is
          (Long_Name   => +Long,
           Description => +"delimited option",
           Arity_In    => Arity_In,
-          Delimiters  => +",",
+          Delimiters  => ",",
           Occurrences => Policy));
 
    --  AC13: --tag=a,b c and --tag a,b c (One_Word): two values; 'c' is
@@ -1269,9 +1269,9 @@ package body Aclida_Option_Arity_Tests is
    ---------------------------------------------------------------------------
 
    function Make_Required_Hint_String return Args.Argument_Access
-   is (String_Args.Create_Option (Long_Name => +"x", Required => True, Default_Hint => +"<title> <version>"));
+   is (String_Args.Create_Option (Long_Name => +"x", Required => True, Default_Hint => "<title> <version>"));
    function Make_Required_Hint_Integer return Args.Argument_Access
-   is (Int_Args.Create_Option (Long_Name => +"n", Required => True, Default_Hint => +"number of CPUs"));
+   is (Int_Args.Create_Option (Long_Name => +"n", Required => True, Default_Hint => "number of CPUs"));
 
    function Required_Hint_String_Raises is new Raises_Assertion (Make_Required_Hint_String);
    function Required_Hint_Integer_Raises is new Raises_Assertion (Make_Required_Hint_Integer);
@@ -1283,7 +1283,7 @@ package body Aclida_Option_Arity_Tests is
    procedure Test_Help_020_AC4_Required_With_Hint_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Accepted : constant Args.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"y", Required => True, Default_Hint => Empty_String);
+        String_Args.Create_Option (Long_Name => +"y", Required => True, Default_Hint => "");
    begin
       Assert (Required_Hint_String_Raises, "Required + Default_Hint (string) must fail the precondition");
       Assert (Required_Hint_Integer_Raises, "Required + Default_Hint (integer) must fail the precondition");
@@ -1298,7 +1298,7 @@ package body Aclida_Option_Arity_Tests is
       App    : constant Root.Root_Command_Access := New_App;
       Source : constant Args.Argument_Access :=
         String_Args.Create_Option
-          (Long_Name => +"source", Description => +"override the .TH source", Default_Hint => +"<title> <version>");
+          (Long_Name => +"source", Description => +"override the .TH source", Default_Hint => "<title> <version>");
    begin
       Root.Add_Option (App, Source);
       Assert_Ok (Root.Run (App, Argv ("")), "020-AC2");

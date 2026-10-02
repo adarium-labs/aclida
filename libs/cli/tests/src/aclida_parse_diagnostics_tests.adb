@@ -205,7 +205,7 @@ package body Aclida_Parse_Diagnostics_Tests is
           (Long_Name   => +"no-section",
            Description => +"option",
            Arity_In    => Aclida.CLI.Arity.One_Plus,
-           Delimiters  => +",",
+           Delimiters  => ",",
            Occurrences => Args.Repeatable);
    begin
       Root.Add_Option (App, No_Section);
@@ -264,7 +264,7 @@ package body Aclida_Parse_Diagnostics_Tests is
            (Long_Name   => +"x",
             Description => +"option",
             Arity_In    => Aclida.CLI.Arity.One_Plus,
-            Delimiters  => +";,",
+            Delimiters  => ";,",
             Occurrences => Args.Repeatable));
       Assert_Usage_Error
         (Integ.Run_Captured (App, "--x A B"),
@@ -325,7 +325,7 @@ package body Aclida_Parse_Diagnostics_Tests is
            (Long_Name    => +"tag",
             Description  => +"option",
             Arity_In     => Aclida.CLI.Arity.In_Range (1, 3),
-            Delimiters   => +",",
+            Delimiters   => ",",
             Word_Capture => Args.Variadic,
             Occurrences  => Args.Repeatable));
       declare
@@ -387,7 +387,7 @@ package body Aclida_Parse_Diagnostics_Tests is
               (Long_Name   => +"tag",
                Description => +"option",
                Arity_In    => Aclida.CLI.Arity.One_Plus,
-               Delimiters  => +",",
+               Delimiters  => ",",
                Occurrences => Args.Repeatable));
          declare
             Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--tag=a,b c");

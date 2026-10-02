@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Context;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -56,8 +55,8 @@ package Completion_Demo_Handler is
        (Long_Name   => To_String_Type ("tag"),
         Short_Name  => 't',
         Description => To_String_Type ("Repeatable tag (suggested again even after use)"),
-        Arity_In    => Aclida.CLI.Arity.One_Plus,
-        Delimiters  => To_String_Type (",;"),
+        Arity_In    => Args.One_Plus,
+        Delimiters  => ",;",
         Occurrences => Args.Repeatable);
 
    --  FUNC-SHELL-020 AC3/AC4 / FUNC-PARSE-029: an optional-value enumeration

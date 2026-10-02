@@ -162,7 +162,7 @@ package body Aclida.CLI.Types.Constrained.Booleans is
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
-      Default_Hint    : String_Type := Empty_String) return Argument_Access
+      Default_Hint    : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    is
       Result : constant Argument_Access := new Boolean_Value_Env_Var;
    begin
@@ -178,7 +178,8 @@ package body Aclida.CLI.Types.Constrained.Booleans is
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
-      Aclida.CLI.Arguments.Set_Default_Hint (Result.all, Default_Hint);  --  @relation(FUNC-HELP-020)
+      Aclida.CLI.Arguments.Set_Default_Hint
+        (Result.all, Aclida.CLI.Arguments.Hint_String (Default_Hint));  --  @relation(FUNC-HELP-020)
       return Result;
    end Create_Environment_Variable;
 

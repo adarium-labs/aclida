@@ -116,10 +116,6 @@ is
    function At_Least (N : Positive) return Arity
    with Post => At_Least'Result.Kind = At_Least_N and then At_Least'Result.Min_Count = N;
 
-   --  Creates an Arity accepting at most N values
-   function At_Most (N : Natural) return Arity
-   with Post => At_Most'Result.Kind = At_Most_N and then At_Most'Result.Max_Count = N;
-
    --  Creates an Arity accepting between Min and Max values
    function In_Range (Min : Natural; Max : Positive) return Arity
    with
@@ -129,18 +125,14 @@ is
        and then In_Range'Result.Range_Min = Min
        and then In_Range'Result.Range_Max = Max;
 
-   --  Predefined common arities
-   --  Optional, Any_Count and At_Most are positional-only: they are abstract
-   --  for Option_Arity, so passing them to an option factory does not compile
-   --  (FUNC-PARSE-024).
-   function Optional return Arity;     --  Zero_Or_One (0..1)
+   --  Predefined common arities.  The positional-only Optional, Any_Count
+   --  and At_Most are declared after Option_Arity (below), so that it does
+   --  not inherit them (FUNC-PARSE-024).
 
    --  Exactly (1).
    --  @relation(FUNC-PARSE-024)
    function Required return Arity
    with Post => Required'Result.Kind = Exactly_N and then Required'Result.Exact_Count = 1;
-
-   function Any_Count return Arity;    --  Zero_Or_More (0..infinity)
 
    --  One_Or_More (1..infinity).
    --  @relation(FUNC-PARSE-024)
@@ -218,7 +210,8 @@ is
    --  (FUNC-PARSE-024).  Declared after the queries so that every
    --  constructor and query above is inherited (Exactly, At_Least, In_Range,
    --  Required, One_Plus, Validate_Arity, Satisfies_Arity, Minimum_Required,
-   --  Maximum_Allowed, Describe_Arity).
+   --  Maximum_Allowed, Describe_Arity).  The positional-only Optional,
+   --  Any_Count and At_Most are declared after it, hence not inherited.
    --
    --  Rule: never declare an object, component or out parameter of this type
    --  without an initial value. GNAT does not check the predicate of a
@@ -231,20 +224,30 @@ is
    --  @relation(FUNC-PARSE-024)
    type Option_Arity is new Arity with Dynamic_Predicate => Minimum_Required (Arity (Option_Arity)) >= 1;
 
-   --  Positional-only constructors: not available for options. Passing them
-   --  where an Option_Arity is expected is a compile-time error (GNAT
-   --  reports "expected type Option_Arity, found type Option_Arity").
-   --  @relation(FUNC-PARSE-024)
-   overriding
-   function Optional return Option_Arity is abstract;
+   ---------------------------------------------------------------------------
+   --  Positional-Only Constructors (ADR-0031 §1)
+   ---------------------------------------------------------------------------
 
+   --  Declared AFTER the Option_Arity derivation: they stay primitives of
+   --  Arity, but a derived type only inherits the primitive subprograms
+   --  declared before its derivation, so Option_Arity has no Optional,
+   --  Any_Count or At_Most.  Passing them where an Option_Arity is expected
+   --  is a compile-time error (GNAT: "expected type Option_Arity" / "found
+   --  type Arity").
    --  @relation(FUNC-PARSE-024)
-   overriding
-   function Any_Count return Option_Arity is abstract;
 
+   --  Zero_Or_One (0..1)
    --  @relation(FUNC-PARSE-024)
-   overriding
-   function At_Most (N : Natural) return Option_Arity is abstract;
+   function Optional return Arity;
+
+   --  Zero_Or_More (0..infinity)
+   --  @relation(FUNC-PARSE-024)
+   function Any_Count return Arity;
+
+   --  Creates an Arity accepting at most N values
+   --  @relation(FUNC-PARSE-024)
+   function At_Most (N : Natural) return Arity
+   with Post => At_Most'Result.Kind = At_Most_N and then At_Most'Result.Max_Count = N;
 
    --  Words taken by one occurrence of a delimited option (FUNC-PARSE-015).
    --    One_Word : the occurrence takes exactly one word, split on the

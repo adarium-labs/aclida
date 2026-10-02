@@ -14,7 +14,6 @@
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Arity;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Rules;
 
@@ -128,13 +127,13 @@ is
         Strings.Create_Option
           (Long_Name    => String_Types.To_String_Type (String'("source")),
            Description  => String_Types.To_String_Type (String'("override the .TH source")),
-           Default_Hint => String_Types.To_String_Type (String'("<title> <version>")));
+           Default_Hint => "<title> <version>");
 
       Current.Manual :=
         Strings.Create_Option
           (Long_Name    => String_Types.To_String_Type (String'("manual")),
            Description  => String_Types.To_String_Type (String'("override the .TH manual")),
-           Default_Hint => String_Types.To_String_Type (String'("<title>")));
+           Default_Hint => "<title>");
 
       --  The only repeatable options: one word per occurrence, never a
       --  greedy capture of the following bare tokens (ADR-0029).
@@ -153,8 +152,8 @@ is
         Strings.Create_Option
           (Long_Name   => String_Types.To_String_Type (String'("no-section")),
            Description => String_Types.To_String_Type (String'("suppress an optional man section")),
-           Arity_In    => Aclida.CLI.Arity.One_Plus,
-           Delimiters  => String_Types.To_String_Type (String'(",")),
+           Arity_In    => Aclida.CLI.Arguments.One_Plus,
+           Delimiters  => ",",
            Occurrences => Aclida.CLI.Arguments.Repeatable);
 
       Current.Verbose :=

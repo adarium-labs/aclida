@@ -142,7 +142,9 @@ Paths are relative to `existing/frameworks/`.
 **Option arity.**
 
 * **A1. Derived type `Option_Arity is new Arity` with a predicate; the three
-  positional-only constructors are re-declared abstract** (KI-008 decision).
+  positional-only constructors are declared after the derivation, so they
+  are not inherited** (KI-008 decision; abstract overrides until the
+  ergonomics follow-up below).
 * A2. A second record type `Option_Arity` with its own constructors. Every
   operation is duplicated.
 * A3. Keep one type and the factory precondition. The error stays at run
@@ -160,15 +162,16 @@ Paths are relative to `existing/frameworks/`.
 
 **Delimiters.**
 
-* **C1. `Delimiters : String_Type`, a set of characters: the first is
-  canonical, the others are alternatives.**
+* **C1. `Delimiters`, a set of characters (`Delimiter_Set`, a string
+  literal type): the first is canonical, the others are alternatives.**
 * C2. One `Delimiter_Spec` character (clap); the pivot's alternatives go.
 * C3. Like C1, but the environment value is split on the delimiters instead
   of `:`.
 
 **Display-only default.**
 
-* **D1. `Default_Hint : String_Type` on the overloads without `Default`.**
+* **D1. `Default_Hint` (`Hint_Text`, a string literal type) on the
+  overloads without `Default`.**
 * D2. Free text in the description (status quo, the clap / picocli
   workaround).
 
@@ -180,15 +183,22 @@ Chosen: **A1, B1, C1 and D1**. An explicit empty value counts as a value
 ### 1. `Option_Arity`
 
 The type is declared in `Aclida.CLI.Arity`, after the constructors **and**
-the queries, so that it inherits all of them:
+the queries, so that it inherits them. The three positional-only
+constructors are declared **after** the derivation: an untagged derived type
+only inherits the primitives declared before it, so `Option_Arity` has no
+`Optional`, `Any_Count` or `At_Most`:
 
 ```ada
+function Exactly (N : Positive) return Arity;   --  inherited
+function One_Plus return Arity;                 --  inherited
+...                                             --  queries, inherited
+
 type Option_Arity is new Arity
   with Dynamic_Predicate => Minimum_Required (Arity (Option_Arity)) >= 1;
 
-overriding function Optional  return Option_Arity is abstract;
-overriding function Any_Count return Option_Arity is abstract;
-overriding function At_Most (N : Natural) return Option_Arity is abstract;
+function Optional return Arity;                 --  positional-only
+function Any_Count return Arity;                --  positional-only
+function At_Most (N : Natural) return Arity;    --  positional-only
 ```
 
 * **Every other primitive is inherited**, with no duplicated body:
@@ -204,8 +214,10 @@ overriding function At_Most (N : Natural) return Option_Arity is abstract;
     29 test sites; no library code does it.
 * **Misuse.**
   * `Arity.Optional`, `Arity.Any_Count` and `Arity.At_Most (n)` passed where
-    an `Option_Arity` is expected are compile errors (prototype checked with
-    GNAT 16.1).
+    an `Option_Arity` is expected are compile errors. GNAT reports
+    `expected type "Option_Arity"` / `found type "Arity"`, which names the
+    actual mismatch (the earlier abstract overrides gave "found type
+    Option_Arity", which read as a contradiction).
   * Hand-written aggregates and `In_Range (0, n)` are caught by the
     predicate, which GNATprove can discharge later.
 * **Factories.** All option factories take
@@ -233,10 +245,10 @@ function Create_Optional_Value_Option
    Short_Name     : Character_Type := NUL;
    Description    : String_Type := Empty_String;
    Arity_In       : Option_Arity := Single_Value_Arity;
-   Delimiters     : String_Type := Empty_String;
+   Delimiters     : Delimiter_Set := No_Delimiters;
    Implicit_Value : T;
-   Default_Hint   : String_Type := Empty_String;
    ...  --  Required, Occurrences, Inheritable, Env_Name, … as Create_Option
+   Default_Hint   : Hint_Text := No_Hint   --  always the last parameter
    ) return Argument_Access;
 ```
 
@@ -287,7 +299,9 @@ There are four overloads:
 ### 3. Declarable delimiters
 
 `Create_Option` and `Create_Optional_Value_Option` take
-`Delimiters : String_Type := Empty_String`.
+`Delimiters : Delimiter_Set := No_Delimiters`. `Delimiter_Set` has a
+`String_Literal` aspect, so `Delimiters => ",;"` needs no conversion;
+runtime text goes through `Args.Delimiters (S)`.
 
 * **Canonical and alternatives.** The **first** character is canonical: it
   is shown in help and emitted as `x-aclida-delimiter`. The others are
@@ -351,7 +365,9 @@ There are four overloads:
 ### 4. `Default_Hint`
 
 The overloads **without** `Default` / `Defaults` take
-`Default_Hint : String_Type := Empty_String`. These are `Create_Option`,
+`Default_Hint : Hint_Text := No_Hint`, always as the last parameter.
+`Hint_Text` has a `String_Literal` aspect (`Default_Hint => "<title>"`);
+runtime text goes through `Args.Hint (S)`. These are `Create_Option`,
 `Create_Optional_Value_Option`, and the no-default overloads of the
 Booleans and environment entities where they exist.
 
@@ -383,6 +399,34 @@ Booleans and environment entities where they exist.
   a non-empty string add a validator.
 * **The environment is unchanged.** An empty variable still follows
   FUNC-SHELL-002-F (`Allow_Empty_Env`).
+
+### Ergonomics (2026-10-02)
+
+A follow-up after the first users of the surface:
+
+* **Compile error.** The abstract overrides of `Optional`, `Any_Count` and
+  `At_Most` are replaced by declaration order (§1). The error now says
+  `found type "Arity"`.
+* **Re-exports.** `Aclida.CLI.Arguments` re-exports the option arity
+  constructors `Exactly`, `At_Least`, `In_Range` and `One_Plus` (returning
+  `Option_Arity`), like `Variadic` and the occurrence policies:
+  `Arity_In => Args.One_Plus` needs no `with Aclida.CLI.Arity`.
+* **Literal types.** `Delimiter_Set` and `Hint_Text` (in
+  `Aclida.CLI.Arguments`) are private records holding a `String_Type`, with a
+  `String_Literal` aspect. Storage is unbounded and every operation is
+  total, so the factories cannot raise on caller data. A distinct type for
+  the hint also removes the Strings-only exception: with `T = String_Type`,
+  a last `Default_Hint : String_Type` made the hint overload a homograph of
+  the `Default` overload. `Default_Hint` is now the last parameter in every
+  generic. The accessors are `Hint_String` and `Delimiter_String`, not
+  `To_String_Type`: an overload on a literal-capable type would make every
+  `To_String_Type ("...")` ambiguous.
+* **Precondition messages.** Each factory precondition clause reads
+  `(C or else raise Ada.Assertions.Assertion_Error with "<Factory>: <rule>
+  (<fix>)")`, and so does the `Has_Consistent_Value_Surface` clause of
+  `Root_Command.Add_Option`. GNATprove treats the raise as a failed
+  precondition, so callers still have to prove `C`; at run time the message
+  names the rule and the fix.
 
 ### Positive Consequences
 

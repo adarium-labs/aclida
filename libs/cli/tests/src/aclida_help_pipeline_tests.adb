@@ -1686,7 +1686,7 @@ package body Aclida_Help_Pipeline_Tests is
             Description     => +"Source field",
             Env_Name        => +"APP_SOURCE",
             Env_Is_Explicit => True,
-            Default_Hint    => +HINT_TITLE_VERSION));
+            Default_Hint    => Aclida.CLI.Arguments.Hint (+HINT_TITLE_VERSION)));
       Root.Add_Option
         (App, String_Args.Create_Option (Long_Name => +"manual", Description => +"Manual field", Default => +"Manual"));
       Root.Add_Option (App, String_Args.Create_Option (Long_Name => +"plain", Description => +"Plain field"));
@@ -1723,7 +1723,7 @@ package body Aclida_Help_Pipeline_Tests is
          String_Args.Create_Environment_Variable
            (Name            => +"APP_HOME",
             Description     => +"Home directory",
-            Default_Hint    => +"the user home",
+            Default_Hint    => "the user home",
             Allow_Empty_Env => False));
       Root.Add_Environment_Variable
         (App, String_Args.Create_Environment_Variable (Name => +"APP_CACHE", Description => +"Cache directory"));
@@ -1759,7 +1759,9 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name => +"source", Description => +"Source field", Default_Hint => +HINT_TITLE_VERSION));
+           (Long_Name    => +"source",
+            Description  => +"Source field",
+            Default_Hint => Aclida.CLI.Arguments.Hint (+HINT_TITLE_VERSION)));
       Spy_Count := 0;
       Root.Set_Translation_Function (App, Substituting_Spy'Access);
       declare
@@ -1793,7 +1795,7 @@ package body Aclida_Help_Pipeline_Tests is
               String_Args.Create_Environment_Variable
                 (Name         => +"APP_KEY",
                  Arity_In     => Aclida.CLI.Arguments.Required_Single_Arity,
-                 Default_Hint => +"generated");
+                 Default_Hint => "generated");
             pragma Unreferenced (H);
          begin
             Assert (False, "020: a mandatory string env entity with a hint must fail the precondition");
@@ -1809,7 +1811,7 @@ package body Aclida_Help_Pipeline_Tests is
               Port_Options.Create_Environment_Variable
                 (Name         => +"APP_PORT",
                  Arity_In     => Aclida.CLI.Arguments.Required_Single_Arity,
-                 Default_Hint => +"a free port");
+                 Default_Hint => "a free port");
             pragma Unreferenced (H);
          begin
             Assert (False, "020: a mandatory integer env entity with a hint must fail the precondition");
@@ -1826,7 +1828,7 @@ package body Aclida_Help_Pipeline_Tests is
            String_Args.Create_Environment_Variable
              (Name => +"APP_KEY", Arity_In => Aclida.CLI.Arguments.Required_Single_Arity);
          Optional  : constant Aclida.CLI.Arguments.Argument_Access :=
-           String_Args.Create_Environment_Variable (Name => +"APP_HOME", Default_Hint => +"the user home");
+           String_Args.Create_Environment_Variable (Name => +"APP_HOME", Default_Hint => "the user home");
       begin
          Assert
            (Length (Aclida.CLI.Arguments.Get_Default_Hint (Mandatory)) = 0,
@@ -1921,7 +1923,7 @@ package body Aclida_Help_Pipeline_Tests is
            (Long_Name      => +"labels",
             Description    => +"Labels to apply",
             Arity_In       => Ari.One_Plus,
-            Delimiters     => +",",
+            Delimiters     => ",",
             Implicit_Value => +"all"));
       declare
          Text : constant String := Help_Bytes (App);
@@ -1947,18 +1949,18 @@ package body Aclida_Help_Pipeline_Tests is
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name => +"tag", Description => +"Tag", Arity_In => Ari.One_Plus, Delimiters => +","));
+           (Long_Name => +"tag", Description => +"Tag", Arity_In => Ari.One_Plus, Delimiters => ","));
       Root.Add_Option
         (App,
          String_Args.Create_Option
-           (Long_Name => +"label", Description => +"Label", Arity_In => Ari.One_Plus, Delimiters => +",;"));
+           (Long_Name => +"label", Description => +"Label", Arity_In => Ari.One_Plus, Delimiters => ",;"));
       Root.Add_Option
         (App,
          String_Args.Create_Option
            (Long_Name    => +"part",
             Description  => +"Part",
             Arity_In     => Ari.One_Plus,
-            Delimiters   => +",;:",
+            Delimiters   => ",;:",
             Word_Capture => Aclida.CLI.Arguments.Variadic));
       Root.Add_Option
         (App, String_Args.Create_Option (Long_Name => +"many", Description => +"Many", Arity_In => Ari.One_Plus));
@@ -2002,13 +2004,13 @@ package body Aclida_Help_Pipeline_Tests is
            (Long_Name           => +"ports",
             Description         => +"Ports to listen on",
             Arity_In            => Ari.At_Least (2),
-            Delimiters          => +",;",
+            Delimiters          => ",;",
             Occurrences         => Aclida.CLI.Occurrences.Repeatable,
             Is_Deprecated       => True,
             Deprecation_Message => +"use --listen",
             Env_Name            => +"APP_PORTS",
             Env_Is_Explicit     => True,
-            Default_Hint        => +"<auto>"));
+            Default_Hint        => "<auto>"));
       declare
          Doc    : constant Help.Help_Document := Build_Doc (App);
          Lookup : constant Entry_Lookup := Find_Option_Entry (Doc, "--ports");

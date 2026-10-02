@@ -117,7 +117,7 @@ package body Aclida_Completion_Runtime_Tests is
       Build_Id   : Cmd.Command_Id;
       Tag        : constant Args.Argument_Access :=
         Strs.Create_Option
-          (Long_Name => +"tag", Description => +"Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => +",;");
+          (Long_Name => +"tag", Description => +"Tags", Arity_In => Aclida.CLI.Arity.At_Least (1), Delimiters => ",;");
       Color      : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
           (Long_Name => +"color", Description => +"Colour mode", Implicit_Value => Always);

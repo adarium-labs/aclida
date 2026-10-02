@@ -855,7 +855,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
           (Long_Name   => +"tags",
            Description => +"Tags",
            Arity_In    => Ar.One_Plus,
-           Delimiters  => +",",
+           Delimiters  => ",",
            Occurrences => Args.Repeatable);
       Code    : Root.Exit_Code;
    begin
@@ -886,7 +886,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
 
       function New_Tags return Args.Argument_Access
       is (String_Args.Create_Option
-            (Long_Name => +"tags", Description => +"Tags", Arity_In => Ar.One_Plus, Delimiters => +",;"));
+            (Long_Name => +"tags", Description => +"Tags", Arity_In => Ar.One_Plus, Delimiters => ",;"));
    begin
       Ensure_Env_Absent (Env_Var);
       Ada.Environment_Variables.Set (Env_Var, "a;b");
@@ -937,7 +937,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
           (Long_Name   => +"pair",
            Description => +"Pair",
            Arity_In    => Ar.Exactly (2),
-           Delimiters  => +",",
+           Delimiters  => ",",
            Occurrences => Args.Single);
       Code    : Root.Exit_Code;
    begin

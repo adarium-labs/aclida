@@ -79,6 +79,7 @@
 --  External Effects: Reads Ada.Command_Line, writes to stdout/stderr
 --  Thread Safety: Not thread-safe (single main entry point expected)
 
+with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Ada.Containers.Indefinite_Vectors;
@@ -552,7 +553,12 @@ package Aclida.CLI.Commands.Root_Command is
      Pre =>
        Has_Declaration_Capacity (Root)
        and then not Has_Conflicting_Declaration (Root, Opt)
-       and then Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt);
+       and then (Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Add_Option: the option breaks a delimiter, implicit value or default hint rule"
+                             & " (keep the arity and Required given to the factory;"
+                             & " avoid a later Set_Arity or Set_Required)");
    --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
 
    ---------------------------------------------------------------------------
@@ -609,7 +615,12 @@ package Aclida.CLI.Commands.Root_Command is
      Pre =>
        Has_Declaration_Capacity (Root)
        and then not Has_Conflicting_Declaration (Root, Command_Id, Opt)
-       and then Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt);
+       and then (Aclida.CLI.Arguments.Has_Consistent_Value_Surface (Opt)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Add_Option: the option breaks a delimiter, implicit value or default hint rule"
+                             & " (keep the arity and Required given to the factory;"
+                             & " avoid a later Set_Arity or Set_Required)");
    --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
 
    ---------------------------------------------------------------------------

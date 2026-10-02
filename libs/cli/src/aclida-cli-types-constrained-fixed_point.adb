@@ -259,7 +259,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -275,7 +275,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default_Hint        : String_Type := Empty_String) return Argument_Access
+      Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    is
       Result : constant Fixed_Option_Access := new Fixed_Option;
    begin
@@ -283,7 +283,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
-      Aclida.CLI.Arguments.Set_Delimiters (Result.all, Delimiters);  --  @relation(FUNC-PARSE-015)
+      Aclida.CLI.Arguments.Set_Delimiters
+        (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
       Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
@@ -300,7 +301,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       end if;
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
-      Aclida.CLI.Arguments.Set_Default_Hint (Result.all, Default_Hint);  --  @relation(FUNC-HELP-020)
+      Aclida.CLI.Arguments.Set_Default_Hint
+        (Result.all, Aclida.CLI.Arguments.Hint_String (Default_Hint));  --  @relation(FUNC-HELP-020)
       return Argument_Access (Result);
    end Create_Option;
 
@@ -309,7 +311,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -333,7 +335,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
-      Aclida.CLI.Arguments.Set_Delimiters (Result.all, Delimiters);  --  @relation(FUNC-PARSE-015)
+      Aclida.CLI.Arguments.Set_Delimiters
+        (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
       Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
@@ -359,7 +362,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -383,7 +386,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Aclida.CLI.Arguments.Set_Short_Name (Result.all, Short_Name);
       Aclida.CLI.Arguments.Set_Description (Result.all, Description);
       Aclida.CLI.Arguments.Set_Arity (Result.all, Aclida.CLI.Arity.Arity (Arity_In));
-      Aclida.CLI.Arguments.Set_Delimiters (Result.all, Delimiters);  --  @relation(FUNC-PARSE-015)
+      Aclida.CLI.Arguments.Set_Delimiters
+        (Result.all, Aclida.CLI.Arguments.Delimiter_String (Delimiters));  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Word_Capture (Result.all, Word_Capture);  --  @relation(FUNC-PARSE-015)
       Aclida.CLI.Arguments.Set_Deprecated (Result.all, Is_Deprecated);
       Aclida.CLI.Arguments.Set_Deprecation_Message (Result.all, Deprecation_Message);
@@ -931,7 +935,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
-      Default_Hint    : String_Type := Empty_String) return Argument_Access
+      Default_Hint    : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    is
       Result : constant Argument_Access := new Fixed_Point_Environment_Variable;
    begin
@@ -944,7 +948,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Aclida.CLI.Arguments.Set_Hidden (Result.all, Hidden);
       Aclida.CLI.Arguments.Set_Sensitive (Result.all, Sensitive);
       Aclida.CLI.Arguments.Set_Allow_Empty_Env (Result.all, Allow_Empty_Env);
-      Aclida.CLI.Arguments.Set_Default_Hint (Result.all, Default_Hint);  --  @relation(FUNC-HELP-020)
+      Aclida.CLI.Arguments.Set_Default_Hint
+        (Result.all, Aclida.CLI.Arguments.Hint_String (Default_Hint));  --  @relation(FUNC-HELP-020)
       return Result;
    end Create_Environment_Variable;
 
@@ -1082,7 +1087,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Value      : T;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -1098,7 +1103,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default_Hint        : String_Type := Empty_String) return Argument_Access
+      Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    is
       Result : constant Argument_Access :=
         Create_Option
@@ -1135,7 +1140,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Value      : T;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -1188,7 +1193,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Values     : Value_Vector;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -1204,7 +1209,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default_Hint        : String_Type := Empty_String) return Argument_Access
+      Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    is
       Result : constant Argument_Access :=
         Create_Option
@@ -1243,7 +1248,7 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Values     : Value_Vector;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;

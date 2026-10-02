@@ -231,6 +231,87 @@ package Aclida.CLI.Arguments is
    function Variadic return Word_Capture_Mode renames Aclida.CLI.Arity.Variadic;
 
    ---------------------------------------------------------------------------
+   --  Option Arity Re-exports (FUNC-PARSE-024)
+   ---------------------------------------------------------------------------
+
+   --  The option arity constructors of Aclida.CLI.Arity (the primitives
+   --  Option_Arity inherits), re-exported so that option declarations only
+   --  need this package: Arity_In => Args.One_Plus.  The positional-only
+   --  Optional, Any_Count and At_Most have no Option_Arity version.
+   --
+   --  @relation(FUNC-PARSE-024)
+   subtype Option_Arity is Aclida.CLI.Arity.Option_Arity;
+
+   --  Exactly N values per occurrence
+   function Exactly (N : Positive) return Option_Arity renames Aclida.CLI.Arity.Exactly;
+
+   --  At least N values per occurrence
+   function At_Least (N : Positive) return Option_Arity renames Aclida.CLI.Arity.At_Least;
+
+   --  Between Min and Max values per occurrence (Min >= 1 for an option)
+   function In_Range (Min : Natural; Max : Positive) return Option_Arity renames Aclida.CLI.Arity.In_Range;
+
+   --  One or more values per occurrence (the arity of a delimited option)
+   function One_Plus return Option_Arity renames Aclida.CLI.Arity.One_Plus;
+
+   ---------------------------------------------------------------------------
+   --  Literal Parameter Types (ADR-0031, ergonomics)
+   ---------------------------------------------------------------------------
+
+   --  Display-only default text of an option or environment entity
+   --  (FUNC-HELP-020).  A string literal is a Hint_Text
+   --  (Default_Hint => "<title> <version>"); runtime text goes through Hint.
+   --  A distinct type, so that the Default_Hint overloads are never
+   --  homographs of the Default overloads of the Strings generic (T =
+   --  String_Type).  Unbounded storage; every operation is total.
+   --
+   --  @relation(FUNC-HELP-020)
+   type Hint_Text is private with String_Literal => To_Hint_Text;
+
+   --  The hint holding the literal S (any backend, any code point)
+   function To_Hint_Text (S : Wide_Wide_String) return Hint_Text;
+
+   --  The hint holding the runtime text S
+   function Hint (S : String_Type) return Hint_Text;
+
+   --  No hint (the default of every Default_Hint parameter).  A function,
+   --  not a constant: it stays overloadable next to the Value_Hint_Kind
+   --  literal Aclida.CLI.Completion.No_Hint when both packages are used.
+   function No_Hint return Hint_Text;
+
+   --  True when H holds no text
+   function Is_Empty (H : Hint_Text) return Boolean;
+
+   --  The text of H ("" for No_Hint).  Not named To_String_Type: an overload
+   --  taking a literal-capable type would make To_String_Type ("...")
+   --  ambiguous.
+   function Hint_String (H : Hint_Text) return String_Type;
+
+   --  The delimiter characters of an option (FUNC-PARSE-015): the first is
+   --  canonical, the others are accepted alternatives.  A string literal is
+   --  a Delimiter_Set (Delimiters => ",;"); runtime text goes through
+   --  Delimiters.  Unbounded storage; every operation is total.
+   --
+   --  @relation(FUNC-PARSE-015)
+   type Delimiter_Set is private with String_Literal => To_Delimiter_Set;
+
+   --  The set holding the characters of the literal S
+   function To_Delimiter_Set (S : Wide_Wide_String) return Delimiter_Set;
+
+   --  The set holding the characters of the runtime text S
+   function Delimiters (S : String_Type) return Delimiter_Set;
+
+   --  No delimiter (the default of every Delimiters parameter)
+   function No_Delimiters return Delimiter_Set;
+
+   --  True when D holds no character
+   function Is_Empty (D : Delimiter_Set) return Boolean;
+
+   --  The characters of D ("" for No_Delimiters); see Hint_String for the
+   --  name.
+   function Delimiter_String (D : Delimiter_Set) return String_Type;
+
+   ---------------------------------------------------------------------------
    --  Occurrence Policy Re-exports (FUNC-PARSE-025)
    ---------------------------------------------------------------------------
 
@@ -1094,6 +1175,49 @@ package Aclida.CLI.Arguments is
    is (Argument_Access (Flag_Instance));
 
 private
+
+   ---------------------------------------------------------------------------
+   --  Literal Parameter Types - Private Part
+   ---------------------------------------------------------------------------
+
+   --  Unbounded (String_Type): any literal or runtime text fits.
+   type Hint_Text is record
+      Text : String_Type := Empty_String;
+   end record;
+
+   function No_Hint return Hint_Text
+   is ((Text => Empty_String));
+
+   function To_Hint_Text (S : Wide_Wide_String) return Hint_Text
+   is ((Text => From_Wide_Wide_String (S)));
+
+   function Hint (S : String_Type) return Hint_Text
+   is ((Text => S));
+
+   function Is_Empty (H : Hint_Text) return Boolean
+   is (Length (H.Text) = 0);
+
+   function Hint_String (H : Hint_Text) return String_Type
+   is (H.Text);
+
+   type Delimiter_Set is record
+      Characters : String_Type := Empty_String;
+   end record;
+
+   function No_Delimiters return Delimiter_Set
+   is ((Characters => Empty_String));
+
+   function To_Delimiter_Set (S : Wide_Wide_String) return Delimiter_Set
+   is ((Characters => From_Wide_Wide_String (S)));
+
+   function Delimiters (S : String_Type) return Delimiter_Set
+   is ((Characters => S));
+
+   function Is_Empty (D : Delimiter_Set) return Boolean
+   is (Length (D.Characters) = 0);
+
+   function Delimiter_String (D : Delimiter_Set) return String_Type
+   is (D.Characters);
 
    ---------------------------------------------------------------------------
    --  Abstract Base Type - Private Part

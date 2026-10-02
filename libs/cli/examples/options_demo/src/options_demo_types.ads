@@ -17,7 +17,6 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
@@ -28,7 +27,6 @@ package Options_Demo_Types is
    pragma Elaborate_Body;
 
    package Args renames Aclida.CLI.Arguments;
-   package Arity renames Aclida.CLI.Arity;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    ---------------------------------------------------------------------------
@@ -106,8 +104,8 @@ package Options_Demo_Types is
        (Long_Name   => To_String_Type ("include"),
         Short_Name  => 'i',
         Description => To_String_Type ("File patterns to include (can be repeated)"),
-        Arity_In    => Arity.One_Plus,
-        Delimiters  => To_String_Type (","),
+        Arity_In    => Args.One_Plus,
+        Delimiters  => ",",
         Occurrences => Args.Repeatable);
 
    --  Variadic delimited string option (FUNC-PARSE-015).  The delimiters
@@ -120,8 +118,8 @@ package Options_Demo_Types is
      Strings.Create_Option
        (Long_Name    => To_String_Type ("tag"),
         Description  => To_String_Type ("Tags to attach to the output"),
-        Arity_In     => Arity.One_Plus,
-        Delimiters   => To_String_Type (",;"),
+        Arity_In     => Args.One_Plus,
+        Delimiters   => ",;",
         Word_Capture => Args.Variadic);
 
    --  Integer option without a default but with a display-only default hint
@@ -132,6 +130,6 @@ package Options_Demo_Types is
      Worker_Options.Create_Option
        (Long_Name    => To_String_Type ("workers"),
         Description  => To_String_Type ("Number of worker threads"),
-        Default_Hint => To_String_Type ("number of CPUs"));
+        Default_Hint => "number of CPUs");
 
 end Options_Demo_Types;

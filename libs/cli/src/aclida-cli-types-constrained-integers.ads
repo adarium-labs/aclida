@@ -47,6 +47,7 @@
 --  @see Aclida.CLI.Types for architecture overview
 --  @see Aclida.CLI.Arguments for polymorphic argument types
 
+with Ada.Assertions;
 with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
@@ -150,8 +151,15 @@ package Aclida.CLI.Types.Constrained.Integers is
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
-      Default_Hint    : String_Type := Empty_String) return Argument_Access
-   with Pre => Length (Default_Hint) = 0 or else Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0;
+      Default_Hint    : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
+   with
+     Pre =>
+       (Aclida.CLI.Arguments.Is_Empty (Default_Hint)
+        or else Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0
+        or else raise Ada.Assertions.Assertion_Error
+                  with
+                    "Create_Environment_Variable: Default_Hint needs an arity minimum of 0 (a mandatory variable"
+                    & " shows no default)");
 
    --  Creates an integer environment variable with a single typed default value.
    --
@@ -170,7 +178,13 @@ package Aclida.CLI.Types.Constrained.Integers is
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
       Default         : T) return Argument_Access
-   with Pre => Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0;
+   with
+     Pre =>
+       (Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0
+        or else raise Ada.Assertions.Assertion_Error
+                  with
+                    "Create_Environment_Variable: a default needs an"
+                    & " arity minimum of 0 (a mandatory variable never uses it)");
 
    --  Creates an integer environment variable with a default value collection.
    --
@@ -188,7 +202,13 @@ package Aclida.CLI.Types.Constrained.Integers is
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
       Defaults        : Value_Vector) return Argument_Access
-   with Pre => Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0;
+   with
+     Pre =>
+       (Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0
+        or else raise Ada.Assertions.Assertion_Error
+                  with
+                    "Create_Environment_Variable: a default needs an"
+                    & " arity minimum of 0 (a mandatory variable never uses it)");
 
    ---------------------------------------------------------------------------
    --  Argument/Option Creation (returning polymorphic Argument_Access)
@@ -276,7 +296,7 @@ package Aclida.CLI.Types.Constrained.Integers is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -292,13 +312,27 @@ package Aclida.CLI.Types.Constrained.Integers is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default_Hint        : String_Type := Empty_String) return Argument_Access
+      Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then (Length (Delimiters) = 0 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1)
-       and then (Word_Capture = Aclida.CLI.Arity.One_Word or else Length (Delimiters) > 0)
-       and then (not Required or else Length (Default_Hint) = 0);
+       (Length (Long_Name) > 0
+        or else Short_Name /= Character_Type'Val (0)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)")
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word
+                 or else not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Option: Word_Capture => Variadic"
+                             & " needs Delimiters (declare them, or keep One_Word)")
+       and then (not Required
+                 or else Aclida.CLI.Arguments.Is_Empty (Default_Hint)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Required => True excludes a Default_Hint (drop one of them)");
 
    --  Creates an integer option with a single default value and full metadata
    --  coverage.
@@ -326,7 +360,7 @@ package Aclida.CLI.Types.Constrained.Integers is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -345,10 +379,23 @@ package Aclida.CLI.Types.Constrained.Integers is
       Default             : T) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then (Length (Delimiters) = 0 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1)
-       and then (Word_Capture = Aclida.CLI.Arity.One_Word or else Length (Delimiters) > 0)
-       and then not Required;
+       (Length (Long_Name) > 0
+        or else Short_Name /= Character_Type'Val (0)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)")
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word
+                 or else not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Option: Word_Capture => Variadic"
+                             & " needs Delimiters (declare them, or keep One_Word)")
+       and then (not Required
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Required => True excludes a default (drop the default or Required)");
 
    --  Creates an integer option with a default value collection and full
    --  metadata coverage.
@@ -376,7 +423,7 @@ package Aclida.CLI.Types.Constrained.Integers is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Word_Capture        : Aclida.CLI.Arity.Word_Capture_Mode := Aclida.CLI.Arity.One_Word;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -395,10 +442,23 @@ package Aclida.CLI.Types.Constrained.Integers is
       Defaults            : Value_Vector) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then (Length (Delimiters) = 0 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1)
-       and then (Word_Capture = Aclida.CLI.Arity.One_Word or else Length (Delimiters) > 0)
-       and then not Required;
+       (Length (Long_Name) > 0
+        or else Short_Name /= Character_Type'Val (0)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Option: an option needs a name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) > 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)")
+       and then (Word_Capture = Aclida.CLI.Arity.One_Word
+                 or else not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Option: Word_Capture => Variadic"
+                             & " needs Delimiters (declare them, or keep One_Word)")
+       and then (not Required
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Option: Required => True excludes a default (drop the default or Required)");
 
    ---------------------------------------------------------------------------
    --  Constructor: Optional-Value Option (FUNC-PARSE-029)          @relation(FUNC-PARSE-029)
@@ -437,7 +497,7 @@ package Aclida.CLI.Types.Constrained.Integers is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Value      : T;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -453,13 +513,36 @@ package Aclida.CLI.Types.Constrained.Integers is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default_Hint        : String_Type := Empty_String) return Argument_Access
+      Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then (Length (Delimiters) = 0) = (Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1)
-       and then Aclida.CLI.Arity.Satisfies_Arity (Arity_In, 1)
-       and then (not Required or else Length (Default_Hint) = 0);
+       (Length (Long_Name) > 0
+        or else Short_Name /= Character_Type'Val (0)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) /= 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Delimiters need an arity maximum > 1 (use Arity_In =>"
+                             & " Args.One_Plus)")
+       and then (not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: an arity maximum > 1 needs Delimiters (only the attached"
+                             & " word carries values)")
+       and then (Aclida.CLI.Arity.Satisfies_Arity (Arity_In, 1)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Arity_In must accept one value for Implicit_Value (use"
+                             & " Implicit_Values for more)")
+       and then (not Required
+                 or else Aclida.CLI.Arguments.Is_Empty (Default_Hint)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Required =>"
+                             & " True excludes a Default_Hint (drop one of them)");
 
    --  Overload B: one implicit value, single default.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
@@ -468,7 +551,7 @@ package Aclida.CLI.Types.Constrained.Integers is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Value      : T;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -487,10 +570,32 @@ package Aclida.CLI.Types.Constrained.Integers is
       Default             : T) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then (Length (Delimiters) = 0) = (Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1)
-       and then Aclida.CLI.Arity.Satisfies_Arity (Arity_In, 1)
-       and then not Required;
+       (Length (Long_Name) > 0
+        or else Short_Name /= Character_Type'Val (0)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) /= 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Delimiters need an arity maximum > 1 (use Arity_In =>"
+                             & " Args.One_Plus)")
+       and then (not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: an arity maximum > 1 needs Delimiters (only the attached"
+                             & " word carries values)")
+       and then (Aclida.CLI.Arity.Satisfies_Arity (Arity_In, 1)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Arity_In must accept one value for Implicit_Value (use"
+                             & " Implicit_Values for more)")
+       and then (not Required
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Required => True"
+                             & " excludes a default (drop the default or Required)");
 
    --  Overload C: implicit value collection, no default.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024) @relation(FUNC-HELP-020)
@@ -499,7 +604,7 @@ package Aclida.CLI.Types.Constrained.Integers is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Values     : Value_Vector;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -515,13 +620,34 @@ package Aclida.CLI.Types.Constrained.Integers is
       Env_Is_Explicit     : Boolean := False;
       Sensitive           : Boolean := False;
       Allow_Empty_Env     : Boolean := False;
-      Default_Hint        : String_Type := Empty_String) return Argument_Access
+      Default_Hint        : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then (Length (Delimiters) = 0) = (Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1)
-       and then Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
-       and then (not Required or else Length (Default_Hint) = 0);
+       (Length (Long_Name) > 0
+        or else Short_Name /= Character_Type'Val (0)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) /= 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Delimiters need an arity maximum > 1 (use Arity_In =>"
+                             & " Args.One_Plus)")
+       and then (not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: an arity maximum > 1 needs Delimiters (only the attached"
+                             & " word carries values)")
+       and then (Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Optional_Value_Option: the number of Implicit_Values must satisfy Arity_In")
+       and then (not Required
+                 or else Aclida.CLI.Arguments.Is_Empty (Default_Hint)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Required =>"
+                             & " True excludes a Default_Hint (drop one of them)");
 
    --  Overload D: implicit value collection, default collection.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
@@ -530,7 +656,7 @@ package Aclida.CLI.Types.Constrained.Integers is
       Short_Name          : Character_Type := Character_Type'Val (0);
       Description         : String_Type := Empty_String;
       Arity_In            : Aclida.CLI.Arity.Option_Arity := Aclida.CLI.Arguments.Single_Value_Arity;
-      Delimiters          : String_Type := Empty_String;
+      Delimiters          : Aclida.CLI.Arguments.Delimiter_Set := Aclida.CLI.Arguments.No_Delimiters;
       Implicit_Values     : Value_Vector;
       Is_Deprecated       : Boolean := False;
       Deprecation_Message : String_Type := Empty_String;
@@ -549,10 +675,30 @@ package Aclida.CLI.Types.Constrained.Integers is
       Defaults            : Value_Vector) return Argument_Access
    with
      Pre =>
-       (Length (Long_Name) > 0 or else Short_Name /= Character_Type'Val (0))
-       and then (Length (Delimiters) = 0) = (Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1)
-       and then Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
-       and then not Required;
+       (Length (Long_Name) > 0
+        or else Short_Name /= Character_Type'Val (0)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Create_Optional_Value_Option: an option needs a name (give Long_Name or Short_Name)")
+       and then (Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) /= 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Delimiters need an arity maximum > 1 (use Arity_In =>"
+                             & " Args.One_Plus)")
+       and then (not Aclida.CLI.Arguments.Is_Empty (Delimiters)
+                 or else Aclida.CLI.Arity.Maximum_Allowed (Arity_In) = 1
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: an arity maximum > 1 needs Delimiters (only the attached"
+                             & " word carries values)")
+       and then (Aclida.CLI.Arity.Satisfies_Arity (Arity_In, Natural (Value_Vectors.Length (Implicit_Values)))
+                 or else raise Ada.Assertions.Assertion_Error
+                           with "Create_Optional_Value_Option: the number of Implicit_Values must satisfy Arity_In")
+       and then (not Required
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Create_Optional_Value_Option: Required => True"
+                             & " excludes a default (drop the default or Required)");
 
    ---------------------------------------------------------------------------
    --  Typed Value Access (for Argument_Access holding our types)

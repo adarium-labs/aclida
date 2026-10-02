@@ -55,6 +55,7 @@
 
 pragma SPARK_Mode (Off);
 
+with Ada.Assertions;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -144,8 +145,15 @@ package Aclida.CLI.Types.Constrained.Booleans is
       Hidden          : Boolean := False;
       Sensitive       : Boolean := False;
       Allow_Empty_Env : Boolean := False;
-      Default_Hint    : String_Type := Empty_String) return Argument_Access
-   with Pre => Length (Default_Hint) = 0 or else Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0;
+      Default_Hint    : Aclida.CLI.Arguments.Hint_Text := Aclida.CLI.Arguments.No_Hint) return Argument_Access
+   with
+     Pre =>
+       (Aclida.CLI.Arguments.Is_Empty (Default_Hint)
+        or else Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0
+        or else raise Ada.Assertions.Assertion_Error
+                  with
+                    "Create_Environment_Variable: Default_Hint needs an arity minimum of 0 (a mandatory variable"
+                    & " shows no default)");
 
    ---------------------------------------------------------------------------
    --  Presence-Based Mode Factory  @relation(FUNC-ENV-007)

@@ -1743,7 +1743,7 @@ package body Aclida_I18n_Tests is
            (Long_Name   => To_String_Type ("tag"),
             Description => To_String_Type ("Tag"),
             Arity_In    => Ary.One_Plus,
-            Delimiters  => To_String_Type (Delimiters)));
+            Delimiters  => Args.Delimiters (To_String_Type (Delimiters))));
       Delim_Count := 0;
       Root.Set_Translation_Function (App, Delim_Spy'Access);
       declare

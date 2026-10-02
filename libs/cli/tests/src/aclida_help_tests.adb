@@ -1040,7 +1040,7 @@ package body Aclida_Help_Tests is
         String_Args.Create_Option
           (Long_Name    => To_String_Type ("manual"),
            Description  => To_String_Type ("Manual name"),
-           Default_Hint => To_String_Type ("<title>"));
+           Default_Hint => "<title>");
       Plain_Opt  : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => To_String_Type ("plain"), Description => To_String_Type ("Plain"));
       Hinted_Pos : constant Arg.Argument_Access :=

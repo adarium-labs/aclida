@@ -963,7 +963,9 @@ moves from the factory preconditions into a derived type
 ``Option_Arity is new Arity with Dynamic_Predicate => Minimum_Required
 (Arity (Option_Arity)) >= 1``, declared in ``Aclida.CLI.Arity`` right after
 the constructors it inherits; ``Optional``, ``Any_Count`` and ``At_Most``
-are overridden as abstract for it (prototype checked with GNAT 16.1).
+are declared after it, so it does not inherit them (amended 2026-10-02:
+they were first overridden as abstract, which made GNAT report "found type
+Option_Arity"; with the declaration order it reports "found type Arity").
 Option factories take ``Arity_In : Option_Arity := Single_Value_Arity``
 (``Single_Value_Arity : constant Option_Arity := Exactly (1)``); storage
 stays ``Arity.Arity`` through a view conversion, so ``Set_Arity`` /
