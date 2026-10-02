@@ -15,14 +15,13 @@ Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL
 
 | Option | Description |
 | --- | --- |
-| `--install` | Auto-install the completion script to the per-shell XDG path (default: false) |
+| `--install` | Auto-install the completion script to the per-shell XDG path |
 | `--help, -h` | Display this help message and exit |
 
 ## Options inherited from parent commands
 
 | Option | Description |
 | --- | --- |
-| `--name NAME` | Name to greet (default: World) |
 | `--greeting, -g GREETING` | Greeting word to use (default: Hello) |
 | `--excited, -e` | Add exclamation mark to the greeting (default: false) |
 

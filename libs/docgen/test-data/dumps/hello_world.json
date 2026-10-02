@@ -15,20 +15,6 @@
     "parsingMode": "direct",
     "options": [
       {
-        "name": "--name",
-        "description": "Name to greet (default: World)",
-        "arguments": [
-          {
-            "name": "NAME",
-            "required": true,
-            "arity": {
-              "minimum": 1,
-              "maximum": 1
-            }
-          }
-        ]
-      },
-      {
         "name": "--greeting",
         "aliases": [
           "-g"
@@ -60,6 +46,15 @@
         ],
         "description": "Display this help message and exit",
         "x-aclida-no-negation": true
+      },
+      {
+        "name": "--version",
+        "aliases": [
+          "-V"
+        ],
+        "description": "Display version information and exit",
+        "x-aclida-no-negation": true,
+        "x-aclida-inheritable": false
       }
     ],
     "arguments": [
@@ -137,7 +132,6 @@
           {
             "name": "--install",
             "description": "Auto-install the completion script to the per-shell XDG path",
-            "x-aclida-default": "false",
             "x-aclida-no-negation": true,
             "x-aclida-inheritable": false
           },

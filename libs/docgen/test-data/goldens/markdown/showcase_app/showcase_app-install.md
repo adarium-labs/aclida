@@ -22,35 +22,35 @@ Settings that affect remote connectivity.
 
 | Option | Description |
 | --- | --- |
-| `--port, -p PORT` | Server port (default: 8443; allowed: [1 .. 65535]; env: SHOWCASE_PORT) |
-| `--timeout, -t TIMEOUT` | Connect timeout in seconds (default: 30; allowed: [0.1 .. 3600]; env: SHOWCASE_TIMEOUT) |
-| `--host, -H HOST` | Registry hostname (default: registry.local; env: SHOWCASE_HOST) |
-| `--token, -T TOKEN` | API authentication token (env: SHOWCASE_TOKEN; sensitive value) |
+| `--port, -p PORT` | Server port (default: 8443; allowed: \[1 .. 65535\]; env: SHOWCASE\_PORT) |
+| `--timeout, -t TIMEOUT` | Connect timeout in seconds (default: 30; allowed: \[0.1 .. 3600\]; env: SHOWCASE\_TIMEOUT) |
+| `--host, -H HOST` | Registry hostname (default: registry.local; env: SHOWCASE\_HOST) |
+| `--token, -T TOKEN` | API authentication token (env: SHOWCASE\_TOKEN; sensitive value) |
 
 **Output options**
 Settings that affect how results are rendered.
 
 | Option | Description |
 | --- | --- |
-| `--format, -f FORMAT` | Result output format (default: text; env: SHOWCASE_FORMAT) |
-| `--tag, -g TAG...` | Additional tag (may be repeated) (repeatable; env: SHOWCASE_TAG) |
+| `--format, -f FORMAT` | Result output format (default: text; allowed: text, json, yaml/yml; env: SHOWCASE\_FORMAT) |
+| `--tag, -g TAG...` | Additional tag (may be repeated) (repeatable; env: SHOWCASE\_TAG) |
 
 ## Options inherited from parent commands
 
 | Option | Description |
 | --- | --- |
-| `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE_VERBOSE) |
-| `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE_QUIET) |
-| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; env: SHOWCASE_DEBUG) |
+| `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE\_VERBOSE) |
+| `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE\_QUIET) |
+| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; env: SHOWCASE\_DEBUG) |
 | `-u` | Useless flag to show deprecation without description (default: false; deprecated) |
-| `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE_USE_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
-| `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE_CONFIG) |
+| `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE\_USE\_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
+| `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE\_CONFIG) |
 
 ## Arguments
 
 | Argument | Description |
 | --- | --- |
-| `package` | Package name to install (required) |
+| `package` | Package name to install (required; env: SHOWCASE\_PACKAGE) |
 
 ## Environment
 
@@ -64,6 +64,7 @@ Settings that affect how results are rendered.
 | `SHOWCASE_FORMAT` | Read as the fallback value for `--format`. |
 | `SHOWCASE_TOKEN` | Read as the fallback value for `--token`. |
 | `SHOWCASE_TAG` | Read as the fallback value for `--tag`. |
+| `SHOWCASE_PACKAGE` | Read as the fallback value for `package`. |
 | `SHOWCASE_VERBOSE` | Read as the fallback value for `--verbose`. |
 | `SHOWCASE_QUIET` | Read as the fallback value for `--quiet`. |
 | `SHOWCASE_DEBUG` | Read as the fallback value for `--debug`. |

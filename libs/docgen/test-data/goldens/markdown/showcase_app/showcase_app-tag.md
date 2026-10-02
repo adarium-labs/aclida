@@ -22,32 +22,32 @@ Settings that affect remote connectivity.
 
 | Option | Description |
 | --- | --- |
-| `--checksum, -C CHECKSUM` | CRC-32 of the tagged artefact (required; allowed: [0 .. 4294967295]; env: SHOWCASE_CHECKSUM) |
+| `--checksum, -C CHECKSUM` | CRC-32 of the tagged artefact (required; allowed: \[0 .. 4294967295\]; env: SHOWCASE\_CHECKSUM) |
 
 **Output options**
 Settings that affect how results are rendered.
 
 | Option | Description |
 | --- | --- |
-| `--ratio, -r RATIO` | Completion ratio (default: 0.5; allowed: [0 .. 1]; env: SHOWCASE_RATIO) |
+| `--ratio, -r RATIO` | Completion ratio (default: 0.5; allowed: \[0 .. 1\]; env: SHOWCASE\_RATIO) |
 
 ## Options inherited from parent commands
 
 | Option | Description |
 | --- | --- |
-| `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE_VERBOSE) |
-| `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE_QUIET) |
-| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; env: SHOWCASE_DEBUG) |
+| `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE\_VERBOSE) |
+| `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE\_QUIET) |
+| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; env: SHOWCASE\_DEBUG) |
 | `-u` | Useless flag to show deprecation without description (default: false; deprecated) |
-| `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE_USE_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
-| `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE_CONFIG) |
+| `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE\_USE\_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
+| `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE\_CONFIG) |
 
 ## Arguments
 
 | Argument | Description |
 | --- | --- |
-| `tag-name` | Tag identifier — lowercase ASCII, prefix 'svc-' (required) |
-| `format` | Rendering format for the printed tag |
+| `tag-name` | Tag identifier — lowercase ASCII, prefix 'svc-' (required; env: SHOWCASE\_TAG\_NAME) |
+| `format` | Rendering format for the printed tag (env: SHOWCASE\_FORMAT) |
 
 ## Environment
 
@@ -57,6 +57,8 @@ Settings that affect how results are rendered.
 | `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
 | `SHOWCASE_CHECKSUM` | Read as the fallback value for `--checksum`. |
 | `SHOWCASE_RATIO` | Read as the fallback value for `--ratio`. |
+| `SHOWCASE_TAG_NAME` | Read as the fallback value for `tag-name`. |
+| `SHOWCASE_FORMAT` | Read as the fallback value for `format`. |
 | `SHOWCASE_VERBOSE` | Read as the fallback value for `--verbose`. |
 | `SHOWCASE_QUIET` | Read as the fallback value for `--quiet`. |
 | `SHOWCASE_DEBUG` | Read as the fallback value for `--debug`. |

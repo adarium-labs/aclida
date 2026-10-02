@@ -32,8 +32,17 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fIARGUMENTS\fR
-Token followed by expansion tokens
+Token followed by expansion tokens [env: SHOWCASE_ARGUMENTS]
 .SH ENVIRONMENT
+.TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+.TP
+\fBSHOWCASE_ARGUMENTS\fR
+Read as the fallback value for \fIARGUMENTS\fR.
 .TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.
@@ -49,11 +58,5 @@ Read as the fallback value for \fB\-\-use\-cache\fR.
 .TP
 \fBSHOWCASE_CONFIG\fR
 Read as the fallback value for \fB\-\-config\-file\fR.
-.TP
-\fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
-.TP
-\fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .SH SEE ALSO
 .BR showcase_app\-shortcut (1), showcase_app\-shortcut\-list (1), showcase_app\-shortcut\-remove (1)

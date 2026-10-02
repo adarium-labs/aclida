@@ -208,7 +208,10 @@ Serialization never depends on Root_Command. The supplemental record is
 constructed on the caller side: the ``__dump-registry`` handler builds it
 from ``Root_Command.Custom_Args`` (Max 70 entries: 64 application
 declarations + 6 built-ins, FUNC-PARSE-028; each an ``Arg :
-Argument_Access`` + ``Command_Id_Extended``).
+Argument_Access`` + ``Command_Id_Extended``) plus the built-in version
+flag handle (feed capacity 71; the built-in ``--help`` stays a
+registry-only Option_Def). Positional arguments never get an Option_Def
+(they are not options).
 <<<
 
 [REQUIREMENT]
@@ -327,7 +330,8 @@ Each command node that declares exit codes SHALL carry an
 ``exitCodes[]`` array with one entry per ``Exit_Code_Entry`` recorded on
 the command (EXIT-CODE-DECLARATION, REQ-EXIT-001/-002), where:
 
-  * ``code``        — the integer exit code value.
+  * ``code``        — the integer exit code value, negative values
+    included (an application may declare a negative exit status).
   * ``description`` — the entry's description (``Get_Exit_Code_Entry`` /
     the ``Description`` component), emitted as a plain string.
 
@@ -372,6 +376,12 @@ Aclida category metadata SHOULD be emitted under ``x-aclida-*`` keys
     carry its category reference on the option object (same
     ``x-aclida-*`` convention, consistent with the worked example's
     per-option ``x-aclida-category``).
+  * A command with a category SHALL also carry its OWN category on the
+    command object as ``"x-aclida-category": {name, description?}`` (the
+    option member's shape), because ``x-aclida-categories[]`` rolls up
+    the command's category together with the categories of its options
+    and positionals and cannot tell them apart; a consumer grouping
+    command listings (FUNC-MKDN-010) reads this member.
   * Objects with no category SHALL NOT carry the key.
   * If emitted, category structure SHOULD match the worked example's
     shape (name + optional description) so downstream renderers can
@@ -410,10 +420,14 @@ the dump:
     variable name and the associated allow-empty toggle
     (``Allow_Empty_Env``).
 
-  * A command having any env-bound option SHOULD carry a
-    ``x-aclida-envNames[]`` listing the environment variable names
-    consulted for that command (per-command roll-up; exact key and
-    element shape per the superset annex).
+  * A command having any env-bound option or positional argument SHOULD
+    carry a ``x-aclida-envNames[]`` listing the environment variable
+    names consulted for that command (per-command roll-up; exact key and
+    element shape per the superset annex). Positional bindings are
+    included: the runtime reads their environment fallback too.
+  * A handle the runtime never reads from the environment (the built-in
+    ``--version`` flag, which is not a registered declaration) SHALL NOT
+    carry an env name, even when an env prefix is set.
   * Options with no binding SHALL NOT carry env keys.
   * Where the framework applies an env-prefix derivation, the emitted
     names SHOULD be the concrete derived variable names (what the
@@ -707,13 +721,19 @@ to full annotation parity.  Complementing the existing facet mapping:
     upper-cased with dashes folded to underscores — the help pipeline's
     <NAME> spelling), replacing the constant "VALUE".
   * ALLOWED VALUES: options AND standalone environment entities with a
-    registered value constraint emit it verbatim — "x-aclida-allowed"
-    (single-line description) or, when per-value help text is registered
-    (constrained enumerations), the structured "x-aclida-allowed-details"
-    array of {value, description}.
+    registered value constraint emit it verbatim as "x-aclida-allowed"
+    (single-line description); when per-value help text is registered
+    (constrained enumerations), options ALSO emit the structured
+    "x-aclida-allowed-details" array of {value, description}, after
+    "x-aclida-allowed" (the details never replace the single-line form).
   * POSITIONAL ENV ANNOTATIONS: positional objects emit "x-aclida-env"
     (the effective, prefix-resolved variable name) when a binding exists,
     matching the help pipeline's positional rows.
+  * ARITY: the "maximum" of a positional's arity and of an option value
+    holder is the DECLARED maximum (the bound the parser enforces); only
+    an unbounded arity is emitted as 1024 (worked-example convention).
+  * POSITIONALS ARE NOT OPTIONS: a positional argument registered through
+    ``Add_Option`` appears in "arguments" only, never in "options".
   * DETERMINISM: all additions participate in the byte-stable golden
     contract (REQ-IRJSON-010).
 <<<
@@ -752,6 +772,8 @@ serializer SHALL emit them on the ROOT "command" node as
       ... ]
   * Root-only: the facet appears once; subcommand nodes do not carry it
     (they document their own option-bound rows via x-aclida-env/envNames).
+    The emitter selects the entities owned by the node being emitted; every
+    standalone entity is root-declared today.
   * Registration order (declaration order), omitted entirely when no
     standalone entity is declared (omitted-when-empty discipline).
   * Encoding per REQ-IRJSON-009; all values pre-resolved by the caller
@@ -839,7 +861,12 @@ Flag objects of the dump SHALL describe the flag as the parser accepts it:
     whose ``--no-`` form the parser rejects, including the flags that exist
     only as registry definitions (the built-in ``--help`` flag).
   * ``"x-aclida-default"`` SHALL be omitted on a flag whose effective
-    occurrence policy is ``Repeatable`` (a counter, FUNC-HELP-017).
+    occurrence policy is ``Repeatable`` (a counter, FUNC-HELP-017), and on
+    a flag declared ``Hide_Default_Value`` (the help hides it too).
+  * The built-in ``--version`` flag (``-V`` unless taken) SHALL be emitted
+    on the root command, after the built-in ``--help``, as the help lists
+    it, with ``"x-aclida-no-negation": true`` and
+    ``"x-aclida-inheritable": false``.
   * ``"x-aclida-allowed"`` carries the help pipeline's allowed-values text
     (FUNC-HELP-017 spellings).
   * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
@@ -901,7 +928,8 @@ when the parser does not accept it at the descendants of its command
   * emitted only when non-inheritable (emit-when-non-default, like the
     other ``x-aclida-*`` facets); an absent facet means inheritable;
   * never emitted on positional arguments, nor on the options that exist
-    only as registry definitions (the built-in flags);
+    only as registry definitions (the built-in ``--help``); the built-in
+    ``--version`` flag, root only, carries it (REQ-IRJSON-015);
   * consumers deriving the inherited options of a sub-command from the
     dump tree (FUNC-MAN-026, FUNC-MKDN-015) skip the ancestor options that
     carry it, the selection of the help (FUNC-HELP-018);

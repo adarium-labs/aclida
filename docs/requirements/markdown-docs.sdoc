@@ -580,6 +580,8 @@ its effect.
 Environment-variable names SHALL be rendered exactly as carried by the dump;
 the generator MUST NOT re-derive, re-prefix, re-case, or otherwise transform
 effective names.  Absence of all environment facets SHALL omit the section.
+A positional bound to a variable (positional ``x-aclida-env``) gets a row
+like an option-bound one ("Read as the fallback value for <name>.").
 <<<
 RATIONALE: >>>
 Mirrors the man renderer's ENVIRONMENT fidelity rule (REQ-MAN-007): the dump

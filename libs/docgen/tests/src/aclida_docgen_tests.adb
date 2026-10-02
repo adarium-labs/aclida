@@ -39,6 +39,9 @@
 --                             under goldens/markdown/ (REQ-MKDN-002).
 --   14. Gates               — schema-only / packaging / parse-gate
 --                             obligations (REQ-MAN-002/003/005, REQ-MKDN-001/003).
+--   15. Dump fidelity       — JSON -> reader -> man/Markdown for the facets a
+--                             hand-built model would mask (REQ-MAN-009,
+--                             FUNC-MKDN-009/010, tolerance policy).
 --
 --  Invocation (documented contract of this crate):
 --
@@ -64,6 +67,7 @@ with Aclida_Docgen_Format_Selector_Tests;
 with Aclida_Docgen_Golden_Tests;
 with Aclida_Docgen_Markdown_Golden_Tests;
 with Aclida_Docgen_Gates_Tests;
+with Aclida_Docgen_Dump_Fidelity_Tests;
 
 procedure Aclida_Docgen_Tests is
 
@@ -86,6 +90,7 @@ procedure Aclida_Docgen_Tests is
       Result.Add_Test (Aclida_Docgen_Golden_Tests.Suite);
       Result.Add_Test (Aclida_Docgen_Markdown_Golden_Tests.Suite);
       Result.Add_Test (Aclida_Docgen_Gates_Tests.Suite);
+      Result.Add_Test (Aclida_Docgen_Dump_Fidelity_Tests.Suite);
       return Result;
    end All_Tests;
 

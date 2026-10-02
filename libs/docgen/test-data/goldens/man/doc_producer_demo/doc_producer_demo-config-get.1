@@ -32,8 +32,11 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .SH ARGUMENTS
 .TP
 \fIKEY\fR
-Configuration key to read (e.g. render.allow_tokens) (required)
+Configuration key to read (e.g. render.allow_tokens) (required) [env: DOCGEN_KEY]
 .SH ENVIRONMENT
+.TP
+\fBDOCGEN_KEY\fR
+Read as the fallback value for \fIKEY\fR.
 .TP
 \fBDOCGEN_STORE\fR
 Read as the fallback value for \fB\-\-store\fR.

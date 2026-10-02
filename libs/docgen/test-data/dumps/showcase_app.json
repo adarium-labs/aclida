@@ -108,6 +108,15 @@
         ],
         "description": "Display this help message and exit",
         "x-aclida-no-negation": true
+      },
+      {
+        "name": "--version",
+        "aliases": [
+          "-V"
+        ],
+        "description": "Display version information and exit",
+        "x-aclida-no-negation": true,
+        "x-aclida-inheritable": false
       }
     ],
     "subcommands": [
@@ -211,6 +220,7 @@
             "x-aclida-env": "SHOWCASE_FORMAT",
             "x-aclida-occurrences": "last-wins",
             "x-aclida-default": "text",
+            "x-aclida-allowed": "text, json, yaml/yml",
             "x-aclida-allowed-details": [
               {
                 "value": "text",
@@ -306,6 +316,10 @@
             "description": "Registry unavailable (EX_UNAVAILABLE)"
           }
         ],
+        "x-aclida-category": {
+          "name": "Lifecycle commands",
+          "description": "Install, remove and configure packages."
+        },
         "x-aclida-categories": [
           {
             "name": "Lifecycle commands",
@@ -321,24 +335,13 @@
           }
         ],
         "x-aclida-envNames": [
+          "SHOWCASE_PACKAGE",
           "SHOWCASE_PORT",
           "SHOWCASE_TIMEOUT",
           "SHOWCASE_HOST",
           "SHOWCASE_FORMAT",
           "SHOWCASE_TOKEN",
           "SHOWCASE_TAG"
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
         ]
       },
       {
@@ -399,6 +402,10 @@
             "description": "Package not found (EX_NOINPUT)"
           }
         ],
+        "x-aclida-category": {
+          "name": "Lifecycle commands",
+          "description": "Install, remove and configure packages."
+        },
         "x-aclida-categories": [
           {
             "name": "Lifecycle commands",
@@ -406,20 +413,9 @@
           }
         ],
         "x-aclida-envNames": [
+          "SHOWCASE_PACKAGES",
           "SHOWCASE_FORCE",
           "SHOWCASE_DRY_RUN"
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
         ]
       },
       {
@@ -477,17 +473,8 @@
                 "description": "Key not found (EX_NOTFOUND)"
               }
             ],
-            "x-aclida-environments": [
-              {
-                "name": "SHOWCASE_MIRROR_URL",
-                "description": "Optional mirror used when the primary registry is unreachable",
-                "x-aclida-default": "https://mirror.example/aclida"
-              },
-              {
-                "name": "SHOWCASE_NO_COLOR",
-                "description": "If set (any value), disable coloured output",
-                "x-aclida-allowed": "non-empty => false, empty/unset => true"
-              }
+            "x-aclida-envNames": [
+              "SHOWCASE_KEY"
             ]
           },
           {
@@ -526,36 +513,20 @@
                 "x-aclida-env": "SHOWCASE_VALUE"
               }
             ],
-            "x-aclida-environments": [
-              {
-                "name": "SHOWCASE_MIRROR_URL",
-                "description": "Optional mirror used when the primary registry is unreachable",
-                "x-aclida-default": "https://mirror.example/aclida"
-              },
-              {
-                "name": "SHOWCASE_NO_COLOR",
-                "description": "If set (any value), disable coloured output",
-                "x-aclida-allowed": "non-empty => false, empty/unset => true"
-              }
+            "x-aclida-envNames": [
+              "SHOWCASE_KEY",
+              "SHOWCASE_VALUE"
             ]
           }
         ],
+        "x-aclida-category": {
+          "name": "Lifecycle commands",
+          "description": "Install, remove and configure packages."
+        },
         "x-aclida-categories": [
           {
             "name": "Lifecycle commands",
             "description": "Install, remove and configure packages."
-          }
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
           }
         ]
       },
@@ -642,6 +613,10 @@
             "x-aclida-env": "SHOWCASE_FORMAT"
           }
         ],
+        "x-aclida-category": {
+          "name": "Diagnostic commands",
+          "description": "Introspect, tag and inspect packages."
+        },
         "x-aclida-categories": [
           {
             "name": "Diagnostic commands",
@@ -657,20 +632,10 @@
           }
         ],
         "x-aclida-envNames": [
+          "SHOWCASE_TAG_NAME",
+          "SHOWCASE_FORMAT",
           "SHOWCASE_CHECKSUM",
           "SHOWCASE_RATIO"
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
         ]
       },
       {
@@ -699,23 +664,18 @@
             "x-aclida-env": "SHOWCASE_PATHS"
           }
         ],
+        "x-aclida-category": {
+          "name": "Diagnostic commands",
+          "description": "Introspect, tag and inspect packages."
+        },
         "x-aclida-categories": [
           {
             "name": "Diagnostic commands",
             "description": "Introspect, tag and inspect packages."
           }
         ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
+        "x-aclida-envNames": [
+          "SHOWCASE_PATHS"
         ],
         "x-aclida-prerequisites": [
           {
@@ -744,18 +704,6 @@
             "description": "Display this help message and exit",
             "x-aclida-no-negation": true
           }
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
         ]
       },
       {
@@ -773,18 +721,6 @@
             "x-aclida-no-negation": true
           }
         ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
-        ],
         "x-aclida-topic": true
       },
       {
@@ -800,18 +736,6 @@
             ],
             "description": "Display this help message and exit",
             "x-aclida-no-negation": true
-          }
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
           }
         ],
         "x-aclida-topic": true
@@ -856,17 +780,8 @@
                 "x-aclida-env": "SHOWCASE_ARGUMENTS"
               }
             ],
-            "x-aclida-environments": [
-              {
-                "name": "SHOWCASE_MIRROR_URL",
-                "description": "Optional mirror used when the primary registry is unreachable",
-                "x-aclida-default": "https://mirror.example/aclida"
-              },
-              {
-                "name": "SHOWCASE_NO_COLOR",
-                "description": "If set (any value), disable coloured output",
-                "x-aclida-allowed": "non-empty => false, empty/unset => true"
-              }
+            "x-aclida-envNames": [
+              "SHOWCASE_ARGUMENTS"
             ]
           },
           {
@@ -894,17 +809,8 @@
                 "x-aclida-env": "SHOWCASE_TOKEN"
               }
             ],
-            "x-aclida-environments": [
-              {
-                "name": "SHOWCASE_MIRROR_URL",
-                "description": "Optional mirror used when the primary registry is unreachable",
-                "x-aclida-default": "https://mirror.example/aclida"
-              },
-              {
-                "name": "SHOWCASE_NO_COLOR",
-                "description": "If set (any value), disable coloured output",
-                "x-aclida-allowed": "non-empty => false, empty/unset => true"
-              }
+            "x-aclida-envNames": [
+              "SHOWCASE_TOKEN"
             ]
           },
           {
@@ -920,31 +826,7 @@
                 "description": "Display this help message and exit",
                 "x-aclida-no-negation": true
               }
-            ],
-            "x-aclida-environments": [
-              {
-                "name": "SHOWCASE_MIRROR_URL",
-                "description": "Optional mirror used when the primary registry is unreachable",
-                "x-aclida-default": "https://mirror.example/aclida"
-              },
-              {
-                "name": "SHOWCASE_NO_COLOR",
-                "description": "If set (any value), disable coloured output",
-                "x-aclida-allowed": "non-empty => false, empty/unset => true"
-              }
             ]
-          }
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
           }
         ]
       },
@@ -988,17 +870,8 @@
             "description": "Show the help of a nested command"
           }
         ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
+        "x-aclida-envNames": [
+          "SHOWCASE_COMMAND"
         ]
       },
       {
@@ -1014,18 +887,6 @@
             "description": "Display this help message and exit",
             "x-aclida-no-negation": true
           }
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
         ]
       },
       {
@@ -1038,7 +899,6 @@
             "name": "--install",
             "description": "Auto-install the completion script to the per-shell XDG path",
             "x-aclida-env": "SHOWCASE_INSTALL",
-            "x-aclida-default": "false",
             "x-aclida-no-negation": true,
             "x-aclida-inheritable": false
           },
@@ -1085,19 +945,8 @@
           }
         ],
         "x-aclida-envNames": [
+          "SHOWCASE_SHELL",
           "SHOWCASE_INSTALL"
-        ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
         ]
       },
       {
@@ -1127,17 +976,8 @@
             "hidden": true
           }
         ],
-        "x-aclida-environments": [
-          {
-            "name": "SHOWCASE_MIRROR_URL",
-            "description": "Optional mirror used when the primary registry is unreachable",
-            "x-aclida-default": "https://mirror.example/aclida"
-          },
-          {
-            "name": "SHOWCASE_NO_COLOR",
-            "description": "If set (any value), disable coloured output",
-            "x-aclida-allowed": "non-empty => false, empty/unset => true"
-          }
+        "x-aclida-envNames": [
+          "SHOWCASE_WORDS"
         ]
       }
     ],

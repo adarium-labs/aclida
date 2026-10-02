@@ -179,24 +179,29 @@ package body Aclida_Inherited_Help_Tests is
    end Test_Section_Can_Be_Disabled;
 
    --  REQ-IRJSON-017 (KI-038): the dump marks --root-only, so the doc tools
-   --  can leave it out of the inherited options too. The other mark is the
-   --  built-in `completion --install` flag, also non-inheritable.
+   --  can leave it out of the inherited options too. The other marks are
+   --  the built-in root `--version` flag and the built-in
+   --  `completion --install` flag, also non-inheritable.
    procedure Test_Dump_Marks_Non_Inheritable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       R        : constant Captured_Run := Run_Captured (New_Tree, "__dump-registry");
       Facet    : constant String := """x-aclida-inheritable"": false";
       At_Facet : constant Natural := Ada.Strings.Fixed.Index (R.Stdout, Facet);
       At_Next  : constant Natural := Ada.Strings.Fixed.Index (R.Stdout, Facet, From => At_Facet + 1);
+      At_Last  : constant Natural := Ada.Strings.Fixed.Index (R.Stdout, Facet, From => At_Next + 1);
    begin
       Assert (R.Code = 0, "exit 0");
-      Assert (Ada.Strings.Fixed.Count (R.Stdout, Facet) = 2, "two non-inheritable options, got" & LF & R.Stdout);
+      Assert (Ada.Strings.Fixed.Count (R.Stdout, Facet) = 3, "three non-inheritable options, got" & LF & R.Stdout);
       Assert
         (Ada.Strings.Fixed.Index (R.Stdout, """--root-only""") in 1 .. At_Facet
          and then At_Facet < Ada.Strings.Fixed.Index (R.Stdout, """--secret"""),
          "the first mark sits on the --root-only object, got" & LF & R.Stdout);
       Assert
-        (Ada.Strings.Fixed.Index (R.Stdout, """--install""") in At_Facet + 1 .. At_Next,
-         "the second mark sits on completion --install, got" & LF & R.Stdout);
+        (Ada.Strings.Fixed.Index (R.Stdout, """--version""") in At_Facet + 1 .. At_Next,
+         "the second mark sits on the built-in --version, got" & LF & R.Stdout);
+      Assert
+        (Ada.Strings.Fixed.Index (R.Stdout, """--install""") in At_Next + 1 .. At_Last,
+         "the third mark sits on completion --install, got" & LF & R.Stdout);
       Assert (not Has (R.Stdout, """x-aclida-inheritable"": true"), "never emitted as true");
    end Test_Dump_Marks_Non_Inheritable;
 

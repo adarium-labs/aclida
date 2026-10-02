@@ -29,8 +29,11 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .SH ARGUMENTS
 .TP
 \fICOMMAND\fR
-Command path to show help for
+Command path to show help for [env: DOCGEN_COMMAND]
 .SH ENVIRONMENT
+.TP
+\fBDOCGEN_COMMAND\fR
+Read as the fallback value for \fICOMMAND\fR.
 .TP
 \fBDOCGEN_LOG_LEVEL\fR
 Read as the fallback value for \fB\-\-log\-level\fR.

@@ -21,24 +21,26 @@ Update a configuration value
 
 | Option | Description |
 | --- | --- |
-| `--store, -s STORE` | Configuration store used by get/set (default: ~/.config/docprod/config.toml; env: DOCGEN_STORE) |
-| `--log-level, -l LOG_LEVEL` | Log verbosity for producer operations (error \| info \| debug) (env: DOCGEN_LOG_LEVEL) |
-| `--config, -c CONFIG` | Path to an alternate configuration file (env: DOCPROD_CONFIG) |
-| `--token, -t TOKEN` | API authentication token (redacted in diagnostics) (env: DOCGEN_TOKEN; sensitive value) |
-| `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN_PROFILE) |
-| `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN_USE_LEGACY_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
+| `--store, -s STORE` | Configuration store used by get/set (default: ~/.config/docprod/config.toml; env: DOCGEN\_STORE) |
+| `--log-level, -l LOG_LEVEL` | Log verbosity for producer operations (error \| info \| debug) (env: DOCGEN\_LOG\_LEVEL) |
+| `--config, -c CONFIG` | Path to an alternate configuration file (env: DOCPROD\_CONFIG) |
+| `--token, -t TOKEN` | API authentication token (redacted in diagnostics) (env: DOCGEN\_TOKEN; sensitive value) |
+| `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN\_PROFILE) |
+| `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
 
 ## Arguments
 
 | Argument | Description |
 | --- | --- |
-| `key` | Configuration key to write (required) |
-| `value` | Configuration value to store (required) |
+| `key` | Configuration key to write (required; env: DOCGEN\_KEY) |
+| `value` | Configuration value to store (required; env: DOCGEN\_VALUE) |
 
 ## Environment
 
 | Variable | Effect |
 | --- | --- |
+| `DOCGEN_KEY` | Read as the fallback value for `key`. |
+| `DOCGEN_VALUE` | Read as the fallback value for `value`. |
 | `DOCGEN_STORE` | Read as the fallback value for `--store`. |
 | `DOCGEN_LOG_LEVEL` | Read as the fallback value for `--log-level`. |
 | `DOCPROD_CONFIG` | Read as the fallback value for `--config`. |

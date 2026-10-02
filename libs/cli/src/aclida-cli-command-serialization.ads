@@ -70,7 +70,8 @@
 --      default} remains a DOC-PIVOT decision (documented gap
 --      REQ-IRJSON-007).
 --    * Max_Registry_Args mirrors Root_Command.Max_Custom_Args (70 = 64
---      application declarations + 6 built-ins, FUNC-PARSE-028).  It is
+--      application declarations + 6 built-ins, FUNC-PARSE-028) plus one
+--      slot for the built-in version flag handle (71).  It is
 --      local to this spec because Root_Command must not appear in the with
 --      clause of this package (circularity), and Aclida_Cli_Config is owned
 --      by the Alire build (do not edit).
@@ -148,12 +149,14 @@ package Aclida.CLI.Command.Serialization is
 
    --  Maximum number of supplemental feed entries.  Mirrors
    --  Root_Command.Max_Custom_Args (70: 64 application declarations + 6
-   --  built-ins, FUNC-PARSE-028) — kept local because this package must not
+   --  built-ins, FUNC-PARSE-028) plus one slot for the built-in version
+   --  flag, fed as a handle by the __dump-registry handler
+   --  (REQ-IRJSON-015) — kept local because this package must not
    --  with Aclida.CLI.Commands.Root_Command (dependency direction is
    --  strictly downward; REQ-IRJSON-001).  If Max_Custom_Args changes,
    --  update this constant in lockstep.  Referenced by the intro-table
-   --  comment of REQ-IRJSON-001 ("Max 70 entries").
-   Max_Registry_Args : constant := 70;
+   --  comment of REQ-IRJSON-001 ("Max 71 entries").
+   Max_Registry_Args : constant := 71;
 
    --  Maximum number of excluded (self- and other-skipped) command Ids.
    --  Every dump needs at most one slot (__dump-registry's own captured Id,
@@ -207,10 +210,14 @@ package Aclida.CLI.Command.Serialization is
    --  because non-null access components have no implicit default); the
    --  contract is that entries 1..Count always hold non-null handles —
    --  Add_Dump_Arg accepts only the not-null Argument_Access subtype, so the
-   --  serializer never stores or sees null.
+   --  serializer never stores or sees null.  Env_Bound is False for a
+   --  handle the runtime never reads from the environment (the built-in
+   --  version flag, outside Custom_Args): no env name is derived for it
+   --  (REQ-IRJSON-006: the dump names only the variables consulted).
    type Dump_Arg_Entry is record
       Command_Id : Cmd.Command_Id_Extended := Cmd.No_Command;
       Handle     : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Env_Bound  : Boolean := True;
    end record;
 
    --  Bounded feed array; sized to the Root_Command.Custom_Args capacity
@@ -389,13 +396,18 @@ package Aclida.CLI.Command.Serialization is
    --  @param Input      Dump_Input to extend.
    --  @param Command_Id Owning command (No_Command = root-scoped metadata).
    --  @param Arg        Captured argument handle (never null).
+   --  @param Env_Bound  False when the runtime never reads Arg from the
+   --                    environment (no x-aclida-env, REQ-IRJSON-006).
    --
    --  **Preconditions:**
    --    - Input.Count < Max_Registry_Args (feed capacity not exhausted).
    --
    --  @relation(REQ-IRJSON-001)
    procedure Add_Dump_Arg
-     (Input : in out Dump_Input; Command_Id : Cmd.Command_Id_Extended; Arg : Aclida.CLI.Arguments.Argument_Access)
+     (Input      : in out Dump_Input;
+      Command_Id : Cmd.Command_Id_Extended;
+      Arg        : Aclida.CLI.Arguments.Argument_Access;
+      Env_Bound  : Boolean := True)
    with Pre => Input.Count < Max_Registry_Args;
 
    --  Add one usage example of command Command_Id (declaration order is the

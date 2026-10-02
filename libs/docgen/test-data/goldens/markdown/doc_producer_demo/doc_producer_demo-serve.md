@@ -17,20 +17,20 @@ document store is unavailable (see EXIT STATUS).
 
 | Option | Description |
 | --- | --- |
-| `--bind, -b BIND` | Address the demo document server listens on (default: 127.0.0.1; env: DOCGEN_BIND) |
-| `--open[=OPEN]` | Open the index in a browser (a bare --open uses the system browser) (env: DOCGEN_OPEN) |
-| `--title TITLE` | Title of the served document index (default: \<app name\> \<version\>; env: DOCGEN_TITLE) |
+| `--bind, -b BIND` | Address the demo document server listens on (default: 127.0.0.1; env: DOCGEN\_BIND) |
+| `--open[=OPEN]` | Open the index in a browser (a bare --open uses the system browser) (env: DOCGEN\_OPEN) |
+| `--title TITLE` | Title of the served document index (default: \<app name\> \<version\>; env: DOCGEN\_TITLE) |
 | `--help, -h` | Display this help message and exit |
 
 ## Options inherited from parent commands
 
 | Option | Description |
 | --- | --- |
-| `--log-level, -l LOG_LEVEL` | Log verbosity for producer operations (error \| info \| debug) (env: DOCGEN_LOG_LEVEL) |
-| `--config, -c CONFIG` | Path to an alternate configuration file (env: DOCPROD_CONFIG) |
-| `--token, -t TOKEN` | API authentication token (redacted in diagnostics) (env: DOCGEN_TOKEN; sensitive value) |
-| `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN_PROFILE) |
-| `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN_USE_LEGACY_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
+| `--log-level, -l LOG_LEVEL` | Log verbosity for producer operations (error \| info \| debug) (env: DOCGEN\_LOG\_LEVEL) |
+| `--config, -c CONFIG` | Path to an alternate configuration file (env: DOCPROD\_CONFIG) |
+| `--token, -t TOKEN` | API authentication token (redacted in diagnostics) (env: DOCGEN\_TOKEN; sensitive value) |
+| `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN\_PROFILE) |
+| `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
 
 ## Environment
 

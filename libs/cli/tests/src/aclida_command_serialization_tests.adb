@@ -8,6 +8,10 @@
 --  Requirements Verification:
 --    @relation(REQ-IRJSON-001) through @relation(REQ-IRJSON-010)
 --    @relation(REQ-IRJSON-018) (Suite 11: option value surface facets)
+--    Suite 12: dump facts match the runtime and the help (declared
+--    positional maximum, no positional-as-option, built-in --version,
+--    allowed + details, positional env roll-up, negative exit codes,
+--    hidden flag default, root-only environments, command category).
 --  See package spec for the coverage map.
 
 with Ada.Strings.Fixed;
@@ -26,8 +30,10 @@ with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Containers.String_Vectors;
+with Aclida_Integration_Support;
 
 package body Aclida_Command_Serialization_Tests is
 
@@ -1932,6 +1938,310 @@ package body Aclida_Command_Serialization_Tests is
    end Test_Holder_Real_Minimum;
 
    ---------------------------------------------------------------------------
+   --  Suite 12: dump facts match the runtime and the help (audit fixes)
+   --  @relation(REQ-IRJSON-003) @relation(REQ-IRJSON-004)
+   --  @relation(REQ-IRJSON-005) @relation(REQ-IRJSON-006)
+   --  @relation(REQ-IRJSON-012) @relation(REQ-IRJSON-013)
+   --  @relation(REQ-IRJSON-015)
+   ---------------------------------------------------------------------------
+
+   type Dump_Fidelity_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Dump_Fidelity_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Dump_Fidelity_Test);
+
+   --  @relation(REQ-IRJSON-003)
+   procedure Test_Positional_Declared_Maximum (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-003)
+   procedure Test_Positional_Never_An_Option (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-015) @relation(REQ-IRJSON-017)
+   procedure Test_Builtin_Version_Flag (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-012)
+   procedure Test_Allowed_With_Details (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-006)
+   procedure Test_Positional_Env_In_Rollup (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-004)
+   procedure Test_Negative_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-015)
+   procedure Test_Hidden_Flag_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-013)
+   procedure Test_Environments_On_Root_Only (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-IRJSON-005)
+   procedure Test_Command_Own_Category (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Dump_Fidelity_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Dump facts match the runtime and the help");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Dump_Fidelity_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Positional_Declared_Maximum'Access,
+          AUnit.Format ("A bounded positional keeps its declared maximum; unbounded is 1024")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Positional_Never_An_Option'Access,
+          AUnit.Format ("A positional registered through Add_Option is never dumped as an option")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Builtin_Version_Flag'Access,
+          AUnit.Format ("The built-in --version flag is dumped on the root, like --help")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Allowed_With_Details'Access,
+          AUnit.Format ("x-aclida-allowed stays when x-aclida-allowed-details is emitted")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Positional_Env_In_Rollup'Access,
+          AUnit.Format ("x-aclida-envNames includes the positional env bindings")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Negative_Exit_Code'Access, AUnit.Format ("A negative exit code is emitted as a negative number")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Hidden_Flag_Default'Access,
+          AUnit.Format ("A flag declared Hide_Default_Value carries no x-aclida-default")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Environments_On_Root_Only'Access,
+          AUnit.Format ("x-aclida-environments is emitted on the root node only")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Command_Own_Category'Access, AUnit.Format ("A categorized command carries its own x-aclida-category")));
+   end Register_Tests;
+
+   --  An enumeration local to this suite: value descriptions are global to
+   --  the instance, so no other suite can disturb them.
+   type Dump_Shade is (Light, Dark);
+   package Shade_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Dump_Shade);
+
+   --  The arity object of the positional Positional_Name: from its "name"
+   --  member up to the closing brace of its "arity" object.
+   function Positional_Arity (Text : String; Positional_Name : String) return String is
+      Start : constant Natural := Pos (Text, """name"": " & Quoted (Positional_Name));
+      Close : Natural;
+   begin
+      if Start = 0 then
+         return "";
+      end if;
+      Close := Ada.Strings.Fixed.Index (Text (Start .. Text'Last), "}");
+      return Text (Start .. (if Close = 0 then Text'Last else Close));
+   end Positional_Arity;
+
+   procedure Test_Positional_Declared_Maximum (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Few  : constant Args.Argument_Access :=
+        String_Args.Create_Argument
+          (Name => +"few", Description => +"Up to three", Arity_In => Aclida.CLI.Arity.In_Range (1, 3));
+      Many : constant Args.Argument_Access :=
+        String_Args.Create_Argument
+          (Name => +"many", Description => +"Any number", Arity_In => Aclida.CLI.Arity.One_Plus);
+      Text : constant String := Dump_Of (Few, Many);
+   begin
+      Assert
+        (Has (Positional_Arity (Text, "few"), """maximum"": 3"),
+         "In_Range (1, 3) positional -> maximum 3: " & Positional_Arity (Text, "few"));
+      Assert
+        (Has (Positional_Arity (Text, "many"), """maximum"": 1024"),
+         "unbounded positional -> maximum 1024: " & Positional_Arity (Text, "many"));
+   end Test_Positional_Declared_Maximum;
+
+   --  A root "posapp" with a sub-command "conv" whose positionals are
+   --  registered through Add_Option (the example idiom), dumped by Run.
+   function Run_Dump (App : Root.Root_Command_Access) return String is
+      R : constant Aclida_Integration_Support.Captured_Run :=
+        Aclida_Integration_Support.Run_Captured (App, Ser.Dump_Command_Name);
+   begin
+      Assert (R.Code = Root.Exit_Success, "__dump-registry exits 0: " & R.Stderr);
+      return R.Stdout;
+   end Run_Dump;
+
+   procedure Test_Positional_Never_An_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := Root.New_Root_Command (+"posapp", +"Positional fixture");
+      Conv     : Cmd.Command := Cmd.Make_Command (+"conv", +"Convert");
+      Conv_Id  : Cmd.Command_Id;
+      Input_Pt : constant Args.Argument_Access :=
+        String_Args.Create_Argument (Name => +"input", Description => +"Input file");
+      Output_O : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"level", Description => +"A real option");
+   begin
+      Root.Add_Subcommand (App, Conv, Conv_Id);
+      Root.Add_Option (App, Conv_Id, Input_Pt);
+      Root.Add_Option (App, Conv_Id, Output_O);
+      declare
+         Text : constant String := Run_Dump (App);
+      begin
+         Assert (not Has (Text, """name"": ""--input"""), "the positional is not dumped as an option: " & Text);
+         Assert (Has (Text, """name"": ""--level"""), "the real option is still dumped: " & Text);
+         Assert (Has (Text, """name"": ""input"""), "the positional is dumped in arguments[]: " & Text);
+      end;
+   end Test_Positional_Never_An_Option;
+
+   procedure Test_Builtin_Version_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"verapp", +"Version fixture");
+   begin
+      Root.Set_Version (App, +"1.2.3");
+      Root.Set_Env_Prefix (App, +"VER");
+      declare
+         Text    : constant String := Run_Dump (App);
+         Help_O  : constant String := Option_Object (Text, "--help");
+         Vers_O  : constant String := Option_Object (Text, "--version");
+         Options : constant String := Array_Of (Text, """options""");
+      begin
+         Assert (Help_O /= "" and then Vers_O /= "", "--help and --version are both dumped: " & Text);
+         Assert (Pos (Text, """--help""") < Pos (Text, """--version"""), "--version follows --help, as in the help");
+         Assert (Has (Vers_O, """-V"""), "--version carries its -V alias: " & Vers_O);
+         Assert (Has (Vers_O, """x-aclida-no-negation"": true"), "--version has no --no- form: " & Vers_O);
+         Assert (Has (Vers_O, """x-aclida-inheritable"": false"), "--version is root only: " & Vers_O);
+         Assert (not Has (Vers_O, KEY_DEFAULT & ":"), "--version hides its default like the help: " & Vers_O);
+         Assert
+           (not Has (Vers_O, """x-aclida-env""") and then not Has (Text, """VER_VERSION"""),
+            "--version is never read from the environment (no derived env name): " & Vers_O);
+         Assert (Count_Occurrences (To_String_Type (Text), """--version""") = 1, "--version is on the root only");
+         Assert (Options /= "", "the root carries options[]");
+      end;
+   end Test_Builtin_Version_Flag;
+
+   procedure Test_Allowed_With_Details (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Shade : constant Args.Argument_Access :=
+        Shade_Enums.Create_Option (Long_Name => +"shade", Description => +"Shade");
+   begin
+      Shade_Enums.Set_Value_Description (Dark, +"Dark mode");
+      declare
+         Text    : constant String := Dump_Of (Shade);
+         Shade_O : constant String := Option_Object (Text, "--shade");
+      begin
+         Shade_Enums.Reset_Descriptions;
+         Assert (Has (Shade_O, """x-aclida-allowed"": "), "x-aclida-allowed is kept: " & Shade_O);
+         Assert (Has (Shade_O, """x-aclida-allowed-details"": ["), "the details are emitted too: " & Shade_O);
+         Assert
+           (Pos (Shade_O, """x-aclida-allowed"": ") < Pos (Shade_O, """x-aclida-allowed-details"""),
+            "x-aclida-allowed precedes x-aclida-allowed-details: " & Shade_O);
+      end;
+   end Test_Allowed_With_Details;
+
+   procedure Test_Positional_Env_In_Rollup (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Target : constant Args.Argument_Access :=
+        String_Args.Create_Argument
+          (Name => +"target", Description => +"Target", Env_Name => +"FID_TARGET", Env_Is_Explicit => True);
+      Text   : constant String := Dump_Of (Target);
+      Names  : constant String := Array_Of (Text, """x-aclida-envNames""");
+   begin
+      Assert (Has (Names, """FID_TARGET"""), "the positional env name is in x-aclida-envNames: " & Text);
+   end Test_Positional_Env_In_Rollup;
+
+   procedure Test_Negative_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"negapp", +"Negative exit code fixture");
+      Root_Id : Cmd.Command_Id;
+   begin
+      Cmd.Add_Exit_Code (Root_C, -1, +"Aborted");
+      Cmd.Add_Exit_Code (Root_C, -2_147_483_647, +"Lowest");
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      declare
+         Text : constant String := To_Latin_1 (Ser.Serialize_To_JSON (Reg, Root_Id));
+      begin
+         Assert (Has (Text, """code"": -1,"), "a negative code is emitted with its sign: " & Text);
+         Assert (Has (Text, """code"": -2147483647,"), "the magnitude is exact: " & Text);
+      end;
+   end Test_Negative_Exit_Code;
+
+   procedure Test_Hidden_Flag_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Quiet : constant Args.Argument_Access :=
+        Args.Argument_Access
+          (Args.New_Flag (Long_Name => +"quiet", Description => +"Quiet", Hide_Default_Value => True));
+      Loud  : constant Args.Argument_Access :=
+        Args.Argument_Access (Args.New_Flag (Long_Name => +"loud", Description => +"Loud"));
+      Text  : constant String := Dump_Of (Quiet, Loud);
+   begin
+      Assert
+        (not Has (Option_Object (Text, "--quiet"), KEY_DEFAULT & ":"),
+         "a hidden flag default is not dumped: " & Option_Object (Text, "--quiet"));
+      Assert
+        (Has (Option_Object (Text, "--loud"), KEY_DEFAULT & ": ""false"""),
+         "a visible flag default stays: " & Option_Object (Text, "--loud"));
+   end Test_Hidden_Flag_Default;
+
+   procedure Test_Environments_On_Root_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"envapp", +"Environment fixture");
+      Sub_C   : Cmd.Command := Cmd.Make_Command (+"sub", +"A sub-command");
+      Root_Id : Cmd.Command_Id;
+      Sub_Id  : Cmd.Command_Id;
+      Input   : Ser.Dump_Input;
+      Envs    : constant Ser.Environment_Array (1 .. 1) :=
+        [1 =>
+           (Name         => +"FID_HOME",
+            Description  => +"Home",
+            Default      => Empty_String,
+            Allowed      => Empty_String,
+            Default_Hint => Empty_String)];
+   begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id);
+      Ser.Set_Environment_Entities (Input, Envs);
+      declare
+         Doc : constant String_Type := Ser.Serialize_To_JSON (Input);
+      begin
+         Assert
+           (Count_Occurrences (Doc, """x-aclida-environments""") = 1,
+            "x-aclida-environments appears once (root node): " & To_Latin_1 (Doc));
+         Assert
+           (Doc_Contains (Doc, NL & "    ""x-aclida-environments"": ["),
+            "the member is a root member (root member indentation): " & To_Latin_1 (Doc));
+      end;
+   end Test_Environments_On_Root_Only;
+
+   procedure Test_Command_Own_Category (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"catapp", +"Category fixture");
+      Net_C   : Cmd.Command := Cmd.Make_Command (+"net", +"Networked");
+      Root_Id : Cmd.Command_Id;
+      Net_Id  : Cmd.Command_Id;
+   begin
+      Cmd.Set_Category (Net_C, Network_Cat'Access);
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Net_C, Net_Id);
+      declare
+         Text : constant String := To_Latin_1 (Ser.Serialize_To_JSON (Reg, Root_Id));
+         Own  : constant Natural := Pos (Text, """x-aclida-category"": {");
+      begin
+         Assert (Own > 0, "the categorized command carries x-aclida-category: " & Text);
+         Assert
+           (Own > Pos (Text, """name"": ""net""")
+            and then Ada.Strings.Fixed.Index (Text (Own .. Text'Last), """name"": ""Network:""") > 0,
+            "x-aclida-category names the command's own category: " & Text);
+         Assert
+           (Ada.Strings.Fixed.Count (Text, """x-aclida-category"": {") = 1,
+            "the uncategorized root carries no x-aclida-category: " & Text);
+      end;
+   end Test_Command_Own_Category;
+
+   ---------------------------------------------------------------------------
    --  Suite registration
    ---------------------------------------------------------------------------
 
@@ -1950,6 +2260,7 @@ package body Aclida_Command_Serialization_Tests is
       Result.Add_Test (new Validity_Test);
       Result.Add_Test (new End_To_End_Test);
       Result.Add_Test (new Value_Surface_Test);
+      Result.Add_Test (new Dump_Fidelity_Test);
       return Result;
    end Suite;
 

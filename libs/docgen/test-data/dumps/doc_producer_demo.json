@@ -117,6 +117,15 @@
         ],
         "description": "Display this help message and exit",
         "x-aclida-no-negation": true
+      },
+      {
+        "name": "--version",
+        "aliases": [
+          "-V"
+        ],
+        "description": "Display version information and exit",
+        "x-aclida-no-negation": true,
+        "x-aclida-inheritable": false
       }
     ],
     "subcommands": [
@@ -193,6 +202,9 @@
                 "code": 67,
                 "description": "Key not found (EX_NOTFOUND)"
               }
+            ],
+            "x-aclida-envNames": [
+              "DOCGEN_KEY"
             ]
           },
           {
@@ -230,9 +242,17 @@
                 },
                 "x-aclida-env": "DOCGEN_VALUE"
               }
+            ],
+            "x-aclida-envNames": [
+              "DOCGEN_KEY",
+              "DOCGEN_VALUE"
             ]
           }
         ],
+        "x-aclida-category": {
+          "name": "Lifecycle commands",
+          "description": "Serve documents and manage configuration."
+        },
         "x-aclida-categories": [
           {
             "name": "Lifecycle commands",
@@ -323,6 +343,10 @@
             "description": "I/O error while writing documents (EX_IOERR)"
           }
         ],
+        "x-aclida-category": {
+          "name": "Lifecycle commands",
+          "description": "Serve documents and manage configuration."
+        },
         "x-aclida-categories": [
           {
             "name": "Lifecycle commands",
@@ -384,6 +408,10 @@
             "x-aclida-env": "DOCGEN_PATHS"
           }
         ],
+        "x-aclida-category": {
+          "name": "Content commands",
+          "description": "Collect and synchronise document sources."
+        },
         "x-aclida-categories": [
           {
             "name": "Content commands",
@@ -391,6 +419,7 @@
           }
         ],
         "x-aclida-envNames": [
+          "DOCGEN_PATHS",
           "DOCGEN_EXCLUDE"
         ]
       },
@@ -417,6 +446,10 @@
             "x-aclida-no-negation": true
           }
         ],
+        "x-aclida-category": {
+          "name": "Content commands",
+          "description": "Collect and synchronise document sources."
+        },
         "x-aclida-categories": [
           {
             "name": "Content commands",
@@ -511,6 +544,9 @@
             "command": "doc_producer_demo help COMMAND SUBCOMMAND",
             "description": "Show the help of a nested command"
           }
+        ],
+        "x-aclida-envNames": [
+          "DOCGEN_COMMAND"
         ]
       },
       {
@@ -538,7 +574,6 @@
             "name": "--install",
             "description": "Auto-install the completion script to the per-shell XDG path",
             "x-aclida-env": "DOCGEN_INSTALL",
-            "x-aclida-default": "false",
             "x-aclida-no-negation": true,
             "x-aclida-inheritable": false
           },
@@ -585,6 +620,7 @@
           }
         ],
         "x-aclida-envNames": [
+          "DOCGEN_SHELL",
           "DOCGEN_INSTALL"
         ]
       },
@@ -614,6 +650,9 @@
             "x-aclida-env": "DOCGEN_WORDS",
             "hidden": true
           }
+        ],
+        "x-aclida-envNames": [
+          "DOCGEN_WORDS"
         ]
       }
     ],

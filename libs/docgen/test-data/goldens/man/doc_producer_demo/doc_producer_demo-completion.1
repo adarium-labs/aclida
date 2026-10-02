@@ -9,7 +9,7 @@ Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL
 .SH OPTIONS
 .TP
 .B \fB\-\-install\fR
-Auto\-install the completion script to the per\-shell XDG path [default: false] [env: DOCGEN_INSTALL]
+Auto\-install the completion script to the per\-shell XDG path [env: DOCGEN_INSTALL]
 .TP
 .B \fB\-h, \-\-help\fR
 Display this help message and exit
@@ -32,11 +32,14 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .SH ARGUMENTS
 .TP
 \fISHELL\fR
-Shell to generate completions for (auto\-detected when omitted)
+Shell to generate completions for (auto\-detected when omitted) [env: DOCGEN_SHELL]
 .SH ENVIRONMENT
 .TP
 \fBDOCGEN_INSTALL\fR
 Read as the fallback value for \fB\-\-install\fR.
+.TP
+\fBDOCGEN_SHELL\fR
+Read as the fallback value for \fISHELL\fR.
 .TP
 \fBDOCGEN_LOG_LEVEL\fR
 Read as the fallback value for \fB\-\-log\-level\fR.

@@ -15,18 +15,18 @@ Read or update the producer configuration
 
 | Option | Description |
 | --- | --- |
-| `--store, -s STORE` | Configuration store used by get/set (default: ~/.config/docprod/config.toml; env: DOCGEN_STORE) |
+| `--store, -s STORE` | Configuration store used by get/set (default: ~/.config/docprod/config.toml; env: DOCGEN\_STORE) |
 | `--help, -h` | Display this help message and exit |
 
 ## Options inherited from parent commands
 
 | Option | Description |
 | --- | --- |
-| `--log-level, -l LOG_LEVEL` | Log verbosity for producer operations (error \| info \| debug) (env: DOCGEN_LOG_LEVEL) |
-| `--config, -c CONFIG` | Path to an alternate configuration file (env: DOCPROD_CONFIG) |
-| `--token, -t TOKEN` | API authentication token (redacted in diagnostics) (env: DOCGEN_TOKEN; sensitive value) |
-| `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN_PROFILE) |
-| `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN_USE_LEGACY_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
+| `--log-level, -l LOG_LEVEL` | Log verbosity for producer operations (error \| info \| debug) (env: DOCGEN\_LOG\_LEVEL) |
+| `--config, -c CONFIG` | Path to an alternate configuration file (env: DOCPROD\_CONFIG) |
+| `--token, -t TOKEN` | API authentication token (redacted in diagnostics) (env: DOCGEN\_TOKEN; sensitive value) |
+| `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN\_PROFILE) |
+| `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
 
 ## Commands
 

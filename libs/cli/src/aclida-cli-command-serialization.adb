@@ -27,8 +27,9 @@
 --      the AUnit golden test — envelope: opencli, schema, info,
 --      command; command nodes: name, description, longDescription,
 --      aliases, hidden, deprecated, deprecationMessage, parsingMode,
---      options[], arguments[], subcommands[], exitCodes[],
---      x-aclida-categories[], x-aclida-envNames[], x-aclida-topic,
+--      options[], arguments[], subcommands[], exitCodes[], examples[],
+--      x-aclida-category, x-aclida-categories[], x-aclida-envNames[],
+--      x-aclida-environments[] (owning node only), x-aclida-topic,
 --      x-aclida-prerequisites[], x-aclida-unknown-params.
 --    * D7 (uniform \uXXXX): To_Json_String normalizes every non-ASCII
 --      code point to a lowercase \uXXXX escape (surrogate pairs above
@@ -191,6 +192,13 @@ package body Aclida.CLI.Command.Serialization is
    function Belongs_To (E : Dump_Arg_Entry; Id : Cmd.Command_Id) return Boolean
    is (Feed_Owner (E) = Cmd.Command_Id_Extended (Id));
 
+   --  Owning command of standalone environment entity Index
+   --  (REQ-IRJSON-013).  Every entity is declared on the root today
+   --  (Root_Command.Add_Environment_Variable); a command-scoped entity
+   --  will only need its owner here.
+   function Owns_Environment (Id : Cmd.Command_Id; Index : Positive) return Boolean
+   is (Index <= Walk_Input.Environment_Count and then Id = Walk_Input.Root_Id);
+
    --  D8: captured-Id exclusion only — no name matching (ADR-0015).
    --  @relation(REQ-IRJSON-008)
    function Is_Excluded (Id : Cmd.Command_Id) return Boolean is
@@ -217,10 +225,14 @@ package body Aclida.CLI.Command.Serialization is
       return Def_Rec.Short_Name /= None and then Def_Rec.Short_Name = Args.Get_Short_Name (Handle);
    end Same_Option_Key;
 
-   --  D4: the effective (explicit or derived) env name of a feed entry.
+   --  D4: the effective (explicit or derived) env name of a feed entry;
+   --  "" for a handle the runtime never reads from the environment.
    --  @relation(REQ-IRJSON-006)
-   function Feed_Env_Name (Handle : Args.Argument_Access) return String_Type is
+   function Feed_Env_Name (Handle : Args.Argument_Access; Env_Bound : Boolean) return String_Type is
    begin
+      if not Env_Bound then
+         return Empty_String;
+      end if;
       return
         Env.Resolve_Effective_Name
           (Long_Name       => Args.Get_Long_Name (Handle),
@@ -261,12 +273,13 @@ package body Aclida.CLI.Command.Serialization is
       return Out_Buf;
    end Lowered_Image;
 
-   --  Bounded maximum for the {minimum, maximum} arity pair: the worked
-   --  example pins 1024 for variadic holders; unbounded parser arities
-   --  normalize to the same ceiling (REQ-IRJSON-010: deterministic
-   --  output, no Natural'Last flicker).
-   function Arity_Maximum (Var_Flag : Boolean; Raw_Max : Natural) return Natural
-   is (if Var_Flag then Variadic_Maximum elsif Raw_Max > Variadic_Maximum then Variadic_Maximum else Raw_Max);
+   --  Maximum of the {minimum, maximum} arity pair: a bounded maximum is
+   --  emitted as declared (the parser enforces it); only an unbounded
+   --  arity (Maximum_Allowed = Natural'Last) takes the worked example's
+   --  1024 ceiling (REQ-IRJSON-010: deterministic output, no Natural'Last
+   --  flicker).
+   function Arity_Maximum (Raw_Max : Natural) return Natural
+   is (if Raw_Max = Natural'Last then Variadic_Maximum else Raw_Max);
 
    ---------------------------------------------------------------------------
    --  Buffer Primitives
@@ -397,6 +410,30 @@ package body Aclida.CLI.Command.Serialization is
       Emit_Key (Level, Key);
       App_Num (N);
    end Emit_Num;
+
+   --  Signed variant (exit codes may be negative, REQ-IRJSON-004): a '-'
+   --  then the magnitude.  The digits are taken from the negative value
+   --  itself, so Integer'First needs no out-of-range negation.
+   procedure Emit_Int (Level : Natural; Key : String; N : Integer) is
+      Tmp      : Integer := N;
+      Reversed : String (1 .. 11) := [others => ' '];
+      Len      : Natural := 0;
+   begin
+      Emit_Key (Level, Key);
+      if N >= 0 then
+         App_Num (N);
+         return;
+      end if;
+      App_T ("-");
+      while Tmp /= 0 and then Len < Reversed'Last loop
+         Len := Len + 1;
+         Reversed (Len) := Hex_Digits (abs (Tmp rem 10) + 1);
+         Tmp := Tmp / 10;
+      end loop;
+      for J in reverse 1 .. Len loop
+         App_T (Reversed (J .. J));
+      end loop;
+   end Emit_Int;
 
    --  One object/element node opener inside an array: separator line +
    --  opening brace; the node starts its own fresh member sequence.
@@ -613,7 +650,7 @@ package body Aclida.CLI.Command.Serialization is
          end case;
       end Emit_Occurrences;
 
-      procedure Emit_Feed_Option (O_Level : Natural; Handle : Args.Argument_Access) is
+      procedure Emit_Feed_Option (O_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean) is
          Long            : constant String_Type := Args.Get_Long_Name (Handle);
          Short           : constant Character_Type := Args.Get_Short_Name (Handle);
          None            : constant Character_Type := Character_Type'Val (0);
@@ -621,7 +658,7 @@ package body Aclida.CLI.Command.Serialization is
          Min             : constant Natural := Arit.Minimum_Required (Ar);
          --  The real per-occurrence bounds (REQ-IRJSON-018): a bounded
          --  maximum is emitted as declared, an unbounded one as 1024.
-         Max             : constant Natural := Arity_Maximum (False, Arit.Maximum_Allowed (Ar));
+         Max             : constant Natural := Arity_Maximum (Arit.Maximum_Allowed (Ar));
          --  2026-09-24 amendment (REQ-IRJSON-012): the holder must be
          --  emitted whenever the option CONSUMES values (Maximum_Allowed
          --  > 0), NOT only when the option itself is mandatory — the
@@ -629,7 +666,7 @@ package body Aclida.CLI.Command.Serialization is
          --  the holder for every optional value-taking option.
          Consumes_Values : constant Boolean := Max > 0;
          Hint            : constant Comp.Value_Hint_Kind := Args.Get_Value_Hint (Handle);
-         Eff_Env         : constant String_Type := Feed_Env_Name (Handle);
+         Eff_Env         : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
       begin
          --  name (--long, or -x for short-only entries)
          if String_Types.Length (Long) > 0 then
@@ -719,13 +756,18 @@ package body Aclida.CLI.Command.Serialization is
             Emit_Bool (O_Level, "x-aclida-completion-provider", True);
          end if;
 
-         --  A counter (Repeatable flag) has no meaningful default
-         --  (REQ-IRJSON-015).
-         if not String_Types.Is_Empty (Args.Get_Default_Value_As_String (Handle))
-           and then not (Args.Is_Flag (Handle)
-                         and then Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences)
-                                  = Aclida.CLI.Occurrences.Repeatable)
+         --  The default annotation follows the help pipeline: a flag
+         --  declared Hide_Default_Value, or a counter (Repeatable flag),
+         --  shows no default (REQ-IRJSON-015, FUNC-HELP-017).  A flag
+         --  always has a "true"/"false" default, so the display-only hint
+         --  is never shown for a flag, as in the help (FUNC-HELP-020).
+         if Args.Is_Flag (Handle)
+           and then (Args.Has_Default_Value_Hidden (Handle)
+                     or else Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences)
+                             = Aclida.CLI.Occurrences.Repeatable)
          then
+            null;
+         elsif not String_Types.Is_Empty (Args.Get_Default_Value_As_String (Handle)) then
             Emit_Str (O_Level, "x-aclida-default", Args.Get_Default_Value_As_String (Handle));
          elsif not String_Types.Is_Empty (Args.Get_Default_Hint (Handle)) then
             --  Display-only default text, at the default's place; never
@@ -734,14 +776,17 @@ package body Aclida.CLI.Command.Serialization is
          end if;
 
          --  Allowed values (2026-09-24 amendment, REQ-IRJSON-012): the
-         --  single-line description mirrors the help pipeline's legacy
-         --  "Allowed:" form; the structured form (constrained enumeration
-         --  per-value descriptions) is preferred when registered.  Both
-         --  are omitted when the entity carries no constraint.
+         --  single-line description (the help pipeline's legacy "Allowed:"
+         --  form) whenever the entity carries a constraint, plus the
+         --  structured per-value form (constrained enumerations) when
+         --  registered.  Both are omitted when there is no constraint.
          declare
             Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
             Details   : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Handle.all);
          begin
+            if not String_Types.Is_Empty (Allowed_S) then
+               Emit_Str (O_Level, "x-aclida-allowed", Allowed_S);
+            end if;
             if Natural (Args.Allowed_Value_Detail_Vectors.Length (Details)) > 0 then
                Emit_Open (O_Level, "x-aclida-allowed-details", "[");
                for D of Details loop
@@ -753,8 +798,6 @@ package body Aclida.CLI.Command.Serialization is
                   Emit_Close (O_Level + 1, "}");
                end loop;
                Emit_Close (O_Level, "]");
-            elsif not String_Types.Is_Empty (Allowed_S) then
-               Emit_Str (O_Level, "x-aclida-allowed", Allowed_S);
             end if;
          end;
 
@@ -781,8 +824,8 @@ package body Aclida.CLI.Command.Serialization is
          Long  : constant String_Type := Def_Rec.Long_Name;
          Short : constant Character_Type := Def_Rec.Short_Name;
          None  : constant Character_Type := Character_Type'Val (0);
-         Max   : constant Natural :=
-           (if Def_Rec.Is_Variadic then Variadic_Maximum elsif Def_Rec.Requires_Value then 1 else 0);
+         --  The declared per-occurrence maximum (Positive'Last = unbounded)
+         Max   : constant Natural := (if Def_Rec.Requires_Value then Arity_Maximum (Def_Rec.Max_Values) else 0);
       begin
          if String_Types.Length (Long) > 0 then
             Emit_Str (O_Level, "name", Dashed_Long_Name (Long));
@@ -826,10 +869,11 @@ package body Aclida.CLI.Command.Serialization is
       end Emit_Def_Option;
 
       --  One positional Argument object (feed, registration order).
-      procedure Emit_Feed_Positional (A_Level : Natural; Handle : Args.Argument_Access) is
-         Is_Var : constant Boolean := Args.Is_Variadic (Handle);
-         Ar     : constant Arit.Arity := Args.Get_Arity (Handle);
-         Max    : constant Natural := Arity_Maximum (Is_Var, Arit.Maximum_Allowed (Ar));
+      --  The arity maximum is the declared one (the parser assigns at most
+      --  that many words); 1024 only for an unbounded positional.
+      procedure Emit_Feed_Positional (A_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean) is
+         Ar  : constant Arit.Arity := Args.Get_Arity (Handle);
+         Max : constant Natural := Arity_Maximum (Arit.Maximum_Allowed (Ar));
       begin
          Emit_Str (A_Level, "name", Args.Get_Name (Handle));
          if Args.Is_Required (Handle) then
@@ -845,7 +889,7 @@ package body Aclida.CLI.Command.Serialization is
          --  2026-09-24 amendment (REQ-IRJSON-012): environment fallback
          --  annotation parity with the help pipeline's positional rows.
          declare
-            Arg_Eff_Env : constant String_Type := Feed_Env_Name (Handle);
+            Arg_Eff_Env : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
          begin
             if not String_Types.Is_Empty (Arg_Eff_Env) then
                Emit_Str (A_Level, "x-aclida-env", Arg_Eff_Env);
@@ -859,7 +903,8 @@ package body Aclida.CLI.Command.Serialization is
    begin
       --  Facet roll-ups: the command's own category first, then every
       --  feed entry bound to this command (options and positionals feed
-      --  categories; options feed env bindings).
+      --  categories and env bindings: the runtime reads the environment
+      --  fallback of both, REQ-IRJSON-006).
       if C.Category /= null then
          Collect_Category (C.Category);
       end if;
@@ -869,9 +914,7 @@ package body Aclida.CLI.Command.Serialization is
          begin
             if Belongs_To (E, Id) then
                Collect_Category (Args.Get_Category (E.Handle));
-               if not Args.Is_Argument (E.Handle) then
-                  Collect_Env_Name (Feed_Env_Name (E.Handle));
-               end if;
+               Collect_Env_Name (Feed_Env_Name (E.Handle, E.Env_Bound));
             end if;
          end;
       end loop;
@@ -947,7 +990,7 @@ package body Aclida.CLI.Command.Serialization is
                   Open_Node_Line (Level + 1);
                   if Match > 0 then
                      Used (Match) := True;
-                     Emit_Feed_Option (Level + 2, Walk_Input.Args (Match).Handle);
+                     Emit_Feed_Option (Level + 2, Walk_Input.Args (Match).Handle, Walk_Input.Args (Match).Env_Bound);
                   else
                      Emit_Def_Option (Level + 2, Def_Rec);
                   end if;
@@ -963,7 +1006,7 @@ package body Aclida.CLI.Command.Serialization is
                then
                   Used (F) := True;
                   Open_Node_Line (Level + 1);
-                  Emit_Feed_Option (Level + 2, Walk_Input.Args (F).Handle);
+                  Emit_Feed_Option (Level + 2, Walk_Input.Args (F).Handle, Walk_Input.Args (F).Env_Bound);
                   Emit_Close (Level + 1, "}");
                end if;
             end loop;
@@ -987,7 +1030,7 @@ package body Aclida.CLI.Command.Serialization is
             for F in 1 .. Walk_Input.Count loop
                if Belongs_To (Walk_Input.Args (F), Id) and then Args.Is_Argument (Walk_Input.Args (F).Handle) then
                   Open_Node_Line (Level + 1);
-                  Emit_Feed_Positional (Level + 2, Walk_Input.Args (F).Handle);
+                  Emit_Feed_Positional (Level + 2, Walk_Input.Args (F).Handle, Walk_Input.Args (F).Env_Bound);
                   Emit_Close (Level + 1, "}");
                end if;
             end loop;
@@ -1022,7 +1065,7 @@ package body Aclida.CLI.Command.Serialization is
                Code_Entry : constant Cmd.Exit_Code_Entry := Cmd.Get_Exit_Code_Entry (C, I);
             begin
                Open_Node_Line (Level + 1);
-               Emit_Num (Level + 2, "code", Natural (Code_Entry.Code));
+               Emit_Int (Level + 2, "code", Integer (Code_Entry.Code));
                Emit_Str (Level + 2, "description", Code_Entry.Description);
                Emit_Close (Level + 1, "}");
             end;
@@ -1053,6 +1096,19 @@ package body Aclida.CLI.Command.Serialization is
          end if;
       end;
 
+      --  x-aclida-category: the command's OWN category, same shape as the
+      --  option member, so a consumer grouping the command listings
+      --  (FUNC-MKDN-010) never has to guess it from the roll-up below,
+      --  which mixes it with option/positional categories (REQ-IRJSON-005).
+      if C.Category /= null then
+         Emit_Open (Level, "x-aclida-category", "{");
+         Emit_Str (Level + 1, "name", C.Category.Name);
+         if not String_Types.Is_Empty (C.Category.Description) then
+            Emit_Str (Level + 1, "description", C.Category.Description);
+         end if;
+         Emit_Close (Level, "}");
+      end if;
+
       --  x-aclida-categories[] — all-or-none (REQ-IRJSON-005)
       if Cat_Count > 0 then
          Emit_Open (Level, "x-aclida-categories", "[");
@@ -1080,26 +1136,30 @@ package body Aclida.CLI.Command.Serialization is
       end if;
 
       --  x-aclida-environments[] — 2026-09-24 amendment (REQ-IRJSON-013):
-      --  standalone (root-declared) environment entities, root node
-      --  only, registration order, omitted-when-empty.
-      if Walk_Input.Environment_Count > 0 then
+      --  the standalone environment entities declared on THIS node,
+      --  registration order, omitted-when-empty.  Today every entity is
+      --  declared on the root (Owns_Environment), so only the root node
+      --  carries the member.
+      if (for some I in 1 .. Walk_Input.Environment_Count => Owns_Environment (Id, I)) then
          Emit_Open (Level, "x-aclida-environments", "[");
          for I in 1 .. Walk_Input.Environment_Count loop
-            Open_Node_Line (Level + 1);
-            Emit_Str (Level + 2, "name", Walk_Input.Environments (I).Name);
-            if not String_Types.Is_Empty (Walk_Input.Environments (I).Description) then
-               Emit_Str (Level + 2, "description", Walk_Input.Environments (I).Description);
+            if Owns_Environment (Id, I) then
+               Open_Node_Line (Level + 1);
+               Emit_Str (Level + 2, "name", Walk_Input.Environments (I).Name);
+               if not String_Types.Is_Empty (Walk_Input.Environments (I).Description) then
+                  Emit_Str (Level + 2, "description", Walk_Input.Environments (I).Description);
+               end if;
+               if not String_Types.Is_Empty (Walk_Input.Environments (I).Default) then
+                  Emit_Str (Level + 2, "x-aclida-default", Walk_Input.Environments (I).Default);
+               elsif not String_Types.Is_Empty (Walk_Input.Environments (I).Default_Hint) then
+                  --  @relation(REQ-IRJSON-018)
+                  Emit_Str (Level + 2, "x-aclida-default-hint", Walk_Input.Environments (I).Default_Hint);
+               end if;
+               if not String_Types.Is_Empty (Walk_Input.Environments (I).Allowed) then
+                  Emit_Str (Level + 2, "x-aclida-allowed", Walk_Input.Environments (I).Allowed);
+               end if;
+               Emit_Close (Level + 1, "}");
             end if;
-            if not String_Types.Is_Empty (Walk_Input.Environments (I).Default) then
-               Emit_Str (Level + 2, "x-aclida-default", Walk_Input.Environments (I).Default);
-            elsif not String_Types.Is_Empty (Walk_Input.Environments (I).Default_Hint) then
-               --  @relation(REQ-IRJSON-018)
-               Emit_Str (Level + 2, "x-aclida-default-hint", Walk_Input.Environments (I).Default_Hint);
-            end if;
-            if not String_Types.Is_Empty (Walk_Input.Environments (I).Allowed) then
-               Emit_Str (Level + 2, "x-aclida-allowed", Walk_Input.Environments (I).Allowed);
-            end if;
-            Emit_Close (Level + 1, "}");
          end loop;
          Emit_Close (Level, "]");
       end if;
@@ -1189,11 +1249,14 @@ package body Aclida.CLI.Command.Serialization is
    end Make_Dump_Input;
 
    --  @relation(REQ-IRJSON-001)
-   procedure Add_Dump_Arg (Input : in out Dump_Input; Command_Id : Cmd.Command_Id_Extended; Arg : Args.Argument_Access)
-   is
+   procedure Add_Dump_Arg
+     (Input      : in out Dump_Input;
+      Command_Id : Cmd.Command_Id_Extended;
+      Arg        : Args.Argument_Access;
+      Env_Bound  : Boolean := True) is
    begin
       Input.Count := Input.Count + 1;
-      Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg);
+      Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound);
    end Add_Dump_Arg;
 
    --  @relation(REQ-IRJSON-016)

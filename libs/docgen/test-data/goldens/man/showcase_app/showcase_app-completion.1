@@ -9,7 +9,7 @@ Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL
 .SH OPTIONS
 .TP
 .B \fB\-\-install\fR
-Auto\-install the completion script to the per\-shell XDG path [default: false] [env: SHOWCASE_INSTALL]
+Auto\-install the completion script to the per\-shell XDG path [env: SHOWCASE_INSTALL]
 .TP
 .B \fB\-h, \-\-help\fR
 Display this help message and exit
@@ -35,11 +35,20 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fISHELL\fR
-Shell to generate completions for (auto\-detected when omitted)
+Shell to generate completions for (auto\-detected when omitted) [env: SHOWCASE_SHELL]
 .SH ENVIRONMENT
+.TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .TP
 \fBSHOWCASE_INSTALL\fR
 Read as the fallback value for \fB\-\-install\fR.
+.TP
+\fBSHOWCASE_SHELL\fR
+Read as the fallback value for \fISHELL\fR.
 .TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.
@@ -55,12 +64,6 @@ Read as the fallback value for \fB\-\-use\-cache\fR.
 .TP
 \fBSHOWCASE_CONFIG\fR
 Read as the fallback value for \fB\-\-config\-file\fR.
-.TP
-\fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
-.TP
-\fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .SH EXAMPLES
 .TP
 \fBshowcase_app completion\fR

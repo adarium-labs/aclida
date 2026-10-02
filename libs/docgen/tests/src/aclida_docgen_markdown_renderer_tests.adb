@@ -647,7 +647,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
          Row  : constant String :=
            "| `--token, -t VALUE` | Use the token (required; default: stable; allowed: 1 .. 3;"
-           & " env: DEMO_TOKEN; sensitive value; deprecated: Use --new) |";
+           & " env: DEMO\_TOKEN; sensitive value; deprecated: Use --new) |";
       begin
          Assert (Has (Page, Row), "the description cell carries the fixed annotation tail in canonical order");
       end;
@@ -815,7 +815,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
            (Has_Table_Row (Page, "`--source SOURCE`", "Override the source (default: \<title\> \<version\>)"),
             "REQ-MKDN-007 AC-1: the hint renders (default: <hint>) escaped per FUNC-MKDN-016, got" & NL & Page);
          Assert
-           (Has_Table_Row (Page, "`--manual MANUAL`", "Override the manual (default: \<title\>; env: APP_MANUAL)"),
+           (Has_Table_Row (Page, "`--manual MANUAL`", "Override the manual (default: \<title\>; env: APP\_MANUAL)"),
             "REQ-MKDN-007 AC-1: the hint takes the default's place in the part order (before env)");
          Assert
            (Has_Table_Row (Page, "`--fast`", "Fast mode (default: auto-detected)"),
@@ -1198,7 +1198,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert
-           (Has_Table_Row (Page, "`paths`", "Input paths (variadic; env: TARGET_ENV)"),
+           (Has_Table_Row (Page, "`paths`", "Input paths (variadic; env: TARGET\_ENV)"),
             "variadic and env annotations render from the facets present");
       end;
    end Test_Argument_Variadic_And_Env;

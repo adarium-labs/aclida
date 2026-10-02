@@ -53,11 +53,18 @@
 --        - Unknown "x-aclida-*" members: silently TOLERATED (extension
 --          namespace is open by design); counted per command in
 --          Model.Command_Node.Unknown_X_Count for --verbose.
---        - Unknown non-"x-aclida" members inside known objects:
---          tolerated with an entry in
+--        - Unknown non-"x-aclida" members inside known objects, at every
+--          nesting level (command, option, value holder, arity, category,
+--          positional, environment entry, allowed-value entry, exit code,
+--          example): tolerated with an entry in
 --          Model.Document.Unknown_Member_Warnings (image
 --          "unknown member at <path>"); never fatal — schema drift within
 --          aclida-1 must not break rendering, but must be observable.
+--        - Unknown values of known enumerated facets
+--          (x-aclida-occurrences, x-aclida-word-capture): read as the
+--          default and recorded as a warning ("unknown value ...").
+--        - An exit-code entry without its "code": hard Result error (no
+--          fabricated code); a negative code is read as is.
 --        - Malformed JSON, wrong-typed known members, missing/wrong
 --          envelope markers, duplicate keys nesting violations: hard
 --          Result error carrying the document path (Kind K_Invalid_Dump).

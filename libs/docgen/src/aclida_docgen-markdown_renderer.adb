@@ -16,6 +16,7 @@
 
 with Ada.Containers;
 with Ada.Containers.Vectors;
+with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Aclida_Docgen.Errors;
 with Aclida_Docgen.Filename;
@@ -112,23 +113,9 @@ is
       function Link_Of (Chain : Command_Ptr_Vectors.Vector) return String
       is ("[" & Code_Span (Display_Name (Chain)) & "](" & File_Name (Chain) & ")");
 
-      function Decimal_Image (N : Natural) return String is
-         Reversed : String (1 .. 10) := [others => '0'];
-         Tmp      : Natural := N;
-         Len      : Natural := 0;
-         Result   : String (1 .. 10);
-      begin
-         loop
-            Len := Len + 1;
-            Reversed (Len) := Character'Val (Character'Pos ('0') + Tmp mod 10);
-            Tmp := Tmp / 10;
-            exit when Tmp = 0;
-         end loop;
-         for J in 1 .. Len loop
-            Result (J) := Reversed (Len - J + 1);
-         end loop;
-         return Result (1 .. Len);
-      end Decimal_Image;
+      --  Exit code image: signed (REQ-IRJSON-004), no leading space.
+      function Code_Image (N : Integer) return String
+      is (Ada.Strings.Fixed.Trim (Integer'Image (N), Ada.Strings.Left));
 
       --  Starts a section: blank, "## <heading>", blank.
       procedure Begin_Section (B : in out Buffer; Heading : String) is
@@ -279,18 +266,20 @@ is
          elsif Length (O.Default_Hint) > 0 then
             Add_Part (Escape_Table_Cell ("default: " & To_String (O.Default_Hint)));
          end if;
+         --  Dump text inside the cell is escaped like the description
+         --  (FUNC-MKDN-016: a '|' or '<' must not break the table)
          if O.Has_Allowed then
-            Add_Part ("allowed: " & To_String (O.Allowed_Text));
+            Add_Part (Escape_Table_Cell ("allowed: " & To_String (O.Allowed_Text)));
          end if;
          if O.Has_Env then
-            Add_Part ("env: " & To_String (O.Env_Name));
+            Add_Part (Escape_Table_Cell ("env: " & To_String (O.Env_Name)));
          end if;
          if O.Sensitive then
             Add_Part ("sensitive value");
          end if;
          if O.Deprecated then
             if Length (O.Deprecation_Message) > 0 then
-               Add_Part ("deprecated: " & To_String (O.Deprecation_Message));
+               Add_Part (Escape_Table_Cell ("deprecated: " & To_String (O.Deprecation_Message)));
             else
                Add_Part ("deprecated");
             end if;
@@ -524,10 +513,10 @@ is
                      Add_Part ("variadic");
                   end if;
                   if Arg_It.Has_Kind then
-                     Add_Part ("kind: " & To_String (Arg_It.Kind));
+                     Add_Part (Escape_Table_Cell ("kind: " & To_String (Arg_It.Kind)));
                   end if;
                   if Arg_It.Has_Env then
-                     Add_Part ("env: " & To_String (Arg_It.Env_Name));
+                     Add_Part (Escape_Table_Cell ("env: " & To_String (Arg_It.Env_Name)));
                   end if;
                   declare
                      Full : Unbounded_String :=
@@ -687,10 +676,17 @@ is
             end;
          end loop;
 
-         --  Option-bound effective entries: own first, then the chain.
+         --  Bound effective entries: own options, own positionals (the
+         --  runtime reads their env fallback too, REQ-IRJSON-012), then the
+         --  options inherited from the chain.
          for Opt of Node.all.Options loop
             if not Opt.Hidden and then Opt.Has_Env then
                Add_Bound_Entry (To_String (Opt.Env_Name), To_String (Opt.Name), Opt.Env_Allow_Empty);
+            end if;
+         end loop;
+         for Arg_It of Node.all.Arguments loop
+            if not Arg_It.Hidden and then Arg_It.Has_Env then
+               Add_Bound_Entry (To_String (Arg_It.Env_Name), To_String (Arg_It.Name), False);
             end if;
          end loop;
          declare
@@ -758,8 +754,7 @@ is
          Begin_Section (B, Heading_Image (H_Exit_Status));
          Append_Table_Header (B, "Code", "Meaning");
          for Code_Entry of Node.all.Exit_Codes loop
-            Append_Table_Row
-              (B, Decimal_Image (Code_Entry.Code), Escape_Table_Cell (To_String (Code_Entry.Description)));
+            Append_Table_Row (B, Code_Image (Code_Entry.Code), Escape_Table_Cell (To_String (Code_Entry.Description)));
          end loop;
       end Emit_Exit_Status;
 

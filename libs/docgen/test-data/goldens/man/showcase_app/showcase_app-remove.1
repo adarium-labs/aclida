@@ -38,14 +38,23 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fIPACKAGES\fR
-One or more packages to remove (required)
+One or more packages to remove (required) [env: SHOWCASE_PACKAGES]
 .SH ENVIRONMENT
+.TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .TP
 \fBSHOWCASE_FORCE\fR
 Read as the fallback value for \fB\-\-force\fR.
 .TP
 \fBSHOWCASE_DRY_RUN\fR
 Read as the fallback value for \fB\-\-dry\-run\fR.
+.TP
+\fBSHOWCASE_PACKAGES\fR
+Read as the fallback value for \fIPACKAGES\fR.
 .TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.
@@ -61,12 +70,6 @@ Read as the fallback value for \fB\-\-use\-cache\fR.
 .TP
 \fBSHOWCASE_CONFIG\fR
 Read as the fallback value for \fB\-\-config\-file\fR.
-.TP
-\fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
-.TP
-\fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .SH EXIT STATUS
 .TP
 .B 0

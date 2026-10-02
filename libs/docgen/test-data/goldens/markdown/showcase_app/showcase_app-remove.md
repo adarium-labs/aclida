@@ -15,26 +15,26 @@ Remove one or more installed packages
 
 | Option | Description |
 | --- | --- |
-| `--force, -F` | Skip confirmation and ignore dependents (default: false; env: SHOWCASE_FORCE) |
-| `--dry-run, -n` | Print the plan without removing anything (default: false; env: SHOWCASE_DRY_RUN) |
+| `--force, -F` | Skip confirmation and ignore dependents (default: false; env: SHOWCASE\_FORCE) |
+| `--dry-run, -n` | Print the plan without removing anything (default: false; env: SHOWCASE\_DRY\_RUN) |
 | `--help, -h` | Display this help message and exit |
 
 ## Options inherited from parent commands
 
 | Option | Description |
 | --- | --- |
-| `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE_VERBOSE) |
-| `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE_QUIET) |
-| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; env: SHOWCASE_DEBUG) |
+| `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE\_VERBOSE) |
+| `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE\_QUIET) |
+| `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; env: SHOWCASE\_DEBUG) |
 | `-u` | Useless flag to show deprecation without description (default: false; deprecated) |
-| `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE_USE_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
-| `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE_CONFIG) |
+| `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE\_USE\_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
+| `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE\_CONFIG) |
 
 ## Arguments
 
 | Argument | Description |
 | --- | --- |
-| `packages` | One or more packages to remove (required; variadic) |
+| `packages` | One or more packages to remove (required; variadic; env: SHOWCASE\_PACKAGES) |
 
 ## Environment
 
@@ -44,6 +44,7 @@ Remove one or more installed packages
 | `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
 | `SHOWCASE_FORCE` | Read as the fallback value for `--force`. |
 | `SHOWCASE_DRY_RUN` | Read as the fallback value for `--dry-run`. |
+| `SHOWCASE_PACKAGES` | Read as the fallback value for `packages`. |
 | `SHOWCASE_VERBOSE` | Read as the fallback value for `--verbose`. |
 | `SHOWCASE_QUIET` | Read as the fallback value for `--quiet`. |
 | `SHOWCASE_DEBUG` | Read as the fallback value for `--debug`. |

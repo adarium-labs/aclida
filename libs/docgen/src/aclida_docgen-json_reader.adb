@@ -475,10 +475,11 @@ is
       end Parse_Bool_Value;
 
       --  Facet integer consumption (digit fields only).  Fractions and
-      --  exponents are consumed structurally; the Natural facet value
-      --  clamps at 0 for negative inputs (no schema facet is negative).
-      --  Accumulation is overflow-safe by cap.
-      procedure Parse_Natural_Value (Value : out Natural) is
+      --  exponents are consumed structurally; the magnitude accumulates
+      --  overflow-safe by cap, so the result is within
+      --  -999_999_999 .. 999_999_999.  Signed facets (exit codes,
+      --  REQ-IRJSON-004) keep the sign.
+      procedure Parse_Integer_Value (Value : out Integer) is
          Negative : Boolean := False;
          Acc      : Natural := 0;
       begin
@@ -514,7 +515,16 @@ is
                Scan := Scan + 1;
             end loop;
          end if;
-         Value := (if Negative then 0 else Acc);
+         Value := (if Negative then -Acc else Acc);
+      end Parse_Integer_Value;
+
+      --  Unsigned facets (arity bounds): a negative input clamps at 0 (no
+      --  such facet is negative).
+      procedure Parse_Natural_Value (Value : out Natural) is
+         Signed : Integer;
+      begin
+         Parse_Integer_Value (Signed);
+         Value := (if Signed < 0 then 0 else Signed);
       end Parse_Natural_Value;
 
       ---------------------------------------------------------------------
@@ -672,6 +682,19 @@ is
          Skip_Any_Value;
          Skip_Depth := Skip_Depth - 1;
       end Skip_Value;
+
+      --  The tolerance policy for a member the reader does not consume,
+      --  the same in every object (tech spec section 3.5): an x-aclida-*
+      --  member is skipped silently (open extension namespace), any other
+      --  member is skipped with an "unknown member" warning, never fatal.
+      --  The path already ends with the member key (Parse_Member_Head).
+      procedure Skip_Unknown_Member (Key_Text : String) is
+      begin
+         if not Is_X_Member (Key_Text) then
+            Add_Warning ("unknown member at " & Path_Bytes (1 .. Path_Length));
+         end if;
+         Skip_Value;
+      end Skip_Unknown_Member;
 
       ---------------------------------------------------------------------
       --  Object / array scaffolding
@@ -880,7 +903,7 @@ is
                elsif Key_Text = "x-aclida-allowed" then
                   Parse_String_Value (Env.Allowed);
                else
-                  Skip_Value;
+                  Skip_Unknown_Member (Key_Text);
                end if;
             end;
             exit when Fail;
@@ -984,7 +1007,7 @@ is
                               elsif Son_Text = "maximum" then
                                  Parse_Natural_Value (Holder_Max);
                               else
-                                 Skip_Value;
+                                 Skip_Unknown_Member (Son_Text);
                               end if;
                            end;
                            exit when Fail;
@@ -1046,13 +1069,20 @@ is
                   begin
                      Parse_String_Value (V);
                      if not Fail then
+                        --  "variadic" is the only emitted value (the default
+                        --  One_Word is omitted); any other value is tolerated
+                        --  as One_Word with a warning, like
+                        --  x-aclida-occurrences (section 3.5).
                         Surface.Variadic := To_String (V) = "variadic";
+                        if not Surface.Variadic then
+                           Add_Warning ("unknown value """ & To_String (V) & """ at " & Path_Bytes (1 .. Path_Length));
+                        end if;
                      end if;
                   end;
                elsif Key_Text = "x-aclida-implicit-value" then
                   Parse_String_Value (Surface.Implicit);
                else
-                  Skip_Value;
+                  Skip_Unknown_Member (Key_Text);
                end if;
             end;
             exit when Fail;
@@ -1067,6 +1097,97 @@ is
             end;
          end loop;
       end Parse_Holder_Value;
+
+      ---------------------------------------------------------------------
+      --  Category object ({name, description}): option and command
+      --  x-aclida-category (REQ-IRJSON-005)
+      ---------------------------------------------------------------------
+
+      procedure Parse_Category_Value (Name : in out Unbounded_String; Description : in out Unbounded_String) is
+         Cat_Keys : Key_Vectors.Vector;
+         Cat_Key  : Unbounded_String;
+      begin
+         Skip_Whitespace;
+         if Peek /= '{' then
+            Fail_Now ("expected a JSON object for x-aclida-category");
+            return;
+         end if;
+         Scan := Scan + 1;
+         Skip_Whitespace;
+         if Peek = '}' then
+            Scan := Scan + 1;
+            return;
+         end if;
+         loop
+            Parse_Member_Head (Cat_Keys, Cat_Key);
+            exit when Fail;
+            declare
+               Son_Text : constant String := To_String (Cat_Key);
+            begin
+               if Son_Text = "name" then
+                  Parse_String_Value (Name);
+               elsif Son_Text = "description" then
+                  --  2026-09-25 addendum: the description renders under the
+                  --  group head.
+                  Parse_String_Value (Description);
+               else
+                  Skip_Unknown_Member (Son_Text);
+               end if;
+            end;
+            exit when Fail;
+            Close_Member;
+            declare
+               End_State : constant Member_Status := Next_Member_State;
+            begin
+               exit when End_State /= Status_Comma;
+            end;
+         end loop;
+      end Parse_Category_Value;
+
+      ---------------------------------------------------------------------
+      --  x-aclida-allowed-details[] entry ({value, description})
+      --  @relation(REQ-IRJSON-012)
+      ---------------------------------------------------------------------
+
+      procedure Parse_Allowed_Detail_Value (Detail : out Model.Allowed_Detail_Node) is
+         Seen_Keys : Key_Vectors.Vector;
+         Key_Img   : Unbounded_String;
+      begin
+         Detail := (others => <>);
+         Skip_Whitespace;
+         if Peek /= '{' then
+            Fail_Now ("expected a JSON object for an allowed-value entry");
+            return;
+         end if;
+         Scan := Scan + 1;
+         Skip_Whitespace;
+         if Peek = '}' then
+            Scan := Scan + 1;
+            return;
+         end if;
+         loop
+            Parse_Member_Head (Seen_Keys, Key_Img);
+            exit when Fail;
+            declare
+               Key_Text : constant String := To_String (Key_Img);
+            begin
+               if Key_Text = "value" then
+                  Parse_String_Value (Detail.Value);
+               elsif Key_Text = "description" then
+                  Parse_String_Value (Detail.Description);
+               else
+                  Skip_Unknown_Member (Key_Text);
+               end if;
+            end;
+            exit when Fail;
+            Close_Member;
+            declare
+               End_State : constant Member_Status := Next_Member_State;
+            begin
+               exit when End_State /= Status_Comma;
+            end;
+         end loop;
+      end Parse_Allowed_Detail_Value;
 
       ---------------------------------------------------------------------
       --  Option object (REQ-IRJSON-003 facets + x-aclida-* options set)
@@ -1138,12 +1259,16 @@ is
                            Push_Segment ("[" & Decimal_Image (Holder_Index) & "]");
                            declare
                               Holder_Maximum : Natural := 0;
+                              Holder_Name    : Unbounded_String;
                               Surface        : Holder_Surface;
                            begin
-                              Parse_Holder_Value (Holder_Maximum, Option.Placeholder, Surface);
+                              Parse_Holder_Value (Holder_Maximum, Holder_Name, Surface);
                               if not Fail and then Holder_Seen = 0 then
                                  Option.Has_Value := True;
                                  Option.Value_Max := Holder_Maximum;
+                                 --  The first holder's name is the display
+                                 --  placeholder (REQ-IRJSON-012)
+                                 Option.Placeholder := Holder_Name;
                                  --  Value surface: the first holder only
                                  --  (REQ-IRJSON-018)
                                  Option.Value_Optional := Surface.Optional;
@@ -1168,49 +1293,7 @@ is
                elsif Key_Text = "group" then
                   Skip_Value;              --  known-unused (help-side id)
                elsif Key_Text = "x-aclida-category" then
-                  Skip_Whitespace;
-                  if Peek /= '{' then
-                     Fail_Now ("expected a JSON object for x-aclida-category");
-                     return;
-                  end if;
-                  Scan := Scan + 1;
-                  Skip_Whitespace;
-                  if Peek = '}' then
-                     Scan := Scan + 1;
-                  else
-                     declare
-                        Cat_Keys : Key_Vectors.Vector;
-                        Cat_Key  : Unbounded_String;
-                     begin
-                        loop
-                           Parse_Member_Head (Cat_Keys, Cat_Key);
-                           exit when Fail;
-                           declare
-                              Son_Text : constant String := To_String (Cat_Key);
-                           begin
-                              if Son_Text = "name" then
-                                 Parse_String_Value (Option.Category_Name);
-                              elsif Son_Text = "description" then
-                                 --  2026-09-25 addendum: the description
-                                 --  renders under the .SS group head.
-                                 Parse_String_Value (Option.Category_Description);
-                              else
-                                 Skip_Value;
-                              end if;
-                           end;
-                           exit when Fail;
-                           Close_Member;
-                           declare
-                              End_State : constant Member_Status := Next_Member_State;
-                           begin
-                              exit when End_State = Status_Object_End;
-                              if End_State = Status_Error then
-                                 return;
-                              end if;
-                           end;
-                        end loop;
-                     end;
-                  end if;
+                  Parse_Category_Value (Option.Category_Name, Option.Category_Description);
                elsif Key_Text = "x-aclida-env" then
                   declare
                      V : Unbounded_String;
@@ -1249,6 +1332,38 @@ is
                         Option.Allowed_Text := Allowed_Value;
                      end if;
                   end;
+               elsif Key_Text = "x-aclida-allowed-details" then
+                  --  Per-value help (REQ-IRJSON-012), dump order
+                  Skip_Whitespace;
+                  if Peek /= '[' then
+                     Fail_Now ("expected a JSON array for x-aclida-allowed-details");
+                     return;
+                  end if;
+                  Scan := Scan + 1;
+                  Skip_Whitespace;
+                  declare
+                     Detail_Index : Natural := 0;
+                  begin
+                     while Peek /= ']' and then not Fail loop
+                        Push_Segment ("[" & Decimal_Image (Detail_Index) & "]");
+                        declare
+                           Detail : Model.Allowed_Detail_Node;
+                        begin
+                           Parse_Allowed_Detail_Value (Detail);
+                           if not Fail then
+                              Model.Allowed_Detail_Vectors.Append (Option.Allowed_Details, Detail);
+                           end if;
+                        end;
+                        Pop_Segment;
+                        exit when Fail;
+                        Detail_Index := Detail_Index + 1;
+                        Advance_Array_Element;
+                     end loop;
+                  end;
+                  if Fail then
+                     return;
+                  end if;
+                  Scan := Scan + 1;    --  ']'
                elsif Key_Text = "x-aclida-occurrences" then
                   --  2026-09-28 (ADR-0029, REQ-IRJSON-014): emitted only
                   --  when not Single.  An unknown value is tolerated
@@ -1337,6 +1452,17 @@ is
                end if;
             end;
          end loop;
+         --  A producer that carries only the per-value form still yields the
+         --  "Allowed:" annotation: the values joined with ", ".
+         if not Fail and then not Option.Has_Allowed and then not Option.Allowed_Details.Is_Empty then
+            Option.Has_Allowed := True;
+            for Detail of Option.Allowed_Details loop
+               if Length (Option.Allowed_Text) > 0 then
+                  Append (Option.Allowed_Text, ", ");
+               end if;
+               Append (Option.Allowed_Text, Detail.Value);
+            end loop;
+         end if;
       end Parse_Option_Value;
 
       ---------------------------------------------------------------------
@@ -1414,7 +1540,7 @@ is
                               elsif Son_Text = "maximum" then
                                  Parse_Natural_Value (Argument.Arity_Max);
                               else
-                                 Skip_Value;
+                                 Skip_Unknown_Member (Son_Text);
                               end if;
                            end;
                            exit when Fail;
@@ -1430,8 +1556,20 @@ is
                         end loop;
                      end;
                   end if;
+               elsif Key_Text = "x-aclida-env" then
+                  --  The positional's effective env fallback (REQ-IRJSON-012),
+                  --  rendered verbatim (REQ-MAN-007, REQ-MAN-009)
+                  declare
+                     V : Unbounded_String;
+                  begin
+                     Parse_String_Value (V);
+                     if not Fail then
+                        Argument.Has_Env := True;
+                        Argument.Env_Name := V;
+                     end if;
+                  end;
                else
-                  Skip_Value;
+                  Skip_Unknown_Member (Key_Text);
                end if;
             end;
             exit when Fail;
@@ -1456,6 +1594,7 @@ is
          Seen_Keys  : Key_Vectors.Vector;
          Key_Img    : Unbounded_String;
          Entry_Read : Model.Exit_Code_Node := (Code => 0, others => <>);
+         Code_Seen  : Boolean := False;
       begin
          Skip_Whitespace;
          if Peek /= '{' then
@@ -1477,11 +1616,14 @@ is
                Key_Text : constant String := To_String (Key_Img);
             begin
                if Key_Text = "code" then
-                  Parse_Natural_Value (Entry_Read.Code);
+                  --  Signed: an application may declare a negative exit
+                  --  status (REQ-IRJSON-004)
+                  Parse_Integer_Value (Entry_Read.Code);
+                  Code_Seen := True;
                elsif Key_Text = "description" then
                   Parse_String_Value (Entry_Read.Description);
                else
-                  Skip_Value;
+                  Skip_Unknown_Member (Key_Text);
                end if;
             end;
             exit when Fail;
@@ -1495,6 +1637,12 @@ is
                end if;
             end;
          end loop;
+         --  The code is the entry's identity: an entry without one is a
+         --  schema violation, as the empty object above (never a silent 0
+         --  documented as a fact, REQ-MAN-008).
+         if not Fail and then not Code_Seen then
+            Fail_Now ("exit code entry must carry its code");
+         end if;
          if not Fail then
             Entry_Node := Entry_Read;
          end if;
@@ -1539,7 +1687,7 @@ is
                elsif Key_Text = "description" then
                   Parse_String_Value (Entry_Read.Description);
                else
-                  Skip_Value;
+                  Skip_Unknown_Member (Key_Text);
                end if;
             end;
             exit when Fail;
@@ -1832,6 +1980,10 @@ is
                   end if;
                   Scan := Scan + 1;    --  ']' (environments array)
 
+               elsif Key_Text = "x-aclida-category" then
+                  --  The command's own category (REQ-IRJSON-005), for the
+                  --  Markdown Commands grouping (FUNC-MKDN-010)
+                  Parse_Category_Value (Node.all.Category_Name, Node.all.Category_Description);
                elsif Is_X_Member (Key_Text) then
                   Skip_Value;    --  tolerated silently ...
                   Node.all.Unknown_X_Count := Node.all.Unknown_X_Count + 1;

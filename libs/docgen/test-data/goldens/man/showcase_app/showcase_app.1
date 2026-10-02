@@ -17,6 +17,9 @@ Increase debug verbosity (repeat for more) (repeatable) [env: SHOWCASE_DEBUG]
 .TP
 .B \fB\-h, \-\-help\fR
 Display this help message and exit
+.TP
+.B \fB\-V, \-\-version\fR
+Display version information and exit
 .SS "Output options"
 Settings that affect how results are rendered.
 .TP
@@ -67,6 +70,12 @@ Display version information
 Generate shell completion scripts
 .SH ENVIRONMENT
 .TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+.TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.
 .TP
@@ -83,12 +92,6 @@ Read as the fallback value for \fB\-\-use\-cache\fR.
 Read as the fallback value for \fB\-\-config\-file\fR.
 .TP
 \fBSHOWCASE_INTERNAL\fR
-.TP
-\fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
-.TP
-\fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .SH EXIT STATUS
 .TP
 .B 0

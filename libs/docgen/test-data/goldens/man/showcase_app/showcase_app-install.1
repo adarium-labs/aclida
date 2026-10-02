@@ -25,7 +25,7 @@ Registry hostname (optional) [default: registry.local] [env: SHOWCASE_HOST]
 Settings that affect how results are rendered.
 .TP
 .B \fB\-f, \-\-format\fR \fI<FORMAT>\fR
-Result output format (optional) [default: text] [env: SHOWCASE_FORMAT]
+Result output format (optional) [default: text] Allowed: text, json, yaml/yml [env: SHOWCASE_FORMAT]
 .TP
 .B \fB\-T, \-\-token\fR \fI<TOKEN>\fR
 API authentication token (optional) [env: SHOWCASE_TOKEN, sensitive]
@@ -54,8 +54,14 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fIPACKAGE\fR
-Package name to install (required)
+Package name to install (required) [env: SHOWCASE_PACKAGE]
 .SH ENVIRONMENT
+.TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .TP
 \fBSHOWCASE_PORT\fR
 Read as the fallback value for \fB\-\-port\fR.
@@ -75,6 +81,9 @@ Read as the fallback value for \fB\-\-token\fR.
 \fBSHOWCASE_TAG\fR
 Read as the fallback value for \fB\-\-tag\fR.
 .TP
+\fBSHOWCASE_PACKAGE\fR
+Read as the fallback value for \fIPACKAGE\fR.
+.TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.
 .TP
@@ -89,12 +98,6 @@ Read as the fallback value for \fB\-\-use\-cache\fR.
 .TP
 \fBSHOWCASE_CONFIG\fR
 Read as the fallback value for \fB\-\-config\-file\fR.
-.TP
-\fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
-.TP
-\fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .SH EXIT STATUS
 .TP
 .B 0

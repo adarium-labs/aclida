@@ -42,17 +42,29 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fITAGNAME\fR
-Tag identifier \[u2014] lowercase ASCII, prefix 'svc\-' (required)
+Tag identifier \[u2014] lowercase ASCII, prefix 'svc\-' (required) [env: SHOWCASE_TAG_NAME]
 .TP
 \fIFORMAT\fR
-Rendering format for the printed tag
+Rendering format for the printed tag [env: SHOWCASE_FORMAT]
 .SH ENVIRONMENT
+.TP
+\fBSHOWCASE_MIRROR_URL\fR
+Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+.TP
+\fBSHOWCASE_NO_COLOR\fR
+If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .TP
 \fBSHOWCASE_CHECKSUM\fR
 Read as the fallback value for \fB\-\-checksum\fR.
 .TP
 \fBSHOWCASE_RATIO\fR
 Read as the fallback value for \fB\-\-ratio\fR.
+.TP
+\fBSHOWCASE_TAG_NAME\fR
+Read as the fallback value for \fITAGNAME\fR.
+.TP
+\fBSHOWCASE_FORMAT\fR
+Read as the fallback value for \fIFORMAT\fR.
 .TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.
@@ -68,11 +80,5 @@ Read as the fallback value for \fB\-\-use\-cache\fR.
 .TP
 \fBSHOWCASE_CONFIG\fR
 Read as the fallback value for \fB\-\-config\-file\fR.
-.TP
-\fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
-.TP
-\fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
 .SH SEE ALSO
 .BR showcase_app (1), showcase_app\-completion (1), showcase_app\-concepts (1), showcase_app\-config (1), showcase_app\-help (1), showcase_app\-install (1), showcase_app\-recipes (1), showcase_app\-remove (1), showcase_app\-shortcut (1), showcase_app\-stats (1), showcase_app\-version (1)

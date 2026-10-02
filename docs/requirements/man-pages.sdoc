@@ -1068,7 +1068,12 @@ Acceptance criteria (occurrence policy):
     (dump registration order) — the help's own grouping.
   * ENVIRONMENT sections carry the standalone (root-declared) environment
     entries on every page (renderers: self-contained man pages), in
-    addition to the per-command effective env rows (REQ-MAN-007).
+    addition to the per-command effective env rows (REQ-MAN-007), in the
+    Markdown order: standalone entries, own option-bound rows, own
+    positional-bound rows ("Read as the fallback value for <ARG>"),
+    inherited option-bound rows, then the uncovered x-aclida-envNames
+    names; one entry per variable name (the first wins); the section
+    heading is emitted whenever at least one entry is.
 <<<
 RATIONALE: >>>
 Phase 2 gate follow-up (2026-09-24, user decision): a side-by-side audit of

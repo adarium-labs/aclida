@@ -782,26 +782,28 @@ is
          end if;
 
          -------------------------------------------------------------------
-         --  ENVIRONMENT (FUNC-MAN-016 + REQ-MAN-007).
-         --  @relation(FUNC-MAN-016)
+         --  ENVIRONMENT (FUNC-MAN-016 + REQ-MAN-007 + REQ-MAN-009): the
+         --  standalone (root-declared) entities first, then the own
+         --  option-bound rows, the own positional-bound rows, the inherited
+         --  option-bound rows and the uncovered envNames roll-up names — the
+         --  Markdown order.  One entry per variable name (first wins); the
+         --  heading opens with the first entry.
+         --  @relation(FUNC-MAN-016) @relation(REQ-MAN-009)
          -------------------------------------------------------------------
          if not Tool_Overrides.Suppress_Section (Sec_Environment) then
             declare
                Emitted_Names    : String_Vectors.Vector;
                Have_Environment : Boolean := False;
 
-               procedure Emit_Env_Entry (Env_Name : String; Bound_Option : String; Allow_Empty : Boolean);
-               procedure Emit_Env_Entry (Env_Name : String; Bound_Option : String; Allow_Empty : Boolean) is
-                  Name_Duplicate : Boolean := False;
+               --  Opens the entry of Env_Name (heading on the first one,
+               --  .TP + bold name); False when the name is already listed.
+               function Begin_Env_Entry (Env_Name : String) return Boolean is
                begin
                   for Emitted of Emitted_Names loop
                      if To_String (Emitted) = Env_Name then
-                        Name_Duplicate := True;
+                        return False;
                      end if;
                   end loop;
-                  if Name_Duplicate then
-                     return;
-                  end if;
                   if not Have_Environment then
                      Append_Sh (B, Heading_Image (H_Environment));
                      Have_Environment := True;
@@ -809,18 +811,60 @@ is
                   String_Vectors.Append (Emitted_Names, To_Unbounded_String (Env_Name));
                   Append_Tp (B);
                   Append_Text_Line (B, "\fB" & Protect_Output_Line (Env_Name) & "\fR");
-                  if Bound_Option'Length > 0 then
-                     Append_Text_Line
-                       (B, "Read as the fallback value for \fB" & Protect_Output_Line (Bound_Option) & "\fR.");
+                  return True;
+               end Begin_Env_Entry;
+
+               --  A bound row: Bound_Head is the already protected spelling
+               --  of the option or positional; "" for a roll-up name.
+               procedure Emit_Env_Entry (Env_Name : String; Bound_Head : String; Allow_Empty : Boolean) is
+               begin
+                  if not Begin_Env_Entry (Env_Name) then
+                     return;
+                  end if;
+                  if Bound_Head'Length > 0 then
+                     Append_Text_Line (B, "Read as the fallback value for " & Bound_Head & ".");
                   end if;
                   if Allow_Empty then
                      Append_Text_Line (B, " Empty values allowed.");
                   end if;
                end Emit_Env_Entry;
+
+               function Option_Head (Opt : Option_Node) return String
+               is ("\fB" & Protect_Output_Line (To_String (Opt.Name)) & "\fR");
             begin
+               declare
+                  Root_Cmd : constant Command_Ptr := Chain.Element (Chain.First_Index);
+               begin
+                  for Standalone of Root_Cmd.all.Environments loop
+                     if Begin_Env_Entry (To_String (Standalone.Name)) then
+                        declare
+                           Env_Line : Ada.Strings.Unbounded.Unbounded_String := Standalone.Description;
+                        begin
+                           if Length (Standalone.Default) > 0 then
+                              Env_Line := Env_Line & " [default: " & To_String (Standalone.Default) & "]";
+                           elsif Length (Standalone.Default_Hint) > 0 then
+                              --  @relation(REQ-MAN-010)
+                              Env_Line := Env_Line & " [default: " & To_String (Standalone.Default_Hint) & "]";
+                           end if;
+                           if Length (Standalone.Allowed) > 0 then
+                              Env_Line := Env_Line & " Allowed: " & To_String (Standalone.Allowed);
+                           end if;
+                           Append_Paragraphs (B, Protect_Output_Line (To_String (Env_Line)));
+                        end;
+                     end if;
+                  end loop;
+               end;
                for Opt of Node.all.Options loop
                   if not Opt.Hidden and then Opt.Has_Env then
-                     Emit_Env_Entry (To_String (Opt.Env_Name), To_String (Opt.Name), Opt.Env_Allow_Empty);
+                     Emit_Env_Entry (To_String (Opt.Env_Name), Option_Head (Opt), Opt.Env_Allow_Empty);
+                  end if;
+               end loop;
+               for Arg_It of Node.all.Arguments loop
+                  if not Arg_It.Hidden and then Arg_It.Has_Env then
+                     Emit_Env_Entry
+                       (To_String (Arg_It.Env_Name),
+                        "\fI" & Protect_Output_Line (To_String (Argument_Placeholder (Arg_It))) & "\fR",
+                        False);
                   end if;
                end loop;
                declare
@@ -829,35 +873,13 @@ is
                   Collect_Ancestor_Options (Chain, Node, Inherited_Env);
                   for Opt of Inherited_Env loop
                      if Opt.Has_Env then
-                        Emit_Env_Entry (To_String (Opt.Env_Name), To_String (Opt.Name), Opt.Env_Allow_Empty);
+                        Emit_Env_Entry (To_String (Opt.Env_Name), Option_Head (Opt), Opt.Env_Allow_Empty);
                      end if;
                   end loop;
                end;
                for Rollup_Name of Node.all.Env_Names loop
                   Emit_Env_Entry (To_String (Rollup_Name), "", False);
                end loop;
-               declare
-                  Root_Cmd : constant Command_Ptr := Chain.Element (Chain.First_Index);
-               begin
-                  for Standalone of Root_Cmd.all.Environments loop
-                     Append_Tp (B);
-                     Append_Text_Line (B, "\fB" & Protect_Output_Line (To_String (Standalone.Name)) & "\fR");
-                     declare
-                        Env_Line : Ada.Strings.Unbounded.Unbounded_String := Standalone.Description;
-                     begin
-                        if Length (Standalone.Default) > 0 then
-                           Env_Line := Env_Line & " [default: " & To_String (Standalone.Default) & "]";
-                        elsif Length (Standalone.Default_Hint) > 0 then
-                           --  @relation(REQ-MAN-010)
-                           Env_Line := Env_Line & " [default: " & To_String (Standalone.Default_Hint) & "]";
-                        end if;
-                        if Length (Standalone.Allowed) > 0 then
-                           Env_Line := Env_Line & " Allowed: " & To_String (Standalone.Allowed);
-                        end if;
-                        Append_Paragraphs (B, Protect_Output_Line (To_String (Env_Line)));
-                     end;
-                  end loop;
-               end;
             end;
          end if;
 
@@ -889,7 +911,8 @@ is
             Append_Sh (B, Heading_Image (H_Exit_Status));
             for Code_Entry of Node.all.Exit_Codes loop
                Append_Tp (B);
-               Append_B (B, Decimal_Image (Code_Entry.Code));
+               Append_B
+                 (B, Protect_Output_Line (Ada.Strings.Fixed.Trim (Integer'Image (Code_Entry.Code), Ada.Strings.Left)));
                Append_Paragraphs (B, Protect_Output_Line (To_String (Code_Entry.Description)));
             end loop;
          end if;

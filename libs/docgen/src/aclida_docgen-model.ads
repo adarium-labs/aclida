@@ -112,6 +112,16 @@ is
    --  2026-09-28 amendment: "..." suffix + repeatable note).
    type Occurrence_Policy is (Policy_Single, Policy_Last_Wins, Policy_Repeatable);
 
+   --  One x-aclida-allowed-details entry (REQ-IRJSON-012): an allowed
+   --  value and its registered help text ("" = none).
+   type Allowed_Detail_Node is record
+      Value       : Unbounded_String;
+      Description : Unbounded_String;
+   end record;
+
+   package Allowed_Detail_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Allowed_Detail_Node);
+
    --  One option of a command; fields mirror the consumed dump facets.
    --  Presence follows the document: a facet the producer omitted leaves
    --  the empty/False default (facets are omitted-when-empty per
@@ -146,8 +156,14 @@ is
       --  single-line allowed-values description verbatim ("1 .. 65535"
       --  style range or comma enumeration); rendered in the entry tail
       --  after the default annotation (help §4.2.1 canonical order).
+      --  A dump carrying only x-aclida-allowed-details gets the values
+      --  joined with ", " (the help's enumeration spelling).
       Has_Allowed           : Boolean := False;
       Allowed_Text          : Unbounded_String;
+      --  x-aclida-allowed-details (REQ-IRJSON-012), dump order: the
+      --  per-value help of a constrained enumeration (read, not rendered:
+      --  the pages render the single-line Allowed_Text, REQ-MAN-009).
+      Allowed_Details       : Allowed_Detail_Vectors.Vector;
       --  x-aclida-category.name / .description (§4.6 row 21; empty =
       --  uncategorised).  The description renders under the .SS head
       --  (help-side parity, 2026-09-25 REQ-MAN-009 follow-up).
@@ -222,9 +238,10 @@ is
    end record;
 
    --  One declared exit code (dump exitCodes[]; REQ-IRJSON-004;
-   --  declaration order preserved).
+   --  declaration order preserved).  Code is signed: an application may
+   --  declare a negative exit status.
    type Exit_Code_Node is record
-      Code        : Natural;
+      Code        : Integer;
       Description : Unbounded_String;
    end record;
 
@@ -279,12 +296,11 @@ is
       --  Mode_Is_Direct False; §4.6 rows 12-13).
       Mode_Is_Direct       : Boolean := False;
       Mode_Is_Topic        : Boolean := False;
-      --  x-aclida-categories[0].name / .description (tech spec §3.2,
-      --  REQ-IRJSON-005): the FIRST command-level category entry, consumed
-      --  by the Markdown Commands grouping (FUNC-MKDN-010); empty =
-      --  uncategorised.  The dump conflates a command's own help category
-      --  with its options' categories in one array; the first entry is the
-      --  documented, golden-pinned reading (tech spec §8 R3).
+      --  x-aclida-category.name / .description of the command object
+      --  (REQ-IRJSON-005): the command's OWN category, consumed by the
+      --  Markdown Commands grouping (FUNC-MKDN-010); empty =
+      --  uncategorised.  The x-aclida-categories[] roll-up is not read: it
+      --  mixes the command's category with its options' categories.
       Category_Name        : Unbounded_String;
       Category_Description : Unbounded_String;
       Options              : Option_Vectors.Vector;   --  own, registration order

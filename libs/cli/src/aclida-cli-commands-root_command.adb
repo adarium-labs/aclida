@@ -954,6 +954,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  Sync an argument into the command's Option_Vector so that the completion
    --  engine (which reads Cmd.Options) can see user-defined flags and options.
+   --  A positional argument registered through Add_Option is not an option:
+   --  it has no Option_Def (the parser reads positionals from Custom_Args),
+   --  otherwise the completion engine and the IR dump (REQ-IRJSON-003) would
+   --  show it as a fake "--name" option.
    procedure Sync_Option_To_Command
      (Registry : in out Cmd.Command_Registry; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access)
    is
@@ -962,7 +966,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Long        : constant String_Type := Args.Get_Long_Name (Arg);
       Desc        : constant String_Type := Args.Get_Description (Arg);
    begin
-      if Args.Is_Flag (Arg) then
+      if Args.Is_Argument (Arg) then
+         return;
+      elsif Args.Is_Flag (Arg) then
          Cmd.Add_Option (The_Command, Par.Def_Flag (Short, Long, Desc));
       elsif Short = Character_Type'Val (0) then
          --  The optional-value and delimiter facts feed the completion
@@ -6671,6 +6677,20 @@ package body Aclida.CLI.Commands.Root_Command is
                Arg        => Current_Root.Custom_Args.Args (I).Arg);
          end if;
       end loop;
+
+      --  The built-in version flag (conflict-resolved spelling) is listed by
+      --  the root help but has no registry Option_Def (only --help has one):
+      --  it is fed as a root handle so the dump carries it after --help, with
+      --  its no-negation and non-inheritable facts (REQ-IRJSON-015/-017).
+      --  It is outside Custom_Args, so the runtime never reads it from the
+      --  environment: no env name (REQ-IRJSON-006).
+      if Current_Root.Version_Flag /= null and then Input.Count < Ser.Max_Registry_Args then
+         Ser.Add_Dump_Arg
+           (Input,
+            Command_Id => Cmd.Command_Id_Extended (Current_Root.Root_Id),
+            Arg        => Args.Argument_Access (Current_Root.Version_Flag),
+            Env_Bound  => False);
+      end if;
 
       --  Root-only authors facet feed (REQ-IRJSON-011): the handler's
       --  one-liner from the executing root's own author list.
