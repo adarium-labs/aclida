@@ -1026,9 +1026,20 @@ package body Aclida.CLI.Commands.Root_Command is
    end Add_Option;
 
    --  Standalone env entity registration @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
-   procedure Add_Environment_Variable (Root : Root_Command_Access; Var : Args.Argument_Access) is
+   procedure Add_Environment_Variable
+     (Root : Root_Command_Access; Var : Args.Argument_Access; Inheritable : Boolean := True) is
    begin
-      Env_Entity_Vectors.Append (Root.Env_Entities, (Ptr => Var));
+      Env_Entity_Vectors.Append (Root.Env_Entities, (Ptr => Var, Owner => Root.Root_Id, Inheritable => Inheritable));
+   end Add_Environment_Variable;
+
+   --  Command-scoped standalone entity  @relation(FUNC-ENV-014)
+   procedure Add_Environment_Variable
+     (Root        : Root_Command_Access;
+      Command_Id  : Cmd.Command_Id;
+      Var         : Args.Argument_Access;
+      Inheritable : Boolean := True) is
+   begin
+      Env_Entity_Vectors.Append (Root.Env_Entities, (Ptr => Var, Owner => Command_Id, Inheritable => Inheritable));
    end Add_Environment_Variable;
 
    function Get_Env_Entity_Count (Root : Root_Command_Access) return Natural is
@@ -1040,6 +1051,84 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return Env_Entity_Vectors.Element (Root.Env_Entities, Env_Entity_Vectors.Extended_Index (Index)).Ptr;
    end Get_Env_Entity;
+
+   function Get_Env_Entity_Owner (Root : Root_Command_Access; Index : Positive) return Cmd.Command_Id is
+   begin
+      return Env_Entity_Vectors.Element (Root.Env_Entities, Env_Entity_Vectors.Extended_Index (Index)).Owner;
+   end Get_Env_Entity_Owner;
+
+   function Is_Env_Entity_Inheritable (Root : Root_Command_Access; Index : Positive) return Boolean is
+   begin
+      return Env_Entity_Vectors.Element (Root.Env_Entities, Env_Entity_Vectors.Extended_Index (Index)).Inheritable;
+   end Is_Env_Entity_Inheritable;
+
+   --  @relation(FUNC-ENV-014)
+   function Is_Registered_Command (Root : Root_Command_Access; Command_Id : Cmd.Command_Id) return Boolean
+   is (Natural (Command_Id) <= Cmd.Command_Count (Root.Registry));
+
+   --  True when Ancestor is a strict ancestor of Descendant in Root's
+   --  registry.  The walk is bounded by Max_Commands (the registry rejects
+   --  cycles; the bound keeps the loop total anyway) and every Id it reads
+   --  is checked against the registry first (AoRTE).
+   function Is_Strict_Ancestor (Root : Root_Command_Access; Ancestor, Descendant : Cmd.Command_Id) return Boolean is
+      Current : Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Descendant);
+   begin
+      for Step in 1 .. Cmd.Max_Commands loop
+         exit when Current = Cmd.No_Command or else not Is_Registered_Command (Root, Current);
+         Current := Cmd.Get_Parent_Command (Root.Registry, Current);
+         if Current /= Cmd.No_Command and then Current = Cmd.Command_Id_Extended (Ancestor) then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Is_Strict_Ancestor;
+
+   --  Scope membership of one (owner, inheritable) pair (FUNC-ENV-014).
+   function In_Scope
+     (Root : Root_Command_Access; Owner : Cmd.Command_Id; Inheritable : Boolean; Target : Cmd.Command_Id) return Boolean
+   is (Owner = Target or else (Inheritable and then Is_Strict_Ancestor (Root, Owner, Target)));
+
+   function Is_Env_Entity_In_Scope
+     (Root : Root_Command_Access; Index : Positive; Command_Id : Cmd.Command_Id) return Boolean is
+   begin
+      return
+        Is_Registered_Command (Root, Command_Id)
+        and then In_Scope
+                   (Root, Get_Env_Entity_Owner (Root, Index), Is_Env_Entity_Inheritable (Root, Index), Command_Id);
+   end Is_Env_Entity_In_Scope;
+
+   --  Two scopes overlap when one command sees both entities: same owner,
+   --  or one owner is an ancestor of the other and inheritable.
+   --  @relation(FUNC-ENV-014)
+   function Has_Conflicting_Environment_Variable
+     (Root        : Root_Command_Access;
+      Command_Id  : Cmd.Command_Id;
+      Var         : Args.Argument_Access;
+      Inheritable : Boolean := True) return Boolean
+   is
+      Name : constant String_Type := Args.Get_Env_Name (Var);
+   begin
+      if not Is_Registered_Command (Root, Command_Id) then
+         return False;
+      end if;
+      for I in 1 .. Get_Env_Entity_Count (Root) loop
+         declare
+            Other_Owner : constant Cmd.Command_Id := Get_Env_Entity_Owner (Root, I);
+         begin
+            if String_Types."=" (Args.Get_Env_Name (Get_Env_Entity (Root, I)), Name)
+              and then (In_Scope (Root, Other_Owner, Is_Env_Entity_Inheritable (Root, I), Command_Id)
+                        or else In_Scope (Root, Command_Id, Inheritable, Other_Owner))
+            then
+               return True;
+            end if;
+         end;
+      end loop;
+      return False;
+   end Has_Conflicting_Environment_Variable;
+
+   function Has_Conflicting_Environment_Variable
+     (Root : Root_Command_Access; Var : Args.Argument_Access; Inheritable : Boolean := True) return Boolean
+   is (Has_Conflicting_Environment_Variable (Root, Root.Root_Id, Var, Inheritable));
 
    --  Value provider registration @relation(FUNC-SHELL-003-B)
    procedure Register_Value_Provider
@@ -3971,8 +4060,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Standalone Env Entity Binding Driver  @relation(FUNC-ENV-004)
    ---------------------------------------------------------------------------
 
-   --  @relation(FUNC-ENV-004) @relation(FUNC-ENV-007)
-   procedure Bind_Env_Entities (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
+   --  Only the entities in scope on the resolved command are read
+   --  (FUNC-ENV-014): the others stay Unset and report nothing.
+   --  @relation(FUNC-ENV-004) @relation(FUNC-ENV-007) @relation(FUNC-ENV-014)
+   procedure Bind_Env_Entities
+     (Root_Cmd : Root_Command_Access; Resolved_Cmd_Id : Cmd.Command_Id; Diags : in out Diag.Diagnostic_List)
+   is
       use type Aclida.CLI.Value_Source.Value_Source;
       use type Aclida.CLI.Environment.Env_Source;
    begin
@@ -3981,7 +4074,8 @@ package body Aclida.CLI.Commands.Root_Command is
             Entity   : constant Args.Argument_Access := Get_Env_Entity (Root_Cmd, I);
             Env_Name : constant String_Type := Args.Get_Env_Name (Entity);
          begin
-            if String_Types."=" (Env_Name, Empty_String)
+            if not Is_Env_Entity_In_Scope (Root_Cmd, I, Resolved_Cmd_Id)
+              or else String_Types."=" (Env_Name, Empty_String)
               or else Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.CLI
             then
                null;
@@ -4436,9 +4530,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Defaults re-enter the standard coercion path via Add_Value_From_String
    --  and stamp the Default source.  Covers the registered options, flags and
    --  positionals and the standalone environment entities (FUNC-ENV-004:
-   --  an unset variable with a default records Value_Source.Default, KI-028).
-   --  @relation(FUNC-SHELL-002-C) @relation(FUNC-ENV-004)
-   procedure Apply_Defaults (Root_Cmd : Root_Command_Access; Diags : in out Diag.Diagnostic_List) is
+   --  an unset variable with a default records Value_Source.Default, KI-028)
+   --  in scope on the resolved command (FUNC-ENV-014).
+   --  @relation(FUNC-SHELL-002-C) @relation(FUNC-ENV-004) @relation(FUNC-ENV-014)
+   procedure Apply_Defaults
+     (Root_Cmd : Root_Command_Access; Resolved_Cmd_Id : Cmd.Command_Id; Diags : in out Diag.Diagnostic_List)
+   is
       use type Aclida.CLI.Value_Source.Value_Source;
 
       procedure Apply (Entity : Args.Argument_Access) is
@@ -4474,7 +4571,9 @@ package body Aclida.CLI.Commands.Root_Command is
          Apply (Root_Cmd.Custom_Args.Args (J).Arg);
       end loop;
       for J in 1 .. Get_Env_Entity_Count (Root_Cmd) loop
-         Apply (Get_Env_Entity (Root_Cmd, J));
+         if Is_Env_Entity_In_Scope (Root_Cmd, J, Resolved_Cmd_Id) then
+            Apply (Get_Env_Entity (Root_Cmd, J));
+         end if;
       end loop;
    end Apply_Defaults;
 
@@ -5376,7 +5475,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      Bind_Option_Env_Bindings (Root_Cmd, Diags);
 
                      --  Step 7.4.6: Bind standalone environment variable entities @relation(FUNC-ENV-004)
-                     Bind_Env_Entities (Root_Cmd, Diags);
+                     Bind_Env_Entities (Root_Cmd, Resolved_Cmd_Id, Diags);
 
                      --  Step 7.4.7: Consult registered value providers for any
                      --  argument still Unset after the CLI and environment
@@ -5386,7 +5485,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  Step 7.4.8: Apply declared defaults to anything still
                      --  Unset (lowest precedence). @relation(FUNC-SHELL-002-C)
-                     Apply_Defaults (Root_Cmd, Diags);
+                     Apply_Defaults (Root_Cmd, Resolved_Cmd_Id, Diags);
 
                      --  On_Post_Parse hooks (FUNC-HOOK-006 amended, KI-025):
                      --  the values are bound (command line, environment,
@@ -6697,30 +6796,27 @@ package body Aclida.CLI.Commands.Root_Command is
       Ser.Set_Authors (Input, Get_Authors (Current_Root));
 
       --  Standalone environment entities (2026-09-24, REQ-IRJSON-013):
-      --  root-declared env entities, registration order, every string
-      --  resolved here through the public Arguments API (captured-feed
-      --  discipline -- the emitter never dereferences the handle again).
-      declare
-         Entity_Count : constant Natural := Get_Env_Entity_Count (Current_Root);
-         Env_Feed     : Ser.Environment_Array (1 .. Ser.Max_Environment_Entities);
-      begin
-         if Entity_Count > 0 and then Entity_Count <= Ser.Max_Environment_Entities then
-            for I in 1 .. Entity_Count loop
-               declare
-                  E : constant Args.Argument_Access := Get_Env_Entity (Current_Root, I);
-               begin
-                  Env_Feed (I) :=
-                    (Name         => Args.Get_Long_Name (E),
-                     Description  => Args.Get_Description (E),
-                     Default      => Args.Get_Default_Value_As_String (E),
-                     Allowed      => Args.Get_Allowed_Values_Description (E.all),
-                     --  Display-only default text (REQ-IRJSON-018)
-                     Default_Hint => Args.Get_Default_Hint (E));
-               end;
-            end loop;
-            Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
-         end if;
-      end;
+      --  every declared entity with its declaring command and scope flag
+      --  (FUNC-ENV-014), registration order, every string resolved here
+      --  through the public Arguments API (captured-feed discipline -- the
+      --  emitter never dereferences the handle again).  The feed is
+      --  unbounded: no entity is dropped.
+      for I in 1 .. Get_Env_Entity_Count (Current_Root) loop
+         declare
+            E : constant Args.Argument_Access := Get_Env_Entity (Current_Root, I);
+         begin
+            Ser.Add_Environment_Entity
+              (Input,
+               (Name         => Args.Get_Long_Name (E),
+                Description  => Args.Get_Description (E),
+                Default      => Args.Get_Default_Value_As_String (E),
+                Allowed      => Args.Get_Allowed_Values_Description (E.all),
+                --  Display-only default text (REQ-IRJSON-018)
+                Default_Hint => Args.Get_Default_Hint (E),
+                Command_Id   => Cmd.Command_Id_Extended (Get_Env_Entity_Owner (Current_Root, I)),
+                Inheritable  => Is_Env_Entity_Inheritable (Current_Root, I)));
+         end;
+      end loop;
 
       --  Usage examples of every command (REQ-IRJSON-016)
       for I in 1 .. Natural (Command_Example_Vectors.Length (Current_Root.Examples)) loop

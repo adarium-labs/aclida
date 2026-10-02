@@ -352,6 +352,20 @@ absent facet (Single) SHALL render no indicator; a variadic holder
 (arity maximum > 1) keeps its current "..." rendering.  An unknown facet
 value is tolerated as Single with a --verbose warning.
 
+Negation spelling (parity with the man renderer, REQ-MAN-009, and the help):
+a boolean flag (no value holder) with a long name whose negation is not
+suppressed SHALL render its long spelling as ``--[no-]name`` in the option
+cell (``--[no-]verbose, -v``).  A flag carrying ``x-aclida-no-negation``
+(REQ-IRJSON-015; the built-in ``--help`` and ``--version``), a short-only
+flag and an option with a value holder keep their plain spelling.
+
+Acceptance criteria (negation spelling):
+
+  * AC-6: a flag ``--color`` with alias ``-c`` renders the cell
+    ``--[no-]color, -c``.
+  * AC-7: a flag carrying ``x-aclida-no-negation`` renders ``--help, -h``.
+  * AC-8: an option with a value holder never carries ``[no-]``.
+
 Acceptance criteria (occurrence policy):
 
   * AC-1: an optional repeatable option ``--tag`` with holder TAG renders
@@ -387,6 +401,12 @@ policy paragraph (repeatable "..." suffix + "repeatable" description part,
 flags included; last-wins/Single without indicator) and acceptance
 criteria AC-1..AC-5 added, mirroring the CLI help (FUNC-HELP-005/015) and
 the man renderer (REQ-MAN-009).  Status reset to Draft pending review.
+
+Amended 2026-10-02 (user decision): negation spelling paragraph and AC-6..AC-8
+added.  The man renderer already rendered ``--[no-]name`` (REQ-MAN-009
+2026-09-24 addendum) and honoured ``x-aclida-no-negation``; the Markdown
+pages showed the plain long name, so the two documentation surfaces
+disagreed with each other and with the help.
 <<<
 
 [REQUIREMENT]
@@ -572,10 +592,16 @@ PRIORITY: Should
 TITLE: ENVIRONMENT Section
 STATEMENT: >>>
 When the dump carries environment facets — per-option ``x-aclida-env``,
-per-command ``x-aclida-envNames`` roll-ups (REQ-IRJSON-006), and root
-``x-aclida-environments`` entities (REQ-IRJSON-013) — the generator SHOULD
-emit an ENVIRONMENT subsection as a table documenting each variable name and
-its effect.
+per-command ``x-aclida-envNames`` roll-ups (REQ-IRJSON-006), and
+``x-aclida-environments`` entities on any command (REQ-IRJSON-013) — the
+generator SHOULD emit an ENVIRONMENT subsection as a table documenting each
+variable name and its effect.
+
+The standalone entities listed on a command's page are those in scope on
+that command (FUNC-ENV-014): the entities of each ancestor that do not carry
+``"x-aclida-inheritable": false``, root first, then the page command's own
+entities, dump order within one command; they come first in the table, as
+in REQ-MAN-009, and one row per variable name is kept (the first wins).
 
 Environment-variable names SHALL be rendered exactly as carried by the dump;
 the generator MUST NOT re-derive, re-prefix, re-case, or otherwise transform
@@ -593,6 +619,10 @@ COMMENT: >>>
 Sensitive bindings document names, not values (value redaction is a runtime
 concern).  Standalone root entities follow the help pipeline's
 every-page/per-command presentation, as in REQ-MAN-009.
+
+Amended 2026-10-02 for FUNC-ENV-014 (ADR-0032): standalone entities may be
+declared on any command; a page lists those in scope on its command (the
+help's selection), no longer the root's on every page.
 <<<
 
 [REQUIREMENT]

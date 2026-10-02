@@ -1066,9 +1066,12 @@ Acceptance criteria (occurrence policy):
   * OPTIONS grouping: uncategorised options first (no .SS head), then
     each category group in first-encounter order, stable within the group
     (dump registration order) — the help's own grouping.
-  * ENVIRONMENT sections carry the standalone (root-declared) environment
-    entries on every page (renderers: self-contained man pages), in
-    addition to the per-command effective env rows (REQ-MAN-007), in the
+  * ENVIRONMENT sections carry the standalone environment entries in
+    scope on the page's command (FUNC-ENV-014: the entries of each
+    ancestor without ``"x-aclida-inheritable": false``, root first, then
+    the command's own, dump order within one command; renderers:
+    self-contained man pages), in addition to the per-command effective
+    env rows (REQ-MAN-007), in the
     Markdown order: standalone entries, own option-bound rows, own
     positional-bound rows ("Read as the fallback value for <ARG>"),
     inherited option-bound rows, then the uncovered x-aclida-envNames
@@ -1103,6 +1106,12 @@ The flag tail is "(repeatable)" for a repeatable flag and absent otherwise
 "(repeatable)"). A flag whose negation is suppressed
 (``x-aclida-no-negation``, REQ-IRJSON-015; the built-in ``--help``) renders
 without "[no-]".
+
+Amended 2026-10-02 for FUNC-ENV-014 (ADR-0032): the standalone environment
+entries of a page are those in scope on its command (declared on the command
+or inherited from an ancestor), no longer the root's on every page.  The
+Markdown renderer now renders the "--[no-]name" flag spelling too
+(FUNC-MKDN-008 AC-6..AC-8), so both documentation surfaces agree.
 <<<
 
 [REQUIREMENT]
@@ -1265,6 +1274,9 @@ COMMENT: >>>
 The section is conditional: if no environment variable bindings are
 declared in the Command IR, the section SHALL be omitted entirely to
 avoid empty sections.
+
+Amended 2026-10-02 for FUNC-ENV-014: the standalone environment entities a
+page documents are those in scope on its command (REQ-MAN-009).
 <<<
 
 [REQUIREMENT]

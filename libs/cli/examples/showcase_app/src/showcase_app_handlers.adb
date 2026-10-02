@@ -138,6 +138,10 @@ package body Showcase_App_Handlers is
       pragma Unreferenced (Context);
    begin
       IO.Put_Line ("config get " & Str_Or (A.Config_Get_Key_Arg, "<missing-key>"));
+      --  Inherited from `config` (FUNC-ENV-014); SHOWCASE_CONFIG_HOME is
+      --  out of scope here and stays unset.
+      IO.Put_Line ("profile: " & Str_Or (A.Config_Profile_Env, "<none>"));
+      IO.Put_Line ("config home: " & Str_Or (A.Config_Home_Env, "<out of scope>"));
    end Handle_Config_Get;
 
    procedure Handle_Config_Set (Context : in out Ctx.Execution_Context) is

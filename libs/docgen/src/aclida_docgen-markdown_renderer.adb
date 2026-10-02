@@ -205,9 +205,29 @@ is
          return "(values separated by " & To_String (Joined) & ")";
       end Delimiter_Annotation;
 
+      --  A boolean flag whose negation is NOT suppressed
+      --  (x-aclida-no-negation absent, REQ-IRJSON-015) renders as the help
+      --  pipeline's "--[no-]name" spelling, like the man renderer
+      --  (REQ-MAN-009); long-named flags only, short-only and no-negation
+      --  flags pass through unchanged.
+      --  @relation(FUNC-MKDN-008)
+      function Negation_Wrapped (O : Option_Node) return String is
+         N : constant String := To_String (O.Name);
+      begin
+         if not O.Has_Value
+           and then not O.No_Negation
+           and then N'Length >= 2
+           and then N (N'First) = '-'
+           and then N (N'First + 1) = '-'
+         then
+            return "--[no-]" & N (N'First + 2 .. N'Last);
+         end if;
+         return N;
+      end Negation_Wrapped;
+
       --  @relation(FUNC-MKDN-008)
       function Option_Cell (O : Option_Node) return String is
-         Spellings : Unbounded_String := O.Name;
+         Spellings : Unbounded_String := To_Unbounded_String (Negation_Wrapped (O));
       begin
          for Alias of O.Aliases loop
             Spellings := Spellings & ", " & Alias;
@@ -617,8 +637,7 @@ is
 
       --  @relation(FUNC-MKDN-012)
       procedure Emit_Environment (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
-         Node     : constant Command_Ptr := Chain.Element (Chain.Last_Index);
-         Root_Cmd : constant Command_Ptr := Chain.Element (Chain.First_Index);
+         Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
 
          type Env_Entry is record
             Name   : Unbounded_String;
@@ -657,23 +676,31 @@ is
             Add_Entry (Name_Image, To_String (Effect));
          end Add_Bound_Entry;
       begin
-         --  Root standalone entities first (REQ-IRJSON-013, every page).
-         for Standalone of Root_Cmd.all.Environments loop
-            declare
-               Effect : Unbounded_String :=
-                 To_Unbounded_String (Escape_Table_Cell (To_String (Standalone.Description)));
-            begin
-               if Length (Standalone.Default) > 0 then
-                  Effect := Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default)) & ")";
-               elsif Length (Standalone.Default_Hint) > 0 then
-                  --  @relation(REQ-MKDN-007)
-                  Effect := Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default_Hint)) & ")";
+         --  Standalone entities in scope first (REQ-IRJSON-013,
+         --  FUNC-ENV-014): the inheritable ones of each ancestor, root
+         --  first, then the page's own ones.
+         --  @relation(FUNC-ENV-014)
+         for Level in Chain.First_Index .. Chain.Last_Index loop
+            for Standalone of Chain.Element (Level).all.Environments loop
+               if Level = Chain.Last_Index or else Standalone.Inheritable then
+                  declare
+                     Effect : Unbounded_String :=
+                       To_Unbounded_String (Escape_Table_Cell (To_String (Standalone.Description)));
+                  begin
+                     if Length (Standalone.Default) > 0 then
+                        Effect := Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default)) & ")";
+                     elsif Length (Standalone.Default_Hint) > 0 then
+                        --  @relation(REQ-MKDN-007)
+                        Effect :=
+                          Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default_Hint)) & ")";
+                     end if;
+                     if Length (Standalone.Allowed) > 0 then
+                        Effect := Effect & " (allowed: " & Escape_Table_Cell (To_String (Standalone.Allowed)) & ")";
+                     end if;
+                     Add_Entry (To_String (Standalone.Name), To_String (Effect));
+                  end;
                end if;
-               if Length (Standalone.Allowed) > 0 then
-                  Effect := Effect & " (allowed: " & Escape_Table_Cell (To_String (Standalone.Allowed)) & ")";
-               end if;
-               Add_Entry (To_String (Standalone.Name), To_String (Effect));
-            end;
+            end loop;
          end loop;
 
          --  Bound effective entries: own options, own positionals (the

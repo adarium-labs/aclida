@@ -21,11 +21,11 @@ Inspect or modify configuration keys
 
 | Option | Description |
 | --- | --- |
-| `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE\_VERBOSE) |
-| `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE\_QUIET) |
+| `--[no-]verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE\_VERBOSE) |
+| `--[no-]quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE\_QUIET) |
 | `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; env: SHOWCASE\_DEBUG) |
 | `-u` | Useless flag to show deprecation without description (default: false; deprecated) |
-| `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE\_USE\_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
+| `--[no-]use-cache` | Use the on-disk cache (default: true; env: SHOWCASE\_USE\_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
 | `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE\_CONFIG) |
 
 ## Commands
@@ -41,6 +41,8 @@ Inspect or modify configuration keys
 | --- | --- |
 | `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (default: https://mirror.example/aclida) |
 | `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
+| `SHOWCASE_CONFIG_PROFILE` | Configuration profile read by the config commands (default: default) |
+| `SHOWCASE_CONFIG_HOME` | Directory holding the configuration files of the config group |
 | `SHOWCASE_VERBOSE` | Read as the fallback value for `--verbose`. |
 | `SHOWCASE_QUIET` | Read as the fallback value for `--quiet`. |
 | `SHOWCASE_DEBUG` | Read as the fallback value for `--debug`. |

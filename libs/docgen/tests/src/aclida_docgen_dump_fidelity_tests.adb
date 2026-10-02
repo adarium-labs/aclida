@@ -133,6 +133,53 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
      & "}"
      & NL;
 
+   --  Command-scoped standalone entities (FUNC-ENV-014): APP_GLOBAL on the
+   --  root, APP_PROFILE (inheritable) and APP_CONF_HOME (non-inheritable)
+   --  on "config", which has the sub-command "get"; "other" is a sibling.
+   Scoped_Env_Document : constant String :=
+     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-1"", ""info"": { ""title"": ""app"" },"
+     & NL
+     & " ""command"": { ""name"": ""app"", ""description"": ""App"","
+     & NL
+     & "  ""subcommands"": ["
+     & NL
+     & "   { ""name"": ""config"", ""description"": ""Configuration"","
+     & NL
+     & "     ""subcommands"": [ { ""name"": ""get"", ""description"": ""Read a key"" } ],"
+     & NL
+     & "     ""x-aclida-environments"": ["
+     & NL
+     & "       { ""name"": ""APP_PROFILE"", ""description"": ""Profile"", ""x-aclida-default"": ""default"" },"
+     & NL
+     & "       { ""name"": ""APP_CONF_HOME"", ""description"": ""Config home"", ""x-aclida-inheritable"": false }"
+     & NL
+     & "     ] },"
+     & NL
+     & "   { ""name"": ""other"", ""description"": ""Other"" }"
+     & NL
+     & "  ],"
+     & NL
+     & "  ""x-aclida-environments"": [ { ""name"": ""APP_GLOBAL"", ""description"": ""Global"" } ] } }"
+     & NL;
+
+   --  Flags: --color is negatable, --help carries x-aclida-no-negation,
+   --  --level takes a value (FUNC-MKDN-008, REQ-MAN-009 negation parity).
+   Negation_Document : constant String :=
+     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-1"", ""info"": { ""title"": ""app"" },"
+     & NL
+     & " ""command"": { ""name"": ""app"", ""description"": ""App"", ""options"": ["
+     & NL
+     & "   { ""name"": ""--color"", ""aliases"": [ ""-c"" ], ""description"": ""Colour the output"" },"
+     & NL
+     & "   { ""name"": ""--help"", ""aliases"": [ ""-h"" ], ""description"": ""Print help"","
+     & " ""x-aclida-no-negation"": true },"
+     & NL
+     & "   { ""name"": ""--level"", ""description"": ""Level"", ""arguments"": ["
+     & " { ""name"": ""LEVEL"", ""required"": true, ""arity"": { ""minimum"": 1, ""maximum"": 1 } } ] }"
+     & NL
+     & " ] } }"
+     & NL;
+
    --  The same envelope with an exit-code entry that has no "code".
    Codeless_Exit_Document : constant String :=
      "{ ""opencli"": ""0.1"", ""schema"": ""aclida-1"", ""info"": { ""title"": ""app"" },"
@@ -193,6 +240,18 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
       return "";
    end Page;
 
+   function Scoped_Pages (Format : Aclida_Docgen.Options.Output_Format) return Renderer.Page_Vectors.Vector is
+      use type Aclida_Docgen.Options.Output_Format;
+      D : constant Model.Document := Read_Ok (Scoped_Env_Document);
+      R : constant Renderer.Render_Results.Result :=
+        (if Format = Aclida_Docgen.Options.Format_Man
+         then Aclida_Docgen.Man_Renderer.Render_Man_Tree (D, Tool_Options (Format))
+         else Aclida_Docgen.Markdown_Renderer.Render_Markdown_Tree (D, Tool_Options (Format)));
+   begin
+      Assert (Renderer.Render_Results.Is_Success (R), "the scoped-environment pages render");
+      return Renderer.Render_Results.Get_Value (R);
+   end Scoped_Pages;
+
    function Man_Pages return Renderer.Page_Vectors.Vector is
       R : constant Renderer.Render_Results.Result :=
         Aclida_Docgen.Man_Renderer.Render_Man_Tree
@@ -238,6 +297,18 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    --  @relation(FUNC-MKDN-009) @relation(FUNC-MKDN-010) @relation(FUNC-MKDN-012)
    procedure Test_Markdown_From_Dump (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-ENV-014) @relation(REQ-IRJSON-013) @relation(REQ-IRJSON-017)
+   procedure Test_Reader_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-ENV-014) @relation(REQ-MAN-009) @relation(FUNC-MAN-016)
+   procedure Test_Man_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-ENV-014) @relation(FUNC-MKDN-012)
+   procedure Test_Markdown_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MKDN-008) @relation(REQ-MAN-009) @relation(REQ-IRJSON-015)
+   procedure Test_Negation_Spelling_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Fidelity_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -258,6 +329,14 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
          "man: positional env, ENVIRONMENT order and de-duplication");
       Register_Routine
         (T, Test_Markdown_From_Dump'Access, "Markdown: command groups, positional env, allowed, exit code");
+      Register_Routine
+        (T, Test_Reader_Scoped_Environments'Access, "x-aclida-environments on a sub-command, inheritable facet");
+      Register_Routine
+        (T, Test_Man_Scoped_Environments'Access, "man: ENVIRONMENT lists the standalone entities in scope");
+      Register_Routine
+        (T, Test_Markdown_Scoped_Environments'Access, "Markdown: Environment lists the standalone entities in scope");
+      Register_Routine
+        (T, Test_Negation_Spelling_Parity'Access, "man and Markdown: --[no-]name for negatable flags only");
    end Register_Tests;
 
    procedure Test_Reader_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -355,6 +434,95 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
          "the positional env row in Environment: " & Net);
       Assert (Has (Net, "| -1 | Aborted |"), "the negative exit code: " & Net);
    end Test_Markdown_From_Dump;
+
+   procedure Test_Reader_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      D      : constant Model.Document := Read_Ok (Scoped_Env_Document);
+      Config : constant Model.Command_Ptr := D.Root.all.Subcommands.First_Element;
+   begin
+      Assert (D.Root.all.Environments.Length = 1, "the root carries its own entity only");
+      Assert (Config.all.Environments.Length = 2, "the sub-command entities are read on their node");
+      Assert
+        (To_String (Config.all.Environments.First_Element.Name) = "APP_PROFILE"
+         and then Config.all.Environments.First_Element.Inheritable,
+         "an entity without the facet is inheritable");
+      Assert
+        (To_String (Config.all.Environments.Last_Element.Name) = "APP_CONF_HOME"
+         and then not Config.all.Environments.Last_Element.Inheritable,
+         "x-aclida-inheritable false is read");
+      Assert (D.Unknown_Member_Warnings.Is_Empty, "no member is unknown");
+   end Test_Reader_Scoped_Environments;
+
+   procedure Test_Man_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Pages  : constant Renderer.Page_Vectors.Vector := Scoped_Pages (Aclida_Docgen.Options.Format_Man);
+      Root   : constant String := Page (Pages, "app.1");
+      Config : constant String := Page (Pages, "app-config.1");
+      Get    : constant String := Page (Pages, "app-config-get.1");
+      Other  : constant String := Page (Pages, "app-other.1");
+   begin
+      Assert (Root /= "" and then Config /= "" and then Get /= "" and then Other /= "", "the four pages are rendered");
+      Assert (Has (Root, "\fBAPP_GLOBAL\fR") and then not Has (Root, "APP_PROFILE"), "root: its own entity only");
+      Assert
+        (Has (Config, "\fBAPP_GLOBAL\fR")
+         and then Has (Config, "\fBAPP_PROFILE\fR")
+         and then Has (Config, "\fBAPP_CONF_HOME\fR"),
+         "config: inherited and own entities, the non-inheritable one included: " & Config);
+      Assert
+        (Pos (Config, "\fBAPP_GLOBAL\fR") < Pos (Config, "\fBAPP_PROFILE\fR")
+         and then Pos (Config, "\fBAPP_PROFILE\fR") < Pos (Config, "\fBAPP_CONF_HOME\fR"),
+         "config: ancestors first, then declaration order: " & Config);
+      Assert
+        (Has (Get, "\fBAPP_PROFILE\fR") and then Has (Get, "[default: default]"),
+         "get: the inheritable config entity: " & Get);
+      Assert (not Has (Get, "APP_CONF_HOME"), "get: the non-inheritable config entity is out of scope");
+      Assert
+        (Has (Other, "\fBAPP_GLOBAL\fR") and then not Has (Other, "APP_PROFILE"),
+         "other: a sibling sees the root entity only: " & Other);
+   end Test_Man_Scoped_Environments;
+
+   procedure Test_Markdown_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Pages  : constant Renderer.Page_Vectors.Vector := Scoped_Pages (Aclida_Docgen.Options.Format_Markdown);
+      Config : constant String := Page (Pages, "app-config.md");
+      Get    : constant String := Page (Pages, "app-config-get.md");
+      Other  : constant String := Page (Pages, "app-other.md");
+   begin
+      Assert (Config /= "" and then Get /= "" and then Other /= "", "the pages are rendered");
+      Assert
+        (Pos (Config, "| `APP_GLOBAL` |") > 0
+         and then Pos (Config, "| `APP_GLOBAL` |") < Pos (Config, "| `APP_PROFILE` |")
+         and then Pos (Config, "| `APP_PROFILE` |") < Pos (Config, "| `APP_CONF_HOME` |"),
+         "config: ancestors first, then declaration order: " & Config);
+      Assert (Has (Get, "| `APP_PROFILE` | Profile (default: default) |"), "get: the inheritable entity: " & Get);
+      Assert (not Has (Get, "APP_CONF_HOME"), "get: the non-inheritable entity is out of scope");
+      Assert
+        (Has (Other, "| `APP_GLOBAL` |") and then not Has (Other, "APP_PROFILE"),
+         "other: a sibling sees the root entity only: " & Other);
+   end Test_Markdown_Scoped_Environments;
+
+   procedure Test_Negation_Spelling_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      D     : constant Model.Document := Read_Ok (Negation_Document);
+      Man_R : constant Renderer.Render_Results.Result :=
+        Aclida_Docgen.Man_Renderer.Render_Man_Tree (D, Tool_Options (Aclida_Docgen.Options.Format_Man));
+      Md_R  : constant Renderer.Render_Results.Result :=
+        Aclida_Docgen.Markdown_Renderer.Render_Markdown_Tree (D, Tool_Options (Aclida_Docgen.Options.Format_Markdown));
+   begin
+      Assert
+        (Renderer.Render_Results.Is_Success (Man_R) and then Renderer.Render_Results.Is_Success (Md_R),
+         "both formats render");
+      declare
+         Man : constant String := Page (Renderer.Render_Results.Get_Value (Man_R), "app.1");
+         Md  : constant String := Page (Renderer.Render_Results.Get_Value (Md_R), "app.md");
+      begin
+         Assert (Has (Man, "\-\-[no-]color"), "man: the negatable flag: " & Man);
+         Assert (Has (Md, "`--[no-]color, -c`"), "Markdown: the negatable flag, like man: " & Md);
+         Assert (not Has (Man, "[no-]help") and then not Has (Md, "[no-]help"), "no-negation: plain --help");
+         Assert (Has (Md, "`--help, -h`"), "Markdown: --help keeps its spelling");
+         Assert (not Has (Md, "[no-]level") and then Has (Md, "`--level LEVEL`"), "a valued option is not wrapped");
+      end;
+   end Test_Negation_Spelling_Parity;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

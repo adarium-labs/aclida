@@ -22,7 +22,7 @@ Display help information for any command.
 | Option | Description |
 | --- | --- |
 | `--greeting, -g GREETING` | Greeting word to use (default: Hello) |
-| `--excited, -e` | Add exclamation mark to the greeting (default: false) |
+| `--[no-]excited, -e` | Add exclamation mark to the greeting (default: false) |
 
 ## Arguments
 

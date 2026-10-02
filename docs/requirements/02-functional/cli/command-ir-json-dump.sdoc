@@ -755,33 +755,42 @@ only option objects that take values (byte drift reviewed at regeneration).
 UID: REQ-IRJSON-013
 STATUS: Approved
 PRIORITY: Must
-TITLE: x-aclida-environments Facet — Standalone Root Environment Entities (2026-09-24 MAN-PAGE-GEN Addendum)
+TITLE: x-aclida-environments Facet — Standalone Environment Entities (2026-09-24 MAN-PAGE-GEN Addendum)
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-IRJSON-007
+- TYPE: Parent
+  VALUE: FUNC-ENV-014
 STATEMENT: >>>
-When the root command declares standalone environment entities
-(Root_Command.Add_Environment_Variable, FUNC-ENV-002/013 entities), the
-serializer SHALL emit them on the ROOT "command" node as
+When a command declares standalone environment entities
+(Root_Command.Add_Environment_Variable, FUNC-ENV-002/013/014 entities), the
+serializer SHALL emit them on THAT command's node as
 
     "x-aclida-environments": [
       { "name": "<VAR>",
         "description": <TranslatableText?>,
         "x-aclida-default": "<image>"?,
-        "x-aclida-allowed": "<description>"? },
+        "x-aclida-default-hint": "<text>"?,
+        "x-aclida-allowed": "<description>"?,
+        "x-aclida-inheritable": false? },
       ... ]
-  * Root-only: the facet appears once; subcommand nodes do not carry it
-    (they document their own option-bound rows via x-aclida-env/envNames).
-    The emitter selects the entities owned by the node being emitted; every
-    standalone entity is root-declared today.
-  * Registration order (declaration order), omitted entirely when no
-    standalone entity is declared (omitted-when-empty discipline).
+  * Owner node: each entity appears once, on the node of its declaring
+    command (the root for the root-level registration, FUNC-ENV-014); a
+    node that declares none omits the member.  The scope of an entity on
+    the descendants is derived by consumers from the tree and the
+    inheritable marker, as for options (REQ-IRJSON-017).
+  * ``"x-aclida-inheritable": false`` is emitted only for an entity
+    registered with ``Inheritable => False`` (emit-when-non-default).
+  * Registration order (declaration order) within one node.
+  * Completeness: every declared entity is emitted; the caller's feed is
+    unbounded (``Add_Environment_Entity`` / ``Set_Environment_Entities`` on
+    an unbounded vector), so no entity is ever dropped for lack of room.
   * Encoding per REQ-IRJSON-009; all values pre-resolved by the caller
     (captured-feed discipline — Add_Environment_Entity entries with the
     emitter never dereferencing the handle).
-  * Consumers: the aclida-man renderer documents these on every page's
-    ENVIRONMENT section (parity: the help pipeline documents them on
-    every command's help) per REQ-MAN-009.
+  * Consumers: the aclida-doc renderers document on each page the entities
+    in scope on its command (parity: the help pipeline lists the same on
+    that command's help) per REQ-MAN-009 and FUNC-MKDN-012.
 <<<
 RATIONALE: >>>
 Losslessness gap found by MAN-PAGE-GEN's fixture work: the help pipeline
@@ -792,6 +801,11 @@ fourth surface (doc renderers) could silently differ from the runtime.
 COMMENT: >>>
 Coverage audit row added (Authors-pattern); verified in the 2026-09-24
 showcase golden regeneration.
+
+Amended 2026-10-02 for FUNC-ENV-014 (ADR-0032): no longer root-only (the
+member sits on the declaring node), inheritable marker added, and the feed
+made unbounded: the former 64-entry table silently dropped EVERY entity when
+an application declared more than 64.
 <<<
 
 
@@ -919,11 +933,15 @@ RELATIONS:
   VALUE: REQ-IRJSON-003
 - TYPE: Parent
   VALUE: FUNC-HELP-018
+- TYPE: Parent
+  VALUE: FUNC-ENV-014
 STATEMENT: >>>
 An option or flag object SHALL carry ``"x-aclida-inheritable": false`` when
 the option is declared non-inheritable (``Inheritable => False``), that is
 when the parser does not accept it at the descendants of its command
-(FUNC-PARSE-027):
+(FUNC-PARSE-027).  A standalone environment entity object
+(``x-aclida-environments[]``, REQ-IRJSON-013) SHALL carry the same member
+when the entity is registered with ``Inheritable => False`` (FUNC-ENV-014):
 
   * emitted only when non-inheritable (emit-when-non-default, like the
     other ``x-aclida-*`` facets); an absent facet means inheritable;
@@ -939,6 +957,10 @@ COMMENT: >>>
 KI-038 (session S2c, 2026-09-30). Without this fact the man and Markdown
 pages listed a non-inheritable ancestor option among the inherited
 options, while the help left it out.
+
+Amended 2026-10-02 for FUNC-ENV-014: the member also marks a non-inheritable
+standalone environment entity; the renderers then leave it off the pages of
+the descendants of its declaring command.
 <<<
 
 

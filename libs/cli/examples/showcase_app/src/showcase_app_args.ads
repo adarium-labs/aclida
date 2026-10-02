@@ -332,6 +332,21 @@ package Showcase_App_Args is
         Presence_Means => False,
         Description    => To_String_Type ("If set (any value), disable coloured output"));
 
+   --  Command-scoped standalone env var (FUNC-ENV-014): declared on the
+   --  `config` group, read by `config`, `config get` and `config set` only.
+   Config_Profile_Env : constant Args.Argument_Access :=
+     T.Strings_Pkg.Create_Environment_Variable
+       (Name        => To_String_Type ("SHOWCASE_CONFIG_PROFILE"),
+        Description => To_String_Type ("Configuration profile read by the config commands"),
+        Default     => To_String_Type ("default"));
+
+   --  Non-inheritable (Inheritable => False at registration): documented on
+   --  the `config` group alone, not on `config get` / `config set`.
+   Config_Home_Env : constant Args.Argument_Access :=
+     T.Strings_Pkg.Create_Environment_Variable
+       (Name        => To_String_Type ("SHOWCASE_CONFIG_HOME"),
+        Description => To_String_Type ("Directory holding the configuration files of the config group"));
+
    ---------------------------------------------------------------------------
    --  9. Command shortcuts (FUNC-SHELL-011)
    ---------------------------------------------------------------------------

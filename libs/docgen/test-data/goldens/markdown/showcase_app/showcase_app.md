@@ -23,7 +23,7 @@ exercise every public feature of the Aclida CLI framework in a single example.
 | Option | Description |
 | --- | --- |
 | `--debug, -d` | Increase debug verbosity (repeat for more) (repeatable; env: SHOWCASE\_DEBUG) |
-| `--use-cache` | Use the on-disk cache (default: true; env: SHOWCASE\_USE\_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
+| `--[no-]use-cache` | Use the on-disk cache (default: true; env: SHOWCASE\_USE\_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
 | `--help, -h` | Display this help message and exit |
 | `--version, -V` | Display version information and exit |
 
@@ -32,8 +32,8 @@ Settings that affect how results are rendered.
 
 | Option | Description |
 | --- | --- |
-| `--verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE\_VERBOSE) |
-| `--quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE\_QUIET) |
+| `--[no-]verbose, -v` | Enable verbose diagnostics (default: false; env: SHOWCASE\_VERBOSE) |
+| `--[no-]quiet, -q` | Suppress all non-error output (default: false; env: SHOWCASE\_QUIET) |
 | `-u` | Useless flag to show deprecation without description (default: false; deprecated) |
 | `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE\_CONFIG) |
 

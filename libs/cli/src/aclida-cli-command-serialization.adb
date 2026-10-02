@@ -192,12 +192,12 @@ package body Aclida.CLI.Command.Serialization is
    function Belongs_To (E : Dump_Arg_Entry; Id : Cmd.Command_Id) return Boolean
    is (Feed_Owner (E) = Cmd.Command_Id_Extended (Id));
 
-   --  Owning command of standalone environment entity Index
-   --  (REQ-IRJSON-013).  Every entity is declared on the root today
-   --  (Root_Command.Add_Environment_Variable); a command-scoped entity
-   --  will only need its owner here.
-   function Owns_Environment (Id : Cmd.Command_Id; Index : Positive) return Boolean
-   is (Index <= Walk_Input.Environment_Count and then Id = Walk_Input.Root_Id);
+   --  True when command Id declares the standalone environment entity E
+   --  (REQ-IRJSON-013, FUNC-ENV-014); No_Command entries attach to the
+   --  root, like Feed_Owner.
+   function Owns_Environment (Id : Cmd.Command_Id; E : Environment_Entry) return Boolean
+   is ((if E.Command_Id = Cmd.No_Command then Cmd.Command_Id_Extended (Walk_Input.Root_Id) else E.Command_Id)
+       = Cmd.Command_Id_Extended (Id));
 
    --  D8: captured-Id exclusion only — no name matching (ADR-0015).
    --  @relation(REQ-IRJSON-008)
@@ -1136,27 +1136,31 @@ package body Aclida.CLI.Command.Serialization is
       end if;
 
       --  x-aclida-environments[] — 2026-09-24 amendment (REQ-IRJSON-013):
-      --  the standalone environment entities declared on THIS node,
-      --  registration order, omitted-when-empty.  Today every entity is
-      --  declared on the root (Owns_Environment), so only the root node
-      --  carries the member.
-      if (for some I in 1 .. Walk_Input.Environment_Count => Owns_Environment (Id, I)) then
+      --  the standalone environment entities declared on THIS node
+      --  (FUNC-ENV-014: any command may declare some), registration
+      --  order, omitted-when-empty; a non-inheritable entity carries
+      --  "x-aclida-inheritable": false (REQ-IRJSON-017).
+      if (for some E of Walk_Input.Environments => Owns_Environment (Id, E)) then
          Emit_Open (Level, "x-aclida-environments", "[");
-         for I in 1 .. Walk_Input.Environment_Count loop
-            if Owns_Environment (Id, I) then
+         for E of Walk_Input.Environments loop
+            if Owns_Environment (Id, E) then
                Open_Node_Line (Level + 1);
-               Emit_Str (Level + 2, "name", Walk_Input.Environments (I).Name);
-               if not String_Types.Is_Empty (Walk_Input.Environments (I).Description) then
-                  Emit_Str (Level + 2, "description", Walk_Input.Environments (I).Description);
+               Emit_Str (Level + 2, "name", E.Name);
+               if not String_Types.Is_Empty (E.Description) then
+                  Emit_Str (Level + 2, "description", E.Description);
                end if;
-               if not String_Types.Is_Empty (Walk_Input.Environments (I).Default) then
-                  Emit_Str (Level + 2, "x-aclida-default", Walk_Input.Environments (I).Default);
-               elsif not String_Types.Is_Empty (Walk_Input.Environments (I).Default_Hint) then
+               if not String_Types.Is_Empty (E.Default) then
+                  Emit_Str (Level + 2, "x-aclida-default", E.Default);
+               elsif not String_Types.Is_Empty (E.Default_Hint) then
                   --  @relation(REQ-IRJSON-018)
-                  Emit_Str (Level + 2, "x-aclida-default-hint", Walk_Input.Environments (I).Default_Hint);
+                  Emit_Str (Level + 2, "x-aclida-default-hint", E.Default_Hint);
                end if;
-               if not String_Types.Is_Empty (Walk_Input.Environments (I).Allowed) then
-                  Emit_Str (Level + 2, "x-aclida-allowed", Walk_Input.Environments (I).Allowed);
+               if not String_Types.Is_Empty (E.Allowed) then
+                  Emit_Str (Level + 2, "x-aclida-allowed", E.Allowed);
+               end if;
+               if not E.Inheritable then
+                  --  @relation(REQ-IRJSON-017) @relation(FUNC-ENV-014)
+                  Emit_Bool (Level + 2, "x-aclida-inheritable", False);
                end if;
                Emit_Close (Level + 1, "}");
             end if;
@@ -1287,12 +1291,17 @@ package body Aclida.CLI.Command.Serialization is
    --  @relation(REQ-IRJSON-013)
    procedure Set_Environment_Entities (Input : in out Dump_Input; Envs : Environment_Array) is
    begin
-      Input.Environment_Count := 0;
-      for I in Envs'Range loop
-         Input.Environment_Count := Input.Environment_Count + 1;
-         Input.Environments (Input.Environment_Count) := Envs (I);
+      Environment_Feed_Vectors.Clear (Input.Environments);
+      for E of Envs loop
+         Environment_Feed_Vectors.Append (Input.Environments, E);
       end loop;
    end Set_Environment_Entities;
+
+   --  @relation(REQ-IRJSON-013) @relation(FUNC-ENV-014)
+   procedure Add_Environment_Entity (Input : in out Dump_Input; Env : Environment_Entry) is
+   begin
+      Environment_Feed_Vectors.Append (Input.Environments, Env);
+   end Add_Environment_Entity;
 
    ---------------------------------------------------------------------------
    --  JSON Emission Entry Points (REQ-IRJSON-001, REQ-IRJSON-002)

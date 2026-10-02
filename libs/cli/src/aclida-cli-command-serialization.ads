@@ -169,12 +169,6 @@ package Aclida.CLI.Command.Serialization is
    --  bounded) author list through Set_Authors in one call.
    Max_Authors : constant := 64;
 
-   --  2026-09-24 amendment (REQ-IRJSON-013): bounded standalone-environment
-   --  feed table.  The dump emits one entry per declared standalone
-   --  standalone environment entity (root-scoped), so external renderers
-   --  can document them without reaching into the registry.
-   Max_Environment_Entities : constant := 64;
-
    ---------------------------------------------------------------------------
    --  Version / Registration Markers
    ---------------------------------------------------------------------------
@@ -240,21 +234,30 @@ package Aclida.CLI.Command.Serialization is
    type Author_Array is array (1 .. Max_Authors) of String_Type;
 
    --  2026-09-24 amendment (REQ-IRJSON-013): one standalone environment
-   --  entity (root-scoped), registration order preserved.  Every string
-   --  is pre-resolved by the caller (captured-feed discipline): the
-   --  emitter never dereferences the entity again.
+   --  entity, registration order preserved.  Every string is pre-resolved
+   --  by the caller (captured-feed discipline): the emitter never
+   --  dereferences the entity again.
    --  Default_Hint (REQ-IRJSON-018, FUNC-HELP-020): display-only default
    --  text of the entity, emitted as x-aclida-default-hint after
    --  x-aclida-default; "" = none.
+   --  Command_Id (FUNC-ENV-014): the declaring command, whose node carries
+   --  the entry; No_Command = the root (like Dump_Arg_Entry).  Inheritable
+   --  False emits "x-aclida-inheritable": false (REQ-IRJSON-017).
    type Environment_Entry is record
       Name         : String_Type := Empty_String;
       Description  : String_Type := Empty_String;
       Default      : String_Type := Empty_String;
       Allowed      : String_Type := Empty_String;
       Default_Hint : String_Type := Empty_String;  --  @relation(REQ-IRJSON-018)
+      Command_Id   : Cmd.Command_Id_Extended := Cmd.No_Command;  --  @relation(FUNC-ENV-014)
+      Inheritable  : Boolean := True;  --  @relation(REQ-IRJSON-017)
    end record;
 
    type Environment_Array is array (Natural range <>) of Environment_Entry;
+
+   --  Unbounded feed storage: every declared entity reaches the dump, none
+   --  is dropped for lack of room (REQ-IRJSON-013, AoRTE).
+   package Environment_Feed_Vectors is new Ada.Containers.Vectors (Positive, Environment_Entry);
 
    --  One usage example of a command (REQ-IRJSON-016), declaration order
    --  preserved; strings pre-resolved by the caller.
@@ -327,11 +330,10 @@ package Aclida.CLI.Command.Serialization is
       Authors : Author_Array;
 
       --  2026-09-24 amendment (REQ-IRJSON-013): standalone environment
-      --  entities (root-declared, globally documented), registration
-      --  order; emitted as the root-command "x-aclida-environments"
-      --  member, omitted entirely when Count = 0.
-      Environment_Count : Natural := 0;
-      Environments      : Environment_Array (1 .. Max_Environment_Entities);
+      --  entities, registration order; each is emitted in the
+      --  "x-aclida-environments" member of its declaring command's node
+      --  (FUNC-ENV-014), omitted entirely on a node that declares none.
+      Environments : Environment_Feed_Vectors.Vector;
 
       --  Root command default occurrence policy at dump time
       --  (REQ-IRJSON-014): resolves the effective policy of options/flags
@@ -457,16 +459,19 @@ package Aclida.CLI.Command.Serialization is
    --  Feed the standalone environment entities (2026-09-24 amendment,
    --  REQ-IRJSON-013).  Replaces any previous feed (Set semantics, like
    --  Set_Authors).  The caller resolves each entity's facets through the
-   --  public Arguments API BEFORE the call; the entries are emitted
-   --  verbatim on the root "command" node as "x-aclida-environments",
-   --  omitted entirely when the caller feeds none (omitted-when-empty).
+   --  public Arguments API BEFORE the call; each entry is emitted verbatim
+   --  in the "x-aclida-environments" member of its declaring command's
+   --  node (Environment_Entry.Command_Id, FUNC-ENV-014), omitted entirely
+   --  on a node that declares none (omitted-when-empty).  The feed is
+   --  unbounded: no entity is ever dropped.
    --
-   --  **Preconditions:**
-   --    - Envs'Length <= Max_Environment_Entities.
-   --
-   --  @relation(REQ-IRJSON-013)
-   procedure Set_Environment_Entities (Input : in out Dump_Input; Envs : Environment_Array)
-   with Pre => Envs'Length <= Max_Environment_Entities;
+   --  @relation(REQ-IRJSON-013) @relation(FUNC-ENV-014)
+   procedure Set_Environment_Entities (Input : in out Dump_Input; Envs : Environment_Array);
+
+   --  Append one standalone environment entity to the feed (registration
+   --  order is the order of the calls).
+   --  @relation(REQ-IRJSON-013) @relation(FUNC-ENV-014)
+   procedure Add_Environment_Entity (Input : in out Dump_Input; Env : Environment_Entry);
 
    ---------------------------------------------------------------------------
    --  JSON Emission

@@ -311,6 +311,11 @@ begin
    Root.Add_Subcommand (App, Config_Cmd, Config_Id, null);
    Root.Set_Category (App, Config_Id, A.Lifecycle_Cmds);
 
+   --  Command-scoped standalone env vars (FUNC-ENV-014): the profile reaches
+   --  `config` and its sub-commands; the home directory stays on `config`.
+   Root.Add_Environment_Variable (App, Config_Id, A.Config_Profile_Env);
+   Root.Add_Environment_Variable (App, Config_Id, A.Config_Home_Env, Inheritable => False);
+
    --  config get — nested under Config_Id
    Root.Add_Subcommand (App, Config_Id, Config_Get_Cmd, Config_Get_Id, H.Handle_Config_Get'Access);
    Root.Add_Argument (App, Config_Get_Id, A.Config_Get_Key_Arg);

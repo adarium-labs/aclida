@@ -27,7 +27,7 @@ obtain one man(7) page per command.
 | `--log-level, -l LOG_LEVEL` | Log verbosity for producer operations (error \| info \| debug) (env: DOCGEN\_LOG\_LEVEL) |
 | `--config, -c CONFIG` | Path to an alternate configuration file (env: DOCPROD\_CONFIG) |
 | `--token, -t TOKEN` | API authentication token (redacted in diagnostics) (env: DOCGEN\_TOKEN; sensitive value) |
-| `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
+| `--[no-]use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
 | `--help, -h` | Display this help message and exit |
 | `--version, -V` | Display version information and exit |
 

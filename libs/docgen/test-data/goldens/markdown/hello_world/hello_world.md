@@ -22,7 +22,7 @@ Captured-handle pattern reference — greet a name
 | Option | Description |
 | --- | --- |
 | `--greeting, -g GREETING` | Greeting word to use (default: Hello) |
-| `--excited, -e` | Add exclamation mark to the greeting (default: false) |
+| `--[no-]excited, -e` | Add exclamation mark to the greeting (default: false) |
 | `--help, -h` | Display this help message and exit |
 | `--version, -V` | Display version information and exit |
 

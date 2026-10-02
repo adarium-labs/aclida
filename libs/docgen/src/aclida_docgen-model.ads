@@ -222,11 +222,12 @@ is
       Env_Name    : Unbounded_String;
    end record;
 
-   --  One standalone (root-declared) environment entity
-   --  (2026-09-24 amendment, REQ-IRJSON-013; dump root
-   --  "x-aclida-environments[]" registration order; the help pipeline
-   --  documents these on every command's help, so the renderer surfaces
-   --  them on every generated page's ENVIRONMENT section).
+   --  One standalone environment entity (2026-09-24 amendment,
+   --  REQ-IRJSON-013; "x-aclida-environments[]" of its declaring command,
+   --  registration order).  Its scope (FUNC-ENV-014) is the declaring
+   --  command and, when Inheritable, every descendant: the help pipeline
+   --  documents it on those commands' help, so the renderers surface it
+   --  on the ENVIRONMENT section of those pages.
    type Environment_Node is record
       Name         : Unbounded_String;
       Description  : Unbounded_String;
@@ -235,6 +236,9 @@ is
       --  x-aclida-default-hint (REQ-IRJSON-018): rendered as the default
       --  when Default is empty (REQ-MAN-010, REQ-MKDN-007)
       Default_Hint : Unbounded_String;
+      --  x-aclida-inheritable (REQ-IRJSON-017, FUNC-ENV-014): False when
+      --  the entity stays off the descendants of its declaring command.
+      Inheritable  : Boolean := True;
    end record;
 
    --  One declared exit code (dump exitCodes[]; REQ-IRJSON-004;
@@ -277,12 +281,11 @@ is
    package Command_Ptr_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Command_Ptr);
 
    type Command_Node is record
-      --  Standalone (root-declared) environment entries
-      --  (2026-09-24 amendment, REQ-IRJSON-013); the DUMP carries
-      --  them on the root command node ("x-aclida-environments")
-      --  and the renderer surfaces them on every page's ENVIRONMENT
-      --  section (parity: the help pipeline documents them on every
-      --  command's help).
+      --  Standalone environment entries declared on this command
+      --  (2026-09-24 amendment, REQ-IRJSON-013; "x-aclida-environments"
+      --  of the node, FUNC-ENV-014); the renderers surface them on the
+      --  ENVIRONMENT section of every page in their scope (parity: the
+      --  help pipeline documents them on those commands' help).
       Environments         : Environment_Vectors.Vector;
       --  name / description / longDescription (REQ-IRJSON-003).
       Name                 : Unbounded_String;

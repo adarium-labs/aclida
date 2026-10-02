@@ -167,6 +167,7 @@
 | **Sensitive value redaction** — hides values in errors, logs, completion output. | Implemented | `FUNC-SHELL-002-G`, `Set_Sensitive`, `Is_Sensitive` |
 | **Allow empty env values** — opt-in to treat empty env var as a valid value. | Implemented | `FUNC-SHELL-002-F`, `Set_Allow_Empty_Env` |
 | **Standalone environment variables** — typed env entities independent of CLI options (`Environment_Variable` root type). | Implemented | `FUNC-ENV-002`, `Add_Environment_Variable`, `Get_Env_Entity_Count` |
+| **Command-scoped standalone environment variables** — declare an entity on a sub-command; read, defaulted, validated and documented on that command and its descendants (`Inheritable => False`: the command only). | Implemented | `FUNC-ENV-014`, ADR-0032, `Add_Environment_Variable (Root, Command_Id, Var, Inheritable)` |
 | **Project-wide defaults & constants** — terminal width, indent, option width, error templates, suggestion thresholds, exit codes. | Implemented | `FUNC-CONF-001..052`, `Aclida.Defaults` |
 | **Runtime default override** — function pointers in `Aclida.Defaults.Config` allow overriding string defaults at runtime. | Implemented | `FUNC-CONF-*`, `Aclida.Defaults.Config` |
 | **Alire-generated compile-time bounds** — `Aclida_Cli_Config` capacity limits. | Implemented | `FUNC-CONF-*`, `Aclida_Cli_Config` |

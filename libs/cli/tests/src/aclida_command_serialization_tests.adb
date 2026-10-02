@@ -1863,13 +1863,15 @@ package body Aclida_Command_Serialization_Tests is
             Description  => +"Home directory",
             Default      => Empty_String,
             Allowed      => Empty_String,
-            Default_Hint => +"the user home"),
+            Default_Hint => +"the user home",
+            others       => <>),
          2 =>
            (Name         => +"VS_MODE",
             Description  => +"Mode",
             Default      => +"fast",
             Allowed      => Empty_String,
-            Default_Hint => Empty_String)];
+            Default_Hint => Empty_String,
+            others       => <>)];
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Input := Ser.Make_Dump_Input (Reg, Root_Id);
@@ -2197,7 +2199,8 @@ package body Aclida_Command_Serialization_Tests is
             Description  => +"Home",
             Default      => Empty_String,
             Allowed      => Empty_String,
-            Default_Hint => Empty_String)];
+            Default_Hint => Empty_String,
+            others       => <>)];
    begin
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);

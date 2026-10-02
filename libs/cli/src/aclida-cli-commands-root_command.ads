@@ -627,18 +627,89 @@ package Aclida.CLI.Commands.Root_Command is
    --  Standalone Environment Variable Registration  @relation(FUNC-ENV-002)
    ---------------------------------------------------------------------------
 
+   --  Scope of a standalone entity (FUNC-ENV-014, ADR-0032): the command it
+   --  is declared on and, when Inheritable (the default), every descendant
+   --  of that command -- the inheritable-option rule (FUNC-PARSE-027).  An
+   --  entity declared on the root with Inheritable => True is global.  Out
+   --  of its scope an entity is not read, not defaulted, not reported and
+   --  not listed in the help.
+
+   --  True when Command_Id names a command of Root's registry (the root or
+   --  an Id returned by Add_Subcommand).
+   --  @relation(FUNC-ENV-014)
+   function Is_Registered_Command
+     (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean;
+
+   --  True when a standalone entity already registered reads the same
+   --  variable name as Var (Get_Env_Name, exact match) and its scope
+   --  overlaps the scope Var would get on Command_Id with Inheritable: one
+   --  command cannot read one variable through two entities.  Same names
+   --  on commands whose scopes are disjoint (siblings, or a non-inheritable
+   --  ancestor) are accepted.  False when Command_Id is not registered.
+   --  @relation(FUNC-ENV-014)
+   function Has_Conflicting_Environment_Variable
+     (Root        : Root_Command_Access;
+      Command_Id  : Aclida.CLI.Command.Command_Id;
+      Var         : Aclida.CLI.Arguments.Argument_Access;
+      Inheritable : Boolean := True) return Boolean;
+
+   --  Same check on the root command.
+   --  @relation(FUNC-ENV-014)
+   function Has_Conflicting_Environment_Variable
+     (Root : Root_Command_Access; Var : Aclida.CLI.Arguments.Argument_Access; Inheritable : Boolean := True)
+      return Boolean;
+
    --  Register a standalone typed environment variable entity on the root command.
    --
    --  Var must be of type Environment_Variable'Class (returned by a
    --  Create_Environment_Variable factory).  Entities are stored in declaration
    --  order; the binding phase iterates them after CLI token binding
    --  (FUNC-ENV-013) and the help builder routes them to
-   --  Section_Environment_Variables (FUNC-ENV-010).
+   --  Section_Environment_Variables (FUNC-ENV-010).  With the default
+   --  Inheritable => True the entity is global (every command); False
+   --  restricts it to the root command itself (FUNC-ENV-014).
    --
-   --  @param Root The root command
-   --  @param Var  Environment_Variable entity from a typed factory
-   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-013)
-   procedure Add_Environment_Variable (Root : Root_Command_Access; Var : Aclida.CLI.Arguments.Argument_Access);
+   --  @param Root        The root command
+   --  @param Var         Environment_Variable entity from a typed factory
+   --  @param Inheritable False to keep the entity off the sub-commands
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-013) @relation(FUNC-ENV-014)
+   procedure Add_Environment_Variable
+     (Root : Root_Command_Access; Var : Aclida.CLI.Arguments.Argument_Access; Inheritable : Boolean := True)
+   with
+     Pre =>
+       (not Has_Conflicting_Environment_Variable (Root, Var, Inheritable)
+        or else raise Ada.Assertions.Assertion_Error
+                  with
+                    "Add_Environment_Variable: another standalone entity reads this variable in an overlapping"
+                    & " scope (give it another name, or declare the two on disjoint commands)");
+
+   --  Register a standalone typed environment variable entity on the command
+   --  Command_Id (the root or an Id returned by Add_Subcommand).  Its scope
+   --  is that command and, when Inheritable (default), all its descendants;
+   --  Inheritable => False restricts it to Command_Id itself, mirroring an
+   --  option declared with Inheritable => False (FUNC-ENV-014, ADR-0032).
+   --
+   --  @param Root        The root command
+   --  @param Command_Id  The declaring command
+   --  @param Var         Environment_Variable entity from a typed factory
+   --  @param Inheritable False to keep the entity off the descendants
+   --  @relation(FUNC-ENV-002) @relation(FUNC-ENV-014)
+   procedure Add_Environment_Variable
+     (Root        : Root_Command_Access;
+      Command_Id  : Aclida.CLI.Command.Command_Id;
+      Var         : Aclida.CLI.Arguments.Argument_Access;
+      Inheritable : Boolean := True)
+   with
+     Pre =>
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with
+                    "Add_Environment_Variable: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (not Has_Conflicting_Environment_Variable (Root, Command_Id, Var, Inheritable)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Add_Environment_Variable: another standalone entity reads this variable in an"
+                             & " overlapping scope (give it another name, or declare the two on disjoint commands)");
 
    --  Returns the number of registered standalone env entities.
    --  @relation(FUNC-ENV-013)
@@ -648,6 +719,26 @@ package Aclida.CLI.Commands.Root_Command is
    --  Caller must ensure Index <= Get_Env_Entity_Count.
    --  @relation(FUNC-ENV-013)
    function Get_Env_Entity (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Arguments.Argument_Access
+   with Pre => Index <= Get_Env_Entity_Count (Root);
+
+   --  Declaring command of the Nth standalone entity (the root for the
+   --  root-level Add_Environment_Variable).
+   --  @relation(FUNC-ENV-014)
+   function Get_Env_Entity_Owner (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Command.Command_Id
+   with Pre => Index <= Get_Env_Entity_Count (Root);
+
+   --  True when the Nth standalone entity reaches the descendants of its
+   --  declaring command (Inheritable given to Add_Environment_Variable).
+   --  @relation(FUNC-ENV-014)
+   function Is_Env_Entity_Inheritable (Root : Root_Command_Access; Index : Positive) return Boolean
+   with Pre => Index <= Get_Env_Entity_Count (Root);
+
+   --  True when the Nth standalone entity is in scope on Command_Id: its
+   --  declaring command is Command_Id, or an ancestor of Command_Id and the
+   --  entity is inheritable.  False for a Command_Id that is not registered.
+   --  @relation(FUNC-ENV-014)
+   function Is_Env_Entity_In_Scope
+     (Root : Root_Command_Access; Index : Positive; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean
    with Pre => Index <= Get_Env_Entity_Count (Root);
 
    ---------------------------------------------------------------------------
@@ -1649,8 +1740,13 @@ private
 
    --  Wrapper record required: access-to-class-wide types lack a visible "=" for generic matching.
    --  Nullable because SPARK formal vectors default-initialize elements (fallback per ADR-0015).
+   --  Owner is the declaring command and Inheritable its scope flag
+   --  (FUNC-ENV-014); the registration API stores only registered,
+   --  non-zero Owner values (default 1 is the first registered command).
    type Env_Entity_Handle is record
-      Ptr : Aclida.CLI.Arguments.Nullable_Argument_Access;
+      Ptr         : Aclida.CLI.Arguments.Nullable_Argument_Access;
+      Owner       : Aclida.CLI.Command.Command_Id := Aclida.CLI.Command.Command_Id'First;
+      Inheritable : Boolean := True;
    end record;
 
    package Env_Entity_Vectors is new

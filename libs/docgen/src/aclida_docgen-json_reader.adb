@@ -902,6 +902,16 @@ is
                   Parse_String_Value (Env.Default_Hint);
                elsif Key_Text = "x-aclida-allowed" then
                   Parse_String_Value (Env.Allowed);
+               elsif Key_Text = "x-aclida-inheritable" then
+                  --  @relation(REQ-IRJSON-017) @relation(FUNC-ENV-014)
+                  declare
+                     Flag_Value : Boolean;
+                  begin
+                     Parse_Bool_Value (Flag_Value);
+                     if not Fail then
+                        Env.Inheritable := Flag_Value;
+                     end if;
+                  end;
                else
                   Skip_Unknown_Member (Key_Text);
                end if;
@@ -1950,9 +1960,9 @@ is
                   Parse_String_Array (Node.all.Env_Names, "x-aclida-envNames");
                elsif Key_Text = "x-aclida-environments" then
                   --  2026-09-24 amendment (REQ-IRJSON-013): standalone
-                  --  (root-declared) environment entities, registration
-                  --  order; the Document collects them (root node is the
-                  --  only emitter source in practice).
+                  --  environment entities declared on THIS command
+                  --  (FUNC-ENV-014: any node may carry some), registration
+                  --  order.
                   Skip_Whitespace;
                   if Peek /= '[' then
                      Fail_Now ("expected a JSON array for x-aclida-environments");

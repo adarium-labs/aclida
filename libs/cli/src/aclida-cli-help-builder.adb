@@ -1204,29 +1204,60 @@ is
                   end loop;
                end if;
 
-               --  Pass 2: Standalone env entities registered via Add_Environment_Variable
-               for I in 1 .. N_Entities loop
-                  declare
-                     A           : constant Args.Argument_Access := Root.Get_Env_Entity (Root_Cmd, I);
-                     Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
-                     --  §4.6.J: category names/descriptions (app-text).
-                     Category    : constant String_Type :=
-                       (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Name, "app-text") else Empty_String);
-                     Description : constant String_Type :=
-                       (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Description, "app-text") else Empty_String);
-                     E           : Definition_Entry;
-                  begin
-                     if not Args.Is_Hidden (A) then
-                        E.Left_Column := Args.Get_Env_Name (A);
-                        --  §4.6.J: env-var descriptions (app-text).
-                        E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
-                        E.Is_Hidden := False;
-                        E.Is_Deprecated := False;
-                        Build_Annotations (A, E, Hide_Env_Name => True);
-                        Append_Group_Entry (Raw_Groups, Category, Description, 0, E);
-                     end if;
-                  end;
-               end loop;
+               --  Pass 2: Standalone env entities registered via
+               --  Add_Environment_Variable that are in scope on this
+               --  command (FUNC-ENV-014): the inheritable ones of each
+               --  ancestor, root first, then the command's own ones;
+               --  declaration order within one command.
+               --  @relation(FUNC-ENV-014)
+               declare
+                  type Chain_Array is array (1 .. Cmd.Max_Commands) of Cmd.Command_Id;
+                  Chain       : Chain_Array := [others => Cmd_Id];
+                  Chain_Count : Natural := 1;
+                  Current     : Cmd.Command_Id_Extended := Cmd.Get_Parent_Command (Registry, Cmd_Id);
+               begin
+                  --  Chain (1) = Cmd_Id, then its ancestors; bounded walk
+                  --  (the registry rejects cycles, the bound keeps it total).
+                  while Current /= Cmd.No_Command
+                    and then Chain_Count < Chain'Last
+                    and then Natural (Current) <= Cmd.Command_Count (Registry)
+                  loop
+                     Chain_Count := Chain_Count + 1;
+                     Chain (Chain_Count) := Current;
+                     Current := Cmd.Get_Parent_Command (Registry, Current);
+                  end loop;
+
+                  for Level in reverse 1 .. Chain_Count loop
+                     for I in 1 .. N_Entities loop
+                        if Root.Get_Env_Entity_Owner (Root_Cmd, I) = Chain (Level)
+                          and then (Level = 1 or else Root.Is_Env_Entity_Inheritable (Root_Cmd, I))
+                        then
+                           declare
+                              A           : constant Args.Argument_Access := Root.Get_Env_Entity (Root_Cmd, I);
+                              Cat_Ref     : constant Args.Category_Access := Args.Get_Category (A);
+                              --  §4.6.J: category names/descriptions (app-text).
+                              Category    : constant String_Type :=
+                                (if Cat_Ref /= null then I18n_Calls.Tr (Cat_Ref.Name, "app-text") else Empty_String);
+                              Description : constant String_Type :=
+                                (if Cat_Ref /= null
+                                 then I18n_Calls.Tr (Cat_Ref.Description, "app-text")
+                                 else Empty_String);
+                              E           : Definition_Entry;
+                           begin
+                              if not Args.Is_Hidden (A) then
+                                 E.Left_Column := Args.Get_Env_Name (A);
+                                 --  §4.6.J: env-var descriptions (app-text).
+                                 E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
+                                 E.Is_Hidden := False;
+                                 E.Is_Deprecated := False;
+                                 Build_Annotations (A, E, Hide_Env_Name => True);
+                                 Append_Group_Entry (Raw_Groups, Category, Description, 0, E);
+                              end if;
+                           end;
+                        end if;
+                     end loop;
+                  end loop;
+               end;
 
                if Natural (Group_Vectors.Length (Raw_Groups)) = 0 then
                   return Invisible_Section;

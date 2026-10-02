@@ -230,6 +230,24 @@ it.
 - When I run `./bin/showcase_app config set database.url postgres://db.example/aclida`
 - Then the output contains `config set database.url = postgres://db.example/aclida`
 
+## Scenario: a command-scoped environment variable reaches the config commands only
+
+- When I run `env SHOWCASE_CONFIG_PROFILE=staging SHOWCASE_CONFIG_HOME=/etc/showcase ./bin/showcase_app config get database.url`
+- Then I get no error
+- And the output contains `profile: staging`
+- And the output contains `config home: <out of scope>`
+- When I run `./bin/showcase_app config get database.url`
+- Then the output contains `profile: default`
+- When I run `./bin/showcase_app config --help`
+- Then the output contains `SHOWCASE_CONFIG_PROFILE`
+- And the output contains `SHOWCASE_CONFIG_HOME`
+- And the output contains `SHOWCASE_MIRROR_URL`
+- When I run `./bin/showcase_app config get --help`
+- Then the output contains `SHOWCASE_CONFIG_PROFILE`
+- And the output does not contain `SHOWCASE_CONFIG_HOME`
+- When I run `./bin/showcase_app install --help`
+- Then the output does not contain `SHOWCASE_CONFIG_PROFILE`
+
 ## Scenario: shortcuts expand to the nested config commands
 
 - When I run `./bin/showcase_app cg database.url`

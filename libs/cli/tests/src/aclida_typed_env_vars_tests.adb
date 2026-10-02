@@ -1123,8 +1123,11 @@ package body Aclida_Typed_Env_Vars_Tests is
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-5");
    begin
+      --  Distinct names: one command cannot read one variable through two
+      --  entities (FUNC-ENV-014 declaration check).
       for I in 1 .. 65 loop
-         RC.Add_Environment_Variable (Root, Port_Ints.Create_Environment_Variable (Name => +"VAR"));
+         RC.Add_Environment_Variable
+           (Root, Port_Ints.Create_Environment_Variable (Name => +("VAR_" & I'Image (2 .. I'Image'Last))));
       end loop;
       Assert (RC.Get_Env_Entity_Count (Root) = 65, "Must accept at least 65 environment variable registrations");
    end Test_Sixty_Five_Entities_Accepted;

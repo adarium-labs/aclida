@@ -528,6 +528,18 @@
             "name": "Lifecycle commands",
             "description": "Install, remove and configure packages."
           }
+        ],
+        "x-aclida-environments": [
+          {
+            "name": "SHOWCASE_CONFIG_PROFILE",
+            "description": "Configuration profile read by the config commands",
+            "x-aclida-default": "default"
+          },
+          {
+            "name": "SHOWCASE_CONFIG_HOME",
+            "description": "Directory holding the configuration files of the config group",
+            "x-aclida-inheritable": false
+          }
         ]
       },
       {

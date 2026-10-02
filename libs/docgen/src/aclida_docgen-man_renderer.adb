@@ -783,7 +783,9 @@ is
 
          -------------------------------------------------------------------
          --  ENVIRONMENT (FUNC-MAN-016 + REQ-MAN-007 + REQ-MAN-009): the
-         --  standalone (root-declared) entities first, then the own
+         --  standalone entities in scope first (FUNC-ENV-014: the
+         --  inheritable ones of each ancestor, root first, then the page's
+         --  own ones), then the own
          --  option-bound rows, the own positional-bound rows, the inherited
          --  option-bound rows and the uncovered envNames roll-up names — the
          --  Markdown order.  One entry per variable name (first wins); the
@@ -832,11 +834,12 @@ is
                function Option_Head (Opt : Option_Node) return String
                is ("\fB" & Protect_Output_Line (To_String (Opt.Name)) & "\fR");
             begin
-               declare
-                  Root_Cmd : constant Command_Ptr := Chain.Element (Chain.First_Index);
-               begin
-                  for Standalone of Root_Cmd.all.Environments loop
-                     if Begin_Env_Entry (To_String (Standalone.Name)) then
+               --  @relation(FUNC-ENV-014)
+               for Level in Chain.First_Index .. Chain.Last_Index loop
+                  for Standalone of Chain.Element (Level).all.Environments loop
+                     if (Level = Chain.Last_Index or else Standalone.Inheritable)
+                       and then Begin_Env_Entry (To_String (Standalone.Name))
+                     then
                         declare
                            Env_Line : Ada.Strings.Unbounded.Unbounded_String := Standalone.Description;
                         begin
@@ -853,7 +856,7 @@ is
                         end;
                      end if;
                   end loop;
-               end;
+               end loop;
                for Opt of Node.all.Options loop
                   if not Opt.Hidden and then Opt.Has_Env then
                      Emit_Env_Entry (To_String (Opt.Env_Name), Option_Head (Opt), Opt.Env_Allow_Empty);

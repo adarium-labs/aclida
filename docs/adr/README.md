@@ -60,3 +60,4 @@ Each ADR has a status:
 | [0029](0029-option-occurrence-policy.md) | Option Occurrence Policy: Arity per Occurrence, Single by Default | accepted |
 | [0030](0030-diagnostic-value-and-rendering.md) | Diagnostic Value Separate from Rendering, Spans on the Command Line | accepted |
 | [0031](0031-option-arity-surface.md) | Option Value Surface: Option_Arity, Optional Values, Delimiters, Default Hints | accepted |
+| [0032](0032-command-scoped-environment-variables.md) | Command-Scoped Standalone Environment Variables | accepted |

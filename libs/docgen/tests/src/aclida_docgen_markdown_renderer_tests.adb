@@ -544,6 +544,9 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    --  @relation(REQ-MKDN-007)
    procedure Test_Value_Surface_Absent_Rows_As_Before (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-MKDN-008)
+   procedure Test_Negatable_Flag_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Options_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -592,6 +595,10 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
         (T,
          Test_Value_Surface_Absent_Rows_As_Before'Access,
          "Without the value surface facets a row renders as before (REQ-MKDN-007 AC-4)");
+      Register_Routine
+        (T,
+         Test_Negatable_Flag_Spelling'Access,
+         "A negatable flag renders --[no-]name; x-aclida-no-negation and valued options do not");
    end Register_Tests;
 
    procedure Test_Options_Table_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -619,11 +626,37 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert
-           (Has_Table_Row (Page, "`--verbose, -v`", "Increase verbosity"),
+           (Has_Table_Row (Page, "`--[no-]verbose, -v`", "Increase verbosity"),
             "a flag cell code-spans the comma-joined long and short spellings");
-         Assert (Has (Page, "`--target, -t`"), "the value option's spellings are code-spanned");
+         Assert (Has (Page, "`--[no-]target, -t`"), "the second flag's spellings are code-spanned");
       end;
    end Test_Option_Cell_Spellings_And_Placeholder;
+
+   procedure Test_Negatable_Flag_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
+      Help   : Model.Option_Node := Opt ("--help", "-h", "Print help");
+      Target : Model.Option_Node := Opt ("--target", "-t", "Snapshot target");
+   begin
+      Add_Opt (Root, Opt ("--color", "-c", "Colour the output"));
+      Help.No_Negation := True;
+      Add_Opt (Root, Help);
+      Target.Has_Value := True;
+      Target.Value_Max := 1;
+      Target.Placeholder := To_Unbounded_String ("TARGET");
+      Add_Opt (Root, Target);
+      Add_Opt (Root, Opt ("-q", "", "Short-only flag"));
+      declare
+         Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
+      begin
+         Assert
+           (Has_Table_Row (Page, "`--[no-]color, -c`", "Colour the output"),
+            "a negatable flag renders the help's --[no-]name spelling, got" & NL & Page);
+         Assert (Has_Table_Row (Page, "`--help, -h`", "Print help"), "x-aclida-no-negation keeps the plain spelling");
+         Assert (Has (Page, "`--target, -t TARGET`"), "a valued option is never negation-wrapped");
+         Assert (Has (Page, "`-q`"), "a short-only flag passes through unchanged");
+      end;
+   end Test_Negatable_Flag_Spelling;
 
    procedure Test_Annotation_Fixed_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -666,7 +699,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       begin
          Assert (Has (Page, "**Output options**"), "a first-encounter category group gets a bold label");
          Assert
-           (Contains_Position (Page, "**Output options**") < Contains_Position (Page, "`--special`"),
+           (Contains_Position (Page, "**Output options**") < Contains_Position (Page, "`--[no-]special`"),
             "the bold label precedes its group's entries");
       end;
    end Test_Category_Group_Label;
@@ -755,7 +788,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert
-           (Has_Table_Row (Page, "`--debug, -d`", "Increase debug verbosity (repeatable)"),
+           (Has_Table_Row (Page, "`--[no-]debug, -d`", "Increase debug verbosity (repeatable)"),
             "a repeatable flag carries the part only, no placeholder or ... (AC-3)");
       end;
    end Test_Repeatable_Flag_Row;
@@ -776,7 +809,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
       begin
          Assert (Has_Table_Row (Page, "`--mode TAG`", "Pick a mode"), "a last-wins option renders no indicator (AC-4)");
-         Assert (Has_Table_Row (Page, "`--plain`", "Plain flag"), "a Single flag renders no indicator (AC-4)");
+         Assert (Has_Table_Row (Page, "`--[no-]plain`", "Plain flag"), "a Single flag renders no indicator (AC-4)");
          Assert
            (Has_Table_Row (Page, "`--files TAG...`", "Many files"),
             "a variadic, non-repeatable option keeps one ... and no part (AC-5)");
@@ -818,7 +851,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
            (Has_Table_Row (Page, "`--manual MANUAL`", "Override the manual (default: \<title\>; env: APP\_MANUAL)"),
             "REQ-MKDN-007 AC-1: the hint takes the default's place in the part order (before env)");
          Assert
-           (Has_Table_Row (Page, "`--fast`", "Fast mode (default: auto-detected)"),
+           (Has_Table_Row (Page, "`--[no-]fast`", "Fast mode (default: auto-detected)"),
             "REQ-MKDN-007 AC-1: a flag hint renders the default part too");
          Assert
            (Has_Table_Row (Page, "`--level LEVEL`", "Log level (default: info)"),
@@ -1027,13 +1060,13 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       Slice     : constant String := Leaf_Page (Pos .. Leaf_Page'Last);
    begin
       Assert (Pos > 0, "the leaf derives the inherited section from the dump-tree walk");
-      Assert (Has (Slice, "`--mid`"), "the nearest ancestor's --mid is listed");
-      Assert (Has (Slice, "`--global-cfg`"), "the transitive ancestor's --global-cfg is listed");
+      Assert (Has (Slice, "`--[no-]mid`"), "the nearest ancestor's --mid is listed");
+      Assert (Has (Slice, "`--[no-]global-cfg`"), "the transitive ancestor's --global-cfg is listed");
       Assert
-        (Contains_Position (Slice, "`--mid`") < Contains_Position (Slice, "`--global-cfg`"),
+        (Contains_Position (Slice, "`--[no-]mid`") < Contains_Position (Slice, "`--[no-]global-cfg`"),
          "nearest-ancestor-first ordering");
-      Assert (not Has (Slice, "`--verbose`"), "the page's own --verbose (and its duplicates) are dropped");
-      Assert (Count_Occurrences (Slice, "`--mid`") = 1, "name-dedup leaves one entry per name");
+      Assert (not Has (Slice, "`--[no-]verbose`"), "the page's own --verbose (and its duplicates) are dropped");
+      Assert (Count_Occurrences (Slice, "`--[no-]mid`") = 1, "name-dedup leaves one entry per name");
    end Test_Inherited_Derivation_Nearest_Wins;
 
    procedure Test_Root_Has_No_Inherited_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1067,9 +1100,9 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          Root_Page : constant String := Body_Of (Pages, 1);
          Leaf_Page : constant String := Body_Of (Pages, 2);
       begin
-         Assert (Has (Leaf_Page, "`--shared`"), "an inheritable ancestor option is inherited");
+         Assert (Has (Leaf_Page, "`--[no-]shared`"), "an inheritable ancestor option is inherited");
          Assert (not Has (Leaf_Page, "root-only"), "a non-inheritable ancestor option is not inherited");
-         Assert (Has (Root_Page, "`--root-only`"), "it stays on its own command's page");
+         Assert (Has (Root_Page, "`--[no-]root-only`"), "it stays on its own command's page");
       end;
    end Test_Non_Inheritable_Option_Not_Inherited;
 

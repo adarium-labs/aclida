@@ -15,7 +15,7 @@ Synchronise document sources with the remote registry
 
 | Option | Description |
 | --- | --- |
-| `--dry-run, -n` | Report the sync plan without transferring anything (default: false; env: DOCGEN\_DRY\_RUN) |
+| `--[no-]dry-run, -n` | Report the sync plan without transferring anything (default: false; env: DOCGEN\_DRY\_RUN) |
 | `--help, -h` | Display this help message and exit |
 
 ## Options inherited from parent commands
@@ -26,7 +26,7 @@ Synchronise document sources with the remote registry
 | `--config, -c CONFIG` | Path to an alternate configuration file (env: DOCPROD\_CONFIG) |
 | `--token, -t TOKEN` | API authentication token (redacted in diagnostics) (env: DOCGEN\_TOKEN; sensitive value) |
 | `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN\_PROFILE) |
-| `--use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
+| `--[no-]use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
 
 ## Environment
 
