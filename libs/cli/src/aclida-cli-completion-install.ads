@@ -44,7 +44,6 @@
 --  Thread Safety: Thread-safe (no mutable state).
 --  SPARK Status: Non-SPARK (path concatenation / environment reads).
 
-with String_Types; use String_Types;
 with Aclida.CLI.Completion.Shells;
 
 package Aclida.CLI.Completion.Install is

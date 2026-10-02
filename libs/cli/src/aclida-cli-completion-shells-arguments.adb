@@ -14,7 +14,6 @@ package body Aclida.CLI.Completion.Shells.Arguments is
    ---------------------------------------------------------------------------
 
    procedure Register_Catalog_Aliases (Entity : Shell_Enums.Argument_Access) is
-      pragma Unreferenced (Entity);
    begin
       for Kind in Shell_Kind loop
          for Alias of Kind_Aliases (Kind) loop

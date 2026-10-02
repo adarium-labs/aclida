@@ -20,21 +20,14 @@
 --    @relation(FUNC-CS-012)
 --    @relation(FUNC-CS-013)
 
-with Aclida.CLI.Types.Constrained.Strings;
-with Ada.Containers;
 with Ada.Strings.Fixed;
 with Aclida.Errors;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Conditions;
-with Aclida.CLI.Validation.Concrete_Effects;
-with Aclida.CLI.Validation.Condition_Interface;
 
 package body Aclida.CLI.Types.Constrained.Strings
   with SPARK_Mode => Off
 is
-
-   use type Ada.Containers.Count_Type;
 
    --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4): the constraint-
    --  violation and conversion messages below are routed through the seam
@@ -97,13 +90,8 @@ is
    function Count_Image (N : Natural) return String
    is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));
 
-   function To_Single_Character_String (C : Character) return String is
-   begin
-      return [1 => C];
-   end To_Single_Character_String;
-
    function To_Character_Set (Characters : String) return Character_Set is
-      Result : Character_Set := (others => False);
+      Result : Character_Set := [others => False];
    begin
       for C of Characters loop
          Result (C) := True;
@@ -113,7 +101,7 @@ is
    end To_Character_Set;
 
    function To_Character_Set (Characters : String_Type) return Character_Set is
-      Result : Character_Set := (others => False);
+      Result : Character_Set := [others => False];
       Len    : constant Natural := Length (Characters);
    begin
       for I in 1 .. Len loop
@@ -186,7 +174,7 @@ is
       Alphanumeric_Set       : constant Character_Set :=
         To_Character_Set (LOWER_ALPHA_CHARACTERS & UPPER_ALPHA_CHARACTERS & DECIMAL_DIGIT_CHARACTERS);
       Base_Name              : String_Type := Empty_String;
-      Base_Set               : Character_Set := (others => False);
+      Base_Set               : Character_Set := [others => False];
       Extra_Characters       : String_Type := Empty_String;
    begin
       if Is_Subset (Alphanumeric_Set, Provided_Set) then
@@ -1502,6 +1490,7 @@ is
       Get_Value  : Cond_If.Argument_Value_Function;
       Into       : in out Cond_If.Involvement_List);
 
+   overriding
    function Evaluate
      (Self       : String_Equals_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -1527,6 +1516,7 @@ is
       end;
    end Evaluate;
 
+   overriding
    function To_String (Self : String_Equals_Condition) return String_Type is
    begin
       if Self.Negated then
@@ -1536,6 +1526,7 @@ is
       end if;
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type is
    begin
       return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
@@ -1569,6 +1560,7 @@ is
       Get_Value  : Cond_If.Argument_Value_Function;
       Into       : in out Cond_If.Involvement_List);
 
+   overriding
    function Evaluate
      (Self       : String_One_Of_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -1600,6 +1592,7 @@ is
       end;
    end Evaluate;
 
+   overriding
    function To_String (Self : String_One_Of_Condition) return String_Type is
    begin
       --  I18N-LOCALIZATION (§4.6.Z, ctxt "error", D4 identity): condition
@@ -1627,6 +1620,7 @@ is
       end if;
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type is
    begin
       return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
@@ -1663,6 +1657,7 @@ is
       Get_Value  : Cond_If.Argument_Value_Function;
       Into       : in out Cond_If.Involvement_List);
 
+   overriding
    function Evaluate
      (Self       : String_Length_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -1678,7 +1673,7 @@ is
       end if;
       declare
          Val : constant String_Type := Aclida.CLI.Types.Constrained.Strings.Get_Typed_Value (Self.Option_Ref);
-         Len : constant Natural := Natural (Length (Val));
+         Len : constant Natural := Length (Val);
       begin
          case Self.Kind is
             when Lt            =>
@@ -1699,6 +1694,7 @@ is
       end;
    end Evaluate;
 
+   overriding
    function To_String (Self : String_Length_Condition) return String_Type is
       --  I18N-LOCALIZATION (§4.6.Z, D4 identity): one msgid per comparison;
       --  the bounds travel AS-IS.
@@ -1751,6 +1747,7 @@ is
       end case;
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type is
    begin
       return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
@@ -1786,6 +1783,7 @@ is
       Get_Value  : Cond_If.Argument_Value_Function;
       Into       : in out Cond_If.Involvement_List);
 
+   overriding
    function Evaluate
      (Self       : String_Pattern_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -1833,6 +1831,7 @@ is
       end;
    end Evaluate;
 
+   overriding
    function To_String (Self : String_Pattern_Condition) return String_Type is
    begin
       --  I18N-LOCALIZATION (§4.6.Z, D4 identity): one msgid per pattern
@@ -1879,6 +1878,7 @@ is
       end case;
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type is
    begin
       return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);
@@ -1914,6 +1914,7 @@ is
       Get_Value  : Cond_If.Argument_Value_Function;
       Into       : in out Cond_If.Involvement_List);
 
+   overriding
    function Evaluate
      (Self       : String_Char_Set_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -1969,6 +1970,7 @@ is
       end;
    end Evaluate;
 
+   overriding
    function To_String (Self : String_Char_Set_Condition) return String_Type is
    begin
       case Self.Kind is
@@ -1980,6 +1982,7 @@ is
       end case;
    end To_String;
 
+   overriding
    function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type is
    begin
       return Aclida.CLI.Arguments.Get_Name (Self.Option_Ref);

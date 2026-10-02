@@ -33,7 +33,6 @@
 --  SPARK Status: N/A
 
 with Aclida.CLI.Arguments;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Condition_Interface is
 

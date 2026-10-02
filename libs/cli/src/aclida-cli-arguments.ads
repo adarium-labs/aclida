@@ -1140,7 +1140,7 @@ package Aclida.CLI.Arguments is
 
    --  Always returns True for Flag_Access.
    function Is_Flag (Flag_Instance : Flag_Access) return Boolean
-   is (True);
+   with Post => Is_Flag'Result;
 
    --  Returns True if the argument is a positional Argument (not Option).
    function Is_Argument (Argument_Instance : Argument_Access) return Boolean;

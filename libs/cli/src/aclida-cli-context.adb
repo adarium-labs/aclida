@@ -12,9 +12,7 @@
 --    @relation(FUNC-VAL-008)
 --    @relation(FUNC-VAL-009)
 
-with Aclida.CLI.Prerequisites;
 with Aclida.Defaults;
-with String_Types; use String_Types;
 
 package body Aclida.CLI.Context
   with SPARK_Mode

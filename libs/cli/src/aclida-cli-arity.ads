@@ -419,6 +419,6 @@ is
 
 private
 
-   Empty_Value_List : constant Value_List := (Values => (others => Empty_String), Count => 0);
+   Empty_Value_List : constant Value_List := (Values => [others => Empty_String], Count => 0);
 
 end Aclida.CLI.Arity;

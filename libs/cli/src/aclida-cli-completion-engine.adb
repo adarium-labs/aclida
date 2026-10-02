@@ -21,8 +21,6 @@ package body Aclida.CLI.Completion.Engine is
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
    use type Args.Argument_Access;
 
-   use type Cmd.Command_Id_Extended;
-
    ---------------------------------------------------------------------------
    --  Resolve_Partial_Command
    ---------------------------------------------------------------------------

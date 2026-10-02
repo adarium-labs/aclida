@@ -6,6 +6,7 @@
 -------------------------------------------------------------------------------
 
 with Aclida.CLI.I18n.Call_Sites;
+with Aclida.CLI.Prerequisites;
 
 package body Aclida.CLI.Execution
   with SPARK_Mode

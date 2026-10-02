@@ -381,12 +381,12 @@ package body Aclida.CLI.Validation is
 
    --  Max length validators
    type Max_Length_Params is array (Param_Index) of Natural;
-   Max_Length_Storage : Max_Length_Params := (others => 0);
+   Max_Length_Storage : Max_Length_Params := [others => 0];
    Max_Length_Count   : Natural := 0;
 
    --  Min length validators
    type Min_Length_Params is array (Param_Index) of Natural;
-   Min_Length_Storage : Min_Length_Params := (others => 0);
+   Min_Length_Storage : Min_Length_Params := [others => 0];
    Min_Length_Count   : Natural := 0;
 
    --  Pattern validators
@@ -418,7 +418,7 @@ package body Aclida.CLI.Validation is
    type Max_Length_Validator_Array is array (1 .. 4) of String_Validator_Function;
 
    Max_Length_Validators : constant Max_Length_Validator_Array :=
-     (1 => Max_Length_1'Access, 2 => Max_Length_2'Access, 3 => Max_Length_3'Access, 4 => Max_Length_4'Access);
+     [1 => Max_Length_1'Access, 2 => Max_Length_2'Access, 3 => Max_Length_3'Access, 4 => Max_Length_4'Access];
 
    function Make_Max_Length_Validator (Max : Positive) return String_Validator_Function is
    begin
@@ -457,7 +457,7 @@ package body Aclida.CLI.Validation is
    type Min_Length_Validator_Array is array (1 .. 4) of String_Validator_Function;
 
    Min_Length_Validators : constant Min_Length_Validator_Array :=
-     (1 => Min_Length_1'Access, 2 => Min_Length_2'Access, 3 => Min_Length_3'Access, 4 => Min_Length_4'Access);
+     [1 => Min_Length_1'Access, 2 => Min_Length_2'Access, 3 => Min_Length_3'Access, 4 => Min_Length_4'Access];
 
    function Make_Min_Length_Validator (Min : Positive) return String_Validator_Function is
    begin
@@ -495,7 +495,7 @@ package body Aclida.CLI.Validation is
    type Pattern_Validator_Array is array (1 .. 4) of String_Validator_Function;
 
    Pattern_Validators : constant Pattern_Validator_Array :=
-     (1 => Pattern_1'Access, 2 => Pattern_2'Access, 3 => Pattern_3'Access, 4 => Pattern_4'Access);
+     [1 => Pattern_1'Access, 2 => Pattern_2'Access, 3 => Pattern_3'Access, 4 => Pattern_4'Access];
 
    function Make_Pattern_Validator (Pattern : String_Type) return String_Validator_Function is
    begin

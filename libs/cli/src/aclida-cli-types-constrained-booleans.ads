@@ -59,7 +59,6 @@ with Ada.Assertions;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Enumerations;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Types.Constrained.Booleans is
 

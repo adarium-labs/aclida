@@ -10,24 +10,16 @@
 --    @relation(FUNC-VAL-002)
 --    @relation(FUNC-VAL-010)
 
-with Ada.Assertions;
 with Ada.Containers;
 with SPARK.Containers.Formal.Ordered_Maps;
 with Aclida.Errors;
-with Aclida.CLI.Completion;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Suggestions;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
-with Aclida.CLI.Validation.Typed_Rules;
-with Aclida.CLI.Validation.Concrete_Effects;
-with Aclida.CLI.Validation.Effect_Interface;
 
 package body Aclida.CLI.Types.Constrained.Enumerations is
 
    use type Ada.Containers.Count_Type;
-
-   package Sug renames Aclida.CLI.Suggestions;
 
    --  Generic adapter bridging T'Wide_Wide_Value with String_Type. Only the
    --  parse side is exercised here; enumerations have a custom display path
@@ -44,12 +36,12 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    Representation_Prefix    : String_Type := Empty_String;
    Representation_Suffix    : String_Type := Empty_String;
    Representation_Separator : Character_Type := DEFAULT_SEPARATOR;
-   Explicit_Representations : Value_Representation_Array := (others => Empty_String);
+   Explicit_Representations : Value_Representation_Array := [others => Empty_String];
 
    --  Per-value help descriptions for constrained enumerations.  Empty_String
    --  means "no description".  Shared across all entity types created from this
    --  instantiation.  @relation(FUNC-CE-002)
-   Value_Descriptions : Value_Description_Array := (others => Empty_String);
+   Value_Descriptions : Value_Description_Array := [others => Empty_String];
 
    function Has_Prefix (Text : String_Type; Prefix : String_Type) return Boolean is
       Prefix_Length : constant Natural := Length (Prefix);
@@ -752,7 +744,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       Representation_Prefix := Empty_String;
       Representation_Suffix := Empty_String;
       Representation_Separator := DEFAULT_SEPARATOR;
-      Explicit_Representations := (others => Empty_String);
+      Explicit_Representations := [others => Empty_String];
    end Reset_Representation_Configuration;
 
    function Representation_Of (Value : T) return String_Type is
@@ -785,7 +777,7 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
 
    procedure Reset_Descriptions is
    begin
-      Value_Descriptions := (others => Empty_String);
+      Value_Descriptions := [others => Empty_String];
    end Reset_Descriptions;
 
    --  Builds the (label, description) detail list once for the three enum

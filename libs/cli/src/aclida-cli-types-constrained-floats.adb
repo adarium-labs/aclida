@@ -16,13 +16,10 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Aclida.Conversion;
 with Aclida.Errors;
-with Aclida.CLI.Completion;
 with Aclida.CLI.Types.Numeric_Conversions;
 with Aclida.CLI.Validation.Typed_Constraints;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Validation.Concrete_Conditions;
-with Aclida.CLI.Validation.Concrete_Effects;
 
 package body Aclida.CLI.Types.Constrained.Floats is
 

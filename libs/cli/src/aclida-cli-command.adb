@@ -14,8 +14,6 @@
 --    @relation(FUNC-CMD-007)
 --    @relation(FUNC-PARSE-006)
 
-with Aclida.CLI.Arguments;
-
 package body Aclida.CLI.Command
   with SPARK_Mode
 is

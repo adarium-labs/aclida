@@ -14,7 +14,6 @@
 
 pragma SPARK_Mode (Off);
 
-with Ada.Characters.Handling;
 with String_Types.Environment;
 
 package body Aclida.CLI.Environment is

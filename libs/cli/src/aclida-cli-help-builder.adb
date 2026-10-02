@@ -21,7 +21,6 @@ with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Environment;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Occurrences;
-with Aclida.Defaults;
 with Aclida.Style;
 with Ada.Strings;
 with Ada.Strings.Fixed;
@@ -771,7 +770,7 @@ is
                Desc_S  : constant String_Type := I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text");
                Authors : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
                Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
-               LF_S    : constant String_Type := To_String_Type ((1 => ASCII.LF));
+               LF_S    : constant String_Type := To_String_Type ([1 => ASCII.LF]);
                Space_S : constant String_Type := To_String_Type (" ");
                Text    : String_Type := Empty_String;
             begin

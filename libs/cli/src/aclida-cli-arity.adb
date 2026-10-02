@@ -11,7 +11,6 @@
 --    @relation(FUNC-PARSE-015)
 
 with Aclida.CLI.I18n.Call_Sites;
-with String_Types; use String_Types;
 
 package body Aclida.CLI.Arity
   with SPARK_Mode

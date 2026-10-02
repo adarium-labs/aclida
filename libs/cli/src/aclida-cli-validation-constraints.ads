@@ -43,7 +43,6 @@ with Aclida.CLI.Validation.Effect_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Rules;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Constraints is
 

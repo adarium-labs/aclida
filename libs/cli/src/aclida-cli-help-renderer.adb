@@ -1171,7 +1171,7 @@ is
                         if Sec.Kind = Section_Options or else Sec.Kind = Section_Inherited_Options then
                            declare
                               Config         : constant Root_RC.Options_Format_Config :=
-                                (if Root_RC.Root_Command_Access (Root) = null
+                                (if Root = null
                                  then Root_RC.Default_Options_Format_Config
                                  else Root_RC.Get_Options_Format_Config (Root));
                               Default_Config : constant Root_RC.Options_Format_Config :=

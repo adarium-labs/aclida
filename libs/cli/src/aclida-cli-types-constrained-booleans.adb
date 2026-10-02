@@ -45,7 +45,7 @@ package body Aclida.CLI.Types.Constrained.Booleans is
    overriding
    function Get_Allowed_Values_Description (Arg : Boolean_Value_Env_Var) return String_Type;
 
-   function Forms (Arg : Boolean_Value_Env_Var; Quoted : Boolean) return String_Type;
+   function Forms (Arg : Boolean_Value_Env_Var'Class; Quoted : Boolean) return String_Type;
 
    --  "true", "false" and the forms in effect (FUNC-DIAG-008).
    overriding
@@ -76,7 +76,7 @@ package body Aclida.CLI.Types.Constrained.Booleans is
    --  The forms in effect, "true/yes/1/on, false/no/0/off"; with Quoted,
    --  each form is between single quotes, as in the diagnostics
    --  (FUNC-DIAG-010).
-   function Forms (Arg : Boolean_Value_Env_Var; Quoted : Boolean) return String_Type is
+   function Forms (Arg : Boolean_Value_Env_Var'Class; Quoted : Boolean) return String_Type is
       function Q (S : String) return String_Type
       is (if Quoted then To_String_Type ("'" & S & "'") else To_String_Type (S));
       Slash       : constant String_Type := To_String_Type ("/");

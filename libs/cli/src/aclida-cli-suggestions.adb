@@ -33,7 +33,7 @@ package body Aclida.CLI.Suggestions is
    --  Internal buffer for collecting and sorting suggestions
    subtype Suggestion_Buffer is Suggestion_Array (1 .. Max_Suggestions);
 
-   Empty_Buffer : constant Suggestion_Buffer := (others => No_Suggestion);
+   Empty_Buffer : constant Suggestion_Buffer := [others => No_Suggestion];
 
    ---------------------------------------------------------------------------
    --  Internal Procedures

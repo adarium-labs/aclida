@@ -5,8 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
-
 package body Aclida.CLI.Parsing.AST
   with SPARK_Mode
 is

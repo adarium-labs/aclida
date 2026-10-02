@@ -15,7 +15,6 @@ with String_Types; use String_Types;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
 with Aclida.CLI.Hooks;
-with Aclida.CLI.Prerequisites;
 with Aclida_Cli_Config;
 
 package Aclida.CLI.Execution
@@ -23,7 +22,6 @@ package Aclida.CLI.Execution
 is
 
    use type Ada.Containers.Count_Type;
-   use type Aclida.CLI.Command.Command_Id_Extended;
    use type Aclida.CLI.Context.Execution_Phase;
    use type Aclida.CLI.Hooks.Hook_Procedure;
 

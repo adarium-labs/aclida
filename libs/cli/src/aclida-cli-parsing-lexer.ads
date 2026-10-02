@@ -169,7 +169,7 @@ is
 
    type Lexer_Option_Def_Array is array (Positive range <>) of Lexer_Option_Def;
 
-   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := (others => (Character_Type'Val (0), False));
+   No_Option_Defs : constant Lexer_Option_Def_Array (1 .. 0) := [others => (Character_Type'Val (0), False)];
 
    --  Every token records the argv element it comes from and its code-point
    --  range inside it (Tok.Token.Loc, ADR-0030).

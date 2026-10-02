@@ -15,9 +15,6 @@
 --    @relation(FUNC-PARSE-012)
 --    @relation(FUNC-PARSE-013)
 
-with Ada.Characters.Handling;
-with String_Types; use String_Types;
-
 package body Aclida.CLI.Command.Options
   with SPARK_Mode
 is

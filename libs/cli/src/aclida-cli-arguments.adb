@@ -344,10 +344,16 @@ package body Aclida.CLI.Arguments is
       Code_Point : constant Natural := Wide_Wide_Character'Pos (Wide (Wide'First));
    begin
       --  The code point itself (not a UTF-8 byte): exact whenever the
-      --  backend's Character_Type can hold it
+      --  backend's Character_Type can hold it.  The test is static under
+      --  the backends whose Character_Type covers every code point
+      --  (wide_wide_string, uxstring, vss), where GNAT flags it.
+      pragma Warnings (Off, "condition is always True");
+      pragma Warnings (Off, "condition can only be False if invalid values present");
       if Code_Point <= Character_Type'Pos (Character_Type'Last) then
          return Character_Type'Val (Code_Point);
       end if;
+      pragma Warnings (On, "condition is always True");
+      pragma Warnings (On, "condition can only be False if invalid values present");
       return '?';
    end Canonical_Delimiter;
 
@@ -687,6 +693,12 @@ package body Aclida.CLI.Arguments is
    function Is_Flag (Argument_Instance : Argument_Access) return Boolean is
    begin
       return Argument_Instance.all in Flag'Class;
+   end Is_Flag;
+
+   function Is_Flag (Flag_Instance : Flag_Access) return Boolean is
+      pragma Unreferenced (Flag_Instance);
+   begin
+      return True;
    end Is_Flag;
 
    function Is_Argument (Argument_Instance : Argument_Access) return Boolean is

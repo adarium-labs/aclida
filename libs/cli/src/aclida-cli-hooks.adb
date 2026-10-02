@@ -17,8 +17,6 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
-with String_Types; use String_Types;
-
 package body Aclida.CLI.Hooks is
 
    ---------------------------------------------------------------------------

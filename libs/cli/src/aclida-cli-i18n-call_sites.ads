@@ -53,8 +53,6 @@
 --    - ADR-0027: Framework-Agnostic Translation Seam (primary)
 --    - ADR-0006: String_Type-only public API
 
-with String_Types; use String_Types;
-
 package Aclida.CLI.I18n.Call_Sites
   with SPARK_Mode => Off
 is

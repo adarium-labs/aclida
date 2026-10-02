@@ -123,7 +123,7 @@ is
    type Parse_Status is
      (Parse_Success,    --  Parsing completed successfully
       Parse_Error,      --  Parsing failed with error
-      Parse_Incomplete);--  Parsing incomplete (need more input)
+      Parse_Incomplete);  --  Parsing incomplete (need more input)
 
    --  What a parse error is about (ADR-0030: the diagnostic is built from it)
    --  @relation(FUNC-DIAG-001)

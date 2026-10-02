@@ -99,7 +99,7 @@ is
      (Mode_Normal, -- standard hierarchical mode
       Mode_Direct, -- all positional arguments are treated as command arguments
       Mode_Hybrid, -- subcommands are checked first; if no match is found,
-      -- the argument is treated as a positional argument
+      --  the argument is treated as a positional argument
       Mode_Topic); -- declared help-only topic @relation(REQ-TOPIC-002)
 
    ---------------------------------------------------------------------------

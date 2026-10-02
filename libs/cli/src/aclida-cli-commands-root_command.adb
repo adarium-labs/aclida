@@ -21,38 +21,25 @@
 --    @relation(FUNC-PARSE-026)
 --    @relation(FUNC-PARSE-027)
 
-with Ada.Assertions;
 with Ada.Containers;
 with Ada.Containers.Vectors;
 with Ada.Directories;
 with Ada.Exceptions;
 with Ada.Streams.Stream_IO;
-with Aclida.Terminal;
-with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Parsing.Lexer;
-with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.AST;
-with Aclida.CLI.Parsing.Tokens;
-with Aclida.CLI.Context;
-with Aclida.CLI.Hooks;
-with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.CLI.Command.Options;
-with Aclida.CLI.Help;
-with String_Types.Command_Line;
 with String_Types.Environment;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
-with Aclida.CLI.Value_Providers;
 with Aclida.Errors;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Completion.Shells;
 with Aclida.CLI.Completion.Shells.Arguments;
 with Aclida.CLI.Completion.Shells.Detect;
 with Aclida.CLI.Completion.Install;
-with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
@@ -60,7 +47,6 @@ with Aclida.CLI.Suggestions;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Parsing;
-with Aclida.Defaults;
 with Termicap.Dimensions;
 
 with Aclida.CLI.Help.Builder;
@@ -83,7 +69,6 @@ package body Aclida.CLI.Commands.Root_Command is
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
-   package Tok renames Aclida.CLI.Parsing.Tokens;
    package Ctx renames Aclida.CLI.Context;
    package Opt renames Aclida.CLI.Command.Options;
    package Ser renames Aclida.CLI.Command.Serialization;
@@ -92,7 +77,6 @@ package body Aclida.CLI.Commands.Root_Command is
 
    use type Ada.Containers.Count_Type;
    use type AST.AST_Node_Kind;
-   use type Tok.Token_Kind;
    use type Aclida.CLI.Help.Section_Kind;
    package Str_Vec renames Aclida.Containers.String_Vectors;
    package Val renames Aclida.CLI.Validation;
@@ -348,7 +332,6 @@ package body Aclida.CLI.Commands.Root_Command is
    function Visible_Option_Names
      (Root : Root_Command_Access; Path : Cmd.Command_Path; Level : Natural) return Sug.String_Array
    is
-      use type Cmd.Command_Id_Extended;
       Result : Sug.String_Array (1 .. Root.Custom_Args.Count + 2);
       Count  : Natural := 0;
 
@@ -1647,7 +1630,6 @@ package body Aclida.CLI.Commands.Root_Command is
    end Shortcut_Failure;
 
    procedure Handle_Help (Context : in out Ctx.Execution_Context) is
-      use type Cmd.Command_Id_Extended;
 
       Path_Values : constant Args.String_Type_Vectors.Vector :=
         (if Running_Builtins.Help_Command_Path_Arg /= null
@@ -2434,7 +2416,6 @@ package body Aclida.CLI.Commands.Root_Command is
    function Has_Conflicting_Declaration
      (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) return Boolean
    is
-      use type Cmd.Command_Id_Extended;
       NUL : constant Character_Type := Character_Type'Val (0);
    begin
       if Args.Is_Argument (Arg) then
@@ -2465,7 +2446,6 @@ package body Aclida.CLI.Commands.Root_Command is
    function Has_Duplicate_Argument
      (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Arg : Args.Argument_Access) return Boolean
    is
-      use type Cmd.Command_Id_Extended;
       Target : constant Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Command_Id);
    begin
       if not Args.Is_Argument (Arg) then
@@ -2494,7 +2474,6 @@ package body Aclida.CLI.Commands.Root_Command is
    NOT_ON_PATH : constant Natural := Natural'Last;
 
    function Path_Depth (Path : Cmd.Command_Path; Id : Cmd.Command_Id_Extended) return Natural is
-      use type Cmd.Command_Id_Extended;
    begin
       for K in 1 .. Cmd.Path_Length (Path) loop
          if Cmd.Command_Id_Extended (Cmd.Path_Element (Path, K)) = Id then
@@ -2524,7 +2503,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Parser_Defs     : in out Par.Option_Vector;
       Conflict        : out String_Type)
    is
-      use type Cmd.Command_Id_Extended;
 
       procedure Add_Lexer_Def (Short : Character_Type; Requires : Boolean; Level : Natural; Inherited : Boolean) is
       begin
@@ -2625,7 +2603,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Result        : out Par.Parse_Result;
       Conflict      : out String_Type)
    is
-      use type Cmd.Command_Id_Extended;
       Word_Args : array (1 .. Cmd.Max_Path_Depth) of Natural := [others => 0];
    begin
       Cmd.Path_Vectors.Clear (Path);
@@ -2844,7 +2821,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
    begin
       for J in 1 .. Root_Cmd.Custom_Args.Count loop
-         if Args.Nullable_Argument_Access (Root_Cmd.Custom_Args.Args (J).Arg) = Handle then
+         if Root_Cmd.Custom_Args.Args (J).Arg = Handle then
             return J;
          end if;
       end loop;
@@ -3466,19 +3443,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Last    : Natural := 0;
    end record;
 
-   --  Diagnostic label of an option or flag: "--long", or "-c" when the
-   --  option has no long name.
-   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-026)
-   function Option_Label (Arg : Args.Argument_Access) return String_Type is
-      Long : constant String_Type := Args.Get_Name (Arg);
-   begin
-      if Length (Long) > 0 then
-         return String_Types."&" (String'("--"), Long);
-      else
-         return String_Types."&" (String'("-"), From_Character (Args.Get_Short_Name (Arg)));
-      end if;
-   end Option_Label;
-
    --  Spelling of an option/flag node as typed ("--name", "-n", "--no-x"),
    --  rebuilt from the node (FUNC-PARSE-025 {0}).
    --  @relation(FUNC-PARSE-025)
@@ -3530,7 +3494,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Node_Target        : out Node_Target_Array;
       First_Out_Of_Scope : out Natural)
    is
-      use type Cmd.Command_Id_Extended;
       NUL              : constant Character_Type := Character_Type'Val (0);
       Path_Len         : constant Natural := Cmd.Path_Length (Path);
       Positionals_Seen : Natural := 0;
@@ -3677,9 +3640,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Node_Target         : Node_Target_Array;
       Occurrence_Log      : out Occurrence_Log_Type;
       First_Repeat_Node   : out Natural;
-      First_Of_Repeat     : out Natural)
-   is
-      use type Cmd.Command_Id_Extended;
+      First_Of_Repeat     : out Natural) is
    begin
       Occurrence_Log.Last := 0;
       First_Repeat_Node := 0;
@@ -3699,7 +3660,6 @@ package body Aclida.CLI.Commands.Root_Command is
             then
                declare
                   Reg_Arg          : constant Args.Argument_Access := Root_Cmd.Custom_Args.Args (J).Arg;
-                  Arg_Name         : constant String_Type := Args.Get_Name (Reg_Arg);
                   Remaining_Tokens : constant Natural :=
                     (if Next_Positional_Index > 0 and then Next_Positional_Index <= Parse_Tree.Argument_Count
                      then Parse_Tree.Argument_Count - Next_Positional_Index + 1
@@ -4101,7 +4061,6 @@ package body Aclida.CLI.Commands.Root_Command is
    function Build_Declared_Path
      (Root_Cmd : Root_Command_Access; Cmd_Id : Cmd.Command_Id_Extended) return VP.Command_Path
    is
-      use type Cmd.Command_Id_Extended;
       Path     : VP.Command_Path := VP.Empty_Path;
       Segments : Args.String_Type_Vectors.Vector;
       Current  : Cmd.Command_Id_Extended := Cmd_Id;
@@ -4752,7 +4711,6 @@ package body Aclida.CLI.Commands.Root_Command is
    end Emit_Repeated_Option;
 
    function Run_Core (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
-      use type Cmd.Command_Id_Extended;
 
       --  Short names for help/version (set after Setup_Builtin_Flags)
       Help_Short    : Character_Type;
@@ -4772,30 +4730,6 @@ package body Aclida.CLI.Commands.Root_Command is
       Winning_Provider  : String_Type := Empty_String;
       Args_Vector       : constant Str_Vec.Vector :=
         Bind_Shortcuts (Root_Cmd, Raw_Argv, Shortcut_Errors, Shortcut_Expanded, Original_Shortcut, Winning_Provider);
-
-      --  Shortcut-expansion trace suffix (§4.6.I, FUNC-I18N-004): the
-      --  leading space is separation scaffolding, not part of the msgid
-      --  "(expanded from shortcut '{0}' provided by {1})".  D4 identity
-      --  composition when no translation callback is active.
-      --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
-      function Shortcut_Suffix return String_Type is
-      begin
-         if not Shortcut_Expanded then
-            return Empty_String;
-         end if;
-         return
-           To_String_Type (" ")
-           & I18n_Calls.Tr_Template
-               (Msgid   => "(expanded from shortcut '{0}' provided by {1})",
-                Ctxt    => "error",
-                Params  => [1 => Original_Shortcut, 2 => Winning_Provider],
-                Default =>
-                  To_String_Type ("(expanded from shortcut '")
-                  & Original_Shortcut
-                  & To_String_Type ("' provided by ")
-                  & Winning_Provider
-                  & To_String_Type (")"));
-      end Shortcut_Suffix;
 
       --  The hooks of an error point (On_Parse_Error, On_Command_Not_Found),
       --  fired before the diagnostic is printed; their result is not used
@@ -4844,7 +4778,6 @@ package body Aclida.CLI.Commands.Root_Command is
       procedure Emit_Unknown_Option
         (Name : String_Type; Is_Long : Boolean; Loc : Source_Loc; Path : Cmd.Command_Path; Level : Natural)
       is
-         use type Cmd.Command_Id_Extended;
          Spelling : constant String_Type :=
            (if Is_Long then To_String_Type ("--") & Name else To_String_Type ("-") & Name);
          D        : Diag.Diagnostic :=
@@ -6059,7 +5992,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                        Params  => [],
                                        Default =>
                                          To_String_Type
-                                           ("attach a handler with Set_Handler, or declare a help topic with Make_Topic")));
+                                           ("attach a handler with Set_Handler, "
+                                            & "or declare a help topic with Make_Topic")));
                                  Emit_Diagnostic (D);
                               end;
                               return Usage_Code (Root_Cmd);
@@ -6753,8 +6687,7 @@ package body Aclida.CLI.Commands.Root_Command is
          if Entity_Count > 0 and then Entity_Count <= Ser.Max_Environment_Entities then
             for I in 1 .. Entity_Count loop
                declare
-                  E            : constant Args.Argument_Access := Get_Env_Entity (Current_Root, I);
-                  Allowed_Text : constant String_Type := Args.Get_Allowed_Values_Description (E.all);
+                  E : constant Args.Argument_Access := Get_Env_Entity (Current_Root, I);
                begin
                   Env_Feed (I) :=
                     (Name         => Args.Get_Long_Name (E),
@@ -6766,10 +6699,7 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
             end loop;
             Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
-            Ser.Set_Environment_Entities (Input, Env_Feed (1 .. Entity_Count));
-
          end if;
-
       end;
 
       --  Usage examples of every command (REQ-IRJSON-016)

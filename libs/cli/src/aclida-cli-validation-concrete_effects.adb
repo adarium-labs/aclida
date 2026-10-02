@@ -9,7 +9,6 @@
 --    @relation(FUNC-VAL-013)
 
 with Aclida.CLI.I18n.Call_Sites;
-with String_Types; use String_Types;
 
 package body Aclida.CLI.Validation.Concrete_Effects is
 

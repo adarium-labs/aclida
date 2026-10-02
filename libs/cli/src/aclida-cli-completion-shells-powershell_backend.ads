@@ -23,8 +23,6 @@
 --  Thread Safety: Thread-safe
 --  SPARK Status: Non-SPARK
 
-with String_Types; use String_Types;
-
 package Aclida.CLI.Completion.Shells.Powershell_Backend is
 
    --  Generate the PowerShell completion script.

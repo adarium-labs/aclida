@@ -32,7 +32,6 @@
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation.Condition_Interface;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Concrete_Conditions is
 

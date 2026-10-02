@@ -193,7 +193,7 @@ private
    type String_Validator_Array is array (1 .. Max_Chain_Validators) of String_Validator_Function;
 
    type Validator_Chain is record
-      String_Validators : String_Validator_Array := (others => null);
+      String_Validators : String_Validator_Array := [others => null];
       String_Count      : Natural := 0;
    end record;
 

@@ -5,8 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
-
 package body Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
 is
@@ -342,8 +340,6 @@ is
       Result_Tokens : in out Tok.Token_Vector;
       Option_Defs   : Lexer_Option_Def_Array)
    is
-      pragma Unreferenced (Context);
-
       function Requires_Value (C : Character_Type) return Boolean is
       begin
          for I in Option_Defs'Range loop

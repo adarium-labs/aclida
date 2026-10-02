@@ -55,7 +55,6 @@ pragma SPARK_Mode (Off);
 
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Prerequisites;
@@ -98,15 +97,11 @@ package body Aclida.CLI.Command.Serialization is
 
    --  Lowercase hex digits for \uXXXX escapes and minimal-decimal
    --  rendering (D7: lowercase required).
-   Ser_Debug_Internal : Integer := 0;
-   Hex_Digits         : constant String (1 .. 16) := "0123456789abcdef";
+   Hex_Digits : constant String (1 .. 16) := "0123456789abcdef";
 
    --  Worked-example convention for the unbounded end of a value
    --  holder's / positional's {minimum, maximum} arity pair.
    Variadic_Maximum : constant Natural := 1024;
-
-   --  Placeholder name of an option's value holder ($defs/Argument).
-   Value_Placeholder : constant String := "VALUE";
 
    --  JSON string delimiter as a one-character String (ued in bodies
    --  where Ada's doubled-quote inside literal would be too noisy).
@@ -786,7 +781,6 @@ package body Aclida.CLI.Command.Serialization is
          Long  : constant String_Type := Def_Rec.Long_Name;
          Short : constant Character_Type := Def_Rec.Short_Name;
          None  : constant Character_Type := Character_Type'Val (0);
-         Min   : constant Natural := (if Def_Rec.Requires_Value then 1 else 0);
          Max   : constant Natural :=
            (if Def_Rec.Is_Variadic then Variadic_Maximum elsif Def_Rec.Requires_Value then 1 else 0);
       begin
@@ -1085,7 +1079,6 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Close (Level, "]");
       end if;
 
-      Ser_Debug_Internal := 2;
       --  x-aclida-environments[] — 2026-09-24 amendment (REQ-IRJSON-013):
       --  standalone (root-declared) environment entities, root node
       --  only, registration order, omitted-when-empty.
@@ -1111,7 +1104,6 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Close (Level, "]");
       end if;
 
-      Ser_Debug_Internal := 3;
       --  x-aclida-topic: only a Mode_Topic command carries the facet
       if Cmd.Get_Mode (C) = Cmd.Mode_Topic then
          Emit_Bool (Level, "x-aclida-topic", True);
@@ -1237,7 +1229,6 @@ package body Aclida.CLI.Command.Serialization is
          Input.Environment_Count := Input.Environment_Count + 1;
          Input.Environments (Input.Environment_Count) := Envs (I);
       end loop;
-      Ser_Debug_Internal := 1;
    end Set_Environment_Entities;
 
    ---------------------------------------------------------------------------
@@ -1307,9 +1298,6 @@ package body Aclida.CLI.Command.Serialization is
 
       return Doc_Buffer;
    end Serialize_To_JSON;
-
-   function Debug_Level return Integer
-   is (Ser_Debug_Internal);
 
    --  Registry-only convenience overload (thin wrapper; no feed, no
    --  identity strings, no exclusions).

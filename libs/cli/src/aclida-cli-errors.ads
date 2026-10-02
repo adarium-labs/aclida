@@ -73,7 +73,7 @@ package Aclida.CLI.Errors is
       Invalid_Value,                  --  Value fails type/constraint validation
       Relationship_Violation,         --  Inter-option constraint failure
       Invalid_Env_Value,              --  Env-sourced value fails parse/validation @relation(FUNC-SHELL-002-D)
-      Missing_Required_With_Env_Hint);--  Required arg unsatisfied; includes env name hint @relation(FUNC-SHELL-002-F)
+      Missing_Required_With_Env_Hint);  --  Required arg unsatisfied; includes env name hint @relation(FUNC-SHELL-002-F)
 
    ---------------------------------------------------------------------------
    --  CLI Error Type

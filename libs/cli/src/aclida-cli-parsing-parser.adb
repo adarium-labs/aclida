@@ -14,7 +14,6 @@
 with Aclida.CLI.Arity;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Parsing.Lexer;
-with String_Types; use String_Types;
 
 package body Aclida.CLI.Parsing.Parser
   with SPARK_Mode

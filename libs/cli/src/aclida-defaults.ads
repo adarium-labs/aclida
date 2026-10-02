@@ -39,7 +39,9 @@ with String_Types; use String_Types;
 with String_Types.Command_Line;
 with Termicap.Dimensions;
 
-package Aclida.Defaults is
+package Aclida.Defaults
+  with Elaborate_Body
+is
 
    ---------------------------------------------------------------------------
    --  Default Categories  @relation(FUNC-CONF-002)

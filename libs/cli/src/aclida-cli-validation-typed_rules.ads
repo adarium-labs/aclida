@@ -47,7 +47,6 @@
 
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Validation.Typed_Rules is
 
@@ -87,6 +86,7 @@ package Aclida.CLI.Validation.Typed_Rules is
    end record;
 
    --  Primitive equality operation for Typed_Rule (required for containers)
+   overriding
    function "=" (Left, Right : Typed_Rule) return Boolean;
 
    ---------------------------------------------------------------------------

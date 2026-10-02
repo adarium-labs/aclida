@@ -49,7 +49,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Occurrences;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Completion.Engine is
 

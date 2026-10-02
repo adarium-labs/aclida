@@ -76,7 +76,6 @@ package Aclida.CLI.Hooks
 is
 
    use type Ada.Containers.Count_Type;
-   use type Aclida.CLI.Command.Command_Id_Extended;
 
    package Ctx renames Aclida.CLI.Context;
    package Cmd renames Aclida.CLI.Command;
@@ -264,7 +263,7 @@ is
    --  Canonical descriptor table for all named hook points.
    --  @relation(FUNC-HOOK-007)
    Hook_Point_Descriptors : constant Hook_Point_Descriptor_Array :=
-     (On_Initialize         => (Category => Guaranteed, Runs_On_Error => False, Receives_Raw_Args => False),
+     [On_Initialize         => (Category => Guaranteed, Runs_On_Error => False, Receives_Raw_Args => False),
       On_Pre_Parse          => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => True),
       On_Post_Parse         => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
       On_Validation_Success => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
@@ -273,7 +272,7 @@ is
       On_Parse_Error        => (Category => Event, Runs_On_Error => True, Receives_Raw_Args => False),
       On_Pre_Handler        => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
       On_Post_Handler       => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
-      On_Finalize           => (Category => Guaranteed, Runs_On_Error => True, Receives_Raw_Args => False));
+      On_Finalize           => (Category => Guaranteed, Runs_On_Error => True, Receives_Raw_Args => False)];
 
    ---------------------------------------------------------------------------
    --  Hook_Vector Operations (FUNC-HOOK-003, FUNC-HOOK-007)

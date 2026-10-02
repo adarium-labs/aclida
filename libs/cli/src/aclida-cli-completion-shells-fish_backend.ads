@@ -24,8 +24,6 @@
 --  Thread Safety: Thread-safe
 --  SPARK Status: Non-SPARK
 
-with String_Types; use String_Types;
-
 package Aclida.CLI.Completion.Shells.Fish_Backend is
 
    --  Generate the Fish completion script.

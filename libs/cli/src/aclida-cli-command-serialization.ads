@@ -131,9 +131,7 @@ pragma SPARK_Mode (Off);
 
 with Ada.Containers.Indefinite_Holders;
 with Ada.Containers.Vectors;
-with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Environment;
 with Aclida.CLI.Occurrences;
 --  NOTE: Aclida.CLI.Command is NOT withed: this is a child package of
 --  Aclida.CLI.Command, so the parent's declarations are directly visible
@@ -543,7 +541,5 @@ package Aclida.CLI.Command.Serialization is
    --
    --  @relation(REQ-IRJSON-009) @relation(REQ-IRJSON-010)
    function To_Json_String (Value : String_Type) return String_Type;
-
-   function Debug_Level return Integer;
 
 end Aclida.CLI.Command.Serialization;

@@ -52,18 +52,14 @@
 --       Desc  => "Enable verbose output");
 --    Add_Alias (Verbose_Opt, "debug");  -- --debug also works
 
-with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arity;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Command.Options
   with SPARK_Mode
 is
-
-   use type Ada.Containers.Count_Type;
 
    package Par renames Aclida.CLI.Parsing.Parser;
 

@@ -15,7 +15,6 @@
 --  @relation(FUNC-VAL-005)
 
 with Aclida.Errors;
-with Aclida.Defaults;
 with Aclida.Style;
 with Aclida.Terminal;
 with Aclida.CLI.I18n;

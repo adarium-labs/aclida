@@ -104,7 +104,6 @@ package Aclida.CLI.Context
 is
 
    use type Ada.Containers.Count_Type;
-   use type Aclida.CLI.Command.Command_Id_Extended;
    use type Aclida.CLI.Prerequisites.Evaluation_Mode;
 
    package Cmd renames Aclida.CLI.Command;

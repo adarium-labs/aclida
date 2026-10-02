@@ -10,7 +10,6 @@
 --    @relation(FUNC-VAL-015)
 
 with Aclida.CLI.I18n.Call_Sites;
-with String_Types; use String_Types;
 with Aclida.CLI.Validation.Concrete_Conditions;
 
 package body Aclida.CLI.Validation.Typed_Rules is
@@ -68,6 +67,7 @@ package body Aclida.CLI.Validation.Typed_Rules is
    --  Primitive Equality
    ---------------------------------------------------------------------------
 
+   overriding
    function "=" (Left, Right : Typed_Rule) return Boolean is
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;
@@ -140,7 +140,6 @@ package body Aclida.CLI.Validation.Typed_Rules is
       Get_Value  : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null)
       return Aclida.CLI.Validation.Validation_Result
    is
-      use Aclida.CLI.Validation;
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;
    begin

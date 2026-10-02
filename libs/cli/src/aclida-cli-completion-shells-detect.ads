@@ -58,8 +58,6 @@
 --  Thread Safety: Thread-safe (no mutable state)
 --  SPARK Status: Non-SPARK (string operations / environment reads)
 
-with String_Types; use String_Types;
-
 package Aclida.CLI.Completion.Shells.Detect is
 
    ---------------------------------------------------------------------------
@@ -72,7 +70,7 @@ package Aclida.CLI.Completion.Shells.Detect is
    --  variables must appear exactly once; shells without version variables
    --  are harmless placeholders (their Shells.Version_Env_Vars array is
    --  empty and they are skipped).  @relation(FUNC-SHELL-016)
-   Probe_Priority : constant Shell_Kind_Array := (Zsh, Bash, Fish, Powershell);
+   Probe_Priority : constant Shell_Kind_Array := [Zsh, Bash, Fish, Powershell];
 
    ---------------------------------------------------------------------------
    --  Environment Bindings (pure-core input)

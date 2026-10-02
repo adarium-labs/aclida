@@ -49,7 +49,6 @@
 --    ADR-0003: SPARK Gold target for core
 --    ADR-0006: Generic string abstraction (String_Type mandate)
 
-with Aclida.CLI.Help;
 limited with Aclida.CLI.Commands.Root_Command;
 
 package Aclida.CLI.Help.Renderer
