@@ -311,6 +311,27 @@ overriding function At_Most (N : Natural) return Option_Arity is abstract;
   predicate (discriminant default `Zero_Or_One`), so the library declares
   none.
 
+**Ergonomics follow-up (2026-10-02, `f434ef8`, maintainer request;
+ADR-0031 "Ergonomics").** Found while writing the S5 examples, and still
+AoRTE.
+* **Clearer compile error.** `Optional`, `Any_Count` and `At_Most` are now
+  declared after `Option_Arity`, which no longer inherits them, instead of
+  being overridden as abstract. On an option, GNAT now reports `found type
+  "Arity"` instead of `found type "Option_Arity"`.
+* **Precondition messages.** Factory preconditions read
+  `C or else raise Assertion_Error with "<factory>: <rule> (<fix>)"`.
+  GNATprove still reads them as preconditions the caller must prove. A unit
+  test pins one message.
+* **Fewer imports.** `Args.One_Plus`, `Exactly`, `At_Least` and `In_Range`
+  are re-exported, so `with Aclida.CLI.Arity` is no longer needed.
+* **Literal types.** `Delimiter_Set` and `Hint_Text` are private types with
+  `String_Literal`, holding an unbounded `String_Type`.
+  * `Delimiters => ",;"` and `Default_Hint => "…"` need no conversion.
+  * `Default_Hint` is the last parameter of every overload. The Strings
+    homograph is gone because its type now differs from `T`.
+* **Guide.** `docs/guide/how-to/validate-input.md`, section "Declaration
+  Checks on Option Values".
+
 ## KI-009 — Reset the root command state at the start of a run
 
 **Evidence.** `Value_Source` and the bound values of the registered handles
