@@ -46,10 +46,10 @@ project Aclida_CLI is
       case Coverage_Mode is
          when "disabled" =>
             for Default_Switches ("Ada") use Aclida_Cli_Config.Ada_Compiler_Switches &
-             ("-gnatyM120", "-gnat2022", "-gnata");
+             ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe");
           when "enabled" =>
              for Default_Switches ("Ada") use Aclida_Cli_Config.Ada_Compiler_Switches &
-               ("-gnatyM120", "-gnat2022", "-gnata") & Coverage_Switches;
+               ("-gnatyM120", "-gnat2022", "-gnata", "-gnatwe") & Coverage_Switches;
       end case;
 
       --  KI-001: GNAT 16.1 (aarch64) ICEs in const_vector_mask_from_tree when

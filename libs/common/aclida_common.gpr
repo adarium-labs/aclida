@@ -15,6 +15,7 @@ project Aclida_Common is
         ("-gnat2022",        --  Ada 2022 standard
          "-gnatwa",          --  All warnings
          "-gnatw.X",         --  Warnings for No_Exception_Propagation
+         "-gnatwe",          --  Warnings and style checks are errors
          "-gnatyM120",       --  Line length limit
          "-gnatQ",           --  Don't quit on errors
          "-gnatVa",          --  Validity checks

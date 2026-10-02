@@ -32,6 +32,7 @@ project Aclida_Docgen is
         ("-gnat2022",        --  Ada 2022 standard
          "-gnatwa",          --  All warnings
          "-gnatw.X",         --  Warnings for No_Exception_Propagation
+         "-gnatwe",          --  Warnings and style checks are errors
          "-gnatyM120",       --  Line length limit
          "-gnatVa",          --  Validity checks
          "-g");              --  Debug info
