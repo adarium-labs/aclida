@@ -331,7 +331,7 @@ package body Aclida_Scoped_Env_Tests is
    end Dump_Of;
 
    --  Each node carries the entities it owns; a non-inheritable one carries
-   --  "x-aclida-inheritable": false.
+   --  no "recursive" member, an inheritable one carries "recursive": true.
    --  @relation(REQ-IRJSON-013) @relation(REQ-IRJSON-017) @relation(FUNC-ENV-014)
    procedure Test_Dump_Owner_Node_And_Inheritable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -347,8 +347,10 @@ package body Aclida_Scoped_Env_Tests is
          Profile_At  : constant Natural := Pos (Text, """name"": """ & ENV_PROFILE & """");
          Home_At     : constant Natural := Pos (Text, """name"": """ & ENV_HOME & """");
          Global_At   : constant Natural := Pos (Text, """name"": """ & ENV_GLOBAL & """");
-         Profile_End : constant Natural := (if Profile_At > 0 then Pos (Text, "}", Profile_At) else 0);
-         Home_End    : constant Natural := (if Home_At > 0 then Pos (Text, "}", Home_At) else 0);
+         --  An entry spans up to the next entry (its "type" object closes
+         --  before its "recursive" member).
+         Profile_End : constant Natural := (if Profile_At > 0 then Home_At else 0);
+         Home_End    : constant Natural := (if Home_At > 0 then Other_At else 0);
          Count       : Natural := 0;
          Scan        : Natural := Pos (Text, """x-aclida-environments""");
       begin
@@ -357,11 +359,11 @@ package body Aclida_Scoped_Env_Tests is
          Assert (Home_At > Config_At and then Home_At < Other_At, "the non-inheritable entity sits on config too");
          Assert (Global_At > Other_At, "the root entity sits on the root node, after its sub-commands");
          Assert
-           (Home_End > Home_At and then Has (Text (Home_At .. Home_End), """x-aclida-inheritable"": false"),
-            "the non-inheritable entity carries x-aclida-inheritable false");
+           (Home_End > Home_At and then not Has (Text (Home_At .. Home_End), """recursive"""),
+            "the non-inheritable entity carries no recursive member (base default false)");
          Assert
-           (Profile_End > Profile_At and then not Has (Text (Profile_At .. Profile_End), "x-aclida-inheritable"),
-            "an inheritable entity carries no marker");
+           (Profile_End > Profile_At and then Has (Text (Profile_At .. Profile_End), """recursive"": true"),
+            "an inheritable entity carries ""recursive"": true");
          while Scan > 0 loop
             Count := Count + 1;
             Scan := Pos (Text, """x-aclida-environments""", Scan + 1);

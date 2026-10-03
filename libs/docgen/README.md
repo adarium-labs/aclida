@@ -2,7 +2,7 @@
 
 `aclida-doc` renders reference documentation from the **Command IR JSON dump
 document** — the single lossless OpenCLI + Aclida superset export
-(`"opencli": "0.1"` / `"schema": "aclida-1"`, ADR-0023) emitted by a
+(`"opencli": "0.1"` / `"schema": "aclida-2"`, ADR-0023 / ADR-0033) emitted by a
 command's hidden `__dump-registry` subcommand. One binary produces two
 formats, selected with `--format`:
 

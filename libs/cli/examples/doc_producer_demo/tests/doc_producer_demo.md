@@ -10,13 +10,13 @@ example directory). bbt 0.3.0 merges standard error into the output.
 - And the output contains `doc_producer_demo is a documentation producer; nothing to execute.`
 - And the output contains `Export the registry with: doc_producer_demo __dump-registry`
 
-## Scenario: the registry dump is an aclida-1 JSON document
+## Scenario: the registry dump is an aclida-2 JSON document
 
 - When I run `sh -c "./bin/doc_producer_demo __dump-registry | head -n 1"`
 - Then the output is `{`
 - When I run `./bin/doc_producer_demo __dump-registry`
 - Then I get no error
-- And the output contains `"schema": "aclida-1"`
+- And the output contains `"schema": "aclida-2"`
 - And the output contains `"title": "doc_producer_demo"`
 - And the output contains `"version": "0.1.0"`
 

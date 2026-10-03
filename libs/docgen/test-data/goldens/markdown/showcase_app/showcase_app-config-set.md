@@ -32,8 +32,8 @@ Update a configuration value
 
 | Argument | Description |
 | --- | --- |
-| `key` | Configuration key (required; env: SHOWCASE\_KEY) |
-| `value` | Configuration value (required; env: SHOWCASE\_VALUE) |
+| `key` | Configuration key (required; kind: string; env: SHOWCASE\_KEY) |
+| `value` | Configuration value (required; kind: string; env: SHOWCASE\_VALUE) |
 
 ## Environment
 

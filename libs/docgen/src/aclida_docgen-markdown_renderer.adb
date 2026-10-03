@@ -682,7 +682,7 @@ is
          --  @relation(FUNC-ENV-014)
          for Level in Chain.First_Index .. Chain.Last_Index loop
             for Standalone of Chain.Element (Level).all.Environments loop
-               if Level = Chain.Last_Index or else Standalone.Inheritable then
+               if not Standalone.Hidden and then (Level = Chain.Last_Index or else Standalone.Inheritable) then
                   declare
                      Effect : Unbounded_String :=
                        To_Unbounded_String (Escape_Table_Cell (To_String (Standalone.Description)));

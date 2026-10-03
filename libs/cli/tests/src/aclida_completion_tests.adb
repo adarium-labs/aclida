@@ -79,7 +79,8 @@ package body Aclida_Completion_Tests is
          exit when Offset = 0;
 
          Count := Count + 1;
-         From := From + Offset + Pattern'Length - 1;
+         --  Index on a slice returns an absolute position.
+         From := Offset + Pattern'Length;
       end loop;
 
       return Count;

@@ -2056,6 +2056,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Add the help subcommand to root
       Cmd.Add_Subcommand (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Help_Cmd, Child_Id => Child_Id);
+      Root.Builtins.Help_Id := Cmd.Command_Id_Extended (Child_Id);
 
       --  Usage examples, spelled with the program's name (FUNC-HELP-019).
       declare
@@ -6303,6 +6304,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Add the visible completion subcommand
       Cmd.Add_Subcommand
         (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Completion_Cmd, Child_Id => Child_Id);
+      Root.Builtins.Completion_Id := Cmd.Command_Id_Extended (Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Completion'Access);
 
       --  Usage examples, spelled with the program's name (FUNC-HELP-019).
@@ -6366,6 +6368,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Set_Hidden (Complete_Cmd);
       Cmd.Add_Subcommand
         (Registry => Root.Registry, Parent_Id => Root.Root_Id, Cmd => Complete_Cmd, Child_Id => Child_Id);
+      Root.Builtins.Complete_Id := Cmd.Command_Id_Extended (Child_Id);
       Exec.Attach_Handler (Root.Engine, Child_Id, Handle_Complete'Access);
 
       Root.Builtins.Complete_Words_Arg :=
@@ -6795,8 +6798,93 @@ package body Aclida.CLI.Commands.Root_Command is
            (Input,
             Command_Id => Cmd.Command_Id_Extended (Current_Root.Root_Id),
             Arg        => Args.Argument_Access (Current_Root.Version_Flag),
-            Env_Bound  => False);
+            Env_Bound  => False,
+            Builtin    => True);
       end if;
+
+      --  Built-in markers (ADR-0033 §3, §10.12): the built-in help flag's
+      --  long name (its registry-only definition is emitted once, on the
+      --  root) and the framework-generated commands, the shortcut
+      --  sub-commands included.
+      if Current_Root.Help_Flag /= null then
+         Input.Help_Long_Name := Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag));
+      end if;
+      declare
+         procedure Mark (Id : Cmd.Command_Id_Extended) is
+         begin
+            if Id /= Cmd.No_Command then
+               Ser.Add_Builtin_Command (Input, Cmd.Command_Id (Id));
+            end if;
+         end Mark;
+      begin
+         Mark (Current_Root.Builtins.Help_Id);
+         Mark (Current_Root.Builtins.Version_Id);
+         Mark (Current_Root.Builtins.Completion_Id);
+         Mark (Current_Root.Builtins.Complete_Id);
+         Mark (Current_Root.Builtins.Shortcut_Id);
+         if Current_Root.Builtins.Shortcut_Id /= Cmd.No_Command then
+            declare
+               Shortcut_Cmd : constant Cmd.Command :=
+                 Cmd.Get_Command (Current_Root.Registry, Cmd.Command_Id (Current_Root.Builtins.Shortcut_Id));
+            begin
+               for S in 1 .. Cmd.Subcommand_Count (Shortcut_Cmd) loop
+                  Mark (Cmd.Command_Id_Extended (Cmd.Get_Subcommand_Id (Shortcut_Cmd, S)));
+               end loop;
+            end;
+         end if;
+      end;
+
+      --  Application-wide settings (ADR-0033 §7)
+      Input.Epilogue := Current_Root.Epilogue;
+      Input.Unknown_Mode := Current_Root.Unknown_Mode;
+      Input.Collected_Warning := Current_Root.Collected_Warning;
+      Input.Conflict := Current_Root.Conflict;
+      for I in 1 .. Natural (Value_Provider_Vectors.Length (Current_Root.Value_Providers)) loop
+         declare
+            P : constant Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access :=
+              Value_Provider_Vectors.Element (Current_Root.Value_Providers, I).Ptr;
+         begin
+            if P /= null then
+               Ser.Add_Dump_Value_Provider (Input, P);
+            end if;
+         end;
+      end loop;
+      Input.Shortcuts_Enabled := Current_Root.Shortcuts_Enabled;
+      for I in 1 .. Natural (Shortcut_Provider_Vectors.Length (Current_Root.Shortcut_Providers)) loop
+         declare
+            P : constant Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access :=
+              Shortcut_Provider_Vectors.Element (Current_Root.Shortcut_Providers, I).Ptr;
+         begin
+            if P /= null then
+               Ser.Add_Dump_Shortcut_Provider (Input, P);
+            end if;
+         end;
+      end loop;
+      for I in 1 .. Natural (Hks.Hook_Vectors.Length (Current_Root.Engine.Hooks)) loop
+         declare
+            H : constant Hks.Hook_Entry := Hks.Hook_Vectors.Element (Current_Root.Engine.Hooks, I);
+         begin
+            Ser.Add_Dump_Hook (Input, H.Hook_Point, H.Priority, H.Command_Id);
+         end;
+      end loop;
+
+      --  Root metadata (Set_Metadata), key order of the map (ADR-0033 §3)
+      declare
+         Position : Metadata_Maps.Cursor := Metadata_Maps.First (Current_Root.Metadata_Map);
+      begin
+         while Metadata_Maps.Has_Element (Current_Root.Metadata_Map, Position) loop
+            Ser.Add_Dump_Metadata
+              (Input,
+               Metadata_Maps.Key (Current_Root.Metadata_Map, Position),
+               Metadata_Maps.Element (Current_Root.Metadata_Map, Position));
+            Metadata_Maps.Next (Current_Root.Metadata_Map, Position);
+         end loop;
+      end;
+
+      --  Root constraints, registration order (ADR-0033 §9)
+      for I in 1 .. Constraint_Count (Current_Root) loop
+         Ser.Add_Dump_Constraint (Input, Get_Constraint (Current_Root, I));
+      end loop;
 
       --  Root-only authors facet feed (REQ-IRJSON-011): the handler's
       --  one-liner from the executing root's own author list.
@@ -6804,24 +6892,22 @@ package body Aclida.CLI.Commands.Root_Command is
 
       --  Standalone environment entities (2026-09-24, REQ-IRJSON-013):
       --  every declared entity with its declaring command and scope flag
-      --  (FUNC-ENV-014), registration order, every string resolved here
-      --  through the public Arguments API (captured-feed discipline -- the
-      --  emitter never dereferences the handle again).  The feed is
-      --  unbounded: no entity is dropped.
+      --  (FUNC-ENV-014), registration order, the captured handle carrying
+      --  the value facets (ADR-0033 §6: defaults, type, sensitive, ...;
+      --  read by the emitter through the public Arguments API).  The feed
+      --  is unbounded: no entity is dropped.
       for I in 1 .. Get_Env_Entity_Count (Current_Root) loop
          declare
             E : constant Args.Argument_Access := Get_Env_Entity (Current_Root, I);
          begin
             Ser.Add_Environment_Entity
               (Input,
-               (Name         => Args.Get_Long_Name (E),
-                Description  => Args.Get_Description (E),
-                Default      => Args.Get_Default_Value_As_String (E),
-                Allowed      => Args.Get_Allowed_Values_Description (E.all),
-                --  Display-only default text (REQ-IRJSON-018)
-                Default_Hint => Args.Get_Default_Hint (E),
-                Command_Id   => Cmd.Command_Id_Extended (Get_Env_Entity_Owner (Current_Root, I)),
-                Inheritable  => Is_Env_Entity_Inheritable (Current_Root, I)));
+               (Name        => Args.Get_Long_Name (E),
+                Description => Args.Get_Description (E),
+                Command_Id  => Cmd.Command_Id_Extended (Get_Env_Entity_Owner (Current_Root, I)),
+                Inheritable => Is_Env_Entity_Inheritable (Current_Root, I),
+                Handle      => Args.Nullable_Argument_Access (E),
+                others      => <>));
          end;
       end loop;
 
@@ -7124,6 +7210,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Parent 'shortcut' subcommand.
       Cmd.Add_Subcommand
         (Registry => Self.Registry, Parent_Id => Self.Root_Id, Cmd => Shortcut_Cmd, Child_Id => Shortcut_Id);
+      Self.Builtins.Shortcut_Id := Cmd.Command_Id_Extended (Shortcut_Id);
 
       --  shortcut add <token> <expansion...>
       Cmd.Add_Subcommand (Registry => Self.Registry, Parent_Id => Shortcut_Id, Cmd => Add_Cmd, Child_Id => Add_Id);

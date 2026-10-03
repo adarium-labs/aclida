@@ -9,7 +9,7 @@
 --
 --  Purpose:
 --    The in-memory model of the Command IR JSON dump document (schema
---    "aclida-1") consumed by aclida-doc, plus the pure tree queries the
+--    "aclida-2") consumed by aclida-doc, plus the pure tree queries the
 --    Renderer needs (ancestor chain for inherited-option derivation,
 --    visible-child access, synopsis placeholder derivation).  Purpose-built
 --    for the known superset shape and TOLERANT of unknown x-aclida-*
@@ -76,9 +76,10 @@
 --      @relation(REQ-MKDN-001)
 --    * Consumed dump facets: REQ-IRJSON-002 (envelope), REQ-IRJSON-003
 --      (command tree fields + registration order), REQ-IRJSON-004
---      (exitCodes), REQ-IRJSON-005 (categories), REQ-IRJSON-006 (env facets
---      + envNames roll-up), REQ-IRJSON-011 (x-aclida-authors), REQ-MAN-007
---      (verbatim env names).
+--      (exitCodes), REQ-IRJSON-005 (categories), REQ-IRJSON-006 (env facets;
+--      the env-name list is derived, ADR-0033), REQ-IRJSON-011
+--      (x-aclida-authors), REQ-IRJSON-019 (typed values, arity, defaults),
+--      REQ-MAN-007 (verbatim env names).
 --
 --  External Effects: None (passive data + pure queries).
 --  Thread Safety: Read-only sharing of a built Document is safe.
@@ -112,15 +113,29 @@ is
    --  2026-09-28 amendment: "..." suffix + repeatable note).
    type Occurrence_Policy is (Policy_Single, Policy_Last_Wins, Policy_Repeatable);
 
-   --  One x-aclida-allowed-details entry (REQ-IRJSON-012): an allowed
-   --  value and its registered help text ("" = none).
-   type Allowed_Detail_Node is record
+   --  One value of a typed enumeration (x-aclida-type.values[], ADR-0033
+   --  §5): the input spelling, the Ada image, the aliases and the
+   --  registered help text ("" = none).
+   type Type_Value_Node is record
       Value       : Unbounded_String;
+      Image       : Unbounded_String;
+      Aliases     : String_Vectors.Vector;
       Description : Unbounded_String;
    end record;
 
-   package Allowed_Detail_Vectors is new
-     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Allowed_Detail_Node);
+   package Type_Value_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Type_Value_Node);
+
+   --  The typed-value facts of a value holder, a positional or a
+   --  standalone environment entry (x-aclida-type / "type", ADR-0033 §5).
+   --  Has_Type is False for an untyped entity or a flag (no object in the
+   --  dump).  Read, not rendered, except the positional kind (FUNC-MKDN-009).
+   type Type_Facts is record
+      Has_Type : Boolean := False;
+      Kind     : Unbounded_String;
+      Minimum  : Unbounded_String;
+      Maximum  : Unbounded_String;
+      Values   : Type_Value_Vectors.Vector;
+   end record;
 
    --  One option of a command; fields mirror the consumed dump facets.
    --  Presence follows the document: a facet the producer omitted leaves
@@ -134,17 +149,30 @@ is
       Aliases               : String_Vectors.Vector;
       Required              : Boolean := False;  --  [required] annotation
       Hidden                : Boolean := False;  --  filtered from all sections
-      --  x-aclida-inheritable (REQ-IRJSON-017): False when the option is
-      --  not accepted at the descendants; such an ancestor option is left
-      --  out of the inherited options (FUNC-MAN-026, FUNC-MKDN-015).
+      --  Base "recursive" (REQ-IRJSON-017, ADR-0033 §4): True when the
+      --  option is accepted at the descendants; an ancestor option without
+      --  it is left out of the inherited options (FUNC-MAN-026,
+      --  FUNC-MKDN-015).  The reader sets it from the dump (absent =
+      --  False, the base default); the True default serves hand-built
+      --  models only.
       Inheritable           : Boolean := True;
+      --  x-aclida-builtin (ADR-0033 §4): a framework-generated option
+      --  (--help, --version).  A built-in recursive option (--help) is
+      --  listed by the reader among the own options of every descendant
+      --  (the renderers' treatment of the per-command --help, §10.12).
+      Builtin               : Boolean := False;
       --  options[].arguments value holder (§4.6 row 19): Has_Value True
       --  when the option carries a value holder; Value_Max is the holder
-      --  arity maximum (> 1 = variadic).  Placeholder is the holder
-      --  "name" (the display hint, e.g. TIMEOUT), fallback "VALUE".
+      --  arity maximum (> 1 = variadic; Natural'Last = unbounded, the
+      --  dump omits the maximum).  Placeholder is the holder "name" (the
+      --  display hint, e.g. TIMEOUT), fallback "VALUE".
       Has_Value             : Boolean := False;
       Value_Max             : Natural := 0;
       Placeholder           : Unbounded_String;
+      --  Holder "acceptedValues" (input spellings of a finite value set)
+      --  and "x-aclida-type" (ADR-0033 §5): read, not rendered.
+      Accepted_Values       : String_Vectors.Vector;
+      Value_Type            : Type_Facts;
       --  x-aclida-occurrences (2026-09-28, ADR-0029): the holder arity
       --  above is PER OCCURRENCE; a repeatable option repeats the whole
       --  option.  An unknown facet value degrades to Policy_Single.
@@ -153,17 +181,16 @@ is
       --  WITHOUT the --[no-] negation alias).
       No_Negation           : Boolean := False;
       --  x-aclida-allowed (2026-09-24 amendment, REQ-IRJSON-012): the
-      --  single-line allowed-values description verbatim ("1 .. 65535"
-      --  style range or comma enumeration); rendered in the entry tail
-      --  after the default annotation (help §4.2.1 canonical order).
-      --  A dump carrying only x-aclida-allowed-details gets the values
-      --  joined with ", " (the help's enumeration spelling).
+      --  help's "Allowed:" text verbatim ("[1 .. 65535]" style range or
+      --  comma enumeration); rendered in the entry tail after the default
+      --  annotation (help §4.2.1 canonical order).  The per-value help of
+      --  an enumeration lives in Value_Type.Values (ADR-0033 §4).
       Has_Allowed           : Boolean := False;
       Allowed_Text          : Unbounded_String;
-      --  x-aclida-allowed-details (REQ-IRJSON-012), dump order: the
-      --  per-value help of a constrained enumeration (read, not rendered:
-      --  the pages render the single-line Allowed_Text, REQ-MAN-009).
-      Allowed_Details       : Allowed_Detail_Vectors.Vector;
+      --  x-aclida-completion-hint (lowercase value-hint name) and
+      --  x-aclida-completion-provider (ADR-0033 §4): read, not rendered.
+      Completion_Hint       : Unbounded_String;
+      Completion_Provider   : Boolean := False;
       --  x-aclida-category.name / .description (§4.6 row 21; empty =
       --  uncategorised).  The description renders under the .SS head
       --  (help-side parity, 2026-09-25 REQ-MAN-009 follow-up).
@@ -175,10 +202,14 @@ is
       Env_Name              : Unbounded_String;
       Env_Allow_Empty       : Boolean := False;
       --  x-aclida-sensitive (§4.6 row 24); x-aclida-deprecated + message
-      --  (§4.6 row 26); x-aclida-default verbatim text (§4.6 row 25).
+      --  (§4.6 row 26); x-aclida-default (§4.6 row 25, ADR-0033 §4: a
+      --  string or an array of strings): Default_Values holds every value,
+      --  Default_Value the first one — the value the help displays and the
+      --  renderers print ("" = none or an explicit empty default).
       Sensitive             : Boolean := False;
       Deprecated            : Boolean := False;
       Default_Value         : Unbounded_String;
+      Default_Values        : String_Vectors.Vector;
       Deprecation_Message   : Unbounded_String;
       --  Option value surface (REQ-IRJSON-018, ADR-0031), read from the
       --  first value holder and the option object:
@@ -203,23 +234,40 @@ is
 
    --  One positional argument (dump arguments[]; REQ-IRJSON-003).
    type Argument_Node is record
-      Name        : Unbounded_String;
-      Description : Unbounded_String;
-      Required    : Boolean := False;  --  arity minimum > 0
-      Hidden      : Boolean := False;
-      Arity_Min   : Natural := 0;
-      Arity_Max   : Natural := 0;      --  > 1 = variadic ("..." suffix)
-      --  Optional positional kind/type facet (tech spec §3.2, §8 R4):
-      --  Has_Kind is True when a producer emits a kind/type key for the
-      --  positional; the Markdown Arguments table renders it only when
-      --  present (FUNC-MKDN-009).  No pinned dump carries one today.
-      Has_Kind    : Boolean := False;
-      Kind        : Unbounded_String;
+      Name                 : Unbounded_String;
+      Description          : Unbounded_String;
+      Required             : Boolean := False;  --  arity minimum > 0
+      Hidden               : Boolean := False;
+      --  Arity (ADR-0033 §8, §10.4): an absent arity object is the base
+      --  default {1, 1}; inside it, an absent maximum is unbounded
+      --  (Natural'Last).
+      Arity_Min            : Natural := 0;
+      Arity_Max            : Natural := 0;      --  > 1 = variadic ("..." suffix)
+      --  Positional kind (FUNC-MKDN-009): Has_Kind is True when the
+      --  positional carries "x-aclida-type" (ADR-0033 §6); Kind is its
+      --  "kind" ("integer", "enumeration", "string", ...).  The Markdown
+      --  Arguments table renders it.
+      Has_Kind             : Boolean := False;
+      Kind                 : Unbounded_String;
       --  x-aclida-env binding on the positional (2026-09-24 amendment,
       --  REQ-IRJSON-012 annotation parity: the help pipeline documents a
       --  positional's env fallback in its entry tail).
-      Has_Env     : Boolean := False;
-      Env_Name    : Unbounded_String;
+      Has_Env              : Boolean := False;
+      Env_Name             : Unbounded_String;
+      --  The other value facets of a positional (ADR-0033 §6), read, not
+      --  rendered (REQ-MAN-009 positional tails: required + env only).
+      Default_Values       : String_Vectors.Vector;
+      Default_Hint         : Unbounded_String;
+      Allowed_Text         : Unbounded_String;
+      Accepted_Values      : String_Vectors.Vector;
+      Value_Type           : Type_Facts;
+      Completion_Hint      : Unbounded_String;
+      Completion_Provider  : Boolean := False;
+      Sensitive            : Boolean := False;
+      Deprecated           : Boolean := False;
+      Deprecation_Message  : Unbounded_String;
+      Category_Name        : Unbounded_String;
+      Category_Description : Unbounded_String;
    end record;
 
    --  One standalone environment entity (2026-09-24 amendment,
@@ -228,17 +276,32 @@ is
    --  command and, when Inheritable, every descendant: the help pipeline
    --  documents it on those commands' help, so the renderers surface it
    --  on the ENVIRONMENT section of those pages.
+   --  Entry shape (ADR-0033 §6): name, description, default (string or
+   --  array: Default is the first value, the rendered one), defaultHint,
+   --  allowed, type, sensitive, allowEmpty, required, hidden, category,
+   --  recursive.  A Hidden entry is skipped by the renderers.
    type Environment_Node is record
-      Name         : Unbounded_String;
-      Description  : Unbounded_String;
-      Default      : Unbounded_String;
-      Allowed      : Unbounded_String;
-      --  x-aclida-default-hint (REQ-IRJSON-018): rendered as the default
-      --  when Default is empty (REQ-MAN-010, REQ-MKDN-007)
-      Default_Hint : Unbounded_String;
-      --  x-aclida-inheritable (REQ-IRJSON-017, FUNC-ENV-014): False when
-      --  the entity stays off the descendants of its declaring command.
-      Inheritable  : Boolean := True;
+      Name                 : Unbounded_String;
+      Description          : Unbounded_String;
+      Default              : Unbounded_String;
+      Default_Values       : String_Vectors.Vector;
+      Allowed              : Unbounded_String;
+      --  "defaultHint" (REQ-IRJSON-018): rendered as the default when
+      --  Default is empty (REQ-MAN-010, REQ-MKDN-007)
+      Default_Hint         : Unbounded_String;
+      --  "recursive" (REQ-IRJSON-017, FUNC-ENV-014): True when the entity
+      --  reaches the descendants of its declaring command.  The reader
+      --  sets it from the dump (absent = False); the True default serves
+      --  hand-built models only.
+      Inheritable          : Boolean := True;
+      Hidden               : Boolean := False;
+      --  Read, not rendered.
+      Sensitive            : Boolean := False;
+      Allow_Empty          : Boolean := False;
+      Required             : Boolean := False;
+      Value_Type           : Type_Facts;
+      Category_Name        : Unbounded_String;
+      Category_Description : Unbounded_String;
    end record;
 
    --  One declared exit code (dump exitCodes[]; REQ-IRJSON-004;
@@ -249,11 +312,19 @@ is
       Description : Unbounded_String;
    end record;
 
-   --  One usage example (dump examples[]; REQ-IRJSON-016; declaration
-   --  order preserved): the command line verbatim and its caption.
+   --  One usage example (dump x-aclida-examples[]; REQ-IRJSON-016;
+   --  declaration order preserved): the command line verbatim and its
+   --  caption.
    type Example_Node is record
       Command     : Unbounded_String;
       Description : Unbounded_String;
+   end record;
+
+   --  One root metadata pair (base "metadata", ADR-0033 §3): read, not
+   --  rendered.
+   type Metadata_Node is record
+      Name  : Unbounded_String;
+      Value : Unbounded_String;
    end record;
 
    ---------------------------------------------------------------------------
@@ -269,6 +340,8 @@ is
    package Example_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Example_Node);
 
    package Environment_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Environment_Node);
+
+   package Metadata_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Metadata_Node);
 
    --  Command tree node.  Access-chained for arbitrary depth (no registry
    --  caps).  Child vectors keep REGISTRATION ORDER (REQ-IRJSON-003).  The
@@ -287,32 +360,42 @@ is
       --  ENVIRONMENT section of every page in their scope (parity: the
       --  help pipeline documents them on those commands' help).
       Environments         : Environment_Vectors.Vector;
-      --  name / description / longDescription (REQ-IRJSON-003).
+      --  name / description / x-aclida-long-description (REQ-IRJSON-003).
       Name                 : Unbounded_String;
       Description          : Unbounded_String;
       Long_Description     : Unbounded_String;
       Aliases              : String_Vectors.Vector;   --  registration order
       Hidden               : Boolean := False;     --  page excluded (§4.6 r10)
+      --  x-aclida-deprecated / x-aclida-deprecation-message (ADR-0033 §3).
       Deprecated           : Boolean := False;
       Deprecation_Message  : Unbounded_String;
-      --  parsingMode = "direct" / "topic" (Mode_Is_Topic pairs with
-      --  Mode_Is_Direct False; §4.6 rows 12-13).
+      --  x-aclida-parsing-mode = "direct" / "hybrid" / "topic" (absent =
+      --  normal; at most one is True; §4.6 rows 12-13).
       Mode_Is_Direct       : Boolean := False;
+      Mode_Is_Hybrid       : Boolean := False;
       Mode_Is_Topic        : Boolean := False;
+      --  x-aclida-builtin (ADR-0033 §3): a framework-generated command
+      --  (help, version, completion, shortcut, __complete); the renderers
+      --  keep their treatment of these pages (§10.12).
+      Builtin              : Boolean := False;
       --  x-aclida-category.name / .description of the command object
       --  (REQ-IRJSON-005): the command's OWN category, consumed by the
       --  Markdown Commands grouping (FUNC-MKDN-010); empty =
-      --  uncategorised.  The x-aclida-categories[] roll-up is not read: it
-      --  mixes the command's category with its options' categories.
+      --  uncategorised.
       Category_Name        : Unbounded_String;
       Category_Description : Unbounded_String;
       Options              : Option_Vectors.Vector;   --  own, registration order
       Arguments            : Argument_Vectors.Vector; --  own, registration order
-      Subcommands          : Command_Ptr_Vectors.Vector;  --  registration order
+      Subcommands          : Command_Ptr_Vectors.Vector;  --  "commands", registration order
       Exit_Codes           : Exit_Code_Vectors.Vector;    --  declaration order
       Examples             : Example_Vectors.Vector;      --  declaration order (REQ-IRJSON-016)
-      --  x-aclida-envNames roll-up, dump order (REQ-IRJSON-006,
-      --  §4.6 row 38): ENVIRONMENT fallback entries.
+      --  Base "metadata" (root, ADR-0033 §3): read, not rendered.
+      Metadata             : Metadata_Vectors.Vector;
+      --  The effective env names of the command's own options (hidden ones
+      --  included) and positionals, own-option order then positional order:
+      --  DERIVED by the reader from the x-aclida-env facets (the dump
+      --  carries no roll-up, ADR-0033 §3); the renderers list the names no
+      --  other ENVIRONMENT row covers (REQ-IRJSON-006, §4.6 row 38).
       Env_Names            : String_Vectors.Vector;
       --  Tolerated unknown x-aclida-* members under this node (§3.5;
       --  surfaced by --verbose).
@@ -324,7 +407,7 @@ is
    ---------------------------------------------------------------------------
 
    --  The whole dump document (tech spec §3.2).  Opencli_Version /
-   --  Schema_Version are echoed strictly ("0.1" / "aclida-1"); the reader
+   --  Schema_Version are echoed strictly ("0.1" / "aclida-2"); the reader
    --  enforces the envelope gate (Json_Reader constants).  Authors carries
    --  the ROOT-ONLY info.x-aclida-authors facet (REQ-IRJSON-011,
    --  registration order, absent when the producer registered none)
@@ -340,6 +423,8 @@ is
       Env_Prefix_Present      : Boolean := False;  --  info.x-aclida-env-prefix
       --  (row 4: presence only)
       Authors                 : String_Vectors.Vector;
+      --  info.x-aclida-epilogue (ADR-0033 §7): read, not rendered.
+      Epilogue                : Unbounded_String;
       Unknown_Member_Warnings : String_Vectors.Vector;
       Root                    : Command_Ptr := null;
    end record;

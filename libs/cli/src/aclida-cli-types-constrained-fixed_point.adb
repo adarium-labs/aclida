@@ -85,15 +85,33 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    function Display_Image (Value : T) return String_Type
    is (Trimmed_Image (To_Wide_Wide_String (Numeric.Image (Value))));
 
-   --  The declared T'Delta in the same form, with T'Aft decimals.  It goes
-   --  through Long_Long_Float, not T: a delta that is not a multiple of
-   --  T'Small would be rounded (and draw a -gnatwb warning in every
-   --  instance).  @relation(FUNC-HELP-007)
+   --  The declared T'Delta in the same form.  It goes through
+   --  Long_Long_Float, not T: a delta that is not a multiple of T'Small
+   --  would be rounded (and draw a -gnatwb warning in every instance).  The
+   --  image takes as many decimals as Long_Long_Float carries (at least
+   --  T'Aft), then drops the trailing zeros: T'Aft alone rounded a delta of
+   --  0.25 to "0.3" (ADR-0033 §5: no precision loss).
+   --  @relation(FUNC-HELP-007)
    function Delta_Image return String_Type is
       package F_IO is new Ada.Text_IO.Float_IO (Long_Long_Float);
-      Buffer : String (1 .. 64);
+      Aft : constant Natural := Natural'Max (T'Aft, Long_Long_Float'Digits);
+
+      --  The digits of the integer part of the delta (at least one).
+      function Integer_Digits return Positive is
+         Magnitude : Long_Long_Float := abs Long_Long_Float (T'Delta);
+         Count     : Positive := 1;
+      begin
+         while Magnitude >= 10.0 and then Count < Positive'Last loop
+            Magnitude := Magnitude / 10.0;
+            Count := Count + 1;
+         end loop;
+         return Count;
+      end Integer_Digits;
+
+      --  Sized from the value: sign, integer digits, point, Aft decimals.
+      Buffer : String (1 .. Integer_Digits + Aft + 3);
    begin
-      F_IO.Put (Buffer, Long_Long_Float (T'Delta), Aft => Natural'Max (T'Aft, 1), Exp => 0);
+      F_IO.Put (Buffer, Long_Long_Float (T'Delta), Aft => Aft, Exp => 0);
       return Trimmed_Image (To_Wide_Wide_String (To_String_Type (Ada.Strings.Fixed.Trim (Buffer, Ada.Strings.Both))));
    end Delta_Image;
 

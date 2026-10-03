@@ -10,7 +10,7 @@
 --  Purpose:
 --    The hand-rolled, strict, purpose-built JSON reader for the known
 --    OpenCLI + Aclida superset schema (envelope opencli "0.1" / schema
---    "aclida-1") produced by the hidden __dump-registry subcommand
+--    "aclida-2", ADR-0033) produced by the hidden __dump-registry subcommand
 --    (REQ-MAN-001; mirroring the emitter's no-JSON-dependency decision,
 --    ADR-0023).  Read transforms the dump TEXT into the Aclida_Docgen.Model
 --    tree (two-phase design, tech spec §1.1) with path-precise Result
@@ -34,11 +34,18 @@
 --    * Envelope gate: exactly the four top-level members; "opencli" and
 --      "schema" marker values checked against the constants below
 --      (REQ-IRJSON-002); "info" identity fields consumed as present
---      (title/summary/version) plus the root-only x-aclida-env-prefix and
---      x-aclida-authors facets (REQ-IRJSON-006/011).
+--      (title/summary/version) plus the root-only x-aclida-env-prefix,
+--      x-aclida-authors and x-aclida-epilogue facets (REQ-IRJSON-006/011,
+--      ADR-0033 §7).
+--    * Derivations after a successful read (ADR-0033 §3, §10.12): each
+--      command's env-name list (Model.Command_Node.Env_Names, from its own
+--      options' and positionals' x-aclida-env), and the built-in recursive
+--      options of the ancestors (--help, emitted once on the root) listed
+--      among the own options of every descendant that does not declare
+--      the same name — the renderers' treatment of the per-command help.
 --    * Tree/order decode per REQ-IRJSON-003: command tree recursive to
 --      arbitrary depth, registration order everywhere (options,
---      arguments, aliases, subcommands, exit codes, envNames).
+--      arguments, aliases, commands, exit codes, examples).
 --    * String scanning / JSON escape decode (tech spec §3.4): the string
 --      scanner validates the escape inventory first (Has_Well_Formed_Escapes
 --      — lone surrogates are a K_Invalid_Dump Result error, path-precise)
@@ -59,7 +66,7 @@
 --          example): tolerated with an entry in
 --          Model.Document.Unknown_Member_Warnings (image
 --          "unknown member at <path>"); never fatal — schema drift within
---          aclida-1 must not break rendering, but must be observable.
+--          aclida-2 must not break rendering, but must be observable.
 --        - Unknown values of known enumerated facets
 --          (x-aclida-occurrences, x-aclida-word-capture): read as the
 --          default and recorded as a warning ("unknown value ...").
@@ -72,7 +79,7 @@
 --          Unknown_Member_Warnings entry (single-emitter producers; the
 --          warning keeps discipline observable).
 --    * Path-precise diagnostics: every failure's Error.Path carries the
---      JSON-path-style location ("$.command.subcommands[2].options[0]"
+--      JSON-path-style location ("$.command.commands[2].options[0]"
 --      style) and Byte_Position where feasible (§7.1); Message names the
 --      violated expectation.
 --
@@ -113,7 +120,7 @@
 --    * REQ-MAN-002 — no Aclida CLI.* imports; schema-only consumption.
 --    * Consumed document facets: REQ-IRJSON-002 (envelope), 003 (command
 --      tree + registration order), 004 (exitCodes), 005 (categories),
---      006 (env facets + envNames), 007 (x-aclida-* namespace tolerance),
+--      006 (env facets), 007 (dialect rule; x-aclida-* tolerance),
 --      009/010 (pure-ASCII, deterministic input shape), 011
 --      (x-aclida-authors).
 --
@@ -138,9 +145,11 @@ is
 
    --  Required envelope marker values; a dump with any other "opencli" /
    --  "schema" value is rejected (Kind K_Invalid_Dump) — a change to the
-   --  schema markers is a schema-version event, not a reader concern.
+   --  schema markers is a schema-version event, not a reader concern.  The
+   --  retired "aclida-1" dialect (ADR-0033: no compatibility layer) is
+   --  rejected with a message naming the regeneration it needs.
    Expected_Opencli_Version : constant String := "0.1";
-   Expected_Schema_Version  : constant String := "aclida-1";
+   Expected_Schema_Version  : constant String := "aclida-2";
 
    ---------------------------------------------------------------------------
    --  Escape-inventory predicate (tech spec §3.4; unit-test seam)

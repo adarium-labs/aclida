@@ -317,7 +317,7 @@ it.
 ## Scenario: the registry dump is JSON on standard output with the declared exit codes
 
 - When I run `sh -c "./bin/showcase_app __dump-registry 2>/dev/null; echo exit: $?"`
-- Then the output contains `  "schema": "aclida-1",`
+- Then the output contains `  "schema": "aclida-2",`
 - And the output contains `"description": "Usage error"`
 - And the output does not contain `"code": 64`
 - And the output does not contain `EX_USAGE`

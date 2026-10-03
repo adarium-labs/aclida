@@ -44,9 +44,9 @@ document emitted by the hidden ``__dump-registry`` subcommand — the
 
 Scope of this feature:
 
-  * A new serialization package ``Aclida.CLI.Command.Serialization`` that
+  * A serialization package ``Aclida.CLI.Command.Serialization`` that
     turns the ``Aclida.CLI.Command`` registry (plus a supplemental
-    argument-metadata feed) into a single JSON document.
+    caller-built feed) into a single JSON document.
   * A hidden root subcommand ``__dump-registry`` that prints the document
     to standard output and exits 0.
 
@@ -54,14 +54,22 @@ Explicit re-scope (orchestrator/user decision 2026-09-24): the document
 emitted is NOT an internal Aclida format translated later. It IS the
 OpenCLI + Aclida superset schema from day one:
 
-  * Target schema: the annex ``existing/spec-cli/schema-delta.md``
-    (contributions: i18n TranslatableText, relational constraints,
-    man-page sections, traceability, typed values; plus the
-    ``x-aclida-*`` extension namespace). Read-only reference;
-    ``existing/spec-cli/`` is a separate git repo.
+  * Target schema: OpenCLI 0.1 plus the annex
+    ``existing/spec-cli/schema-delta.md`` (contributions: i18n
+    TranslatableText, relational constraints, man-page sections,
+    traceability, typed values; plus the ``x-aclida-*`` extension
+    namespace). Read-only reference; ``existing/spec-cli/`` is a separate
+    git repo.
   * Worked example: ``existing/spec-cli/examples/aclida-showcase.yaml`` —
-    the authoritative document shape, proven 84/84 against the rendering
+    the authoritative document shape, proven 116/116 against the rendering
     workbench conformance matrix.
+  * Dialect: ``aclida-2`` (ADR-0033, ``docs/adr/0033-ir-dialect-alignment-
+    aclida-2.md``, which supersedes the field-name list and the 1024
+    arity convention of ADR-0023). A key is unprefixed only when OpenCLI
+    0.1 defines it with the same meaning; every other key of an OpenCLI
+    object is ``x-aclida-<kebab-case>``; keys inside an ``x-aclida-*``
+    value are camelCase (REQ-IRJSON-007). The ``aclida-1`` dialect is
+    retired: its documents are rejected by ``aclida-doc``.
   * Spec publication, upstream OpenCLI engagement, and the
     TranslatableText ``{msgid, default}`` object shape are DOC-PIVOT's
     job, NOT this feature's. This slice emits plain strings.
@@ -74,6 +82,7 @@ Semantics deliberately NOT in scope here:
     this dump as external-tool input).
   * New JSON/YAML library dependencies (hand-rolled JSON emitter).
   * i18n msgid objects (plain strings this slice).
+  * Help-layout settings (rendering, not interface, ADR-0033 §11).
 
 SPARK verification level for this slice is NONE: no proof obligations are
 added. Error handling follows the Result pattern where errors are
@@ -81,47 +90,70 @@ modelled; library code raises no exceptions (contract violations such as
 an invalid ``Root_Id`` are preconditions, per existing assertion
 conventions).
 
+Requirement status: REQ-IRJSON-001..021 are ``Implemented`` (2026-10-03,
+schema ``aclida-2``): the producer, the ``__dump-registry`` handler and the
+``aclida-doc`` consumer realise them, pinned by the AUnit golden dumps and
+the regenerated ``libs/docgen/test-data/dumps`` fixtures.
+
 COVERAGE AUDIT (see REQ-IRJSON-007): the table below audits every facet
 of the CURRENT Command IR
-(``Aclida.CLI.Command.Command`` + ``Root_Command.Custom_Args``) against
+(``Aclida.CLI.Command.Command`` + ``Root_Command`` state) against
 this requirement set. Each row is either COVERED by a requirement
 reference, or recorded as a documented exclusion with its disposition.
 
 Current IR facet                          | Disposition
 ------------------------------------------+----------------------------------
 Name, Description, Long_Description       | COVERED — REQ-IRJSON-003
+                                          | (x-aclida-long-description)
 Aliases                                   | COVERED — REQ-IRJSON-003
-Parent_Id, Subcommands (registration      | COVERED — REQ-IRJSON-003 (recursion,
-order)                                    | registration order)
+Parent_Id, Subcommands (registration      | COVERED — REQ-IRJSON-003
+order)                                    | ("commands", registration order)
 Options (Option_Def: Short_Name,          | COVERED — REQ-IRJSON-003 (registry
-Long_Name, Requires_Value, Is_Variadic,   | facets); rich facets via
-Description)                              | supplemental feed
-Custom_Args rich metadata (positional     | COVERED — REQ-IRJSON-003, fed
-kind, option aliases, hidden/deprecated/  | through the supplemental
-sensitive, explicit Env_Name,             | argument-metadata parameter
-Allow_Empty_Env, per-option Category,     | (REQ-IRJSON-001); per-option
-default values, completion hints)         | category — REQ-IRJSON-005; env
-                                          | bindings — REQ-IRJSON-006
-Category (command-level,                  | COVERED — REQ-IRJSON-005 (Should)
-Category_Access → Category_Description)   |
+Long_Name, Requires_Value, Max_Values,    | facets); rich facets via
+Inherited, Description)                   | supplemental feed
+Custom_Args rich metadata (positional     | COVERED — REQ-IRJSON-003, -012,
+kind, option aliases, hidden/deprecated/  | -019, fed through the
+sensitive, explicit Env_Name,             | supplemental feed
+Allow_Empty_Env, per-option Category,     | (REQ-IRJSON-001); category —
+default values, completion hints, group)  | REQ-IRJSON-005; env bindings —
+                                          | REQ-IRJSON-006
+Typed values (Get_Type_Info: kind,        | COVERED — REQ-IRJSON-019
+bounds, enumeration values/aliases,       | (x-aclida-type, acceptedValues)
+string constraints, Boolean forms,        |
+validator count)                          |
+Category (command-level,                  | COVERED — REQ-IRJSON-005 (own
+Category_Access → Category_Description)   | category only, no roll-up)
 Exit_Codes (Exit_Code_Entry: Code,        | COVERED — REQ-IRJSON-004;
-Description, From_Style)                  | From_Style disposition noted there
-Prerequisites                             | COVERED — REQ-IRJSON-007
-                                          | (x-aclida-prerequisites, command
-                                          | names resolvable via Command_Id)
+Description, From_Style)                  | From_Style not emitted
+Prerequisites                             | COVERED — REQ-IRJSON-003
+                                          | (x-aclida-prerequisites)
 Is_Root                                   | COVERED — REQ-IRJSON-002 (root
                                           | "command" node of the envelope)
-Mode (Command_Mode incl. Mode_Topic)      | COVERED — REQ-IRJSON-003 (as
-                                          | parsingMode; Mode_Topic is the
-                                          | intentional fourth superset value)
+Mode (Command_Mode incl. Mode_Topic)      | COVERED — REQ-IRJSON-003
+                                          | (x-aclida-parsing-mode, normal
+                                          | omitted)
 Deprecated, Deprecated_Msg                | COVERED — REQ-IRJSON-003
+                                          | (x-aclida-deprecated, -message)
 Hidden                                    | COVERED — REQ-IRJSON-003
-Unknown_Mode (+ Override)                 | COVERED — REQ-IRJSON-007
-                                          | (x-aclida-unknown-params)
-Handlers / hooks (hook implementations)   | DOCUMENTED GAP — REQ-IRJSON-007:
-                                          | runtime code, not registry data;
-                                          | emitter omits or emits empty
-                                          | x-aclida-hooks
+Unknown_Mode (+ Override)                 | COVERED — REQ-IRJSON-020 (info)
+                                          | and REQ-IRJSON-003 (override)
+Collected-argument warning (+ Override)   | COVERED — REQ-IRJSON-020 (info)
+                                          | and REQ-IRJSON-003 (override)
+Conflict strategy, variadic terminator,   | COVERED — REQ-IRJSON-020 (info)
+epilogue, value providers, shortcut       |
+providers, registered hooks               |
+Root metadata (Set_Metadata)              | COVERED — REQ-IRJSON-020
+                                          | (base "metadata", root only)
+Built-in commands and options             | COVERED — REQ-IRJSON-020
+                                          | (x-aclida-builtin)
+Root constraints (Add_Constraint)         | COVERED — REQ-IRJSON-021
+                                          | (x-aclida-constraints, root)
+Hook implementations (handler code)       | DOCUMENTED GAP — REQ-IRJSON-007:
+                                          | runtime code; only point,
+                                          | priority and scope are emitted
+Custom validator identity                 | DOCUMENTED GAP — REQ-IRJSON-019:
+                                          | no identity in the API, only the
+                                          | count is emitted
 i18n TranslatableText objects             | DOCUMENTED GAP — REQ-IRJSON-007:
                                           | plain strings emitted this slice;
                                           | {msgid, default} shape is a
@@ -129,49 +161,51 @@ i18n TranslatableText objects             | DOCUMENTED GAP — REQ-IRJSON-007:
 Traceability (StrictDoc @relation ids)    | DOCUMENTED GAP — REQ-IRJSON-007:
                                           | source-code annotations, not
                                           | runtime IR data; not representable
-Authors (Root_Command Authors vector, help | COVERED — REQ-IRJSON-011
-Section_Header)                             | (info.x-aclida-authors,
-                                            | root-only, registration order)
+Authors (Root_Command Authors vector,     | COVERED — REQ-IRJSON-011
+help Section_Header)                      | (info.x-aclida-authors,
+                                          | root-only, registration order)
 __dump-registry itself                    | COVERED — REQ-IRJSON-008 (MUST NOT
                                           | appear in the emitted document)
 Option value holders / env annotations /  | COVERED — REQ-IRJSON-012
 allowed values (2026-09-24 addendum)      |
 Standalone environment entities           | COVERED — REQ-IRJSON-013
-(info.x-aclida-environments, root-only)   |
-Option/flag occurrence policy             | COVERED — REQ-IRJSON-014 (Draft)
+(x-aclida-environments, declaring node)   | (ADR-0032, ADR-0033 §6)
+Option/flag occurrence policy             | COVERED — REQ-IRJSON-014
 (x-aclida-occurrences, non-Single only)   |
-Option value surface (ADR-0031): optional | COVERED — REQ-IRJSON-018 (Draft)
+Option value surface (ADR-0031): optional | COVERED — REQ-IRJSON-018
 value + implicit values, declared         |
 delimiters + word capture, display-only   |
 default hint                              |
+Usage examples (FUNC-HELP-019)            | COVERED — REQ-IRJSON-016
+                                          | (x-aclida-examples)
+Inheritance (Inheritable, Inherited)      | COVERED — REQ-IRJSON-017
+                                          | (base "recursive")
 <<<
 
 [[/SECTION]]
 
 [REQUIREMENT]
 UID: REQ-IRJSON-001
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Serialization Package, Serialize_To_JSON Entry Point, No New Dependency, JSON Only (Umbrella)
 STATEMENT: >>>
 The framework SHALL provide a command-IR-to-JSON serialization facility as
-a new package ``Aclida.CLI.Command.Serialization`` (files
+a package ``Aclida.CLI.Command.Serialization`` (files
 ``aclida-cli-command-serialization.ads/.adb`` in ``libs/cli/src/``), with
 primary entry point:
 
-  function Serialize_To_JSON
-    (Registry : Cmd.Command_Registry;
-     Root_Id  : Cmd.Command_Id;
-     Metadata : <supplemental argument metadata>) return String_Type
+  function Serialize_To_JSON (Input : Dump_Input) return String_Type
 
-where the exact name/shape of the supplemental argument-metadata parameter
-is a tech-spec decision (see below). Semantics:
+where ``Dump_Input`` is the supplemental feed record built by the caller
+(registry + root id + identity strings + captured handles + the other
+feed tables below). Semantics:
 
   * The function SHALL return a JSON document structurally faithful to
-    the OpenCLI + Aclida superset schema (annex
-    ``existing/spec-cli/schema-delta.md``; authoritative worked example
-    ``existing/spec-cli/examples/aclida-showcase.yaml``), as detailed by
-    REQ-IRJSON-002..REQ-IRJSON-010.
+    the OpenCLI 0.1 + Aclida superset schema in the ``aclida-2`` dialect
+    (ADR-0033; annex ``existing/spec-cli/schema-delta.md``; authoritative
+    worked example ``existing/spec-cli/examples/aclida-showcase.yaml``),
+    as detailed by REQ-IRJSON-002..REQ-IRJSON-021.
   * NO new dependency SHALL be added for this feature: the JSON emitter
     SHALL be hand-rolled. YAML, JSON-schema, or any serialization library
     MUST NOT be introduced in this slice.
@@ -179,14 +213,18 @@ is a tech-spec decision (see below). Semantics:
     of scope (deferred; a cross-converter's concern, decision recorded
     2026-09-24).
   * Because rich per-option/per-argument metadata (aliases, hidden,
-    deprecated, sensitive, default values, completion hints, positional
-    kinds, explicit env names, allow-empty) lives on
-    ``Root_Command.Custom_Args`` and not in the ``Command_Registry``,
-    the API SHALL accept a supplemental argument-metadata record
-    parameter (tech-spec decides the record shape) so the
-    ``__dump-registry`` handler can feed Custom_Args-derived metadata
-    while the API stays decoupled from ``Root_Command`` — no circular
-    ``with`` in either direction.
+    deprecated, sensitive, default values, completion hints, typed-value
+    facts, positional kinds, explicit env names, allow-empty) lives on
+    the argument objects held by ``Root_Command`` and not in the
+    ``Command_Registry``, the API SHALL accept a supplemental feed
+    (``Make_Dump_Input`` + ``Add_Dump_Arg``, ``Add_Dump_Example``,
+    ``Add_Dump_Metadata``, ``Add_Dump_Hook``, ``Add_Dump_Value_Provider``,
+    ``Add_Dump_Shortcut_Provider``, ``Add_Dump_Constraint``,
+    ``Add_Builtin_Command``, ``Add_Environment_Entity``, ``Set_Authors``,
+    ``Add_Excluded_Command`` and the application-wide fields of
+    ``Dump_Input``) so the ``__dump-registry`` handler can feed
+    ``Root_Command`` state while the API stays decoupled from
+    ``Root_Command`` — no circular ``with`` in either direction.
   * Traversal SHALL use captured-handle discipline only: the registry is
     walked via ``Command_Id``; no name- or index-based lookup is used
     (ADR-0015).
@@ -199,24 +237,30 @@ is a tech-spec decision (see below). Semantics:
 <<<
 COMMENT: >>>
 Roadmap ID: COMMAND-IR-JSON-DUMP. This requirement is also the umbrella
-for REQ-IRJSON-002..REQ-IRJSON-010, which specify the document shape and
+for REQ-IRJSON-002..REQ-IRJSON-021, which specify the document shape and
 the ``__dump-registry`` behaviour — all Must sub-requirements MUST be
 satisfied for the feature to be complete. The registry holds only
 parser-level option definitions (Option_Def); the supplemental feed
-bridges the Custom_Args gap so the emitted document is lossless while
-Serialization never depends on Root_Command. The supplemental record is
-constructed on the caller side: the ``__dump-registry`` handler builds it
+bridges the gap so the emitted document is lossless while Serialization
+never depends on Root_Command. The feed is constructed on the caller
+side: the ``__dump-registry`` handler (``Handle_Dump_Registry``) builds it
 from ``Root_Command.Custom_Args`` (Max 70 entries: 64 application
 declarations + 6 built-ins, FUNC-PARSE-028; each an ``Arg :
 Argument_Access`` + ``Command_Id_Extended``) plus the built-in version
-flag handle (feed capacity 71; the built-in ``--help`` stays a
-registry-only Option_Def). Positional arguments never get an Option_Def
-(they are not options).
+flag handle (argument-feed capacity 71; the built-in ``--help`` stays a
+registry-only Option_Def), and from the root's examples, metadata map,
+hook registry, value and shortcut providers, constraints, authors and
+standalone environment entities (unbounded vectors). Positional
+arguments never get an Option_Def (they are not options).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): umbrella range extended to
+REQ-IRJSON-021, feed tables for the new facts listed, entry point
+signature aligned with the implementation (``Dump_Input``).
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-002
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Document Envelope — opencli / schema / info / command Markers
 RELATIONS:
@@ -224,21 +268,26 @@ RELATIONS:
   VALUE: REQ-IRJSON-001
 STATEMENT: >>>
 The emitted document SHALL be a single JSON object with EXACTLY these
-top-level members (no other top-level keys):
+top-level members, in this order (no other top-level keys):
 
-  * ``"opencli"`` — the OpenCLI version marker (string, e.g. ``"1.0"``),
+  * ``"opencli"`` — the OpenCLI version marker, the string ``"0.1"``,
     identifying the base specification the document conforms to.
-  * ``"schema"``   — the version marker of the Aclida superset annex
-    describing the deltas (exact value, type, and placement as a
-    sibling string vs. nested object is a tech-spec decision made
-    against the schema annex and the worked example).
-  * ``"info"``     — the CLI identity block (e.g. ``title``,
-    ``summary``, ``version``, ``license``), populated from application
-    identity data available at dump time. Identity fields NOT available
-    in the IR (or the supplemental feed) MUST NOT be fabricated: they
-    SHALL be omitted, carried under ``x-aclida-*`` when a stable
-    Aclida source exists, or left to a future extension. Emitted
-    strings are plain strings, not TranslatableText objects (REQ-IRJSON-007).
+  * ``"schema"``   — the dialect marker of the Aclida superset annex, the
+    sibling string ``"aclida-2"`` (ADR-0033); the single unprefixed key
+    outside OpenCLI 0.1 (ADR-0033 §10.1).
+  * ``"info"``     — the CLI identity block, in this member order:
+      - ``title``   — the root command name;
+      - ``summary`` — the root description, omitted when empty;
+      - ``version`` — the application version, ALWAYS emitted (OpenCLI
+        requires it): the empty string ``""`` when none is declared;
+      - ``x-aclida-env-prefix`` — the configured environment prefix,
+        omitted when empty;
+      - ``x-aclida-authors`` — REQ-IRJSON-011;
+      - the application-wide settings of REQ-IRJSON-020.
+    Identity fields NOT available in the IR (or the supplemental feed)
+    MUST NOT be fabricated (``contact``, ``license`` are never emitted).
+    Emitted strings are plain strings, not TranslatableText objects
+    (REQ-IRJSON-007).
   * ``"command"``  — the root command node (REQ-IRJSON-003), derived
     from the command reached via ``Root_Id`` (i.e. the registry's root
     is the document root; the ``Is_Root`` facet is represented by
@@ -249,17 +298,21 @@ registry (root only) and an empty-metadata dump: a structural envelope
 without optional content is still a complete, valid document.
 <<<
 COMMENT: >>>
-Mirrors the worked example's top level (``opencli: "1.0"`` / ``info`` /
-``command``) with the second version marker for the superset annex.
-Because "lossless" is judged against the superset schema, both version
-markers are Must: a consumer cannot interpret the deltas (e.g. the
-fourth parsingMode value, the x-aclida-* namespace) without knowing
-which annex version produced the document.
+Mirrors the worked example's top level (``opencli`` / ``info`` /
+``command``) with the second marker for the superset dialect.
+Because "lossless" is judged against the superset schema, both markers
+are Must: a consumer cannot interpret the deltas (the ``x-aclida-*``
+namespace, the fourth parsing mode) without knowing which dialect
+produced the document; ``aclida-doc`` accepts ``aclida-2`` only.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): marker values fixed
+(``"0.1"`` / ``"aclida-2"``, was ``"aclida-1"``), ``info.version`` always
+emitted, ``info`` member order stated.
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-003
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Command-Node Field Mapping, Recursion, Registration Order
 RELATIONS:
@@ -267,59 +320,83 @@ RELATIONS:
   VALUE: REQ-IRJSON-001
 STATEMENT: >>>
 Every command in the reachable registry tree SHALL be represented as a
-JSON command object with these members (present with their IR values, or
-omitted when the facet is unset, per the superset's structural
-conventions):
+JSON command object with these members, in this fixed order (present
+with their IR values, omitted when the facet is unset):
 
-  * ``name``        — the command name (``Get_Name``); the OpenCLI field
-    name is reused exactly.
-  * ``description`` — the short description (``Get_Description``).
-  * ``longDescription`` — the long description (``Get_Long_Description``)
-    when set, distinct from the short description (superset
-    supplementary item).
+  * ``name``        — the command name (``Get_Name``).
+  * ``description`` — the short description, omitted when empty.
+  * ``x-aclida-long-description`` — the long description when set.
   * ``aliases``     — the command's aliases, in registration order.
-  * ``hidden``      — the hidden flag (``Get_Hidden``).
-  * ``deprecated`` (+ ``deprecationMessage``) — the deprecation state and
-    message (``Deprecated`` / ``Deprecated_Msg``); ``deprecationMessage``
-    only when a message exists.
-  * ``parsingMode`` — one of ``normal | direct | hybrid | topic``,
-    mapping ``Command_Mode`` 1:1; ``topic`` (``Mode_Topic``) is the
-    Aclida-added FOURTH value — an intentional superset delta that the
-    schema annex must document (DOC-PIVOT), and that this emitter SHALL
-    emit verbatim.
-  * ``options[]``   — the command's options. From the registry's
-    parser-level ``Option_Def``: short/long name, requires-value, is-
-    variadic, description. From the supplemental metadata (REQ-IRJSON-001):
-    the rich facets — option aliases, hidden, deprecated/sensitive,
-    default values, completion hints, and per-option category
-    (REQ-IRJSON-005) / env binding (REQ-IRJSON-006). Option naming
-    convention follows the superset schema (long form as ``name`` with
-    other spellings as ``aliases``).
-  * ``arguments[]`` — positional arguments, with their types/kinds and
-    descriptions from the supplemental feed.
-  * ``subcommands[]`` — child command objects, RECURSIVE to arbitrary
-    depth, in REGISTRATION ORDER as stored by the registry
-    (``Subcommands`` ID list). No re-sorting, no name ordering.
+  * ``hidden``      — ``true`` when hidden.
+  * ``x-aclida-deprecated`` (``true``) and
+    ``x-aclida-deprecation-message`` (when a message exists).
+  * ``x-aclida-parsing-mode`` — ``direct`` | ``hybrid`` | ``topic``,
+    mapping ``Command_Mode``; omitted for ``Mode_Normal``. (The
+    ``aclida-1`` ``parsingMode`` and ``x-aclida-topic`` members are
+    retired.)
+  * ``x-aclida-builtin`` — ``true`` on a framework-generated command
+    (REQ-IRJSON-020).
+  * ``options[]``   — the command's options: the registry's parser-level
+    ``Option_Def`` list (registration order) merged with the feed by
+    normalized long/short name; unmatched entries of either side are
+    still emitted (nothing silently dropped). Long form as ``name``, the
+    short spelling as the sole entry of ``aliases``. Member shape:
+    REQ-IRJSON-012, -014, -015, -017, -018, -019, -020.
+  * ``arguments[]`` — the positional arguments of the command, feed
+    registration order (REQ-IRJSON-012, REQ-IRJSON-019).
+  * ``commands[]``  — child command objects (OpenCLI ``commands``; was
+    ``subcommands``), RECURSIVE to arbitrary depth (bounded by the
+    registry depth cap), in REGISTRATION ORDER as stored by the registry.
+    No re-sorting, no name ordering; omitted when no child is emitted.
+  * ``exitCodes[]`` — REQ-IRJSON-004.
+  * ``x-aclida-examples[]`` — REQ-IRJSON-016.
+  * ``metadata[]`` — root only, REQ-IRJSON-020.
+  * ``x-aclida-category`` — the command's own category, REQ-IRJSON-005.
+  * ``x-aclida-environments[]`` — the standalone environment entities
+    declared on this node, REQ-IRJSON-013.
+  * ``x-aclida-prerequisites[]`` — one entry per declared prerequisite,
+    declaration order: ``{kind, key?, value?, path?, variable?,
+    predicate?, message?}``, ``kind`` the lowercase API kind
+    (``metadata_key_present``, ``metadata_key_equals``, ``file_exists``,
+    ``directory_exists``, ``environment_variable_present``,
+    ``environment_variable_equals``, ``custom_predicate``), the payload
+    members of that kind, and ``message`` the custom failure message
+    when set (was ``failureMessage``).
+  * ``x-aclida-unknown-params`` — the per-command override of the
+    unknown-parameter mode (``strict`` | ``permissive`` | ``collector``),
+    only when the command overrides it.
+  * ``x-aclida-collected-argument-warning`` — the per-command override
+    (boolean), only when the command overrides it.
+  * ``x-aclida-constraints[]`` — root only, REQ-IRJSON-021.
 
-Where a concept coincides with an OpenCLI 1.0 field, the exact OpenCLI
-field name SHALL be used (REQ-IRJSON-007 governs the Aclida-only
-namespace). Every registry command reachable from ``Root_Id`` SHALL
-appear exactly once in the tree, except for the documented exclusion of
-``__dump-registry`` itself (REQ-IRJSON-008).
+The retired ``aclida-1`` members ``x-aclida-categories``,
+``x-aclida-envNames``, ``x-aclida-topic``, ``longDescription``,
+``parsingMode``, ``deprecated``, ``deprecationMessage`` and ``examples``
+SHALL NOT be emitted. Every registry command reachable from ``Root_Id``
+SHALL appear exactly once in the tree, except for the documented exclusion
+of ``__dump-registry`` itself (REQ-IRJSON-008).
 <<<
 COMMENT: >>>
 The field list mirrors the worked example's command objects
-(examples/aclida-showcase.yaml). Mapping fidelity requirement: a consumer
-that re-parses the dump SHALL be able to reconstruct the command tree —
-names, modes, aliases, options, nested subcommands — without other
-inputs. Exact JSON array/object nesting (``options[].arguments[]`` for
-option value holders, etc.) follows the schema; the requirement fixes
-facets and ordering, not byte layout (REQ-IRJSON-010 pins determinism).
+(examples/aclida-showcase.yaml) under the ADR-0033 dialect rule. Mapping
+fidelity requirement: a consumer that re-parses the dump SHALL be able to
+reconstruct the command tree — names, modes, aliases, options, nested
+commands — without other inputs; a plain OpenCLI reader walks
+``commands`` / ``options`` / ``arguments``. The member order is the one
+pinned by the golden tests (REQ-IRJSON-010) and documented in the
+emitter's header comment (D5/D6).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): ``subcommands`` ->
+``commands``; ``longDescription``, ``parsingMode`` (+ ``x-aclida-topic``),
+``deprecated``/``deprecationMessage`` -> ``x-aclida-*`` proposals;
+prerequisites ``failureMessage`` -> ``message``; per-command overrides,
+built-in marker, root metadata and root constraints added; roll-ups
+removed.
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-004
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: exitCodes Facet — Code + Description per Exit_Code_Entry
 RELATIONS:
@@ -338,9 +415,8 @@ the command (EXIT-CODE-DECLARATION, REQ-EXIT-001/-002), where:
   * Entries SHALL appear in the order the exit codes were declared on
     the command.
 
-  * The entry may additionally carry the ``From_Style`` provenance under
-    an ``x-aclida-*`` key (REQ-IRJSON-007) or omit it; it MUST NOT be
-    mapped onto a base OpenCLI field.
+  * The ``From_Style`` provenance is not emitted; it MUST NOT be mapped
+    onto a base OpenCLI field.
 
   * A command with no declared exit codes SHALL NOT carry an
     ``exitCodes[]`` member.
@@ -348,64 +424,61 @@ the command (EXIT-CODE-DECLARATION, REQ-EXIT-001/-002), where:
 COMMENT: >>>
 ``Exit_Code_Entry`` is ``record Code : Exit_Code; Description :
 String_Type; From_Style : ...`` — the (Code, Description) pair maps
-directly onto the superset's exitCodes entry shape; the OpenCLI field
+directly onto the OpenCLI exitCodes entry shape; the OpenCLI field
 names ``code`` / ``description`` are reused. From_Style is Aclida-only
 bookkeeping (which default constant the entry came from) with no
-upstream field; the audit dispositions it here. Downstream renderers
-(man EXIT STATUS sections) rely on the (code, description) pairs
-matching the framework's actual exit behaviour as declared.
+upstream field. Downstream renderers (man EXIT STATUS sections) rely on
+the (code, description) pairs matching the framework's actual exit
+behaviour as declared.
+
+Amended 2026-10-03: the optional ``From_Style`` extension is recorded as
+not emitted (the producer never emitted it).
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-005
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Should
-TITLE: x-aclida-categories Facet — Command and Option Categories
+TITLE: x-aclida-category Facet — Own Category per Object, No Roll-Up
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-IRJSON-001
 STATEMENT: >>>
-Aclida category metadata SHOULD be emitted under ``x-aclida-*`` keys
-(the superset has no native category field):
+Aclida category metadata SHALL be emitted on the object it belongs to,
+as ``{name, description?}`` (``description`` omitted when empty):
 
   * A command with a category (``Category_Access`` pointing at a
-    ``Category_Description{Name, Description}``) SHOULD carry an
-    ``x-aclida-categories[]`` array entry with the category's name and
-    description.
-  * An option whose supplemental metadata carries a category SHOULD
-    carry its category reference on the option object (same
-    ``x-aclida-*`` convention, consistent with the worked example's
-    per-option ``x-aclida-category``).
-  * A command with a category SHALL also carry its OWN category on the
-    command object as ``"x-aclida-category": {name, description?}`` (the
-    option member's shape), because ``x-aclida-categories[]`` rolls up
-    the command's category together with the categories of its options
-    and positionals and cannot tell them apart; a consumer grouping
-    command listings (FUNC-MKDN-010) reads this member.
+    ``Category_Description{Name, Description}``) SHALL carry its OWN
+    category as ``"x-aclida-category"``; a consumer grouping command
+    listings (FUNC-MKDN-010) reads this member.
+  * An option or positional whose feed handle carries a category SHALL
+    carry ``"x-aclida-category"``; a standalone environment entry
+    carries ``"category"`` (camelCase inside the ``x-aclida-*`` value,
+    REQ-IRJSON-013).
   * Objects with no category SHALL NOT carry the key.
-  * If emitted, category structure SHOULD match the worked example's
-    shape (name + optional description) so downstream renderers can
-    group listings.
+  * No derived roll-up SHALL be emitted: the ``aclida-1``
+    ``x-aclida-categories[]`` array (which mixed the command's category
+    with those of its options and positionals) is removed.
 
-The emission of categories SHOULD be complete (every categorized object
-in the feed captured) when enabled; a partial silent drop is worse than
-omitting the feature, so the tech spec SHALL either emit all categories
-or none.
+The emission SHALL be complete: every categorized object in the feed is
+captured.
 <<<
 COMMENT: >>>
 Should priority: categories are Aclida-only grouping metadata with no
 upstream OpenCLI counterpart and no effect on lossless reconstruction of
 the command tree — they matter to renderers (help groupings), not to
-structure. They are nonetheless part of the coverage audit (intro table
-and REQ-IRJSON-007). All-or-none rule delegated to tech spec avoids a
-half-encoded facet.
+structure.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the ``x-aclida-categories``
+roll-up is removed (derived data, ambiguous); each object carries only its
+own category.
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-006
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
-TITLE: Environment Binding Facet — Per-Option env and Per-Command x-aclida-envNames
+TITLE: Environment Binding Facet — Per-Option and Per-Positional x-aclida-env, No Roll-Up
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-IRJSON-001
@@ -414,94 +487,111 @@ Environment-variable bindings present in the IR SHALL be represented in
 the dump:
 
   * An option bound to an environment variable (explicit ``Env_Name``
-    from the supplemental metadata; derived prefix names when the
-    binding machinery computes them) SHALL carry its binding on the
-    option object per the superset's env supplementary items — the
-    variable name and the associated allow-empty toggle
-    (``Allow_Empty_Env``).
-
-  * A command having any env-bound option or positional argument SHOULD
-    carry a ``x-aclida-envNames[]`` listing the environment variable
-    names consulted for that command (per-command roll-up; exact key and
-    element shape per the superset annex). Positional bindings are
-    included: the runtime reads their environment fallback too.
+    or a prefix-derived name) SHALL carry ``"x-aclida-env"``, the
+    effective variable name, and ``"x-aclida-env-allow-empty"``, a
+    boolean always emitted (``true`` or ``false``) whenever the binding
+    exists (``Allow_Empty_Env``).
+  * A positional bound to an environment variable SHALL carry
+    ``"x-aclida-env"`` (the effective name).
   * A handle the runtime never reads from the environment (the built-in
     ``--version`` flag, which is not a registered declaration) SHALL NOT
     carry an env name, even when an env prefix is set.
-  * Options with no binding SHALL NOT carry env keys.
-  * Where the framework applies an env-prefix derivation, the emitted
-    names SHOULD be the concrete derived variable names (what the
-    process actually consults), not the raw option name, so external
-    readers can reproduce the resolution.
-
-  * Environment data that is not tied to a command option (standalone
-    documented variables) has no IR representation and is out of scope
-    of the audit (see the intro table).
+  * Options and positionals with no binding SHALL NOT carry env keys.
+  * The emitted names SHALL be the concrete effective variable names
+    (``Aclida.CLI.Environment.Resolve_Effective_Name``, what the process
+    actually consults), not the raw option name, so external readers
+    need not reproduce the resolution.
+  * No per-command roll-up SHALL be emitted: the ``aclida-1``
+    ``x-aclida-envNames[]`` is removed; a consumer derives a command's
+    env-name list from its own options' and positionals'
+    ``x-aclida-env``.
+  * Standalone documented variables (not tied to an option or
+    positional) are covered by REQ-IRJSON-013.
 <<<
 COMMENT: >>>
 Env bindings are runtime resolution metadata (FUNC-SHELL-002 family,
-FUNC-ENV-*): name + allow-empty is the lossless pair. Derived-name
-emission keeps man-page ENVIRONMENT renderers (MAN-PAGE-GEN's
-downstream use) faithful without re-implementing the prefix logic.
+FUNC-ENV-*): name + allow-empty is the lossless pair. Effective-name
+emission keeps man-page ENVIRONMENT renderers faithful without
+re-implementing the prefix logic (REQ-ENVPREF-002).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): ``x-aclida-envNames``
+removed (derived data); ``x-aclida-env-allow-empty`` always emitted with
+a binding; the former "standalone variables out of scope" bullet replaced
+by the REQ-IRJSON-013 reference (ADR-0032/0033).
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-007
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
-TITLE: x-aclida-* Namespace, Precedence, and Explicit Coverage-Audit of Superset Gaps
+TITLE: Dialect Rule (aclida-2), x-aclida-* Namespace, and Explicit Coverage-Audit of Superset Gaps
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-IRJSON-001
 STATEMENT: >>>
-Field-name discipline and gap accounting SHALL hold:
+Field-name discipline (ADR-0033 §1) and gap accounting SHALL hold:
 
-  * Where a concept coincides with an OpenCLI 1.0 field, the serializer
-    SHALL reuse the exact OpenCLI field name (``name``,
-    ``description``, ``aliases``, ``options``, ``exitCodes``, ...).
-  * Any Aclida-only concept SHALL be emitted under an ``x-aclida-*``
-    key, following the OpenAPI extension convention used by the annex —
+  * A key SHALL be unprefixed only if OpenCLI 0.1 defines it with the
+    same meaning: ``opencli``, ``info`` (``title``, ``summary``,
+    ``description``, ``version``, ``contact``, ``license``),
+    ``command``, ``commands``, ``name``, ``aliases``, ``description``,
+    ``hidden``, ``options``, ``arguments``, ``required``, ``arity``,
+    ``acceptedValues``, ``group``, ``recursive``, ``exitCodes``
+    (``code``, ``description``), ``metadata`` (``name``, ``value``),
+    ``interactive``, ``conventions``. The envelope marker ``schema`` is
+    the single exception (REQ-IRJSON-002).
+  * Every other key of an OpenCLI object SHALL be
+    ``x-aclida-<kebab-case>``, the kebab-case of the annex's camelCase
+    proposal name (``longDescription`` -> ``x-aclida-long-description``);
     never smuggled into a base field, never under a private
-    non-namespaced name. Aclida-only concepts emitted by this feature
-    include at least: ``x-aclida-categories[]`` (REQ-IRJSON-005),
-    ``x-aclida-envNames[]`` (REQ-IRJSON-006), ``x-aclida-topic``
-    (command marked as a Mode_Topic topic; the ``topic`` parsingMode
-    value itself is the documented superset delta),
-    ``x-aclida-prerequisites[]`` (prerequisite command names, resolved
-    via their registered ``Command_Id``s), and ``x-aclida-unknown-params``
-    (``Unknown_Mode``/override).
+    non-namespaced name.
+  * Keys INSIDE an ``x-aclida-*`` object or array element are Aclida's
+    own: unprefixed camelCase (``x-aclida-environments[].defaultHint``,
+    ``x-aclida-type.caseInsensitive``).
+  * Enumerated values are spelled in lowercase kebab-case from the API
+    names (``on-post-handler``, ``local-priority``, ``mutually-exclusive``,
+    ``length-in-range``), except the typed-value ``kind`` images and the
+    prerequisite kinds, which keep their underscores (``fixed_point``,
+    ``boolean_presence``, ``file_exists``), and completion hints, which
+    are the lowercase API value-hint names (``file_path``).
   * COVERAGE AUDIT: the requirement set MUST maintain an explicit audit
     of the CURRENT Command IR versus the emitted document — every IR
     facet either (a) covered by a requirement in this set, or
-    (b) documented as not representable in the current IR with its
-    disposition. The audit table lives in this document's intro section.
-    It MUST be re-validated whenever the IR grows a facet.
+    (b) documented as not representable with its disposition. The audit
+    table lives in this document's intro section. It MUST be
+    re-validated whenever the IR grows a facet.
   * Documented gaps in this slice:
-      - Hooks: hook implementations are runtime code, NOT registry
-        data; they cannot be serialized from the registry. The emitter
-        SHALL either omit ``x-aclida-hooks`` or emit it empty; the
-        schema shape is defined in the annex for DOC-PIVOT's use.
+      - Hook implementations: handler code is not data. Only each
+        registered hook's point, priority and command scope are emitted
+        (``info.x-aclida-hooks``, REQ-IRJSON-020); hooks carry no
+        description (the API has none).
       - i18n: translatable fields are emitted as PLAIN STRINGS this
         slice; the TranslatableText ``{msgid, default}`` object shape is
-        a DOC-PIVOT schema concern.
+        a DOC-PIVOT schema concern (ADR-0033 §11).
       - Traceability: StrictDoc ``@relation`` ids are source-code
         annotations, not runtime IR data; not representable in this dump.
+      - Custom validators: no identity in the API, only their count
+        (REQ-IRJSON-019).
 <<<
 COMMENT: >>>
-The schema-delta annex predates topics and some IR facets, so the audit
-is the guarantee that "lossless" is checkable facet-by-facet rather than
-asserted. Where a facet coincides with OpenCLI we RENAME nothing (day-one
-superset strategy); Aclida-only facets stay in the x-aclida-* namespace
-so an upstream acceptance later is a mechanical prefix drop. Prerequisites
-are representable because they are stored as Command_Id references whose
-targets' names are resolvable through the same registry without any
-name-based lookup (id → record is captured-handle discipline, not ADR-0015
-violation).
+The audit is the guarantee that "lossless" is checkable facet-by-facet
+rather than asserted. The dialect rule makes the dump a valid OpenCLI 0.1
+document a plain OpenCLI reader walks correctly, and keeps the mapping to
+the annex mechanical: if OpenCLI adopts a proposal, migrating is a prefix
+strip plus a case change. Prerequisites and argument references are
+representable because they are stored as ids / captured handles whose
+names are resolvable through the same registry and feed without any
+name-based lookup (ADR-0015).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the requirement becomes the
+dialect rule (formerly "reuse the OpenCLI name where it coincides"); the
+list of Aclida-only keys moves to the per-facet requirements; the hooks
+gap narrowed (registrations are now emitted, REQ-IRJSON-020).
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-008
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Hidden __dump-registry Subcommand — Bypass, Exclusions, Self-Emission, Exit 0
 RELATIONS:
@@ -510,7 +600,7 @@ RELATIONS:
 STATEMENT: >>>
 The root command SHALL expose a hidden built-in subcommand
 ``__dump-registry`` that emits the document (REQ-IRJSON-002..007,
-REQ-IRJSON-009/010) to standard output:
+REQ-IRJSON-009..021) to standard output:
 
   * Registration and visibility: ``__dump-registry`` SHALL be registered
     HIDDEN (``Set_Hidden``) on the root command, mirroring the existing
@@ -529,7 +619,7 @@ REQ-IRJSON-009/010) to standard output:
 
   * NON-RECURSION: the emitted document MUST NOT contain an entry for
     ``__dump-registry`` itself; the dumper SHALL prevent self-inclusion
-    when walking the tree.
+    by its captured ``Command_Id`` (never by name) when walking the tree.
 
   * No configuration knob for the subcommand name and no opt-out is
     required in this slice.
@@ -541,12 +631,13 @@ a run-away fixed point (dump containing a dump command) and keeps the
 root document stable across runs. AUnit coverage: hidden state, absent
 from help IR sections, absent from completions, stdout byte-equality of
 the document, and a root-command dump that does NOT contain
-"__dump-registry".
+"__dump-registry". The other built-in commands (``__complete`` included)
+are emitted and marked ``x-aclida-builtin`` (REQ-IRJSON-020).
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-009
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: UTF-8 Output and JSON Structural Escaping, Backend-Portable
 RELATIONS:
@@ -555,21 +646,18 @@ RELATIONS:
 STATEMENT: >>>
 The emitted document SHALL be byte-UTF-8 regardless of the underlying
 ``STRING_TYPE`` backend (standard | wide_string | wide_wide_string |
-uxstring), via a normalization path in the emitter:
+uxstring | vss), via a normalization path in the emitter:
 
-  * Wide (Latin-1-codepoint) backends (wide_string / wide_wide_string):
-    non-ASCII code points SHALL be emitted as ``\uXXXX`` JSON escapes;
-    the output bytes remain ASCII-only, hence valid UTF-8.
-  * uxstring: content is already UTF-8; it SHALL be emitted as normalized \uXXXX form (uniform policy: output is pure-ASCII UTF-8, byte-identical across backends)
-    (still subject to structural escaping below).
-  * standard backend: ASCII content passes through; any non-ASCII
-    character handled by the same normalization rule as above.
+  * Every non-ASCII code point SHALL be emitted as a lowercase
+    ``\uXXXX`` JSON escape (surrogate pairs above U+FFFF, ``�``
+    for an invalid code point) on every backend; the output bytes are
+    pure ASCII, hence valid UTF-8, and byte-identical across backends.
   * JSON structural escaping is MANDATORY for occurrences of ``"``,
     ``\``, and control characters (including newlines, carriage
     returns, and tabs) inside every emitted string, so descriptions,
     epilogues, and free-form text cannot break the document.
 
-  * Code SHALL compile and behave identically on all four backends:
+  * Code SHALL compile and behave identically on all backends:
     character/code-point handling uses ``Character_Type`` generic
     mechanisms (``'Val`` / ``'Pos``), never raw ``Character`` assumptions.
     Validation SHALL run under at least one wide backend
@@ -582,16 +670,19 @@ COMMENT: >>>
 Per the backend-portability AGENTS rule: the default ``standard`` backend
 hides most portability bugs; wide backends catch Character_Type misuse,
 uxstring catches String/String_Type literal-overload ambiguities. The
-``\uXXXX`` escape route for wide backends sidesteps multi-byte UTF-8
-encoding questions entirely while staying lossless (JSON escapes decode
-to the same code points). Testable: AUnit across backend test binaries
-asserting byte-identical dumps for ASCII corpora and well-formedness for
-non-ASCII corpora (accents, CJK) in descriptions.
+uniform ``\uXXXX`` route sidesteps multi-byte UTF-8 encoding questions
+entirely while staying lossless (JSON escapes decode to the same code
+points). Testable: AUnit across backend test binaries asserting
+byte-identical dumps for ASCII corpora and well-formedness for non-ASCII
+corpora (accents, CJK) in descriptions.
+
+Amended 2026-10-03: the per-backend bullets are folded into the uniform
+policy the emitter applies (design note D7).
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-010
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: JSON Structural Validity and Deterministic Registration-Order Output (Golden-Pinnable)
 RELATIONS:
@@ -606,22 +697,22 @@ The output SHALL be structurally valid and deterministic:
     with any standard JSON parser.
 
   * DETERMINISM: serializing the same registry with the same
-    supplemental metadata SHALL produce BYTE-IDENTICAL output — across
+    supplemental feed SHALL produce BYTE-IDENTICAL output — across
     repeated invocations in the same run, across separate process runs,
     and across all string backends. Command ordering SHALL follow
     registration order (REQ-IRJSON-003) and object member ordering SHALL
-    be a fixed, tech-spec-chosen order (a stable, documented order is
-    fine); no timestamps, no memory addresses, no hash-iteration or
-    locale-dependent content anywhere in the document (including the
-    indentation/pretty-print layout, which SHALL be deterministic;
-    indentation width and form are tech-spec decisions).
+    be the fixed order documented by the per-object requirements and the
+    emitter's header comment; no timestamps, no memory addresses, no
+    hash-iteration or locale-dependent content anywhere in the document.
+    Layout: two-space indentation per nesting level, one member per
+    line, exactly one trailing newline.
 
   * GOLDEN-PINNABLE: determinism SHALL be strong enough to pin full
     documents as golden AUnit fixtures for byte-equality checks, and the
     emitter SHOULD be exercised end-to-end by a golden test that dumps
     the showcase reference application and compares against a pinned
     document, feeding the external workbench conformance chain (the
-    84/84 worked example) as the DOC-PIVOT/MAN-PAGE-GEN consumers'
+    116/116 worked example) as the DOC-PIVOT/MAN-PAGE-GEN consumers'
     input contract.
   * Re-running the dump over a MUTATED registry (new subcommand
     registered, option added) SHALL change only the affected parts of
@@ -635,11 +726,15 @@ markdown generators (and golden-output workbenches) depend on. Without
 determinism, "lossless" is unverifiable and DOC-PIVOT automation is
 impossible. AUnit strategy: byte-equality golden fixtures per backend
 test binary, plus a mutation test asserting local diffs only.
+
+Amended 2026-10-03: annex conformance count updated to 116/116; the
+pinned layout stated. Root metadata (REQ-IRJSON-020) follows the key
+order of the root's metadata map, itself deterministic.
 <<<
 
 [REQUIREMENT]
 UID: REQ-IRJSON-011
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: x-aclida-authors Facet — Root Author Metadata in the info Object
 RELATIONS:
@@ -652,7 +747,7 @@ the serializer SHALL emit it in the root ``info`` object as
 
     "x-aclida-authors": [ "<author>", ... ]
 
-  * Root-only: the facet appears once in ``info``; subcommand nodes do
+  * Root-only: the facet appears once in ``info``; command nodes do
     not carry it (matching the superset annex, schema-delta
     contribution 3, and the reference workbench renderers, which read
     ``doc.info["x-aclida-authors"]`` for the AUTHORS section).
@@ -660,8 +755,7 @@ the serializer SHALL emit it in the root ``info`` object as
     (``Get_Authors`` order), consistent with REQ-IRJSON-003's
     registration-order discipline.
   * Null/empty policy: with zero registered authors the facet SHALL be
-    omitted entirely (empty arrays are noise), mirroring the
-    conditional-omission style of the environment facets.
+    omitted entirely (empty arrays are noise).
   * Encoding: author strings are human-readable text and SHALL follow
     the uniform lowercase-``\uXXXX`` escaping of REQ-IRJSON-009 (pure-ASCII
     output, surrogate pairs for astral code points).
@@ -669,7 +763,7 @@ the serializer SHALL emit it in the root ``info`` object as
     golden contract; adding authors to a registry changes only the
     ``info`` block bytes.
 
-Producers using the facet: the ``aclida-man`` man-page renderer
+Consumers of the facet: the ``aclida-doc`` man-page renderer
 (FUNC-MAN-020 of ``docs/requirements/man-pages.sdoc`` — the AUTHORS
 section and .TH attribution) consumes it verbatim.
 <<<
@@ -686,24 +780,17 @@ single export artifact, weakening the losslessness claim and stripping
 author provenance from the pivot's external surface.
 <<<
 COMMENT: >>>
-Coverage-audit consequence (REQ-IRJSON-007): the intro audit table gains
-an Authors row (COVERED — REQ-IRJSON-011); before this requirement the
-facet was present in the superset annex but never emitted by Aclida —
-a true superset gap.
-Emitter impact is contained: ``Serialization`` reads the root's
-``Authors`` vector alongside the existing ``info`` fields; no registry
-API changes.  Golden dump fixtures and the showcase pinned document are
-regenerated as part of the implementation (expected byte drift confined
-to the ``info`` object).  Superset relationship: Aclida emits the annex
-facet key Verbatim; should upstream OpenCLI later define a native author
-field, DOC-PIVOT owns the rename (mechanical prefix drop per
-REQ-IRJSON-007 discipline).
+Coverage-audit consequence (REQ-IRJSON-007): the intro audit table carries
+an Authors row (COVERED — REQ-IRJSON-011). Emitter impact is contained:
+``Serialization`` reads the fed author list alongside the other ``info``
+fields; no registry API changes. Unchanged by ADR-0033 (the key already
+followed the dialect rule).
 <<<
 
 
 [REQUIREMENT]
 UID: REQ-IRJSON-012
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: Per-Option Value Holders, Option/Positional Env Annotations, and Allowed Values (2026-09-24 MAN-PAGE-GEN Addendum)
 RELATIONS:
@@ -711,27 +798,43 @@ RELATIONS:
   VALUE: REQ-IRJSON-003
 STATEMENT: >>>
 MAN-PAGE-GEN's side-by-side audit (help vs generated man) drove the emitter
-to full annotation parity.  Complementing the existing facet mapping:
+to full annotation parity.  Complementing the command-node mapping:
 
-  * OPTION VALUE HOLDERS (bug fix + enrichment): the "arguments" array is
-    emitted for every option that CONSUMES values (arity maximum > 0) —
-    the previous Needs_Value (Minimum_Required > 0) test suppressed the
-    holder for every optional value-taking option.  The first holder's
-    "name" SHALL be the producer-derived display placeholder (long name
-    upper-cased with dashes folded to underscores — the help pipeline's
-    <NAME> spelling), replacing the constant "VALUE".
-  * ALLOWED VALUES: options AND standalone environment entities with a
-    registered value constraint emit it verbatim as "x-aclida-allowed"
-    (single-line description); when per-value help text is registered
-    (constrained enumerations), options ALSO emit the structured
-    "x-aclida-allowed-details" array of {value, description}, after
-    "x-aclida-allowed" (the details never replace the single-line form).
+  * OPTION VALUE HOLDERS: the base ``"arguments"`` array (one element) is
+    emitted for every option that CONSUMES values (arity maximum > 0),
+    never for a flag.  The holder's ``"name"`` SHALL be the
+    producer-derived display placeholder (long name upper-cased with
+    dashes folded to underscores — the help pipeline's <NAME> spelling;
+    the short spelling for a short-only option).  Holder member order:
+    ``name``, ``required`` (REQ-IRJSON-018), ``arity``,
+    ``acceptedValues``, ``x-aclida-type`` (REQ-IRJSON-019),
+    ``x-aclida-delimiter``, ``x-aclida-delimiter-alternatives``,
+    ``x-aclida-word-capture``, ``x-aclida-implicit-value``
+    (REQ-IRJSON-018).  Per ADR-0033 §10.2, ``x-aclida-type``,
+    ``acceptedValues`` and ``arity`` sit on the holder; every other
+    option facet (default, default hint, allowed text, completion hint
+    and provider, env, sensitive, occurrences, deprecation, category,
+    builtin, recursive) sits on the option object.
+  * ALLOWED VALUES: an option or positional with a registered value
+    constraint SHALL carry ``"x-aclida-allowed"``, exactly the help's
+    "Allowed:" text (e.g. ``[1 .. 65535]``); a standalone environment
+    entry carries it as ``"allowed"`` (REQ-IRJSON-013).  The finite input
+    spellings are the holder's ``acceptedValues`` and the per-value
+    details (image, aliases, description) live in
+    ``x-aclida-type.values`` (REQ-IRJSON-019); the ``aclida-1``
+    ``x-aclida-allowed-details`` array is removed.
+  * COMPLETION: ``"x-aclida-completion-hint"`` carries the lowercase API
+    value-hint name (``file_path``, ``dir_path``, ``hostname``, ...; was
+    ``x-aclida-type`` in ``aclida-1``) when a hint is set, and
+    ``"x-aclida-completion-provider": true`` marks an entity with a
+    completion provider, on option and positional objects.
   * POSITIONAL ENV ANNOTATIONS: positional objects emit "x-aclida-env"
     (the effective, prefix-resolved variable name) when a binding exists,
-    matching the help pipeline's positional rows.
-  * ARITY: the "maximum" of a positional's arity and of an option value
-    holder is the DECLARED maximum (the bound the parser enforces); only
-    an unbounded arity is emitted as 1024 (worked-example convention).
+    matching the help pipeline's positional rows (REQ-IRJSON-006).
+  * ARITY: the arity of a positional and of an option value holder is
+    ``{minimum, maximum?}`` with the DECLARED bounds the parser enforces;
+    ``maximum`` is omitted when unbounded (REQ-IRJSON-019; the 1024
+    sentinel is retired).
   * POSITIONALS ARE NOT OPTIONS: a positional argument registered through
     ``Add_Option`` appears in "arguments" only, never in "options".
   * DETERMINISM: all additions participate in the byte-stable golden
@@ -746,14 +849,19 @@ renderer faithful without registry access (REQ-MAN-002's schema-only rule).
 <<<
 COMMENT: >>>
 Consumer: FUNC-MAN-008/017 entries + REQ-MAN-009 (annotation parity).
-The prior golden fixtures remain pinned; the holder-line additions change
-only option objects that take values (byte drift reviewed at regeneration).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): ``x-aclida-allowed-details``
+removed (folded into ``x-aclida-type.values``), ``x-aclida-allowed``
+emitted whenever constrained, holder gains ``acceptedValues`` and
+``x-aclida-type``, the completion hint renamed
+``x-aclida-completion-hint``, unbounded arity emitted without
+``maximum`` (was 1024).
 <<<
 
 
 [REQUIREMENT]
 UID: REQ-IRJSON-013
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Must
 TITLE: x-aclida-environments Facet — Standalone Environment Entities (2026-09-24 MAN-PAGE-GEN Addendum)
 RELATIONS:
@@ -765,32 +873,44 @@ STATEMENT: >>>
 When a command declares standalone environment entities
 (Root_Command.Add_Environment_Variable, FUNC-ENV-002/013/014 entities), the
 serializer SHALL emit them on THAT command's node as
+``"x-aclida-environments"``, an array of entries whose keys are camelCase
+(inside an ``x-aclida-*`` value, REQ-IRJSON-007), in this member order:
 
-    "x-aclida-environments": [
-      { "name": "<VAR>",
-        "description": <TranslatableText?>,
-        "x-aclida-default": "<image>"?,
-        "x-aclida-default-hint": "<text>"?,
-        "x-aclida-allowed": "<description>"?,
-        "x-aclida-inheritable": false? },
-      ... ]
+  * ``name``        — the variable name;
+  * ``description`` — omitted when empty;
+  * ``default``     — the declared default: a string for one value, an
+    array of strings for several (REQ-IRJSON-019); or ``defaultHint``,
+    the display-only hint, when no default is declared (never both);
+  * ``allowed``     — the help's "Allowed:" text, when constrained;
+  * ``type``        — the typed-value object of REQ-IRJSON-019, when the
+    entity is typed; a presence variable is
+    ``{"kind": "boolean_presence", "presenceMeans": <bool>}`` (no
+    separate presence field);
+  * ``sensitive``, ``allowEmpty``, ``required`` (the arity minimum is
+    above 0), ``hidden`` — each ``true`` only when set, omitted
+    otherwise;
+  * ``category``    — ``{name, description?}`` (REQ-IRJSON-005);
+  * ``recursive``   — ``true`` when the entity is inheritable (registered
+    with ``Inheritable => True``, the default), omitted otherwise
+    (REQ-IRJSON-017).
+
   * Owner node: each entity appears once, on the node of its declaring
     command (the root for the root-level registration, FUNC-ENV-014); a
     node that declares none omits the member.  The scope of an entity on
-    the descendants is derived by consumers from the tree and the
-    inheritable marker, as for options (REQ-IRJSON-017).
-  * ``"x-aclida-inheritable": false`` is emitted only for an entity
-    registered with ``Inheritable => False`` (emit-when-non-default).
+    the descendants is derived by consumers from the tree and
+    ``recursive``, as for options (REQ-IRJSON-017).
+  * Hidden entities are emitted with ``"hidden": true``; documentation
+    renderers skip them.
   * Registration order (declaration order) within one node.
   * Completeness: every declared entity is emitted; the caller's feed is
     unbounded (``Add_Environment_Entity`` / ``Set_Environment_Entities`` on
     an unbounded vector), so no entity is ever dropped for lack of room.
-  * Encoding per REQ-IRJSON-009; all values pre-resolved by the caller
-    (captured-feed discipline — Add_Environment_Entity entries with the
-    emitter never dereferencing the handle).
-  * Consumers: the aclida-doc renderers document on each page the entities
-    in scope on its command (parity: the help pipeline lists the same on
-    that command's help) per REQ-MAN-009 and FUNC-MKDN-012.
+  * Encoding per REQ-IRJSON-009; the facts are read through the public
+    Arguments API from the captured handle of each entity.
+  * Consumers: the aclida-doc renderers document on each page the
+    non-hidden entities in scope on its command (parity: the help pipeline
+    lists the same on that command's help) per REQ-MAN-009 and
+    FUNC-MKDN-012.
 <<<
 RATIONALE: >>>
 Losslessness gap found by MAN-PAGE-GEN's fixture work: the help pipeline
@@ -806,12 +926,19 @@ Amended 2026-10-02 for FUNC-ENV-014 (ADR-0032): no longer root-only (the
 member sits on the declaring node), inheritable marker added, and the feed
 made unbounded: the former 64-entry table silently dropped EVERY entity when
 an application declared more than 64.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2, §6): entry keys camelCase
+(``x-aclida-default`` -> ``default``, ``x-aclida-default-hint`` ->
+``defaultHint``, ``x-aclida-allowed`` -> ``allowed``), the value facets
+added (``type``, ``sensitive``, ``allowEmpty``, ``required``, ``hidden``,
+``category``, multi-value ``default``), and ``"x-aclida-inheritable":
+false`` replaced by ``"recursive": true`` on the inheritable entities.
 <<<
 
 
 [REQUIREMENT]
 UID: REQ-IRJSON-014
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Must
 TITLE: x-aclida-occurrences Facet — Option and Flag Occurrence Policy
 RELATIONS:
@@ -833,8 +960,9 @@ effective occurrence policy (FUNC-PARSE-025) of that option or flag as
     ``"last-wins"``; ``Single`` SHALL be expressed by omitting the member.
   * "Effective" means after applying the root default policy (the
     ``Root_Command`` setter of FUNC-PARSE-025) to options and flags declared
-    without an explicit policy: the consumer SHALL NOT need to know the root
-    default to interpret an option object.
+    without an explicit policy, registry-only definitions included: the
+    consumer SHALL NOT need to know the root default to interpret an
+    option object.
   * Positional argument objects SHALL NOT carry the member.
   * The option object SHALL carry ``"required": true`` if and only if the
     option is declared ``Required`` (FUNC-PARSE-026), never on account of
@@ -847,20 +975,19 @@ COMMENT: >>>
 ADR-0029 section 4 ("Command IR dump"), roadmap OPTION-OCCURRENCE-POLICY,
 KI-003. Lets the external renderers (aclida-man, Markdown) document the
 repeat semantics (e.g. the FUNC-HELP-015 ellipsis) without registry access
-(REQ-MAN-002 schema-only rule). The facet must be added to the coverage
-audit of REQ-IRJSON-007 and to the superset schema annex (DOC-PIVOT).
-The ``required`` bullet follows FUNC-PARSE-024/026. ``Emit_Def_Option`` in
-``aclida-cli-command-serialization.adb`` currently derives the member from
-``Args.Is_Required`` (arity minimum > 0), and for options ``Is_Required``
-becomes the ``Required`` declaration. Golden fixtures will drift for option
-objects previously carrying ``"required": true`` (byte drift reviewed at
-regeneration).
+(REQ-MAN-002 schema-only rule). The ``required`` bullet follows
+FUNC-PARSE-024/026.
+
+Amended 2026-10-03: status Draft -> Implemented (realised by
+``Emit_Occurrences`` and the declaration-based ``required`` of
+``Emit_Feed_Option``); the facet is part of the coverage audit and the
+annex (ADR-0033).
 <<<
 
 
 [REQUIREMENT]
 UID: REQ-IRJSON-015
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Flag Facets Match the Runtime — Negation and Counter Defaults
 RELATIONS:
@@ -874,13 +1001,16 @@ Flag objects of the dump SHALL describe the flag as the parser accepts it:
   * ``"x-aclida-no-negation": true`` SHALL be emitted on every flag object
     whose ``--no-`` form the parser rejects, including the flags that exist
     only as registry definitions (the built-in ``--help`` flag).
-  * ``"x-aclida-default"`` SHALL be omitted on a flag whose effective
-    occurrence policy is ``Repeatable`` (a counter, FUNC-HELP-017), and on
-    a flag declared ``Hide_Default_Value`` (the help hides it too).
+  * A flag's ``"x-aclida-default"``, when emitted, is the string
+    ``"true"`` or ``"false"`` (never a hint, never ``x-aclida-type``,
+    ADR-0033 §10.10).  It SHALL be omitted on a flag whose effective
+    occurrence policy is ``Repeatable`` (a counter, FUNC-HELP-017), and
+    on a flag declared ``Hide_Default_Value`` (the help hides it too).
   * The built-in ``--version`` flag (``-V`` unless taken) SHALL be emitted
     on the root command, after the built-in ``--help``, as the help lists
     it, with ``"x-aclida-no-negation": true`` and
-    ``"x-aclida-inheritable": false``.
+    ``"x-aclida-builtin": true``, and without ``recursive`` (it is not
+    inheritable, REQ-IRJSON-017).
   * ``"x-aclida-allowed"`` carries the help pipeline's allowed-values text
     (FUNC-HELP-017 spellings).
   * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
@@ -889,14 +1019,18 @@ COMMENT: >>>
 KI-020 (session S2b, 2026-09-29). The man renderer showed the built-in
 help as ``-h, --[no-]help`` and the counter ``--debug`` with
 ``[default: false]`` because the dump did not carry these facts.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the non-inheritable
+``--version`` is expressed by the absence of ``recursive`` (was
+``"x-aclida-inheritable": false``) and carries ``x-aclida-builtin``.
 <<<
 
 
 [REQUIREMENT]
 UID: REQ-IRJSON-016
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Should
-TITLE: Command Examples Facet
+TITLE: Command Examples Facet (x-aclida-examples)
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-IRJSON-003
@@ -906,11 +1040,13 @@ STATEMENT: >>>
 A command node SHALL carry the usage examples declared on that command
 (FUNC-HELP-019) as
 
-    "examples": [ { "command": "<command line>",
-                    "description": "<text>"? }, ... ]
+    "x-aclida-examples": [ { "command": "<command line>",
+                             "description": "<text>"? }, ... ]
 
-  * the object form of the OpenCLI ``examples`` items proposed by the
-    superset annex (``schema-delta.md``, ``examples[].description``);
+  * the document form (ADR-0033 dialect rule) of the object-form
+    ``examples`` items proposed by the superset annex
+    (``schema-delta.md``, ``examples[].description``); the base OpenCLI
+    ``examples`` member SHALL NOT be emitted;
   * declaration order; ``description`` omitted when empty; the member is
     omitted when the command has no example;
   * the dump input is fed by the caller (``Add_Dump_Example``), like the
@@ -920,14 +1056,18 @@ A command node SHALL carry the usage examples declared on that command
 COMMENT: >>>
 KI-027 (session S2b, 2026-09-29): consumed by aclida-doc for the man
 EXAMPLES section (FUNC-MAN-017) and the Markdown Examples section.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): key ``examples`` ->
+``x-aclida-examples`` (the object form is an annex proposal, not an
+OpenCLI 0.1 field).
 <<<
 
 
 [REQUIREMENT]
 UID: REQ-IRJSON-017
-STATUS: Approved
+STATUS: Implemented
 PRIORITY: Should
-TITLE: Non-Inheritable Option Facet
+TITLE: Inheritance Facet — Base OpenCLI recursive
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-IRJSON-003
@@ -936,20 +1076,24 @@ RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-ENV-014
 STATEMENT: >>>
-An option or flag object SHALL carry ``"x-aclida-inheritable": false`` when
-the option is declared non-inheritable (``Inheritable => False``), that is
-when the parser does not accept it at the descendants of its command
-(FUNC-PARSE-027).  A standalone environment entity object
-(``x-aclida-environments[]``, REQ-IRJSON-013) SHALL carry the same member
-when the entity is registered with ``Inheritable => False`` (FUNC-ENV-014):
+An option or flag object SHALL carry the base OpenCLI member
+``"recursive": true`` when the option is inheritable, that is when the
+parser accepts it at the descendants of its command (FUNC-PARSE-027): a
+feed handle declared ``Inheritable`` (the default), or a registry-only
+definition marked ``Inherited``.  A standalone environment entry
+(``x-aclida-environments[]``, REQ-IRJSON-013) SHALL carry
+``"recursive": true`` when the entity is inheritable (FUNC-ENV-014):
 
-  * emitted only when non-inheritable (emit-when-non-default, like the
-    other ``x-aclida-*`` facets); an absent facet means inheritable;
-  * never emitted on positional arguments, nor on the options that exist
-    only as registry definitions (the built-in ``--help``); the built-in
-    ``--version`` flag, root only, carries it (REQ-IRJSON-015);
+  * emitted only when inheritable; an absent member means NOT inherited
+    (the OpenCLI default ``false``);
+  * never emitted on positional arguments;
+  * the built-in ``--help`` — the registry-only built-in help definition
+    — SHALL be emitted ONCE, on the root, with ``"recursive": true`` and
+    ``"x-aclida-builtin": true`` (ADR-0033 §10.12), and no longer on every
+    sub-command; the built-in ``--version`` flag, root only, is not
+    inheritable and carries no ``recursive`` (REQ-IRJSON-015);
   * consumers deriving the inherited options of a sub-command from the
-    dump tree (FUNC-MAN-026, FUNC-MKDN-015) skip the ancestor options that
+    dump tree (FUNC-MAN-026, FUNC-MKDN-015) keep the ancestor options that
     carry it, the selection of the help (FUNC-HELP-018);
   * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
 <<<
@@ -958,15 +1102,21 @@ KI-038 (session S2c, 2026-09-30). Without this fact the man and Markdown
 pages listed a non-inheritable ancestor option among the inherited
 options, while the help left it out.
 
-Amended 2026-10-02 for FUNC-ENV-014: the member also marks a non-inheritable
-standalone environment entity; the renderers then leave it off the pages of
-the descendants of its declaring command.
+Amended 2026-10-02 for FUNC-ENV-014: the member also marks the scope of a
+standalone environment entity; the renderers leave a non-inheritable one
+off the pages of the descendants of its declaring command.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the ``aclida-1``
+``"x-aclida-inheritable": false`` (emitted on non-inheritable objects) is
+replaced by the base OpenCLI ``"recursive": true`` (emitted on inheritable
+objects); the built-in ``--help`` is emitted once on the root, and
+``aclida-doc`` lists it among the own options of every descendant.
 <<<
 
 
 [REQUIREMENT]
 UID: REQ-IRJSON-018
-STATUS: Draft
+STATUS: Implemented
 PRIORITY: Should
 TITLE: Option Value Surface Facets — Optional Value, Implicit Values, Delimiters, Default Hint
 RELATIONS:
@@ -991,8 +1141,9 @@ external renderers document it without registry access:
     (minimum >= 1).
   * IMPLICIT VALUES: that holder SHALL carry
     ``"x-aclida-implicit-value"``, a string built with the same convention
-    as ``x-aclida-default`` (the display string of the implicit value or
-    values). The member SHALL appear on no other holder.
+    as the display string of ``x-aclida-default`` (the display string of
+    the implicit value or values). The member SHALL appear on no other
+    holder.
   * DELIMITERS (FUNC-PARSE-015): the value holder of an option with
     declared delimiters SHALL carry ``"x-aclida-delimiter"``, a
     one-character string holding the canonical (first) delimiter, and,
@@ -1007,13 +1158,16 @@ external renderers document it without registry access:
     ``"x-aclida-word-capture": "variadic"``; the member SHALL be omitted
     for the default ``One_Word`` mode and on every holder without
     delimiters.
-  * DEFAULT HINT (FUNC-HELP-020): an option object, a flag object and a
-    standalone environment entity object (REQ-IRJSON-013) SHALL carry
-    ``"x-aclida-default-hint"``, a string holding the declared hint
-    verbatim, only when the hint is non-empty. It SHALL never appear
-    together with ``x-aclida-default`` on the same object.
-  * Positional argument objects SHALL carry none of these members (the
-    pivot keys stay legal on them for other producers).
+  * DEFAULT HINT (FUNC-HELP-020): a valued option object and a positional
+    object SHALL carry ``"x-aclida-default-hint"``, and a standalone
+    environment entry ``"defaultHint"`` (REQ-IRJSON-013), a string holding
+    the declared hint verbatim, only when the hint is non-empty and no
+    default value is declared. It SHALL never appear together with the
+    default (``x-aclida-default`` / ``default``) on the same object. A
+    flag never carries a hint (REQ-IRJSON-015).
+  * Positional argument objects SHALL carry none of the holder members
+    above (optional value, implicit value, delimiters, word capture); the
+    pivot keys stay legal on them for other producers.
   * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
 
 Acceptance criteria:
@@ -1039,9 +1193,244 @@ ADR-0031 sections 2 ("IR"), 3 and 4 ("IR"), KI-012, KI-015. Pivot alignment
 (ADR-0023): reuse the standard OpenCLI ``required`` field and the existing
 ``x-aclida-delimiter`` / ``-alternatives`` keys before adding new
 ``x-aclida-*`` keys; ``x-aclida-implicit-value``,
-``x-aclida-word-capture`` and ``x-aclida-default-hint`` are new and must be added to the superset schema
-annex (DOC-PIVOT). Both callers of ``Emit_Value_Holder``
-(``aclida-cli-command-serialization.adb``) currently pass
-``Required => True`` for option holders. The coverage audit of
-REQ-IRJSON-007 is extended in this document's intro.
+``x-aclida-word-capture`` and ``x-aclida-default-hint`` are part of the
+annex (ADR-0033).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2, §6): status Draft ->
+Implemented; positionals now carry the default hint (positional value
+facets, REQ-IRJSON-019) but still none of the holder members; the
+environment entry spells the hint ``defaultHint``; flags never carry a
+hint.
+<<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-019
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Typed Values (x-aclida-type), acceptedValues, Arity Without Sentinel, Multi-Value Defaults, Positional Value Facets
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-012
+- TYPE: Parent
+  VALUE: REQ-IRJSON-007
+STATEMENT: >>>
+The dump SHALL carry the value facts of every value-taking entity
+(ADR-0033 §4, §5, §6, §8):
+
+  * TYPED VALUE: a typed entity's value holder (an option's
+    ``arguments[0]``, a positional object, a standalone environment entry
+    as ``type``) SHALL carry ``"x-aclida-type"``, an object built from
+    ``Abstract_Argument.Get_Type_Info``, members in this order, each
+    omitted when it does not apply:
+      - ``kind`` — ``integer`` | ``modular`` | ``float`` |
+        ``fixed_point`` | ``enumeration`` | ``string`` | ``boolean`` |
+        ``boolean_presence``;
+      - ``minimum``, ``maximum``, ``modulus`` — strings in the decimal
+        form the help prints (no precision loss for fixed and modular
+        types); ``digits`` (number, float types); ``delta`` (string,
+        fixed-point types); ``acceptsRadix`` (only when ``true``);
+      - ``values`` — enumeration values ``[{value, image, aliases?,
+        description?}]`` (``value`` the input spelling, ``image`` the Ada
+        image); ``caseInsensitive`` (only when ``true``);
+      - string constraints: ``length {minimum?, maximum?}``,
+        ``nonEmpty`` (``true``), ``charset``, ``forbiddenCharset``,
+        ``prefix``, ``suffix``, ``contains``, ``allowedValues[]``,
+        ``forbiddenValues[]``;
+      - ``booleanForms {yesNo, numeric, onOff}`` (kind ``boolean``, all
+        three booleans emitted); ``presenceMeans`` (kind
+        ``boolean_presence``);
+      - ``validators {count, typeValidator}`` when any custom validator
+        or a type validator is attached (a custom validator has no
+        identity in the API: only its count is emitted).
+    Untyped entities and flags SHALL carry no ``x-aclida-type``.
+  * ACCEPTED VALUES: a finite value set SHALL be listed as the base
+    OpenCLI ``"acceptedValues"`` on the holder: the enumeration
+    representations, the allowed values of a string, or the Boolean
+    spellings in effect (``true``/``false``, plus ``yes``/``no``,
+    ``1``/``0``, ``on``/``off`` per enabled form); omitted otherwise.
+    Aliases and Ada images live only in ``x-aclida-type.values``.
+  * ARITY: ``{"minimum": n, "maximum": m}``; ``minimum`` always emitted,
+    ``maximum`` emitted when bounded (including 1) and OMITTED when
+    unbounded. The ``aclida-1`` 1024 sentinel is retired.  Inside an
+    ``arity`` object an omitted ``maximum`` means unbounded.
+  * DEFAULTS: the declared default(s) of a valued option, a positional or
+    a standalone entry SHALL be emitted (``x-aclida-default`` on the
+    option or positional object, ``default`` in an environment entry) as
+    a string for one value and as an array of strings for several, in
+    declaration order, each value rendered as the string the parser
+    re-accepts (``Get_Default_Value``); a declared empty value is emitted
+    as the explicit empty string ``""``; absent means no default.  Without a
+    default, the display-only hint applies (REQ-IRJSON-018).
+  * POSITIONAL VALUE FACETS: a positional object carries, in this member
+    order: ``name``, ``required`` (``true`` when its arity minimum is
+    above 0), ``description``, ``arity``, ``acceptedValues``,
+    ``x-aclida-type``, ``x-aclida-env``, ``hidden``,
+    ``x-aclida-category``, ``x-aclida-sensitive``,
+    ``x-aclida-completion-hint``, ``x-aclida-completion-provider``,
+    ``x-aclida-default`` or ``x-aclida-default-hint``,
+    ``x-aclida-allowed``, ``x-aclida-deprecated``,
+    ``x-aclida-deprecation-message``.
+  * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
+<<<
+RATIONALE: >>>
+Typed values (kind, bounds, enumeration aliases, string constraints) never
+reached the ``aclida-1`` dump, so external validators, completion
+generators and documentation renderers could not state what a value
+accepts. ``maximum: 1024`` for "unbounded" was ambiguous with a declared
+1024, and only the first default value was emitted.
+<<<
+COMMENT: >>>
+ADR-0033 §4, §5, §6, §8, §10.2..§10.4, §10.10. The ``Get_Type_Info``
+primitive is overridden by each constrained-type generic (no behaviour
+change). Consumer: ``aclida-doc`` reads ``x-aclida-type`` (the Markdown
+Arguments table renders the positional's ``kind``, FUNC-MKDN-009) and
+reads an absent ``maximum`` as unbounded.
+<<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-020
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Application-Wide Settings on info, Root Metadata, Built-In Markers
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-002
+- TYPE: Parent
+  VALUE: REQ-IRJSON-003
+- TYPE: Parent
+  VALUE: REQ-IRJSON-007
+STATEMENT: >>>
+The dump SHALL carry the application-wide parser settings, the root
+metadata and the built-in markers (ADR-0033 §3, §7, §10.7, §10.8,
+§10.12):
+
+  * INFO SETTINGS, after ``x-aclida-authors``, in this order:
+      - ``x-aclida-epilogue`` — the root epilogue, omitted when empty;
+      - ``x-aclida-unknown-params`` — always: the application-wide
+        unknown-parameter mode, ``strict`` | ``permissive`` |
+        ``collector``;
+      - ``x-aclida-collected-argument-warning`` — always: boolean;
+      - ``x-aclida-conflict-strategy`` — always: ``local-priority`` |
+        ``global-priority`` | ``strict-error`` | ``merge-values``;
+      - ``x-aclida-variadic-terminator`` — always: ``"++"``;
+      - ``x-aclida-value-providers`` — the registered value providers'
+        names in precedence order, omitted when none;
+      - ``x-aclida-shortcuts`` — only when shortcut expansion is enabled:
+        ``{"providers": [{name, entries?}]}`` in chain order;
+        ``entries`` (``[{alias, expansion[]}]``) only for a static
+        provider (``Static_Shortcut_Provider``), whose entries the API
+        can enumerate; a file or dynamic provider is a name only;
+      - ``x-aclida-hooks`` — the registered hooks, omitted when none, in
+        the hook registry's order (the engine keeps it sorted by
+        priority): ``{point, priority, command?}``, ``point`` the
+        kebab-case of the API hook-point name (``on-pre-parse``,
+        ``on-post-handler``, ...), ``command`` the space-separated path
+        below the root of a command-scoped hook (omitted for a global or
+        root hook); hooks carry no description.
+  * PER-COMMAND OVERRIDES: ``x-aclida-unknown-params`` and
+    ``x-aclida-collected-argument-warning`` on a command object only when
+    that command overrides the application-wide value (REQ-IRJSON-003).
+  * ROOT METADATA: the root command object SHALL carry the base OpenCLI
+    ``"metadata"`` array ``[{name, value}]`` of the ``Set_Metadata``
+    entries, in the key order of the root's metadata map, omitted when
+    empty; no other command carries it.
+  * BUILT-IN MARKERS: ``"x-aclida-builtin": true`` SHALL mark the
+    framework-generated commands (``help``, ``version``, ``completion``,
+    ``__complete``, ``shortcut`` and its ``add`` / ``remove`` / ``list``
+    children) and the built-in options (``--help``, ``--version``);
+    renderers keep their own treatment of them. ``__dump-registry`` is
+    never emitted (REQ-IRJSON-008).
+  * DETERMINISM: part of the byte-stable golden contract (REQ-IRJSON-010).
+<<<
+RATIONALE: >>>
+Application-wide parser settings, the epilogue, metadata and hooks never
+reached the ``aclida-1`` dump, and nothing distinguished a framework
+built-in from an application declaration, so external tools could neither
+reproduce the parsing behaviour nor filter the built-ins.
+<<<
+COMMENT: >>>
+ADR-0033 §3, §7, §10.7, §10.8, §10.11, §10.12. The info settings are fed
+by ``Handle_Dump_Registry`` from the root (``Epilogue``, ``Unknown_Mode``,
+``Collected_Warning``, ``Conflict``, providers, hook registry); the
+built-in command ids through ``Add_Builtin_Command``; the help flag's long
+name through ``Dump_Input.Help_Long_Name``.
+<<<
+
+
+[REQUIREMENT]
+UID: REQ-IRJSON-021
+STATUS: Implemented
+PRIORITY: Must
+TITLE: Root x-aclida-constraints — Relationship Kinds, Value and Rule Trees, Argument References
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-003
+- TYPE: Parent
+  VALUE: REQ-IRJSON-007
+STATEMENT: >>>
+The constraints registered on the root (``Add_Constraint``) SHALL be
+emitted on the root command object as ``"x-aclida-constraints"``, in
+registration order, omitted when none (ADR-0033 §9, §10.5, §10.6). Each
+entry, members in this order:
+
+  * ``kind`` — from ``Typed_Rule.Origin``: ``mutually-exclusive`` |
+    ``at-least-one`` | ``exactly-one`` | ``co-occurring`` | ``requires`` |
+    ``implies`` | ``conflicts`` (the relationship helpers), ``value``
+    (the value-driven ``When_*`` helpers), ``rule`` (the generic
+    ``Rule``);
+  * ``id`` — the rule id, omitted when empty;
+  * ``severity`` — always: ``error`` | ``warning``;
+  * ``message`` — the custom message, omitted when empty;
+  * ``members`` — the argument references of the rule, for every kind
+    except ``rule``, the source first for the directional kinds;
+  * ``when`` / ``then`` — the condition and effect trees, for the kinds
+    ``value`` and ``rule`` only.
+
+ARGUMENT REFERENCES (``members[]``, a node's ``arg`` and ``args[]``) are
+objects ``{name, command?}``: ``name`` is the spelling the help prints
+(``--format``, ``-x`` for a short-only option, a positional's name);
+``command`` is the space-separated path of the owning command below the
+root (``"config get"``), omitted for the root and omitted when the handle
+is not in the argument feed.
+
+CONDITION NODES are ``{op, arg?, value?, values?, minimum?, maximum?,
+of?}`` and EFFECT NODES ``{op, args?, message?, of?}``:
+
+  * ``op`` is the kebab-case of the ``Rule_Op`` name without its
+    ``Op_`` prefix: conditions ``present``, ``absent``, ``and``, ``or``,
+    ``not``, ``always``, ``never``, ``eq``, ``ne``, ``lt``, ``le``,
+    ``gt``, ``ge``, ``in-range``, ``one-of``, ``not-one-of``,
+    ``length-lt``, ``length-le``, ``length-gt``, ``length-ge``,
+    ``length-in-range``, ``starts-with``, ``ends-with``, ``contains``,
+    ``only-chars``, ``without-chars``; effects ``must-have``,
+    ``must-have-one``, ``must-not-have``, ``exactly-one`` (only
+    reachable in a generic ``Rule``), ``fail``, ``and``, ``or``; a node
+    the producer cannot describe degrades to ``{"op": "unknown"}``,
+    never to a wrong fact;
+  * ``values`` (array) for ``one-of`` / ``not-one-of``; ``minimum`` /
+    ``maximum`` (strings) for ``in-range`` and ``length-in-range``;
+    ``value`` (string) for the comparisons, the ``length-lt|le|gt|ge``
+    operators and the text operators; ``present`` / ``absent`` carry
+    ``arg`` only;
+  * ``of`` lists the child nodes of ``and`` / ``or`` / ``not`` (``not``
+    takes a one-element ``of``);
+  * ``message`` on ``fail`` when the rule carries a custom one.
+
+The facts come from the ``Describe`` primitives of the condition and
+effect nodes and from ``Typed_Rule.Origin`` (no evaluation change);
+``To_String`` (translated, lossy) is never used as structure. The API has
+no environment-variable condition: none is defined.
+<<<
+RATIONALE: >>>
+The constraint system never reached the ``aclida-1`` dump. Root scope
+follows the API (constraints are registered on the root only); argument
+references carry their command path because a root-scoped constraint may
+involve arguments of any command, where bare names would clash.
+<<<
+COMMENT: >>>
+ADR-0033 §9, §10.5, §10.6. The annex Contribution 2 is amended to this
+vocabulary and to root scope. Found alongside: ``Exactly_One`` always
+failed at run time (its pair condition was dropped); fixed separately.
 <<<

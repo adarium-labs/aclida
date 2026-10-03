@@ -11,7 +11,7 @@
 --    Crate root of the aclida-doc TOOL crate: the single generic,
 --    format-neutral external documentation tool (ADR-0025) that consumes the
 --    Command IR JSON dump document (ADR-0023, envelope "opencli"="0.1" /
---    "schema"="aclida-1", emitted by the hidden __dump-registry subcommand)
+--    "schema"="aclida-2", emitted by the hidden __dump-registry subcommand)
 --    via the pipe recipe
 --
 --        myapp __dump-registry | aclida-doc --output-dir man/

@@ -32,7 +32,7 @@ Show filesystem statistics for one or more paths
 
 | Argument | Description |
 | --- | --- |
-| `paths` | File-system paths to inspect (one or more) (required; variadic; env: SHOWCASE\_PATHS) |
+| `paths` | File-system paths to inspect (one or more) (required; variadic; kind: string; env: SHOWCASE\_PATHS) |
 
 ## Environment
 

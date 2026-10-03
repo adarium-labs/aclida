@@ -46,7 +46,7 @@ marked `Hidden` are excluded from generation.
 ```
 
 This hidden subcommand prints the **Command IR JSON dump** (`schema:
-"aclida-1"`) to stdout and exits 0. It is the single documentation artifact:
+"aclida-2"`) to stdout and exits 0. It is the single documentation artifact:
 lossless, deterministic, and valid for any conformant consumer.
 
 ### 3. Render the pages

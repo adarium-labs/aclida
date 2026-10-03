@@ -32,7 +32,7 @@ Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL
 
 | Argument | Description |
 | --- | --- |
-| `shell` | Shell to generate completions for (auto-detected when omitted) (env: DOCGEN\_SHELL) |
+| `shell` | Shell to generate completions for (auto-detected when omitted) (kind: enumeration; env: DOCGEN\_SHELL) |
 
 ## Environment
 

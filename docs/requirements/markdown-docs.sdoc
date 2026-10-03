@@ -46,10 +46,11 @@ Per ADR-0023 (``docs/adr/0023-pivot-first-command-ir-export.md``) and
 ADR-0024 (``docs/adr/0024-renderers-as-external-schema-only-tools.md``), the
 generator renders the **Command IR JSON dump document** — the single lossless
 OpenCLI + Aclida superset export (envelope ``"opencli": "0.1"`` / ``"schema":
-"aclida-1"``) emitted by the hidden ``__dump-registry`` subcommand — into
-GFM/CommonMark reference documentation.  It is built like MAN-PAGE-GEN: an
-**external, schema-only tool crate** that MUST NOT import ``Aclida.CLI.*``
-(only the ``libs/common`` utilities crate is permitted).
+"aclida-2"``, ADR-0033) emitted by the hidden ``__dump-registry``
+subcommand — into GFM/CommonMark reference documentation.  It is built
+like MAN-PAGE-GEN: an **external, schema-only tool crate** that MUST NOT
+import ``Aclida.CLI.*`` (only the ``libs/common`` utilities crate is
+permitted).
 
 Reconciling with the established MAN-PAGE-GEN tooling (commit 368d38c) and
 generalising it per ADR-0025, the external documentation renderer is a
@@ -97,6 +98,13 @@ Revision history:
   * 2026-10-01 — option value surface (ADR-0031, KI-012, KI-015): new
     REQ-MKDN-007 (default hint, optional-value placeholder, delimiter
     part), ``Draft``.
+  * 2026-10-03 — Command IR dialect ``aclida-2`` (ADR-0033): FUNC-MKDN-001,
+    FUNC-MKDN-007, FUNC-MKDN-009, FUNC-MKDN-012, FUNC-MKDN-013 and
+    FUNC-MKDN-015 amended to the ``aclida-2`` names and derivations
+    (``x-aclida-long-description``, ``x-aclida-parsing-mode``,
+    ``commands``, ``recursive``, env names derived from the per-object
+    ``x-aclida-env``, hidden standalone entities skipped, positional kind
+    from ``x-aclida-type``).  Statuses unchanged.
 
 Requirement status: ALL 25 requirements (FUNC-MKDN-001..019,
 REQ-MKDN-001..006) are ``Approved`` as of the 2026-09-25 Phase 1 gate,
@@ -116,8 +124,8 @@ STATEMENT: >>>
 The project SHALL provide Markdown documentation generation as an external
 tool whose input is derived exclusively from the **Command IR JSON dump
 document**: the single lossless OpenCLI + Aclida superset export (schema
-``aclida-1``) produced by the hidden ``__dump-registry`` subcommand
-(REQ-IRJSON-001..REQ-IRJSON-013; requirements document
+``aclida-2``, ADR-0033) produced by the hidden ``__dump-registry`` subcommand
+(REQ-IRJSON-001..REQ-IRJSON-021; requirements document
 ``02-functional/cli/command-ir-json-dump.sdoc``, doc UID ``REQ-FUNC``).
 
 The tool SHALL consume the dump document via the pipe recipe
@@ -138,13 +146,19 @@ The pre-pivot intake modelled Markdown export as an in-framework
 <<<
 COMMENT: >>>
 Consumed facets: per-command ``hidden`` (FUNC-MKDN-004),
-``description``/``longDescription`` (FUNC-MKDN-005, FUNC-MKDN-007),
-options/arguments (FUNC-MKDN-008, FUNC-MKDN-009), ``exitCodes``
-(FUNC-MKDN-011), environment facets (FUNC-MKDN-012, REQ-MKDN-002),
-``examples``, subcommand tree (FUNC-MKDN-010, FUNC-MKDN-014), topics
-(FUNC-MKDN-013), and the root ``info`` identity block (FUNC-MKDN-005).
-The tool identity (``aclida-man`` subcommand vs sibling binary) is a
-tech-spec decision.
+``description``/``x-aclida-long-description`` (FUNC-MKDN-005,
+FUNC-MKDN-007), options/arguments (FUNC-MKDN-008, FUNC-MKDN-009),
+``exitCodes`` (FUNC-MKDN-011), environment facets (FUNC-MKDN-012,
+REQ-MKDN-002), ``x-aclida-examples``, the ``commands`` tree
+(FUNC-MKDN-010, FUNC-MKDN-014), topics (FUNC-MKDN-013), and the root
+``info`` identity block (FUNC-MKDN-005).  The tool identity
+(``aclida-man`` subcommand vs sibling binary) is a tech-spec decision.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): schema marker ``aclida-2``
+(an ``aclida-1`` dump is rejected by the shared strict reader, REQ-MAN-001),
+REQ-IRJSON range extended to 021, consumed keys renamed
+(``longDescription`` -> ``x-aclida-long-description``, ``examples`` ->
+``x-aclida-examples``, ``subcommands`` -> ``commands``).
 <<<
 
 [REQUIREMENT]
@@ -309,8 +323,8 @@ PRIORITY: Must
 TITLE: Mandatory Section: Description
 STATEMENT: >>>
 Every generated command section SHALL include a Description subsection
-populated from the command's ``longDescription`` field in the dump when
-present, falling back to the short ``description``.
+populated from the command's ``x-aclida-long-description`` member in the
+dump when present, falling back to the short ``description``.
 
 When neither a long nor a short description is present in the dump, the
 section SHALL be omitted entirely per FUNC-MKDN-019.
@@ -324,6 +338,9 @@ COMMENT: >>>
 Conversion of any lightweight markup present in description strings is a
 technical-specification decision.  Multi-paragraph descriptions are
 supported.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the long description is read
+from ``x-aclida-long-description`` (was ``longDescription``).
 <<<
 
 [REQUIREMENT]
@@ -539,6 +556,13 @@ COMMENT: >>>
 The section is conditional on the presence of positional arguments
 (FUNC-MKDN-019).  Table-vs-list rendering follows the same technical-spec
 decision as Options (FUNC-MKDN-008).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the type/kind is the ``kind``
+of the positional's ``x-aclida-type`` object, rendered as the
+``kind: <kind>`` part of the argument's row (e.g. ``kind: integer``); an
+untyped positional carries no ``x-aclida-type`` and gets no kind part.
+Under ``aclida-1`` the dump carried no positional kind and the reader never
+filled it, so the part was never rendered; the Markdown goldens gained it.
 <<<
 
 [REQUIREMENT]
@@ -591,17 +615,19 @@ STATUS: Approved
 PRIORITY: Should
 TITLE: ENVIRONMENT Section
 STATEMENT: >>>
-When the dump carries environment facets — per-option ``x-aclida-env``,
-per-command ``x-aclida-envNames`` roll-ups (REQ-IRJSON-006), and
-``x-aclida-environments`` entities on any command (REQ-IRJSON-013) — the
-generator SHOULD emit an ENVIRONMENT subsection as a table documenting each
-variable name and its effect.
+When the dump carries environment facets — per-option and per-positional
+``x-aclida-env`` (REQ-IRJSON-006; a command's env-name list is derived by
+the reader from its own options' and positionals' ``x-aclida-env``, the dump
+carries no roll-up) and ``x-aclida-environments`` entities on any command
+(REQ-IRJSON-013) — the generator SHOULD emit an ENVIRONMENT subsection as a
+table documenting each variable name and its effect.
 
 The standalone entities listed on a command's page are those in scope on
-that command (FUNC-ENV-014): the entities of each ancestor that do not carry
-``"x-aclida-inheritable": false``, root first, then the page command's own
-entities, dump order within one command; they come first in the table, as
-in REQ-MAN-009, and one row per variable name is kept (the first wins).
+that command (FUNC-ENV-014): the entities of each ancestor carrying
+``"recursive": true``, root first, then the page command's own entities,
+dump order within one command; entities carrying ``"hidden": true`` are
+skipped; they come first in the table, as in REQ-MAN-009, and one row per
+variable name is kept (the first wins).
 
 Environment-variable names SHALL be rendered exactly as carried by the dump;
 the generator MUST NOT re-derive, re-prefix, re-case, or otherwise transform
@@ -623,6 +649,12 @@ every-page/per-command presentation, as in REQ-MAN-009.
 Amended 2026-10-02 for FUNC-ENV-014 (ADR-0032): standalone entities may be
 declared on any command; a page lists those in scope on its command (the
 help's selection), no longer the root's on every page.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the ``x-aclida-envNames``
+roll-up is gone (the reader derives the per-command name list from the
+per-object ``x-aclida-env``); an inheritable standalone entity is marked
+``"recursive": true`` (was: a non-inheritable one marked
+``"x-aclida-inheritable": false``); hidden entities are skipped.
 <<<
 
 [REQUIREMENT]
@@ -631,8 +663,8 @@ STATUS: Approved
 PRIORITY: Should
 TITLE: Topics Section
 STATEMENT: >>>
-When the dump marks topic commands (``parsingMode: "topic"`` /
-``x-aclida-topic``), the generator SHOULD include them in the generated
+When the dump marks topic commands (``"x-aclida-parsing-mode": "topic"``),
+the generator SHOULD include them in the generated
 documentation with a Topics-style representation so that topic content is
 discoverable rather than silently dropped.
 <<<
@@ -645,6 +677,10 @@ ordinary command sections.
 COMMENT: >>>
 The exact rendering of topic commands (separate section, list, or same
 pipeline as commands) is a technical-specification decision (Scope Notes).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): topic commands are marked by
+``"x-aclida-parsing-mode": "topic"``; the ``aclida-1`` ``parsingMode`` /
+``x-aclida-topic`` pair is retired.
 <<<
 
 [REQUIREMENT]
@@ -683,11 +719,12 @@ that propagate to descendants, the generator SHOULD document those inherited
 options distinctly from the subcommand's own options.
 
 The inherited set SHALL be derived from the dump document — the non-hidden
-options declared on the subcommand's transitive ancestor chain, without
-those carrying ``"x-aclida-inheritable": false`` (REQ-IRJSON-017),
-de-duplicated against the subcommand's own options, the selection of the
-help (FUNC-HELP-018) — and SHALL NOT be obtained from any help-renderer
-traversal (schema-only rule).
+options declared on the subcommand's transitive ancestor chain carrying
+``"recursive": true`` (REQ-IRJSON-017), de-duplicated against the
+subcommand's own options (which include the root's built-in ``--help``,
+listed by the reader among every descendant's own options), the selection
+of the help (FUNC-HELP-018) — and SHALL NOT be obtained from any
+help-renderer traversal (schema-only rule).
 
 The representation (a dedicated subsection, a table annotation, or another
 form) SHALL be a technical-specification decision.
@@ -701,6 +738,12 @@ dump tree keeps the renderer schema-only (REQ-MAN-002 analogue).
 COMMENT: >>>
 The exact criterion for "inherited" follows the dump-tree ancestor walk used
 by the man renderer; the golden tests (REQ-MKDN-002) pin the equivalence.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): inheritance is read from the
+base OpenCLI ``recursive`` member instead of
+``"x-aclida-inheritable": false``; the producer emits the built-in
+``--help`` once, on the root, and the reader propagates it to the own
+options of the descendants (per-page ``--help`` treatment unchanged).
 <<<
 
 [[/SECTION]]
@@ -1023,8 +1066,8 @@ requirements:
     fenced block (FUNC-MKDN-006).
   * **OPTIONS INHERITED representation** — dedicated subsection, table
     annotation, or another form (FUNC-MKDN-015).
-  * **``x-aclida-topic`` rendering** — how topic commands are presented
-    (FUNC-MKDN-013).
+  * **Topic rendering** (``"x-aclida-parsing-mode": "topic"``) — how topic
+    commands are presented (FUNC-MKDN-013).
   * **Index / cross-link conventions** — relative anchors versus page paths,
     and any generated index page (FUNC-MKDN-014).
   * **ASCII-principled ellipsis** — the output uses ``...`` rather than the

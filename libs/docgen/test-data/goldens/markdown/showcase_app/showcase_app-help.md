@@ -32,7 +32,7 @@ Display help information for any command.
 
 | Argument | Description |
 | --- | --- |
-| `command` | Command path to show help for (variadic; env: SHOWCASE\_COMMAND) |
+| `command` | Command path to show help for (variadic; kind: string; env: SHOWCASE\_COMMAND) |
 
 ## Environment
 

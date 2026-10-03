@@ -1,6 +1,6 @@
 {
   "opencli": "0.1",
-  "schema": "aclida-1",
+  "schema": "aclida-2",
   "info": {
     "title": "doc_producer_demo",
     "summary": "Documentation producer reference app (feeds aclida-doc)",
@@ -9,13 +9,17 @@
     "x-aclida-authors": [
       "Demo Maintainers",
       "Demo Contributors"
-    ]
+    ],
+    "x-aclida-epilogue": "Examples:\n  doc_producer_demo __dump-registry | aclida-doc --output-dir man/\n  doc_producer_demo config get render.allow_tokens\n  doc_producer_demo collect ./out ./man --exclude *.tmp\n\nDocs: https://aclida.dev/guide/how-to/man-pages",
+    "x-aclida-unknown-params": "strict",
+    "x-aclida-collected-argument-warning": true,
+    "x-aclida-conflict-strategy": "local-priority",
+    "x-aclida-variadic-terminator": "++"
   },
   "command": {
     "name": "doc_producer_demo",
     "description": "Documentation producer reference app (feeds aclida-doc)",
-    "longDescription": "doc_producer_demo is a documentation producer: its command registry\nexists to be exported, not executed.  Dump it with __dump-registry\nand pipe the document into the external aclida-doc renderer to\nobtain one man(7) page per command.",
-    "parsingMode": "normal",
+    "x-aclida-long-description": "doc_producer_demo is a documentation producer: its command registry\nexists to be exported, not executed.  Dump it with __dump-registry\nand pipe the document into the external aclida-doc renderer to\nobtain one man(7) page per command.",
     "options": [
       {
         "name": "--log-level",
@@ -30,10 +34,15 @@
             "arity": {
               "minimum": 1,
               "maximum": 1
+            },
+            "x-aclida-type": {
+              "kind": "string"
             }
           }
         ],
-        "x-aclida-env": "DOCGEN_LOG_LEVEL"
+        "recursive": true,
+        "x-aclida-env": "DOCGEN_LOG_LEVEL",
+        "x-aclida-env-allow-empty": false
       },
       {
         "name": "--config",
@@ -48,10 +57,15 @@
             "arity": {
               "minimum": 1,
               "maximum": 1
+            },
+            "x-aclida-type": {
+              "kind": "string"
             }
           }
         ],
-        "x-aclida-env": "DOCPROD_CONFIG"
+        "recursive": true,
+        "x-aclida-env": "DOCPROD_CONFIG",
+        "x-aclida-env-allow-empty": false
       },
       {
         "name": "--token",
@@ -66,10 +80,15 @@
             "arity": {
               "minimum": 1,
               "maximum": 1
+            },
+            "x-aclida-type": {
+              "kind": "string"
             }
           }
         ],
+        "recursive": true,
         "x-aclida-env": "DOCGEN_TOKEN",
+        "x-aclida-env-allow-empty": false,
         "x-aclida-sensitive": true
       },
       {
@@ -85,20 +104,27 @@
             "arity": {
               "minimum": 1,
               "maximum": 1
+            },
+            "x-aclida-type": {
+              "kind": "string"
             }
           }
         ],
+        "recursive": true,
         "x-aclida-category": {
           "name": "Output options",
           "description": "Settings that control how documentation is produced."
         },
         "x-aclida-env": "DOCGEN_PROFILE",
+        "x-aclida-env-allow-empty": false,
         "x-aclida-default": "default"
       },
       {
         "name": "--use-legacy-cache",
         "description": "Render using the pre-1.1 cache layout",
+        "recursive": true,
         "x-aclida-env": "DOCGEN_USE_LEGACY_CACHE",
+        "x-aclida-env-allow-empty": false,
         "x-aclida-default": "false",
         "x-aclida-deprecated": true,
         "x-aclida-deprecation-message": "the cache layout is always current since 1.1; drop the flag"
@@ -107,7 +133,9 @@
         "name": "--internal-census",
         "description": "Reserved for internal usage statistics",
         "hidden": true,
+        "recursive": true,
         "x-aclida-env": "DOCGEN_INTERNAL_CENSUS",
+        "x-aclida-env-allow-empty": false,
         "x-aclida-default": "false"
       },
       {
@@ -116,7 +144,9 @@
           "-h"
         ],
         "description": "Display this help message and exit",
-        "x-aclida-no-negation": true
+        "recursive": true,
+        "x-aclida-no-negation": true,
+        "x-aclida-builtin": true
       },
       {
         "name": "--version",
@@ -125,14 +155,13 @@
         ],
         "description": "Display version information and exit",
         "x-aclida-no-negation": true,
-        "x-aclida-inheritable": false
+        "x-aclida-builtin": true
       }
     ],
-    "subcommands": [
+    "commands": [
       {
         "name": "config",
         "description": "Read or update the producer configuration",
-        "parsingMode": "normal",
         "options": [
           {
             "name": "--store",
@@ -147,36 +176,22 @@
                 "arity": {
                   "minimum": 1,
                   "maximum": 1
+                },
+                "x-aclida-type": {
+                  "kind": "string"
                 }
               }
             ],
+            "recursive": true,
             "x-aclida-env": "DOCGEN_STORE",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-default": "~/.config/docprod/config.toml"
-          },
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
           }
         ],
-        "subcommands": [
+        "commands": [
           {
             "name": "get",
             "description": "Print a configuration value",
-            "parsingMode": "normal",
-            "options": [
-              {
-                "name": "--help",
-                "aliases": [
-                  "-h"
-                ],
-                "description": "Display this help message and exit",
-                "x-aclida-no-negation": true
-              }
-            ],
             "arguments": [
               {
                 "name": "key",
@@ -185,6 +200,9 @@
                 "arity": {
                   "minimum": 1,
                   "maximum": 1
+                },
+                "x-aclida-type": {
+                  "kind": "string"
                 },
                 "x-aclida-env": "DOCGEN_KEY"
               }
@@ -202,25 +220,11 @@
                 "code": 67,
                 "description": "Key not found (EX_NOTFOUND)"
               }
-            ],
-            "x-aclida-envNames": [
-              "DOCGEN_KEY"
             ]
           },
           {
             "name": "set",
             "description": "Update a configuration value",
-            "parsingMode": "normal",
-            "options": [
-              {
-                "name": "--help",
-                "aliases": [
-                  "-h"
-                ],
-                "description": "Display this help message and exit",
-                "x-aclida-no-negation": true
-              }
-            ],
             "arguments": [
               {
                 "name": "key",
@@ -229,6 +233,9 @@
                 "arity": {
                   "minimum": 1,
                   "maximum": 1
+                },
+                "x-aclida-type": {
+                  "kind": "string"
                 },
                 "x-aclida-env": "DOCGEN_KEY"
               },
@@ -240,34 +247,23 @@
                   "minimum": 1,
                   "maximum": 1
                 },
+                "x-aclida-type": {
+                  "kind": "string"
+                },
                 "x-aclida-env": "DOCGEN_VALUE"
               }
-            ],
-            "x-aclida-envNames": [
-              "DOCGEN_KEY",
-              "DOCGEN_VALUE"
             ]
           }
         ],
         "x-aclida-category": {
           "name": "Lifecycle commands",
           "description": "Serve documents and manage configuration."
-        },
-        "x-aclida-categories": [
-          {
-            "name": "Lifecycle commands",
-            "description": "Serve documents and manage configuration."
-          }
-        ],
-        "x-aclida-envNames": [
-          "DOCGEN_STORE"
-        ]
+        }
       },
       {
         "name": "serve",
         "description": "Run the demo document server",
-        "longDescription": "Start a long-lived demo server that hands the rendered documents to\ncallers.  The server binds to --bind and exits non-zero when the\ndocument store is unavailable (see EXIT STATUS).",
-        "parsingMode": "normal",
+        "x-aclida-long-description": "Start a long-lived demo server that hands the rendered documents to\ncallers.  The server binds to --bind and exits non-zero when the\ndocument store is unavailable (see EXIT STATUS).",
         "options": [
           {
             "name": "--bind",
@@ -282,10 +278,15 @@
                 "arity": {
                   "minimum": 1,
                   "maximum": 1
+                },
+                "x-aclida-type": {
+                  "kind": "string"
                 }
               }
             ],
+            "recursive": true,
             "x-aclida-env": "DOCGEN_BIND",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-default": "127.0.0.1"
           },
           {
@@ -299,10 +300,15 @@
                   "minimum": 1,
                   "maximum": 1
                 },
+                "x-aclida-type": {
+                  "kind": "string"
+                },
                 "x-aclida-implicit-value": "system"
               }
             ],
-            "x-aclida-env": "DOCGEN_OPEN"
+            "recursive": true,
+            "x-aclida-env": "DOCGEN_OPEN",
+            "x-aclida-env-allow-empty": false
           },
           {
             "name": "--title",
@@ -314,19 +320,16 @@
                 "arity": {
                   "minimum": 1,
                   "maximum": 1
+                },
+                "x-aclida-type": {
+                  "kind": "string"
                 }
               }
             ],
+            "recursive": true,
             "x-aclida-env": "DOCGEN_TITLE",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-default-hint": "<app name> <version>"
-          },
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
           }
         ],
         "exitCodes": [
@@ -346,23 +349,11 @@
         "x-aclida-category": {
           "name": "Lifecycle commands",
           "description": "Serve documents and manage configuration."
-        },
-        "x-aclida-categories": [
-          {
-            "name": "Lifecycle commands",
-            "description": "Serve documents and manage configuration."
-          }
-        ],
-        "x-aclida-envNames": [
-          "DOCGEN_BIND",
-          "DOCGEN_OPEN",
-          "DOCGEN_TITLE"
-        ]
+        }
       },
       {
         "name": "collect",
         "description": "Gather document sources for rendering",
-        "parsingMode": "normal",
         "options": [
           {
             "name": "--exclude",
@@ -375,8 +366,10 @@
                 "name": "EXCLUDE",
                 "required": true,
                 "arity": {
-                  "minimum": 1,
-                  "maximum": 1024
+                  "minimum": 1
+                },
+                "x-aclida-type": {
+                  "kind": "string"
                 },
                 "x-aclida-delimiter": ",",
                 "x-aclida-delimiter-alternatives": [
@@ -384,16 +377,10 @@
                 ]
               }
             ],
+            "recursive": true,
             "x-aclida-env": "DOCGEN_EXCLUDE",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-occurrences": "repeatable"
-          },
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
           }
         ],
         "arguments": [
@@ -402,8 +389,10 @@
             "required": true,
             "description": "Files or directories to gather (one or more)",
             "arity": {
-              "minimum": 1,
-              "maximum": 1024
+              "minimum": 1
+            },
+            "x-aclida-type": {
+              "kind": "string"
             },
             "x-aclida-env": "DOCGEN_PATHS"
           }
@@ -411,22 +400,11 @@
         "x-aclida-category": {
           "name": "Content commands",
           "description": "Collect and synchronise document sources."
-        },
-        "x-aclida-categories": [
-          {
-            "name": "Content commands",
-            "description": "Collect and synchronise document sources."
-          }
-        ],
-        "x-aclida-envNames": [
-          "DOCGEN_PATHS",
-          "DOCGEN_EXCLUDE"
-        ]
+        }
       },
       {
         "name": "sync",
         "description": "Synchronise document sources with the remote registry",
-        "parsingMode": "normal",
         "options": [
           {
             "name": "--dry-run",
@@ -434,104 +412,60 @@
               "-n"
             ],
             "description": "Report the sync plan without transferring anything",
+            "recursive": true,
             "x-aclida-env": "DOCGEN_DRY_RUN",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-default": "false"
-          },
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
           }
         ],
         "x-aclida-category": {
           "name": "Content commands",
           "description": "Collect and synchronise document sources."
         },
-        "x-aclida-categories": [
-          {
-            "name": "Content commands",
-            "description": "Collect and synchronise document sources."
-          }
-        ],
-        "x-aclida-envNames": [
-          "DOCGEN_DRY_RUN"
-        ],
         "x-aclida-prerequisites": [
           {
             "kind": "directory_exists",
             "path": "/var/tmp/docprod",
-            "failureMessage": "the document staging directory must exist before syncing"
+            "message": "the document staging directory must exist before syncing"
           },
           {
             "kind": "environment_variable_present",
             "variable": "DOCPROD_SYNC_TOKEN",
-            "failureMessage": "DOCPROD_SYNC_TOKEN must be set to authenticate the remote registry"
+            "message": "DOCPROD_SYNC_TOKEN must be set to authenticate the remote registry"
           }
         ]
       },
       {
         "name": "_introspect",
         "description": "Internal diagnostics",
-        "hidden": true,
-        "parsingMode": "normal",
-        "options": [
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
-          }
-        ]
+        "hidden": true
       },
       {
         "name": "pipeline",
         "description": "How this app feeds the doc renderers",
-        "longDescription": "PIPELINE - how doc_producer_demo feeds the doc renderers\n\ndoc_producer_demo is a documentation producer: its registry exists\nto be exported, not read.  Run\n\n  doc_producer_demo __dump-registry | aclida-doc --output-dir man/\n\nto render one man(7) page per command.  The ROFF layer must survive\nthese producer-string shapes (escaping golden coverage):\n- a line that starts with a hyphen\n.a line that starts with a period\n'a line that starts with a single quote\nbackslashes such as \\mnt\\share and a Windows path C:\\Users\\demo\nmatched quotes: \"aclida-doc\" plus one stray 'quote'.\n\nRender contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN).",
-        "parsingMode": "topic",
-        "options": [
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
-          }
-        ],
-        "x-aclida-topic": true
+        "x-aclida-long-description": "PIPELINE - how doc_producer_demo feeds the doc renderers\n\ndoc_producer_demo is a documentation producer: its registry exists\nto be exported, not read.  Run\n\n  doc_producer_demo __dump-registry | aclida-doc --output-dir man/\n\nto render one man(7) page per command.  The ROFF layer must survive\nthese producer-string shapes (escaping golden coverage):\n- a line that starts with a hyphen\n.a line that starts with a period\n'a line that starts with a single quote\nbackslashes such as \\mnt\\share and a Windows path C:\\Users\\demo\nmatched quotes: \"aclida-doc\" plus one stray 'quote'.\n\nRender contract: docs/requirements/man-pages.sdoc (MAN-PAGE-GEN).",
+        "x-aclida-parsing-mode": "topic"
       },
       {
         "name": "help",
         "description": "Display help for a command",
-        "longDescription": "Display help information for any command.",
-        "parsingMode": "direct",
-        "options": [
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
-          }
-        ],
+        "x-aclida-long-description": "Display help information for any command.",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
         "arguments": [
           {
             "name": "command",
             "description": "Command path to show help for",
             "arity": {
-              "minimum": 0,
-              "maximum": 1024
+              "minimum": 0
+            },
+            "x-aclida-type": {
+              "kind": "string"
             },
             "x-aclida-env": "DOCGEN_COMMAND"
           }
         ],
-        "examples": [
+        "x-aclida-examples": [
           {
             "command": "doc_producer_demo help",
             "description": "Show the help of the program"
@@ -544,45 +478,26 @@
             "command": "doc_producer_demo help COMMAND SUBCOMMAND",
             "description": "Show the help of a nested command"
           }
-        ],
-        "x-aclida-envNames": [
-          "DOCGEN_COMMAND"
         ]
       },
       {
         "name": "version",
         "description": "Display version information",
-        "parsingMode": "direct",
-        "options": [
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
-          }
-        ]
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true
       },
       {
         "name": "completion",
         "description": "Generate shell completion scripts",
-        "longDescription": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
-        "parsingMode": "direct",
+        "x-aclida-long-description": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
         "options": [
           {
             "name": "--install",
             "description": "Auto-install the completion script to the per-shell XDG path",
             "x-aclida-env": "DOCGEN_INSTALL",
-            "x-aclida-no-negation": true,
-            "x-aclida-inheritable": false
-          },
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-no-negation": true
           }
         ],
@@ -594,10 +509,46 @@
               "minimum": 0,
               "maximum": 1
             },
-            "x-aclida-env": "DOCGEN_SHELL"
+            "acceptedValues": [
+              "bash",
+              "zsh",
+              "fish",
+              "powershell"
+            ],
+            "x-aclida-type": {
+              "kind": "enumeration",
+              "values": [
+                {
+                  "value": "bash",
+                  "image": "BASH",
+                  "description": "Bash completion script"
+                },
+                {
+                  "value": "zsh",
+                  "image": "ZSH",
+                  "description": "Zsh completion script"
+                },
+                {
+                  "value": "fish",
+                  "image": "FISH",
+                  "description": "Fish completion script"
+                },
+                {
+                  "value": "powershell",
+                  "image": "POWERSHELL",
+                  "aliases": [
+                    "pwsh"
+                  ],
+                  "description": "PowerShell completion script"
+                }
+              ],
+              "caseInsensitive": true
+            },
+            "x-aclida-env": "DOCGEN_SHELL",
+            "x-aclida-allowed": "bash, zsh, fish, powershell/pwsh"
           }
         ],
-        "examples": [
+        "x-aclida-examples": [
           {
             "command": "doc_producer_demo completion",
             "description": "Emit the script for the current shell"
@@ -618,41 +569,27 @@
             "command": "eval \"$(doc_producer_demo completion bash)\"",
             "description": "Enable completions in the current Bash session"
           }
-        ],
-        "x-aclida-envNames": [
-          "DOCGEN_SHELL",
-          "DOCGEN_INSTALL"
         ]
       },
       {
         "name": "__complete",
         "description": "Internal: handle TAB completion",
         "hidden": true,
-        "parsingMode": "direct",
-        "options": [
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
-          }
-        ],
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
         "arguments": [
           {
             "name": "words",
             "description": "Command-line words to complete",
             "arity": {
-              "minimum": 0,
-              "maximum": 1024
+              "minimum": 0
+            },
+            "x-aclida-type": {
+              "kind": "string"
             },
             "x-aclida-env": "DOCGEN_WORDS",
             "hidden": true
           }
-        ],
-        "x-aclida-envNames": [
-          "DOCGEN_WORDS"
         ]
       }
     ],
@@ -665,20 +602,6 @@
         "code": 2,
         "description": "Usage error"
       }
-    ],
-    "x-aclida-categories": [
-      {
-        "name": "Output options",
-        "description": "Settings that control how documentation is produced."
-      }
-    ],
-    "x-aclida-envNames": [
-      "DOCGEN_LOG_LEVEL",
-      "DOCPROD_CONFIG",
-      "DOCGEN_TOKEN",
-      "DOCGEN_PROFILE",
-      "DOCGEN_USE_LEGACY_CACHE",
-      "DOCGEN_INTERNAL_CENSUS"
     ]
   }
 }

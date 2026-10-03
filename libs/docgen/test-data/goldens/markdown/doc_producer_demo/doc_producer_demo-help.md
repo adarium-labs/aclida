@@ -31,7 +31,7 @@ Display help information for any command.
 
 | Argument | Description |
 | --- | --- |
-| `command` | Command path to show help for (variadic; env: DOCGEN\_COMMAND) |
+| `command` | Command path to show help for (variadic; kind: string; env: DOCGEN\_COMMAND) |
 
 ## Environment
 

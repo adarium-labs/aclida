@@ -5,10 +5,10 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
---  Hand-rolled strict JSON reader for the aclida-1 envelope (tech spec
+--  Hand-rolled strict JSON reader for the aclida-2 envelope (tech spec
 --  sections 3.3, 3.5).  One byte == one character (pure-ASCII input
 --  contract, REQ-IRJSON-009).  No exceptions, no I/O: every failure is a
---  path-precise K_Invalid_Dump Result ("$.command.subcommands[2].options
+--  path-precise K_Invalid_Dump Result ("$.command.commands[2].options
 --  [0].name" style paths, 0-based indexes); tolerated content is collected
 --  in the model's warning list.  String scanning delegates escape
 --  validation and the escape-to-escape translation to Aclida_Docgen
@@ -800,6 +800,216 @@ is
       end Parse_String_Array;
 
       ---------------------------------------------------------------------
+      --  Object / array walkers (aclida-2 value shapes)
+      ---------------------------------------------------------------------
+
+      --  One JSON object: each member's key is handed to Member with the
+      --  path segment pushed (Member consumes the value: a known member
+      --  parses it, any other one goes through Skip_Unknown_Member).
+      generic
+         with procedure Member (Key_Text : String);
+      procedure Parse_Object (What : String);
+
+      procedure Parse_Object (What : String) is
+         Seen_Keys : Key_Vectors.Vector;
+         Key_Img   : Unbounded_String;
+      begin
+         Skip_Whitespace;
+         if Peek /= '{' then
+            Fail_Now ("expected a JSON object for " & What);
+            return;
+         end if;
+         Scan := Scan + 1;
+         Skip_Whitespace;
+         if Peek = '}' then
+            Scan := Scan + 1;
+            return;
+         end if;
+         loop
+            Parse_Member_Head (Seen_Keys, Key_Img);
+            exit when Fail;
+            Member (To_String (Key_Img));
+            exit when Fail;
+            Close_Member;
+            declare
+               End_State : constant Member_Status := Next_Member_State;
+            begin
+               exit when End_State /= Status_Comma;
+            end;
+         end loop;
+      end Parse_Object;
+
+      --  One JSON array: each element is handed to Element (0-based
+      --  index) with its "[i]" path segment pushed.
+      generic
+         with procedure Element (Index : Natural);
+      procedure Parse_Array (What : String);
+
+      procedure Parse_Array (What : String) is
+         Index : Natural := 0;
+      begin
+         Skip_Whitespace;
+         if Peek /= '[' then
+            Fail_Now ("expected a JSON array for " & What);
+            return;
+         end if;
+         Scan := Scan + 1;
+         Skip_Whitespace;
+         while Peek /= ']' loop
+            Push_Segment ("[" & Decimal_Image (Index) & "]");
+            Element (Index);
+            Pop_Segment;
+            exit when Fail;
+            Index := Index + 1;
+            Advance_Array_Element;
+            exit when Fail;
+         end loop;
+         if not Fail then
+            Scan := Scan + 1;    --  ']'
+
+         end if;
+      end Parse_Array;
+
+      --  A string or an array of strings (a default, ADR-0033 §4): one
+      --  element per value, "" kept.
+      procedure Parse_String_Or_Array (Into : in out Model.String_Vectors.Vector; What : String) is
+      begin
+         Skip_Whitespace;
+         if Peek = '[' then
+            Parse_String_Array (Into, What);
+         elsif Peek = '"' then
+            declare
+               V : Unbounded_String;
+            begin
+               Parse_String_Value (V);
+               if not Fail then
+                  Model.String_Vectors.Append (Into, V);
+               end if;
+            end;
+         else
+            Fail_Now ("expected a JSON string or an array of strings for " & What);
+         end if;
+      end Parse_String_Or_Array;
+
+      --  The first value of a default ("" when none).
+      function First_Or_Empty (Values : Model.String_Vectors.Vector) return Unbounded_String
+      is (if Values.Is_Empty then Null_Unbounded_String else Values.First_Element);
+
+      --  An arity object (ADR-0033 §8, §10.4): an absent minimum is 1, an
+      --  absent maximum is unbounded (Natural'Last).
+      procedure Parse_Arity_Value (Minimum : out Natural; Maximum : out Natural) is
+         Min_Read : Natural := 1;
+         Max_Read : Natural := Natural'Last;
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "minimum" then
+               Parse_Natural_Value (Min_Read);
+            elsif Key_Text = "maximum" then
+               Parse_Natural_Value (Max_Read);
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
+      begin
+         Parse ("arity");
+         Minimum := Min_Read;
+         Maximum := Max_Read;
+      end Parse_Arity_Value;
+
+      --  The members of a typed-value object the reader knows but does not
+      --  keep (ADR-0033 §5): skipped silently, like an unread x-aclida-*.
+      function Is_Unread_Type_Member (Key_Text : String) return Boolean
+      is (Key_Text = "modulus"
+          or else Key_Text = "digits"
+          or else Key_Text = "delta"
+          or else Key_Text = "acceptsRadix"
+          or else Key_Text = "caseInsensitive"
+          or else Key_Text = "length"
+          or else Key_Text = "nonEmpty"
+          or else Key_Text = "charset"
+          or else Key_Text = "forbiddenCharset"
+          or else Key_Text = "prefix"
+          or else Key_Text = "suffix"
+          or else Key_Text = "contains"
+          or else Key_Text = "allowedValues"
+          or else Key_Text = "forbiddenValues"
+          or else Key_Text = "booleanForms"
+          or else Key_Text = "presenceMeans"
+          or else Key_Text = "validators");
+
+      --  A typed-value object (x-aclida-type, an environment entry's
+      --  "type"; ADR-0033 §5): kind, bounds and enumeration values kept.
+      --  @relation(REQ-IRJSON-019)
+      procedure Parse_Type_Value (Facts : out Model.Type_Facts) is
+         Read_Facts : Model.Type_Facts;
+
+         procedure Value_Element (Index : Natural) is
+            pragma Unreferenced (Index);
+            Node : Model.Type_Value_Node;
+
+            procedure Value_Member (Key_Text : String) is
+            begin
+               if Key_Text = "value" then
+                  Parse_String_Value (Node.Value);
+               elsif Key_Text = "image" then
+                  Parse_String_Value (Node.Image);
+               elsif Key_Text = "aliases" then
+                  Parse_String_Array (Node.Aliases, "aliases");
+               elsif Key_Text = "description" then
+                  Parse_String_Value (Node.Description);
+               else
+                  Skip_Unknown_Member (Key_Text);
+               end if;
+            end Value_Member;
+
+            procedure Parse_Value is new Parse_Object (Value_Member);
+         begin
+            Parse_Value ("an enumeration value");
+            if not Fail then
+               Read_Facts.Values.Append (Node);
+            end if;
+         end Value_Element;
+
+         procedure Parse_Values is new Parse_Array (Value_Element);
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "kind" then
+               Parse_String_Value (Read_Facts.Kind);
+            elsif Key_Text = "minimum" then
+               Parse_String_Value (Read_Facts.Minimum);
+            elsif Key_Text = "maximum" then
+               Parse_String_Value (Read_Facts.Maximum);
+            elsif Key_Text = "values" then
+               Parse_Values ("values");
+            elsif Is_Unread_Type_Member (Key_Text) then
+               Skip_Value;
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
+      begin
+         Parse ("a typed value");
+         Read_Facts.Has_Type := not Fail;
+         Facts := Read_Facts;
+      end Parse_Type_Value;
+
+      --  A JSON boolean member stored into Target.
+      procedure Parse_Bool_Into (Target : in out Boolean) is
+         B : Boolean;
+      begin
+         Parse_Bool_Value (B);
+         if not Fail then
+            Target := B;
+         end if;
+      end Parse_Bool_Into;
+
+      ---------------------------------------------------------------------
       --  Info object (identity fields + root-only x-aclida-* facets)
       ---------------------------------------------------------------------
 
@@ -845,6 +1055,8 @@ is
                   --  ROOT-only author facet in registration order
                   --  (REQ-IRJSON-011); feeds FUNC-MAN-020.
                   Parse_String_Array (Doc.Authors, "x-aclida-authors");
+               elsif Key_Text = "x-aclida-epilogue" then
+                  Parse_String_Value (Doc.Epilogue);
                elsif Is_X_Member (Key_Text) then
                   Skip_Value;    --  open extension namespace, silent
                else
@@ -864,71 +1076,6 @@ is
             end;
          end loop;
       end Parse_Info_Value;
-      -----------------------------------------------------------------
-      --  Standalone environment entity (x-aclida-environments[];
-      --  2026-09-24 amendment, REQ-IRJSON-013).
-      -----------------------------------------------------------------
-      procedure Parse_Environment_Value (Env : in out Model.Environment_Node) is
-         Seen_Keys : Key_Vectors.Vector;
-         Key_Img   : Unbounded_String;
-      begin
-         Skip_Whitespace;
-         if Peek /= '{' then
-            Fail_Now ("expected a JSON object for an environment entry");
-            return;
-         end if;
-         Scan := Scan + 1;
-         Skip_Whitespace;
-         if Peek = '}' then
-            Scan := Scan + 1;
-            return;
-         end if;
-         loop
-            Parse_Member_Head (Seen_Keys, Key_Img);
-            if Fail then
-               return;
-            end if;
-            declare
-               Key_Text : constant String := To_String (Key_Img);
-            begin
-               if Key_Text = "name" then
-                  Parse_String_Value (Env.Name);
-               elsif Key_Text = "description" then
-                  Parse_String_Value (Env.Description);
-               elsif Key_Text = "x-aclida-default" then
-                  Parse_String_Value (Env.Default);
-               elsif Key_Text = "x-aclida-default-hint" then
-                  --  @relation(REQ-IRJSON-018) @relation(REQ-MAN-010)
-                  Parse_String_Value (Env.Default_Hint);
-               elsif Key_Text = "x-aclida-allowed" then
-                  Parse_String_Value (Env.Allowed);
-               elsif Key_Text = "x-aclida-inheritable" then
-                  --  @relation(REQ-IRJSON-017) @relation(FUNC-ENV-014)
-                  declare
-                     Flag_Value : Boolean;
-                  begin
-                     Parse_Bool_Value (Flag_Value);
-                     if not Fail then
-                        Env.Inheritable := Flag_Value;
-                     end if;
-                  end;
-               else
-                  Skip_Unknown_Member (Key_Text);
-               end if;
-            end;
-            exit when Fail;
-            Close_Member;
-            declare
-               End_State : constant Member_Status := Next_Member_State;
-            begin
-               exit when End_State = Status_Object_End;
-               if End_State = Status_Error then
-                  return;
-               end if;
-            end;
-         end loop;
-      end Parse_Environment_Value;
-
       ---------------------------------------------------------------------
       --  Option value holder (options[].arguments[].{name,required,arity})
       ---------------------------------------------------------------------
@@ -936,13 +1083,17 @@ is
       --  The value surface members of a holder (REQ-IRJSON-018): "required"
       --  (False = optional value), x-aclida-delimiter and its
       --  x-aclida-delimiter-alternatives (each one character, otherwise the
-      --  reader fails), x-aclida-word-capture, x-aclida-implicit-value.
+      --  reader fails), x-aclida-word-capture, x-aclida-implicit-value; and
+      --  the value itself (ADR-0033 §10.2): "acceptedValues",
+      --  "x-aclida-type".
       type Holder_Surface is record
          Optional     : Boolean := False;
          Canonical    : Unbounded_String;
          Alternatives : Unbounded_String;
          Variadic     : Boolean := False;
          Implicit     : Unbounded_String;
+         Accepted     : Model.String_Vectors.Vector;
+         Value_Type   : Model.Type_Facts;
       end record;
 
       --  True when S holds exactly one UTF-8 encoded character.
@@ -965,7 +1116,9 @@ is
          Seen_Keys : Key_Vectors.Vector;
          Key_Img   : Unbounded_String;
       begin
-         Holder_Max := 0;
+         --  An absent arity object is the base default {1, 1} (ADR-0033
+         --  §10.4).
+         Holder_Max := 1;
          Placeholder_Name := Null_Unbounded_String;
          Surface := (others => <>);
          Skip_Whitespace;
@@ -988,51 +1141,17 @@ is
                Key_Text : constant String := To_String (Key_Img);
             begin
                if Key_Text = "arity" then
-                  Skip_Whitespace;
-                  if Peek /= '{' then
-                     Fail_Now ("expected a JSON object for arity");
-                     return;
-                  end if;
-                  Scan := Scan + 1;
-                  Skip_Whitespace;
-                  if Peek = '}' then
-                     Scan := Scan + 1;
-                  else
-                     declare
-                        Arity_Keys : Key_Vectors.Vector;
-                        Arity_Key  : Unbounded_String;
-                     begin
-                        loop
-                           Parse_Member_Head (Arity_Keys, Arity_Key);
-                           exit when Fail;
-                           declare
-                              Son_Text : constant String := To_String (Arity_Key);
-                           begin
-                              if Son_Text = "minimum" then
-                                 declare
-                                    Minimum_Value : Natural;
-                                 begin
-                                    Parse_Natural_Value (Minimum_Value);
-                                 end;
-                              elsif Son_Text = "maximum" then
-                                 Parse_Natural_Value (Holder_Max);
-                              else
-                                 Skip_Unknown_Member (Son_Text);
-                              end if;
-                           end;
-                           exit when Fail;
-                           Close_Member;
-                           declare
-                              End_State : constant Member_Status := Next_Member_State;
-                           begin
-                              exit when End_State = Status_Object_End;
-                              if End_State = Status_Error then
-                                 return;
-                              end if;
-                           end;
-                        end loop;
-                     end;
-                  end if;
+                  --  The maximum is per occurrence; absent = unbounded
+                  --  (ADR-0033 §8).
+                  declare
+                     Minimum_Value : Natural;
+                  begin
+                     Parse_Arity_Value (Minimum_Value, Holder_Max);
+                  end;
+               elsif Key_Text = "acceptedValues" then
+                  Parse_String_Array (Surface.Accepted, "acceptedValues");
+               elsif Key_Text = "x-aclida-type" then
+                  Parse_Type_Value (Surface.Value_Type);
                elsif Key_Text = "name" then
                   --  2026-09-24 amendment (REQ-IRJSON-012): the holder's
                   --  "name" IS the display placeholder (e.g. TIMEOUT); the
@@ -1119,7 +1238,7 @@ is
       begin
          Skip_Whitespace;
          if Peek /= '{' then
-            Fail_Now ("expected a JSON object for x-aclida-category");
+            Fail_Now ("expected a JSON object for a category");
             return;
          end if;
          Scan := Scan + 1;
@@ -1154,50 +1273,51 @@ is
          end loop;
       end Parse_Category_Value;
 
-      ---------------------------------------------------------------------
-      --  x-aclida-allowed-details[] entry ({value, description})
-      --  @relation(REQ-IRJSON-012)
-      ---------------------------------------------------------------------
+      -----------------------------------------------------------------
+      --  Standalone environment entity (x-aclida-environments[];
+      --  REQ-IRJSON-013; entry shape of ADR-0033 §6, camelCase keys).
+      -----------------------------------------------------------------
+      procedure Parse_Environment_Value (Env : in out Model.Environment_Node) is
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "name" then
+               Parse_String_Value (Env.Name);
+            elsif Key_Text = "description" then
+               Parse_String_Value (Env.Description);
+            elsif Key_Text = "default" then
+               Parse_String_Or_Array (Env.Default_Values, "default");
+               Env.Default := First_Or_Empty (Env.Default_Values);
+            elsif Key_Text = "defaultHint" then
+               --  @relation(REQ-IRJSON-018) @relation(REQ-MAN-010)
+               Parse_String_Value (Env.Default_Hint);
+            elsif Key_Text = "allowed" then
+               Parse_String_Value (Env.Allowed);
+            elsif Key_Text = "type" then
+               Parse_Type_Value (Env.Value_Type);
+            elsif Key_Text = "sensitive" then
+               Parse_Bool_Into (Env.Sensitive);
+            elsif Key_Text = "allowEmpty" then
+               Parse_Bool_Into (Env.Allow_Empty);
+            elsif Key_Text = "required" then
+               Parse_Bool_Into (Env.Required);
+            elsif Key_Text = "hidden" then
+               Parse_Bool_Into (Env.Hidden);
+            elsif Key_Text = "category" then
+               Parse_Category_Value (Env.Category_Name, Env.Category_Description);
+            elsif Key_Text = "recursive" then
+               --  @relation(REQ-IRJSON-017) @relation(FUNC-ENV-014)
+               Parse_Bool_Into (Env.Inheritable);
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
 
-      procedure Parse_Allowed_Detail_Value (Detail : out Model.Allowed_Detail_Node) is
-         Seen_Keys : Key_Vectors.Vector;
-         Key_Img   : Unbounded_String;
+         procedure Parse is new Parse_Object (Member);
       begin
-         Detail := (others => <>);
-         Skip_Whitespace;
-         if Peek /= '{' then
-            Fail_Now ("expected a JSON object for an allowed-value entry");
-            return;
-         end if;
-         Scan := Scan + 1;
-         Skip_Whitespace;
-         if Peek = '}' then
-            Scan := Scan + 1;
-            return;
-         end if;
-         loop
-            Parse_Member_Head (Seen_Keys, Key_Img);
-            exit when Fail;
-            declare
-               Key_Text : constant String := To_String (Key_Img);
-            begin
-               if Key_Text = "value" then
-                  Parse_String_Value (Detail.Value);
-               elsif Key_Text = "description" then
-                  Parse_String_Value (Detail.Description);
-               else
-                  Skip_Unknown_Member (Key_Text);
-               end if;
-            end;
-            exit when Fail;
-            Close_Member;
-            declare
-               End_State : constant Member_Status := Next_Member_State;
-            begin
-               exit when End_State /= Status_Comma;
-            end;
-         end loop;
-      end Parse_Allowed_Detail_Value;
+         --  Absent "recursive" = not inherited (the base default)
+         Env.Inheritable := False;
+         Parse ("an environment entry");
+      end Parse_Environment_Value;
 
       ---------------------------------------------------------------------
       --  Option object (REQ-IRJSON-003 facets + x-aclida-* options set)
@@ -1208,6 +1328,9 @@ is
          Key_Img     : Unbounded_String;
          Holder_Seen : Natural := 0;
       begin
+         --  Absent "recursive" = not inherited (the base default, ADR-0033
+         --  §4)
+         Option.Inheritable := False;
          Skip_Whitespace;
          if Peek /= '{' then
             Fail_Now ("expected a JSON object for an option");
@@ -1285,6 +1408,9 @@ is
                                  Option.Delimiters := Surface.Canonical & Surface.Alternatives;
                                  Option.Word_Capture_Variadic := Surface.Variadic;
                                  Option.Implicit_Value := Surface.Implicit;
+                                 --  The value itself (ADR-0033 §10.2)
+                                 Option.Accepted_Values := Surface.Accepted;
+                                 Option.Value_Type := Surface.Value_Type;
                                  Holder_Seen := 1;
                               end if;
                            end;
@@ -1342,38 +1468,12 @@ is
                         Option.Allowed_Text := Allowed_Value;
                      end if;
                   end;
-               elsif Key_Text = "x-aclida-allowed-details" then
-                  --  Per-value help (REQ-IRJSON-012), dump order
-                  Skip_Whitespace;
-                  if Peek /= '[' then
-                     Fail_Now ("expected a JSON array for x-aclida-allowed-details");
-                     return;
-                  end if;
-                  Scan := Scan + 1;
-                  Skip_Whitespace;
-                  declare
-                     Detail_Index : Natural := 0;
-                  begin
-                     while Peek /= ']' and then not Fail loop
-                        Push_Segment ("[" & Decimal_Image (Detail_Index) & "]");
-                        declare
-                           Detail : Model.Allowed_Detail_Node;
-                        begin
-                           Parse_Allowed_Detail_Value (Detail);
-                           if not Fail then
-                              Model.Allowed_Detail_Vectors.Append (Option.Allowed_Details, Detail);
-                           end if;
-                        end;
-                        Pop_Segment;
-                        exit when Fail;
-                        Detail_Index := Detail_Index + 1;
-                        Advance_Array_Element;
-                     end loop;
-                  end;
-                  if Fail then
-                     return;
-                  end if;
-                  Scan := Scan + 1;    --  ']'
+               elsif Key_Text = "x-aclida-completion-hint" then
+                  Parse_String_Value (Option.Completion_Hint);
+               elsif Key_Text = "x-aclida-completion-provider" then
+                  Parse_Bool_Into (Option.Completion_Provider);
+               elsif Key_Text = "x-aclida-builtin" then
+                  Parse_Bool_Into (Option.Builtin);
                elsif Key_Text = "x-aclida-occurrences" then
                   --  2026-09-28 (ADR-0029, REQ-IRJSON-014): emitted only
                   --  when not Single.  An unknown value is tolerated
@@ -1404,25 +1504,14 @@ is
                         Option.No_Negation := Flag_Value;
                      end if;
                   end;
-               elsif Key_Text = "x-aclida-inheritable" then
-                  --  @relation(REQ-IRJSON-017)
-                  declare
-                     Flag_Value : Boolean;
-                  begin
-                     Parse_Bool_Value (Flag_Value);
-                     if not Fail then
-                        Option.Inheritable := Flag_Value;
-                     end if;
-                  end;
+               elsif Key_Text = "recursive" then
+                  --  Base OpenCLI inheritance (REQ-IRJSON-017, ADR-0033 §4)
+                  Parse_Bool_Into (Option.Inheritable);
                elsif Key_Text = "x-aclida-default" then
-                  declare
-                     V : Unbounded_String;
-                  begin
-                     Parse_String_Value (V);
-                     if not Fail then
-                        Option.Default_Value := V;
-                     end if;
-                  end;
+                  --  A string or an array of strings (ADR-0033 §4); the
+                  --  first value is the rendered one.
+                  Parse_String_Or_Array (Option.Default_Values, "x-aclida-default");
+                  Option.Default_Value := First_Or_Empty (Option.Default_Values);
                elsif Key_Text = "x-aclida-default-hint" then
                   --  Display-only default text (REQ-IRJSON-018)
                   Parse_String_Value (Option.Default_Hint);
@@ -1462,17 +1551,6 @@ is
                end if;
             end;
          end loop;
-         --  A producer that carries only the per-value form still yields the
-         --  "Allowed:" annotation: the values joined with ", ".
-         if not Fail and then not Option.Has_Allowed and then not Option.Allowed_Details.Is_Empty then
-            Option.Has_Allowed := True;
-            for Detail of Option.Allowed_Details loop
-               if Length (Option.Allowed_Text) > 0 then
-                  Append (Option.Allowed_Text, ", ");
-               end if;
-               Append (Option.Allowed_Text, Detail.Value);
-            end loop;
-         end if;
       end Parse_Option_Value;
 
       ---------------------------------------------------------------------
@@ -1480,119 +1558,68 @@ is
       ---------------------------------------------------------------------
 
       procedure Parse_Argument_Value (Argument : in out Model.Argument_Node) is
-         Seen_Keys : Key_Vectors.Vector;
-         Key_Img   : Unbounded_String;
-      begin
-         Skip_Whitespace;
-         if Peek /= '{' then
-            Fail_Now ("expected a JSON object for a positional argument");
-            return;
-         end if;
-         Scan := Scan + 1;
-         Skip_Whitespace;
-         if Peek = '}' then
-            Scan := Scan + 1;
-            return;
-         end if;
-         loop
-            Parse_Member_Head (Seen_Keys, Key_Img);
-            if Fail then
-               return;
+         Arity_Seen : Boolean := False;
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "name" then
+               Parse_String_Value (Argument.Name);
+            elsif Key_Text = "description" then
+               Parse_String_Value (Argument.Description);
+            elsif Key_Text = "required" then
+               Parse_Bool_Into (Argument.Required);
+            elsif Key_Text = "hidden" then
+               Parse_Bool_Into (Argument.Hidden);
+            elsif Key_Text = "arity" then
+               --  Total count; absent maximum = unbounded (ADR-0033 §8)
+               Parse_Arity_Value (Argument.Arity_Min, Argument.Arity_Max);
+               Arity_Seen := True;
+            elsif Key_Text = "acceptedValues" then
+               Parse_String_Array (Argument.Accepted_Values, "acceptedValues");
+            elsif Key_Text = "x-aclida-type" then
+               --  The positional's kind (FUNC-MKDN-009, ADR-0033 §6)
+               Parse_Type_Value (Argument.Value_Type);
+               if not Fail then
+                  Argument.Has_Kind := Length (Argument.Value_Type.Kind) > 0;
+                  Argument.Kind := Argument.Value_Type.Kind;
+               end if;
+            elsif Key_Text = "x-aclida-env" then
+               --  The positional's effective env fallback (REQ-IRJSON-012),
+               --  rendered verbatim (REQ-MAN-007, REQ-MAN-009)
+               Parse_String_Value (Argument.Env_Name);
+               Argument.Has_Env := not Fail;
+            elsif Key_Text = "x-aclida-default" then
+               Parse_String_Or_Array (Argument.Default_Values, "x-aclida-default");
+            elsif Key_Text = "x-aclida-default-hint" then
+               Parse_String_Value (Argument.Default_Hint);
+            elsif Key_Text = "x-aclida-allowed" then
+               Parse_String_Value (Argument.Allowed_Text);
+            elsif Key_Text = "x-aclida-completion-hint" then
+               Parse_String_Value (Argument.Completion_Hint);
+            elsif Key_Text = "x-aclida-completion-provider" then
+               Parse_Bool_Into (Argument.Completion_Provider);
+            elsif Key_Text = "x-aclida-sensitive" then
+               Parse_Bool_Into (Argument.Sensitive);
+            elsif Key_Text = "x-aclida-deprecated" then
+               Parse_Bool_Into (Argument.Deprecated);
+            elsif Key_Text = "x-aclida-deprecation-message" then
+               Parse_String_Value (Argument.Deprecation_Message);
+            elsif Key_Text = "x-aclida-category" then
+               Parse_Category_Value (Argument.Category_Name, Argument.Category_Description);
+            else
+               Skip_Unknown_Member (Key_Text);
             end if;
-            declare
-               Key_Text : constant String := To_String (Key_Img);
-            begin
-               if Key_Text = "name" then
-                  Parse_String_Value (Argument.Name);
-               elsif Key_Text = "description" then
-                  Parse_String_Value (Argument.Description);
-               elsif Key_Text = "required" then
-                  declare
-                     B : Boolean;
-                  begin
-                     Parse_Bool_Value (B);
-                     if not Fail then
-                        Argument.Required := B;
-                     end if;
-                  end;
-               elsif Key_Text = "hidden" then
-                  declare
-                     B : Boolean;
-                  begin
-                     Parse_Bool_Value (B);
-                     if not Fail then
-                        Argument.Hidden := B;
-                     end if;
-                  end;
-               elsif Key_Text = "arity" then
-                  Skip_Whitespace;
-                  if Peek /= '{' then
-                     Fail_Now ("expected a JSON object for arity");
-                     return;
-                  end if;
-                  Scan := Scan + 1;
-                  Skip_Whitespace;
-                  if Peek = '}' then
-                     Scan := Scan + 1;
-                  else
-                     declare
-                        Arity_Keys : Key_Vectors.Vector;
-                        Arity_Key  : Unbounded_String;
-                     begin
-                        loop
-                           Parse_Member_Head (Arity_Keys, Arity_Key);
-                           exit when Fail;
-                           declare
-                              Son_Text : constant String := To_String (Arity_Key);
-                           begin
-                              if Son_Text = "minimum" then
-                                 Parse_Natural_Value (Argument.Arity_Min);
-                              elsif Son_Text = "maximum" then
-                                 Parse_Natural_Value (Argument.Arity_Max);
-                              else
-                                 Skip_Unknown_Member (Son_Text);
-                              end if;
-                           end;
-                           exit when Fail;
-                           Close_Member;
-                           declare
-                              End_State : constant Member_Status := Next_Member_State;
-                           begin
-                              exit when End_State = Status_Object_End;
-                              if End_State = Status_Error then
-                                 return;
-                              end if;
-                           end;
-                        end loop;
-                     end;
-                  end if;
-               elsif Key_Text = "x-aclida-env" then
-                  --  The positional's effective env fallback (REQ-IRJSON-012),
-                  --  rendered verbatim (REQ-MAN-007, REQ-MAN-009)
-                  declare
-                     V : Unbounded_String;
-                  begin
-                     Parse_String_Value (V);
-                     if not Fail then
-                        Argument.Has_Env := True;
-                        Argument.Env_Name := V;
-                     end if;
-                  end;
-               else
-                  Skip_Unknown_Member (Key_Text);
-               end if;
-            end;
-            exit when Fail;
-            Close_Member;
-            declare
-               End_State : constant Member_Status := Next_Member_State;
-            begin
-               exit when End_State = Status_Object_End;
-               if End_State = Status_Error then
-                  return;
-               end if;
-            end;
-         end loop;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
+      begin
+         Parse ("a positional argument");
+         --  An absent arity object is the base default {1, 1} (ADR-0033
+         --  §10.4).
+         if not Arity_Seen then
+            Argument.Arity_Min := 1;
+            Argument.Arity_Max := 1;
+         end if;
       end Parse_Argument_Value;
 
       ---------------------------------------------------------------------
@@ -1747,9 +1774,9 @@ is
                   Parse_String_Value (Node.all.Name);
                elsif Key_Text = "description" then
                   Parse_String_Value (Node.all.Description);
-               elsif Key_Text = "longDescription" then
+               elsif Key_Text = "x-aclida-long-description" then
                   Parse_String_Value (Node.all.Long_Description);
-               elsif Key_Text = "deprecationMessage" then
+               elsif Key_Text = "x-aclida-deprecation-message" then
                   Parse_String_Value (Node.all.Deprecation_Message);
                elsif Key_Text = "aliases" then
                   Parse_String_Array (Node.all.Aliases, "aliases");
@@ -1762,16 +1789,14 @@ is
                         Node.all.Hidden := B;
                      end if;
                   end;
-               elsif Key_Text = "deprecated" then
-                  declare
-                     B : Boolean;
-                  begin
-                     Parse_Bool_Value (B);
-                     if not Fail then
-                        Node.all.Deprecated := B;
-                     end if;
-                  end;
-               elsif Key_Text = "parsingMode" then
+               elsif Key_Text = "x-aclida-deprecated" then
+                  Parse_Bool_Into (Node.all.Deprecated);
+               elsif Key_Text = "x-aclida-builtin" then
+                  Parse_Bool_Into (Node.all.Builtin);
+               elsif Key_Text = "x-aclida-parsing-mode" then
+                  --  direct | hybrid | topic (normal is never emitted); an
+                  --  unknown value is read as normal with a warning
+                  --  (tolerated content, section 3.5).
                   declare
                      V : Unbounded_String;
                   begin
@@ -1779,10 +1804,44 @@ is
                      if not Fail then
                         if To_String (V) = "direct" then
                            Node.all.Mode_Is_Direct := True;
+                        elsif To_String (V) = "hybrid" then
+                           Node.all.Mode_Is_Hybrid := True;
                         elsif To_String (V) = "topic" then
                            Node.all.Mode_Is_Topic := True;
+                        elsif To_String (V) /= "normal" then
+                           Add_Warning ("unknown value """ & To_String (V) & """ at " & Path_Bytes (1 .. Path_Length));
                         end if;
                      end if;
+                  end;
+               elsif Key_Text = "metadata" then
+                  --  Base OpenCLI metadata (root, ADR-0033 §3)
+                  declare
+                     procedure Metadata_Element (Index : Natural) is
+                        pragma Unreferenced (Index);
+                        Pair : Model.Metadata_Node;
+
+                        procedure Pair_Member (Pair_Key : String) is
+                        begin
+                           if Pair_Key = "name" then
+                              Parse_String_Value (Pair.Name);
+                           elsif Pair_Key = "value" then
+                              Parse_String_Value (Pair.Value);
+                           else
+                              Skip_Unknown_Member (Pair_Key);
+                           end if;
+                        end Pair_Member;
+
+                        procedure Parse_Pair is new Parse_Object (Pair_Member);
+                     begin
+                        Parse_Pair ("a metadata entry");
+                        if not Fail then
+                           Node.all.Metadata.Append (Pair);
+                        end if;
+                     end Metadata_Element;
+
+                     procedure Parse_Metadata is new Parse_Array (Metadata_Element);
+                  begin
+                     Parse_Metadata ("metadata");
                   end;
                elsif Key_Text = "options" then
                   Skip_Whitespace;
@@ -1852,11 +1911,11 @@ is
                      return;
                   end if;
                   Scan := Scan + 1;    --  ']'
-               elsif Key_Text = "subcommands" then
+               elsif Key_Text = "commands" then
                   --  Arbitrary-depth recursion (registration order kept).
                   Skip_Whitespace;
                   if Peek /= '[' then
-                     Fail_Now ("expected a JSON array for subcommands");
+                     Fail_Now ("expected a JSON array for commands");
                      return;
                   end if;
                   Scan := Scan + 1;
@@ -1921,11 +1980,11 @@ is
                      return;
                   end if;
                   Scan := Scan + 1;    --  ']'
-               elsif Key_Text = "examples" then
+               elsif Key_Text = "x-aclida-examples" or else Key_Text = "examples" then
                   --  Usage examples, declaration order (REQ-IRJSON-016).
                   Skip_Whitespace;
                   if Peek /= '[' then
-                     Fail_Now ("expected a JSON array for examples");
+                     Fail_Now ("expected a JSON array for " & Key_Text);
                      return;
                   end if;
                   Scan := Scan + 1;
@@ -1956,40 +2015,29 @@ is
                      return;
                   end if;
                   Scan := Scan + 1;    --  ']'
-               elsif Key_Text = "x-aclida-envNames" then
-                  Parse_String_Array (Node.all.Env_Names, "x-aclida-envNames");
                elsif Key_Text = "x-aclida-environments" then
                   --  2026-09-24 amendment (REQ-IRJSON-013): standalone
                   --  environment entities declared on THIS command
                   --  (FUNC-ENV-014: any node may carry some), registration
                   --  order.
-                  Skip_Whitespace;
-                  if Peek /= '[' then
-                     Fail_Now ("expected a JSON array for x-aclida-environments");
-                     return;
-                  end if;
-                  Scan := Scan + 1;
-                  Skip_Whitespace;
-                  while Peek /= ']' and then not Fail loop
-                     Push_Segment ("[env]");
-                     declare
+                  declare
+                     procedure Environment_Element (Index : Natural) is
+                        pragma Unreferenced (Index);
                         New_Env : Model.Environment_Node;
                      begin
                         Parse_Environment_Value (New_Env);
                         if not Fail then
                            Model.Environment_Vectors.Append (Node.all.Environments, New_Env);
                         end if;
-                     end;
-                     Pop_Segment;
-                     exit when Fail;
-                     Advance_Array_Element;
-                     exit when Fail or else Peek = ']';
-                  end loop;
+                     end Environment_Element;
+
+                     procedure Parse_Environments is new Parse_Array (Environment_Element);
+                  begin
+                     Parse_Environments ("x-aclida-environments");
+                  end;
                   if Fail then
                      return;
                   end if;
-                  Scan := Scan + 1;    --  ']' (environments array)
-
                elsif Key_Text = "x-aclida-category" then
                   --  The command's own category (REQ-IRJSON-005), for the
                   --  Markdown Commands grouping (FUNC-MKDN-010)
@@ -2016,6 +2064,59 @@ is
       end Parse_Command_Value;
 
       ---------------------------------------------------------------------
+      --  Derivations after a successful read (ADR-0033 §3, §10.12)
+      ---------------------------------------------------------------------
+
+      --  On Node: lists the built-in recursive options of its ancestors
+      --  (Inherited; --help, emitted once on the root) among its own
+      --  options when it declares no option of the same name — the
+      --  renderers' treatment of the per-command help, unchanged — and
+      --  derives its env-name list from its own options' and positionals'
+      --  x-aclida-env (the dump carries no roll-up).  Then the children,
+      --  with Node's own built-in recursive options added to Inherited.
+      --  The recursion follows the tree the parser built.
+      procedure Derive (Node : Model.Command_Ptr; Inherited : Model.Option_Vectors.Vector) is
+         Passed_Down : Model.Option_Vectors.Vector := Inherited;
+
+         function Listed (Options : Model.Option_Vectors.Vector; Name : Unbounded_String) return Boolean
+         is (for some O of Options => O.Name = Name);
+
+         procedure Add_Env_Name (Name : Unbounded_String) is
+         begin
+            if not (for some N of Node.all.Env_Names => N = Name) then
+               Node.all.Env_Names.Append (Name);
+            end if;
+         end Add_Env_Name;
+      begin
+         for O of Node.all.Options loop
+            if O.Builtin and then O.Inheritable and then not Listed (Passed_Down, O.Name) then
+               Passed_Down.Append (O);
+            end if;
+         end loop;
+         for O of Inherited loop
+            if not Listed (Node.all.Options, O.Name) then
+               Node.all.Options.Append (O);
+            end if;
+         end loop;
+
+         Node.all.Env_Names.Clear;
+         for O of Node.all.Options loop
+            if O.Has_Env then
+               Add_Env_Name (O.Env_Name);
+            end if;
+         end loop;
+         for A of Node.all.Arguments loop
+            if A.Has_Env then
+               Add_Env_Name (A.Env_Name);
+            end if;
+         end loop;
+
+         for Child of Node.all.Subcommands loop
+            Derive (Child, Passed_Down);
+         end loop;
+      end Derive;
+
+      ---------------------------------------------------------------------
       --  Read: envelope gate + the command tree
       ---------------------------------------------------------------------
 
@@ -2023,7 +2124,7 @@ is
       Path_Bytes (1) := '$';
       Skip_Whitespace;
       if Peek /= '{' then
-         Fail_Now ("the dump document must be a JSON object (aclida-1 envelope)");
+         Fail_Now ("the dump document must be a JSON object (aclida-2 envelope)");
       end if;
       if Fail then
          return Parser_Results.Failure (Err);
@@ -2051,7 +2152,15 @@ is
             if Fail then
                return;
             end if;
-            if To_String (V) /= Expected then
+            if Marker_Name = "schema" and then To_String (V) = "aclida-1" then
+               --  The retired dialect (ADR-0033): no compatibility layer.
+               Fail_Now
+                 ("unsupported schema marker value ""aclida-1"" (expected "
+                  & Quoted (Expected)
+                  & "): the aclida-1 dialect is retired (ADR-0033); regenerate"
+                  & " the dump with the __dump-registry of a current producer");
+               return;
+            elsif To_String (V) /= Expected then
                Fail_Now
                  ("unsupported "
                   & Marker_Name
@@ -2137,6 +2246,7 @@ is
          return Parser_Results.Failure (Err);
       end if;
 
+      Derive (Doc.Root, Model.Option_Vectors.Empty_Vector);
       Doc.Unknown_Member_Warnings := Warnings;
       return Parser_Results.Success (Doc);
    end Read;

@@ -29,7 +29,7 @@ Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL
 
 | Argument | Description |
 | --- | --- |
-| `shell` | Shell to generate completions for (auto-detected when omitted) |
+| `shell` | Shell to generate completions for (auto-detected when omitted) (kind: enumeration) |
 
 ## Examples
 

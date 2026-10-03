@@ -353,7 +353,7 @@ word-capture member for `One_Word`).
 
 - Given the new directory `e2e-out`
 - When I run `sh -c "echo '[1, 2]' | ./bin/aclida-doc --output-dir e2e-out; echo exit: $?"`
-- Then the output contains `error: the dump document must be a JSON object (aclida-1 envelope)`
+- Then the output contains `error: the dump document must be a JSON object (aclida-2 envelope)`
 - And the output contains `exit: 2`
 - When I run `rm -rf e2e-out`
 - Then there is no dir `e2e-out`

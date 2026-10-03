@@ -1,6 +1,7 @@
 # Pivot-First Command IR Export: Single Lossless JSON Artifact, `x-aclida-*` Namespace
 
-* Status: accepted
+* Status: accepted, partially superseded by [ADR-0033](0033-ir-dialect-alignment-aclida-2.md)
+  (point 1 field-name list and the 1024 arity convention; dialect `aclida-2`)
 * Deciders: Project maintainers
 * Date: 2026-09-24
 

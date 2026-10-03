@@ -1,18 +1,22 @@
 {
   "opencli": "0.1",
-  "schema": "aclida-1",
+  "schema": "aclida-2",
   "info": {
     "title": "hello_world",
     "summary": "Captured-handle pattern reference \u2014 greet a name",
     "version": "2.0.0",
     "x-aclida-authors": [
       "Aclida Contributors"
-    ]
+    ],
+    "x-aclida-unknown-params": "strict",
+    "x-aclida-collected-argument-warning": true,
+    "x-aclida-conflict-strategy": "local-priority",
+    "x-aclida-variadic-terminator": "++"
   },
   "command": {
     "name": "hello_world",
     "description": "Captured-handle pattern reference \u2014 greet a name",
-    "parsingMode": "direct",
+    "x-aclida-parsing-mode": "direct",
     "options": [
       {
         "name": "--greeting",
@@ -27,9 +31,13 @@
             "arity": {
               "minimum": 1,
               "maximum": 1
+            },
+            "x-aclida-type": {
+              "kind": "string"
             }
           }
-        ]
+        ],
+        "recursive": true
       },
       {
         "name": "--excited",
@@ -37,6 +45,7 @@
           "-e"
         ],
         "description": "Add exclamation mark to the greeting",
+        "recursive": true,
         "x-aclida-default": "false"
       },
       {
@@ -45,7 +54,9 @@
           "-h"
         ],
         "description": "Display this help message and exit",
-        "x-aclida-no-negation": true
+        "recursive": true,
+        "x-aclida-no-negation": true,
+        "x-aclida-builtin": true
       },
       {
         "name": "--version",
@@ -54,7 +65,7 @@
         ],
         "description": "Display version information and exit",
         "x-aclida-no-negation": true,
-        "x-aclida-inheritable": false
+        "x-aclida-builtin": true
       }
     ],
     "arguments": [
@@ -64,36 +75,32 @@
         "arity": {
           "minimum": 0,
           "maximum": 1
+        },
+        "x-aclida-type": {
+          "kind": "string"
         }
       }
     ],
-    "subcommands": [
+    "commands": [
       {
         "name": "help",
         "description": "Display help for a command",
-        "longDescription": "Display help information for any command.",
-        "parsingMode": "direct",
-        "options": [
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
-          }
-        ],
+        "x-aclida-long-description": "Display help information for any command.",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
         "arguments": [
           {
             "name": "command",
             "description": "Command path to show help for",
             "arity": {
-              "minimum": 0,
-              "maximum": 1024
+              "minimum": 0
+            },
+            "x-aclida-type": {
+              "kind": "string"
             }
           }
         ],
-        "examples": [
+        "x-aclida-examples": [
           {
             "command": "hello_world help",
             "description": "Show the help of the program"
@@ -111,36 +118,19 @@
       {
         "name": "version",
         "description": "Display version information",
-        "parsingMode": "direct",
-        "options": [
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
-          }
-        ]
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true
       },
       {
         "name": "completion",
         "description": "Generate shell completion scripts",
-        "longDescription": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
-        "parsingMode": "direct",
+        "x-aclida-long-description": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
         "options": [
           {
             "name": "--install",
             "description": "Auto-install the completion script to the per-shell XDG path",
-            "x-aclida-no-negation": true,
-            "x-aclida-inheritable": false
-          },
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
             "x-aclida-no-negation": true
           }
         ],
@@ -151,10 +141,46 @@
             "arity": {
               "minimum": 0,
               "maximum": 1
-            }
+            },
+            "acceptedValues": [
+              "bash",
+              "zsh",
+              "fish",
+              "powershell"
+            ],
+            "x-aclida-type": {
+              "kind": "enumeration",
+              "values": [
+                {
+                  "value": "bash",
+                  "image": "BASH",
+                  "description": "Bash completion script"
+                },
+                {
+                  "value": "zsh",
+                  "image": "ZSH",
+                  "description": "Zsh completion script"
+                },
+                {
+                  "value": "fish",
+                  "image": "FISH",
+                  "description": "Fish completion script"
+                },
+                {
+                  "value": "powershell",
+                  "image": "POWERSHELL",
+                  "aliases": [
+                    "pwsh"
+                  ],
+                  "description": "PowerShell completion script"
+                }
+              ],
+              "caseInsensitive": true
+            },
+            "x-aclida-allowed": "bash, zsh, fish, powershell/pwsh"
           }
         ],
-        "examples": [
+        "x-aclida-examples": [
           {
             "command": "hello_world completion",
             "description": "Emit the script for the current shell"
@@ -181,24 +207,17 @@
         "name": "__complete",
         "description": "Internal: handle TAB completion",
         "hidden": true,
-        "parsingMode": "direct",
-        "options": [
-          {
-            "name": "--help",
-            "aliases": [
-              "-h"
-            ],
-            "description": "Display this help message and exit",
-            "x-aclida-no-negation": true
-          }
-        ],
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
         "arguments": [
           {
             "name": "words",
             "description": "Command-line words to complete",
             "arity": {
-              "minimum": 0,
-              "maximum": 1024
+              "minimum": 0
+            },
+            "x-aclida-type": {
+              "kind": "string"
             },
             "hidden": true
           }

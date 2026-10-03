@@ -32,7 +32,7 @@ Delete a shortcut mapping
 
 | Argument | Description |
 | --- | --- |
-| `token` | Token to unregister (variadic; env: SHOWCASE\_TOKEN) |
+| `token` | Token to unregister (variadic; kind: string; env: SHOWCASE\_TOKEN) |
 
 ## Environment
 

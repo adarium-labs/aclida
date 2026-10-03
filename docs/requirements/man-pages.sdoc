@@ -47,8 +47,8 @@ the generator is an **external, schema-only tool crate** in the Aclida
 mono-repo: the ``aclida-man`` tool.  Its sole input is the **Command IR
 JSON dump document** (ADR-0023) — the single lossless OpenCLI + Aclida
 superset export (envelope ``"opencli": "0.1"`` / ``"schema":
-"aclida-1"``) emitted by the hidden ``__dump-registry`` subcommand —
-consumed via the pipe recipe
+"aclida-2"``, ADR-0033) emitted by the hidden ``__dump-registry``
+subcommand — consumed via the pipe recipe
 ``myapp __dump-registry | aclida-man --output-dir man/``.  The tool
 MUST NOT import ``Aclida.CLI.*`` (only the ``libs/common`` utilities
 crate is permitted) and hand-rolls a strict, purpose-built JSON reader,
@@ -94,6 +94,15 @@ Revision history:
     REQ-MAN-010 (default hint, optional-value placeholder, delimiter
     annotation) and REQ-MAN-011 (``aclida-doc`` option declarations),
     both ``Draft``.
+  * 2026-10-03 — Command IR dialect ``aclida-2`` (ADR-0033): the dump keys
+    named by FUNC-MAN-001, FUNC-MAN-026, REQ-MAN-001, REQ-MAN-006,
+    REQ-MAN-007 and REQ-MAN-009 amended to the ``aclida-2`` names
+    (``commands``, ``x-aclida-long-description``, ``x-aclida-parsing-mode``,
+    ``recursive``, ``x-aclida-examples``); the strict reader accepts only
+    ``aclida-2``; per-command environment names derived from the
+    per-object ``x-aclida-env`` (the roll-up is gone); hidden standalone
+    environment entries skipped; man goldens byte-identical.  Statuses
+    unchanged.
 
 Requirement status: ALL 35 requirements (FUNC-MAN-001..027,
 REQ-MAN-001..008) are ``Approved`` as of the 2026-09-24 Phase 1 gate
@@ -115,8 +124,8 @@ The project SHALL provide man page generation as an external tool —
 ``aclida-man`` (distribution: FUNC-MAN-003; packaging: REQ-MAN-003) —
 whose input is derived exclusively from the **Command IR JSON dump
 document**: the single lossless OpenCLI + Aclida superset export
-(schema ``aclida-1``) produced by the hidden ``__dump-registry``
-subcommand (REQ-IRJSON-001..REQ-IRJSON-010; requirements document
+(schema ``aclida-2``, ADR-0033) produced by the hidden ``__dump-registry``
+subcommand (REQ-IRJSON-001..REQ-IRJSON-021; requirements document
 ``02-functional/cli/command-ir-json-dump.sdoc``, doc UID ``REQ-FUNC``).
 
 The tool SHALL consume the dump document via the pipe recipe
@@ -147,12 +156,17 @@ by the help renderer (FUNC-HELP-001)" — a formulation superseded by
 ADR-0023/ADR-0024; the former ``Parent`` relation to FUNC-HELP-001 was
 removed accordingly (cross-references across requirement documents are
 plain text in this requirements tree).  Consumed facets: per-command
-``hidden`` (FUNC-MAN-004), ``description``/``longDescription``
+``hidden`` (FUNC-MAN-004), ``description``/``x-aclida-long-description``
 (FUNC-MAN-005..007), options/arguments (FUNC-MAN-008), ``exitCodes``
 (FUNC-MAN-018, FUNC-MAN-025), environment facets (FUNC-MAN-016,
-REQ-MAN-007), ``examples`` (FUNC-MAN-017), subcommand tree
-(FUNC-MAN-010, FUNC-MAN-019).  STATUS reset to ``Draft``; re-approval
-due at the human Phase 1 gate.
+REQ-MAN-007), ``x-aclida-examples`` (FUNC-MAN-017), the ``commands``
+tree (FUNC-MAN-010, FUNC-MAN-019).  STATUS reset to ``Draft``;
+re-approval due at the human Phase 1 gate.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): schema marker ``aclida-2``
+(was ``aclida-1``), REQ-IRJSON range extended to 021, and the consumed
+keys renamed (``longDescription`` -> ``x-aclida-long-description``,
+``examples`` -> ``x-aclida-examples``, ``subcommands`` -> ``commands``).
 <<<
 
 [REQUIREMENT]
@@ -634,14 +648,14 @@ gate decisions).
 UID: REQ-MAN-001
 STATUS: Approved
 PRIORITY: Must
-TITLE: Strict Purpose-Built JSON Reader for the aclida-1 Schema
+TITLE: Strict Purpose-Built JSON Reader for the aclida-2 Schema
 RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-MAN-001
 STATEMENT: >>>
 The ``aclida-man`` tool SHALL contain its own minimal, strict,
 purpose-built JSON reader for the known OpenCLI + Aclida superset
-schema (the ``"opencli"`` / ``"schema": "aclida-1"`` envelope, the
+schema (the ``"opencli"`` / ``"schema": "aclida-2"`` envelope, the
 superset fields, and the ``x-aclida-*`` extension keys):
 
   * Value support: JSON object, array, string, number, boolean, and
@@ -661,6 +675,10 @@ superset fields, and the ``x-aclida-*`` extension keys):
     error — the tool SHALL NOT raise exceptions — with a precise
     diagnostic identifying the offending document path (and byte
     position where feasible).
+  * Dialect gate: only the ``"schema": "aclida-2"`` marker (ADR-0033) is
+    accepted; a dump carrying the retired ``"aclida-1"`` marker SHALL be
+    rejected as an invalid dump with a diagnostic naming the retired
+    dialect and asking for a regenerated dump (no compatibility layer).
   * Dependency freedom: no JSON library SHALL enter the tool's
     dependency graph, mirroring ADR-0023's dependency-free emitter.
 <<<
@@ -678,12 +696,19 @@ COMMENT: >>>
 Schema-strictness scope is the members the tool actually consumes;
 unknown ``x-aclida-*`` members SHOULD be tolerated (ignored) so the
 tool keeps working as the superset schema evolves within the
-``aclida-1`` envelope — a change to known base-schema members is a
+``aclida-2`` envelope — a change to known base-schema members is a
 schema-version event, not a reader concern.  AUnit strategy: a
 malformed-input corpus (truncations, bad escapes, wrong value types)
 where each case maps to a Result error carrying the expected document
 path, plus escape-identity tests (decode round trip) for the escape
 inventory above.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the accepted marker is
+``aclida-2`` and an ``aclida-1`` dump is rejected (``K_Invalid_Dump``:
+"unsupported schema marker value "aclida-1" (expected "aclida-2"): the
+aclida-1 dialect is retired (ADR-0033); regenerate the dump ...").  The
+tolerance policy is unchanged (unknown ``x-aclida-*`` members silent,
+unknown non-``x-`` members warned, path-precise errors).
 <<<
 
 [REQUIREMENT]
@@ -874,7 +899,7 @@ producers, never hand-written replacement JSON:
   * ``showcase_app __dump-registry`` output, and
   * the output of a purpose-built multi-subcommand example application
     (own ``.gpr`` + ``alire.toml`` per REQ-MAN-003) exercising help
-    topics (``parsingMode: "topic"`` / ``x-aclida-topic``), environment
+    topics (``"x-aclida-parsing-mode": "topic"``), environment
     bindings in all binding shapes (prefix-derived, explicit names, and
     sensitive options), and declared exit codes.
 
@@ -913,6 +938,11 @@ automatic overwrite), so byte drift is always a decision rather than
 noise.  The multi-subcommand example application doubles as the shared
 vehicle for the downstream doc-chain features (markdown renderer
 parity).
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): topic commands are marked by
+``"x-aclida-parsing-mode": "topic"`` (the ``aclida-1`` ``parsingMode`` /
+``x-aclida-topic`` pair is retired); the fixture dumps were regenerated
+by the producers and the man goldens stayed byte-identical.
 <<<
 
 [REQUIREMENT]
@@ -926,9 +956,10 @@ RELATIONS:
 STATEMENT: >>>
 When the ENVIRONMENT section is emitted (FUNC-MAN-016), the tool SHALL
 render environment-variable names exactly as carried by the dump's
-per-option environment facet (``x-aclida-env``, the effective,
-prefix-resolved variable name) and by per-command
-``x-aclida-envNames`` roll-ups where present:
+per-option and per-positional environment facet (``x-aclida-env``, the
+effective, prefix-resolved variable name); a command's list of consulted
+names is derived by the reader from its own options' and positionals'
+``x-aclida-env`` (the dump carries no per-command roll-up, ADR-0033):
 
   * The tool MUST NOT re-derive, re-prefix, re-case, or otherwise
     transform effective names; producer-side name-resolution
@@ -958,6 +989,11 @@ names equal the ``x-aclida-env`` values byte-for-byte.  Sensitive
 bindings are exercised to confirm that names (not values) are still
 documented; value redaction semantics belong to the runtime, not the
 renderer.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): the ``x-aclida-envNames``
+roll-up is no longer emitted; the per-command name list is collected
+from the command's own options and positionals (including the root's
+built-in options listed on every page), still verbatim.
 <<<
 
 [REQUIREMENT]
@@ -1068,15 +1104,17 @@ Acceptance criteria (occurrence policy):
     (dump registration order) — the help's own grouping.
   * ENVIRONMENT sections carry the standalone environment entries in
     scope on the page's command (FUNC-ENV-014: the entries of each
-    ancestor without ``"x-aclida-inheritable": false``, root first, then
-    the command's own, dump order within one command; renderers:
-    self-contained man pages), in addition to the per-command effective
-    env rows (REQ-MAN-007), in the
-    Markdown order: standalone entries, own option-bound rows, own
+    ancestor carrying ``"recursive": true``, root first, then the
+    command's own, dump order within one command; entries carrying
+    ``"hidden": true`` are skipped; renderers: self-contained man pages),
+    in addition to the per-command effective env rows (REQ-MAN-007), in
+    the Markdown order: standalone entries, own option-bound rows, own
     positional-bound rows ("Read as the fallback value for <ARG>"),
-    inherited option-bound rows, then the uncovered x-aclida-envNames
-    names; one entry per variable name (the first wins); the section
-    heading is emitted whenever at least one entry is.
+    inherited option-bound rows, then the uncovered names of the
+    command's env-name list (derived by the reader from its own options'
+    and positionals' ``x-aclida-env``); one entry per variable name (the
+    first wins); the section heading is emitted whenever at least one
+    entry is.
 <<<
 RATIONALE: >>>
 Phase 2 gate follow-up (2026-09-24, user decision): a side-by-side audit of
@@ -1112,6 +1150,13 @@ entries of a page are those in scope on its command (declared on the command
 or inherited from an ancestor), no longer the root's on every page.  The
 Markdown renderer now renders the "--[no-]name" flag spelling too
 (FUNC-MKDN-008 AC-6..AC-8), so both documentation surfaces agree.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): an inheritable standalone entry
+is marked ``"recursive": true`` (was: a non-inheritable one marked
+``"x-aclida-inheritable": false``); a hidden entry (``"hidden": true``) is
+skipped; the ``x-aclida-envNames`` roll-up is replaced by the env-name list
+the reader derives from the command's own options and positionals.  The man
+goldens are byte-identical across the dialect change.
 <<<
 
 [REQUIREMENT]
@@ -1393,9 +1438,13 @@ COMMANDS`` subsection of the subcommand's man page, distinct from the
 subcommand's own ``OPTIONS`` section.
 
 The inherited options are the selection of the help (FUNC-HELP-018): the
-non-hidden options of the ancestors, nearest ancestor first, without those
-carrying ``"x-aclida-inheritable": false`` (REQ-IRJSON-017), de-duplicated
-against the subcommand's own options and the nearer ancestors' options.
+non-hidden options of the ancestors carrying ``"recursive": true``
+(REQ-IRJSON-017), nearest ancestor first, de-duplicated against the
+subcommand's own options and the nearer ancestors' options.  The root's
+built-in ``--help`` (emitted once, on the root, with ``"recursive": true``
+and ``"x-aclida-builtin": true``) is listed by the reader among the own
+options of every descendant, so it keeps its per-page treatment and never
+appears in this subsection.
 
 Inherited options SHALL be rendered using the same ``.TP`` / bold-italic
 formatting as locally declared options (FUNC-MAN-008).
@@ -1420,6 +1469,13 @@ ancestor chain in the dump tree, de-duplicated against the subcommand's
 own options.  This dump-tree walk is the lossless equivalent of the
 renderer traversal (the dump is generated from the same IR), and the
 golden tests (REQ-MAN-006) pin the equivalence.
+
+Amended 2026-10-03 for ADR-0033 (aclida-2): inheritance is read from the
+base OpenCLI ``recursive`` member (``true`` when inheritable, omitted
+otherwise) instead of ``"x-aclida-inheritable": false``; the built-in
+``--help`` is no longer repeated on every sub-command by the producer, the
+reader propagates the root's built-in recursive options to the own options
+of the descendants instead (rendering unchanged).
 <<<
 
 [[/SECTION]]

@@ -32,7 +32,7 @@ Print a configuration value
 
 | Argument | Description |
 | --- | --- |
-| `key` | Configuration key to read (e.g. render.allow\_tokens) (required; env: DOCGEN\_KEY) |
+| `key` | Configuration key to read (e.g. render.allow\_tokens) (required; kind: string; env: DOCGEN\_KEY) |
 
 ## Environment
 

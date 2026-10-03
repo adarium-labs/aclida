@@ -30,7 +30,7 @@ Captured-handle pattern reference — greet a name
 
 | Argument | Description |
 | --- | --- |
-| `name` | Name to greet (default: World) |
+| `name` | Name to greet (default: World) (kind: string) |
 
 ## Commands
 

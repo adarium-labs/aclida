@@ -46,8 +46,8 @@ Settings that affect how results are rendered.
 
 | Argument | Description |
 | --- | --- |
-| `tag-name` | Tag identifier — lowercase ASCII, prefix 'svc-' (required; env: SHOWCASE\_TAG\_NAME) |
-| `format` | Rendering format for the printed tag (env: SHOWCASE\_FORMAT) |
+| `tag-name` | Tag identifier — lowercase ASCII, prefix 'svc-' (required; kind: string; env: SHOWCASE\_TAG\_NAME) |
+| `format` | Rendering format for the printed tag (kind: enumeration; env: SHOWCASE\_FORMAT) |
 
 ## Environment
 

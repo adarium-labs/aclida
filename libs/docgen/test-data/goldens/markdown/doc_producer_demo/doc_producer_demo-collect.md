@@ -32,7 +32,7 @@ Gather document sources for rendering
 
 | Argument | Description |
 | --- | --- |
-| `paths` | Files or directories to gather (one or more) (required; variadic; env: DOCGEN\_PATHS) |
+| `paths` | Files or directories to gather (one or more) (required; variadic; kind: string; env: DOCGEN\_PATHS) |
 
 ## Environment
 

@@ -28,7 +28,7 @@ Display help information for any command.
 
 | Argument | Description |
 | --- | --- |
-| `command` | Command path to show help for (variadic) |
+| `command` | Command path to show help for (variadic; kind: string) |
 
 ## Examples
 

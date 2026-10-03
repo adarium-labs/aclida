@@ -6,8 +6,9 @@
 -------------------------------------------------------------------------------
 
 --  Implementation of the Command IR -> JSON emitter (roadmap ID
---  COMMAND-IR-JSON-DUMP; REQ-IRJSON-001..010, tech spec
---  docs/tech-specs/command-ir-json-dump.md).
+--  COMMAND-IR-JSON-DUMP; REQ-IRJSON-001..021, tech spec
+--  docs/tech-specs/command-ir-json-dump.md), dialect "aclida-2"
+--  (ADR-0033).
 --
 --  Design decisions honored here (see the spec's Design Notes and the
 --  tech spec's D-decisions):
@@ -25,15 +26,21 @@
 --      Env_Is_Explicit)) — @relation(REQ-IRJSON-006).
 --    * D5/D6 (shape): fixed envelope and member order, byte-pinned by
 --      the AUnit golden test — envelope: opencli, schema, info,
---      command; command nodes: name, description, longDescription,
---      aliases, hidden, deprecated, deprecationMessage, parsingMode,
---      options[], arguments[], subcommands[], exitCodes[], examples[],
---      x-aclida-category, x-aclida-categories[], x-aclida-envNames[],
---      x-aclida-environments[] (owning node only), x-aclida-topic,
---      x-aclida-prerequisites[], x-aclida-unknown-params.
+--      command; command nodes: name, description,
+--      x-aclida-long-description, aliases, hidden, x-aclida-deprecated,
+--      x-aclida-deprecation-message, x-aclida-parsing-mode,
+--      x-aclida-builtin, options[], arguments[], commands[], exitCodes[],
+--      x-aclida-examples[], metadata[] (root), x-aclida-category,
+--      x-aclida-environments[] (owning node only),
+--      x-aclida-prerequisites[], x-aclida-unknown-params,
+--      x-aclida-collected-argument-warning, x-aclida-constraints[] (root).
+--    * Dialect rule (ADR-0033 §1, REQ-IRJSON-007): a key is unprefixed only
+--      with its OpenCLI 0.1 meaning; every other key of an OpenCLI object
+--      is x-aclida-<kebab-case>; keys inside an x-aclida-* value are
+--      camelCase.
 --    * D7 (uniform \uXXXX): To_Json_String normalizes every non-ASCII
 --      code point to a lowercase \uXXXX escape (surrogate pairs above
---      0xFFFF, \uFFFD for invalid points): the output is pure-ASCII
+--      0xFFFF, � for invalid points): the output is pure-ASCII
 --      UTF-8, byte-identical on all four STRING_TYPE backends.
 --    * D8 (self-exclusion): excluded command Ids are skip-those-ids;
 --      the walker never name-matches — @relation(REQ-IRJSON-008).
@@ -49,6 +56,12 @@
 --      braces, escape sequences); every String/String_Type value flow
 --      goes through the disambiguated App_T / App_S pair.
 --
+--  AoRTE: the document is accumulated in an unbounded String_Type; every
+--  feed table read here is either bounded by its own Count (checked by the
+--  builders' preconditions) or an unbounded container; recursion follows
+--  the registry tree (depth-capped) and the described rule trees (finite,
+--  children before parents).
+--
 --  SPARK Status: Not Applicable (SPARK_Mode Off — verification level
 --  NONE per REQ-IRJSON-001; no proof obligations).
 
@@ -59,16 +72,24 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Validation.Condition_Interface;
 
 package body Aclida.CLI.Command.Serialization is
 
    package Args renames Aclida.CLI.Arguments;
    package Arit renames Aclida.CLI.Arity;
    package Comp renames Aclida.CLI.Completion;
+   package Cond renames Aclida.CLI.Validation.Condition_Interface;
+   package Rules renames Aclida.CLI.Validation.Typed_Rules;
+   package Shr renames Aclida.CLI.Shortcuts;
 
+   use type Args.Nullable_Argument_Access;
+   use type Args.Value_Type_Kind;
    use type Comp.Value_Hint_Kind;
    use type Comp.Completion_Provider_Access;
    use type Aclida.CLI.Occurrences.Occurrence_Policy;
+   use type Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access;
+   use type Shr.Nullable_Shortcut_Provider_Access;
    package Env renames Aclida.CLI.Environment;
    package Prep renames Aclida.CLI.Prerequisites;
 
@@ -99,10 +120,6 @@ package body Aclida.CLI.Command.Serialization is
    --  Lowercase hex digits for \uXXXX escapes and minimal-decimal
    --  rendering (D7: lowercase required).
    Hex_Digits : constant String (1 .. 16) := "0123456789abcdef";
-
-   --  Worked-example convention for the unbounded end of a value
-   --  holder's / positional's {minimum, maximum} arity pair.
-   Variadic_Maximum : constant Natural := 1024;
 
    --  JSON string delimiter as a one-character String (ued in bodies
    --  where Ada's doubled-quote inside literal would be too noisy).
@@ -180,6 +197,21 @@ package body Aclida.CLI.Command.Serialization is
       return Result;
    end Holder_Placeholder;
 
+   --  The spelling the help prints for an argument (ADR-0033 §10.5):
+   --  "--long" (or "-s" for a short-only option) for an option or a
+   --  flag, the name for a positional.
+   function Display_Name (Handle : Args.Argument_Access) return String_Type is
+      Long : constant String_Type := Args.Get_Long_Name (Handle);
+   begin
+      if Args.Is_Argument (Handle) then
+         return Args.Get_Name (Handle);
+      elsif String_Types.Length (Long) > 0 then
+         return Dashed_Long_Name (Long);
+      else
+         return Short_Spelling (Args.Get_Short_Name (Handle));
+      end if;
+   end Display_Name;
+
    ---------------------------------------------------------------------------
    --  Feed Classification (D1, D3, D8)
    ---------------------------------------------------------------------------
@@ -211,6 +243,29 @@ package body Aclida.CLI.Command.Serialization is
       return False;
    end Is_Excluded;
 
+   --  ADR-0033 §3: the command is framework-generated.
+   --  @relation(REQ-IRJSON-020)
+   function Is_Builtin_Command (Id : Cmd.Command_Id) return Boolean is
+   begin
+      for B of Walk_Input.Builtin_Commands loop
+         if B = Id then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Is_Builtin_Command;
+
+   --  ADR-0033 §10.12: the registry-only definition of the built-in help
+   --  flag (Dump_Input.Help_Long_Name; "" = no built-in help).
+   function Is_Builtin_Help (Def_Rec : Par.Option_Def) return Boolean is
+      Help : constant String_Type := Strip_Leading_Dashes (Walk_Input.Help_Long_Name);
+   begin
+      return
+        String_Types.Length (Help) > 0
+        and then not Def_Rec.Requires_Value
+        and then Strip_Leading_Dashes (Def_Rec.Long_Name) = Help;
+   end Is_Builtin_Help;
+
    --  D3: a registry Option_Def and a captured handle name the same
    --  option when their normalized long names match, or (short-only)
    --  when the short characters match.
@@ -241,12 +296,40 @@ package body Aclida.CLI.Command.Serialization is
            Env_Is_Explicit => Args.Is_Env_Explicit (Handle));
    end Feed_Env_Name;
 
+   --  The space-separated path of command Id below the root ("" for the
+   --  root itself), ADR-0033 §10.5.  Bounded by the registry depth cap.
+   function Command_Path (Id : Cmd.Command_Id) return String_Type is
+      Path    : String_Type := Empty_String;
+      Current : Cmd.Command_Id_Extended := Cmd.Command_Id_Extended (Id);
+      Steps   : Natural := 0;
+   begin
+      while Current /= Cmd.No_Command
+        and then Current /= Cmd.Command_Id_Extended (Walk_Input.Root_Id)
+        and then Natural (Current) <= Cmd.Command_Count (Walk_Input.Registry.Constant_Reference)
+        and then Steps <= Cmd.Max_Path_Depth
+      loop
+         declare
+            C : constant Cmd.Command :=
+              Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Cmd.Command_Id (Current));
+         begin
+            if String_Types.Length (Path) = 0 then
+               Path := Cmd.Get_Name (C);
+            else
+               Path := String_Types."&" (String_Types."&" (Cmd.Get_Name (C), ' '), Path);
+            end if;
+            Current := Cmd.Get_Parent (C);
+         end;
+         Steps := Steps + 1;
+      end loop;
+      return Path;
+   end Command_Path;
+
    ---------------------------------------------------------------------------
    --  Fixed Images (REQ-IRJSON-003, REQ-IRJSON-007)
    ---------------------------------------------------------------------------
 
-   --  Command_Mode -> parsingMode image ("normal"|"direct"|"hybrid"|
-   --  "topic"), mapped explicitly (Command_Mode'Image is "MODE_NORMAL").
+   --  Command_Mode -> x-aclida-parsing-mode image ("direct"|"hybrid"|
+   --  "topic"; "normal" is never emitted), mapped explicitly.
    function Parsing_Mode_Image (Mode : Cmd.Command_Mode) return String_Type
    is (case Mode is
          when Mode_Normal => To_String_Type ("normal"),
@@ -255,7 +338,7 @@ package body Aclida.CLI.Command.Serialization is
          when Mode_Topic  => To_String_Type ("topic"));
 
    --  Unknown_Parameter_Mode -> image ("strict"|"permissive"|
-   --  "collector"), emitted only under an explicit override.
+   --  "collector").
    function Unknown_Params_Image (Mode : Par.Unknown_Parameter_Mode) return String_Type
    is (case Mode is
          when Par.Mode_Strict     => To_String_Type ("strict"),
@@ -273,13 +356,54 @@ package body Aclida.CLI.Command.Serialization is
       return Out_Buf;
    end Lowered_Image;
 
-   --  Maximum of the {minimum, maximum} arity pair: a bounded maximum is
-   --  emitted as declared (the parser enforces it); only an unbounded
-   --  arity (Maximum_Allowed = Natural'Last) takes the worked example's
-   --  1024 ceiling (REQ-IRJSON-010: deterministic output, no Natural'Last
-   --  flicker).
-   function Arity_Maximum (Raw_Max : Natural) return Natural
-   is (if Raw_Max = Natural'Last then Variadic_Maximum else Raw_Max);
+   --  Kebab-case image of an API identifier image ("ON_POST_HANDLER" ->
+   --  "on-post-handler"), ADR-0033 §7 / §10.7.
+   function Kebab_Image (Text : String) return String is
+      Out_Buf : String := Lowered_Image (Text);
+   begin
+      for I in Out_Buf'Range loop
+         if Out_Buf (I) = '_' then
+            Out_Buf (I) := '-';
+         end if;
+      end loop;
+      return Out_Buf;
+   end Kebab_Image;
+
+   --  The x-aclida-type kind image (ADR-0033 §5); Kind_Text is "string".
+   function Kind_Image (Kind : Args.Value_Type_Kind) return String
+   is (case Kind is
+         when Args.Kind_Untyped          => "untyped",
+         when Args.Kind_Flag             => "flag",
+         when Args.Kind_Integer          => "integer",
+         when Args.Kind_Modular          => "modular",
+         when Args.Kind_Float            => "float",
+         when Args.Kind_Fixed_Point      => "fixed_point",
+         when Args.Kind_Enumeration      => "enumeration",
+         when Args.Kind_Text             => "string",
+         when Args.Kind_Boolean          => "boolean",
+         when Args.Kind_Boolean_Presence => "boolean_presence");
+
+   --  Constraint kind of a rule by its origin (ADR-0033 §9).
+   function Constraint_Kind_Image (Origin : Rules.Rule_Origin) return String
+   is (case Origin is
+         when Rules.Origin_Custom             => "rule",
+         when Rules.Origin_Mutually_Exclusive => "mutually-exclusive",
+         when Rules.Origin_At_Least_One       => "at-least-one",
+         when Rules.Origin_Exactly_One        => "exactly-one",
+         when Rules.Origin_Co_Occurring       => "co-occurring",
+         when Rules.Origin_Requires           => "requires",
+         when Rules.Origin_Implies            => "implies",
+         when Rules.Origin_Conflicts          => "conflicts",
+         when Rules.Origin_Value_Driven       => "value");
+
+   --  Operator image of a described node: the kebab-case of the API name
+   --  without its "Op_" prefix (Op_Length_In_Range -> "length-in-range",
+   --  Op_Unknown -> "unknown"), ADR-0033 §9 / §10.6.
+   function Op_Image (Op : Cond.Rule_Op) return String is
+      Img : constant String := Cond.Rule_Op'Image (Op);
+   begin
+      return Kebab_Image (Img (Img'First + 3 .. Img'Last));
+   end Op_Image;
 
    ---------------------------------------------------------------------------
    --  Buffer Primitives
@@ -366,12 +490,15 @@ package body Aclida.CLI.Command.Serialization is
    end Emit_Open;
 
    --  Close a container opened by Emit_Open (or by a command-object
-   --  opener): newline + the opening key's indentation level.
+   --  opener): newline + the opening key's indentation level.  The
+   --  enclosing container now holds at least the closed one, so its next
+   --  member takes a separating comma.
    procedure Emit_Close (Level : Natural; Bracket : String) is
    begin
       App_Newline;
       App_Indent (Level);
       App_T (Bracket);
+      Current_First := False;
    end Emit_Close;
 
    --  Scalar member separator: just the key on a fresh line.
@@ -394,6 +521,12 @@ package body Aclida.CLI.Command.Serialization is
       Emit_Key (Level, Key);
       Emit_Quoted (Value);
    end Emit_Str;
+
+   --  A string member from Latin-1 implementation text (fixed images).
+   procedure Emit_Image (Level : Natural; Key : String; Image : String) is
+   begin
+      Emit_Str (Level, Key, To_String_Type (Image));
+   end Emit_Image;
 
    procedure Emit_Bool (Level : Natural; Key : String; Flag : Boolean) is
    begin
@@ -443,6 +576,23 @@ package body Aclida.CLI.Command.Serialization is
       App_T ("{");
       Current_First := True;
    end Open_Node_Line;
+
+   --  One quoted string element of an array.
+   procedure Emit_Element (Level : Natural; Value : String_Type) is
+   begin
+      Begin_Line (Level);
+      Emit_Quoted (Value);
+   end Emit_Element;
+
+   --  A string-array member (omitted by the callers when empty).
+   procedure Emit_Str_Array (Level : Natural; Key : String; Values : Args.String_Type_Vectors.Vector) is
+   begin
+      Emit_Open (Level, Key, "[");
+      for V of Values loop
+         Emit_Element (Level + 1, V);
+      end loop;
+      Emit_Close (Level, "]");
+   end Emit_Str_Array;
 
    ---------------------------------------------------------------------------
    --  D7 — Uniform \uXXXX Normalization (REQ-IRJSON-009)
@@ -524,6 +674,758 @@ package body Aclida.CLI.Command.Serialization is
    end To_Json_String;
 
    ---------------------------------------------------------------------------
+   --  Value Facets (ADR-0033 §4..§6)
+   ---------------------------------------------------------------------------
+
+   --  An object member holding a category ({name, description?}).
+   --  @relation(REQ-IRJSON-005)
+   procedure Emit_Category (Level : Natural; Key : String; Cat : Args.Category_Access) is
+   begin
+      if Cat = null then
+         return;
+      end if;
+      Emit_Open (Level, Key, "{");
+      Emit_Str (Level + 1, "name", Cat.Name);
+      if not String_Types.Is_Empty (Cat.Description) then
+         Emit_Str (Level + 1, "description", Cat.Description);
+      end if;
+      Emit_Close (Level, "}");
+   end Emit_Category;
+
+   --  The canonical input spellings of a finite value set (ADR-0033
+   --  §10.3): the enumeration representations, the allowed values of a
+   --  string, the Boolean spellings in effect; empty otherwise.
+   --  @relation(REQ-IRJSON-019)
+   function Accepted_Values (Info : Args.Type_Info) return Args.String_Type_Vectors.Vector is
+      Result : Args.String_Type_Vectors.Vector;
+
+      procedure Pair (T, F : String) is
+      begin
+         Args.String_Type_Vectors.Append (Result, To_String_Type (T));
+         Args.String_Type_Vectors.Append (Result, To_String_Type (F));
+      end Pair;
+   begin
+      case Info.Kind is
+         when Args.Kind_Enumeration =>
+            for V of Info.Values loop
+               Args.String_Type_Vectors.Append (Result, V.Value);
+            end loop;
+
+         when Args.Kind_Text        =>
+            if Info.Has_Allowed_Values then
+               for V of Info.Allowed_Values loop
+                  Args.String_Type_Vectors.Append (Result, V);
+               end loop;
+            end if;
+
+         when Args.Kind_Boolean     =>
+            Pair ("true", "false");
+            if Info.Yes_No_Form then
+               Pair ("yes", "no");
+            end if;
+            if Info.Numeric_Form then
+               Pair ("1", "0");
+            end if;
+            if Info.On_Off_Form then
+               Pair ("on", "off");
+            end if;
+
+         when others                =>
+            null;
+      end case;
+      return Result;
+   end Accepted_Values;
+
+   --  The typed-value object (ADR-0033 §5) under Key; nothing for an
+   --  untyped entity or a flag.  Members that do not apply are omitted.
+   --  @relation(REQ-IRJSON-019)
+   procedure Emit_Type_Info (Level : Natural; Key : String; Info : Args.Type_Info) is
+   begin
+      if Info.Kind = Args.Kind_Untyped or else Info.Kind = Args.Kind_Flag then
+         return;
+      end if;
+      Emit_Open (Level, Key, "{");
+      Emit_Image (Level + 1, "kind", Kind_Image (Info.Kind));
+      if not String_Types.Is_Empty (Info.Minimum) then
+         Emit_Str (Level + 1, "minimum", Info.Minimum);
+      end if;
+      if not String_Types.Is_Empty (Info.Maximum) then
+         Emit_Str (Level + 1, "maximum", Info.Maximum);
+      end if;
+      if not String_Types.Is_Empty (Info.Modulus) then
+         Emit_Str (Level + 1, "modulus", Info.Modulus);
+      end if;
+      if Info.Kind = Args.Kind_Float and then Info.Float_Digits > 0 then
+         Emit_Num (Level + 1, "digits", Info.Float_Digits);
+      end if;
+      if not String_Types.Is_Empty (Info.Delta_Image) then
+         Emit_Str (Level + 1, "delta", Info.Delta_Image);
+      end if;
+      if Info.Accepts_Radix then
+         Emit_Bool (Level + 1, "acceptsRadix", True);
+      end if;
+      if Info.Kind = Args.Kind_Enumeration and then Args.Enumeration_Value_Info_Vectors.Length (Info.Values) > 0 then
+         Emit_Open (Level + 1, "values", "[");
+         for V of Info.Values loop
+            Open_Node_Line (Level + 2);
+            Emit_Str (Level + 3, "value", V.Value);
+            if not String_Types.Is_Empty (V.Image) then
+               Emit_Str (Level + 3, "image", V.Image);
+            end if;
+            if Args.String_Type_Vectors.Length (V.Aliases) > 0 then
+               Emit_Str_Array (Level + 3, "aliases", V.Aliases);
+            end if;
+            if not String_Types.Is_Empty (V.Description) then
+               Emit_Str (Level + 3, "description", V.Description);
+            end if;
+            Emit_Close (Level + 2, "}");
+         end loop;
+         Emit_Close (Level + 1, "]");
+      end if;
+      if Info.Case_Insensitive then
+         Emit_Bool (Level + 1, "caseInsensitive", True);
+      end if;
+      if Info.Has_Min_Length or else Info.Has_Max_Length then
+         Emit_Open (Level + 1, "length", "{");
+         if Info.Has_Min_Length then
+            Emit_Num (Level + 2, "minimum", Info.Min_Length);
+         end if;
+         if Info.Has_Max_Length then
+            Emit_Num (Level + 2, "maximum", Info.Max_Length);
+         end if;
+         Emit_Close (Level + 1, "}");
+      end if;
+      if Info.Non_Empty then
+         Emit_Bool (Level + 1, "nonEmpty", True);
+      end if;
+      if Info.Has_Charset then
+         Emit_Str (Level + 1, "charset", Info.Charset);
+      end if;
+      if Info.Has_Forbidden_Charset then
+         Emit_Str (Level + 1, "forbiddenCharset", Info.Forbidden_Charset);
+      end if;
+      if Info.Has_Prefix then
+         Emit_Str (Level + 1, "prefix", Info.Prefix);
+      end if;
+      if Info.Has_Suffix then
+         Emit_Str (Level + 1, "suffix", Info.Suffix);
+      end if;
+      if Info.Has_Contains then
+         Emit_Str (Level + 1, "contains", Info.Contains);
+      end if;
+      if Info.Has_Allowed_Values then
+         Emit_Str_Array (Level + 1, "allowedValues", Info.Allowed_Values);
+      end if;
+      if Info.Has_Forbidden_Values then
+         Emit_Str_Array (Level + 1, "forbiddenValues", Info.Forbidden_Values);
+      end if;
+      if Info.Kind = Args.Kind_Boolean then
+         Emit_Open (Level + 1, "booleanForms", "{");
+         Emit_Bool (Level + 2, "yesNo", Info.Yes_No_Form);
+         Emit_Bool (Level + 2, "numeric", Info.Numeric_Form);
+         Emit_Bool (Level + 2, "onOff", Info.On_Off_Form);
+         Emit_Close (Level + 1, "}");
+      end if;
+      if Info.Kind = Args.Kind_Boolean_Presence then
+         Emit_Bool (Level + 1, "presenceMeans", Info.Presence_Means);
+      end if;
+      if Info.Validator_Count > 0 or else Info.Has_Type_Validator then
+         Emit_Open (Level + 1, "validators", "{");
+         Emit_Num (Level + 2, "count", Info.Validator_Count);
+         Emit_Bool (Level + 2, "typeValidator", Info.Has_Type_Validator);
+         Emit_Close (Level + 1, "}");
+      end if;
+      Emit_Close (Level, "}");
+   end Emit_Type_Info;
+
+   --  The declared default(s) of a valued entity (not a flag) under
+   --  Default_Key — a string for one value, an array of strings for
+   --  several, "" kept as an explicit empty default — or, without a
+   --  default, its display-only hint under Hint_Key (never both,
+   --  REQ-IRJSON-018 AC3).  @relation(REQ-IRJSON-019)
+   procedure Emit_Defaults (Level : Natural; Default_Key : String; Hint_Key : String; Handle : Args.Argument_Access) is
+      Count : constant Natural := Args.Default_Count (Handle);
+      Hint  : constant String_Type := Args.Get_Default_Hint (Handle);
+   begin
+      if Count = 1 then
+         Emit_Str (Level, Default_Key, Args.Get_Default_Value (Handle, 1));
+      elsif Count > 1 then
+         Emit_Open (Level, Default_Key, "[");
+         for I in 1 .. Count loop
+            Emit_Element (Level + 1, Args.Get_Default_Value (Handle, I));
+         end loop;
+         Emit_Close (Level, "]");
+      elsif not String_Types.Is_Empty (Hint) then
+         Emit_Str (Level, Hint_Key, Hint);
+      end if;
+   end Emit_Defaults;
+
+   --  The arity object: minimum always, maximum only when bounded
+   --  (ADR-0033 §8; Natural'Last = unbounded).  @relation(REQ-IRJSON-019)
+   procedure Emit_Arity (Level : Natural; Min : Natural; Max : Natural) is
+   begin
+      Emit_Open (Level, "arity", "{");
+      Emit_Num (Level + 1, "minimum", Min);
+      if Max /= Natural'Last then
+         Emit_Num (Level + 1, "maximum", Max);
+      end if;
+      Emit_Close (Level, "}");
+   end Emit_Arity;
+
+   --  The completion facets (ADR-0033 §4): the lowercase value-hint name
+   --  and the provider marker.
+   procedure Emit_Completion (Level : Natural; Handle : Args.Argument_Access) is
+      Hint : constant Comp.Value_Hint_Kind := Args.Get_Value_Hint (Handle);
+   begin
+      if Hint /= Comp.No_Hint then
+         Emit_Image (Level, "x-aclida-completion-hint", Lowered_Image (Comp.Value_Hint_Kind'Image (Hint)));
+      end if;
+      if Args.Get_Completion_Provider (Handle) /= null then
+         Emit_Bool (Level, "x-aclida-completion-provider", True);
+      end if;
+   end Emit_Completion;
+
+   --  The deprecation facets of an option or a positional.
+   procedure Emit_Deprecation (Level : Natural; Handle : Args.Argument_Access) is
+   begin
+      if Args.Is_Deprecated (Handle) then
+         Emit_Bool (Level, "x-aclida-deprecated", True);
+      end if;
+      if not String_Types.Is_Empty (Args.Get_Deprecation_Message (Handle)) then
+         Emit_Str (Level, "x-aclida-deprecation-message", Args.Get_Deprecation_Message (Handle));
+      end if;
+   end Emit_Deprecation;
+
+   ---------------------------------------------------------------------------
+   --  Option Objects (REQ-IRJSON-003, REQ-IRJSON-012, REQ-IRJSON-018)
+   ---------------------------------------------------------------------------
+
+   --  Option value holder ($defs/Argument): name/required/arity, the
+   --  maximum omitted when unbounded (ADR-0033 §8), acceptedValues and
+   --  x-aclida-type (§5, §10.2), then the value surface facets
+   --  (REQ-IRJSON-018): x-aclida-delimiter (canonical, first character),
+   --  x-aclida-delimiter-alternatives (the others, only with more than one
+   --  character), x-aclida-word-capture ("variadic" only) and
+   --  x-aclida-implicit-value ("" = not an optional-value option).
+   --  Required is False for an optional value.
+   --  @relation(REQ-IRJSON-012) @relation(REQ-IRJSON-018) @relation(REQ-IRJSON-019)
+   procedure Emit_Value_Holder
+     (H_Level      : Natural;
+      Required     : Boolean;
+      Placeholder  : String_Type;
+      Min          : Natural;
+      Max          : Natural;
+      Info         : Args.Type_Info;
+      Delimiters   : String_Type := Empty_String;
+      Word_Capture : Arit.Word_Capture_Mode := Arit.One_Word;
+      Implicit     : String_Type := Empty_String)
+   is
+      use type Arit.Word_Capture_Mode;
+      Wide     : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
+      Accepted : constant Args.String_Type_Vectors.Vector := Accepted_Values (Info);
+   begin
+      Emit_Open (H_Level, "arguments", "[");
+      Open_Node_Line (H_Level + 1);
+      Emit_Str (H_Level + 2, "name", Placeholder);
+      Emit_Bool (H_Level + 2, "required", Required);
+      Emit_Arity (H_Level + 2, Min, Max);
+      if Args.String_Type_Vectors.Length (Accepted) > 0 then
+         Emit_Str_Array (H_Level + 2, "acceptedValues", Accepted);
+      end if;
+      Emit_Type_Info (H_Level + 2, "x-aclida-type", Info);
+      if Wide'Length > 0 then
+         Emit_Str (H_Level + 2, "x-aclida-delimiter", From_Wide_Wide_String (Wide (Wide'First .. Wide'First)));
+         if Wide'Length > 1 then
+            Emit_Open (H_Level + 2, "x-aclida-delimiter-alternatives", "[");
+            for K in Wide'First + 1 .. Wide'Last loop
+               Emit_Element (H_Level + 3, From_Wide_Wide_String (Wide (K .. K)));
+            end loop;
+            Emit_Close (H_Level + 2, "]");
+         end if;
+         if Word_Capture = Arit.Variadic then
+            Emit_Image (H_Level + 2, "x-aclida-word-capture", "variadic");
+         end if;
+      end if;
+      if String_Types.Length (Implicit) > 0 then
+         Emit_Str (H_Level + 2, "x-aclida-implicit-value", Implicit);
+      end if;
+      Emit_Close (H_Level + 1, "}");
+      Emit_Close (H_Level, "]");
+   end Emit_Value_Holder;
+
+   --  "x-aclida-occurrences" member: "repeatable" / "last-wins", omitted
+   --  when the effective policy is Single.  @relation(REQ-IRJSON-014)
+   procedure Emit_Occurrences (O_Level : Natural; Policy : Aclida.CLI.Occurrences.Occurrence_Policy) is
+   begin
+      case Policy is
+         when Aclida.CLI.Occurrences.Single     =>
+            null;
+
+         when Aclida.CLI.Occurrences.Repeatable =>
+            Emit_Image (O_Level, "x-aclida-occurrences", "repeatable");
+
+         when Aclida.CLI.Occurrences.Last_Wins  =>
+            Emit_Image (O_Level, "x-aclida-occurrences", "last-wins");
+      end case;
+   end Emit_Occurrences;
+
+   --  The "aliases" member of an option: a long-named option's short
+   --  character is its sole alias.
+   procedure Emit_Short_Alias (O_Level : Natural; Long : String_Type; Short : Character_Type) is
+      None : constant Character_Type := Character_Type'Val (0);
+   begin
+      if String_Types.Length (Long) > 0 and then Short /= None then
+         Emit_Open (O_Level, "aliases", "[");
+         Emit_Element (O_Level + 1, Short_Spelling (Short));
+         Emit_Close (O_Level, "]");
+      end if;
+   end Emit_Short_Alias;
+
+   --  One option/flag object from a captured handle: every rich facet
+   --  is read through the public Arguments API (D1).  The caller
+   --  opened the node; the caller also closes it.
+   procedure Emit_Feed_Option (O_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean; Builtin : Boolean)
+   is
+      Long            : constant String_Type := Args.Get_Long_Name (Handle);
+      Short           : constant Character_Type := Args.Get_Short_Name (Handle);
+      Ar              : constant Arit.Arity := Args.Get_Arity (Handle);
+      Min             : constant Natural := Arit.Minimum_Required (Ar);
+      --  The real per-occurrence bounds (REQ-IRJSON-018); Natural'Last =
+      --  unbounded (no maximum emitted, ADR-0033 §8).
+      Max             : constant Natural := Arit.Maximum_Allowed (Ar);
+      --  2026-09-24 amendment (REQ-IRJSON-012): the holder is emitted
+      --  whenever the option CONSUMES values (Maximum_Allowed > 0).
+      Consumes_Values : constant Boolean := Max > 0;
+      Eff_Env         : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
+      Policy          : constant Aclida.CLI.Occurrences.Occurrence_Policy :=
+        Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences);
+   begin
+      --  name (--long, or -x for short-only entries)
+      if String_Types.Length (Long) > 0 then
+         Emit_Str (O_Level, "name", Dashed_Long_Name (Long));
+      else
+         Emit_Str (O_Level, "name", Short_Spelling (Short));
+      end if;
+      Emit_Short_Alias (O_Level, Long, Short);
+
+      if Args.Is_Required (Handle) then
+         Emit_Bool (O_Level, "required", True);
+      end if;
+
+      if not String_Types.Is_Empty (Args.Get_Description (Handle)) then
+         Emit_Str (O_Level, "description", Args.Get_Description (Handle));
+      end if;
+
+      if not String_Types.Is_Empty (Args.Get_Group_ID (Handle)) then
+         Emit_Str (O_Level, "group", Args.Get_Group_ID (Handle));
+      end if;
+
+      --  @relation(REQ-IRJSON-012) (holder + typed value on the holder)
+      if Consumes_Values then
+         --  Real per-occurrence minimum (always >= 1 for an option) and
+         --  the value surface facets (REQ-IRJSON-018)
+         Emit_Value_Holder
+           (O_Level,
+            Required     => not Args.Is_Optional_Value (Handle),
+            Placeholder  =>
+              (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
+            Min          => Natural'Max (1, Min),
+            Max          => Max,
+            Info         => Args.Get_Type_Info (Handle.all),
+            Delimiters   => Args.Get_Delimiters (Handle),
+            Word_Capture => Args.Get_Word_Capture (Handle),
+            Implicit     => Args.Get_Implicit_Value_As_String (Handle));
+      end if;
+
+      if Args.Is_Hidden (Handle) then
+         Emit_Bool (O_Level, "hidden", True);
+      end if;
+
+      --  @relation(REQ-IRJSON-017) base "recursive" only when inheritable
+      if Args.Is_Inheritable (Handle) then
+         Emit_Bool (O_Level, "recursive", True);
+      end if;
+
+      --  Per-option category reference (REQ-IRJSON-005).
+      Emit_Category (O_Level, "x-aclida-category", Args.Get_Category (Handle));
+
+      --  Effective env binding and its allow-empty toggle (REQ-IRJSON-006),
+      --  both emitted only when a binding exists; the toggle is explicit
+      --  either way (the annex form).
+      if not String_Types.Is_Empty (Eff_Env) then
+         Emit_Str (O_Level, "x-aclida-env", Eff_Env);
+         Emit_Bool (O_Level, "x-aclida-env-allow-empty", Args.Has_Allow_Empty_Env (Handle));
+      end if;
+
+      if Args.Is_Sensitive (Handle) then
+         Emit_Bool (O_Level, "x-aclida-sensitive", True);
+      end if;
+
+      --  Effective occurrence policy, omitted for Single (REQ-IRJSON-014)
+      Emit_Occurrences (O_Level, Policy);
+
+      Emit_Completion (O_Level, Handle);
+
+      --  The default annotation follows the help pipeline: a flag
+      --  declared Hide_Default_Value, or a counter (Repeatable flag),
+      --  shows no default (REQ-IRJSON-015, FUNC-HELP-017); a flag's
+      --  default is "true"/"false" and never a hint (ADR-0033 §10.10,
+      --  FUNC-HELP-020).  A valued option carries its default(s) or its
+      --  hint (ADR-0033 §4).
+      if Args.Is_Flag (Handle) then
+         if not Args.Has_Default_Value_Hidden (Handle)
+           and then Policy /= Aclida.CLI.Occurrences.Repeatable
+           and then not String_Types.Is_Empty (Args.Get_Default_Value_As_String (Handle))
+         then
+            Emit_Str (O_Level, "x-aclida-default", Args.Get_Default_Value_As_String (Handle));
+         end if;
+      else
+         Emit_Defaults (O_Level, "x-aclida-default", "x-aclida-default-hint", Handle);
+      end if;
+
+      --  Allowed values: exactly the help's "Allowed:" text whenever the
+      --  entity is constrained (ADR-0033 §10.11; the per-value details
+      --  live in x-aclida-type.values).
+      declare
+         Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
+      begin
+         if not String_Types.Is_Empty (Allowed_S) then
+            Emit_Str (O_Level, "x-aclida-allowed", Allowed_S);
+         end if;
+      end;
+
+      if Args.Has_Negation_Suppressed (Handle) then
+         Emit_Bool (O_Level, "x-aclida-no-negation", True);
+      end if;
+
+      Emit_Deprecation (O_Level, Handle);
+
+      if Builtin then
+         --  @relation(REQ-IRJSON-020)
+         Emit_Bool (O_Level, "x-aclida-builtin", True);
+      end if;
+   end Emit_Feed_Option;
+
+   --  Option object from an unmatched registry Option_Def (D3:
+   --  registry facets only, still emitted — nothing dropped).  The
+   --  built-in help definition carries "x-aclida-builtin" (ADR-0033
+   --  §10.12).
+   procedure Emit_Def_Option (O_Level : Natural; Def_Rec : Par.Option_Def; Builtin : Boolean) is
+      Long  : constant String_Type := Def_Rec.Long_Name;
+      Short : constant Character_Type := Def_Rec.Short_Name;
+      --  The declared per-occurrence maximum (Positive'Last = unbounded)
+      Max   : constant Natural := (if Def_Rec.Requires_Value then Def_Rec.Max_Values else 0);
+   begin
+      if String_Types.Length (Long) > 0 then
+         Emit_Str (O_Level, "name", Dashed_Long_Name (Long));
+      else
+         Emit_Str (O_Level, "name", Short_Spelling (Short));
+      end if;
+      Emit_Short_Alias (O_Level, Long, Short);
+
+      if not String_Types.Is_Empty (Def_Rec.Description) then
+         Emit_Str (O_Level, "description", Def_Rec.Description);
+      end if;
+
+      if Def_Rec.Requires_Value then
+         Emit_Value_Holder
+           (O_Level,
+            Required    => True,
+            Placeholder =>
+              (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
+            Min         => 1,
+            Max         => Max,
+            Info        => (others => <>));
+      end if;
+
+      --  The definition's own inheritance flag (FUNC-PARSE-027)
+      --  @relation(REQ-IRJSON-017)
+      if Def_Rec.Inherited then
+         Emit_Bool (O_Level, "recursive", True);
+      end if;
+
+      --  Registry-only definitions carry no explicit policy: the root
+      --  default applies (REQ-IRJSON-014)
+      Emit_Occurrences (O_Level, Walk_Input.Default_Occurrences);
+
+      --  The parser offers no --no- form for a registry-only flag (the
+      --  built-in --help) (REQ-IRJSON-015).
+      if not Def_Rec.Requires_Value then
+         Emit_Bool (O_Level, "x-aclida-no-negation", True);
+      end if;
+
+      if Builtin then
+         Emit_Bool (O_Level, "x-aclida-builtin", True);
+      end if;
+   end Emit_Def_Option;
+
+   --  One positional Argument object (feed, registration order), with the
+   --  value facets of an option's value holder (ADR-0033 §6).  The arity
+   --  maximum is the declared one, omitted when unbounded.
+   --  @relation(REQ-IRJSON-019)
+   procedure Emit_Feed_Positional (A_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean) is
+      Ar          : constant Arit.Arity := Args.Get_Arity (Handle);
+      Info        : constant Args.Type_Info := Args.Get_Type_Info (Handle.all);
+      Accepted    : constant Args.String_Type_Vectors.Vector := Accepted_Values (Info);
+      Arg_Eff_Env : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
+      Allowed_S   : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
+   begin
+      Emit_Str (A_Level, "name", Args.Get_Name (Handle));
+      if Args.Is_Required (Handle) then
+         Emit_Bool (A_Level, "required", True);
+      end if;
+      if not String_Types.Is_Empty (Args.Get_Description (Handle)) then
+         Emit_Str (A_Level, "description", Args.Get_Description (Handle));
+      end if;
+      Emit_Arity (A_Level, Arit.Minimum_Required (Ar), Arit.Maximum_Allowed (Ar));
+      if Args.String_Type_Vectors.Length (Accepted) > 0 then
+         Emit_Str_Array (A_Level, "acceptedValues", Accepted);
+      end if;
+      Emit_Type_Info (A_Level, "x-aclida-type", Info);
+      --  2026-09-24 amendment (REQ-IRJSON-012): environment fallback
+      --  annotation parity with the help pipeline's positional rows.
+      if not String_Types.Is_Empty (Arg_Eff_Env) then
+         Emit_Str (A_Level, "x-aclida-env", Arg_Eff_Env);
+      end if;
+      if Args.Is_Hidden (Handle) then
+         Emit_Bool (A_Level, "hidden", True);
+      end if;
+      Emit_Category (A_Level, "x-aclida-category", Args.Get_Category (Handle));
+      if Args.Is_Sensitive (Handle) then
+         Emit_Bool (A_Level, "x-aclida-sensitive", True);
+      end if;
+      Emit_Completion (A_Level, Handle);
+      Emit_Defaults (A_Level, "x-aclida-default", "x-aclida-default-hint", Handle);
+      if not String_Types.Is_Empty (Allowed_S) then
+         Emit_Str (A_Level, "x-aclida-allowed", Allowed_S);
+      end if;
+      Emit_Deprecation (A_Level, Handle);
+   end Emit_Feed_Positional;
+
+   --  One x-aclida-environments entry (ADR-0033 §6; keys camelCase inside
+   --  the x-aclida-* value).  The caller opened the entry object.
+   --  @relation(REQ-IRJSON-013) @relation(REQ-IRJSON-017)
+   procedure Emit_Environment_Entry (E_Level : Natural; E : Environment_Entry) is
+   begin
+      Emit_Str (E_Level, "name", E.Name);
+      if not String_Types.Is_Empty (E.Description) then
+         Emit_Str (E_Level, "description", E.Description);
+      end if;
+      if E.Handle /= null then
+         declare
+            Handle    : constant Args.Argument_Access := E.Handle;
+            Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
+         begin
+            Emit_Defaults (E_Level, "default", "defaultHint", Handle);
+            if not String_Types.Is_Empty (Allowed_S) then
+               Emit_Str (E_Level, "allowed", Allowed_S);
+            end if;
+            Emit_Type_Info (E_Level, "type", Args.Get_Type_Info (Handle.all));
+            if Args.Is_Sensitive (Handle) then
+               Emit_Bool (E_Level, "sensitive", True);
+            end if;
+            if Args.Has_Allow_Empty_Env (Handle) then
+               Emit_Bool (E_Level, "allowEmpty", True);
+            end if;
+            if Args.Is_Required (Handle) then
+               Emit_Bool (E_Level, "required", True);
+            end if;
+            if Args.Is_Hidden (Handle) then
+               Emit_Bool (E_Level, "hidden", True);
+            end if;
+            Emit_Category (E_Level, "category", Args.Get_Category (Handle));
+         end;
+      else
+         if not String_Types.Is_Empty (E.Default) then
+            Emit_Str (E_Level, "default", E.Default);
+         elsif not String_Types.Is_Empty (E.Default_Hint) then
+            --  @relation(REQ-IRJSON-018)
+            Emit_Str (E_Level, "defaultHint", E.Default_Hint);
+         end if;
+         if not String_Types.Is_Empty (E.Allowed) then
+            Emit_Str (E_Level, "allowed", E.Allowed);
+         end if;
+      end if;
+      if E.Inheritable then
+         --  @relation(REQ-IRJSON-017) @relation(FUNC-ENV-014)
+         Emit_Bool (E_Level, "recursive", True);
+      end if;
+   end Emit_Environment_Entry;
+
+   ---------------------------------------------------------------------------
+   --  Constraints (ADR-0033 §9, §10.5, §10.6; REQ-IRJSON-021)
+   ---------------------------------------------------------------------------
+
+   --  The members of an argument reference {name, command?}: the help
+   --  spelling and the path of the owning command below the root
+   --  (omitted for the root).  A handle absent from the feed has no known
+   --  owner: only its name is emitted.  The caller opened the object.
+   procedure Emit_Reference_Members (Level : Natural; Handle : Args.Nullable_Argument_Access) is
+      Owner : Cmd.Command_Id_Extended := Cmd.No_Command;
+   begin
+      if Handle = null then
+         Emit_Image (Level, "name", "");
+         return;
+      end if;
+      Emit_Str (Level, "name", Display_Name (Handle));
+      for F in 1 .. Walk_Input.Count loop
+         if Owner = Cmd.No_Command and then Walk_Input.Args (F).Handle = Handle then
+            Owner := Feed_Owner (Walk_Input.Args (F));
+         end if;
+      end loop;
+      if Owner /= Cmd.No_Command then
+         declare
+            Path : constant String_Type := Command_Path (Cmd.Command_Id (Owner));
+         begin
+            if String_Types.Length (Path) > 0 then
+               Emit_Str (Level, "command", Path);
+            end if;
+         end;
+      end if;
+   end Emit_Reference_Members;
+
+   --  An array member of argument references.
+   procedure Emit_Reference_Array (Level : Natural; Key : String; Handles : Cond.Handle_Vectors.Vector) is
+   begin
+      Emit_Open (Level, Key, "[");
+      for H of Handles loop
+         Open_Node_Line (Level + 1);
+         Emit_Reference_Members (Level + 2, H);
+         Emit_Close (Level + 1, "}");
+      end loop;
+      Emit_Close (Level, "]");
+   end Emit_Reference_Array;
+
+   --  The members of node Index of a described tree (conditions: op, arg,
+   --  value, values, minimum, maximum, of; effects: op, args, message,
+   --  of).  Children precede their parent in Nodes, so the recursion
+   --  strictly descends to smaller indices and terminates.  The caller
+   --  opened the node object.
+   procedure Emit_Rule_Node (Level : Natural; Nodes : Cond.Rule_Node_List; Index : Positive) is
+      Node        : constant Cond.Rule_Node := Cond.Rule_Node_Vectors.Element (Nodes, Index);
+      use Cond;
+      Value_Count : constant Natural := Natural (Image_Vectors.Length (Node.Values));
+   begin
+      Emit_Image (Level, "op", Op_Image (Node.Op));
+      case Node.Op is
+         when Op_Present
+            | Op_Absent
+            | Op_Eq
+            | Op_Ne
+            | Op_Lt
+            | Op_Le
+            | Op_Gt
+            | Op_Ge
+            | Op_In_Range
+            | Op_One_Of
+            | Op_Not_One_Of
+            | Op_Length_Lt
+            | Op_Length_Le
+            | Op_Length_Gt
+            | Op_Length_Ge
+            | Op_Length_In_Range
+            | Op_Starts_With
+            | Op_Ends_With
+            | Op_Contains
+            | Op_Only_Chars
+            | Op_Without_Chars                                                    =>
+            if not Handle_Vectors.Is_Empty (Node.Args) then
+               Emit_Open (Level, "arg", "{");
+               Emit_Reference_Members (Level + 1, Handle_Vectors.First_Element (Node.Args));
+               Emit_Close (Level, "}");
+            end if;
+            case Node.Op is
+               when Op_Present | Op_Absent           =>
+                  null;
+
+               when Op_In_Range | Op_Length_In_Range =>
+                  if Value_Count >= 1 then
+                     Emit_Str (Level, "minimum", Image_Vectors.Element (Node.Values, 1));
+                  end if;
+                  if Value_Count >= 2 then
+                     Emit_Str (Level, "maximum", Image_Vectors.Element (Node.Values, 2));
+                  end if;
+
+               when Op_One_Of | Op_Not_One_Of        =>
+                  Emit_Open (Level, "values", "[");
+                  for V of Node.Values loop
+                     Emit_Element (Level + 1, V);
+                  end loop;
+                  Emit_Close (Level, "]");
+
+               when others                           =>
+                  if Value_Count >= 1 then
+                     Emit_Str (Level, "value", Image_Vectors.First_Element (Node.Values));
+                  end if;
+            end case;
+
+         when Op_Must_Have | Op_Must_Have_One | Op_Must_Not_Have | Op_Exactly_One =>
+            Emit_Reference_Array (Level, "args", Node.Args);
+
+         when Op_Fail                                                             =>
+            if not String_Types.Is_Empty (Node.Message) then
+               Emit_Str (Level, "message", Node.Message);
+            end if;
+
+         when Op_Unknown | Op_And | Op_Or | Op_Not | Op_Always | Op_Never         =>
+            null;
+      end case;
+      if not Index_Vectors.Is_Empty (Node.Children) then
+         Emit_Open (Level, "of", "[");
+         for Child of Node.Children loop
+            if Child < Index then
+               Open_Node_Line (Level + 1);
+               Emit_Rule_Node (Level + 2, Nodes, Child);
+               Emit_Close (Level + 1, "}");
+            end if;
+         end loop;
+         Emit_Close (Level, "]");
+      end if;
+   end Emit_Rule_Node;
+
+   --  One x-aclida-constraints entry: kind, id, severity, message, then
+   --  members (relationship and value kinds) and the when/then trees
+   --  (value and rule kinds).  The caller opened the entry object.
+   --  @relation(REQ-IRJSON-021)
+   procedure Emit_Constraint (Level : Natural; R : Rules.Typed_Rule) is
+      use type Rules.Rule_Origin;
+      use type Rules.Severity_Level;
+      Trees : constant Boolean := R.Origin = Rules.Origin_Custom or else R.Origin = Rules.Origin_Value_Driven;
+   begin
+      Emit_Image (Level, "kind", Constraint_Kind_Image (R.Origin));
+      if not String_Types.Is_Empty (R.Id) then
+         Emit_Str (Level, "id", R.Id);
+      end if;
+      Emit_Image (Level, "severity", (if R.Severity = Rules.Warning then "warning" else "error"));
+      if not String_Types.Is_Empty (R.Message) then
+         Emit_Str (Level, "message", R.Message);
+      end if;
+      if R.Origin /= Rules.Origin_Custom then
+         Emit_Reference_Array (Level, "members", R.Members);
+      end if;
+      if Trees then
+         declare
+            Nodes : Cond.Rule_Node_List;
+            Root  : Positive;
+         begin
+            Rules.Describe_Condition (R, Nodes, Root);
+            Emit_Open (Level, "when", "{");
+            Emit_Rule_Node (Level + 1, Nodes, Root);
+            Emit_Close (Level, "}");
+         end;
+         declare
+            Nodes : Cond.Rule_Node_List;
+            Root  : Positive;
+         begin
+            Rules.Describe_Effect (R, Nodes, Root);
+            Emit_Open (Level, "then", "{");
+            Emit_Rule_Node (Level + 1, Nodes, Root);
+            Emit_Close (Level, "}");
+         end;
+      end if;
+   end Emit_Constraint;
+
+   ---------------------------------------------------------------------------
    --  Command Node Emission (REQ-IRJSON-003)
    ---------------------------------------------------------------------------
 
@@ -531,442 +1433,88 @@ package body Aclida.CLI.Command.Serialization is
    --  the members in the fixed order and the closing brace line.  Level
    --  is the member-line level (2 for the root); Depth is 1 at the root.
    procedure Emit_Command (Id : Cmd.Command_Id; Level : Natural; Depth : Natural) is
-      C : constant Cmd.Command := Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Id);
+      C       : constant Cmd.Command := Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Id);
+      Is_Root : constant Boolean := Id = Walk_Input.Root_Id;
 
       --  Feed-merge bookkeeping (D3): one consumed flag per feed slot.
       Used : array (1 .. Max_Registry_Args) of Boolean := [others => False];
-
-      --  Per-command facet roll-ups (REQ-IRJSON-005 / -006), collected
-      --  before emission so the all-or-none rule applies per command.
-      Cat_Names : array (1 .. Max_Registry_Args + 1) of String_Type := [others => Empty_String];
-      Cat_Descs : array (1 .. Max_Registry_Args + 1) of String_Type := [others => Empty_String];
-      Cat_Count : Natural := 0;
-      Env_Names : array (1 .. Max_Registry_Args) of String_Type := [others => Empty_String];
-      Env_Count : Natural := 0;
-
-      function Category_Known (Name : String_Type) return Boolean is
-      begin
-         for I in 1 .. Cat_Count loop
-            if Cat_Names (I) = Name then
-               return True;
-            end if;
-         end loop;
-         return False;
-      end Category_Known;
-
-      procedure Collect_Category (Cat : Args.Category_Access) is
-      begin
-         if Cat /= null and then not Category_Known (Cat.Name) then
-            Cat_Count := Cat_Count + 1;
-            Cat_Names (Cat_Count) := Cat.Name;
-            Cat_Descs (Cat_Count) := Cat.Description;
-         end if;
-      end Collect_Category;
-
-      procedure Collect_Env_Name (Name : String_Type) is
-         Known : Boolean := False;
-      begin
-         if String_Types.Length (Name) > 0 then
-            for I in 1 .. Env_Count loop
-               if Env_Names (I) = Name then
-                  Known := True;
-               end if;
-            end loop;
-            if not Known then
-               Env_Count := Env_Count + 1;
-               Env_Names (Env_Count) := Name;
-            end if;
-         end if;
-      end Collect_Env_Name;
-
-      --  Option value holder ($defs/Argument): name/required/arity, the
-      --  maximum being 1024 when variadic (worked-example convention), then
-      --  the value surface facets (REQ-IRJSON-018): x-aclida-delimiter
-      --  (canonical, first character), x-aclida-delimiter-alternatives (the
-      --  others, only with more than one character), x-aclida-word-capture
-      --  ("variadic" only) and x-aclida-implicit-value ("" = not an
-      --  optional-value option).  Required is False for an optional value.
-      --  @relation(REQ-IRJSON-012) @relation(REQ-IRJSON-018)
-      procedure Emit_Value_Holder
-        (H_Level      : Natural;
-         Required     : Boolean;
-         Placeholder  : String_Type;
-         Min          : Natural;
-         Max          : Natural;
-         Delimiters   : String_Type := Empty_String;
-         Word_Capture : Arit.Word_Capture_Mode := Arit.One_Word;
-         Implicit     : String_Type := Empty_String)
-      is
-         use type Arit.Word_Capture_Mode;
-         Wide : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
-      begin
-         Emit_Open (H_Level, "arguments", "[");
-         Begin_Line (H_Level + 1);
-         App_T ("{");
-         Current_First := True;
-         Emit_Str (H_Level + 2, "name", Placeholder);
-         Emit_Bool (H_Level + 2, "required", Required);
-         Emit_Open (H_Level + 2, "arity", "{");
-         Emit_Num (H_Level + 3, "minimum", Min);
-         Emit_Num (H_Level + 3, "maximum", Max);
-         Emit_Close (H_Level + 2, "}");
-         if Wide'Length > 0 then
-            Emit_Str (H_Level + 2, "x-aclida-delimiter", From_Wide_Wide_String (Wide (Wide'First .. Wide'First)));
-            if Wide'Length > 1 then
-               Emit_Open (H_Level + 2, "x-aclida-delimiter-alternatives", "[");
-               for K in Wide'First + 1 .. Wide'Last loop
-                  Begin_Line (H_Level + 3);
-                  Emit_Quoted (From_Wide_Wide_String (Wide (K .. K)));
-               end loop;
-               Emit_Close (H_Level + 2, "]");
-            end if;
-            if Word_Capture = Arit.Variadic then
-               Emit_Str (H_Level + 2, "x-aclida-word-capture", To_String_Type ("variadic"));
-            end if;
-         end if;
-         if String_Types.Length (Implicit) > 0 then
-            Emit_Str (H_Level + 2, "x-aclida-implicit-value", Implicit);
-         end if;
-         Emit_Close (H_Level + 1, "}");
-         Emit_Close (H_Level, "]");
-      end Emit_Value_Holder;
-
-      --  One option/flag object from a captured handle: every rich facet
-      --  is read through the public Arguments API (D1).  The caller
-      --  opened the node; the caller also closes it.
-      --  "x-aclida-occurrences" member: "repeatable" / "last-wins", omitted
-      --  when the effective policy is Single.  @relation(REQ-IRJSON-014)
-      procedure Emit_Occurrences (O_Level : Natural; Policy : Aclida.CLI.Occurrences.Occurrence_Policy) is
-      begin
-         case Policy is
-            when Aclida.CLI.Occurrences.Single     =>
-               null;
-
-            when Aclida.CLI.Occurrences.Repeatable =>
-               Emit_Str (O_Level, "x-aclida-occurrences", To_String_Type ("repeatable"));
-
-            when Aclida.CLI.Occurrences.Last_Wins  =>
-               Emit_Str (O_Level, "x-aclida-occurrences", To_String_Type ("last-wins"));
-         end case;
-      end Emit_Occurrences;
-
-      procedure Emit_Feed_Option (O_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean) is
-         Long            : constant String_Type := Args.Get_Long_Name (Handle);
-         Short           : constant Character_Type := Args.Get_Short_Name (Handle);
-         None            : constant Character_Type := Character_Type'Val (0);
-         Ar              : constant Arit.Arity := Args.Get_Arity (Handle);
-         Min             : constant Natural := Arit.Minimum_Required (Ar);
-         --  The real per-occurrence bounds (REQ-IRJSON-018): a bounded
-         --  maximum is emitted as declared, an unbounded one as 1024.
-         Max             : constant Natural := Arity_Maximum (Arit.Maximum_Allowed (Ar));
-         --  2026-09-24 amendment (REQ-IRJSON-012): the holder must be
-         --  emitted whenever the option CONSUMES values (Maximum_Allowed
-         --  > 0), NOT only when the option itself is mandatory — the
-         --  previous Needs_Value (Minimum_Required > 0) test suppressed
-         --  the holder for every optional value-taking option.
-         Consumes_Values : constant Boolean := Max > 0;
-         Hint            : constant Comp.Value_Hint_Kind := Args.Get_Value_Hint (Handle);
-         Eff_Env         : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
-      begin
-         --  name (--long, or -x for short-only entries)
-         if String_Types.Length (Long) > 0 then
-            Emit_Str (O_Level, "name", Dashed_Long_Name (Long));
-         else
-            Emit_Key (O_Level, "name");
-            Emit_Quoted (Short_Spelling (Short));
-         end if;
-
-         --  aliases: a long-named option's short char is its sole alias
-         if String_Types.Length (Long) > 0 and then Short /= None then
-            Emit_Open (O_Level, "aliases", "[");
-            Begin_Line (O_Level + 1);
-            App_T ("""-");
-            App_S (To_Json_String (From_Character (Short)));
-            App_T ("""");
-            Emit_Close (O_Level, "]");
-         end if;
-
-         if Args.Is_Required (Handle) then
-            Emit_Bool (O_Level, "required", True);
-         end if;
-
-         if not String_Types.Is_Empty (Args.Get_Description (Handle)) then
-            Emit_Str (O_Level, "description", Args.Get_Description (Handle));
-         end if;
-
-         if not String_Types.Is_Empty (Args.Get_Group_ID (Handle)) then
-            Emit_Str (O_Level, "group", Args.Get_Group_ID (Handle));
-         end if;
-
-         --  @relation(REQ-IRJSON-012) (holder + env/allowed annotation parity)
-         if Consumes_Values then
-            --  Real per-occurrence minimum (always >= 1 for an option) and
-            --  the value surface facets (REQ-IRJSON-018)
-            Emit_Value_Holder
-              (O_Level,
-               Required     => not Args.Is_Optional_Value (Handle),
-               Placeholder  =>
-                 (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
-               Min          => Natural'Max (1, Min),
-               Max          => Max,
-               Delimiters   => Args.Get_Delimiters (Handle),
-               Word_Capture => Args.Get_Word_Capture (Handle),
-               Implicit     => Args.Get_Implicit_Value_As_String (Handle));
-         end if;
-
-         if Args.Is_Hidden (Handle) then
-            Emit_Bool (O_Level, "hidden", True);
-         end if;
-
-         --  Per-option category reference (REQ-IRJSON-005).
-         if Args.Get_Category (Handle) /= null then
-            declare
-               Opt_Cat : constant Args.Category_Access := Args.Get_Category (Handle);
-            begin
-               Emit_Open (O_Level, "x-aclida-category", "{");
-               Emit_Str (O_Level + 1, "name", Opt_Cat.Name);
-               if not String_Types.Is_Empty (Opt_Cat.Description) then
-                  Emit_Str (O_Level + 1, "description", Opt_Cat.Description);
-               end if;
-               Emit_Close (O_Level, "}");
-            end;
-         end if;
-
-         --  Effective env binding and its allow-empty toggle
-         --  (REQ-IRJSON-006); emitted only when a binding exists.
-         if not String_Types.Is_Empty (Eff_Env) then
-            Emit_Str (O_Level, "x-aclida-env", Eff_Env);
-            if Args.Has_Allow_Empty_Env (Handle) then
-               Emit_Bool (O_Level, "x-aclida-env-allow-empty", True);
-            end if;
-         end if;
-
-         if Args.Is_Sensitive (Handle) then
-            Emit_Bool (O_Level, "x-aclida-sensitive", True);
-         end if;
-
-         --  Effective occurrence policy, omitted for Single (REQ-IRJSON-014)
-         Emit_Occurrences (O_Level, Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences));
-
-         if Hint /= Comp.No_Hint then
-            Emit_Str (O_Level, "x-aclida-type", To_String_Type (Lowered_Image (Comp.Value_Hint_Kind'Image (Hint))));
-         end if;
-
-         if Args.Get_Completion_Provider (Handle) /= null then
-            Emit_Bool (O_Level, "x-aclida-completion-provider", True);
-         end if;
-
-         --  The default annotation follows the help pipeline: a flag
-         --  declared Hide_Default_Value, or a counter (Repeatable flag),
-         --  shows no default (REQ-IRJSON-015, FUNC-HELP-017).  A flag
-         --  always has a "true"/"false" default, so the display-only hint
-         --  is never shown for a flag, as in the help (FUNC-HELP-020).
-         if Args.Is_Flag (Handle)
-           and then (Args.Has_Default_Value_Hidden (Handle)
-                     or else Args.Effective_Occurrences (Handle, Walk_Input.Default_Occurrences)
-                             = Aclida.CLI.Occurrences.Repeatable)
-         then
-            null;
-         elsif not String_Types.Is_Empty (Args.Get_Default_Value_As_String (Handle)) then
-            Emit_Str (O_Level, "x-aclida-default", Args.Get_Default_Value_As_String (Handle));
-         elsif not String_Types.Is_Empty (Args.Get_Default_Hint (Handle)) then
-            --  Display-only default text, at the default's place; never
-            --  together with x-aclida-default (REQ-IRJSON-018 AC3)
-            Emit_Str (O_Level, "x-aclida-default-hint", Args.Get_Default_Hint (Handle));
-         end if;
-
-         --  Allowed values (2026-09-24 amendment, REQ-IRJSON-012): the
-         --  single-line description (the help pipeline's legacy "Allowed:"
-         --  form) whenever the entity carries a constraint, plus the
-         --  structured per-value form (constrained enumerations) when
-         --  registered.  Both are omitted when there is no constraint.
-         declare
-            Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Handle.all);
-            Details   : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Handle.all);
-         begin
-            if not String_Types.Is_Empty (Allowed_S) then
-               Emit_Str (O_Level, "x-aclida-allowed", Allowed_S);
-            end if;
-            if Natural (Args.Allowed_Value_Detail_Vectors.Length (Details)) > 0 then
-               Emit_Open (O_Level, "x-aclida-allowed-details", "[");
-               for D of Details loop
-                  Open_Node_Line (O_Level + 1);
-                  Emit_Str (O_Level + 2, "value", D.Label);
-                  if not String_Types.Is_Empty (D.Description) then
-                     Emit_Str (O_Level + 2, "description", D.Description);
-                  end if;
-                  Emit_Close (O_Level + 1, "}");
-               end loop;
-               Emit_Close (O_Level, "]");
-            end if;
-         end;
-
-         if Args.Has_Negation_Suppressed (Handle) then
-            Emit_Bool (O_Level, "x-aclida-no-negation", True);
-         end if;
-
-         if Args.Is_Deprecated (Handle) then
-            Emit_Bool (O_Level, "x-aclida-deprecated", True);
-         end if;
-         if not String_Types.Is_Empty (Args.Get_Deprecation_Message (Handle)) then
-            Emit_Str (O_Level, "x-aclida-deprecation-message", Args.Get_Deprecation_Message (Handle));
-         end if;
-
-         --  @relation(REQ-IRJSON-017) emitted only when non-inheritable
-         if not Args.Is_Inheritable (Handle) then
-            Emit_Bool (O_Level, "x-aclida-inheritable", False);
-         end if;
-      end Emit_Feed_Option;
-
-      --  Option object from an unmatched registry Option_Def (D3:
-      --  registry facets only, still emitted — nothing dropped).
-      procedure Emit_Def_Option (O_Level : Natural; Def_Rec : Par.Option_Def) is
-         Long  : constant String_Type := Def_Rec.Long_Name;
-         Short : constant Character_Type := Def_Rec.Short_Name;
-         None  : constant Character_Type := Character_Type'Val (0);
-         --  The declared per-occurrence maximum (Positive'Last = unbounded)
-         Max   : constant Natural := (if Def_Rec.Requires_Value then Arity_Maximum (Def_Rec.Max_Values) else 0);
-      begin
-         if String_Types.Length (Long) > 0 then
-            Emit_Str (O_Level, "name", Dashed_Long_Name (Long));
-         else
-            Emit_Key (O_Level, "name");
-            Emit_Quoted (Short_Spelling (Short));
-         end if;
-
-         if String_Types.Length (Long) > 0 and then Short /= None then
-            Emit_Open (O_Level, "aliases", "[");
-            Begin_Line (O_Level + 1);
-            App_T ("""-");
-            App_S (To_Json_String (From_Character (Short)));
-            App_T ("""");
-            Emit_Close (O_Level, "]");
-         end if;
-
-         if not String_Types.Is_Empty (Def_Rec.Description) then
-            Emit_Str (O_Level, "description", Def_Rec.Description);
-         end if;
-
-         if Def_Rec.Requires_Value then
-            Emit_Value_Holder
-              (O_Level,
-               Required    => True,
-               Placeholder =>
-                 (if String_Types.Length (Long) > 0 then Holder_Placeholder (Long) else Short_Spelling (Short)),
-               Min         => 1,
-               Max         => Max);
-         end if;
-
-         --  Registry-only definitions carry no explicit policy: the root
-         --  default applies (REQ-IRJSON-014)
-         Emit_Occurrences (O_Level, Walk_Input.Default_Occurrences);
-
-         --  The parser offers no --no- form for a registry-only flag (the
-         --  built-in --help) (REQ-IRJSON-015).
-         if not Def_Rec.Requires_Value then
-            Emit_Bool (O_Level, "x-aclida-no-negation", True);
-         end if;
-      end Emit_Def_Option;
-
-      --  One positional Argument object (feed, registration order).
-      --  The arity maximum is the declared one (the parser assigns at most
-      --  that many words); 1024 only for an unbounded positional.
-      procedure Emit_Feed_Positional (A_Level : Natural; Handle : Args.Argument_Access; Env_Bound : Boolean) is
-         Ar  : constant Arit.Arity := Args.Get_Arity (Handle);
-         Max : constant Natural := Arity_Maximum (Arit.Maximum_Allowed (Ar));
-      begin
-         Emit_Str (A_Level, "name", Args.Get_Name (Handle));
-         if Args.Is_Required (Handle) then
-            Emit_Bool (A_Level, "required", True);
-         end if;
-         if not String_Types.Is_Empty (Args.Get_Description (Handle)) then
-            Emit_Str (A_Level, "description", Args.Get_Description (Handle));
-         end if;
-         Emit_Open (A_Level, "arity", "{");
-         Emit_Num (A_Level + 1, "minimum", Arit.Minimum_Required (Ar));
-         Emit_Num (A_Level + 1, "maximum", Max);
-         Emit_Close (A_Level, "}");
-         --  2026-09-24 amendment (REQ-IRJSON-012): environment fallback
-         --  annotation parity with the help pipeline's positional rows.
-         declare
-            Arg_Eff_Env : constant String_Type := Feed_Env_Name (Handle, Env_Bound);
-         begin
-            if not String_Types.Is_Empty (Arg_Eff_Env) then
-               Emit_Str (A_Level, "x-aclida-env", Arg_Eff_Env);
-            end if;
-         end;
-         if Args.Is_Hidden (Handle) then
-            Emit_Bool (A_Level, "hidden", True);
-         end if;
-      end Emit_Feed_Positional;
-
    begin
-      --  Facet roll-ups: the command's own category first, then every
-      --  feed entry bound to this command (options and positionals feed
-      --  categories and env bindings: the runtime reads the environment
-      --  fallback of both, REQ-IRJSON-006).
-      if C.Category /= null then
-         Collect_Category (C.Category);
-      end if;
-      for F in 1 .. Walk_Input.Count loop
-         declare
-            E : constant Dump_Arg_Entry := Walk_Input.Args (F);
-         begin
-            if Belongs_To (E, Id) then
-               Collect_Category (Args.Get_Category (E.Handle));
-               Collect_Env_Name (Feed_Env_Name (E.Handle, E.Env_Bound));
-            end if;
-         end;
-      end loop;
-
-      --  name / description / longDescription
+      --  name / description / x-aclida-long-description
       Emit_Str (Level, "name", Cmd.Get_Name (C));
       if not String_Types.Is_Empty (Cmd.Get_Description (C)) then
          Emit_Str (Level, "description", Cmd.Get_Description (C));
       end if;
       if Cmd.Has_Long_Description (C) then
-         Emit_Str (Level, "longDescription", Cmd.Get_Long_Description (C));
+         Emit_Str (Level, "x-aclida-long-description", Cmd.Get_Long_Description (C));
       end if;
 
       --  aliases[] in registration order (REQ-IRJSON-003)
       if Cmd.Alias_Count (C) > 0 then
          Emit_Open (Level, "aliases", "[");
          for I in 1 .. Cmd.Alias_Count (C) loop
-            Begin_Line (Level + 1);
-            App_T ("""");
-            App_S (To_Json_String (Cmd.Get_Alias (C, I)));
-            App_T ("""");
+            Emit_Element (Level + 1, Cmd.Get_Alias (C, I));
          end loop;
          Emit_Close (Level, "]");
       end if;
 
-      --  hidden / deprecated / deprecationMessage (unset facets omitted)
+      --  hidden / deprecation (unset facets omitted)
       if Cmd.Is_Hidden (C) then
          Emit_Bool (Level, "hidden", True);
       end if;
       if Cmd.Is_Deprecated (C) then
-         Emit_Bool (Level, "deprecated", True);
+         Emit_Bool (Level, "x-aclida-deprecated", True);
       end if;
       if not String_Types.Is_Empty (Cmd.Get_Deprecation_Message (C)) then
-         Emit_Str (Level, "deprecationMessage", Cmd.Get_Deprecation_Message (C));
+         Emit_Str (Level, "x-aclida-deprecation-message", Cmd.Get_Deprecation_Message (C));
       end if;
 
-      --  parsingMode (explicit image mapping)
-      Emit_Str (Level, "parsingMode", Parsing_Mode_Image (Cmd.Get_Mode (C)));
+      --  x-aclida-parsing-mode, omitted for normal (ADR-0033 §3)
+      if Cmd.Get_Mode (C) /= Cmd.Mode_Normal then
+         Emit_Str (Level, "x-aclida-parsing-mode", Parsing_Mode_Image (Cmd.Get_Mode (C)));
+      end if;
+
+      --  @relation(REQ-IRJSON-020)
+      if Is_Builtin_Command (Id) then
+         Emit_Bool (Level, "x-aclida-builtin", True);
+      end if;
 
       --  options[]: the registry backbone in registration order merged
-      --  with the feed (D3); unmatched entries of either side emit.
+      --  with the feed (D3); unmatched entries of either side emit.  The
+      --  built-in help definition is emitted on the root only (ADR-0033
+      --  §10.12).
       declare
          Backbone    : constant Natural := Par.Option_Length (C.Options);
-         Has_Options : Boolean := Backbone > 0;
-      begin
-         if not Has_Options then
+         Has_Options : Boolean := False;
+
+         --  The feed entry merged with backbone definition O (0 = none).
+         function Match_Of (Def_Rec : Par.Option_Def) return Natural is
+         begin
             for F in 1 .. Walk_Input.Count loop
-               if Belongs_To (Walk_Input.Args (F), Id) and then not Args.Is_Argument (Walk_Input.Args (F).Handle) then
-                  Has_Options := True;
+               if not Used (F)
+                 and then Belongs_To (Walk_Input.Args (F), Id)
+                 and then not Args.Is_Argument (Walk_Input.Args (F).Handle)
+                 and then Same_Option_Key (Def_Rec, Walk_Input.Args (F).Handle)
+               then
+                  return F;
                end if;
             end loop;
-         end if;
+            return 0;
+         end Match_Of;
+
+         --  True when backbone definition O is emitted on this node.
+         function Def_Is_Emitted (Def_Rec : Par.Option_Def) return Boolean
+         is (Is_Root or else not Is_Builtin_Help (Def_Rec) or else Match_Of (Def_Rec) > 0);
+      begin
+         for O in 1 .. Backbone loop
+            if Def_Is_Emitted (Par.Option_Vectors.Element (C.Options, O)) then
+               Has_Options := True;
+            end if;
+         end loop;
+         for F in 1 .. Walk_Input.Count loop
+            if Belongs_To (Walk_Input.Args (F), Id) and then not Args.Is_Argument (Walk_Input.Args (F).Handle) then
+               Has_Options := True;
+            end if;
+         end loop;
 
          if Has_Options then
             Emit_Open (Level, "options", "[");
@@ -974,27 +1522,22 @@ package body Aclida.CLI.Command.Serialization is
             for O in 1 .. Backbone loop
                declare
                   Def_Rec : constant Par.Option_Def := Par.Option_Vectors.Element (C.Options, O);
-                  Match   : Natural := 0;
+                  Match   : constant Natural := Match_Of (Def_Rec);
                begin
-                  for F in 1 .. Walk_Input.Count loop
-                     if Match = 0
-                       and then not Used (F)
-                       and then Belongs_To (Walk_Input.Args (F), Id)
-                       and then not Args.Is_Argument (Walk_Input.Args (F).Handle)
-                       and then Same_Option_Key (Def_Rec, Walk_Input.Args (F).Handle)
-                     then
-                        Match := F;
-                     end if;
-                  end loop;
-
-                  Open_Node_Line (Level + 1);
                   if Match > 0 then
                      Used (Match) := True;
-                     Emit_Feed_Option (Level + 2, Walk_Input.Args (Match).Handle, Walk_Input.Args (Match).Env_Bound);
-                  else
-                     Emit_Def_Option (Level + 2, Def_Rec);
+                     Open_Node_Line (Level + 1);
+                     Emit_Feed_Option
+                       (Level + 2,
+                        Walk_Input.Args (Match).Handle,
+                        Walk_Input.Args (Match).Env_Bound,
+                        Walk_Input.Args (Match).Builtin);
+                     Emit_Close (Level + 1, "}");
+                  elsif Def_Is_Emitted (Def_Rec) then
+                     Open_Node_Line (Level + 1);
+                     Emit_Def_Option (Level + 2, Def_Rec, Builtin => Is_Builtin_Help (Def_Rec));
+                     Emit_Close (Level + 1, "}");
                   end if;
-                  Emit_Close (Level + 1, "}");
                end;
             end loop;
 
@@ -1006,7 +1549,8 @@ package body Aclida.CLI.Command.Serialization is
                then
                   Used (F) := True;
                   Open_Node_Line (Level + 1);
-                  Emit_Feed_Option (Level + 2, Walk_Input.Args (F).Handle, Walk_Input.Args (F).Env_Bound);
+                  Emit_Feed_Option
+                    (Level + 2, Walk_Input.Args (F).Handle, Walk_Input.Args (F).Env_Bound, Walk_Input.Args (F).Builtin);
                   Emit_Close (Level + 1, "}");
                end if;
             end loop;
@@ -1038,15 +1582,24 @@ package body Aclida.CLI.Command.Serialization is
          end if;
       end;
 
-      --  subcommands[] in registration order; guard order is excluded
-      --  id (D8) -> visited -> depth cap (REQ-IRJSON-003, §4.2).
-      if Cmd.Subcommand_Count (C) > 0 then
-         Emit_Open (Level, "subcommands", "[");
+      --  commands[] in registration order; guard order is excluded id
+      --  (D8) -> visited -> depth cap (REQ-IRJSON-003, §4.2).  Omitted
+      --  when no child is emitted.
+      declare
+         function Is_Walked (Child : Cmd.Command_Id) return Boolean
+         is (not Is_Excluded (Child) and then not Visited (Child) and then Depth + 1 <= Cmd.Max_Path_Depth);
+
+         Opened : Boolean := False;
+      begin
          for S in 1 .. Cmd.Subcommand_Count (C) loop
             declare
                Child : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (C, S);
             begin
-               if not Is_Excluded (Child) and then not Visited (Child) and then Depth + 1 <= Cmd.Max_Path_Depth then
+               if Is_Walked (Child) then
+                  if not Opened then
+                     Emit_Open (Level, "commands", "[");
+                     Opened := True;
+                  end if;
                   Visited (Child) := True;
                   Open_Node_Line (Level + 1);
                   --  Emit_Command closes the child object itself at Level+1.
@@ -1054,8 +1607,10 @@ package body Aclida.CLI.Command.Serialization is
                end if;
             end;
          end loop;
-         Emit_Close (Level, "]");
-      end if;
+         if Opened then
+            Emit_Close (Level, "]");
+         end if;
+      end;
 
       --  exitCodes[] in declaration order (REQ-IRJSON-004)
       if Cmd.Get_Exit_Code_Count (C) > 0 then
@@ -1073,14 +1628,15 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Close (Level, "]");
       end if;
 
-      --  examples[] in declaration order, omitted when none (REQ-IRJSON-016)
+      --  x-aclida-examples[] in declaration order, omitted when none
+      --  (REQ-IRJSON-016)
       declare
          Opened : Boolean := False;
       begin
          for Ex of Walk_Input.Examples loop
             if Ex.Command_Id = Id then
                if not Opened then
-                  Emit_Open (Level, "examples", "[");
+                  Emit_Open (Level, "x-aclida-examples", "[");
                   Opened := True;
                end if;
                Open_Node_Line (Level + 1);
@@ -1096,85 +1652,41 @@ package body Aclida.CLI.Command.Serialization is
          end if;
       end;
 
-      --  x-aclida-category: the command's OWN category, same shape as the
-      --  option member, so a consumer grouping the command listings
-      --  (FUNC-MKDN-010) never has to guess it from the roll-up below,
-      --  which mixes it with option/positional categories (REQ-IRJSON-005).
-      if C.Category /= null then
-         Emit_Open (Level, "x-aclida-category", "{");
-         Emit_Str (Level + 1, "name", C.Category.Name);
-         if not String_Types.Is_Empty (C.Category.Description) then
-            Emit_Str (Level + 1, "description", C.Category.Description);
-         end if;
-         Emit_Close (Level, "}");
-      end if;
-
-      --  x-aclida-categories[] — all-or-none (REQ-IRJSON-005)
-      if Cat_Count > 0 then
-         Emit_Open (Level, "x-aclida-categories", "[");
-         for I in 1 .. Cat_Count loop
+      --  metadata[] — base OpenCLI member, root only (ADR-0033 §3)
+      --  @relation(REQ-IRJSON-020)
+      if Is_Root and then not Metadata_Feed_Vectors.Is_Empty (Walk_Input.Metadata) then
+         Emit_Open (Level, "metadata", "[");
+         for M of Walk_Input.Metadata loop
             Open_Node_Line (Level + 1);
-            Emit_Str (Level + 2, "name", Cat_Names (I));
-            if not String_Types.Is_Empty (Cat_Descs (I)) then
-               Emit_Str (Level + 2, "description", Cat_Descs (I));
-            end if;
+            Emit_Str (Level + 2, "name", M.Name);
+            Emit_Str (Level + 2, "value", M.Value);
             Emit_Close (Level + 1, "}");
          end loop;
          Emit_Close (Level, "]");
       end if;
 
-      --  x-aclida-envNames[] per-command roll-up (REQ-IRJSON-006)
-      if Env_Count > 0 then
-         Emit_Open (Level, "x-aclida-envNames", "[");
-         for I in 1 .. Env_Count loop
-            Begin_Line (Level + 1);
-            App_T ("""");
-            App_S (To_Json_String (Env_Names (I)));
-            App_T ("""");
-         end loop;
-         Emit_Close (Level, "]");
-      end if;
+      --  x-aclida-category: the command's OWN category, same shape as the
+      --  option member (REQ-IRJSON-005; no roll-up, ADR-0033 §3).
+      Emit_Category (Level, "x-aclida-category", C.Category);
 
-      --  x-aclida-environments[] — 2026-09-24 amendment (REQ-IRJSON-013):
-      --  the standalone environment entities declared on THIS node
-      --  (FUNC-ENV-014: any command may declare some), registration
-      --  order, omitted-when-empty; a non-inheritable entity carries
-      --  "x-aclida-inheritable": false (REQ-IRJSON-017).
+      --  x-aclida-environments[] — the standalone environment entities
+      --  declared on THIS node (FUNC-ENV-014), registration order,
+      --  omitted-when-empty (REQ-IRJSON-013, ADR-0033 §6).
       if (for some E of Walk_Input.Environments => Owns_Environment (Id, E)) then
          Emit_Open (Level, "x-aclida-environments", "[");
          for E of Walk_Input.Environments loop
             if Owns_Environment (Id, E) then
                Open_Node_Line (Level + 1);
-               Emit_Str (Level + 2, "name", E.Name);
-               if not String_Types.Is_Empty (E.Description) then
-                  Emit_Str (Level + 2, "description", E.Description);
-               end if;
-               if not String_Types.Is_Empty (E.Default) then
-                  Emit_Str (Level + 2, "x-aclida-default", E.Default);
-               elsif not String_Types.Is_Empty (E.Default_Hint) then
-                  --  @relation(REQ-IRJSON-018)
-                  Emit_Str (Level + 2, "x-aclida-default-hint", E.Default_Hint);
-               end if;
-               if not String_Types.Is_Empty (E.Allowed) then
-                  Emit_Str (Level + 2, "x-aclida-allowed", E.Allowed);
-               end if;
-               if not E.Inheritable then
-                  --  @relation(REQ-IRJSON-017) @relation(FUNC-ENV-014)
-                  Emit_Bool (Level + 2, "x-aclida-inheritable", False);
-               end if;
+               Emit_Environment_Entry (Level + 2, E);
                Emit_Close (Level + 1, "}");
             end if;
          end loop;
          Emit_Close (Level, "]");
       end if;
 
-      --  x-aclida-topic: only a Mode_Topic command carries the facet
-      if Cmd.Get_Mode (C) = Cmd.Mode_Topic then
-         Emit_Bool (Level, "x-aclida-topic", True);
-      end if;
-
       --  x-aclida-prerequisites[] (structured serialization of the real
-      --  keyed-condition IR, per the tech spec §3.2 divergence note).
+      --  keyed-condition IR; entries {kind, key?, value?, path?, variable?,
+      --  predicate?, message?}, ADR-0033 §3).
       if Cmd.Prerequisite_Count (C) > 0 then
          Emit_Open (Level, "x-aclida-prerequisites", "[");
          for I in 1 .. Cmd.Prerequisite_Count (C) loop
@@ -1182,7 +1694,7 @@ package body Aclida.CLI.Command.Serialization is
                P : constant Prep.Prerequisite_Definition := Cmd.Get_Prerequisite (C, I);
             begin
                Open_Node_Line (Level + 1);
-               Emit_Str (Level + 2, "kind", To_String_Type (Lowered_Image (Prep.Prerequisite_Kind'Image (P.Kind))));
+               Emit_Image (Level + 2, "kind", Lowered_Image (Prep.Prerequisite_Kind'Image (P.Kind)));
                case P.Kind is
                   when Prep.Metadata_Key_Present                =>
                      Emit_Str (Level + 2, "key", P.Metadata_Presence_Key);
@@ -1205,7 +1717,7 @@ package body Aclida.CLI.Command.Serialization is
                      Emit_Str (Level + 2, "predicate", P.Predicate_Name);
                end case;
                if not String_Types.Is_Empty (P.Failure_Message) then
-                  Emit_Str (Level + 2, "failureMessage", P.Failure_Message);
+                  Emit_Str (Level + 2, "message", P.Failure_Message);
                end if;
                Emit_Close (Level + 1, "}");
             end;
@@ -1213,14 +1725,142 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Close (Level, "]");
       end if;
 
-      --  x-aclida-unknown-params: explicit override only (REQ-IRJSON-007)
+      --  Per-command overrides of the application-wide parser settings
+      --  (ADR-0033 §3, §7).
       if C.Unknown_Mode_Override then
          Emit_Str (Level, "x-aclida-unknown-params", Unknown_Params_Image (C.Unknown_Mode));
+      end if;
+      if C.Collected_Warning_Override then
+         Emit_Bool (Level, "x-aclida-collected-argument-warning", C.Collected_Warning);
+      end if;
+
+      --  x-aclida-constraints[] — root only (ADR-0033 §9)
+      --  @relation(REQ-IRJSON-021)
+      if Is_Root and then not Constraint_Feed_Vectors.Is_Empty (Walk_Input.Constraints) then
+         Emit_Open (Level, "x-aclida-constraints", "[");
+         for R of Walk_Input.Constraints loop
+            Open_Node_Line (Level + 1);
+            Emit_Constraint (Level + 2, R);
+            Emit_Close (Level + 1, "}");
+         end loop;
+         Emit_Close (Level, "]");
       end if;
 
       --  Close this node's object (the caller opened it inline).
       Emit_Close (Level - 1, "}");
    end Emit_Command;
+
+   ---------------------------------------------------------------------------
+   --  Info Object (REQ-IRJSON-002, REQ-IRJSON-011, REQ-IRJSON-020)
+   ---------------------------------------------------------------------------
+
+   procedure Emit_Info (Root_C : Cmd.Command) is
+   begin
+      Emit_Open (1, "info", "{");
+      Emit_Str (2, "title", Cmd.Get_Name (Root_C));
+      if not String_Types.Is_Empty (Cmd.Get_Description (Root_C)) then
+         Emit_Str (2, "summary", Cmd.Get_Description (Root_C));
+      end if;
+      --  Required by OpenCLI: always emitted, "" when undeclared.
+      Emit_Str (2, "version", Walk_Input.App_Version);
+      if not String_Types.Is_Empty (Walk_Input.Env_Prefix) then
+         Emit_Str (2, "x-aclida-env-prefix", Walk_Input.Env_Prefix);
+      end if;
+
+      --  Root-only authors facet (REQ-IRJSON-011), registration order,
+      --  omitted when the feed is empty.
+      if Walk_Input.Authors_Count > 0 then
+         Emit_Open (2, "x-aclida-authors", "[");
+         for I in 1 .. Walk_Input.Authors_Count loop
+            Emit_Element (3, Walk_Input.Authors (I));
+         end loop;
+         Emit_Close (2, "]");
+      end if;
+
+      --  Application-wide settings (ADR-0033 §7)  @relation(REQ-IRJSON-020)
+      if not String_Types.Is_Empty (Walk_Input.Epilogue) then
+         Emit_Str (2, "x-aclida-epilogue", Walk_Input.Epilogue);
+      end if;
+      Emit_Str (2, "x-aclida-unknown-params", Unknown_Params_Image (Walk_Input.Unknown_Mode));
+      Emit_Bool (2, "x-aclida-collected-argument-warning", Walk_Input.Collected_Warning);
+      Emit_Image
+        (2,
+         "x-aclida-conflict-strategy",
+         Kebab_Image (Aclida.CLI.Command.Options.Conflict_Strategy'Image (Walk_Input.Conflict)));
+      Emit_Image (2, "x-aclida-variadic-terminator", Variadic_Terminator);
+
+      if not Value_Provider_Feed_Vectors.Is_Empty (Walk_Input.Value_Providers) then
+         Emit_Open (2, "x-aclida-value-providers", "[");
+         for P of Walk_Input.Value_Providers loop
+            if P.Provider /= null then
+               Emit_Element (3, P.Provider.all.Name);
+            end if;
+         end loop;
+         Emit_Close (2, "]");
+      end if;
+
+      --  Shortcut providers in chain order; a static provider lists its
+      --  entries (ADR-0033 §10.8).
+      if Walk_Input.Shortcuts_Enabled then
+         Emit_Open (2, "x-aclida-shortcuts", "{");
+         Emit_Open (3, "providers", "[");
+         for S of Walk_Input.Shortcuts loop
+            if S.Provider /= null then
+               Open_Node_Line (4);
+               Emit_Str (5, "name", S.Provider.all.Name);
+               if S.Provider.all in Shr.Static_Shortcut_Provider'Class then
+                  declare
+                     Listed : constant Shr.Entries := S.Provider.all.List;
+                  begin
+                     Emit_Open (5, "entries", "[");
+                     for I in 1 .. Shr.Length (Listed) loop
+                        declare
+                           Expansion : constant Shr.Token_Vector := Shr.Expansion (Listed, I);
+                        begin
+                           Open_Node_Line (6);
+                           Emit_Str (7, "alias", Shr.Token (Listed, I));
+                           Emit_Open (7, "expansion", "[");
+                           for K in 1 .. Shr.Length (Expansion) loop
+                              Emit_Element (8, Shr.Element (Expansion, K));
+                           end loop;
+                           Emit_Close (7, "]");
+                           Emit_Close (6, "}");
+                        end;
+                     end loop;
+                     Emit_Close (5, "]");
+                  end;
+               end if;
+               Emit_Close (4, "}");
+            end if;
+         end loop;
+         Emit_Close (3, "]");
+         Emit_Close (2, "}");
+      end if;
+
+      --  Registered hooks, registration order (ADR-0033 §10.7).
+      if not Hook_Feed_Vectors.Is_Empty (Walk_Input.Hooks) then
+         Emit_Open (2, "x-aclida-hooks", "[");
+         for H of Walk_Input.Hooks loop
+            Open_Node_Line (3);
+            Emit_Image (4, "point", Kebab_Image (Aclida.CLI.Hooks.Hook_Point_Name'Image (H.Point)));
+            Emit_Num (4, "priority", H.Priority);
+            if H.Command_Id /= Cmd.No_Command
+              and then Natural (H.Command_Id) <= Cmd.Command_Count (Walk_Input.Registry.Constant_Reference)
+            then
+               declare
+                  Path : constant String_Type := Command_Path (Cmd.Command_Id (H.Command_Id));
+               begin
+                  if String_Types.Length (Path) > 0 then
+                     Emit_Str (4, "command", Path);
+                  end if;
+               end;
+            end if;
+            Emit_Close (3, "}");
+         end loop;
+         Emit_Close (2, "]");
+      end if;
+      Emit_Close (1, "}");
+   end Emit_Info;
 
    ---------------------------------------------------------------------------
    --  Feed Construction (REQ-IRJSON-001, REQ-IRJSON-008)
@@ -1257,10 +1897,11 @@ package body Aclida.CLI.Command.Serialization is
      (Input      : in out Dump_Input;
       Command_Id : Cmd.Command_Id_Extended;
       Arg        : Args.Argument_Access;
-      Env_Bound  : Boolean := True) is
+      Env_Bound  : Boolean := True;
+      Builtin    : Boolean := False) is
    begin
       Input.Count := Input.Count + 1;
-      Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound);
+      Input.Args (Input.Count) := (Command_Id => Command_Id, Handle => Arg, Env_Bound => Env_Bound, Builtin => Builtin);
    end Add_Dump_Arg;
 
    --  @relation(REQ-IRJSON-016)
@@ -1270,6 +1911,52 @@ package body Aclida.CLI.Command.Serialization is
       Example_Feed_Vectors.Append
         (Input.Examples, Example_Feed_Entry'(Command_Id => Command_Id, Command => Command, Description => Description));
    end Add_Dump_Example;
+
+   --  @relation(REQ-IRJSON-020)
+   procedure Add_Dump_Metadata (Input : in out Dump_Input; Name : String_Type; Value : String_Type) is
+   begin
+      Metadata_Feed_Vectors.Append (Input.Metadata, Metadata_Feed_Entry'(Name => Name, Value => Value));
+   end Add_Dump_Metadata;
+
+   --  @relation(REQ-IRJSON-020)
+   procedure Add_Dump_Hook
+     (Input      : in out Dump_Input;
+      Point      : Aclida.CLI.Hooks.Hook_Point_Name;
+      Priority   : Natural;
+      Command_Id : Cmd.Command_Id_Extended) is
+   begin
+      Hook_Feed_Vectors.Append
+        (Input.Hooks, Hook_Feed_Entry'(Point => Point, Priority => Priority, Command_Id => Command_Id));
+   end Add_Dump_Hook;
+
+   --  @relation(REQ-IRJSON-020)
+   procedure Add_Dump_Value_Provider
+     (Input : in out Dump_Input; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access) is
+   begin
+      Value_Provider_Feed_Vectors.Append
+        (Input.Value_Providers,
+         Value_Provider_Feed_Entry'(Provider => Aclida.CLI.Value_Providers.Nullable_Value_Provider_Access (Provider)));
+   end Add_Dump_Value_Provider;
+
+   --  @relation(REQ-IRJSON-020)
+   procedure Add_Dump_Shortcut_Provider
+     (Input : in out Dump_Input; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access) is
+   begin
+      Shortcut_Feed_Vectors.Append
+        (Input.Shortcuts, Shortcut_Feed_Entry'(Provider => Shr.Nullable_Shortcut_Provider_Access (Provider)));
+   end Add_Dump_Shortcut_Provider;
+
+   --  @relation(REQ-IRJSON-021)
+   procedure Add_Dump_Constraint (Input : in out Dump_Input; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule) is
+   begin
+      Constraint_Feed_Vectors.Append (Input.Constraints, Rule);
+   end Add_Dump_Constraint;
+
+   --  @relation(REQ-IRJSON-020)
+   procedure Add_Builtin_Command (Input : in out Dump_Input; Id : Cmd.Command_Id) is
+   begin
+      Command_Id_Feed_Vectors.Append (Input.Builtin_Commands, Id);
+   end Add_Builtin_Command;
 
    --  @relation(REQ-IRJSON-008)
    procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type) is
@@ -1312,7 +1999,6 @@ package body Aclida.CLI.Command.Serialization is
    --  @relation(REQ-IRJSON-007) @relation(REQ-IRJSON-008) @relation(REQ-IRJSON-009)
    --  @relation(REQ-IRJSON-010)
    function Serialize_To_JSON (Input : Dump_Input) return String_Type is
-      Root_C : Cmd.Command;
    begin
       Walk_Input := Input;
       Doc_Buffer := Empty_String;
@@ -1325,39 +2011,12 @@ package body Aclida.CLI.Command.Serialization is
       Current_First := True;
 
       --  Envelope: opencli / schema under their pinned marker constants.
-      Emit_Str (1, "opencli", To_String_Type (Opencli_Version_Marker));
-      Emit_Str (1, "schema", To_String_Type (Schema_Version_Marker));
+      Emit_Image (1, "opencli", Opencli_Version_Marker);
+      Emit_Image (1, "schema", Schema_Version_Marker);
 
-      --  info identity block taken from the root at dump time; nothing
-      --  fabricated (REQ-IRJSON-002).
-      Root_C := Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Walk_Input.Root_Id);
-      Emit_Open (1, "info", "{");
-      Emit_Str (2, "title", Cmd.Get_Name (Root_C));
-      if not String_Types.Is_Empty (Cmd.Get_Description (Root_C)) then
-         Emit_Str (2, "summary", Cmd.Get_Description (Root_C));
-      end if;
-      if not String_Types.Is_Empty (Walk_Input.App_Version) then
-         Emit_Str (2, "version", Walk_Input.App_Version);
-      end if;
-      if not String_Types.Is_Empty (Walk_Input.Env_Prefix) then
-         Emit_Str (2, "x-aclida-env-prefix", Walk_Input.Env_Prefix);
-      end if;
-
-      --  Root-only authors facet (REQ-IRJSON-011): emitted after the
-      --  existing info members, in registration order, and omitted
-      --  entirely when the feed is empty (byte-stability of authorless
-      --  golden dumps).
-      if Walk_Input.Authors_Count > 0 then
-         Emit_Open (2, "x-aclida-authors", "[");
-         for I in 1 .. Walk_Input.Authors_Count loop
-            Begin_Line (3);
-            App_T (Quote_Char);
-            App_S (To_Json_String (Walk_Input.Authors (I)));
-            App_T (Quote_Char);
-         end loop;
-         Emit_Close (2, "]");
-      end if;
-      Emit_Close (1, "}");
+      --  info identity block and application-wide settings taken from the
+      --  root at dump time; nothing fabricated (REQ-IRJSON-002).
+      Emit_Info (Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Walk_Input.Root_Id));
 
       --  command node: Is_Root encoded by position (REQ-IRJSON-002).
       Emit_Open (1, "command", "{");

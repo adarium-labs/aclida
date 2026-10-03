@@ -162,7 +162,8 @@ package body Aclida_Help_Examples_Tests is
       pragma Unreferenced (T);
       R : constant Captured_Run := Run_Captured (New_App, "__dump-registry");
    begin
-      Assert (Has (R.Stdout, """examples"": ["), "examples member, got" & LF & R.Stdout);
+      Assert (Has (R.Stdout, """x-aclida-examples"": ["), "x-aclida-examples member, got" & LF & R.Stdout);
+      Assert (not Has (R.Stdout, """examples"": ["), "the base examples member is not emitted (ADR-0033 §3)");
       Assert (Has (R.Stdout, """command"": ""app serve -q""," & LF), "serve example command");
       Assert (Has (R.Stdout, """description"": ""Serve quietly"""), "serve example description");
       Assert (Has (R.Stdout, """command"": ""app completion bash"""), "built-in examples in the dump");

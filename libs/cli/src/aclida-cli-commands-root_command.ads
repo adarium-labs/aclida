@@ -1824,6 +1824,14 @@ private
       --  dump (REQ-IRJSON-008)
       Dump_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
 
+      --  IDs of the other framework-generated sub-commands (help,
+      --  completion, __complete, shortcut), marked "x-aclida-builtin" in
+      --  the dump (ADR-0033 §3); No_Command when not registered.
+      Help_Id       : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+      Completion_Id : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+      Complete_Id   : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+      Shortcut_Id   : Aclida.CLI.Command.Command_Id_Extended := Aclida.CLI.Command.No_Command;
+
       --  Captured variadic command path for the built-in help subcommand.
       Help_Command_Path_Arg : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
 

@@ -5,7 +5,7 @@ A documentation **producer** reference app (MAN-PAGE-GEN, **REQ-MAN-006** in
 **REQ-MKDN-004** in `docs/requirements/markdown-docs.sdoc`): a normal Aclida
 application whose registry is doc-rich on purpose. Its hidden built-in
 `__dump-registry` subcommand (REQ-IRJSON-008) exports the **Command IR JSON
-dump** (`schema: "aclida-1"`, ADR-0023), and the external, schema-only
+dump** (`schema: "aclida-2"`, ADR-0023 / ADR-0033), and the external, schema-only
 **`aclida-doc`** tool (ADR-0024/ADR-0025, `libs/docgen/`) renders one page per
 non-hidden command from that document — as man(7) with `--format man` (the
 default) or as GFM/CommonMark with `--format markdown`.

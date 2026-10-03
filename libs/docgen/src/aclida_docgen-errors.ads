@@ -33,7 +33,7 @@
 --    * Error_Kind classification (K_Usage / K_Invalid_Dump / K_Io), mapping
 --      1:1 to exit codes 1 / 2 / 3 (tech spec §7.2).
 --    * Bounded Error_Record: message + optional document path
---      ("$.command.subcommands[2]" style) + optional byte position.
+--      ("$.command.commands[2]" style) + optional byte position.
 --    * Make_Error / Extend_Message builders whose truncation never splits a
 --      \[uXXXX] escape fragment (tech spec §3.1).
 --    * The crate's Aclida.Results instantiation policy (see Design Notes).
@@ -80,7 +80,7 @@ is
    --  Upper bound of a diagnostic message in characters.
    Max_Message : constant := 512;
 
-   --  Upper bound of a document path ("$.command.subcommands[2]" style).
+   --  Upper bound of a document path ("$.command.commands[2]" style).
    Max_Path : constant := 256;
 
    --  Where a failure came from; values map 1:1 to the tool's exit codes

@@ -30,21 +30,26 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
 
    NL : constant Character := ASCII.LF;
 
-   --  Root "app": an option with two value holders (the first one names the
-   --  placeholder), per-value details only, an unknown member in the holder
-   --  and in its arity, an unknown word-capture value, a non-inheritable
-   --  env binding; two standalone entities, the second one sharing the
-   --  option's variable.  Sub-command "net": own category, a positional
-   --  bound to APP_TARGET (with an unknown member), a negative exit code
-   --  (with an unknown member).  Sub-command "plain": nothing of its own.
+   --  Root "app": --level with two value holders (the first one names the
+   --  placeholder, carries acceptedValues, an x-aclida-type with an unknown
+   --  member, an unknown member in the holder and in its arity, an unknown
+   --  word-capture value), a non-inheritable env binding and a two-value
+   --  default; the built-in recursive --help; a hidden recursive --secret
+   --  with an unbounded arity and an env binding; root metadata; three
+   --  standalone entities (the second one sharing --level's variable, the
+   --  third one hidden).  Sub-command "net": the command proposals, own
+   --  category, a typed unbounded positional bound to APP_TARGET (with an
+   --  unknown member), a negative exit code (with an unknown member), an
+   --  example.  Sub-command "plain": nothing of its own.  Built-in "help".
    Fidelity_Document : constant String :=
      "{"
      & NL
      & "  ""opencli"": ""0.1"","
      & NL
-     & "  ""schema"": ""aclida-1"","
+     & "  ""schema"": ""aclida-2"","
      & NL
-     & "  ""info"": { ""title"": ""app"", ""summary"": ""Fidelity app"" },"
+     & "  ""info"": { ""title"": ""app"", ""summary"": ""Fidelity app"", ""version"": """","
+     & " ""x-aclida-epilogue"": ""Bye"", ""x-aclida-unknown-params"": ""strict"" },"
      & NL
      & "  ""command"": {"
      & NL
@@ -66,6 +71,15 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
      & NL
      & "            ""arity"": { ""minimum"": 1, ""maximum"": 1, ""step"": 2 },"
      & NL
+     & "            ""acceptedValues"": [ ""low"", ""high"" ],"
+     & NL
+     & "            ""x-aclida-type"": { ""kind"": ""enumeration"", ""caseInsensitive"": true, ""shade"": 1,"
+     & NL
+     & "              ""values"": [ { ""value"": ""low"", ""image"": ""LOW"", ""aliases"": [ ""l"" ],"
+     & " ""description"": ""Quiet"" },"
+     & NL
+     & "                            { ""value"": ""high"", ""image"": ""HIGH"" } ] },"
+     & NL
      & "            ""x-aclida-delimiter"": "","", ""x-aclida-word-capture"": ""greedy"" },"
      & NL
      & "          { ""name"": ""SECOND"", ""required"": true, ""arity"": { ""minimum"": 1, ""maximum"": 1 } }"
@@ -74,21 +88,26 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
      & NL
      & "        ""x-aclida-env"": ""APP_LEVEL"","
      & NL
-     & "        ""x-aclida-allowed-details"": ["
+     & "        ""x-aclida-env-allow-empty"": false,"
      & NL
-     & "          { ""value"": ""low"", ""description"": ""Quiet"" },"
+     & "        ""x-aclida-default"": [ ""low"", ""high"" ],"
      & NL
-     & "          { ""value"": ""high"" }"
+     & "        ""x-aclida-allowed"": ""low, high"""
      & NL
-     & "        ],"
+     & "      },"
      & NL
-     & "        ""x-aclida-inheritable"": false"
+     & "      { ""name"": ""--help"", ""aliases"": [ ""-h"" ], ""description"": ""Print help"", ""recursive"": true,"
+     & " ""x-aclida-no-negation"": true, ""x-aclida-builtin"": true },"
      & NL
-     & "      }"
+     & "      { ""name"": ""--secret"", ""description"": ""Secret"", ""hidden"": true, ""recursive"": true,"
+     & NL
+     & "        ""arguments"": [ { ""name"": ""SECRET"", ""required"": true, ""arity"": { ""minimum"": 1 } } ],"
+     & NL
+     & "        ""x-aclida-env"": ""APP_SECRET"", ""x-aclida-env-allow-empty"": false }"
      & NL
      & "    ],"
      & NL
-     & "    ""subcommands"": ["
+     & "    ""commands"": ["
      & NL
      & "      {"
      & NL
@@ -96,35 +115,47 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
      & NL
      & "        ""description"": ""Networked"","
      & NL
+     & "        ""x-aclida-long-description"": ""Talks to the network."","
+     & NL
+     & "        ""x-aclida-deprecated"": true,"
+     & NL
+     & "        ""x-aclida-deprecation-message"": ""use web"","
+     & NL
+     & "        ""x-aclida-parsing-mode"": ""hybrid"","
+     & NL
      & "        ""arguments"": ["
      & NL
      & "          { ""name"": ""target"", ""required"": true, ""bogus"": 1,"
      & NL
-     & "            ""arity"": { ""minimum"": 1, ""maximum"": 1 }, ""x-aclida-env"": ""APP_TARGET"" }"
+     & "            ""arity"": { ""minimum"": 1 }, ""x-aclida-type"": { ""kind"": ""string"" },"
+     & NL
+     & "            ""x-aclida-env"": ""APP_TARGET"", ""x-aclida-default"": ""localhost"" }"
      & NL
      & "        ],"
      & NL
      & "        ""exitCodes"": [ { ""code"": -1, ""description"": ""Aborted"", ""note"": ""x"" } ],"
      & NL
-     & "        ""x-aclida-category"": { ""name"": ""Network"", ""description"": ""Remote work"" },"
+     & "        ""x-aclida-examples"": [ { ""command"": ""app net host"", ""description"": ""Reach host"" } ],"
      & NL
-     & "        ""x-aclida-categories"": [ { ""name"": ""Network"" }, { ""name"": ""Other"" } ],"
-     & NL
-     & "        ""x-aclida-envNames"": [ ""APP_TARGET"" ]"
+     & "        ""x-aclida-category"": { ""name"": ""Network"", ""description"": ""Remote work"" }"
      & NL
      & "      },"
      & NL
-     & "      { ""name"": ""plain"", ""description"": ""Plain"" }"
+     & "      { ""name"": ""plain"", ""description"": ""Plain"" },"
+     & NL
+     & "      { ""name"": ""help"", ""description"": ""Show help"", ""x-aclida-builtin"": true }"
      & NL
      & "    ],"
      & NL
-     & "    ""x-aclida-envNames"": [ ""APP_LEVEL"" ],"
+     & "    ""metadata"": [ { ""name"": ""homepage"", ""value"": ""https://example.com"" } ],"
      & NL
      & "    ""x-aclida-environments"": ["
      & NL
-     & "      { ""name"": ""APP_HOME"", ""description"": ""Home directory"" },"
+     & "      { ""name"": ""APP_HOME"", ""description"": ""Home directory"", ""recursive"": true },"
      & NL
-     & "      { ""name"": ""APP_LEVEL"", ""description"": ""Level for every command"" }"
+     & "      { ""name"": ""APP_LEVEL"", ""description"": ""Level for every command"", ""recursive"": true },"
+     & NL
+     & "      { ""name"": ""APP_TRACE"", ""description"": ""Internal trace"", ""hidden"": true, ""recursive"": true }"
      & NL
      & "    ]"
      & NL
@@ -134,24 +165,28 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
      & NL;
 
    --  Command-scoped standalone entities (FUNC-ENV-014): APP_GLOBAL on the
-   --  root, APP_PROFILE (inheritable) and APP_CONF_HOME (non-inheritable)
-   --  on "config", which has the sub-command "get"; "other" is a sibling.
+   --  root, APP_PROFILE (inheritable, typed, two defaults) and
+   --  APP_CONF_HOME (non-inheritable) on "config", which has the
+   --  sub-command "get"; "other" is a sibling.
    Scoped_Env_Document : constant String :=
-     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-1"", ""info"": { ""title"": ""app"" },"
+     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-2"", ""info"": { ""title"": ""app"", ""version"": ""1"" },"
      & NL
      & " ""command"": { ""name"": ""app"", ""description"": ""App"","
      & NL
-     & "  ""subcommands"": ["
+     & "  ""commands"": ["
      & NL
      & "   { ""name"": ""config"", ""description"": ""Configuration"","
      & NL
-     & "     ""subcommands"": [ { ""name"": ""get"", ""description"": ""Read a key"" } ],"
+     & "     ""commands"": [ { ""name"": ""get"", ""description"": ""Read a key"" } ],"
      & NL
      & "     ""x-aclida-environments"": ["
      & NL
-     & "       { ""name"": ""APP_PROFILE"", ""description"": ""Profile"", ""x-aclida-default"": ""default"" },"
+     & "       { ""name"": ""APP_PROFILE"", ""description"": ""Profile"", ""default"": [ ""default"", ""dev"" ],"
+     & " ""allowed"": ""[default, dev]"", ""type"": { ""kind"": ""enumeration"","
+     & " ""values"": [ { ""value"": ""default"" }, { ""value"": ""dev"" } ] }, ""sensitive"": true,"
+     & " ""allowEmpty"": true, ""required"": true, ""category"": { ""name"": ""Profiles"" }, ""recursive"": true },"
      & NL
-     & "       { ""name"": ""APP_CONF_HOME"", ""description"": ""Config home"", ""x-aclida-inheritable"": false }"
+     & "       { ""name"": ""APP_CONF_HOME"", ""description"": ""Config home"", ""defaultHint"": ""~/.app"" }"
      & NL
      & "     ] },"
      & NL
@@ -159,13 +194,13 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
      & NL
      & "  ],"
      & NL
-     & "  ""x-aclida-environments"": [ { ""name"": ""APP_GLOBAL"", ""description"": ""Global"" } ] } }"
+     & "  ""x-aclida-environments"": [ { ""name"": ""APP_GLOBAL"", ""description"": ""Global"", ""recursive"": true } ] } }"
      & NL;
 
    --  Flags: --color is negatable, --help carries x-aclida-no-negation,
    --  --level takes a value (FUNC-MKDN-008, REQ-MAN-009 negation parity).
    Negation_Document : constant String :=
-     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-1"", ""info"": { ""title"": ""app"" },"
+     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-2"", ""info"": { ""title"": ""app"", ""version"": """" },"
      & NL
      & " ""command"": { ""name"": ""app"", ""description"": ""App"", ""options"": ["
      & NL
@@ -182,7 +217,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
 
    --  The same envelope with an exit-code entry that has no "code".
    Codeless_Exit_Document : constant String :=
-     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-1"", ""info"": { ""title"": ""app"" },"
+     "{ ""opencli"": ""0.1"", ""schema"": ""aclida-2"", ""info"": { ""title"": ""app"", ""version"": """" },"
      & " ""command"": { ""name"": ""app"", ""description"": ""App"","
      & " ""exitCodes"": [ { ""description"": ""No code"" } ] } }"
      & NL;
@@ -309,6 +344,15 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    --  @relation(FUNC-MKDN-008) @relation(REQ-MAN-009) @relation(REQ-IRJSON-015)
    procedure Test_Negation_Spelling_Parity (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(REQ-MAN-001) @relation(REQ-IRJSON-019) @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-003)
+   procedure Test_Reader_Aclida2_Facets (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-MAN-026) @relation(FUNC-MKDN-015) @relation(REQ-IRJSON-017)
+   procedure Test_Builtin_Help_On_Every_Page (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(REQ-MAN-001) @relation(REQ-IRJSON-002)
+   procedure Test_Aclida1_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Fidelity_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -337,6 +381,11 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
         (T, Test_Markdown_Scoped_Environments'Access, "Markdown: Environment lists the standalone entities in scope");
       Register_Routine
         (T, Test_Negation_Spelling_Parity'Access, "man and Markdown: --[no-]name for negatable flags only");
+      Register_Routine
+        (T, Test_Reader_Aclida2_Facets'Access, "aclida-2: typed values, defaults, arity, builtin, metadata, commands");
+      Register_Routine
+        (T, Test_Builtin_Help_On_Every_Page'Access, "the root's built-in recursive --help is an own option everywhere");
+      Register_Routine (T, Test_Aclida1_Rejected'Access, "an aclida-1 dump is rejected with a clear message");
    end Register_Tests;
 
    procedure Test_Reader_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -348,10 +397,19 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
       Assert (To_String (Level.Placeholder) = "LEVEL", "the FIRST holder names the placeholder");
       Assert
         (Level.Has_Allowed and then To_String (Level.Allowed_Text) = "low, high",
-         "the details alone yield the Allowed text ""low, high"", got """ & To_String (Level.Allowed_Text) & """");
-      Assert (Level.Allowed_Details.Length = 2, "both allowed-value details are read");
+         "x-aclida-allowed is read verbatim, got """ & To_String (Level.Allowed_Text) & """");
       Assert
-        (To_String (Level.Allowed_Details.First_Element.Description) = "Quiet", "the per-value description is read");
+        (Level.Value_Type.Has_Type and then To_String (Level.Value_Type.Kind) = "enumeration",
+         "the holder's x-aclida-type is read");
+      Assert (Level.Value_Type.Values.Length = 2, "both enumeration values are read");
+      Assert
+        (To_String (Level.Value_Type.Values.First_Element.Description) = "Quiet"
+         and then To_String (Level.Value_Type.Values.First_Element.Image) = "LOW"
+         and then To_String (Level.Value_Type.Values.First_Element.Aliases.First_Element) = "l",
+         "the per-value description, image and aliases are read");
+      Assert
+        (Level.Accepted_Values.Length = 2 and then To_String (Level.Accepted_Values.Last_Element) = "high",
+         "the holder's acceptedValues are read");
       Assert
         (To_String (Net.all.Category_Name) = "Network"
          and then To_String (Net.all.Category_Description) = "Remote work",
@@ -370,10 +428,14 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    begin
       Assert (Has_Warning (D, "unknown member at $.command.options[0].arguments[0].color"), "holder member warned");
       Assert (Has_Warning (D, "arguments[0].arity.step"), "arity member warned");
-      Assert (Has_Warning (D, "unknown member at $.command.subcommands[0].arguments[0].bogus"), "positional warned");
+      Assert (Has_Warning (D, "unknown member at $.command.commands[0].arguments[0].bogus"), "positional warned");
       Assert (Has_Warning (D, "exitCodes[0].note"), "exit-code member warned");
+      Assert
+        (Has_Warning (D, "unknown member at $.command.options[0].arguments[0].x-aclida-type.shade"),
+         "an unknown member inside x-aclida-type is warned (camelCase keys are ours)");
       Assert (Has_Warning (D, "unknown value ""greedy"""), "an unknown word-capture value is warned");
-      Assert (not Has_Warning (D, "x-aclida-categories"), "x-aclida-* members stay silent");
+      Assert (not Has_Warning (D, "$.info"), "unread x-aclida-* members stay silent (info)");
+      Assert (not Has_Warning (D, "caseInsensitive"), "a known x-aclida-type member is skipped silently");
    end Test_Reader_Tolerance_Warnings;
 
    procedure Test_Exit_Code_Without_Code_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -394,7 +456,13 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
       Plain : constant String := Page (Pages, "app-plain.1");
    begin
       Assert (Root /= "" and then Net /= "" and then Plain /= "", "the three pages are rendered");
-      Assert (Has (Root, "Allowed: low, high"), "the Allowed annotation comes from the details: " & Root);
+      Assert (Has (Root, "Allowed: low, high"), "the Allowed annotation: " & Root);
+      Assert
+        (Has (Root, "[default: low]") and then not Has (Root, "[default: high]"),
+         "a multi-value default renders its first value, as the help: " & Root);
+      Assert
+        (Has (Root, "\fBAPP_SECRET\fR"), "the hidden option's variable is listed from the derived env names: " & Root);
+      Assert (not Has (Root, "APP_TRACE"), "a hidden standalone entry is skipped: " & Root);
       Assert (Has (Net, "Networked") and then Has (Net, "(required) [env: APP_TARGET]"), "positional env tail: " & Net);
       Assert
         (Has (Net, "\fBAPP_TARGET\fR" & NL & "Read as the fallback value for \fITARGET\fR."),
@@ -427,8 +495,11 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
         (Pos (Root, "[`app plain`]") < Pos (Root, "**Network**")
          and then Pos (Root, "**Network**") < Pos (Root, "[`app net`]"),
          "uncategorized commands first, then the group: " & Root);
-      Assert (Has (Root, "allowed: low, high"), "the Allowed annotation comes from the details: " & Root);
-      Assert (Has (Net, "| `target` | (required; env: APP\_TARGET) |"), "positional env annotation: " & Net);
+      Assert (Has (Root, "allowed: low, high"), "the Allowed annotation: " & Root);
+      Assert
+        (Has (Net, "| `target` | (required; variadic; kind: string; env: APP\_TARGET) |"),
+         "positional annotations: unbounded = variadic, the x-aclida-type kind, env: " & Net);
+      Assert (not Has (Root, "APP\_TRACE"), "a hidden standalone entry is skipped: " & Root);
       Assert
         (Has (Net, "| `APP_TARGET` | Read as the fallback value for `target`. |"),
          "the positional env row in Environment: " & Net);
@@ -445,11 +516,29 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
       Assert
         (To_String (Config.all.Environments.First_Element.Name) = "APP_PROFILE"
          and then Config.all.Environments.First_Element.Inheritable,
-         "an entity without the facet is inheritable");
+         """recursive"": true is read");
       Assert
         (To_String (Config.all.Environments.Last_Element.Name) = "APP_CONF_HOME"
          and then not Config.all.Environments.Last_Element.Inheritable,
-         "x-aclida-inheritable false is read");
+         "an entry without ""recursive"" is not inherited (the base default)");
+      declare
+         Profile : constant Model.Environment_Node := Config.all.Environments.First_Element;
+      begin
+         Assert
+           (Profile.Default_Values.Length = 2 and then To_String (Profile.Default) = "default",
+            "an array default is read, its first value is the rendered one");
+         Assert (To_String (Profile.Allowed) = "[default, dev]", "allowed is read");
+         Assert
+           (Profile.Value_Type.Has_Type
+            and then To_String (Profile.Value_Type.Kind) = "enumeration"
+            and then Profile.Value_Type.Values.Length = 2,
+            "type is read");
+         Assert
+           (Profile.Sensitive and then Profile.Allow_Empty and then Profile.Required and then not Profile.Hidden,
+            "sensitive, allowEmpty, required, hidden are read");
+         Assert (To_String (Profile.Category_Name) = "Profiles", "category is read");
+         Assert (To_String (Config.all.Environments.Last_Element.Default_Hint) = "~/.app", "defaultHint is read");
+      end;
       Assert (D.Unknown_Member_Warnings.Is_Empty, "no member is unknown");
    end Test_Reader_Scoped_Environments;
 
@@ -494,7 +583,8 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
          and then Pos (Config, "| `APP_GLOBAL` |") < Pos (Config, "| `APP_PROFILE` |")
          and then Pos (Config, "| `APP_PROFILE` |") < Pos (Config, "| `APP_CONF_HOME` |"),
          "config: ancestors first, then declaration order: " & Config);
-      Assert (Has (Get, "| `APP_PROFILE` | Profile (default: default) |"), "get: the inheritable entity: " & Get);
+      Assert
+        (Has (Get, "| `APP_PROFILE` | Profile (default: default) (allowed: "), "get: the inheritable entity: " & Get);
       Assert (not Has (Get, "APP_CONF_HOME"), "get: the non-inheritable entity is out of scope");
       Assert
         (Has (Other, "| `APP_GLOBAL` |") and then not Has (Other, "APP_PROFILE"),
@@ -523,6 +613,112 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
          Assert (not Has (Md, "[no-]level") and then Has (Md, "`--level LEVEL`"), "a valued option is not wrapped");
       end;
    end Test_Negation_Spelling_Parity;
+
+   procedure Test_Reader_Aclida2_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      D      : constant Model.Document := Read_Ok (Fidelity_Document);
+      Root   : constant Model.Command_Ptr := D.Root;
+      Level  : constant Model.Option_Node := Root.all.Options.First_Element;
+      Help   : constant Model.Option_Node := Root.all.Options.Element (2);
+      Secret : constant Model.Option_Node := Root.all.Options.Element (3);
+      Net    : constant Model.Command_Ptr := Root.all.Subcommands.First_Element;
+      Target : constant Model.Argument_Node := Net.all.Arguments.First_Element;
+   begin
+      Assert (To_String (D.Schema_Version) = "aclida-2", "the aclida-2 marker is accepted");
+      Assert (To_String (D.Epilogue) = "Bye", "info x-aclida-epilogue is read");
+      Assert (Root.all.Subcommands.Length = 3, """commands"" is the sub-command array");
+      --  Defaults: a string or an array (ADR-0033 §4)
+      Assert
+        (Level.Default_Values.Length = 2 and then To_String (Level.Default_Value) = "low",
+         "a multi-value default keeps every value, the first is rendered");
+      Assert (Target.Default_Values.Length = 1, "a one-value default is a string");
+      --  Inheritance: base "recursive", absent = not inherited
+      Assert (not Level.Inheritable, "an option without ""recursive"" is not inherited");
+      Assert (Help.Inheritable and then Help.Builtin, "--help: recursive + x-aclida-builtin");
+      --  Arity: an absent maximum is unbounded (ADR-0033 §8)
+      Assert (Level.Value_Max = 1, "a bounded maximum is kept");
+      Assert (Secret.Value_Max = Natural'Last, "an absent holder maximum is unbounded");
+      Assert
+        (Target.Arity_Min = 1 and then Target.Arity_Max = Natural'Last, "an absent positional maximum is unbounded");
+      --  Positional value facets (ADR-0033 §6)
+      Assert
+        (Target.Has_Kind and then To_String (Target.Kind) = "string" and then Target.Value_Type.Has_Type,
+         "the positional's x-aclida-type gives its kind");
+      --  Command proposals (ADR-0033 §3)
+      Assert (To_String (Net.all.Long_Description) = "Talks to the network.", "x-aclida-long-description is read");
+      Assert
+        (Net.all.Deprecated and then To_String (Net.all.Deprecation_Message) = "use web",
+         "x-aclida-deprecated / -message are read");
+      Assert
+        (Net.all.Mode_Is_Hybrid and then not Net.all.Mode_Is_Direct and then not Net.all.Mode_Is_Topic,
+         "x-aclida-parsing-mode hybrid is read");
+      Assert
+        (Net.all.Examples.Length = 1 and then To_String (Net.all.Examples.First_Element.Command) = "app net host",
+         "x-aclida-examples are read");
+      Assert (Root.all.Subcommands.Last_Element.all.Builtin, "a command's x-aclida-builtin is read");
+      Assert (not Net.all.Builtin, "an application command is not built-in");
+      --  Base metadata on the root
+      Assert
+        (Root.all.Metadata.Length = 1 and then To_String (Root.all.Metadata.First_Element.Name) = "homepage",
+         "base metadata is read");
+      --  Derived env names (no roll-up in the dump)
+      Assert
+        (Root.all.Env_Names.Length = 2
+         and then To_String (Root.all.Env_Names.First_Element) = "APP_LEVEL"
+         and then To_String (Root.all.Env_Names.Last_Element) = "APP_SECRET",
+         "the root's env names are derived from its options, hidden ones included");
+      Assert
+        (Net.all.Env_Names.Length = 1 and then To_String (Net.all.Env_Names.First_Element) = "APP_TARGET",
+         "a sub-command's env names come from its own positionals");
+      --  Hidden standalone entries are read (renderers skip them)
+      Assert (Root.all.Environments.Last_Element.Hidden, "a hidden standalone entry is read as hidden");
+   end Test_Reader_Aclida2_Facets;
+
+   procedure Test_Builtin_Help_On_Every_Page (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      D        : constant Model.Document := Read_Ok (Fidelity_Document);
+      Net      : constant Model.Command_Ptr := D.Root.all.Subcommands.First_Element;
+      Pages    : constant Renderer.Page_Vectors.Vector := Man_Pages;
+      Net_Page : constant String := Page (Pages, "app-net.1");
+      Md_Pages : constant Renderer.Page_Vectors.Vector := Markdown_Pages;
+      Net_Md   : constant String := Page (Md_Pages, "app-net.md");
+   begin
+      Assert
+        (Net.all.Options.Length = 1 and then To_String (Net.all.Options.First_Element.Name) = "--help",
+         "the root's built-in recursive --help is listed among a descendant's own options");
+      Assert (D.Root.all.Subcommands.Element (2).all.Options.Length = 1, "every descendant gets it (plain)");
+      Assert
+        (Pos (Net_Page, ".SH OPTIONS") > 0
+         and then Pos (Net_Page, "\-h, \-\-help") > Pos (Net_Page, ".SH OPTIONS")
+         and then not Has (Net_Page, "INHERITED"),
+         "man: --help in OPTIONS, not inherited, the --level/--secret root options are not inherited: " & Net_Page);
+      Assert
+        (Has (Net_Md, "`--help, -h`") and then not Has (Net_Md, "--level"),
+         "Markdown: --help listed, --level (not recursive) not inherited: " & Net_Md);
+   end Test_Builtin_Help_On_Every_Page;
+
+   procedure Test_Aclida1_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Old : constant String :=
+        "{ ""opencli"": ""0.1"", ""schema"": ""aclida-1"", ""info"": { ""title"": ""app"" },"
+        & " ""command"": { ""name"": ""app"", ""subcommands"": [] } }";
+      R   : constant Reader.Parser_Results.Result := Reader.Read (Old);
+   begin
+      Assert (not Reader.Parser_Results.Is_Success (R), "an aclida-1 dump is rejected");
+      declare
+         use type Aclida_Docgen.Errors.Error_Kind;
+         E   : constant Aclida_Docgen.Errors.Error_Record := Reader.Parser_Results.Get_Error (R);
+         Img : constant String := Aclida_Docgen.Errors.Message_Image (E);
+      begin
+         Assert (E.Kind = Aclida_Docgen.Errors.K_Invalid_Dump, "the failure is K_Invalid_Dump");
+         Assert
+           (Has (Img, """aclida-1""") and then Has (Img, """aclida-2""") and then Has (Img, "retired"),
+            "the message names the retired marker and the expected one: " & Img);
+         Assert
+           (Has (Aclida_Docgen.Errors.Path_Image (E), "$.schema"),
+            "the error carries the marker's path: " & Aclida_Docgen.Errors.Path_Image (E));
+      end;
+   end Test_Aclida1_Rejected;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;

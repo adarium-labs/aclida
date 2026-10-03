@@ -32,8 +32,8 @@ Update a configuration value
 
 | Argument | Description |
 | --- | --- |
-| `key` | Configuration key to write (required; env: DOCGEN\_KEY) |
-| `value` | Configuration value to store (required; env: DOCGEN\_VALUE) |
+| `key` | Configuration key to write (required; kind: string; env: DOCGEN\_KEY) |
+| `value` | Configuration value to store (required; kind: string; env: DOCGEN\_VALUE) |
 
 ## Environment
 

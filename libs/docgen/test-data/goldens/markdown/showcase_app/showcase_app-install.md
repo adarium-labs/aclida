@@ -50,7 +50,7 @@ Settings that affect how results are rendered.
 
 | Argument | Description |
 | --- | --- |
-| `package` | Package name to install (required; env: SHOWCASE\_PACKAGE) |
+| `package` | Package name to install (required; kind: string; env: SHOWCASE\_PACKAGE) |
 
 ## Environment
 

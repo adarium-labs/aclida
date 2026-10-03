@@ -837,7 +837,8 @@ is
                --  @relation(FUNC-ENV-014)
                for Level in Chain.First_Index .. Chain.Last_Index loop
                   for Standalone of Chain.Element (Level).all.Environments loop
-                     if (Level = Chain.Last_Index or else Standalone.Inheritable)
+                     if not Standalone.Hidden
+                       and then (Level = Chain.Last_Index or else Standalone.Inheritable)
                        and then Begin_Env_Entry (To_String (Standalone.Name))
                      then
                         declare

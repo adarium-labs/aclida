@@ -32,7 +32,7 @@ Print a configuration value
 
 | Argument | Description |
 | --- | --- |
-| `key` | Configuration key (required; env: SHOWCASE\_KEY) |
+| `key` | Configuration key (required; kind: string; env: SHOWCASE\_KEY) |
 
 ## Environment
 

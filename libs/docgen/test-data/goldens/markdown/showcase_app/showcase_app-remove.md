@@ -34,7 +34,7 @@ Remove one or more installed packages
 
 | Argument | Description |
 | --- | --- |
-| `packages` | One or more packages to remove (required; variadic; env: SHOWCASE\_PACKAGES) |
+| `packages` | One or more packages to remove (required; variadic; kind: string; env: SHOWCASE\_PACKAGES) |
 
 ## Environment
 

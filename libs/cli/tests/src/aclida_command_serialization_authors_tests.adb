@@ -66,7 +66,8 @@ package body Aclida_Command_Serialization_Authors_Tests is
          Offset := Ada.Strings.Fixed.Index (Text (From .. Text'Last), Pattern);
          exit when Offset = 0;
          Count := Count + 1;
-         From := From + Offset + Pattern'Length - 1;
+         --  Index on a slice returns an absolute position.
+         From := Offset + Pattern'Length;
       end loop;
       return Count;
    end Count_Occurrences;
@@ -153,13 +154,23 @@ package body Aclida_Command_Serialization_Authors_Tests is
      & NL
      & "  ""opencli"": ""0.1"","
      & NL
-     & "  ""schema"": ""aclida-1"","
+     & "  ""schema"": ""aclida-2"","
      & NL
      & "  ""info"": {"
      & NL
      & "    ""title"": ""app"","
      & NL
-     & "    ""summary"": ""Test application"""
+     & "    ""summary"": ""Test application"","
+     & NL
+     & "    ""version"": """","
+     & NL
+     & "    ""x-aclida-unknown-params"": ""strict"","
+     & NL
+     & "    ""x-aclida-collected-argument-warning"": true,"
+     & NL
+     & "    ""x-aclida-conflict-strategy"": ""local-priority"","
+     & NL
+     & "    ""x-aclida-variadic-terminator"": ""++"""
      & NL
      & "  },"
      & NL
@@ -169,17 +180,13 @@ package body Aclida_Command_Serialization_Authors_Tests is
      & NL
      & "    ""description"": ""Test application"","
      & NL
-     & "    ""parsingMode"": ""normal"","
-     & NL
-     & "    ""subcommands"": ["
+     & "    ""commands"": ["
      & NL
      & "      {"
      & NL
      & "        ""name"": ""serve"","
      & NL
-     & "        ""description"": ""Serve command"","
-     & NL
-     & "        ""parsingMode"": ""normal"""
+     & "        ""description"": ""Serve command"""
      & NL
      & "      }"
      & NL
@@ -194,7 +201,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  Test_Authors_Present_Info_Order_Shape fixture: 4-space member indent
    --  inside the top-level info object, one string element per line two
    --  spaces deeper, closing bracket back at member depth.  Derived from the
-   --  pinned multi-line subcommands-array convention of the golden fixture.
+   --  pinned multi-line commands-array convention of the golden fixture.
    Expected_Authors_Block : constant String :=
      "    ""x-aclida-authors"": [" & NL & "      ""Ada Lovelace""," & NL & "      ""Grace Hopper""" & NL & "    ]";
 

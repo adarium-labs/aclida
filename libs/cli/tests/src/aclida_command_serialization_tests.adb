@@ -91,7 +91,8 @@ package body Aclida_Command_Serialization_Tests is
          Offset := Ada.Strings.Fixed.Index (Text (From .. Text'Last), Pattern);
          exit when Offset = 0;
          Count := Count + 1;
-         From := From + Offset + Pattern'Length - 1;
+         --  Index on a slice returns an absolute position.
+         From := Offset + Pattern'Length;
       end loop;
       return Count;
    end Count_Occurrences;
@@ -272,7 +273,8 @@ package body Aclida_Command_Serialization_Tests is
    --    * comma-terminated members except the last of a block,
    --    * member order from the tech-spec section 3.2 order table
    --      (envelope: opencli, schema, info, command; command nodes:
-   --      name, description, parsingMode, ...),
+   --      name, description, commands, ...; the info block always carries
+   --      version and the application-wide parser settings, ADR-0033 §7),
    --    * facets whose IR value is unset are omitted (REQ-IRJSON-003),
    --    * exactly one trailing newline (Serialize_To_JSON contract).
    --  Decision D7 makes the output pure ASCII on every backend, so this
@@ -282,13 +284,23 @@ package body Aclida_Command_Serialization_Tests is
      & NL
      & "  ""opencli"": ""0.1"","
      & NL
-     & "  ""schema"": ""aclida-1"","
+     & "  ""schema"": ""aclida-2"","
      & NL
      & "  ""info"": {"
      & NL
      & "    ""title"": ""app"","
      & NL
-     & "    ""summary"": ""Test application"""
+     & "    ""summary"": ""Test application"","
+     & NL
+     & "    ""version"": """","
+     & NL
+     & "    ""x-aclida-unknown-params"": ""strict"","
+     & NL
+     & "    ""x-aclida-collected-argument-warning"": true,"
+     & NL
+     & "    ""x-aclida-conflict-strategy"": ""local-priority"","
+     & NL
+     & "    ""x-aclida-variadic-terminator"": ""++"""
      & NL
      & "  },"
      & NL
@@ -298,17 +310,13 @@ package body Aclida_Command_Serialization_Tests is
      & NL
      & "    ""description"": ""Test application"","
      & NL
-     & "    ""parsingMode"": ""normal"","
-     & NL
-     & "    ""subcommands"": ["
+     & "    ""commands"": ["
      & NL
      & "      {"
      & NL
      & "        ""name"": ""serve"","
      & NL
-     & "        ""description"": ""Serve command"","
-     & NL
-     & "        ""parsingMode"": ""normal"""
+     & "        ""description"": ""Serve command"""
      & NL
      & "      }"
      & NL
@@ -368,7 +376,8 @@ package body Aclida_Command_Serialization_Tests is
    begin
       --  Marker constants pin the exact version/name strings.
       Assert (Ser.Opencli_Version_Marker = "0.1", "Opencli_Version_Marker must be ""0.1""");
-      Assert (Ser.Schema_Version_Marker = "aclida-1", "Schema_Version_Marker must be ""aclida-1""");
+      Assert (Ser.Schema_Version_Marker = "aclida-2", "Schema_Version_Marker must be ""aclida-2"" (ADR-0033)");
+      Assert (Doc_Contains (Doc, """schema"": ""aclida-2"""), "the document carries the aclida-2 marker");
       Assert (Ser.Dump_Command_Name = "__dump-registry", "Dump_Command_Name must be ""__dump-registry""");
 
       --  Every dump carries the envelope, even for a minimal registry.
@@ -411,10 +420,12 @@ package body Aclida_Command_Serialization_Tests is
         (Version_Doc, "summary", Quoted ("Test application"), "Info summary must be the root description");
       Assert_Key_Value (Version_Doc, "version", Quoted ("2.1.0"), "Info version must be the supplied App_Version");
 
-      --  Nothing is fabricated: without App_Version there is no version
-      --  member; there is never a license member (not in the IR) and no
-      --  env-prefix member without a prefix.
-      Assert (not Doc_Contains (Plain_Doc, """version"""), "Empty App_Version must omit info.version");
+      --  Nothing is fabricated: without App_Version, info.version (required
+      --  by OpenCLI) is the empty string (ADR-0033 §2); there is never a
+      --  license member (not in the IR) and no env-prefix member without a
+      --  prefix.
+      Assert
+        (Doc_Contains (Plain_Doc, """version"": """""), "Empty App_Version must emit info.version as the empty string");
       Assert (not Doc_Contains (Plain_Doc, """license"""), "License must never be fabricated (not in the IR)");
       Assert
         (not Doc_Contains (Version_Doc, """x-aclida-env-prefix"""),
@@ -455,18 +466,18 @@ package body Aclida_Command_Serialization_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Command_Field_Mapping'Access, AUnit.Format ("Command nodes: name, longDescription, alias order, etc.")));
+         (Test_Command_Field_Mapping'Access,
+          AUnit.Format ("Command nodes: name, x-aclida-long-description, aliases, etc.")));
       --  @relation(REQ-IRJSON-003)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Parsing_Modes_Four_Values'Access,
           AUnit.Format
-            ("parsingMode maps Command_Mode 1:1 (normal/direct/hybrid/topic)")));    --  @relation(REQ-IRJSON-003)
+            ("x-aclida-parsing-mode: direct/hybrid/topic, normal omitted")));    --  @relation(REQ-IRJSON-003)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Subcommands_Registration_Order'Access,
-          AUnit.Format
-            ("subcommands[] recurses in registration order (no re-sorting)")));    --  @relation(REQ-IRJSON-003)
+          AUnit.Format ("commands[] recurses in registration order (no re-sorting)")));    --  @relation(REQ-IRJSON-003)
    end Register_Tests;
 
    procedure Test_Command_Field_Mapping (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -502,8 +513,8 @@ package body Aclida_Command_Serialization_Tests is
       Assert (Doc_Contains (Doc, """name"""), "Every command node must carry name");
       Assert (Position_Of (Doc, """Test application""") > 0, "Root description must be carried");
       Assert
-        (Doc_Contains (Doc, """longDescription""") and then Doc_Contains (Doc, "Root long description text"),
-         "longDescription must be emitted when set");
+        (Doc_Contains (Doc, """x-aclida-long-description""") and then Doc_Contains (Doc, "Root long description text"),
+         "x-aclida-long-description must be emitted when set");
 
       --  Registered alias order (quoted patterns are collision-free).
       Assert (Position_Of (Doc, """alpha-alias""") > 0, "Alias A must be emitted");
@@ -513,10 +524,10 @@ package body Aclida_Command_Serialization_Tests is
          "Aliases must be emitted in registration order (A before B)");
 
       Assert (Position_Of (Doc, """hidden""") > 0, "Hidden flag must be emitted when true");
-      Assert (Position_Of (Doc, """deprecated""") > 0, "Deprecated state must be emitted when true");
+      Assert (Position_Of (Doc, """x-aclida-deprecated""") > 0, "Deprecated state must be emitted when true");
       Assert
-        (Doc_Contains (Doc, """deprecationMessage""") and then Doc_Contains (Doc, "Use modern instead"),
-         "deprecationMessage must carry the declared message");
+        (Doc_Contains (Doc, """x-aclida-deprecation-message""") and then Doc_Contains (Doc, "Use modern instead"),
+         "x-aclida-deprecation-message must carry the declared message");
 
       --  Unset facets are omitted: exactly the secret command is hidden.
       Assert (Count_Occurrences (Doc, """hidden""") = 1, "Only the hidden command carries the hidden facet");
@@ -550,10 +561,24 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Add_Subcommand (Reg, Root_Id, Topic_C, S4);
       Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
 
-      Assert (Doc_Contains (Doc, """normal"""), "Mode_Normal must map to parsingMode ""normal""");
-      Assert (Doc_Contains (Doc, """direct"""), "Mode_Direct must map to parsingMode ""direct""");
-      Assert (Doc_Contains (Doc, """hybrid"""), "Mode_Hybrid must map to parsingMode ""hybrid""");
-      Assert (Doc_Contains (Doc, """topic"""), "Mode_Topic must map to parsingMode ""topic"" (the superset 4th value)");
+      --  ADR-0033 §3: x-aclida-parsing-mode, omitted for normal; the
+      --  aclida-1 keys parsingMode and x-aclida-topic are retired.
+      Assert (not Doc_Contains (Doc, """normal"""), "Mode_Normal is the default: no parsing-mode member");
+      Assert
+        (Count_Occurrences (Doc, """x-aclida-parsing-mode""") = 3,
+         "exactly the three non-normal commands carry x-aclida-parsing-mode: " & To_Latin_1 (Doc));
+      Assert
+        (Doc_Contains (Doc, """x-aclida-parsing-mode"": ""direct"""),
+         "Mode_Direct must map to x-aclida-parsing-mode ""direct""");
+      Assert
+        (Doc_Contains (Doc, """x-aclida-parsing-mode"": ""hybrid"""),
+         "Mode_Hybrid must map to x-aclida-parsing-mode ""hybrid""");
+      Assert
+        (Doc_Contains (Doc, """x-aclida-parsing-mode"": ""topic"""),
+         "Mode_Topic must map to x-aclida-parsing-mode ""topic""");
+      Assert
+        (not Doc_Contains (Doc, """parsingMode""") and then not Doc_Contains (Doc, """x-aclida-topic"""),
+         "the aclida-1 keys parsingMode and x-aclida-topic are retired");
    end Test_Parsing_Modes_Four_Values;
 
    procedure Test_Subcommands_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -572,12 +597,13 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Add_Subcommand (Reg, Root_Id, Beta_C, Beta_Id);
       Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
 
-      Assert (Position_Of (Doc, """subcommands""") > 0, "subcommands[] member must be emitted");
+      Assert (Position_Of (Doc, """commands""") > 0, "commands[] member must be emitted (ADR-0033 §3)");
+      Assert (not Doc_Contains (Doc, """subcommands"""), "the aclida-1 key subcommands is retired");
       Assert (Position_Of (Doc, """zeta""") > 0, "First-registered subcommand must be emitted");
       Assert (Position_Of (Doc, """beta-cmd""") > 0, "Second-registered subcommand must be emitted");
       Assert
         (Position_Of (Doc, """zeta""") < Position_Of (Doc, """beta-cmd"""),
-         "subcommands[] must follow registration order (zeta before beta-cmd), not a name sort");
+         "commands[] must follow registration order (zeta before beta-cmd), not a name sort");
    end Test_Subcommands_Registration_Order;
 
    ---------------------------------------------------------------------------
@@ -668,7 +694,7 @@ package body Aclida_Command_Serialization_Tests is
    function Name (T : Categories_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
-      return AUnit.Format ("x-aclida-categories Facet (REQ-IRJSON-005)");
+      return AUnit.Format ("x-aclida-category Facet (REQ-IRJSON-005)");
    end Name;
 
    overriding
@@ -678,7 +704,7 @@ package body Aclida_Command_Serialization_Tests is
         (T,
          (Test_Category_Emit_All_Or_None'Access,
           AUnit.Format
-            ("Command categories under x-aclida-categories; uncategorized omitted")));    --  @relation(REQ-IRJSON-005)
+            ("Command category on its own node; no roll-up; uncategorized omitted")));    --  @relation(REQ-IRJSON-005)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Option_Category_Emit'Access,
@@ -704,15 +730,16 @@ package body Aclida_Command_Serialization_Tests is
 
       Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
 
-      Assert
-        (Position_Of (Doc, """x-aclida-categories""") > 0, "A categorized command must carry x-aclida-categories[]");
+      Assert (Position_Of (Doc, """x-aclida-category""") > 0, "A categorized command must carry its x-aclida-category");
       Assert (Position_Of (Doc, """Network:""") > 0, "The category name must be carried");
       Assert (Position_Of (Doc, """Connection grouping""") > 0, "The category description must be carried");
 
-      --  All-or-none: exactly the one categorized command carries the facet.
+      --  Exactly the one categorized command carries the facet; the
+      --  derived roll-up is retired (ADR-0033 §3).
       Assert
-        (Count_Occurrences (Doc, """x-aclida-categories""") = 1,
-         "Uncategorized commands must not carry the x-aclida-categories key");
+        (Count_Occurrences (Doc, """x-aclida-category""") = 1,
+         "Uncategorized commands must not carry the x-aclida-category key");
+      Assert (not Doc_Contains (Doc, """x-aclida-categories"""), "the x-aclida-categories roll-up is retired");
    end Test_Category_Emit_All_Or_None;
 
    procedure Test_Option_Category_Emit (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -737,8 +764,7 @@ package body Aclida_Command_Serialization_Tests is
       Assert (Position_Of (Doc, """x-aclida-category""") > 0, "A categorized option must carry its category reference");
       Assert (Position_Of (Doc, """Network:""") > 0, "The option's category name must be carried");
 
-      --  The option-level key (with a trailing y) is distinct from the
-      --  command-level x-aclida-categories array key.
+      --  The option carries its own category; its command gets no roll-up.
       Assert
         (Count_Occurrences (Doc, """x-aclida-category""") = 1,
          "Exactly one option object carries the per-option category key");
@@ -775,7 +801,7 @@ package body Aclida_Command_Serialization_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Explicit_And_Derived_Env_Names'Access,
-          AUnit.Format ("Env bindings: explicit name, derived name, roll-up")));    --  @relation(REQ-IRJSON-006)
+          AUnit.Format ("Env bindings: explicit name, derived name, no roll-up")));    --  @relation(REQ-IRJSON-006)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_No_Binding_Omits_Env_Keys'Access,
@@ -820,15 +846,18 @@ package body Aclida_Command_Serialization_Tests is
         (Position_Of (Doc, """SVC_DATABASE_URL""") > 0,
          "Derived env name must be the effective concrete name (SVC_DATABASE_URL)");
 
-      --  The allow-empty toggle travels with the binding it belongs to.
+      --  The allow-empty toggle travels with every binding, explicit either
+      --  way (true for --port, false for --database-url).
       Assert
-        (Position_Of (Doc, """x-aclida-env-allow-empty""") > 0,
-         "The allow-empty toggle must be emitted with the env binding");
+        (Count_Occurrences (Doc, """x-aclida-env-allow-empty""") = 2,
+         "The allow-empty toggle must be emitted with each env binding");
+      Assert
+        (Doc_Contains (Doc, """x-aclida-env-allow-empty"": true")
+         and then Doc_Contains (Doc, """x-aclida-env-allow-empty"": false"),
+         "The allow-empty toggle carries the declared value");
 
-      --  Per-command roll-up of the env variable names consulted.
-      Assert
-        (Count_Occurrences (Doc, """x-aclida-envNames""") = 1,
-         "A command with env-bound options must carry exactly one x-aclida-envNames[]");
+      --  No derived roll-up of the env names (ADR-0033 §3).
+      Assert (not Doc_Contains (Doc, """x-aclida-envNames"""), "the x-aclida-envNames roll-up is retired");
    end Test_Explicit_And_Derived_Env_Names;
 
    procedure Test_No_Binding_Omits_Env_Keys (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -892,8 +921,7 @@ package body Aclida_Command_Serialization_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Topic_Facet_Namespace'Access,
-          AUnit.Format
-            ("Topics: parsingMode topic + x-aclida-topic true; no plain topic key")));    --  @relation(REQ-IRJSON-007)
+          AUnit.Format ("Topics: x-aclida-parsing-mode topic; no plain topic key")));    --  @relation(REQ-IRJSON-007)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Unknown_Params_Facet'Access,
@@ -921,21 +949,18 @@ package body Aclida_Command_Serialization_Tests is
       Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
       Doc := Ser.Serialize_To_JSON (Reg, Root_Id);
 
-      --  Only the topic command carries the x-aclida facet.
-      Assert (Count_Occurrences (Doc, """x-aclida-topic""") = 1, "Exactly the topic command carries x-aclida-topic");
-      Assert_Key_Value (Doc, "x-aclida-topic", "true", "x-aclida-topic must be the boolean true");
-
-      --  The documented superset delta: parsingMode "topic" emitted verbatim.
+      --  ADR-0033 §3: the topic is the x-aclida-parsing-mode value "topic";
+      --  x-aclida-topic is retired.
       Assert
-        (Value_At_Is (To_Latin_1 (Doc), Key_Value_At (To_Latin_1 (Doc), "parsingMode", 2), Quoted ("topic")),
-         "The topic command's parsingMode is the 4th value");
+        (Count_Occurrences (Doc, """x-aclida-parsing-mode"": ""topic""") = 1,
+         "Exactly the topic command carries x-aclida-parsing-mode ""topic""");
+      Assert (not Doc_Contains (Doc, """x-aclida-topic"""), "x-aclida-topic is retired");
 
       --  No plain (non-x-aclida) key smuggles the topic concept: the only
-      --  lowercase "topic" occurrences are the parsingMode value and the
-      --  x-aclida-topic key itself.
+      --  "topic" string is the parsing-mode value.
       Assert
-        (Count_Occurrences (Doc, "topic") = 2,
-         "No extra plain key may encode the topic concept (only parsingMode + x-aclida-topic)");
+        (Count_Occurrences (Doc, """topic""") = 1,
+         "No extra plain key may encode the topic concept (only the parsing-mode value): " & To_Latin_1 (Doc));
    end Test_Topic_Facet_Namespace;
 
    procedure Test_Unknown_Params_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -966,10 +991,14 @@ package body Aclida_Command_Serialization_Tests is
       declare
          T1    : constant String := To_Latin_1 (Doc);
          Count : constant Natural := Count_Occurrences (Doc, """x-aclida-unknown-params""");
-         V1    : constant Natural := Key_Value_At (T1, "x-aclida-unknown-params", 1);
-         V2    : constant Natural := Key_Value_At (T1, "x-aclida-unknown-params", 2);
+         V0    : constant Natural := Key_Value_At (T1, "x-aclida-unknown-params", 1);
+         V1    : constant Natural := Key_Value_At (T1, "x-aclida-unknown-params", 2);
+         V2    : constant Natural := Key_Value_At (T1, "x-aclida-unknown-params", 3);
       begin
-         Assert (Count = 2, "Only commands with an explicit override carry x-aclida-unknown-params");
+         --  The application-wide value on info (ADR-0033 §7), then the
+         --  per-command overrides only.
+         Assert (Count = 3, "info plus the commands with an explicit override carry x-aclida-unknown-params: " & T1);
+         Assert (Value_At_Is (T1, V0, Quoted ("strict")), "info carries the application-wide mode (default strict)");
          Assert (Value_At_Is (T1, V1, Quoted ("collector")), "First override must emit the collector mode image");
          Assert (Value_At_Is (T1, V2, Quoted ("permissive")), "Second override must emit the permissive mode image");
       end Check_Override_Values;
@@ -1501,22 +1530,23 @@ package body Aclida_Command_Serialization_Tests is
    procedure Test_Minimal_Dump_Omits_Empty_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       --  Root-only registry with an empty description: every optional facet
-      --  is unset, so the document is envelope + title + parsingMode.
+      --  is unset, so the document is the envelope, info and the root name.
       Doc : constant String_Type := Ser.Serialize_To_JSON (Make_Bare_Reg, Cmd.Command_Id (1));
    begin
       Assert (Doc_Contains (Doc, """info"""), "The envelope is emitted even for the smallest dump");
       Assert_Key_Value (Doc, "title", Quoted ("min"), "The info title is the root command name");
-      Assert_Key_Value (Doc, "parsingMode", Quoted ("normal"), "A minimal root still declares its parsing mode");
+      Assert_Key_Value (Doc, "version", Quoted (""), "info.version is always emitted (ADR-0033 §2)");
+      Assert (not Doc_Contains (Doc, """x-aclida-parsing-mode"""), "A normal root carries no parsing-mode member");
 
       Assert (not Doc_Contains (Doc, """summary"""), "Empty description must omit info.summary");
       Assert (not Doc_Contains (Doc, """aliases"""), "No aliases must omit the aliases member");
       Assert (not Doc_Contains (Doc, """hidden"""), "Not hidden must omit the hidden member");
-      Assert (not Doc_Contains (Doc, """deprecated"""), "Not deprecated must omit the deprecated member");
-      Assert (not Doc_Contains (Doc, """subcommands"""), "No children must omit the subcommands member");
+      Assert (not Doc_Contains (Doc, """x-aclida-deprecated"""), "Not deprecated must omit the deprecated member");
+      Assert (not Doc_Contains (Doc, """commands"""), "No children must omit the commands member");
       Assert (not Doc_Contains (Doc, """exitCodes"""), "No declared codes must omit exitCodes (REQ-IRJSON-004)");
-      Assert (not Doc_Contains (Doc, """x-aclida-topic"""), "Normal mode must omit x-aclida-topic");
-      Assert (not Doc_Contains (Doc, """x-aclida-envNames"""), "No env bindings must omit x-aclida-envNames");
-      Assert (not Doc_Contains (Doc, """x-aclida-categories"""), "No category must omit x-aclida-categories");
+      Assert (not Doc_Contains (Doc, """metadata"""), "No metadata must omit the metadata member");
+      Assert (not Doc_Contains (Doc, """x-aclida-constraints"""), "No constraints must omit x-aclida-constraints");
+      Assert (not Doc_Contains (Doc, """x-aclida-category"""), "No category must omit x-aclida-category");
    end Test_Minimal_Dump_Omits_Empty_Facets;
 
    ---------------------------------------------------------------------------
@@ -1883,19 +1913,22 @@ package body Aclida_Command_Serialization_Tests is
       begin
          Assert (Home_O /= "" and then Mode_O /= "", "018: both environment entities are emitted: " & Text);
          Assert
-           (Has (Home_O, KEY_DEFAULT_HINT & ": ""the user home"""),
-            "018: VS_HOME carries ""x-aclida-default-hint"": ""the user home"": " & Home_O);
-         Assert (not Has (Home_O, KEY_DEFAULT & ":"), "018: VS_HOME carries no x-aclida-default: " & Home_O);
+           (Has (Home_O, """defaultHint"": ""the user home"""),
+            "018: VS_HOME carries ""defaultHint"": ""the user home"" (camelCase inside the x-aclida-* value): "
+            & Home_O);
+         Assert (not Has (Home_O, """default"":"), "018: VS_HOME carries no default: " & Home_O);
          Assert
-           (Pos (Home_O, """description""") < Pos (Home_O, KEY_DEFAULT_HINT),
+           (Pos (Home_O, """description""") < Pos (Home_O, """defaultHint"""),
             "018: the hint follows the description (x-aclida-default's place): " & Home_O);
-         Assert (Has (Mode_O, KEY_DEFAULT & ": ""fast"""), "018: VS_MODE keeps its x-aclida-default: " & Mode_O);
-         Assert (not Has (Mode_O, KEY_DEFAULT_HINT), "018: an entry without hint carries no hint member: " & Mode_O);
+         Assert (Has (Mode_O, """default"": ""fast"""), "018: VS_MODE keeps its default: " & Mode_O);
+         Assert (not Has (Mode_O, """defaultHint"""), "018: an entry without hint carries no hint member: " & Mode_O);
       end;
    end Test_Environment_Entity_Default_Hint;
 
-   --  REQ-IRJSON-018: positional argument objects carry none of the value
-   --  surface members, even when a hint was set on the positional handle.
+   --  REQ-IRJSON-018: positional argument objects carry none of the option
+   --  value surface members (implicit value, delimiters, word capture);
+   --  since ADR-0033 §6 they carry the value facets of an option, the
+   --  default hint included.
    procedure Test_Positional_Carries_No_Surface_Members (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       Input_Pos : constant Args.Argument_Access :=
@@ -1911,9 +1944,11 @@ package body Aclida_Command_Serialization_Tests is
            (not Has (Text, KEY_IMPLICIT)
             and then not Has (Text, KEY_DELIMITER)
             and then not Has (Text, KEY_ALTERNATIVES)
-            and then not Has (Text, KEY_WORD_CAPTURE)
-            and then not Has (Text, KEY_DEFAULT_HINT),
-            "018: a positional object carries no value surface member: " & Text);
+            and then not Has (Text, KEY_WORD_CAPTURE),
+            "018: a positional object carries no option value surface member: " & Text);
+         Assert
+           (Has (Text, KEY_DEFAULT_HINT & ": ""stdin"""),
+            "ADR-0033 §6: a positional carries its x-aclida-default-hint: " & Text);
       end;
    end Test_Positional_Carries_No_Surface_Members;
 
@@ -1995,7 +2030,7 @@ package body Aclida_Command_Serialization_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Positional_Declared_Maximum'Access,
-          AUnit.Format ("A bounded positional keeps its declared maximum; unbounded is 1024")));
+          AUnit.Format ("A bounded positional keeps its declared maximum; unbounded omits it")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Positional_Never_An_Option'Access,
@@ -2007,11 +2042,11 @@ package body Aclida_Command_Serialization_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Allowed_With_Details'Access,
-          AUnit.Format ("x-aclida-allowed stays when x-aclida-allowed-details is emitted")));
+          AUnit.Format ("x-aclida-allowed stays; per-value details live in x-aclida-type.values")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Positional_Env_In_Rollup'Access,
-          AUnit.Format ("x-aclida-envNames includes the positional env bindings")));
+          AUnit.Format ("a positional env binding is on the positional (no roll-up)")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Negative_Exit_Code'Access, AUnit.Format ("A negative exit code is emitted as a negative number")));
       AUnit.Test_Cases.Add_Routine
@@ -2059,8 +2094,9 @@ package body Aclida_Command_Serialization_Tests is
         (Has (Positional_Arity (Text, "few"), """maximum"": 3"),
          "In_Range (1, 3) positional -> maximum 3: " & Positional_Arity (Text, "few"));
       Assert
-        (Has (Positional_Arity (Text, "many"), """maximum"": 1024"),
-         "unbounded positional -> maximum 1024: " & Positional_Arity (Text, "many"));
+        (Has (Positional_Arity (Text, "many"), """minimum"": 1")
+         and then not Has (Positional_Arity (Text, "many"), """maximum"""),
+         "unbounded positional -> no maximum (ADR-0033 §8): " & Positional_Arity (Text, "many"));
    end Test_Positional_Declared_Maximum;
 
    --  A root "posapp" with a sub-command "conv" whose positionals are
@@ -2104,14 +2140,27 @@ package body Aclida_Command_Serialization_Tests is
       declare
          Text    : constant String := Run_Dump (App);
          Help_O  : constant String := Option_Object (Text, "--help");
-         Vers_O  : constant String := Option_Object (Text, "--version");
+         --  The flag object: up to the next "name" member (the root's last
+         --  option; --help is no longer repeated on the sub-commands).
+         Vers_At : constant Natural := Pos (Text, """name"": ""--version""");
+         Vers_Nx : constant Natural :=
+           (if Vers_At = 0 then 0 else Ada.Strings.Fixed.Index (Text (Vers_At + 1 .. Text'Last), """name"""));
+         Vers_O  : constant String :=
+           (if Vers_At = 0 then "" else Text (Vers_At .. (if Vers_Nx = 0 then Text'Last else Vers_Nx - 1)));
          Options : constant String := Array_Of (Text, """options""");
       begin
          Assert (Help_O /= "" and then Vers_O /= "", "--help and --version are both dumped: " & Text);
          Assert (Pos (Text, """--help""") < Pos (Text, """--version"""), "--version follows --help, as in the help");
          Assert (Has (Vers_O, """-V"""), "--version carries its -V alias: " & Vers_O);
          Assert (Has (Vers_O, """x-aclida-no-negation"": true"), "--version has no --no- form: " & Vers_O);
-         Assert (Has (Vers_O, """x-aclida-inheritable"": false"), "--version is root only: " & Vers_O);
+         Assert (not Has (Vers_O, """recursive"""), "--version is root only (no recursive): " & Vers_O);
+         Assert (Has (Vers_O, """x-aclida-builtin"": true"), "--version is built-in: " & Vers_O);
+         Assert
+           (Has (Help_O, """x-aclida-builtin"": true") and then Has (Help_O, """recursive"": true"),
+            "--help is built-in and recursive: " & Help_O);
+         Assert
+           (Count_Occurrences (To_String_Type (Text), """--help""") = 1,
+            "--help is emitted once, on the root (ADR-0033 §10.12): " & Text);
          Assert (not Has (Vers_O, KEY_DEFAULT & ":"), "--version hides its default like the help: " & Vers_O);
          Assert
            (not Has (Vers_O, """x-aclida-env""") and then not Has (Text, """VER_VERSION"""),
@@ -2133,10 +2182,13 @@ package body Aclida_Command_Serialization_Tests is
       begin
          Shade_Enums.Reset_Descriptions;
          Assert (Has (Shade_O, """x-aclida-allowed"": "), "x-aclida-allowed is kept: " & Shade_O);
-         Assert (Has (Shade_O, """x-aclida-allowed-details"": ["), "the details are emitted too: " & Shade_O);
+         Assert (not Has (Shade_O, """x-aclida-allowed-details"""), "x-aclida-allowed-details is retired: " & Shade_O);
          Assert
-           (Pos (Shade_O, """x-aclida-allowed"": ") < Pos (Shade_O, """x-aclida-allowed-details"""),
-            "x-aclida-allowed precedes x-aclida-allowed-details: " & Shade_O);
+           (Has (Shade_O, """value"": ""dark""") and then Has (Shade_O, """description"": ""Dark mode"""),
+            "the per-value description lives in x-aclida-type.values: " & Shade_O);
+         Assert
+           (Has (Shade_O, """acceptedValues"": [") and then Has (Shade_O, """kind"": ""enumeration"""),
+            "the holder carries acceptedValues and the enumeration type: " & Shade_O);
       end;
    end Test_Allowed_With_Details;
 
@@ -2146,9 +2198,9 @@ package body Aclida_Command_Serialization_Tests is
         String_Args.Create_Argument
           (Name => +"target", Description => +"Target", Env_Name => +"FID_TARGET", Env_Is_Explicit => True);
       Text   : constant String := Dump_Of (Target);
-      Names  : constant String := Array_Of (Text, """x-aclida-envNames""");
    begin
-      Assert (Has (Names, """FID_TARGET"""), "the positional env name is in x-aclida-envNames: " & Text);
+      Assert (Has (Text, """x-aclida-env"": ""FID_TARGET"""), "the positional carries its env binding: " & Text);
+      Assert (not Has (Text, """x-aclida-envNames"""), "no derived roll-up (ADR-0033 §3): " & Text);
    end Test_Positional_Env_In_Rollup;
 
    procedure Test_Negative_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is

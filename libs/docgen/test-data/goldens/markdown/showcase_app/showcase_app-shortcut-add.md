@@ -32,7 +32,7 @@ Register or replace a shortcut mapping
 
 | Argument | Description |
 | --- | --- |
-| `arguments` | Token followed by expansion tokens (variadic; env: SHOWCASE\_ARGUMENTS) |
+| `arguments` | Token followed by expansion tokens (variadic; kind: string; env: SHOWCASE\_ARGUMENTS) |
 
 ## Environment
 
