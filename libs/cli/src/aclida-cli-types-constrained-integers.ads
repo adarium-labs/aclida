@@ -915,6 +915,9 @@ private
    function Get_Allowed_Values_Description (Arg : Integer_Argument) return String_Type;
 
    overriding
+   function Get_Type_Info (Arg : Integer_Argument) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Integer_Argument) return String_Type;
 
    overriding
@@ -950,6 +953,9 @@ private
    function Get_Allowed_Values_Description (Arg : Integer_Option) return String_Type;
 
    overriding
+   function Get_Type_Info (Arg : Integer_Option) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Integer_Option) return String_Type;
 
    overriding
@@ -983,6 +989,9 @@ private
 
    overriding
    function Get_Allowed_Values_Description (Arg : Integer_Environment_Variable) return String_Type;
+
+   overriding
+   function Get_Type_Info (Arg : Integer_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Integer_Environment_Variable) return String_Type;

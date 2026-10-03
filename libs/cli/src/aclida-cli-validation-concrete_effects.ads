@@ -74,6 +74,22 @@ package Aclida.CLI.Validation.Concrete_Effects is
    --  @return An effect that enforces presence of at least one argument
    function Must_Have_One (Required_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
 
+   --  Creates an effect requiring exactly one of the specified arguments.
+   --
+   --  The effect fails when none of the arguments is present (the same
+   --  message as Must_Have_One) and when more than one is present ("only
+   --  one of the options ... may be given").  Used by the Exactly_One
+   --  relationship helper.
+   --
+   --  **Usage Example:**
+   --
+   --     Must_Have_Exactly_One([Mode_A_Flag, Mode_B_Flag, Mode_C_Flag])
+   --
+   --  @param Candidate_Arguments Array of argument references (exactly one required)
+   --  @return An effect that enforces the presence of exactly one argument
+   --  @relation(FUNC-VAL-003)
+   function Must_Have_Exactly_One (Candidate_Arguments : Argument_Access_Array) return Effect_Interface_Ref;
+
    --  Creates an effect forbidding all specified arguments.
    --
    --  When this effect is triggered, none of the arguments in the array
@@ -168,6 +184,9 @@ private
    function Get_Referenced_Arguments (Self : Must_Have_Effect) return String_Type_Array;
 
    overriding
+   procedure Describe (Self : Must_Have_Effect; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List);
+
+   overriding
    procedure Collect_Involved
      (Self       : Must_Have_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
@@ -193,8 +212,42 @@ private
    function Get_Referenced_Arguments (Self : Must_Have_One_Effect) return String_Type_Array;
 
    overriding
+   procedure Describe
+     (Self : Must_Have_One_Effect; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List);
+
+   overriding
    procedure Collect_Involved
      (Self       : Must_Have_One_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Aclida.CLI.Validation.Condition_Interface.Involvement_List);
+
+   --  Must_Have_Exactly_One effect (exactly one argument required)
+   --  @relation(FUNC-VAL-003)
+   type Must_Have_Exactly_One_Effect (Count : Natural) is new Eff_If.Effect_Interface with record
+      Arguments : Argument_Access_Array (1 .. Count);
+   end record;
+
+   overriding
+   function Evaluate
+     (Self       : Must_Have_Exactly_One_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result;
+
+   overriding
+   function To_String (Self : Must_Have_Exactly_One_Effect) return String_Type;
+
+   overriding
+   function Get_Referenced_Arguments (Self : Must_Have_Exactly_One_Effect) return String_Type_Array;
+
+   overriding
+   procedure Describe
+     (Self : Must_Have_Exactly_One_Effect; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List);
+
+   --  None present: every candidate (Role_Missing_Any); more than one
+   --  present: the present ones (Role_Present, reported as exclusive).
+   overriding
+   procedure Collect_Involved
+     (Self       : Must_Have_Exactly_One_Effect;
       Is_Present : not null Eff_If.Argument_Present_Function;
       Into       : in out Aclida.CLI.Validation.Condition_Interface.Involvement_List);
 
@@ -216,6 +269,10 @@ private
 
    overriding
    function Get_Referenced_Arguments (Self : Must_Not_Have_Effect) return String_Type_Array;
+
+   overriding
+   procedure Describe
+     (Self : Must_Not_Have_Effect; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List);
 
    overriding
    procedure Collect_Involved
@@ -240,6 +297,9 @@ private
    overriding
    function Get_Referenced_Arguments (Self : Fail_Effect) return String_Type_Array;
 
+   overriding
+   procedure Describe (Self : Fail_Effect; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List);
+
    --  And effect (both effects must be satisfied)
    type And_Effect is new Eff_If.Effect_Interface with record
       Left  : Effect_Interface_Ref;
@@ -257,6 +317,9 @@ private
 
    overriding
    function Get_Referenced_Arguments (Self : And_Effect) return String_Type_Array;
+
+   overriding
+   procedure Describe (Self : And_Effect; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List);
 
    overriding
    procedure Collect_Involved
@@ -281,6 +344,9 @@ private
 
    overriding
    function Get_Referenced_Arguments (Self : Or_Effect) return String_Type_Array;
+
+   overriding
+   procedure Describe (Self : Or_Effect; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List);
 
    overriding
    procedure Collect_Involved

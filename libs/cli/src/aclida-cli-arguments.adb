@@ -260,6 +260,19 @@ package body Aclida.CLI.Arguments is
       return Allowed_Value_Detail_Vectors.Empty_Vector;
    end Get_Allowed_Values_Detailed;
 
+   function Get_Type_Info (Argument_Instance : Abstract_Argument) return Type_Info is
+      pragma Unreferenced (Argument_Instance);
+   begin
+      return (Kind => Kind_Untyped, others => <>);
+   end Get_Type_Info;
+
+   overriding
+   function Get_Type_Info (Flag_Instance : Flag) return Type_Info is
+      pragma Unreferenced (Flag_Instance);
+   begin
+      return (Kind => Kind_Flag, others => <>);
+   end Get_Type_Info;
+
    function Get_Completion_Values (Argument_Instance : Abstract_Argument) return String_Type_Vectors.Vector is
       pragma Unreferenced (Argument_Instance);
    begin

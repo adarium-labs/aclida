@@ -61,3 +61,4 @@ Each ADR has a status:
 | [0030](0030-diagnostic-value-and-rendering.md) | Diagnostic Value Separate from Rendering, Spans on the Command Line | accepted |
 | [0031](0031-option-arity-surface.md) | Option Value Surface: Option_Arity, Optional Values, Delimiters, Default Hints | accepted |
 | [0032](0032-command-scoped-environment-variables.md) | Command-Scoped Standalone Environment Variables | accepted |
+| [0033](0033-ir-dialect-alignment-aclida-2.md) | Command IR Dialect Alignment on OpenCLI 0.1: the `aclida-2` Schema | accepted |

@@ -851,9 +851,11 @@ package body Aclida.CLI.Types.Constrained.Integers is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Less_Than_Requires;
 
    function When_Less_Than_Forbids
@@ -864,9 +866,11 @@ package body Aclida.CLI.Types.Constrained.Integers is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Less_Than_Forbids;
 
    function When_Greater_Than_Requires
@@ -877,9 +881,11 @@ package body Aclida.CLI.Types.Constrained.Integers is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Greater_Than_Requires;
 
    function When_Greater_Than_Forbids
@@ -890,9 +896,11 @@ package body Aclida.CLI.Types.Constrained.Integers is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Greater_Than_Forbids;
 
    function When_In_Range_Requires
@@ -904,9 +912,11 @@ package body Aclida.CLI.Types.Constrained.Integers is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_In_Range_Requires;
 
    function When_In_Range_Forbids
@@ -918,9 +928,11 @@ package body Aclida.CLI.Types.Constrained.Integers is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_In_Range_Forbids;
 
    ---------------------------------------------------------------------------
@@ -1322,5 +1334,34 @@ package body Aclida.CLI.Types.Constrained.Integers is
       Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
+
+   ---------------------------------------------------------------------------
+   --  Typed-Value Introspection (ADR-0033 §5)  @relation(FUNC-HELP-007)
+   ---------------------------------------------------------------------------
+
+   --  The facts shared by the three entity types: the bounds in the help's
+   --  "[lo .. hi]" form, the radix front end, the validators.
+   function Integer_Type_Info
+     (Validators : Validator_Vectors.Vector; Type_Validator : Type_Validator_Access)
+      return Aclida.CLI.Arguments.Type_Info
+   is ((Kind               => Aclida.CLI.Arguments.Kind_Integer,
+        Minimum            => Numeric.Image (T'First),
+        Maximum            => Numeric.Image (T'Last),
+        Accepts_Radix      => True,
+        Validator_Count    => Natural (Validator_Vectors.Length (Validators)),
+        Has_Type_Validator => Type_Validator /= null,
+        others             => <>));
+
+   overriding
+   function Get_Type_Info (Arg : Integer_Argument) return Aclida.CLI.Arguments.Type_Info
+   is (Integer_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : Integer_Option) return Aclida.CLI.Arguments.Type_Info
+   is (Integer_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : Integer_Environment_Variable) return Aclida.CLI.Arguments.Type_Info
+   is (Integer_Type_Info (Arg.Validators, Arg.Type_Validator));
 
 end Aclida.CLI.Types.Constrained.Integers;

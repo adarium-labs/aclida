@@ -347,6 +347,56 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--format json");
    end Test_String_Value_Condition;
 
+   --  Exactly_One (FUNC-VAL-003): none -> one-of required, two -> the
+   --  exclusion diagnostic, one -> runs
+   procedure Test_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Json_F : constant Args.Flag_Access := Switch ("json");
+      Yaml_F : constant Args.Flag_Access := Switch ("yaml");
+      Toml_F : constant Args.Flag_Access := Switch ("toml");
+   begin
+      Root.Add_Flag (App, Json_F);
+      Root.Add_Flag (App, Yaml_F);
+      Root.Add_Flag (App, Toml_F);
+      Root.Add_Constraint
+        (App,
+         Rel.Exactly_One
+           ([Args.To_Argument_Access (Json_F), Args.To_Argument_Access (Yaml_F), Args.To_Argument_Access (Toml_F)]));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--yaml");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "--yaml alone runs: " & Run.Stderr);
+      end;
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "none: exit code 2");
+         Assert
+           (Run.Stderr'Length > 0
+            and then Ada.Strings.Fixed.Index (Run.Stderr, "error: one of '--json', '--yaml', '--toml' is required") = 1,
+            "none: one of the three is required, got" & LF & Run.Stderr);
+         Assert (No_Handler_Ran, "none: no handler runs");
+      end;
+      Reset_Spies;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--json --toml"),
+         "error: options '--json', '--toml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --json --toml"
+         & LF
+         & "  |     ------ ^^^^^^"
+         & LF
+         & "  |     |"
+         & LF
+         & "  |     cannot be used with this"
+         & LF,
+         "--json --toml");
+   end Test_Exactly_One;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
@@ -359,6 +409,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Forbids_Value_Condition'Access, "Forbids under a value condition (DIAG-007)");
       Register_Routine (T, Test_Requires_Value_Condition'Access, "Requires under a value condition (DIAG-007)");
       Register_Routine (T, Test_String_Value_Condition'Access, "String condition on a value (DIAG-007)");
+      Register_Routine (T, Test_Exactly_One'Access, "Exactly_One: none, one, two (VAL-003)");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

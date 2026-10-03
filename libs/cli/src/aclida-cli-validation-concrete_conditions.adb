@@ -374,4 +374,60 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       return Condition.To_String;
    end Rule_Text;
 
+   ---------------------------------------------------------------------------
+   --  Structural Description (ADR-0033 §9)  @relation(FUNC-VAL-014)
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Describe (Self : Present_Condition; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Cond_If.Append_Leaf (Into, Cond_If.Op_Present, Self.Target);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Absent_Condition; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Cond_If.Append_Leaf (Into, Cond_If.Op_Absent, Self.Target);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : And_Condition; Into : in out Cond_If.Rule_Node_List) is
+      Left, Right : Positive;
+   begin
+      Cond_If.Describe_Ref (Self.Left, Into, Left);
+      Cond_If.Describe_Ref (Self.Right, Into, Right);
+      Cond_If.Append_Composite (Into, Cond_If.Op_And, Left, Right);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Or_Condition; Into : in out Cond_If.Rule_Node_List) is
+      Left, Right : Positive;
+   begin
+      Cond_If.Describe_Ref (Self.Left, Into, Left);
+      Cond_If.Describe_Ref (Self.Right, Into, Right);
+      Cond_If.Append_Composite (Into, Cond_If.Op_Or, Left, Right);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Not_Condition; Into : in out Cond_If.Rule_Node_List) is
+      Inner : Positive;
+   begin
+      Cond_If.Describe_Ref (Self.Inner, Into, Inner);
+      Cond_If.Append_Composite (Into, Cond_If.Op_Not, Inner);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Always_Condition; Into : in out Cond_If.Rule_Node_List) is
+      pragma Unreferenced (Self);
+   begin
+      Cond_If.Append_Leaf (Into, Cond_If.Op_Always);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Never_Condition; Into : in out Cond_If.Rule_Node_List) is
+      pragma Unreferenced (Self);
+   begin
+      Cond_If.Append_Leaf (Into, Cond_If.Op_Never);
+   end Describe;
+
 end Aclida.CLI.Validation.Concrete_Conditions;

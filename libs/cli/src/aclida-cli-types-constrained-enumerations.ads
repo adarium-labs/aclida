@@ -964,6 +964,9 @@ private
    function Get_Allowed_Values_Description (Arg : Enum_Argument) return String_Type;
 
    overriding
+   function Get_Type_Info (Arg : Enum_Argument) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
    function Get_Allowed_Values_Detailed (Arg : Enum_Argument) return Aclida.CLI.Arguments.Allowed_Value_Details;
 
    --  Every canonical value, in declaration order (FUNC-SHELL-019).
@@ -1010,6 +1013,9 @@ private
    function Get_Allowed_Values_Description (Arg : Enum_Option) return String_Type;
 
    overriding
+   function Get_Type_Info (Arg : Enum_Option) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
    function Get_Allowed_Values_Detailed (Arg : Enum_Option) return Aclida.CLI.Arguments.Allowed_Value_Details;
 
    --  Every canonical value, in declaration order (FUNC-SHELL-019).
@@ -1054,6 +1060,9 @@ private
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type;
+
+   overriding
+   function Get_Type_Info (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
    function Get_Accepted_Values

@@ -1173,9 +1173,11 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       --  Build the rule: if option = value, then required args must be present
       return
-        Rule
-          (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Value_Requires;
 
    function When_Value_Forbids
@@ -1186,9 +1188,11 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
    begin
       --  Build the rule: if option = value, then forbidden args must NOT be present
       return
-        Rule
-          (Cond => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Enum_Typed_Constraints.Make_Equals_Condition (Option_Instance, Value),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Value_Forbids;
 
    ---------------------------------------------------------------------------
@@ -1652,5 +1656,57 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
       Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
+
+   ---------------------------------------------------------------------------
+   --  Typed-Value Introspection (ADR-0033 §5)  @relation(FUNC-HELP-007)
+   ---------------------------------------------------------------------------
+
+   --  The facts shared by the three entity types: every value (input
+   --  spelling, Ada image, aliases, description), case-insensitive input,
+   --  the validators.
+   function Enumeration_Type_Info
+     (Validators : Validator_Vectors.Vector; Type_Validator : Type_Validator_Access)
+      return Aclida.CLI.Arguments.Type_Info
+   is
+      package Info_Vectors renames Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors;
+      Info : Aclida.CLI.Arguments.Type_Info :=
+        (Kind               => Aclida.CLI.Arguments.Kind_Enumeration,
+         Case_Insensitive   => True,
+         Validator_Count    => Natural (Validator_Vectors.Length (Validators)),
+         Has_Type_Validator => Type_Validator /= null,
+         others             => <>);
+   begin
+      for E in T'First .. T'Last loop
+         declare
+            Item   : Aclida.CLI.Arguments.Enumeration_Value_Info :=
+              (Value       => Representation_Of (E),
+               Image       => From_Wide_Wide_String (T'Wide_Wide_Image (E)),
+               Description => Description_Of (E),
+               others      => <>);
+            Cursor : Alias_Maps.Cursor := Alias_Maps.First (Alias_Map);
+         begin
+            while Alias_Maps.Has_Element (Alias_Map, Cursor) loop
+               if Alias_Maps.Element (Alias_Map, Cursor) = E then
+                  Aclida.CLI.Arguments.String_Type_Vectors.Append (Item.Aliases, Alias_Maps.Key (Alias_Map, Cursor));
+               end if;
+               Alias_Maps.Next (Alias_Map, Cursor);
+            end loop;
+            Info_Vectors.Append (Info.Values, Item);
+         end;
+      end loop;
+      return Info;
+   end Enumeration_Type_Info;
+
+   overriding
+   function Get_Type_Info (Arg : Enum_Argument) return Aclida.CLI.Arguments.Type_Info
+   is (Enumeration_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : Enum_Option) return Aclida.CLI.Arguments.Type_Info
+   is (Enumeration_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : Enumeration_Environment_Variable) return Aclida.CLI.Arguments.Type_Info
+   is (Enumeration_Type_Info (Arg.Validators, Arg.Type_Validator));
 
 end Aclida.CLI.Types.Constrained.Enumerations;

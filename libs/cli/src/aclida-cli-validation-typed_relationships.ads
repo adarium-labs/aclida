@@ -71,7 +71,9 @@ package Aclida.CLI.Validation.Typed_Relationships is
 
    --  Exactly_One: Exactly one of the arguments must be present.
    --
-   --  Combines Mutually_Exclusive and At_Least_One.
+   --  Fails like At_Least_One when none is present, and like
+   --  Mutually_Exclusive (the present arguments cannot be used together)
+   --  when more than one is.
    --
    --  **Example:**
    --     Root.Add_Constraint (App,

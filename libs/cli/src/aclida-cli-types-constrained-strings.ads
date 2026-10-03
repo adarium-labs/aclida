@@ -1276,6 +1276,9 @@ private
    overriding
    function Get_Allowed_Values_Description (Arg : String_Argument) return String_Type;
 
+   overriding
+   function Get_Type_Info (Arg : String_Argument) return Aclida.CLI.Arguments.Type_Info;
+
    --  The Allow_Values list (FUNC-SHELL-019).
    overriding
    function Get_Completion_Values (Arg : String_Argument) return String_Type_Vectors.Vector;
@@ -1316,6 +1319,9 @@ private
    overriding
    function Get_Allowed_Values_Description (Arg : String_Option) return String_Type;
 
+   overriding
+   function Get_Type_Info (Arg : String_Option) return Aclida.CLI.Arguments.Type_Info;
+
    --  The Allow_Values list (FUNC-SHELL-019).
    overriding
    function Get_Completion_Values (Arg : String_Option) return String_Type_Vectors.Vector;
@@ -1355,6 +1361,9 @@ private
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Environment_Variable) return String_Type;
+
+   overriding
+   function Get_Type_Info (Arg : String_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
    function Get_Default_Value_As_String (Arg : access String_Environment_Variable) return String_Type;

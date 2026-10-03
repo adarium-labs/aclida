@@ -78,6 +78,8 @@ with Aclida_Diagnostics_Rendering_Tests;
 with Aclida_Level_Classification_Tests;
 with Aclida_Parse_Diagnostics_Tests;
 with Aclida_Constraint_Diagnostics_Tests;
+with Aclida_Constraint_Introspection_Tests;
+with Aclida_Type_Info_Tests;
 with Aclida_Application_Diagnostics_Tests;
 with Aclida_Help_Layout_Tests;
 with Aclida_Inherited_Help_Tests;
@@ -166,6 +168,8 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Inherited_Help_Tests.Suite);
       Result.Add_Test (Aclida_Completion_Runtime_Tests.Suite);
       Result.Add_Test (Aclida_Help_Examples_Tests.Suite);
+      Result.Add_Test (Aclida_Constraint_Introspection_Tests.Suite);
+      Result.Add_Test (Aclida_Type_Info_Tests.Suite);
       return Result;
    end All_Tests;
 

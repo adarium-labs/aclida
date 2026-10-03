@@ -810,9 +810,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Less_Than_Requires;
 
    function When_Less_Than_Forbids
@@ -823,9 +825,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Less_Than_Forbids;
 
    function When_Greater_Than_Requires
@@ -836,9 +840,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Greater_Than_Requires;
 
    function When_Greater_Than_Forbids
@@ -849,9 +855,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Greater_Than_Forbids;
 
    function When_In_Range_Requires
@@ -863,9 +871,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_In_Range_Requires;
 
    function When_In_Range_Forbids
@@ -877,9 +887,11 @@ package body Aclida.CLI.Types.Constrained.Modular is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_In_Range_Forbids;
 
    ---------------------------------------------------------------------------
@@ -1281,5 +1293,51 @@ package body Aclida.CLI.Types.Constrained.Modular is
       Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
+
+   ---------------------------------------------------------------------------
+   --  Typed-Value Introspection (ADR-0033 §5)  @relation(FUNC-HELP-007)
+   ---------------------------------------------------------------------------
+
+   --  T'Modulus in decimal: the digits of T'Last plus one (T'Modulus itself
+   --  may exceed every integer type, e.g. mod 2**128).
+   function Modulus_Image return String_Type is
+      Text : Wide_Wide_String := To_Wide_Wide_String (Numeric.Image (T'Last));
+   begin
+      for I in reverse Text'Range loop
+         if Text (I) = '9' then
+            Text (I) := '0';
+         elsif Text (I) in '0' .. '8' then
+            Text (I) := Wide_Wide_Character'Succ (Text (I));
+            return From_Wide_Wide_String (Text);
+         end if;
+      end loop;
+      return From_Wide_Wide_String ("1" & Text);
+   end Modulus_Image;
+
+   --  The facts shared by the three entity types: the bounds in the help's
+   --  "[lo .. hi]" form, T'Modulus, the radix front end, the validators.
+   function Modular_Type_Info
+     (Validators : Validator_Vectors.Vector; Type_Validator : Type_Validator_Access)
+      return Aclida.CLI.Arguments.Type_Info
+   is ((Kind               => Aclida.CLI.Arguments.Kind_Modular,
+        Minimum            => Numeric.Image (T'First),
+        Maximum            => Numeric.Image (T'Last),
+        Modulus            => Modulus_Image,
+        Accepts_Radix      => True,
+        Validator_Count    => Natural (Validator_Vectors.Length (Validators)),
+        Has_Type_Validator => Type_Validator /= null,
+        others             => <>));
+
+   overriding
+   function Get_Type_Info (Arg : Modular_Argument) return Aclida.CLI.Arguments.Type_Info
+   is (Modular_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : Modular_Option) return Aclida.CLI.Arguments.Type_Info
+   is (Modular_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : Modular_Environment_Variable) return Aclida.CLI.Arguments.Type_Info
+   is (Modular_Type_Info (Arg.Validators, Arg.Type_Validator));
 
 end Aclida.CLI.Types.Constrained.Modular;

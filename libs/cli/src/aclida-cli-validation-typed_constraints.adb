@@ -232,4 +232,33 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       end if;
    end Collect_Involved;
 
+   ---------------------------------------------------------------------------
+   --  Structural Description (ADR-0033 §9)  @relation(FUNC-VAL-014)
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Describe (Self : Typed_Comparison_Condition; Into : in out Cond_If.Rule_Node_List) is
+      OPS : constant array (Comparison_Kind) of Cond_If.Rule_Op :=
+        [Lt => Cond_If.Op_Lt,
+         Le => Cond_If.Op_Le,
+         Gt => Cond_If.Op_Gt,
+         Ge => Cond_If.Op_Ge,
+         Eq => Cond_If.Op_Eq,
+         Ne => Cond_If.Op_Ne];
+   begin
+      Cond_If.Append_Leaf (Into, OPS (Self.Comparison), Self.Option_Ref, Value => Image (Self.Value), Count => 1);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Typed_Range_Condition; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Cond_If.Append_Leaf
+        (Into,
+         Cond_If.Op_In_Range,
+         Self.Option_Ref,
+         Value => Image (Self.Min_Value),
+         Upper => Image (Self.Max_Value),
+         Count => 2);
+   end Describe;
+
 end Aclida.CLI.Validation.Typed_Constraints;

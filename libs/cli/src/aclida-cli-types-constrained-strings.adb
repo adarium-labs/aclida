@@ -1484,6 +1484,9 @@ is
    function Get_Primary_Option_Name (Self : String_Equals_Condition) return String_Type;
 
    overriding
+   procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Rule_Node_List);
+
+   overriding
    procedure Collect_Involved
      (Self       : String_Equals_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
@@ -1552,6 +1555,9 @@ is
 
    overriding
    function Get_Primary_Option_Name (Self : String_One_Of_Condition) return String_Type;
+
+   overriding
+   procedure Describe (Self : String_One_Of_Condition; Into : in out Cond_If.Rule_Node_List);
 
    overriding
    procedure Collect_Involved
@@ -1649,6 +1655,9 @@ is
 
    overriding
    function Get_Primary_Option_Name (Self : String_Length_Condition) return String_Type;
+
+   overriding
+   procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Rule_Node_List);
 
    overriding
    procedure Collect_Involved
@@ -1775,6 +1784,9 @@ is
 
    overriding
    function Get_Primary_Option_Name (Self : String_Pattern_Condition) return String_Type;
+
+   overriding
+   procedure Describe (Self : String_Pattern_Condition; Into : in out Cond_If.Rule_Node_List);
 
    overriding
    procedure Collect_Involved
@@ -1906,6 +1918,9 @@ is
 
    overriding
    function Get_Primary_Option_Name (Self : String_Char_Set_Condition) return String_Type;
+
+   overriding
+   procedure Describe (Self : String_Char_Set_Condition; Into : in out Cond_If.Rule_Node_List);
 
    overriding
    procedure Collect_Involved
@@ -2122,9 +2137,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Equals (Expected),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Equals (Expected),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Value_Requires;
 
    function When_Value_Forbids
@@ -2136,9 +2153,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Equals (Expected),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Equals (Expected),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Value_Forbids;
 
    function When_Not_Value_Requires
@@ -2150,9 +2169,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Not_Equals (Expected),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Not_Equals (Expected),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Not_Value_Requires;
 
    function When_Not_Value_Forbids
@@ -2164,9 +2185,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Not_Equals (Expected),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Not_Equals (Expected),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Not_Value_Forbids;
 
    function When_One_Of_Requires
@@ -2178,9 +2201,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).One_Of (Candidates),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).One_Of (Candidates),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_One_Of_Requires;
 
    function When_One_Of_Forbids
@@ -2192,9 +2217,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).One_Of (Candidates),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).One_Of (Candidates),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_One_Of_Forbids;
 
    function When_Length_Less_Than_Requires
@@ -2205,9 +2232,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_Less_Than (Threshold),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Length_Less_Than (Threshold),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Length_Less_Than_Requires;
 
    function When_Length_Less_Than_Forbids
@@ -2218,9 +2247,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_Less_Than (Threshold),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Length_Less_Than (Threshold),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Length_Less_Than_Forbids;
 
    function When_Length_Greater_Than_Requires
@@ -2231,9 +2262,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_Greater_Than (Threshold),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Length_Greater_Than (Threshold),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Length_Greater_Than_Requires;
 
    function When_Length_Greater_Than_Forbids
@@ -2244,9 +2277,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_Greater_Than (Threshold),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Length_Greater_Than (Threshold),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Length_Greater_Than_Forbids;
 
    function When_Length_In_Range_Requires
@@ -2260,9 +2295,12 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_In_Range (Min_Length, Max_Length),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    =>
+             Present (Option_Instance) and Constraints (Option_Instance).Length_In_Range (Min_Length, Max_Length),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Length_In_Range_Requires;
 
    function When_Length_In_Range_Forbids
@@ -2276,9 +2314,12 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Length_In_Range (Min_Length, Max_Length),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    =>
+             Present (Option_Instance) and Constraints (Option_Instance).Length_In_Range (Min_Length, Max_Length),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Length_In_Range_Forbids;
 
    function When_Starts_With_Requires
@@ -2289,9 +2330,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Starts_With (Prefix),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Starts_With (Prefix),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Starts_With_Requires;
 
    function When_Starts_With_Forbids
@@ -2302,9 +2345,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Starts_With (Prefix),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Starts_With (Prefix),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Starts_With_Forbids;
 
    function When_Ends_With_Requires
@@ -2315,9 +2360,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Ends_With (Suffix),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Ends_With (Suffix),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Ends_With_Requires;
 
    function When_Ends_With_Forbids
@@ -2328,9 +2375,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Ends_With (Suffix),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Ends_With (Suffix),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Ends_With_Forbids;
 
    function When_Contains_Requires
@@ -2342,9 +2391,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Contains (Substring),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Contains (Substring),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Contains_Requires;
 
    function When_Contains_Forbids
@@ -2356,9 +2407,11 @@ is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Contains (Substring),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Contains (Substring),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Contains_Forbids;
 
    ---------------------------------------------------------------------------
@@ -2531,6 +2584,72 @@ is
          Cond_If.Add (Into, Arg, Cond_If.Role_Value);
       end if;
    end Add_Value_Involvement;
+
+   ---------------------------------------------------------------------------
+   --  Structural description of the string conditions (ADR-0033 §9)
+   ---------------------------------------------------------------------------
+
+   function Handle (Arg : Argument_Access) return Aclida.CLI.Arguments.Nullable_Argument_Access
+   is (Arg);
+
+   overriding
+   procedure Describe (Self : String_Equals_Condition; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Cond_If.Append_Leaf
+        (Into,
+         (if Self.Negated then Cond_If.Op_Ne else Cond_If.Op_Eq),
+         Handle (Self.Option_Ref),
+         Value => Self.Expected,
+         Count => 1);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : String_One_Of_Condition; Into : in out Cond_If.Rule_Node_List) is
+      Node : Cond_If.Rule_Node :=
+        (Op => (if Self.Negated then Cond_If.Op_Not_One_Of else Cond_If.Op_One_Of), others => <>);
+   begin
+      Cond_If.Handle_Vectors.Append (Node.Args, Handle (Self.Option_Ref));
+      for I in 1 .. Natural (Value_Vectors.Length (Self.Allowed)) loop
+         Cond_If.Image_Vectors.Append (Node.Values, Value_Vectors.Element (Self.Allowed, I));
+      end loop;
+      Cond_If.Rule_Node_Vectors.Append (Into, Node);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : String_Length_Condition; Into : in out Cond_If.Rule_Node_List) is
+      OPS : constant array (Length_Comparison_Kind) of Cond_If.Rule_Op :=
+        [Lt            => Cond_If.Op_Length_Lt,
+         Le            => Cond_If.Op_Length_Le,
+         Gt            => Cond_If.Op_Length_Gt,
+         Ge            => Cond_If.Op_Length_Ge,
+         In_Range_Kind => Cond_If.Op_Length_In_Range];
+   begin
+      Cond_If.Append_Leaf
+        (Into,
+         OPS (Self.Kind),
+         Handle (Self.Option_Ref),
+         Value => To_String_Type (Count_Image (Self.Threshold)),
+         Upper => To_String_Type (Count_Image (Self.Max_Threshold)),
+         Count => (if Self.Kind = In_Range_Kind then 2 else 1));
+   end Describe;
+
+   overriding
+   procedure Describe (Self : String_Pattern_Condition; Into : in out Cond_If.Rule_Node_List) is
+      OPS : constant array (String_Pattern_Kind) of Cond_If.Rule_Op :=
+        [Starts_With_Kind => Cond_If.Op_Starts_With,
+         Ends_With_Kind   => Cond_If.Op_Ends_With,
+         Contains_Kind    => Cond_If.Op_Contains];
+   begin
+      Cond_If.Append_Leaf (Into, OPS (Self.Kind), Handle (Self.Option_Ref), Value => Self.Pattern, Count => 1);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : String_Char_Set_Condition; Into : in out Cond_If.Rule_Node_List) is
+      OPS : constant array (String_Char_Set_Kind) of Cond_If.Rule_Op :=
+        [Only_Chars_Kind => Cond_If.Op_Only_Chars, Without_Chars_Kind => Cond_If.Op_Without_Chars];
+   begin
+      Cond_If.Append_Leaf (Into, OPS (Self.Kind), Handle (Self.Option_Ref), Value => Self.Char_Set, Count => 1);
+   end Describe;
 
    overriding
    procedure Collect_Involved
@@ -2813,5 +2932,67 @@ is
       Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
+
+   ---------------------------------------------------------------------------
+   --  Typed-Value Introspection (ADR-0033 §5)  @relation(FUNC-HELP-007)
+   ---------------------------------------------------------------------------
+
+   --  The facts shared by the three entity types: the built-in string
+   --  constraints and the validators.
+   function String_Type_Info
+     (Constraints    : String_Constraint_Set;
+      Validators     : Validator_Vectors.Vector;
+      Type_Validator : Type_Validator_Access) return Aclida.CLI.Arguments.Type_Info
+   is
+      package Text_Vectors renames Aclida.CLI.Arguments.String_Type_Vectors;
+
+      function To_Texts (Values : Value_Vector) return Text_Vectors.Vector is
+         Result : Text_Vectors.Vector := Text_Vectors.Empty_Vector;
+      begin
+         for I in 1 .. Natural (Value_Vectors.Length (Values)) loop
+            Text_Vectors.Append (Result, Value_Vectors.Element (Values, I));
+         end loop;
+         return Result;
+      end To_Texts;
+
+      Has_Max : constant Boolean := Constraints.Max_Length_Bound /= Natural'Last;
+   begin
+      return
+        (Kind                  => Aclida.CLI.Arguments.Kind_Text,
+         Has_Min_Length        => Constraints.Min_Length_Bound > 0,
+         Min_Length            => Constraints.Min_Length_Bound,
+         Has_Max_Length        => Has_Max,
+         Max_Length            => (if Has_Max then Constraints.Max_Length_Bound else 0),
+         Non_Empty             => Constraints.Require_Non_Empty,
+         Has_Charset           => Constraints.Has_Allowed_Characters,
+         Charset               => Constraints.Allowed_Characters,
+         Has_Forbidden_Charset => Constraints.Has_Forbidden_Characters,
+         Forbidden_Charset     => Constraints.Forbidden_Characters,
+         Has_Prefix            => Constraints.Has_Required_Prefix,
+         Prefix                => Constraints.Required_Prefix,
+         Has_Suffix            => Constraints.Has_Required_Suffix,
+         Suffix                => Constraints.Required_Suffix,
+         Has_Contains          => Constraints.Has_Required_Substring,
+         Contains              => Constraints.Required_Substring,
+         Has_Allowed_Values    => Constraints.Has_Allowed_Values,
+         Allowed_Values        => To_Texts (Constraints.Allowed_Values),
+         Has_Forbidden_Values  => Constraints.Has_Forbidden_Values,
+         Forbidden_Values      => To_Texts (Constraints.Forbidden_Values),
+         Validator_Count       => Natural (Validator_Vectors.Length (Validators)),
+         Has_Type_Validator    => Type_Validator /= null,
+         others                => <>);
+   end String_Type_Info;
+
+   overriding
+   function Get_Type_Info (Arg : String_Argument) return Aclida.CLI.Arguments.Type_Info
+   is (String_Type_Info (Arg.Constraints, Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : String_Option) return Aclida.CLI.Arguments.Type_Info
+   is (String_Type_Info (Arg.Constraints, Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : String_Environment_Variable) return Aclida.CLI.Arguments.Type_Info
+   is (String_Type_Info (Arg.Constraints, Arg.Validators, Arg.Type_Validator));
 
 end Aclida.CLI.Types.Constrained.Strings;

@@ -857,6 +857,9 @@ private
    function Get_Allowed_Values_Description (Arg : Float_Argument) return String_Type;
 
    overriding
+   function Get_Type_Info (Arg : Float_Argument) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Float_Argument) return String_Type;
 
    overriding
@@ -892,6 +895,9 @@ private
    function Get_Allowed_Values_Description (Arg : Float_Option) return String_Type;
 
    overriding
+   function Get_Type_Info (Arg : Float_Option) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Float_Option) return String_Type;
 
    overriding
@@ -925,6 +931,9 @@ private
 
    overriding
    function Get_Allowed_Values_Description (Arg : Float_Environment_Variable) return String_Type;
+
+   overriding
+   function Get_Type_Info (Arg : Float_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Float_Environment_Variable) return String_Type;

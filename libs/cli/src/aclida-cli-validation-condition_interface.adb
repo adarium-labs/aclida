@@ -27,4 +27,60 @@ package body Aclida.CLI.Validation.Condition_Interface is
       end if;
    end Add;
 
+   ---------------------------------------------------------------------------
+   --  Structural Description (ADR-0033 §9)
+   ---------------------------------------------------------------------------
+
+   procedure Describe_Into (Condition : Condition_Interface'Class; Into : in out Rule_Node_List; Root : out Positive) is
+      Before : constant Natural := Natural (Rule_Node_Vectors.Length (Into));
+   begin
+      Describe (Condition, Into);
+      if Natural (Rule_Node_Vectors.Length (Into)) = Before then
+         Append_Leaf (Into, Op_Unknown);
+      end if;
+      Root := Rule_Node_Vectors.Last_Index (Into);
+   end Describe_Into;
+
+   procedure Describe_Ref (Condition : Condition_Interface_Ref; Into : in out Rule_Node_List; Root : out Positive) is
+   begin
+      if Condition = null then
+         Append_Leaf (Into, Op_Unknown);
+         Root := Rule_Node_Vectors.Last_Index (Into);
+      else
+         Describe_Into (Condition.all, Into, Root);
+      end if;
+   end Describe_Ref;
+
+   procedure Append_Leaf
+     (Into  : in out Rule_Node_List;
+      Op    : Rule_Op;
+      Arg   : Aclida.CLI.Arguments.Nullable_Argument_Access := null;
+      Value : String_Type := Empty_String;
+      Upper : String_Type := Empty_String;
+      Count : Natural := 0)
+   is
+      Node : Rule_Node := (Op => Op, others => <>);
+   begin
+      if Arg /= null then
+         Handle_Vectors.Append (Node.Args, Arg);
+      end if;
+      if Count >= 1 then
+         Image_Vectors.Append (Node.Values, Value);
+      end if;
+      if Count >= 2 then
+         Image_Vectors.Append (Node.Values, Upper);
+      end if;
+      Rule_Node_Vectors.Append (Into, Node);
+   end Append_Leaf;
+
+   procedure Append_Composite (Into : in out Rule_Node_List; Op : Rule_Op; Left : Positive; Right : Natural := 0) is
+      Node : Rule_Node := (Op => Op, others => <>);
+   begin
+      Index_Vectors.Append (Node.Children, Left);
+      if Right > 0 then
+         Index_Vectors.Append (Node.Children, Right);
+      end if;
+      Rule_Node_Vectors.Append (Into, Node);
+   end Append_Composite;
+
 end Aclida.CLI.Validation.Condition_Interface;

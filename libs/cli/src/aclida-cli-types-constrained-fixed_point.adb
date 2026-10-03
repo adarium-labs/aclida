@@ -12,6 +12,8 @@
 --    @relation(FUNC-VAL-011)
 
 with Ada.Containers;
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
 with Aclida.Conversion;
 with Aclida.Errors;
 with Aclida.CLI.Types.Numeric_Conversions;
@@ -60,22 +62,40 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
    package Numeric is new
      Aclida.CLI.Types.Numeric_Conversions (T => T, Value_Of => T'Wide_Wide_Value, Image_Of => T'Wide_Wide_Image);
 
-   --  A decimal image for messages and help, in the same form as the float
-   --  one: "0.5", "1" (no trailing zero after the point).  @relation(FUNC-DIAG-010)
-   function Display_Image (Value : T) return String_Type is
-      Text : constant Wide_Wide_String := To_Wide_Wide_String (Numeric.Image (Value));
-      Last : Natural := Text'Last;
+   --  Text without its leading blank and, after a point, without its
+   --  trailing zeros (nor a trailing point).
+   function Trimmed_Image (Image : Wide_Wide_String) return String_Type is
+      First : constant Positive :=
+        (if Image'Length > 0 and then Image (Image'First) = ' ' then Image'First + 1 else Image'First);
+      Last  : Natural := Image'Last;
    begin
-      if (for some C of Text => C = '.') then
-         while Last > Text'First and then Text (Last) = '0' loop
+      if (for some C of Image => C = '.') then
+         while Last > First and then Image (Last) = '0' loop
             Last := Last - 1;
          end loop;
-         if Text (Last) = '.' then
+         if Image (Last) = '.' then
             Last := Last - 1;
          end if;
       end if;
-      return From_Wide_Wide_String (Text (Text'First .. Last));
-   end Display_Image;
+      return From_Wide_Wide_String (Image (First .. Last));
+   end Trimmed_Image;
+
+   --  A decimal image for messages and help, in the same form as the float
+   --  one: "0.5", "1" (no trailing zero after the point).  @relation(FUNC-DIAG-010)
+   function Display_Image (Value : T) return String_Type
+   is (Trimmed_Image (To_Wide_Wide_String (Numeric.Image (Value))));
+
+   --  The declared T'Delta in the same form, with T'Aft decimals.  It goes
+   --  through Long_Long_Float, not T: a delta that is not a multiple of
+   --  T'Small would be rounded (and draw a -gnatwb warning in every
+   --  instance).  @relation(FUNC-HELP-007)
+   function Delta_Image return String_Type is
+      package F_IO is new Ada.Text_IO.Float_IO (Long_Long_Float);
+      Buffer : String (1 .. 64);
+   begin
+      F_IO.Put (Buffer, Long_Long_Float (T'Delta), Aft => Natural'Max (T'Aft, 1), Exp => 0);
+      return Trimmed_Image (To_Wide_Wide_String (To_String_Type (Ada.Strings.Fixed.Trim (Buffer, Ada.Strings.Both))));
+   end Delta_Image;
 
    ---------------------------------------------------------------------------
    --  Internal: Apply all validators
@@ -822,9 +842,11 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Less_Than_Requires;
 
    function When_Less_Than_Forbids
@@ -835,9 +857,11 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Less_Than (Threshold),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Less_Than_Forbids;
 
    function When_Greater_Than_Requires
@@ -848,9 +872,11 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_Greater_Than_Requires;
 
    function When_Greater_Than_Forbids
@@ -861,9 +887,11 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).Greater_Than (Threshold),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_Greater_Than_Forbids;
 
    function When_In_Range_Requires
@@ -875,9 +903,11 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
-           Eff  => Must_Have (Required_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+           Eff     => Must_Have (Required_Args),
+           Targets => Required_Args);
    end When_In_Range_Requires;
 
    function When_In_Range_Forbids
@@ -889,9 +919,11 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       use Aclida.CLI.Validation.Concrete_Effects;
    begin
       return
-        Rule
-          (Cond => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
-           Eff  => Must_Not_Have (Forbidden_Args));
+        Value_Rule
+          (Source  => Option_Instance,
+           Cond    => Present (Option_Instance) and Constraints (Option_Instance).In_Range (Min_Value, Max_Value),
+           Eff     => Must_Not_Have (Forbidden_Args),
+           Targets => Forbidden_Args);
    end When_In_Range_Forbids;
 
    ---------------------------------------------------------------------------
@@ -1293,5 +1325,34 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
       Aclida.CLI.Arguments.Set_Implicit_Values (Aclida.CLI.Arguments.Option'Class (Result.all), Images);
       return Result;
    end Create_Optional_Value_Option;
+
+   ---------------------------------------------------------------------------
+   --  Typed-Value Introspection (ADR-0033 §5)  @relation(FUNC-HELP-007)
+   ---------------------------------------------------------------------------
+
+   --  The facts shared by the three entity types: the bounds in the help's
+   --  "[lo .. hi]" form (Display_Image), T'Delta, the validators.
+   function Fixed_Type_Info
+     (Validators : Validator_Vectors.Vector; Type_Validator : Type_Validator_Access)
+      return Aclida.CLI.Arguments.Type_Info
+   is ((Kind               => Aclida.CLI.Arguments.Kind_Fixed_Point,
+        Minimum            => Display_Image (T'First),
+        Maximum            => Display_Image (T'Last),
+        Delta_Image        => Delta_Image,
+        Validator_Count    => Natural (Validator_Vectors.Length (Validators)),
+        Has_Type_Validator => Type_Validator /= null,
+        others             => <>));
+
+   overriding
+   function Get_Type_Info (Arg : Fixed_Argument) return Aclida.CLI.Arguments.Type_Info
+   is (Fixed_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : Fixed_Option) return Aclida.CLI.Arguments.Type_Info
+   is (Fixed_Type_Info (Arg.Validators, Arg.Type_Validator));
+
+   overriding
+   function Get_Type_Info (Arg : Fixed_Point_Environment_Variable) return Aclida.CLI.Arguments.Type_Info
+   is (Fixed_Type_Info (Arg.Validators, Arg.Type_Validator));
 
 end Aclida.CLI.Types.Constrained.Fixed_Point;

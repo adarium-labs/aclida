@@ -887,6 +887,19 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Rule The typed constraint rule to add
    procedure Add_Constraint (Root : Root_Command_Access; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
 
+   --  The number of rules registered with Add_Constraint (read-only
+   --  introspection for the IR emitter, ADR-0033 §9).
+   --  @relation(FUNC-VAL-014)
+   function Constraint_Count (Root : Root_Command_Access) return Natural;
+
+   --  The Index-th rule registered with Add_Constraint, in registration
+   --  order (its Origin, Members, and Describe_Condition / Describe_Effect
+   --  trees describe it).
+   --  @relation(FUNC-VAL-014)
+   function Get_Constraint
+     (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Validation.Typed_Rules.Typed_Rule
+   with Pre => Index <= Constraint_Count (Root);
+
    ---------------------------------------------------------------------------
    --  Subcommand Management
    ---------------------------------------------------------------------------

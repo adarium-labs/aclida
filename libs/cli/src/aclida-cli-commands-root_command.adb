@@ -1234,6 +1234,13 @@ package body Aclida.CLI.Commands.Root_Command is
       Typed_Rule_Vectors.Append (Root.Typed_Rules, Rule);
    end Add_Constraint;
 
+   function Constraint_Count (Root : Root_Command_Access) return Natural
+   is (Natural (Typed_Rule_Vectors.Length (Root.Typed_Rules)));
+
+   function Get_Constraint
+     (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Validation.Typed_Rules.Typed_Rule
+   is (Typed_Rule_Vectors.Element (Root.Typed_Rules, Index));
+
    ---------------------------------------------------------------------------
    --  Subcommand Management
    ---------------------------------------------------------------------------

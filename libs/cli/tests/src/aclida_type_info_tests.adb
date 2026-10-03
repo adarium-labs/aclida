@@ -1,0 +1,310 @@
+-------------------------------------------------------------------------------
+--  Aclida_Type_Info_Tests - Typed-value introspection (Get_Type_Info)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-HELP-007)
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Types;
+with Aclida.CLI.Types.Constrained.Booleans;
+with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.CLI.Types.Constrained.Fixed_Point;
+with Aclida.CLI.Types.Constrained.Floats;
+with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Types.Constrained.Modular;
+with Aclida.CLI.Types.Constrained.Strings;
+
+package body Aclida_Type_Info_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Bools renames Aclida.CLI.Types.Constrained.Booleans;
+
+   use type Args.Value_Type_Kind;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   type Port is range 1 .. 65_535;
+   package Port_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port);
+
+   type Byte is mod 256;
+   package Byte_Args is new Aclida.CLI.Types.Constrained.Modular (T => Byte);
+
+   type Word64 is mod 2**64;
+   package Word_Args is new Aclida.CLI.Types.Constrained.Modular (T => Word64);
+
+   type Ratio is digits 6 range 0.0 .. 1.5;
+   package Ratio_Args is new Aclida.CLI.Types.Constrained.Floats (T => Ratio);
+
+   type Money is delta 0.01 range 0.0 .. 100.0;
+   for Money'Small use 0.01;
+   package Money_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Money);
+
+   type Coarse is delta 0.1 range -5.0 .. 5.0;
+   package Coarse_Args is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Coarse);
+
+   type Format is (Json, Yaml, Plain_Text);
+   package Format_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Format);
+
+   package Text_Args is new Aclida.CLI.Types.Constrained.Strings;
+
+   --  An entity of no constrained type
+   type Plain_Argument is new Args.Argument with null record;
+
+   function Port_Ok (Value : Port) return Aclida.CLI.Types.Validation_Result is
+      pragma Unreferenced (Value);
+   begin
+      return Aclida.CLI.Types.Validation_Success;
+   end Port_Ok;
+
+   function Text_Ok (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+      pragma Unreferenced (Value);
+   begin
+      return Aclida.CLI.Types.Validation_Success;
+   end Text_Ok;
+
+   function Info (A : Args.Argument_Access) return Args.Type_Info
+   is (Args.Get_Type_Info (A.all));
+
+   function Img (S : String_Type) return String
+   is (To_UTF_8 (S));
+
+   function Texts (V : Args.String_Type_Vectors.Vector) return String is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. Natural (Args.String_Type_Vectors.Length (V)) loop
+         if I > 1 then
+            Result := Result & String'(",");
+         end if;
+         Result := Result & Args.String_Type_Vectors.Element (V, I);
+      end loop;
+      return To_UTF_8 (Result);
+   end Texts;
+
+   type Type_Info_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Type_Info_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Type_Info_Test);
+
+   overriding
+   function Name (T : Type_Info_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Typed-value introspection: Get_Type_Info (ADR-0033 §5)");
+   end Name;
+
+   procedure Test_Untyped_And_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Plain : Plain_Argument;
+      Flag  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"verbose");
+   begin
+      Assert
+        (Args.Get_Type_Info (Args.Abstract_Argument'Class (Plain)).Kind = Args.Kind_Untyped,
+         "a plain argument is untyped");
+      Assert (Info (Args.To_Argument_Access (Flag)).Kind = Args.Kind_Flag, "a flag is a flag");
+      Assert (Info (Args.To_Argument_Access (Flag)).Validator_Count = 0, "a flag has no validator");
+   end Test_Untyped_And_Flag;
+
+   procedure Test_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Opt : constant Args.Argument_Access := Port_Args.Create_Option (Long_Name => +"port");
+      Pos : constant Args.Argument_Access := Port_Args.Create_Argument (Name => +"port");
+      Env : constant Args.Argument_Access := Port_Args.Create_Environment_Variable (Name => +"PORT");
+   begin
+      Port_Args.Add_Validator (Opt, Port_Ok'Access);
+      Port_Args.Add_Validator (Opt, Port_Ok'Access);
+      Port_Args.Set_Type_Validator (Opt, Port_Ok'Access);
+      declare
+         I : constant Args.Type_Info := Info (Opt);
+      begin
+         Assert (I.Kind = Args.Kind_Integer, "integer kind");
+         Assert (Img (I.Minimum) = "1" and then Img (I.Maximum) = "65535", "bounds 1 .. 65535: " & Img (I.Maximum));
+         Assert (I.Accepts_Radix, "radix literals");
+         Assert (I.Validator_Count = 2 and then I.Has_Type_Validator, "two validators and a type validator");
+         Assert (Length (I.Modulus) = 0 and then I.Float_Digits = 0, "no modular / float facts");
+      end;
+      Assert (Info (Pos).Kind = Args.Kind_Integer and then Info (Pos).Validator_Count = 0, "positional");
+      Assert (not Info (Pos).Has_Type_Validator, "positional: no type validator");
+      Assert (Info (Env).Kind = Args.Kind_Integer and then Img (Info (Env).Minimum) = "1", "environment variable");
+   end Test_Integer;
+
+   procedure Test_Modular (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      B : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => +"byte");
+      W : constant Args.Argument_Access := Word_Args.Create_Environment_Variable (Name => +"WORD");
+      P : constant Args.Argument_Access := Byte_Args.Create_Argument (Name => +"b");
+   begin
+      Assert (Info (B).Kind = Args.Kind_Modular, "modular kind");
+      Assert (Img (Info (B).Minimum) = "0" and then Img (Info (B).Maximum) = "255", "bounds 0 .. 255");
+      Assert (Img (Info (B).Modulus) = "256", "modulus 256: " & Img (Info (B).Modulus));
+      Assert (Info (B).Accepts_Radix, "radix literals");
+      Assert (Img (Info (W).Modulus) = "18446744073709551616", "modulus 2**64: " & Img (Info (W).Modulus));
+      Assert (Img (Info (W).Maximum) = "18446744073709551615", "max 2**64-1");
+      Assert (Img (Info (P).Modulus) = "256", "positional");
+   end Test_Modular;
+
+   procedure Test_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      R : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => +"ratio");
+      E : constant Args.Argument_Access := Ratio_Args.Create_Environment_Variable (Name => +"RATIO");
+   begin
+      Assert (Info (R).Kind = Args.Kind_Float, "float kind");
+      Assert
+        (Img (Info (R).Minimum) = "0" and then Img (Info (R).Maximum) = "1.5",
+         "bounds as the help prints them: " & Img (Info (R).Minimum) & " .. " & Img (Info (R).Maximum));
+      Assert (Info (R).Float_Digits = 6, "digits 6");
+      Assert (not Info (R).Accepts_Radix, "no radix literals");
+      Assert (Info (E).Kind = Args.Kind_Float and then Info (E).Float_Digits = 6, "environment variable");
+   end Test_Float;
+
+   procedure Test_Fixed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      M : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => +"price");
+      C : constant Args.Argument_Access := Coarse_Args.Create_Argument (Name => +"offset");
+   begin
+      Assert (Info (M).Kind = Args.Kind_Fixed_Point, "fixed kind");
+      Assert
+        (Img (Info (M).Minimum) = "0" and then Img (Info (M).Maximum) = "100",
+         "bounds: " & Img (Info (M).Minimum) & " .. " & Img (Info (M).Maximum));
+      Assert (Img (Info (M).Delta_Image) = "0.01", "delta 0.01: " & Img (Info (M).Delta_Image));
+      Assert (Img (Info (C).Delta_Image) = "0.1", "delta 0.1: " & Img (Info (C).Delta_Image));
+      Assert (Img (Info (C).Minimum) = "-5" and then Img (Info (C).Maximum) = "5", "signed bounds");
+   end Test_Fixed;
+
+   procedure Test_Enumeration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      F : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => +"format");
+      I : Args.Type_Info;
+
+      function Value (Index : Positive) return Args.Enumeration_Value_Info
+      is (Args.Enumeration_Value_Info_Vectors.Element (I.Values, Index));
+   begin
+      Format_Args.Add_Alias_For (F, Yaml, +"YML");
+      Format_Args.Set_Value_Description (Json, +"JavaScript Object Notation");
+      I := Info (F);
+      Assert (I.Kind = Args.Kind_Enumeration and then I.Case_Insensitive, "enumeration, case-insensitive");
+      Assert (Natural (Args.Enumeration_Value_Info_Vectors.Length (I.Values)) = 3, "three values");
+      Assert (Img (Value (1).Value) = "json" and then Img (Value (1).Image) = "JSON", "json / JSON");
+      Assert (Img (Value (1).Description) = "JavaScript Object Notation", "json description");
+      Assert (Texts (Value (2).Aliases) = "yml", "yaml alias: " & Texts (Value (2).Aliases));
+      Assert (Texts (Value (1).Aliases) = "", "json: no alias");
+      Assert
+        (Img (Value (3).Value) = "plain-text" and then Img (Value (3).Image) = "PLAIN_TEXT",
+         "plain-text / PLAIN_TEXT: " & Img (Value (3).Value));
+      Assert (Length (Value (3).Description) = 0, "no description");
+      Assert
+        (Natural
+           (Args.Enumeration_Value_Info_Vectors.Length
+              (Info (Format_Args.Create_Environment_Variable (Name => +"FMT")).Values))
+         = 3,
+         "environment variable values");
+      Format_Args.Reset_Descriptions;
+   end Test_Enumeration;
+
+   procedure Test_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      S       : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
+      Bare    : constant Args.Argument_Access := Text_Args.Create_Environment_Variable (Name => +"NAME");
+      Allowed : Text_Args.Value_Vector;
+      Denied  : Text_Args.Value_Vector;
+      I       : Args.Type_Info;
+   begin
+      Text_Args.Value_Vectors.Append (Allowed, +"alpha");
+      Text_Args.Value_Vectors.Append (Allowed, +"beta");
+      Text_Args.Value_Vectors.Append (Denied, +"root");
+      Text_Args.Length_In_Range (S, 3, 10);
+      Text_Args.Require_Non_Empty (S);
+      Text_Args.Allow_Only_Characters (S, +"abc");
+      Text_Args.Forbid_Characters (S, +"!");
+      Text_Args.Require_Prefix (S, +"p-");
+      Text_Args.Require_Suffix (S, +"-s");
+      Text_Args.Require_Substring (S, +"mid");
+      Text_Args.Allow_Values (S, Allowed);
+      Text_Args.Forbid_Values (S, Denied);
+      Text_Args.Add_Validator (S, Text_Ok'Access);
+      I := Info (S);
+      Assert (I.Kind = Args.Kind_Text, "text kind");
+      Assert (I.Has_Min_Length and then I.Min_Length = 3, "min length 3");
+      Assert (I.Has_Max_Length and then I.Max_Length = 10, "max length 10");
+      Assert (I.Non_Empty, "non-empty");
+      Assert (I.Has_Charset and then Img (I.Charset) = "abc", "charset");
+      Assert (I.Has_Forbidden_Charset and then Img (I.Forbidden_Charset) = "!", "forbidden charset");
+      Assert (I.Has_Prefix and then Img (I.Prefix) = "p-", "prefix");
+      Assert (I.Has_Suffix and then Img (I.Suffix) = "-s", "suffix");
+      Assert (I.Has_Contains and then Img (I.Contains) = "mid", "contains");
+      Assert (I.Has_Allowed_Values and then Texts (I.Allowed_Values) = "alpha,beta", "allowed values");
+      Assert (I.Has_Forbidden_Values and then Texts (I.Forbidden_Values) = "root", "forbidden values");
+      Assert (I.Validator_Count = 1 and then not I.Has_Type_Validator, "one validator");
+
+      I := Info (Bare);
+      Assert (I.Kind = Args.Kind_Text, "bare text kind");
+      Assert
+        (not (I.Has_Min_Length
+              or else I.Has_Max_Length
+              or else I.Non_Empty
+              or else I.Has_Charset
+              or else I.Has_Forbidden_Charset
+              or else I.Has_Prefix
+              or else I.Has_Suffix
+              or else I.Has_Contains
+              or else I.Has_Allowed_Values
+              or else I.Has_Forbidden_Values),
+         "bare text: no constraint");
+   end Test_String;
+
+   procedure Test_Boolean (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      All_Forms : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => +"DEBUG");
+      No_Digits : constant Args.Argument_Access :=
+        Bools.Create_Environment_Variable (Name => +"TRACE", Enable_Numeric => False, Enable_On_Off => False);
+      Force     : constant Args.Argument_Access :=
+        Bools.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
+      No_Color  : constant Args.Argument_Access :=
+        Bools.Create_Presence_Environment_Variable (Name => +"NO_COLOR", Presence_Means => False);
+      I         : Args.Type_Info := Info (All_Forms);
+   begin
+      Assert (I.Kind = Args.Kind_Boolean and then I.Case_Insensitive, "boolean, case-insensitive");
+      Assert (I.Yes_No_Form and then I.Numeric_Form and then I.On_Off_Form, "every form");
+      Assert (Natural (Args.Enumeration_Value_Info_Vectors.Length (I.Values)) = 0, "no enumeration values");
+      I := Info (No_Digits);
+      Assert (I.Yes_No_Form and then not I.Numeric_Form and then not I.On_Off_Form, "yes/no only");
+      I := Info (Force);
+      Assert (I.Kind = Args.Kind_Boolean_Presence and then I.Presence_Means, "presence means true");
+      Assert (Natural (Args.Enumeration_Value_Info_Vectors.Length (I.Values)) = 0, "presence: no values");
+      I := Info (No_Color);
+      Assert (I.Kind = Args.Kind_Boolean_Presence and then not I.Presence_Means, "presence means false");
+      Assert (not (I.Yes_No_Form or else I.Numeric_Form or else I.On_Off_Form), "presence: no form");
+   end Test_Boolean;
+
+   overriding
+   procedure Register_Tests (T : in out Type_Info_Test) is
+      use AUnit.Test_Cases.Registration;
+   begin
+      Register_Routine (T, Test_Untyped_And_Flag'Access, "Untyped argument and flag");
+      Register_Routine (T, Test_Integer'Access, "Integer: bounds, radix, validators, three entity types");
+      Register_Routine (T, Test_Modular'Access, "Modular: bounds and modulus (2**64 too)");
+      Register_Routine (T, Test_Float'Access, "Float: bounds as help prints them, digits");
+      Register_Routine (T, Test_Fixed'Access, "Fixed point: bounds and delta");
+      Register_Routine (T, Test_Enumeration'Access, "Enumeration: values, images, aliases, descriptions");
+      Register_Routine (T, Test_String'Access, "String: every built-in constraint");
+      Register_Routine (T, Test_Boolean'Access, "Boolean forms and presence");
+   end Register_Tests;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
+   begin
+      Result.Add_Test (new Type_Info_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Type_Info_Tests;

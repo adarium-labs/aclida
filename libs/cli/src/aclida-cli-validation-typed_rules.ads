@@ -47,6 +47,7 @@
 
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Effect_Interface;
+with Aclida.CLI.Validation.Concrete_Effects;
 
 package Aclida.CLI.Validation.Typed_Rules is
 
@@ -63,6 +64,31 @@ package Aclida.CLI.Validation.Typed_Rules is
    ---------------------------------------------------------------------------
 
    type Severity_Level is (Error, Warning);
+
+   ---------------------------------------------------------------------------
+   --  Rule Origin (ADR-0033 §9)
+   ---------------------------------------------------------------------------
+
+   --  The helper that built a rule: a relationship helper of
+   --  Typed_Relationships, a value-driven When_* helper of a constrained
+   --  generic, or Origin_Custom for a rule built with Rule ().
+   --  @relation(FUNC-VAL-003) @relation(FUNC-VAL-014)
+   type Rule_Origin is
+     (Origin_Custom,
+      Origin_Mutually_Exclusive,
+      Origin_At_Least_One,
+      Origin_Exactly_One,
+      Origin_Co_Occurring,
+      Origin_Requires,
+      Origin_Implies,
+      Origin_Conflicts,
+      Origin_Value_Driven);
+
+   --  The argument handles a helper was given, in call order (the source
+   --  first for Requires / Implies / value-driven helpers).
+   subtype Member_List is Aclida.CLI.Validation.Condition_Interface.Handle_Vectors.Vector;
+
+   subtype Argument_Access_Array is Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
 
    ---------------------------------------------------------------------------
    --  Typed Rule Type
@@ -83,6 +109,8 @@ package Aclida.CLI.Validation.Typed_Rules is
       Effect    : Effect_Interface_Ref := null;
       Message   : String_Type := Empty_String;
       Severity  : Severity_Level := Error;
+      Origin    : Rule_Origin := Origin_Custom;
+      Members   : Member_List := Aclida.CLI.Validation.Condition_Interface.Handle_Vectors.Empty_Vector;
    end record;
 
    --  Primitive equality operation for Typed_Rule (required for containers)
@@ -151,6 +179,44 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param R The rule to customize
    --  @return Modified rule marked as warning
    function As_Warning (R : Typed_Rule) return Typed_Rule;
+
+   --  Records the helper that built the rule and its argument handles.
+   --  Called by the relationship and value-driven helpers; it changes no
+   --  evaluation.
+   --
+   --  @param R The rule to tag
+   --  @param Origin The helper kind
+   --  @param Members The handles given to the helper, in call order
+   --  @return R with Origin and Members set
+   --  @relation(FUNC-VAL-003)
+   function With_Origin (R : Typed_Rule; Origin : Rule_Origin; Members : Argument_Access_Array) return Typed_Rule;
+
+   --  A value-driven rule: Rule (Cond, Eff) tagged Origin_Value_Driven with
+   --  Source then Targets as members.  Shared by the When_* helpers of the
+   --  constrained generics.
+   --  @relation(FUNC-VAL-011)
+   function Value_Rule
+     (Source  : Aclida.CLI.Validation.Concrete_Effects.Argument_Access;
+      Cond    : Condition_Interface_Ref;
+      Eff     : Effect_Interface_Ref;
+      Targets : Argument_Access_Array) return Typed_Rule;
+
+   ---------------------------------------------------------------------------
+   --  Structural Description (ADR-0033 §9)
+   ---------------------------------------------------------------------------
+
+   --  Append to Into the nodes of the rule's condition (children first) and
+   --  return the index of its root.  A null condition (the rule never
+   --  applies) is an Op_Never node.  No evaluation.
+   --  @relation(FUNC-VAL-014)
+   procedure Describe_Condition
+     (R : Typed_Rule; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List; Root : out Positive);
+
+   --  Append to Into the nodes of the rule's effect (children first) and
+   --  return the index of its root (an Op_Unknown node for a null effect).
+   --  @relation(FUNC-VAL-014)
+   procedure Describe_Effect
+     (R : Typed_Rule; Into : in out Aclida.CLI.Validation.Condition_Interface.Rule_Node_List; Root : out Positive);
 
    ---------------------------------------------------------------------------
    --  Rule Evaluation (Internal)

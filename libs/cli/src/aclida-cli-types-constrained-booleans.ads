@@ -102,6 +102,11 @@ package Aclida.CLI.Types.Constrained.Booleans is
    overriding
    function Get_Allowed_Values_Description (Var : Boolean_Presence_Environment_Variable) return String_Type;
 
+   --  Typed-value facts: Kind_Boolean_Presence and Presence_Means (the
+   --  enumeration values are not listed).  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
+   overriding
+   function Get_Type_Info (Var : Boolean_Presence_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
+
    ---------------------------------------------------------------------------
    --  Value-Parsing Mode Factory  @relation(FUNC-ENV-007)
    ---------------------------------------------------------------------------

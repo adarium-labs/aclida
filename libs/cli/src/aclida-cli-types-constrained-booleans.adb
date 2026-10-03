@@ -47,6 +47,11 @@ package body Aclida.CLI.Types.Constrained.Booleans is
 
    function Forms (Arg : Boolean_Value_Env_Var'Class; Quoted : Boolean) return String_Type;
 
+   --  Typed-value facts: Kind_Boolean and the alias groups in effect.
+   --  @relation(FUNC-ENV-007) @relation(FUNC-HELP-007)
+   overriding
+   function Get_Type_Info (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.Type_Info;
+
    --  "true", "false" and the forms in effect (FUNC-DIAG-008).
    overriding
    function Get_Accepted_Values (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.String_Type_Vectors.Vector;
@@ -129,6 +134,38 @@ package body Aclida.CLI.Types.Constrained.Booleans is
    ---------------------------------------------------------------------------
    --  Boolean Bodies  @relation(FUNC-ENV-002)  @relation(FUNC-ENV-007)
    ---------------------------------------------------------------------------
+
+   --  The facts of the underlying Boolean enumeration (validators, case
+   --  insensitivity) recast as Kind, without the enumeration values.
+   function Boolean_Type_Info
+     (Var : Bool_Enums.Enumeration_Environment_Variable'Class; Kind : Aclida.CLI.Arguments.Value_Type_Kind)
+      return Aclida.CLI.Arguments.Type_Info
+   is
+      Info : Aclida.CLI.Arguments.Type_Info :=
+        Bool_Enums.Get_Type_Info (Bool_Enums.Enumeration_Environment_Variable (Var));
+   begin
+      Info.Kind := Kind;
+      Aclida.CLI.Arguments.Enumeration_Value_Info_Vectors.Clear (Info.Values);
+      return Info;
+   end Boolean_Type_Info;
+
+   overriding
+   function Get_Type_Info (Arg : Boolean_Value_Env_Var) return Aclida.CLI.Arguments.Type_Info is
+      Info : Aclida.CLI.Arguments.Type_Info := Boolean_Type_Info (Arg, Aclida.CLI.Arguments.Kind_Boolean);
+   begin
+      Info.Yes_No_Form := Arg.Yes_No_Enabled;
+      Info.Numeric_Form := Arg.Numeric_Enabled;
+      Info.On_Off_Form := Arg.On_Off_Enabled;
+      return Info;
+   end Get_Type_Info;
+
+   overriding
+   function Get_Type_Info (Var : Boolean_Presence_Environment_Variable) return Aclida.CLI.Arguments.Type_Info is
+      Info : Aclida.CLI.Arguments.Type_Info := Boolean_Type_Info (Var, Aclida.CLI.Arguments.Kind_Boolean_Presence);
+   begin
+      Info.Presence_Means := Var.Presence_Means_Flag;
+      return Info;
+   end Get_Type_Info;
 
    function Get_Presence_Means (Var : Boolean_Presence_Environment_Variable) return Boolean is
    begin

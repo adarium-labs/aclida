@@ -15,6 +15,8 @@ with Aclida.CLI.Validation.Concrete_Conditions;
 package body Aclida.CLI.Validation.Typed_Rules is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+   use type Aclida.CLI.Validation.Concrete_Effects.Argument_Access_Array;
 
    ---------------------------------------------------------------------------
    --  Helper: Generate Automatic Error Message
@@ -79,7 +81,9 @@ package body Aclida.CLI.Validation.Typed_Rules is
         and then Left.Condition = Right.Condition
         and then Left.Effect = Right.Effect
         and then Left.Message = Right.Message
-        and then Left.Severity = Right.Severity;
+        and then Left.Severity = Right.Severity
+        and then Left.Origin = Right.Origin
+        and then Aclida.CLI.Validation.Condition_Interface.Handle_Vectors."=" (Left.Members, Right.Members);
    end "=";
 
    ---------------------------------------------------------------------------
@@ -96,7 +100,9 @@ package body Aclida.CLI.Validation.Typed_Rules is
            Condition => Cond,
            Effect    => Eff,
            Message   => (if Length (Message) > 0 then Message else Empty_String),
-           Severity  => Error);
+           Severity  => Error,
+           Origin    => Origin_Custom,
+           Members   => Aclida.CLI.Validation.Condition_Interface.Handle_Vectors.Empty_Vector);
    end Rule;
 
    function Rule (Eff : Effect_Interface_Ref; Message : String_Type := Empty_String) return Typed_Rule is
@@ -129,6 +135,53 @@ package body Aclida.CLI.Validation.Typed_Rules is
       Result.Severity := Warning;
       return Result;
    end As_Warning;
+
+   function With_Origin (R : Typed_Rule; Origin : Rule_Origin; Members : Argument_Access_Array) return Typed_Rule is
+      Result : Typed_Rule := R;
+   begin
+      Result.Origin := Origin;
+      Cond_If.Handle_Vectors.Clear (Result.Members);
+      for Member of Members loop
+         Cond_If.Handle_Vectors.Append (Result.Members, Member);
+      end loop;
+      return Result;
+   end With_Origin;
+
+   function Value_Rule
+     (Source  : Aclida.CLI.Validation.Concrete_Effects.Argument_Access;
+      Cond    : Condition_Interface_Ref;
+      Eff     : Effect_Interface_Ref;
+      Targets : Argument_Access_Array) return Typed_Rule is
+   begin
+      return With_Origin (Rule (Cond => Cond, Eff => Eff), Origin_Value_Driven, Source & Targets);
+   end Value_Rule;
+
+   ---------------------------------------------------------------------------
+   --  Structural Description (ADR-0033 §9)
+   ---------------------------------------------------------------------------
+
+   procedure Describe_Condition (R : Typed_Rule; Into : in out Cond_If.Rule_Node_List; Root : out Positive) is
+      use type Condition_Interface_Ref;
+   begin
+      if R.Condition = null then
+         --  Evaluate treats a null condition as never true.
+         Cond_If.Append_Leaf (Into, Cond_If.Op_Never);
+         Root := Cond_If.Rule_Node_Vectors.Last_Index (Into);
+      else
+         Cond_If.Describe_Into (R.Condition.all, Into, Root);
+      end if;
+   end Describe_Condition;
+
+   procedure Describe_Effect (R : Typed_Rule; Into : in out Cond_If.Rule_Node_List; Root : out Positive) is
+      use type Effect_Interface_Ref;
+   begin
+      if R.Effect = null then
+         Cond_If.Append_Leaf (Into, Cond_If.Op_Unknown);
+         Root := Cond_If.Rule_Node_Vectors.Last_Index (Into);
+      else
+         Aclida.CLI.Validation.Effect_Interface.Describe_Into (R.Effect.all, Into, Root);
+      end if;
+   end Describe_Effect;
 
    ---------------------------------------------------------------------------
    --  Rule Evaluation

@@ -763,6 +763,118 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-CE-002)
    function Get_Allowed_Values_Detailed (Argument_Instance : Abstract_Argument) return Allowed_Value_Details;
 
+   ---------------------------------------------------------------------------
+   --  Typed-Value Introspection (ADR-0033 §5)
+   ---------------------------------------------------------------------------
+
+   --  The value family of an entity: Kind_Untyped for a plain argument or
+   --  option (no constrained type), Kind_Flag for a flag, then one kind per
+   --  constrained-type generic (Kind_Text: Constrained.Strings; Kind_Boolean
+   --  and Kind_Boolean_Presence: Constrained.Booleans).
+   --  @relation(FUNC-HELP-007)
+   type Value_Type_Kind is
+     (Kind_Untyped,
+      Kind_Flag,
+      Kind_Integer,
+      Kind_Modular,
+      Kind_Float,
+      Kind_Fixed_Point,
+      Kind_Enumeration,
+      Kind_Text,
+      Kind_Boolean,
+      Kind_Boolean_Presence);
+
+   --  One value of a constrained enumeration.
+   type Enumeration_Value_Info is record
+      --  The input spelling (Representation_Of), as the help shows it.
+      Value : String_Type := Empty_String;
+
+      --  The Ada literal image (T'Image, e.g. "JSON").
+      Image : String_Type := Empty_String;
+
+      --  The aliases registered for the value (lower case, as stored).
+      Aliases : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+
+      --  The per-value help description (Empty_String: none).
+      Description : String_Type := Empty_String;
+   end record;
+
+   package Enumeration_Value_Info_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Enumeration_Value_Info);
+
+   --  The facts of a typed value (ADR-0033 §5).  Only the members of the
+   --  entity's Kind are meaningful; the others keep their defaults.
+   --  Numeric images are in the decimal form the help prints ("[lo .. hi]").
+   --  @relation(FUNC-HELP-007)
+   type Type_Info is record
+      Kind : Value_Type_Kind := Kind_Untyped;
+
+      --  Integer, Modular, Float, Fixed_Point: the bounds of the type.
+      Minimum : String_Type := Empty_String;
+      Maximum : String_Type := Empty_String;
+
+      --  Modular: T'Modulus in decimal.
+      Modulus : String_Type := Empty_String;
+
+      --  Float: T'Digits (0 for the other kinds).
+      Float_Digits : Natural := 0;
+
+      --  Fixed_Point: T'Delta in the help's decimal form.
+      Delta_Image : String_Type := Empty_String;
+
+      --  Integer, Modular: the value accepts radix literals (0x.., 0b..,
+      --  16#..#).
+      Accepts_Radix : Boolean := False;
+
+      --  Enumeration: every value, in declaration order.
+      Values : Enumeration_Value_Info_Vectors.Vector := Enumeration_Value_Info_Vectors.Empty_Vector;
+
+      --  Enumeration, Boolean: the input is matched case-insensitively.
+      Case_Insensitive : Boolean := False;
+
+      --  Text: the built-in string constraints (Constrained.Strings).
+      Has_Min_Length        : Boolean := False;
+      Min_Length            : Natural := 0;
+      Has_Max_Length        : Boolean := False;
+      Max_Length            : Natural := 0;
+      Non_Empty             : Boolean := False;
+      Has_Charset           : Boolean := False;
+      Charset               : String_Type := Empty_String;
+      Has_Forbidden_Charset : Boolean := False;
+      Forbidden_Charset     : String_Type := Empty_String;
+      Has_Prefix            : Boolean := False;
+      Prefix                : String_Type := Empty_String;
+      Has_Suffix            : Boolean := False;
+      Suffix                : String_Type := Empty_String;
+      Has_Contains          : Boolean := False;
+      Contains              : String_Type := Empty_String;
+      Has_Allowed_Values    : Boolean := False;
+      Allowed_Values        : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+      Has_Forbidden_Values  : Boolean := False;
+      Forbidden_Values      : String_Type_Vectors.Vector := String_Type_Vectors.Empty_Vector;
+
+      --  Boolean: the alias groups accepted besides true/false.
+      Yes_No_Form  : Boolean := False;
+      Numeric_Form : Boolean := False;
+      On_Off_Form  : Boolean := False;
+
+      --  Boolean_Presence: the value a present variable means.
+      Presence_Means : Boolean := False;
+
+      --  Every constrained kind: the custom validators (they have no
+      --  identity in the API, only a count) and the type-level validator.
+      Validator_Count    : Natural := 0;
+      Has_Type_Validator : Boolean := False;
+   end record;
+
+   --  The typed-value facts of this entity.  The BASE implementation
+   --  returns Kind => Kind_Untyped (every other member at its default); a
+   --  flag returns Kind_Flag; each constrained-type generic overrides it
+   --  for its Argument, Option and Environment_Variable types.  No
+   --  behaviour change: a read-only view of the registered constraints.
+   --  @relation(FUNC-HELP-007)
+   function Get_Type_Info (Argument_Instance : Abstract_Argument) return Type_Info;
+
    --  The values the completion engine offers for this argument when it has
    --  neither a completion provider nor a value hint: its declared list of
    --  allowed values, in declaration order.  The BASE implementation returns
@@ -1390,6 +1502,10 @@ private
 
    overriding
    function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type;
+
+   --  Kind => Kind_Flag.  @relation(FUNC-HELP-007)
+   overriding
+   function Get_Type_Info (Flag_Instance : Flag) return Type_Info;
 
    ---------------------------------------------------------------------------
    --  Environment_Variable Type - Private Part

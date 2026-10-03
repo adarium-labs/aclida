@@ -528,6 +528,33 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       end loop;
    end Collect_Involved;
 
+   --  None present: every candidate; more than one: the present ones.
+   overriding
+   procedure Collect_Involved
+     (Self       : Must_Have_Exactly_One_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Into       : in out Cond_If.Involvement_List)
+   is
+      Present_Count : Natural := 0;
+   begin
+      for Arg of Self.Arguments loop
+         if Is_Present (Arg) then
+            Present_Count := Present_Count + 1;
+         end if;
+      end loop;
+      if Present_Count = 0 then
+         for Arg of Self.Arguments loop
+            Cond_If.Add (Into, Arg, Cond_If.Role_Missing_Any);
+         end loop;
+      elsif Present_Count > 1 then
+         for Arg of Self.Arguments loop
+            if Is_Present (Arg) then
+               Cond_If.Add (Into, Arg, Cond_If.Role_Present);
+            end if;
+         end loop;
+      end if;
+   end Collect_Involved;
+
    overriding
    procedure Collect_Involved
      (Self : And_Effect; Is_Present : not null Eff_If.Argument_Present_Function; Into : in out Cond_If.Involvement_List)
@@ -545,5 +572,159 @@ package body Aclida.CLI.Validation.Concrete_Effects is
       Eff_If.Collect_Involved (Self.Left.all, Is_Present, Into);
       Eff_If.Collect_Involved (Self.Right.all, Is_Present, Into);
    end Collect_Involved;
+
+   ---------------------------------------------------------------------------
+   --  Must_Have_Exactly_One_Effect Implementation  @relation(FUNC-VAL-003)
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Evaluate
+     (Self       : Must_Have_Exactly_One_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result
+   is
+      pragma Unreferenced (Get_Value);
+      Present_Count : Natural := 0;
+   begin
+      for Arg of Self.Arguments loop
+         if Is_Present (Arg) then
+            Present_Count := Present_Count + 1;
+         end if;
+      end loop;
+
+      if Present_Count = 0 then
+         --  The Must_Have_One message (same msgid, same text).
+         return
+           Aclida.CLI.Validation.Validation_Failure
+             (I18n_Calls.Tr_Template
+                (Msgid   => "at least one of the options {0} is required",
+                 Ctxt    => "error",
+                 Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
+                 Default =>
+                   To_String_Type ("at least one of the options ")
+                   & Format_Argument_List (Self.Arguments, Self.Count)
+                   & To_String_Type (" is required")));
+      elsif Present_Count > 1 then
+         --  I18N-LOCALIZATION (ctxt "error"): the joined candidate list
+         --  travels as one parameter (§4.6.G limitation).
+         return
+           Aclida.CLI.Validation.Validation_Failure
+             (I18n_Calls.Tr_Template
+                (Msgid   => "only one of the options {0} may be given",
+                 Ctxt    => "error",
+                 Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
+                 Default =>
+                   To_String_Type ("only one of the options ")
+                   & Format_Argument_List (Self.Arguments, Self.Count)
+                   & To_String_Type (" may be given")));
+      end if;
+
+      return Aclida.CLI.Validation.Validation_Success;
+   end Evaluate;
+
+   overriding
+   function To_String (Self : Must_Have_Exactly_One_Effect) return String_Type is
+   begin
+      --  I18N-LOCALIZATION (ctxt "error"): lowercase description, like
+      --  the Must_Have_One one.
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "exactly one of {0} must be present",
+           Ctxt    => "error",
+           Params  => [1 => Format_Argument_List (Self.Arguments, Self.Count)],
+           Default =>
+             To_String_Type ("exactly one of ")
+             & Format_Argument_List (Self.Arguments, Self.Count)
+             & To_String_Type (" must be present"));
+   end To_String;
+
+   overriding
+   function Get_Referenced_Arguments (Self : Must_Have_Exactly_One_Effect) return String_Type_Array is
+      Result : String_Type_Array (1 .. Self.Count);
+   begin
+      for I in 1 .. Self.Count loop
+         Result (I) := Args.Get_Long_Name (Self.Arguments (I));
+      end loop;
+      return Result;
+   end Get_Referenced_Arguments;
+
+   function Must_Have_Exactly_One (Candidate_Arguments : Argument_Access_Array) return Effect_Interface_Ref
+   is (new Must_Have_Exactly_One_Effect'(Count => Candidate_Arguments'Length, Arguments => Candidate_Arguments));
+
+   ---------------------------------------------------------------------------
+   --  Structural Description (ADR-0033 §9)  @relation(FUNC-VAL-014)
+   ---------------------------------------------------------------------------
+
+   --  One node Op over every argument of the list.
+   procedure Append_List_Node (Into : in out Cond_If.Rule_Node_List; Op : Cond_If.Rule_Op; List : Argument_Access_Array)
+   is
+      Node : Cond_If.Rule_Node := (Op => Op, others => <>);
+   begin
+      for Arg of List loop
+         Cond_If.Handle_Vectors.Append (Node.Args, Arg);
+      end loop;
+      Cond_If.Rule_Node_Vectors.Append (Into, Node);
+   end Append_List_Node;
+
+   --  A composite's operand (an Op_Unknown node for a null one).
+   procedure Describe_Child (Child : Effect_Interface_Ref; Into : in out Cond_If.Rule_Node_List; Root : out Positive) is
+      use type Effect_Interface_Ref;
+   begin
+      if Child = null then
+         Cond_If.Append_Leaf (Into, Cond_If.Op_Unknown);
+         Root := Cond_If.Rule_Node_Vectors.Last_Index (Into);
+      else
+         Eff_If.Describe_Into (Child.all, Into, Root);
+      end if;
+   end Describe_Child;
+
+   overriding
+   procedure Describe (Self : Must_Have_Effect; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Append_List_Node (Into, Cond_If.Op_Must_Have, Self.Arguments);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Must_Have_One_Effect; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Append_List_Node (Into, Cond_If.Op_Must_Have_One, Self.Arguments);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Must_Have_Exactly_One_Effect; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Append_List_Node (Into, Cond_If.Op_Exactly_One, Self.Arguments);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Must_Not_Have_Effect; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Append_List_Node (Into, Cond_If.Op_Must_Not_Have, Self.Arguments);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Fail_Effect; Into : in out Cond_If.Rule_Node_List) is
+   begin
+      Cond_If.Rule_Node_Vectors.Append
+        (Into, Cond_If.Rule_Node'(Op => Cond_If.Op_Fail, Message => Self.Custom_Message, others => <>));
+   end Describe;
+
+   overriding
+   procedure Describe (Self : And_Effect; Into : in out Cond_If.Rule_Node_List) is
+      Left, Right : Positive;
+   begin
+      Describe_Child (Self.Left, Into, Left);
+      Describe_Child (Self.Right, Into, Right);
+      Cond_If.Append_Composite (Into, Cond_If.Op_And, Left, Right);
+   end Describe;
+
+   overriding
+   procedure Describe (Self : Or_Effect; Into : in out Cond_If.Rule_Node_List) is
+      Left, Right : Positive;
+   begin
+      Describe_Child (Self.Left, Into, Left);
+      Describe_Child (Self.Right, Into, Right);
+      Cond_If.Append_Composite (Into, Cond_If.Op_Or, Left, Right);
+   end Describe;
 
 end Aclida.CLI.Validation.Concrete_Effects;

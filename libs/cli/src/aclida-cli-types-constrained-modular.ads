@@ -849,6 +849,9 @@ private
    function Get_Allowed_Values_Description (Arg : Modular_Argument) return String_Type;
 
    overriding
+   function Get_Type_Info (Arg : Modular_Argument) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Modular_Argument) return String_Type;
 
    overriding
@@ -884,6 +887,9 @@ private
    function Get_Allowed_Values_Description (Arg : Modular_Option) return String_Type;
 
    overriding
+   function Get_Type_Info (Arg : Modular_Option) return Aclida.CLI.Arguments.Type_Info;
+
+   overriding
    function Get_Default_Value_As_String (Arg : access Modular_Option) return String_Type;
 
    overriding
@@ -917,6 +923,9 @@ private
 
    overriding
    function Get_Allowed_Values_Description (Arg : Modular_Environment_Variable) return String_Type;
+
+   overriding
+   function Get_Type_Info (Arg : Modular_Environment_Variable) return Aclida.CLI.Arguments.Type_Info;
 
    overriding
    function Get_Default_Value_As_String (Arg : access Modular_Environment_Variable) return String_Type;
