@@ -72,13 +72,17 @@ is
       Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
    with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
-   --  Format help with ANSI colors
+   --  Format help with ANSI colors.
+   --  Side_Effects: reads the live Termicap snapshot (Termicap.Capabilities.Get
+   --  fills Termicap's cache) and, when an adaptive style is rendered,
+   --  resolves the terminal background mode (Aclida.Style detection cache,
+   --  possible OSC 11 probe). SPARK callers write S := Format_Terminal_Color (...);
    function Format_Terminal_Color
      (Registry  : Cmd.Command_Registry;
       Cmd_Id    : Cmd.Command_Id;
       Width     : Positive := Aclida.Defaults.Resolved_Terminal_Width;
       Help_Data : Command_Help_Data := Empty_Help_Data) return String_Type
-   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
+   with Side_Effects, Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
 
    ---------------------------------------------------------------------------
    --  Man Page Formatter

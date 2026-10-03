@@ -88,6 +88,15 @@ Accepted as-is for now (no entry): StrictDoc not run locally (structural
 checks only), GNATprove deferred to the SPARK phase, `markdownlint` not
 installed.
 
+**Missing CI step (2026-10-03, see KI-039 in known-issues.md):** no CI job
+runs GNATprove, so SPARK legality regressions went unnoticed (impure
+functions in `Aclida.Terminal`'s SPARK spec, termicap's volatile reads, about
+600 legality errors in `libs/cli`). Add a step that runs
+`alr exec -- gnatprove --mode=check_all` (then the default mode) per Aclida
+crate with `--no-subprojects` (the full closure includes third-party
+`vss_text`, which does not pass), and fails on errors; keep unproved checks
+as a reported metric until the SPARK phase. Not added yet.
+
 ---
 
 ## KI-005 — Message wording and style guide

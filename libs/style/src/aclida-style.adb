@@ -304,8 +304,10 @@ package body Aclida.Style is
    --  v2 — Resolve_Adaptive (FUNC-STYLE-086, 087)
    ---------------------------------------------------------------------------
 
-   function Resolve_Adaptive (Value : Adaptive_Color; Fallback : Background_Mode) return Color_Profile is
-      Mode : constant Background_Mode := Get_Cached_Or_Detect;
+   --  Pure: Mode is the background mode resolved by the caller (see
+   --  Resolve_Background_Mode); no detection happens here.
+   function Resolve_Adaptive
+     (Value : Adaptive_Color; Fallback : Background_Mode; Mode : Background_Mode) return Color_Profile is
    begin
       case Mode is
          when Dark    =>
@@ -331,7 +333,7 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Resolve_Channel
-     (Channel : Color_Channel; Level : Termicap.Color.Color_Level; Fallback : Background_Mode)
+     (Channel : Color_Channel; Level : Termicap.Color.Color_Level; Fallback : Background_Mode; Mode : Background_Mode)
       return Termicap.Downsampling.Downsampled_Color is
    begin
       case Channel.Kind is
@@ -353,7 +355,7 @@ package body Aclida.Style is
             return Resolve_Profile (Channel.Profile_Color, Level);
 
          when Channel_Adaptive =>
-            return Resolve_Profile (Resolve_Adaptive (Channel.Adaptive_Value, Fallback), Level);
+            return Resolve_Profile (Resolve_Adaptive (Channel.Adaptive_Value, Fallback, Mode), Level);
       end case;
    end Resolve_Channel;
 
@@ -653,7 +655,9 @@ package body Aclida.Style is
    ---------------------------------------------------------------------------
 
    function Build_SGR_Open
-     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities) return String_Type
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+      Background   : Background_Mode) return String_Type
    is
       Color_Level  : constant Termicap.Color.Color_Level := Capabilities.Color;
       Has_FG       : constant Boolean := Style_Value.Foreground.Kind /= Channel_None;
@@ -697,7 +701,8 @@ package body Aclida.Style is
          if Has_FG then
             declare
                DC : constant Termicap.Downsampling.Downsampled_Color :=
-                 Resolve_Channel (Style_Value.Foreground, Color_Level, Style_Value.Unknown_Background_Fallback);
+                 Resolve_Channel
+                   (Style_Value.Foreground, Color_Level, Style_Value.Unknown_Background_Fallback, Background);
             begin
                case DC.Level is
                   when Termicap.Color.None         =>
@@ -747,7 +752,8 @@ package body Aclida.Style is
          if Has_BG then
             declare
                DC : constant Termicap.Downsampling.Downsampled_Color :=
-                 Resolve_Channel (Style_Value.Background, Color_Level, Style_Value.Unknown_Background_Fallback);
+                 Resolve_Channel
+                   (Style_Value.Background, Color_Level, Style_Value.Unknown_Background_Fallback, Background);
             begin
                case DC.Level is
                   when Termicap.Color.None         =>
@@ -823,15 +829,9 @@ package body Aclida.Style is
    function Render
      (Style_Value  : Style_Type;
       Text         : String_Type;
-      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type
-   is
-      Open      : constant String_Type := Build_SGR_Open (Style_Value, Capabilities);
-      Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get) return String_Type is
    begin
-      if Length (Open) = 0 then
-         return Text;
-      end if;
-      return Open & Text & To_String_Type (Sgr_Reset);
+      return Render (Style_Value, Text, Capabilities, Resolve_Background_Mode (Style_Value, Capabilities));
    end Render;
 
    ---------------------------------------------------------------------------
@@ -842,16 +842,70 @@ package body Aclida.Style is
      (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
       return String_Type is
    begin
-      return Build_SGR_Open (Style_Value, Capabilities);
+      return Prefix_For (Style_Value, Capabilities, Resolve_Background_Mode (Style_Value, Capabilities));
    end Prefix_For;
 
    function Suffix_For
      (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get)
-      return String_Type
+      return String_Type is
+   begin
+      return Suffix_For (Style_Value, Capabilities, Resolve_Background_Mode (Style_Value, Capabilities));
+   end Suffix_For;
+
+   ---------------------------------------------------------------------------
+   --  Pure render path (explicit Background_Mode)
+   ---------------------------------------------------------------------------
+
+   function Needs_Background_Mode
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities) return Boolean is
+   begin
+      --  Build_SGR_Open stops before resolving any channel when Color = None.
+      return
+        Capabilities.Color /= Termicap.Color.None
+        and then (Style_Value.Foreground.Kind = Channel_Adaptive
+                  or else Style_Value.Background.Kind = Channel_Adaptive);
+   end Needs_Background_Mode;
+
+   function Resolve_Background_Mode
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities) return Background_Mode is
+   begin
+      if Needs_Background_Mode (Style_Value, Capabilities) then
+         return Get_Cached_Or_Detect;
+      end if;
+      return Unknown;
+   end Resolve_Background_Mode;
+
+   function Render
+     (Style_Value  : Style_Type;
+      Text         : String_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+      Background   : Background_Mode) return String_Type
+   is
+      Open      : constant String_Type := Build_SGR_Open (Style_Value, Capabilities, Background);
+      Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
+   begin
+      if Length (Open) = 0 then
+         return Text;
+      end if;
+      return Open & Text & To_String_Type (Sgr_Reset);
+   end Render;
+
+   function Prefix_For
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+      Background   : Background_Mode) return String_Type is
+   begin
+      return Build_SGR_Open (Style_Value, Capabilities, Background);
+   end Prefix_For;
+
+   function Suffix_For
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+      Background   : Background_Mode) return String_Type
    is
       Sgr_Reset : constant String := [ESC, '[', '0', 'm'];
    begin
-      if Length (Build_SGR_Open (Style_Value, Capabilities)) > 0 then
+      if Length (Build_SGR_Open (Style_Value, Capabilities, Background)) > 0 then
          return To_String_Type (Sgr_Reset);
       else
          return Empty_String;

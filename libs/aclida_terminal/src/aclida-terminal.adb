@@ -313,10 +313,13 @@ is
    --  The callback shape lets both the I/O sink path (Emit) and the pure
    --  concatenation path (Render_To_String_Type) share the walking logic
    --  without duplication.
+   --  Background is the resolved background mode (Resolve_Background_Mode):
+   --  the walk itself never consults the detection cache.
    procedure Walk_Buffer
      (B             : Terminal_Buffer;
       Caps_Snap     : Termicap.Capabilities.Terminal_Capabilities;
       Color_Enabled : Boolean;
+      Background    : Aclida.Style.Background_Mode;
       Write_Run     : not null access procedure (Content : String_Types.String_Type))
    is
       Text_Len   : constant Natural := String_Types.Length (B.Text);
@@ -333,11 +336,11 @@ is
             end if;
             if Span.Length > 0 then
                if Color_Enabled then
-                  Write_Run (Aclida.Style.Prefix_For (Span.Style, Caps_Snap));
+                  Write_Run (Aclida.Style.Prefix_For (Span.Style, Caps_Snap, Background));
                end if;
                Write_Run (String_Types.Slice (B.Text, Span.Start_Offset, Span_End));
                if Color_Enabled then
-                  Write_Run (Aclida.Style.Suffix_For (Span.Style, Caps_Snap));
+                  Write_Run (Aclida.Style.Suffix_For (Span.Style, Caps_Snap, Background));
                end if;
                Cursor := Span_End + 1;
             end if;
@@ -355,9 +358,19 @@ is
          Put_To_Sink (T, Content);
       end Write_To_Sink;
 
+      --  Resolved once per Emit, and only when an adaptive span is emitted
+      --  in color (no detection otherwise).
+      Background : Aclida.Style.Background_Mode := Aclida.Style.Unknown;
    begin
+      if T.Color_Enabled then
+         Background := Resolve_Background_Mode (B, T.Caps_Snapshot);
+      end if;
       Walk_Buffer
-        (B => B, Caps_Snap => T.Caps_Snapshot, Color_Enabled => T.Color_Enabled, Write_Run => Write_To_Sink'Access);
+        (B             => B,
+         Caps_Snap     => T.Caps_Snapshot,
+         Color_Enabled => T.Color_Enabled,
+         Background    => Background,
+         Write_Run     => Write_To_Sink'Access);
    end Emit;
 
    procedure Emit_Line (T : in out Terminal; B : Terminal_Buffer) is
@@ -397,7 +410,9 @@ is
    ---------------------------------------------------------------------------
 
    function Render_To_String_Type
-     (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type
+     (B          : Terminal_Buffer;
+      Caps       : Termicap.Capabilities.Terminal_Capabilities;
+      Background : Aclida.Style.Background_Mode) return String_Types.String_Type
    is
       Color_Enabled : constant Boolean := Caps.Color /= Termicap.Color.None;
       Result        : String_Types.String_Type := String_Types.Empty_String;
@@ -408,8 +423,37 @@ is
       end Append_To_Result;
 
    begin
-      Walk_Buffer (B => B, Caps_Snap => Caps, Color_Enabled => Color_Enabled, Write_Run => Append_To_Result'Access);
+      Walk_Buffer
+        (B             => B,
+         Caps_Snap     => Caps,
+         Color_Enabled => Color_Enabled,
+         Background    => Background,
+         Write_Run     => Append_To_Result'Access);
       return Result;
    end Render_To_String_Type;
+
+   function Needs_Background_Mode
+     (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Boolean is
+   begin
+      for I in 1 .. Natural (Style_Span_Vectors.Length (B.Spans)) loop
+         declare
+            Span : constant Style_Span := Style_Span_Vectors.Element (B.Spans, I);
+         begin
+            if Span.Length > 0 and then Aclida.Style.Needs_Background_Mode (Span.Style, Caps) then
+               return True;
+            end if;
+         end;
+      end loop;
+      return False;
+   end Needs_Background_Mode;
+
+   function Resolve_Background_Mode
+     (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Aclida.Style.Background_Mode is
+   begin
+      if Needs_Background_Mode (B, Caps) then
+         return Aclida.Style.Current_Background_Mode;
+      end if;
+      return Aclida.Style.Unknown;
+   end Resolve_Background_Mode;
 
 end Aclida.Terminal;

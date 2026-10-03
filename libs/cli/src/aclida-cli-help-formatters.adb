@@ -46,9 +46,11 @@ is
    --  _Color entry point always emits ANSI escapes, matching the
    --  historical behaviour of Format_Terminal_Color (which ignored TTY
    --  detection).
-   function Forced_Color_Caps return Termicap.Capabilities.Terminal_Capabilities is
-      Live : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+   --  Side_Effects: Termicap.Capabilities.Get fills Termicap's cache.
+   function Forced_Color_Caps return Termicap.Capabilities.Terminal_Capabilities with Side_Effects is
+      Live : Termicap.Capabilities.Terminal_Capabilities;
    begin
+      Live := Termicap.Capabilities.Get;
       return
         Termicap.Capabilities.Assemble
           (TTY_Stdin  => Live.TTY_Stdin,
@@ -222,9 +224,16 @@ is
       use type Aclida.Terminal.Terminal_Buffer;
       C    : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Desc : constant String_Type := Cmd.Get_Description (C);
-      Caps : constant Termicap.Capabilities.Terminal_Capabilities := Forced_Color_Caps;
+      Caps : Termicap.Capabilities.Terminal_Capabilities;
       Buf  : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
+
+      --  Background mode for the adaptive styles, resolved (detected) at
+      --  most once, and only when a style that needs it is rendered.
+      Background          : Aclida.Style.Background_Mode := Aclida.Style.Unknown;
+      Background_Resolved : Boolean := False;
    begin
+      Caps := Forced_Color_Caps;
+
       --  NAME section
       Buf :=
         Buf
@@ -344,19 +353,29 @@ is
                --  emits OSC 8 sequences when supported by the terminal.
                --  We splice the result via Plain because the OSC 8 bytes
                --  are pure ASCII and bypass user-content invariants.
+               if not Background_Resolved
+                 and then Aclida.Style.Needs_Background_Mode (Aclida.Defaults.Help_Styles.Hyperlink, Caps)
+               then
+                  Background := Aclida.Style.Current_Background_Mode;
+                  Background_Resolved := True;
+               end if;
                Buf :=
                  Buf
                  & Aclida.Terminal.Plain
                      (Aclida.Style.Hyperlink
                         (Url_Text     => URL,
-                         Label_Text   => Aclida.Style.Render (Aclida.Defaults.Help_Styles.Hyperlink, URL, Caps),
+                         Label_Text   =>
+                           Aclida.Style.Render (Aclida.Defaults.Help_Styles.Hyperlink, URL, Caps, Background),
                          Capabilities => Caps));
             end;
          end loop;
          Buf := Buf & Aclida.Terminal.Plain (LF_ST);
       end if;
 
-      return Aclida.Terminal.Render_To_String_Type (Buf, Caps);
+      if not Background_Resolved then
+         Background := Aclida.Terminal.Resolve_Background_Mode (Buf, Caps);
+      end if;
+      return Aclida.Terminal.Render_To_String_Type (Buf, Caps, Background);
    end Format_Terminal_Color;
 
    ---------------------------------------------------------------------------

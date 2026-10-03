@@ -298,12 +298,20 @@ is
    --  supported by opening separate Terminal handles per sink.
    --
    --  The resolved Color_Enabled flag is stored in the handle and is
-   --  NOT re-decided on subsequent Emit calls. Performs no I/O.
+   --  NOT re-decided on subsequent Emit calls. Open writes nothing to the
+   --  sink, but it is not a pure function: Termicap.Capabilities.Get fills
+   --  Termicap's capability cache (running the detection, DA1 probe
+   --  included, on the first call), and NO_COLOR is read from the
+   --  environment. Hence Side_Effects. SPARK code cannot call it (a function
+   --  with side effects may only be called as the right-hand side of an
+   --  assignment, and Terminal is limited); open the handle in non-SPARK
+   --  code and pass it down.
    --
    --  @param Kind  Which sink to attach to.
    --  @param Color Caller's color preference.
    --  @return A Terminal handle initialized with the snapshot.
-   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal;
+   function Open (Kind : Sink_Kind; Color : Color_Mode := Auto) return Terminal
+   with Side_Effects;
 
    --  Pure accessors over the snapshot taken at Open.
 
@@ -357,14 +365,19 @@ is
    --  String_Types.Text_IO.
    --
    --  Algorithm (T8):
+   --    When Color_Enabled in T, Background := Resolve_Background_Mode
+   --    (B, T.Caps_Snapshot) once (detection only if an adaptive span
+   --    is emitted in color), else Unknown.
    --    For each plain run in B (uncovered range of B.Text), call
    --    String_Types.Text_IO.Put (Sink, Run_Content).
    --    For each styled span in B (only if Color_Enabled in T):
    --      1. String_Types.Text_IO.Put (Sink,
-   --           Aclida.Style.Prefix_For (Span.Style, T.Caps_Snapshot));
+   --           Aclida.Style.Prefix_For (Span.Style, T.Caps_Snapshot,
+   --                                    Background));
    --      2. String_Types.Text_IO.Put (Sink, Span_Content);
    --      3. String_Types.Text_IO.Put (Sink,
-   --           Aclida.Style.Suffix_For (Span.Style, T.Caps_Snapshot));
+   --           Aclida.Style.Suffix_For (Span.Style, T.Caps_Snapshot,
+   --                                    Background));
    --    When Color_Enabled is False, the styled-span loop reduces to a
    --    single Put of Span_Content (Prefix_For / Suffix_For are not
    --    called).
@@ -418,20 +431,56 @@ is
    --  plain content otherwise).
    --
    --  Equivalent in observable result to Open (Capture, Always) +
-   --  Emit (..., B) + Captured (...), but with explicit Caps (no
-   --  Termicap query, no NO_COLOR consultation) and no Terminal handle.
-   --  Intended for AUnit tests that want deterministic, environment-
-   --  independent comparisons. Not for production callers.
+   --  Emit (..., B) + Captured (...), but with explicit Caps and
+   --  Background (no Termicap query, no NO_COLOR consultation, no
+   --  background-mode detection) and no Terminal handle. A pure function:
+   --  everything it reads is a parameter. Intended for AUnit tests that
+   --  want deterministic, environment-independent comparisons, and for
+   --  callers that render a buffer to a String_Type.
+   --
+   --  Background is the terminal background mode used to resolve the
+   --  Adaptive_Color channels of the span styles (see
+   --  Aclida.Style.Render). Pass Resolve_Background_Mode (B, Caps) to get
+   --  the bytes Emit would produce on the live terminal, or a fixed mode
+   --  for reproducible output. It is ignored when no span style is
+   --  adaptive (Needs_Background_Mode (B, Caps) = False).
    --
    --  Like Captured, the returned String_Type is OUTPUT bytes, not
    --  user-composable text -- do not measure it with Display_Width or
    --  feed it to wrapping primitives.
    --
-   --  @param B    The buffer to render.
-   --  @param Caps The terminal capabilities to render against.
+   --  @param B          The buffer to render.
+   --  @param Caps       The terminal capabilities to render against.
+   --  @param Background The resolved terminal background mode.
    --  @return The rendered String_Type (interleaved content + ANSI).
    function Render_To_String_Type
-     (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return String_Types.String_Type;
+     (B          : Terminal_Buffer;
+      Caps       : Termicap.Capabilities.Terminal_Capabilities;
+      Background : Aclida.Style.Background_Mode) return String_Types.String_Type;
+
+   --  True iff rendering B under Caps consults the background mode: some
+   --  non-empty span has a style for which
+   --  Aclida.Style.Needs_Background_Mode (Style, Caps) holds.
+   --
+   --  @param B    The buffer to render.
+   --  @param Caps The terminal capabilities to render against.
+   --  @return Whether Render_To_String_Type depends on its Background.
+   function Needs_Background_Mode
+     (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Boolean;
+
+   --  Aclida.Style.Current_Background_Mode when Needs_Background_Mode (B,
+   --  Caps), else Unknown without touching the detection cache. The one
+   --  detecting call of the render path: resolve once, then render with
+   --  Render_To_String_Type. A function with side effects (detection
+   --  cache, possible OSC 11 probe): SPARK callers write
+   --  Mode := Resolve_Background_Mode (B, Caps);
+   --
+   --  @param B    The buffer to render.
+   --  @param Caps The terminal capabilities to render against.
+   --  @return The background mode to pass to Render_To_String_Type.
+   function Resolve_Background_Mode
+     (B : Terminal_Buffer; Caps : Termicap.Capabilities.Terminal_Capabilities) return Aclida.Style.Background_Mode
+   with Side_Effects;
 
 private
 

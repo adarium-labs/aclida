@@ -11,6 +11,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-002 | Parsing / dispatch | Operands after `--` are still resolved as subcommands          | fixed (`e4fd71e`) |
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
+| KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -315,3 +316,96 @@ anystrings `Text_IO_Test`; its test binary is bound with `-Wb` so that
 `wide_wide_string` prints `c3 a9 e2 86 92`. Breaking (anystrings):
 `String_Types.Text_IO.File_Type` is `Ada.Text_IO.File_Type` on the wide
 backends; nothing in Aclida depended on the old type.
+
+---
+
+## KI-039 — GNATprove rejects impure functions in SPARK specs
+
+**Found:** 2026-10-03, `cd libs/cli && alr exec -- gnatprove -P aclida_cli.gpr`
+(about 60 s, exit 1). The analysis covers the whole project closure, termicap
+included.
+
+**Symptom.** Legality errors before any proof:
+
+```
+aclida-terminal.ads:306:13: error: nonvolatile function "Open" with volatile
+  input global "Termicap.Capabilities.Cache" is not allowed in SPARK [E0006]
+aclida-terminal.ads:433:13: error: function "Render_To_String_Type" with output
+  global "Aclida.Style.Detection_Cache" is not allowed in SPARK [E0005]
+termicap-tty.ads:62:13: error: nonvolatile function "Is_TTY" with volatile
+  input global "Override_State" is not allowed in SPARK [E0006]
+```
+
+plus the same class on termicap's `Probe_Wcwidth_Level`, `Detect`,
+`Detect_Full`, `Get_Full` (`termicap --mode=check` failed too).
+
+**Root cause.** GNATprove generates the globals of SPARK_Mode Off bodies, and a
+protected object counts as volatile. The SPARK specs declared plain functions
+over bodies that read or fill protected state: termicap's capability caches,
+its OSC session guard and `Override_State`; `Aclida.Style`'s background-mode
+cache, reached by `Render_To_String_Type` through `Walk_Buffer` →
+`Prefix_For` / `Suffix_For` → `Build_SGR_Open` → `Resolve_Channel` →
+`Resolve_Adaptive` → `Get_Cached_Or_Detect` (cache install and a possible
+OSC 11 probe). In termicap a `pragma SPARK_Mode (Off)` meant for the
+`*_Full` section followed `Get`, so it applied to `Get` alone.
+
+**Fix (2026-10-03).**
+
+* termicap `2883ec6` (and `4175ad4`, test build on stock AUnit 26):
+  `Volatile_Function` on `Get_Override`, `TTY.Is_TTY` / `Query_All`,
+  `Color.Detect_Color_Level`; `Side_Effects` on `Capabilities.Detect`, `Get`,
+  `Detect_Full`, `Get_Full` and `Wcwidth.Probe_Wcwidth_Level`; the misplaced
+  pragma removed; `Scoped_Override` made limited private (controlled
+  completion in a SPARK_Mode Off private part); `Reset_Override` lost its
+  `Post => Get_Override = Auto` (a volatile call is illegal there);
+  `Environment.To_Lower_String` given a contract (GNATprove 15.1 bug box
+  without it). Termicap now passes `--mode=check_all` and the default mode
+  (no error, 218 unproved medium checks).
+* `Aclida.Style`: a pure render path. `Render`, `Prefix_For` and
+  `Suffix_For` gain overloads with an explicit `Background : Background_Mode`
+  that touch neither the detection cache nor `Termicap.Capabilities.Get`;
+  `Needs_Background_Mode (Style, Caps)` (pure) and
+  `Resolve_Background_Mode (Style, Caps)` (`Side_Effects`, detects only when
+  needed). The detecting forms delegate to them.
+  `Current_Background_Mode` is `Side_Effects`,
+  `Current_Background_Detection_Strategy` `Volatile_Function`.
+* `Aclida.Terminal`: `Render_To_String_Type (B, Caps, Background)` is pure
+  (breaking: the `Background` parameter is new and required);
+  `Needs_Background_Mode (B, Caps)` and `Resolve_Background_Mode (B, Caps)`
+  (`Side_Effects`) added; `Open` is `Side_Effects`; `Emit` resolves the mode
+  once per call, only for an adaptive span emitted in color.
+* `Aclida.CLI.Help.Formatters.Format_Terminal_Color` is `Side_Effects` (it
+  reads the live snapshot and may detect the background);
+  `Aclida.CLI.Errors` resolves the mode before rendering.
+
+Rendered bytes are unchanged (goldens, unit suites on the five backends,
+`tools/run_e2e.sh --all-backends`). Only the number of background probes
+under `Always_Check` can drop (one per render instead of one per adaptive
+channel).
+
+**Still open.** `gnatprove -P aclida_cli.gpr` is still red, for reasons the
+errors above used to hide (gnatprove stops dispatching units after the first
+failures, and `gnatprove.out` keeps stale per-unit results):
+
+1. Third-party `vss_text` (in the closure through anystrings, whatever the
+   backend): `vss-implementation-referrers.ads` fails SPARK checking on its
+   own ("`Magic_String_Base'Class` is not allowed in SPARK (due to controlled
+   types)", reproducible with `-u vss-implementation-referrers.ads`), and
+   gnat2why overflows the 8 MB stack on the UCD tables (`ulimit -s 65520`
+   works around the latter).
+2. `libs/cli` itself (`--no-subprojects`, first batch only): about 600
+   legality errors in SPARK_Mode On units: `aclida-cli-execution` (450,
+   records with access-to-subprogram components "whose primitive equality is
+   not in SPARK"), `-prerequisites` (38, limited views), `-command` (27),
+   `-hooks` (24), `-context` (17), `-help` (38: `Generate_Help`,
+   `Format_Flag`, … write the style detection cache through live
+   `Style.Render`; `Resolved_Terminal_Width` reads termicap's cache),
+   `-help-renderer`, `-parsing-parser` (calls SPARK_Mode Off functions),
+   `-parsing-lexer` (box aggregate).
+
+Suggested direction: decide per unit between a real SPARK port and an
+explicit, documented SPARK_Mode Off boundary; scope the CI command to the
+Aclida projects (`--no-subprojects` per crate, or third-party projects
+marked externally built) so vendor code does not block it. The other crates
+are clean with `--no-subprojects`: `aclida_terminal`, `style`, `common`,
+`reflow`, `layout`, `docgen` (no error).

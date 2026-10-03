@@ -253,14 +253,16 @@ package body Aclida.CLI.Errors is
 
    --  Render with Color forced to True_Color.
    function To_Output_String_Colored (B : Aclida.Terminal.Terminal_Buffer) return String_Type is
+      Caps : constant Termicap.Capabilities.Terminal_Capabilities := Forced_Color_Caps;
    begin
-      return Aclida.Terminal.Render_To_String_Type (B, Forced_Color_Caps);
+      return Aclida.Terminal.Render_To_String_Type (B, Caps, Aclida.Terminal.Resolve_Background_Mode (B, Caps));
    end To_Output_String_Colored;
 
-   --  Render with Color forced to None.
+   --  Render with Color forced to None (no SGR, so the background mode is
+   --  never consulted).
    function To_Output_String_Plain (B : Aclida.Terminal.Terminal_Buffer) return String_Type is
    begin
-      return Aclida.Terminal.Render_To_String_Type (B, Plain_Caps);
+      return Aclida.Terminal.Render_To_String_Type (B, Plain_Caps, Aclida.Style.Unknown);
    end To_Output_String_Plain;
 
    --  -------------------------------------------------------------------
@@ -539,7 +541,12 @@ package body Aclida.CLI.Errors is
       if Count = 0 then
          return Empty_String;
       end if;
-      return Aclida.Terminal.Render_To_String_Type (Build_Suggestions_Buffer (Suggestions, Count), Live);
+      declare
+         Buffer : constant Aclida.Terminal.Terminal_Buffer := Build_Suggestions_Buffer (Suggestions, Count);
+      begin
+         return
+           Aclida.Terminal.Render_To_String_Type (Buffer, Live, Aclida.Terminal.Resolve_Background_Mode (Buffer, Live));
+      end;
    end Format_Suggestions;
 
    function Format_Error (Error : CLI_Error) return String_Type is

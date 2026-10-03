@@ -580,6 +580,50 @@ package Aclida.Style is
       return String_Type;
 
    ---------------------------------------------------------------------------
+   --  Pure render path (explicit Background_Mode)
+   ---------------------------------------------------------------------------
+
+   --  The Render / Prefix_For / Suffix_For above resolve an adaptive channel
+   --  through the package-private detection cache (and may probe the
+   --  terminal with Detect_Theme): they are not functions in the SPARK sense.
+   --  The overloads below take the Background_Mode as a parameter and read
+   --  nothing else: no detection cache, no Termicap.Capabilities.Get, no I/O.
+   --  Resolve the mode once with Resolve_Background_Mode (only when
+   --  Needs_Background_Mode says so) and pass it down; with that value they
+   --  produce exactly the bytes of the detecting forms.
+
+   --  True iff rendering Style_Value under Capabilities consults the
+   --  background mode: Capabilities.Color /= None and the foreground or the
+   --  background channel is an Adaptive_Color.
+   function Needs_Background_Mode
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities) return Boolean;
+
+   --  Current_Background_Mode when Needs_Background_Mode (Style_Value,
+   --  Capabilities), else Unknown (no cache access, no probe).  This is the
+   --  only detecting call of the pure path.
+   function Resolve_Background_Mode
+     (Style_Value : Style_Type; Capabilities : Termicap.Capabilities.Terminal_Capabilities) return Background_Mode
+   with Side_Effects;
+
+   --  Render with an already-resolved background mode (see above).
+   function Render
+     (Style_Value  : Style_Type;
+      Text         : String_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+      Background   : Background_Mode) return String_Type;
+
+   --  Prefix_For / Suffix_For with an already-resolved background mode.
+   function Prefix_For
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+      Background   : Background_Mode) return String_Type;
+
+   function Suffix_For
+     (Style_Value  : Style_Type;
+      Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+      Background   : Background_Mode) return String_Type;
+
+   ---------------------------------------------------------------------------
    --  Hyperlink — Total Form (FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
 
@@ -666,7 +710,9 @@ package Aclida.Style is
    --  already encapsulated in Detect_Theme.
    --  @relation(FUNC-STYLE-061)
    --  @relation(FUNC-STYLE-063)
-   function Current_Background_Mode return Background_Mode;
+   --  Side_Effects: fills the detection cache (and may probe the terminal).
+   function Current_Background_Mode return Background_Mode
+   with Side_Effects;
 
    --  Clears the package-private detection cache unconditionally
    --  (regardless of the active Background_Detection_Strategy).  The next
@@ -684,7 +730,10 @@ package Aclida.Style is
 
    --  Returns the currently active Background_Detection_Strategy.
    --  @relation(FUNC-STYLE-061)
-   function Current_Background_Detection_Strategy return Background_Detection_Strategy;
+   --  Volatile_Function: reads the protected detection cache, which any task
+   --  may change between two calls.
+   function Current_Background_Detection_Strategy return Background_Detection_Strategy
+   with Volatile_Function;
 
    ---------------------------------------------------------------------------
    --  Named 16-Color Convenience Constants (FUNC-STYLE-006)

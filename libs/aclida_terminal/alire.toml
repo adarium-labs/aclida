@@ -21,7 +21,7 @@ aclida_style = "*"
 [[pins]]
 
 functional = { path = "../../../functional" }  # clone of abitofhelp/functional at 9795914
-termicap = { path = "../../../termicap" }  # clone of adarium-labs/termicap at 84b1cb4
+termicap = { path = "../../../termicap" }  # clone of adarium-labs/termicap at 2883ec6
 anystrings = { path = "../../../anystring" }
 umwi = { path = "../../../umwi" }
 aclida_style = { path = "../style" }

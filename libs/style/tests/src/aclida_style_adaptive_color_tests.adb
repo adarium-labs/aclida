@@ -11,8 +11,12 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
+with String_Types;     use String_Types;
+with Termicap.Capabilities;
+with Termicap.Color;
 with Termicap.Downsampling;
 with Aclida.Style;
+with Aclida_Style_Test_Support;
 
 package body Aclida_Style_Adaptive_Color_Tests is
 
@@ -101,6 +105,19 @@ package body Aclida_Style_Adaptive_Color_Tests is
    procedure Test_Structural_Equality_Symmetry (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
+   --  Forward declarations — pure render path (explicit Background_Mode)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-STYLE-086) @relation(FUNC-STYLE-087)
+   procedure Test_Pure_Render_Picks_Profile_From_Background (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-086)
+   procedure Test_Needs_Background_Mode (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  @relation(FUNC-STYLE-086)
+   procedure Test_Resolve_Background_Mode_Unknown_When_Not_Needed (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   ---------------------------------------------------------------------------
    --  Name and Registration
    ---------------------------------------------------------------------------
 
@@ -174,6 +191,20 @@ package body Aclida_Style_Adaptive_Color_Tests is
         (T,
          (Test_Structural_Equality_Symmetry'Access,
           AUnit.Format ("Adaptive_Color equality is symmetric: A=B implies B=A"))); --  @relation(FUNC-STYLE-088)
+
+      --  Pure render path
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Pure_Render_Picks_Profile_From_Background'Access,
+          AUnit.Format ("Pure Render/Prefix_For/Suffix_For take the profile from the Background parameter")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Needs_Background_Mode'Access,
+          AUnit.Format ("Needs_Background_Mode iff an adaptive channel is rendered in color")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Resolve_Background_Mode_Unknown_When_Not_Needed'Access,
+          AUnit.Format ("Resolve_Background_Mode is Unknown when no adaptive channel is rendered")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -342,6 +373,66 @@ package body Aclida_Style_Adaptive_Color_Tests is
       Assert
         (A_Equals_B = B_Equals_A, "Adaptive_Color equality must be symmetric: A=B must imply B=A (OQ-V2-5 symmetry)");
    end Test_Structural_Equality_Symmetry;
+
+   ---------------------------------------------------------------------------
+   --  Pure render path (explicit Background_Mode)
+   ---------------------------------------------------------------------------
+
+   --  Light => RGB (1,2,3), Dark => RGB (4,5,6); fallback Light by default.
+   function Adaptive_Style return Style.Style_Type
+   is (Style.With_Foreground
+         (Style.New_Style, Style.Adaptive_Color_For (Light => Make_Profile (1, 2, 3), Dark => Make_Profile (4, 5, 6))));
+
+   --  @relation(FUNC-STYLE-086) @relation(FUNC-STYLE-087)
+   procedure Test_Pure_Render_Picks_Profile_From_Background (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Caps       : constant Termicap.Capabilities.Terminal_Capabilities := Aclida_Style_Test_Support.Make_Caps;
+      Text       : constant String_Type := To_String_Type ("x");
+      ESC        : constant Character := Character'Val (27);
+      Dark_Open  : constant String := ESC & "[38;2;4;5;6m";
+      Light_Open : constant String := ESC & "[38;2;1;2;3m";
+      Reset      : constant String := ESC & "[0m";
+   begin
+      Assert
+        (To_Latin_1 (Style.Render (Adaptive_Style, Text, Caps, Style.Dark)) = Dark_Open & "x" & Reset,
+         "Background => Dark must select the Dark profile");
+      Assert
+        (To_Latin_1 (Style.Render (Adaptive_Style, Text, Caps, Style.Light)) = Light_Open & "x" & Reset,
+         "Background => Light must select the Light profile");
+      Assert
+        (To_Latin_1 (Style.Render (Adaptive_Style, Text, Caps, Style.Unknown)) = Light_Open & "x" & Reset,
+         "Background => Unknown must use the Unknown_Background_Fallback (Light)");
+      Assert
+        (To_Latin_1 (Style.Prefix_For (Adaptive_Style, Caps, Style.Dark)) = Dark_Open,
+         "Prefix_For with Background => Dark must open with the Dark profile");
+      Assert
+        (To_Latin_1 (Style.Suffix_For (Adaptive_Style, Caps, Style.Dark)) = Reset,
+         "Suffix_For must close with the SGR reset");
+   end Test_Pure_Render_Picks_Profile_From_Background;
+
+   --  @relation(FUNC-STYLE-086)
+   procedure Test_Needs_Background_Mode (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Color_Caps : constant Termicap.Capabilities.Terminal_Capabilities := Aclida_Style_Test_Support.Make_Caps;
+      Plain_Caps : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Aclida_Style_Test_Support.Make_Caps (Color_Level => Termicap.Color.None);
+      Literal    : constant Style.Style_Type := Style.With_Foreground (Style.New_Style, Make_RGB (1, 2, 3));
+   begin
+      Assert (Style.Needs_Background_Mode (Adaptive_Style, Color_Caps), "adaptive channel in color needs the mode");
+      Assert (not Style.Needs_Background_Mode (Adaptive_Style, Plain_Caps), "no SGR at Color = None: mode unused");
+      Assert (not Style.Needs_Background_Mode (Literal, Color_Caps), "literal channel does not need the mode");
+   end Test_Needs_Background_Mode;
+
+   --  @relation(FUNC-STYLE-086)
+   procedure Test_Resolve_Background_Mode_Unknown_When_Not_Needed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      use type Style.Background_Mode;
+      pragma Unreferenced (T);
+      Literal : constant Style.Style_Type := Style.With_Foreground (Style.New_Style, Make_RGB (1, 2, 3));
+      Mode    : constant Style.Background_Mode :=
+        Style.Resolve_Background_Mode (Literal, Aclida_Style_Test_Support.Make_Caps);
+   begin
+      Assert (Mode = Style.Unknown, "no adaptive channel: Resolve_Background_Mode must not detect (Unknown)");
+   end Test_Resolve_Background_Mode_Unknown_When_Not_Needed;
 
    ---------------------------------------------------------------------------
    --  Suite Function

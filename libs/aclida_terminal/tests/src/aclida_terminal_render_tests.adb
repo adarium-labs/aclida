@@ -40,6 +40,7 @@ package body Aclida_Terminal_Render_Tests is
    procedure Test_Render_Styled_With_Color_Wraps_ANSI (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Render_Mixed_Plain_And_Styled (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Render_Preserves_NonLatin1 (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Render_Adaptive_Uses_Background (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (Self : Render_Test) return AUnit.Message_String is
@@ -71,6 +72,10 @@ package body Aclida_Terminal_Render_Tests is
       AUnit.Test_Cases.Add_Routine
         (Self,
          (Test_Render_Preserves_NonLatin1'Access, AUnit.Format ("Render preserves non-Latin-1 content end-to-end")));
+      AUnit.Test_Cases.Add_Routine
+        (Self,
+         (Test_Render_Adaptive_Uses_Background'Access,
+          AUnit.Format ("Render resolves adaptive spans from the Background parameter only")));
    end Register_Tests;
 
    ----------------------------------------------------------------------------
@@ -81,7 +86,8 @@ package body Aclida_Terminal_Render_Tests is
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.True_Color);
-      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (Aclida.Terminal.Empty_Buffer, Caps);
+      Rendered : constant String_Type :=
+        Aclida.Terminal.Render_To_String_Type (Aclida.Terminal.Empty_Buffer, Caps, Aclida.Style.Unknown);
    begin
       Assert (Length (Rendered) = 0, "Empty buffer should render to empty String_Type");
    end Test_Render_Empty_Buffer;
@@ -91,7 +97,8 @@ package body Aclida_Terminal_Render_Tests is
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.None);
       Input    : constant String_Type := To_String_Type ("plain");
-      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (Aclida.Terminal.Plain (Input), Caps);
+      Rendered : constant String_Type :=
+        Aclida.Terminal.Render_To_String_Type (Aclida.Terminal.Plain (Input), Caps, Aclida.Style.Unknown);
    begin
       Assert (Rendered = Input, "Plain text with Color=None should round-trip unchanged");
    end Test_Render_Plain_No_Color;
@@ -102,7 +109,7 @@ package body Aclida_Terminal_Render_Tests is
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.None);
       Style    : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Red);
       B        : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, To_String_Type ("hi"));
-      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps);
+      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps, Aclida.Style.Unknown);
    begin
       Assert (Rendered = To_String_Type ("hi"), "Styled buffer with Color=None should render as plain content");
       Assert (Index (Rendered, String'((1 => ESC))) = 0, "No ESC byte should be emitted when Color=None");
@@ -114,7 +121,7 @@ package body Aclida_Terminal_Render_Tests is
         Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.True_Color);
       Style    : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Bold;
       B        : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, To_String_Type ("bold"));
-      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps);
+      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps, Aclida.Style.Unknown);
    begin
       --  We don't check the exact escape byte sequence -- just that ANSI
       --  bytes appear (an ESC and a reset 'm') and the user content is
@@ -133,7 +140,7 @@ package body Aclida_Terminal_Render_Tests is
           (Aclida.Terminal.Plain (To_String_Type ("<")),
            Aclida.Terminal.Concat
              (Aclida.Terminal.Styled (Style, To_String_Type ("center")), Aclida.Terminal.Plain (To_String_Type (">"))));
-      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps);
+      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps, Aclida.Style.Unknown);
    begin
       --  Color=None -> output equals plain concatenation.
       Assert (Rendered = To_String_Type ("<center>"), "Plain-styled-plain render should match concat (Color=None)");
@@ -153,11 +160,33 @@ package body Aclida_Terminal_Render_Tests is
       Bytes    : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
       Input    : constant String_Type := Get_Value_Or (Decode_UTF_8 (Bytes), To_String_Type (Bytes));
       B        : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Plain (Input);
-      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps);
+      Rendered : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps, Aclida.Style.Unknown);
    begin
       Assert (Rendered = Input, "Render must preserve non-Latin-1 content code-point-identical");
       Assert (Length (Rendered) = Length (Input), "Render must preserve code-point length");
    end Test_Render_Preserves_NonLatin1;
+
+   procedure Test_Render_Adaptive_Uses_Background (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Caps     : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.Extended_256);
+      Adaptive : constant Aclida.Style.Adaptive_Color :=
+        Aclida.Style.Adaptive_Color_For
+          (Light => Aclida.Style.With_Color_256 (Aclida.Style.Empty_Color_Profile, 130),
+           Dark  => Aclida.Style.With_Color_256 (Aclida.Style.Empty_Color_Profile, 200));
+      Style    : constant Aclida.Style.Style_Type := Aclida.Style.New_Style.With_Foreground (Adaptive);
+      B        : constant Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Styled (Style, To_String_Type ("a"));
+      Dark     : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps, Aclida.Style.Dark);
+      Light    : constant String_Type := Aclida.Terminal.Render_To_String_Type (B, Caps, Aclida.Style.Light);
+   begin
+      Assert (Aclida.Terminal.Needs_Background_Mode (B, Caps), "an adaptive span rendered in color needs the mode");
+      Assert (Index (Dark, String'(ESC & "[38;5;200m")) > 0, "Background => Dark must select the Dark profile");
+      Assert (Index (Light, String'(ESC & "[38;5;130m")) > 0, "Background => Light must select the Light profile");
+      Assert
+        (not Aclida.Terminal.Needs_Background_Mode
+               (B, Aclida_Terminal_Test_Support.Make_Caps (Color_Level => Termicap.Color.None)),
+         "no SGR at Color = None: the mode is not needed");
+   end Test_Render_Adaptive_Uses_Background;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Ret : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
