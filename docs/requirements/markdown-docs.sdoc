@@ -105,11 +105,20 @@ Revision history:
     ``commands``, ``recursive``, env names derived from the per-object
     ``x-aclida-env``, hidden standalone entities skipped, positional kind
     from ``x-aclida-type``).  Statuses unchanged.
+  * 2026-10-03 — aclida-2 facets rendered (ADR-0033 follow-up, twin of the man
+    additions): new REQ-MKDN-008 (Constraints), REQ-MKDN-009 (typed values),
+    REQ-MKDN-010 (positional and standalone environment parity), REQ-MKDN-011
+    (root: value precedence, Shortcuts, Notes, Metadata), REQ-MKDN-012
+    (non-goals, parity, golden coverage) and FUNC-MKDN-020 (Examples, a
+    traceability gap), all ``Draft``; FUNC-MKDN-001, FUNC-MKDN-008,
+    FUNC-MKDN-009, FUNC-MKDN-012, FUNC-MKDN-019 and REQ-MKDN-002 carry a dated
+    comment.  Section order extended (REQ-MKDN-011).
 
 Requirement status: ALL 25 requirements (FUNC-MKDN-001..019,
 REQ-MKDN-001..006) are ``Approved`` as of the 2026-09-25 Phase 1 gate,
 except FUNC-MKDN-008 (``Draft`` since its 2026-09-28 occurrence-policy
-amendment); REQ-MKDN-007 (2026-10-01) is ``Draft``.
+amendment); REQ-MKDN-007 (2026-10-01) is ``Draft``; REQ-MKDN-008..012 and
+FUNC-MKDN-020 (2026-10-03) are ``Draft``.
 <<<
 
 [[SECTION]]
@@ -159,6 +168,13 @@ Amended 2026-10-03 for ADR-0033 (aclida-2): schema marker ``aclida-2``
 REQ-IRJSON range extended to 021, consumed keys renamed
 (``longDescription`` -> ``x-aclida-long-description``, ``examples`` ->
 ``x-aclida-examples``, ``subcommands`` -> ``commands``).
+
+Amended 2026-10-03 (aclida-2 facet rendering): the consumed facets now also
+include the root ``x-aclida-constraints`` (REQ-MKDN-008), typed values
+(REQ-MKDN-009), the positional and standalone-environment facets
+(REQ-MKDN-010), the root information facets (REQ-MKDN-011) and the examples
+(FUNC-MKDN-020); every other ``aclida-2`` facet is an explicit non-goal
+(REQ-MKDN-012, REQ-MAN-016).
 <<<
 
 [REQUIREMENT]
@@ -424,6 +440,12 @@ added.  The man renderer already rendered ``--[no-]name`` (REQ-MAN-009
 2026-09-24 addendum) and honoured ``x-aclida-no-negation``; the Markdown
 pages showed the plain long name, so the two documentation surfaces
 disagreed with each other and with the help.
+
+Amended 2026-10-03 (aclida-2 facet rendering): option rows may be followed by
+an enumeration values list and carry the ``case-insensitive`` part
+(REQ-MKDN-009); the ``allowed:`` part is omitted when the list is used.  The
+argument relationships that involve options are listed in the Constraints
+section (REQ-MKDN-008).
 <<<
 
 [REQUIREMENT]
@@ -530,6 +552,10 @@ COMMENT: >>>
 This applies to every optional subsection (Arguments, Commands, EXIT STATUS,
 ENVIRONMENT, Topics, SEE ALSO, inherited options) and to the Description
 fallback (FUNC-MKDN-007).
+
+Amended 2026-10-03: also applies to Constraints (REQ-MKDN-008), Shortcuts,
+Notes and Metadata (REQ-MKDN-011), Examples (FUNC-MKDN-020), the enumeration
+values lists (REQ-MKDN-009) and the value-precedence paragraph.
 <<<
 
 [[/SECTION]]
@@ -563,6 +589,11 @@ of the positional's ``x-aclida-type`` object, rendered as the
 untyped positional carries no ``x-aclida-type`` and gets no kind part.
 Under ``aclida-1`` the dump carried no positional kind and the reader never
 filled it, so the part was never rendered; the Markdown goldens gained it.
+
+Amended 2026-10-03 (aclida-2 facet rendering): the row annotations of a
+positional follow the canonical order of REQ-MKDN-010 (required, variadic,
+kind, default, allowed or values list, case-insensitive, env, sensitive
+value, deprecated) and positionals are grouped by category like options.
 <<<
 
 [REQUIREMENT]
@@ -655,6 +686,12 @@ roll-up is gone (the reader derives the per-command name list from the
 per-object ``x-aclida-env``); an inheritable standalone entity is marked
 ``"recursive": true`` (was: a non-inheritable one marked
 ``"x-aclida-inheritable": false``); hidden entities are skipped.
+
+Amended 2026-10-03 (aclida-2 facet rendering): the effect of a standalone row
+carries the consolidated suffix of REQ-MKDN-010 (required, kind, default,
+allowed or values list, case-insensitive, sensitive value, empty values
+allowed, presence-mode) and categorised entities are displayed in category
+groups after the uncategorised rows.
 <<<
 
 [REQUIREMENT]
@@ -744,6 +781,44 @@ base OpenCLI ``recursive`` member instead of
 ``"x-aclida-inheritable": false``; the producer emits the built-in
 ``--help`` once, on the root, and the reader propagates it to the own
 options of the descendants (per-page ``--help`` treatment unchanged).
+<<<
+
+[REQUIREMENT]
+UID: FUNC-MKDN-020
+STATUS: Draft
+PRIORITY: Should
+TITLE: Examples Section
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-016
+STATEMENT: >>>
+When a command carries ``x-aclida-examples`` in the dump (REQ-IRJSON-016), the
+generator SHOULD emit an Examples subsection as a table with the columns
+``Example`` and ``Description``, one row per example in declaration order: the
+command line in an inline-code cell (a literal ``|`` escaped as ``\|`` so it
+cannot break the table, FUNC-MKDN-016) and the description (Markdown-escaped;
+an empty cell when the example has none).  Absence of the facet SHALL omit the
+section (FUNC-MKDN-019).
+
+Acceptance criteria:
+
+  * AC-1: the example ``{"command": "myapp add a.txt", "description": "Add a
+    file"}`` renders the row ``| `myapp add a.txt` | Add a file |``.
+  * AC-2: the example ``{"command": "ls | grep x"}`` renders the row
+    ``| `ls \| grep x` |  |`` (escaped pipe, empty description cell).
+  * AC-3: a command without examples has no ``## Examples`` heading.
+<<<
+RATIONALE: >>>
+The Markdown renderer already emits this section (FUNC-HELP-019,
+REQ-IRJSON-016, KI-027) but no FUNC-MKDN requirement named it, while the man
+twin has FUNC-MAN-017.  The table form (not fenced blocks) is what the renderer
+and its goldens implement; it keeps the same two-column shape as the Exit
+status and Environment sections.
+<<<
+COMMENT: >>>
+Added 2026-10-03 to close a traceability gap (the behaviour pre-exists).  Section
+order: Examples follows Environment and precedes Exit status (REQ-MKDN-011
+layout).
 <<<
 
 [[/SECTION]]
@@ -856,6 +931,10 @@ The reference shape oracle is the workbench Markdown renderer and its golden
 (``scripts/regen_fixtures.sh``) is extended to render both output formats
 from the same dumps; goldens are written only with an explicit reviewed
 flag.
+
+Amended 2026-10-03: the pinned dumps are regenerated by the producers under
+``aclida-2`` and SHALL exercise every facet rendered by REQ-MKDN-008..011 and
+FUNC-MKDN-020 (coverage list in REQ-MAN-016, REQ-MKDN-012).
 <<<
 
 [REQUIREMENT]
@@ -1040,6 +1119,302 @@ among the description parts follows FUNC-MKDN-008 and the help's technical
 specification.
 <<<
 
+[REQUIREMENT]
+UID: REQ-MKDN-008
+STATUS: Draft
+PRIORITY: Should
+TITLE: Constraints Section — Root-Scoped Argument Constraints Rendered as English Rules
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-008
+- TYPE: Parent
+  VALUE: REQ-IRJSON-021
+STATEMENT: >>>
+The Markdown renderer SHALL document the root ``x-aclida-constraints`` of the
+dump (read through the shared reader, REQ-MAN-012) in a ``## Constraints``
+subsection placed after Arguments and before Commands, with the SAME scope
+rules (root page: every constraint; a non-root page: the constraints that
+reference an argument owned by its command; a constraint naming a hidden
+argument or an argument of a hidden command is omitted; an unresolvable
+reference is rendered as carried), the SAME English sentences (the relationship
+phrases and the condition / effect phrase tables of REQ-MAN-012) and the same
+order (registration order) as the man ``CONSTRAINTS`` section.  Markdown form:
+
+  * one list item (``- ``) per constraint: ``[`<id>`: ]<sentence>[ (warning)]``,
+    the custom message following the sentence after one space as
+    ``Reported as: <message>`` (Markdown-escaped, FUNC-MKDN-016);
+  * argument references and literal values in inline-code spans
+    (the reference --json becomes a backtick-quoted --json, config get --depth likewise, a value 3 likewise);
+  * the Usage fenced block is unchanged (no ``[--a|--b]`` alternation).
+
+Acceptance criteria:
+
+  * AC-1: ``mutually-exclusive`` over ``--json`` and ``--yaml`` renders the item
+    ``- At most one of `--json`, `--yaml` may be given.``
+  * AC-2: ``requires`` (members ``--ssl``, ``--cert``, ``--key``) renders ``-
+    `--ssl` requires `--cert` and `--key`.``
+  * AC-3: the ``value`` constraint of REQ-MAN-012 AC-3 renders ``- When `--level`
+    is given and `--level` is greater than `3`, `--x` must be given.``
+  * AC-4: severity ``warning``, id ``old-flag``, message ``--old is deprecated``
+    renders ``- `old-flag`: <sentence> (warning) Reported as: --old is
+    deprecated``.
+  * AC-5: a member ``{"name": "--depth", "command": "config get"}`` is labelled
+    the backtick-quoted config get --depth and the item appears on the root page and on the
+    ``config get`` page only.
+  * AC-6: a dump without constraints, or a constraint naming a hidden option,
+    renders no ``## Constraints`` heading for that page.
+<<<
+RATIONALE: >>>
+Same facts as the man page (REQ-MAN-009 style parity: one sentence builder, two
+emphases).  The workbench Markdown renders a ``**Constraints**`` list under
+Options on the root page only, with a fallback text; a level-2 section of its own
+(like Arguments) keeps the heading tree flat, serves pages without options and
+makes the per-command repetition natural.
+<<<
+COMMENT: >>>
+2026-10-03 (ADR-0033 documentation pass).  Twin of REQ-MAN-012; any change of a
+sentence is made in both.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-009
+STATUS: Draft
+PRIORITY: Should
+TITLE: Typed Value Facts — Enumeration Value Details, Case-Insensitivity, No Duplication of the Allowed Text
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-008
+- TYPE: Parent
+  VALUE: REQ-IRJSON-019
+STATEMENT: >>>
+The Markdown renderer SHALL render the typed-value facts of REQ-IRJSON-019 as
+the man renderer does (REQ-MAN-013: the same facts decided by the same rules),
+read through the shared reader:
+
+  * ENUMERATION VALUE DETAILS.  When at least one entry of ``x-aclida-type.values``
+    carries a ``description`` or ``aliases``, the entry's description part
+    ``allowed: <text>`` is omitted and a values list follows the table that
+    holds the entry's row (the Options table of the group, the inherited-options
+    table, the Arguments table, the Environment table), in row order: a line
+    ``Allowed values for `<name>`:`` (the option spelling, the positional name or
+    the variable name), a blank line, then one item per value in declaration
+    order ``- `<value>` — <description> (aliases: `a`, `b`)``; a value without
+    description keeps ``- `<value>```, one without aliases drops the alias part.
+    The label is the value's ``value`` spelling, never the Ada ``image``.  With
+    no description and no alias, the ``allowed: <text>`` part stays and there is
+    no list.
+  * CASE-INSENSITIVITY: ``caseInsensitive: true`` adds the description part
+    ``case-insensitive`` right after the ``allowed`` part position.
+  * Ranges, bounds and string constraints are NOT re-derived (the ``allowed`` part
+    carries the help's own text), the ``kind`` is rendered only where REQ-MKDN-010
+    says, and ``booleanForms``, ``acceptedValues``, ``modulus``, ``digits``,
+    ``delta``, ``acceptsRadix`` and ``validators`` are non-goals (REQ-MKDN-012).
+
+Acceptance criteria:
+
+  * AC-1: ``--format`` with values ``json`` (``JSON output``, alias ``js``) and
+    ``yaml`` (``YAML output``) renders no ``allowed:`` part and, after the table,
+    ``Allowed values for `--format`:`` followed by ``- `json` — JSON output
+    (aliases: `js`)`` and ``- `yaml` — YAML output``.
+  * AC-2: an enumeration without descriptions or aliases keeps ``allowed: json,
+    yaml`` and has no list (byte-identical to the current goldens).
+  * AC-3: ``caseInsensitive`` renders the part ``case-insensitive`` after
+    ``allowed: json, yaml``.
+  * AC-4: an integer option renders ``allowed: [1 .. 65535]`` only (no kind,
+    minimum or maximum text).
+<<<
+RATIONALE: >>>
+Parity with the help (the detailed Allowed block replaces the one-line form,
+FUNC-CE-002) and with the man page (REQ-MAN-013).  A table cell cannot hold a
+list, hence the list after the table.
+<<<
+COMMENT: >>>
+2026-10-03 (ADR-0033 documentation pass).  Twin of REQ-MAN-013.  The workbench
+Markdown prints ``possible values: a, b`` inside the cell and hints
+(``min:``, ``max:``, ``length:``) next to the Allowed text; the pivot renderer
+deliberately does not repeat what the help text already says.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-010
+STATUS: Draft
+PRIORITY: Should
+TITLE: Positional and Standalone Environment Entry Parity With Options
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-009
+- TYPE: Parent
+  VALUE: FUNC-MKDN-012
+- TYPE: Parent
+  VALUE: REQ-IRJSON-019
+STATEMENT: >>>
+Rows of the Arguments table and standalone rows of the Environment table SHALL
+carry the same facts, in the same order, as option rows (REQ-MKDN-007,
+REQ-MKDN-009) and as the man page (REQ-MAN-014), through one consolidated
+description suffix ``(<part>; <part>; ...)``:
+
+  * ARGUMENTS row parts, in order: ``required``; ``variadic``; ``kind: <kind>``
+    (FUNC-MKDN-009); ``default: <x>`` (declared default, else default hint);
+    ``allowed: <text>`` or the values list (REQ-MKDN-009); ``case-insensitive``;
+    ``env: <NAME>``; ``sensitive value``; ``deprecated`` or ``deprecated: <msg>``.
+    Positionals carrying ``x-aclida-category`` are grouped like options: the
+    ungrouped table first, then per category (first-encounter order) a bold
+    ``**<category>**`` label, the category description when carried, and its
+    own Arguments table.
+  * ENVIRONMENT standalone row parts, in order: ``required``; ``kind: <kind>``;
+    ``default: <x>`` (declared default, else hint); ``allowed: <text>`` or the
+    values list; ``case-insensitive``; ``sensitive value``; ``empty values
+    allowed`` (``allowEmpty``); for a presence-mode variable
+    (``boolean_presence``) the part ``presence-mode: setting the variable,
+    whatever its value, means <true|false>``.  The default and allowed texts,
+    previously two separate parentheses, join this single suffix.  Entries
+    carrying ``category`` are displayed after the uncategorised rows (standalone,
+    option-bound, positional-bound, inherited, uncovered names) in per-category
+    groups (bold label, description, own ``Variable | Effect`` table); which
+    entries are listed and which duplicate wins is unchanged (FUNC-MKDN-012).
+  * A multi-valued default renders every value joined by a comma and a space
+    inside one ``default:`` part for options, positionals and environment
+    entries; an explicit empty default ``""`` renders no default part.
+  * Hidden positionals and hidden standalone entries stay skipped.
+
+Acceptance criteria:
+
+  * AC-1: a required positional ``PORT``, kind ``integer``, default ``8080``,
+    allowed ``[1 .. 65535]`` renders the row ``| `PORT` | <description> (required;
+    kind: integer; default: 8080; allowed: [1 .. 65535]) |``.
+  * AC-2: a sensitive positional bound to ``APP_TOKEN`` renders ``env: APP_TOKEN;
+    sensitive value``; a deprecated one with message ``use TARGET`` renders
+    ``deprecated: use TARGET``.
+  * AC-3: positionals with the category ``Input`` and none: the ungrouped table
+    first, then ``**Input**`` and its table.
+  * AC-4: the standalone entry ``APP_RETRIES`` (required, kind ``integer``,
+    default ``3``) renders ``<description> (required; kind: integer; default:
+    3)``; one with ``allowEmpty`` ends with ``empty values allowed``; a
+    ``boolean_presence`` entry with ``presenceMeans: true`` carries ``presence-mode:
+    setting the variable, whatever its value, means true``.
+  * AC-5: ``["a", "b"]`` renders ``default: a, b``; ``""`` renders no default
+    part.
+  * AC-6: a categorised standalone entry appears in its group after the
+    option-bound rows; a dump without these facets renders byte-identically to
+    the current goldens except for the join of the default and allowed
+    parentheses of standalone entries (``(default: x) (allowed: y)`` becomes
+    ``(default: x; allowed: y)``).
+<<<
+RATIONALE: >>>
+Same reasons as REQ-MAN-014 (the help builds the annotations of options,
+positionals and environment entities with one routine).  The two separate
+parentheses of the environment rows are merged into the option-row form so one
+suffix grammar covers all three tables.
+<<<
+COMMENT: >>>
+2026-10-03 (ADR-0033 documentation pass).  Supersedes the Arguments part list of
+FUNC-MKDN-009 (``required; variadic; kind; env``) by extending it, keeping its
+order.  Twin of REQ-MAN-014.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-011
+STATUS: Draft
+PRIORITY: Should
+TITLE: Root Page Application Information — Value Precedence, Shortcuts, Notes (Epilogue), Metadata
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-005
+- TYPE: Parent
+  VALUE: REQ-IRJSON-020
+STATEMENT: >>>
+The Markdown renderer SHALL render, on the ROOT PAGE ONLY and omitted when the
+facet is absent or empty (FUNC-MKDN-019), the application facts of
+REQ-MAN-015 read through the shared reader:
+
+  * VALUE PRECEDENCE: a closing paragraph of the root Description, with the
+    sentence of REQ-MAN-015 (``Value precedence: command line, then environment,
+    then configuration providers (<p1>, <p2>; the first provider holding a value
+    wins), then declared defaults.``), only when ``x-aclida-value-providers``
+    lists a provider.
+  * ``## Shortcuts`` (after Commands): a paragraph ``Shortcut providers,
+    consulted in this order: `<p1>`, `<p2>`.``; then per provider carrying
+    ``entries`` a bold label ``**Provider `<name>`**`` and a table ``Alias |
+    Expansion`` (alias in a code span, expansion ``<root name> <tokens>`` in a
+    code span).  A provider without entries is only named in the paragraph.
+  * ``## Notes`` (after Exit status): the ``x-aclida-epilogue`` text through the
+    paragraph model.
+  * ``## Metadata`` (after Notes): a table ``Name | Value`` with one row per
+    ``metadata`` item in dump order (name in a code span, value escaped).
+  * NO YAML front matter is emitted: it is not CommonMark (FUNC-MKDN-002), would
+    appear as raw text on sites that do not process it, and fails the lint gate
+    (REQ-MKDN-003); the metadata belongs to the page body.
+
+Section order of a page: header, Usage, Description, Options, Options inherited
+from parent commands, Arguments, Constraints (REQ-MKDN-008), Commands,
+Shortcuts, Environment, Examples (FUNC-MKDN-020), Exit status, Notes, Metadata,
+See also.  The authors stay in the header (FUNC-MKDN-005).
+
+Acceptance criteria:
+
+  * AC-1: providers ``["env-file", "json-config"]`` add the precedence sentence at
+    the end of the root Description and on no other page.
+  * AC-2: a static provider ``user`` with ``{alias: "ll", expansion: ["list",
+    "--long"]}`` renders ``**Provider `user`**`` and the row ``| `ll` | `myapp list
+    --long` |``.
+  * AC-3: epilogue ``See the project website.`` renders ``## Notes`` with that
+    paragraph on the root page.
+  * AC-4: metadata ``homepage`` = ``https://example.org`` renders ``## Metadata``
+    and the row ``| `homepage` | https://example.org |``.
+  * AC-5: a dump without these members renders byte-identically to the current
+    goldens.
+<<<
+RATIONALE: >>>
+Twin of REQ-MAN-015 (same facts, same order).  The workbench Markdown renders
+the same four on the root page; headings of their own keep each fact findable.
+<<<
+COMMENT: >>>
+2026-10-03 (ADR-0033 documentation pass).  The man page puts the epilogue under
+NOTES and the Markdown page under ``## Notes`` for the same reason: neither
+format has a standard epilogue heading.
+<<<
+
+[REQUIREMENT]
+UID: REQ-MKDN-012
+STATUS: Draft
+PRIORITY: Must
+TITLE: aclida-2 Facets Not Rendered (Same Non-Goals as the Man Renderer) and Golden Coverage
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-001
+- TYPE: Parent
+  VALUE: REQ-MAN-016
+STATEMENT: >>>
+The Markdown renderer SHALL NOT render the facets that REQ-MAN-016 lists as
+non-goals (completion hints and providers; ``x-aclida-builtin`` markers — built-ins
+get no marking, ``--help`` stays in every Options table and the built-in commands
+stay in the Commands table; the ``info`` parser settings and their per-command
+overrides; hooks; ``modulus``, ``digits``, ``delta``, ``acceptsRadix``,
+``booleanForms``, ``validators``, the individual string-constraint members and
+``acceptedValues``; ``x-aclida-env-prefix`` and ``x-aclida-prerequisites``), and
+the real-producer goldens (REQ-MKDN-002) SHALL cover every facet rendered by
+REQ-MKDN-008..011 and FUNC-MKDN-020, from the same pinned dumps as the man
+goldens (REQ-MAN-016 coverage list).  Man and Markdown pages SHALL state the
+same facts: a fact rendered by one and not by the other, other than a documented
+format difference (authors in the header versus an AUTHORS section; the values
+list after the table versus the values block), is a defect.
+
+Acceptance criteria:
+
+  * AC-1: a dump carrying every non-goal member renders the same page as the
+    same dump without them (byte-identical).
+  * AC-2: the pinned Markdown goldens contain Constraints, Shortcuts, Notes and
+    Metadata sections, a values list and a presence-mode part.
+<<<
+RATIONALE: >>>
+Nothing is silently dropped (ADR-0024 rule 5) and the two renderers stay a
+single documentation surface (REQ-MAN-009 parity discipline).
+<<<
+COMMENT: >>>
+2026-10-03 (ADR-0033 documentation pass).  Maintainer question carried from
+REQ-MAN-016: the variadic terminator ``++`` is not rendered.
+<<<
+
 [[/SECTION]]
 
 [[SECTION]]
@@ -1075,6 +1450,12 @@ requirements:
     Markdown stays free of ambiguous non-ASCII punctuation.
   * **Escaped pipes** — the exact escaping mechanism for table cells
     (FUNC-MKDN-016), and whether any additional escaping rules are needed.
+  * **Constraints and values-list layout details** (2026-10-03) — blank-line
+    and indentation conventions of the Constraints list and of the values lists
+    that follow a table (REQ-MKDN-008, REQ-MKDN-009); the section order itself
+    is fixed by REQ-MKDN-011.
+  * **Variadic terminator** — whether the ``++`` terminator deserves a sentence
+    on pages with a variadic holder (currently a non-goal, REQ-MAN-016).
 <<<
 
 [[/SECTION]]
