@@ -39,16 +39,16 @@ Update a configuration value
 .SH ENVIRONMENT
 .TP
 \fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+Optional mirror used when the primary registry is unreachable (kind: string) [default: https://mirror.example/aclida]
 .TP
 \fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+If set (any value), disable coloured output (kind: boolean_presence) Allowed: non\-empty => false, empty/unset => true (case\-insensitive) Presence\-mode: setting the variable, whatever its value, means false.
 .TP
 \fBSHOWCASE_CONFIG_PROFILE\fR
-Configuration profile read by the config commands [default: default]
+Configuration profile read by the config commands (kind: string) [default: default]
 .TP
 \fBSHOWCASE_CONFIG_HOME\fR
-Directory holding the configuration files of the config group
+Directory holding the configuration files of the config group (kind: string)
 .TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.

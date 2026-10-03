@@ -20,6 +20,8 @@ exists to be exported, not executed.  Dump it with \_\_dump-registry
 and pipe the document into the external aclida-doc renderer to
 obtain one man(7) page per command.
 
+Value precedence: command line, then environment, then configuration providers (docprod.site-config; the first provider holding a value wins), then declared defaults.
+
 ## Options
 
 | Option | Description |
@@ -37,6 +39,10 @@ Settings that control how documentation is produced.
 | Option | Description |
 | --- | --- |
 | `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN\_PROFILE) |
+
+## Constraints
+
+- `--config` and `--profile` must be given together or not at all.
 
 ## Commands
 
@@ -80,3 +86,12 @@ Collect and synchronise document sources.
 | --- | --- |
 | 0 | Success |
 | 2 | Usage error |
+
+## Notes
+
+Examples:
+  doc\_producer\_demo \_\_dump-registry \| aclida-doc --output-dir man/
+  doc\_producer\_demo config get render.allow\_tokens
+  doc\_producer\_demo collect ./out ./man --exclude \*.tmp
+
+Docs: https://aclida.dev/guide/how-to/man-pages

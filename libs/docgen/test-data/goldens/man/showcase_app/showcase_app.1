@@ -34,6 +34,25 @@ Useless flag to show deprecation without description [default: false] (deprecate
 .TP
 .B \fB\-c, \-\-config-file\fR \fI<CONFIG_FILE>\fR
 Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
+.SH CONSTRAINTS
+.IP \(bu 2
+At most one of \fB\-\-verbose\fR, \fB\-\-quiet\fR may be given.
+.IP \(bu 2
+At most one of \fBremove \-\-force\fR, \fBremove \-\-dry\-run\fR may be given.
+.IP \(bu 2
+When \fBinstall \-\-format\fR is \fIjson\fR, \fBinstall \-\-token\fR must be given.
+.IP \(bu 2
+When \fBinstall \-\-port\fR is given and \fBinstall \-\-port\fR is less than \fI1024\fR, \fB\-\-use\-cache\fR must not be given.
+.IP \(bu 2
+\fBinstall \-\-token\fR requires \fBinstall \-\-host\fR and \fBinstall \-\-port\fR.
+.IP \(bu 2
+\fBtag \-\-ratio\fR implies \fBtag \-\-checksum\fR.
+.IP \(bu 2
+\fBinstall \-\-timeout\fR conflicts with \fB\-\-use\-cache\fR.
+.IP \(bu 2
+\fBlegacy\-cache\fR: When \fB\-\-use\-cache\fR is given, \fB\-\-quiet\fR must not be given. (warning)
+.br
+Reported as: \-\-use\-cache is deprecated and is ignored together with \-\-quiet
 .SH SUBCOMMANDS
 .TP
 .BR showcase_app\-install (1)
@@ -68,13 +87,22 @@ Display version information
 .TP
 .BR showcase_app\-completion (1)
 Generate shell completion scripts
+.SH SHORTCUTS
+Shortcut providers, consulted in this order: showcase_app.static.
+.SS "Provider showcase_app.static"
+.TP
+\fBcg\fR
+Expands to showcase_app config get.
+.TP
+\fBset\-host\fR
+Expands to showcase_app config set host.
 .SH ENVIRONMENT
 .TP
 \fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+Optional mirror used when the primary registry is unreachable (kind: string) [default: https://mirror.example/aclida]
 .TP
 \fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+If set (any value), disable coloured output (kind: boolean_presence) Allowed: non\-empty => false, empty/unset => true (case\-insensitive) Presence\-mode: setting the variable, whatever its value, means false.
 .TP
 \fBSHOWCASE_VERBOSE\fR
 Read as the fallback value for \fB\-\-verbose\fR.
@@ -99,6 +127,22 @@ Success
 .TP
 .B 2
 Usage error
+.SH NOTES
+Examples:
+  showcase_app install ada \-\-port 8443 \-\-host repo.example.com \-\-format json \-\-token s3cr3t
+  showcase_app remove pkg\-a pkg\-b \-\-force
+  showcase_app config set database.url postgres://db.example/aclida
+  showcase_app tag svc\-backend \-\-ratio 0.75 \-\-checksum 0xDEADBEEF json
+  SHOWCASE_HOST=repo.local showcase_app install ada
+.PP
+Documentation: https://example.com/showcase_app
+.SH METADATA
+.TP
+\fBhomepage\fR
+https://example.com/showcase_app
+.TP
+\fBlicense\fR
+Apache\-2.0 WITH LLVM\-exception
 .SH AUTHORS
 Aclida Contributors
 .PP

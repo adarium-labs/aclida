@@ -56,6 +56,9 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    --  @relation(FUNC-MAN-013)
    procedure Test_Protect_Hyphen_Universal (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  @relation(FUNC-MAN-013) @relation(REQ-MAN-012)
+   procedure Test_Protect_Inline_Has_No_Line_Start_Guard (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  @relation(FUNC-MAN-013)
    procedure Test_Protect_No_Re_Scan (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -75,6 +78,10 @@ package body Aclida_Docgen_Roff_Escape_Tests is
         (T, Test_Protect_Backslash_Doubled'Access, "Every literal backslash becomes \\ (FUNC-MAN-013 spelling)");
       Register_Routine (T, Test_Protect_Hyphen_Universal'Access, "Every hyphen-minus becomes \\- (universal rule)");
       Register_Routine (T, Test_Protect_No_Re_Scan'Access, "Inserted escapes are never re-scanned (exactly-once)");
+      Register_Routine
+        (T,
+         Test_Protect_Inline_Has_No_Line_Start_Guard'Access,
+         "Protect_Inline translates like Protect_Output_Line without the line-start guard");
    end Register_Tests;
 
    procedure Test_Protect_Printable_Pass_Through (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -106,6 +113,15 @@ package body Aclida_Docgen_Roff_Escape_Tests is
         (Protect_Output_Line ("--verbose, -v") = "\-\-verbose, \-v", "option heads get the same universal treatment");
       Assert (Protect_Output_Line ("") = "", "the empty line stays empty");
    end Test_Protect_Hyphen_Universal;
+
+   procedure Test_Protect_Inline_Has_No_Line_Start_Guard (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Protect_Inline (".x") = ".x", "a leading period is not guarded inside an assembled line");
+      Assert (Protect_Output_Line (".x") = "\&.x", "the line form guards it");
+      Assert (Protect_Inline ("a-b\c") = "a\-b\\c", "the byte translation is the same");
+      Assert (Protect_Inline ("") = "", "the empty text stays empty");
+   end Test_Protect_Inline_Has_No_Line_Start_Guard;
 
    procedure Test_Protect_No_Re_Scan (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

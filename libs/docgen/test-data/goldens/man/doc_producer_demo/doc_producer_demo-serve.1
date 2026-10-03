@@ -3,7 +3,7 @@
 .SH NAME
 doc_producer_demo\-serve \- Run the demo document server
 .SH SYNOPSIS
-doc_producer_demo\-serve [\fIOPTIONS\fR]
+doc_producer_demo\-serve [\fIOPTIONS\fR] [\fIDOCROOT\fR] [\fIINDEX\fR]
 .SH DESCRIPTION
 Start a long\-lived demo server that hands the rendered documents to
 callers.  The server binds to \-\-bind and exits non\-zero when the
@@ -37,6 +37,15 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .TP
 .B \fB\-\-[no-]use-legacy-cache\fR
 (DEPRECATED: the cache layout is always current since 1.1; drop the flag) Render using the pre\-1.1 cache layout [default: false] [env: DOCGEN_USE_LEGACY_CACHE]
+.SH ARGUMENTS
+.TP
+\fIINDEX\fR
+(DEPRECATED: use \-\-title) File name of the served index (kind: string) [env: DOCGEN_INDEX]
+.SS "Output options"
+Settings that control how documentation is produced.
+.TP
+\fIDOCROOT\fR
+Directory the served index is built from (kind: string) [default: ./site] [env: DOCGEN_DOCROOT]
 .SH ENVIRONMENT
 .TP
 \fBDOCGEN_BIND\fR
@@ -47,6 +56,12 @@ Read as the fallback value for \fB\-\-open\fR.
 .TP
 \fBDOCGEN_TITLE\fR
 Read as the fallback value for \fB\-\-title\fR.
+.TP
+\fBDOCGEN_DOCROOT\fR
+Read as the fallback value for \fIDOCROOT\fR.
+.TP
+\fBDOCGEN_INDEX\fR
+Read as the fallback value for \fIINDEX\fR.
 .TP
 \fBDOCGEN_LOG_LEVEL\fR
 Read as the fallback value for \fB\-\-log\-level\fR.

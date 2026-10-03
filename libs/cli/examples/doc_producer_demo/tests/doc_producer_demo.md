@@ -77,6 +77,30 @@ and `serve --title` (hint `<app name> <version>`).
 - And the output contains `"x-aclida-implicit-value": "system"`
 - And the output contains `"x-aclida-default-hint": "<app name> <version>"`
 
+## Scenario: the registry dump carries the documentation facets of the aclida-2 renderers
+
+The constraint, the value provider, the standalone entries and the positional
+facets that `aclida-doc` renders (REQ-MAN-012..015): the full dump is the
+regenerated golden `libs/docgen/test-data/dumps/doc_producer_demo.json`.
+
+- When I run `./bin/doc_producer_demo __dump-registry`
+- Then I get no error
+- And the output contains `"x-aclida-value-providers": [`
+- And the output contains `"docprod.site-config"`
+- And the output contains `"kind": "co-occurring"`
+- And the output contains `"x-aclida-deprecation-message": "use --title"`
+- And the output contains `"name": "DOCPROD_SYNC_TOKEN"`
+- And the output contains `"allowEmpty": true`
+- And the output contains `"*.bak"`
+
+## Scenario: a multi-valued default shows every value in the help
+
+FUNC-HELP-007: the default annotation lists all the declared defaults.
+
+- When I run `./bin/doc_producer_demo collect --help`
+- Then I get no error
+- And the output contains `[default: *.tmp, *.bak]`
+
 ## Scenario: the help shows the doc-rich metadata
 
 - When I run `./bin/doc_producer_demo --help`

@@ -1708,6 +1708,41 @@ package body Aclida_Help_Pipeline_Tests is
       end;
    end Test_Default_Hint_Renders_Like_Default;
 
+   --  FUNC-HELP-007: several declared defaults all show, in declaration
+   --  order, joined by ", " inside one annotation (option and positional).
+   --  @relation(FUNC-HELP-007)
+   procedure Test_Multi_Value_Default_Renders_Joined (T : in out Help_Pipeline_Test) is
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Make_Test_Root;
+      Two : String_Args.Value_Vector;
+   begin
+      String_Args.Value_Vectors.Append (Two, +"alpha");
+      String_Args.Value_Vectors.Append (Two, +"beta");
+      Root.Add_Option
+        (App,
+         String_Args.Create_Option
+           (Long_Name   => +"tag",
+            Description => +"Tag field",
+            Arity_In    => Aclida.CLI.Arguments.One_Plus,
+            Defaults    => Two));
+      Root.Add_Argument
+        (App,
+         String_Args.Create_Argument
+           (Name => +"names", Description => +"Names field", Arity_In => Ari.Any_Count, Defaults => Two));
+      declare
+         Text : constant String := Help_Bytes (App);
+         Tag  : constant String := Row_Of (Text, "--tag");
+      begin
+         Assert (Tag /= "", "the --tag row is rendered");
+         Assert
+           (Contains (Tag, "[default: alpha, beta]"), "007: the option shows both defaults in one annotation: " & Tag);
+         Assert (Contains (Text, "Names field"), "the positional row is rendered");
+         Assert
+           (Ada.Strings.Fixed.Count (Text, "[default: alpha, beta]") = 2,
+            "007: the positional shows both defaults as well: " & Text);
+      end;
+   end Test_Multi_Value_Default_Renders_Joined;
+
    --  FUNC-HELP-020 (Rendering, FUNC-ENV-010): a standalone environment
    --  entity declared with a hint shows [default: <hint>] in the
    --  "Environment variables:" section; an empty hint renders nothing.
@@ -2263,6 +2298,8 @@ package body Aclida_Help_Pipeline_Tests is
       --  Suite I: Option value surface (FUNC-HELP-020, FUNC-HELP-021)
       S.Add_Test
         (Caller.Create ("Test_Default_Hint_Renders_Like_Default", Test_Default_Hint_Renders_Like_Default'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Multi_Value_Default_Renders_Joined", Test_Multi_Value_Default_Renders_Joined'Access));
       S.Add_Test (Caller.Create ("Test_Default_Hint_In_Env_Section", Test_Default_Hint_In_Env_Section'Access));
       S.Add_Test (Caller.Create ("Test_Default_Hint_Not_Translated", Test_Default_Hint_Not_Translated'Access));
       S.Add_Test (Caller.Create ("Test_Env_Default_Hint_Precondition", Test_Env_Default_Hint_Precondition'Access));

@@ -1205,6 +1205,13 @@ details exist, and ``(case-insensitive)`` follows its position (REQ-MAN-013);
 a standalone environment entry carries the tail of REQ-MAN-014 and is grouped
 by category (the entries of a category are displayed after the uncategorised
 ones, which keeps the established scope / first-wins rules unchanged).
+
+Amended 2026-10-03 (defect fix, found while rendering the facets): the OPTIONS
+grouping gathers ALL the options of a category under its ``.SS``, as the first
+bullet of the grouping already required.  The assembly emitted an option of an
+earlier category that was met again after another category had opened under the
+currently open group (``install --token``, category "Network options", was listed
+under "Output options"); the man goldens of showcase_app changed accordingly.
 <<<
 
 [REQUIREMENT]
@@ -1479,7 +1486,31 @@ COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  The custom ``message`` is the runtime
 error text; it is shown as a fact ("Reported as") but never replaces the
 structural sentence, because the structure is what the reader can act on and
-because the message text may be a translation.  Inherited options: a constraint
+because the message text may be a translation.
+
+Resolved readings (2026-10-03).  (1) A sentence that BEGINS with a plain-text
+part is capitalised (a missing ``when``: ``At least one of ... must be given.``);
+one that begins with an argument reference or a literal is left as carried (an
+argument's spelling is never altered).  (2) The ``not`` condition wraps a child
+that is itself ``and`` / ``or`` in parentheses (``it is not true that (A and B)``);
+a ``not`` inside ``not`` is not wrapped.  (3) A node that lacks the operand its
+operator needs (no ``arg``, no ``value`` / ``minimum`` / ``maximum`` / ``values``,
+an empty ``args`` or ``of``), a directional relationship (``requires``,
+``implies``, ``conflicts``) with fewer than two members, a relationship with no
+member and an unknown ``kind`` read ``(not describable)`` — nothing is guessed and
+the run succeeds.  (4) Hidden-ness and ownership look at every reference of the
+constraint: its ``members`` and the references inside its ``when`` / ``then``
+trees; a reference resolves by option name or alias, or positional name, below
+the command path (command names or aliases).  (5) A constraint entry without
+``kind`` is a reader error (the kind is its identity), a ``when`` / ``then`` tree
+deeper than 32 levels is a reader error (AoRTE bound), an unknown ``severity``
+is read as ``error`` with a tolerated-content warning.  (6) The custom message
+line is a ROFF line break (``.br``) followed by the text, inside the bullet;
+the ``message`` of a ``fail`` effect inside a tree is read, not rendered.  The
+section is a flat list of ``.IP \(bu 2`` bullets: the heading is emitted when the page
+shows at least one entry.
+
+Inherited options: a constraint
 about a root ``recursive`` option is shown on the root page only (ownership is
 by declaring command, as in the dump); a page is not extended to the inherited
 options it lists.  The English phrase tables are renderer constants (a
@@ -1566,6 +1597,14 @@ where ``x-aclida-allowed-details`` was "read, not rendered".  Markdown twin:
 REQ-MKDN-009.  The values block replaces the Allowed token only when per-value
 details exist; with none, the help line form is kept so existing pages do not
 change.
+
+Resolved readings (2026-10-03): the values block is chosen per entry, from the
+entry's own ``x-aclida-type.values`` (an option's holder, a positional, a
+standalone entry), whether or not an ``x-aclida-allowed`` text is carried; the
+``Allowed:`` text is the only token dropped.  A value with neither description
+nor alias keeps its bold head and an empty body (``.TP`` / head / next ``.TP`` or
+``.RE``).  ``(kind: <kind>)`` of positionals and environment entries is also shown
+for an enumeration whose block replaces the Allowed token.
 <<<
 
 [REQUIREMENT]
@@ -1665,11 +1704,23 @@ positionals (already shown in the Markdown Arguments table, FUNC-MKDN-009).
 <<<
 COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  Supersedes the REQ-MAN-009 bullet
-"Positional entries carry (required) and [env: E] tails".  The help prints only
-the FIRST value of a multi-valued default (``Get_Default_Value_As_String``); the
-documentation prints all declared values, since the dump carries them
-(ADR-0033 section 4) — an intentional, noted divergence.  Markdown twin:
-REQ-MKDN-010.
+"Positional entries carry (required) and [env: E] tails".  A multi-valued
+default prints every declared value in the documentation AND in the help: the
+help's default annotation was amended the same day (FUNC-HELP-007: every value,
+in declaration order, joined by ``, ``), so the two surfaces agree and there is
+no divergence to note.  Markdown twin: REQ-MKDN-010.
+
+Resolved readings (2026-10-03): ``(required)`` appears when the positional's
+``required`` member is true OR its arity minimum is above 0 (the dump emits both;
+the SYNOPSIS already used the same test).  The category groups of positionals
+and of standalone environment entries, like the groups of options (REQ-MAN-009),
+gather ALL the entries of a category under one ``.SS``, in first-encounter order
+of the category, entries in dump order.  A standalone entry carrying a category
+takes its variable name at its place in the established scope / first-wins order
+(a later option-bound row of the same name is dropped) but is displayed in its
+group.  The sentence ``Empty values allowed.`` and the presence-mode sentence end
+the body of a standalone entry; ``(kind: <kind>)`` is shown for every typed entry,
+presence-mode variables included (``(kind: boolean_presence)``).
 <<<
 
 [REQUIREMENT]
@@ -1753,6 +1804,14 @@ keys such as ``homepage`` or ``license``) and not interpreted: it is shown as
 name/value pairs in dump order.  Markdown twin: REQ-MKDN-011.  The epilogue
 position (before AUTHORS rather than last) keeps the man-pages(7) convention
 that AUTHORS and SEE ALSO close the page.
+
+Resolved readings (2026-10-03): a facet that is present but EMPTY (no provider, no
+shortcut provider, an empty epilogue, no metadata) renders nothing, like an absent
+one (the omission rule of the statement).  The value-precedence paragraph is
+separated from the preceding DESCRIPTION text by a paragraph break and is the last
+paragraph; a root without description and without deprecation still gets a
+DESCRIPTION holding only the sentence.  The ``SHORTCUTS`` heading is emitted when
+at least one provider is listed.
 <<<
 
 [REQUIREMENT]
@@ -1829,6 +1888,16 @@ variadic terminator ``++`` is the one non-goal that affects how a command line
 is written; it is omitted for help parity (the help prints it nowhere) and can
 be promoted to a sentence in the DESCRIPTION of pages with a variadic holder.
 Markdown twin: REQ-MKDN-012 (same list).
+
+Golden coverage status (2026-10-03).  The pinned producer dumps (showcase_app,
+doc_producer_demo) carry every listed facet except two relationship kinds:
+``at-least-one`` and ``exactly-one``.  The framework evaluates every root-scoped
+constraint on every command line, and these two kinds hold only when one of their
+members is given, so a producer that declared them would reject its own sample
+sessions; they are pinned by the hand-written dump of the dump-fidelity tests
+(``aclida_docgen_aclida2_facets_tests``), as is the ``fail`` effect.  The
+deprecation of a positional without message is likewise pinned by that test only.
+The hidden option named by a constraint is showcase_app's ``--internal``.
 <<<
 
 [[/SECTION]]

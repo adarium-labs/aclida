@@ -38,8 +38,8 @@ Register or replace a shortcut mapping
 
 | Variable | Effect |
 | --- | --- |
-| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (default: https://mirror.example/aclida) |
-| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
+| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (kind: string; default: https://mirror.example/aclida) |
+| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (kind: boolean\_presence; allowed: non-empty =\> false, empty/unset =\> true; case-insensitive; presence-mode: setting the variable, whatever its value, means false) |
 | `SHOWCASE_ARGUMENTS` | Read as the fallback value for `arguments`. |
 | `SHOWCASE_VERBOSE` | Read as the fallback value for `--verbose`. |
 | `SHOWCASE_QUIET` | Read as the fallback value for `--quiet`. |

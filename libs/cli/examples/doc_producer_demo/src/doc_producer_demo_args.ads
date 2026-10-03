@@ -22,8 +22,14 @@
 --    Collect_Paths_Arg     variadic positional (One_Plus)
 --    Serve_Open_Opt        optional-value option (implicit value "system")
 --    Serve_Title_Opt       display-only default hint (Default_Hint)
---    Collect_Exclude_Opt   repeatable option (Occurrences => Repeatable)
---                          with the delimiters ',' and ';' (Delimiters)
+--    Collect_Exclude_Opt   repeatable option (Occurrences => Repeatable) with a
+--                          two-value default (x-aclida-default array)
+--                          and the delimiters ',' and ';' (Delimiters)
+--    Serve_Docroot_Arg     optional positional: default value + category
+--    Serve_Index_Arg       optional positional: deprecated with message
+--    Config_Set_Value_Arg  sensitive positional
+--    Sync_Token_Env        required + sensitive + allow-empty standalone variable
+--    Sync_Region_Env       categorised standalone variable with a default
 --
 --  All root-level handles keep Inheritable => True (the default) so every
 --  subcommand page rendered by aclida-doc shows the "OPTIONS INHERITED FROM
@@ -150,6 +156,7 @@ package Doc_Producer_Demo_Args is
      Strings_Pkg.Create_Argument
        (Name        => To_String_Type ("value"),
         Description => To_String_Type ("Configuration value to store"),
+        Sensitive   => True,
         Arity_In    => Args.Required_Single_Arity);
 
    ---------------------------------------------------------------------------
@@ -182,6 +189,28 @@ package Doc_Producer_Demo_Args is
         Description  => To_String_Type ("Title of the served document index"),
         Default_Hint => "<app name> <version>");
 
+   --  Optional positional with a default value and a category: the dump
+   --  carries x-aclida-default and x-aclida-category on the positional, and
+   --  the pages group it apart from the ungrouped ones (REQ-MAN-014,
+   --  REQ-MKDN-010).
+   Serve_Docroot_Arg : constant Args.Argument_Access :=
+     Strings_Pkg.Create_Argument
+       (Name        => To_String_Type ("docroot"),
+        Description => To_String_Type ("Directory the served index is built from"),
+        Arity_In    => Args.Optional_Single_Arity,
+        Category    => Output_Cat,
+        Default     => To_String_Type ("./site"));
+
+   --  Deprecated positional with a message: the pages carry
+   --  "(DEPRECATED: <message>)" (man) and "deprecated: <message>" (Markdown).
+   Serve_Index_Arg : constant Args.Argument_Access :=
+     Strings_Pkg.Create_Argument
+       (Name                => To_String_Type ("index"),
+        Description         => To_String_Type ("File name of the served index"),
+        Arity_In            => Args.Optional_Single_Arity,
+        Is_Deprecated       => True,
+        Deprecation_Message => To_String_Type ("use --title"));
+
    ---------------------------------------------------------------------------
    --  5. `collect <paths>+` — variadic positional + repeatable option
    ---------------------------------------------------------------------------
@@ -199,7 +228,8 @@ package Doc_Producer_Demo_Args is
         Description => To_String_Type ("Glob to exclude (may be repeated or listed, e.g. --exclude '*.tmp;*.bak')"),
         Arity_In    => Args.One_Plus,
         Delimiters  => ",;",
-        Occurrences => Args.Repeatable);
+        Occurrences => Args.Repeatable,
+        Defaults    => [To_String_Type ("*.tmp"), To_String_Type ("*.bak")]);
 
    ---------------------------------------------------------------------------
    --  6. `sync` — command with prerequisites
@@ -210,5 +240,30 @@ package Doc_Producer_Demo_Args is
        (Long_Name   => To_String_Type ("dry-run"),
         Short_Name  => 'n',
         Description => To_String_Type ("Report the sync plan without transferring anything"));
+
+   ---------------------------------------------------------------------------
+   --  7. `sync` standalone environment variables (FUNC-ENV-014): command-scoped
+   --     entities whose facets land in the dump and in the ENVIRONMENT section
+   --     (REQ-MAN-014, REQ-MKDN-010).
+   ---------------------------------------------------------------------------
+
+   --  Required, sensitive, empty value accepted: "(required)",
+   --  "[sensitive value]" and "Empty values allowed." on the entry.
+   Sync_Token_Env : constant Args.Argument_Access :=
+     Strings_Pkg.Create_Environment_Variable
+       (Name            => To_String_Type ("DOCPROD_SYNC_TOKEN"),
+        Description     => To_String_Type ("Credential presented to the remote registry"),
+        Arity_In        => Args.Required_Single_Arity,
+        Sensitive       => True,
+        Allow_Empty_Env => True);
+
+   --  Categorised with a default: displayed in the "Output options" group
+   --  after the uncategorised entries.
+   Sync_Region_Env : constant Args.Argument_Access :=
+     Strings_Pkg.Create_Environment_Variable
+       (Name        => To_String_Type ("DOCPROD_REGION"),
+        Description => To_String_Type ("Region of the remote registry"),
+        Category    => Output_Cat,
+        Default     => To_String_Type ("eu"));
 
 end Doc_Producer_Demo_Args;

@@ -1174,6 +1174,17 @@ makes the per-command repetition natural.
 COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  Twin of REQ-MAN-012; any change of a
 sentence is made in both.
+
+Resolved readings (2026-10-03): the readings of REQ-MAN-012 apply unchanged (a
+sentence that begins with a plain-text part is capitalised; ``not`` wraps an
+``and`` / ``or`` child in parentheses; a missing operand, a directional relationship
+with fewer than two members or an unknown kind read ``(not describable)``; hidden
+and ownership look at the members and at the references of the trees; the reader
+rejects a constraint without ``kind`` and a tree deeper than 32 levels).  The
+sentence parts are the same in both formats (one shared builder,
+``Aclida_Docgen.Constraints``): a reference or a literal is a code span here, bold or
+italic in the man page.  A multi-line custom message is shown on one line.  The
+heading is emitted when the page shows at least one item.
 <<<
 
 [REQUIREMENT]
@@ -1233,6 +1244,12 @@ COMMENT: >>>
 Markdown prints ``possible values: a, b`` inside the cell and hints
 (``min:``, ``max:``, ``length:``) next to the Allowed text; the pivot renderer
 deliberately does not repeat what the help text already says.
+
+Resolved readings (2026-10-03): as REQ-MAN-013, the values list is chosen per
+entry from its own ``x-aclida-type.values`` and drops only the ``allowed:`` part;
+an item without description and with aliases reads ``- `yaml` (aliases: `yml`)``.
+A table may be followed by several lists, one per entry with details, in row order,
+each introduced by its own ``Allowed values for `<name>`:`` line.
 <<<
 
 [REQUIREMENT]
@@ -1310,6 +1327,14 @@ COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  Supersedes the Arguments part list of
 FUNC-MKDN-009 (``required; variadic; kind; env``) by extending it, keeping its
 order.  Twin of REQ-MAN-014.
+
+Resolved readings (2026-10-03): the multi-valued default is the text of the help
+too (FUNC-HELP-007 was amended the same day, every value joined by ``, ``): the
+two documentation formats and ``--help`` agree.  The category groups of positionals
+and of standalone entries follow REQ-MAN-014 (all the entries of a category in one
+labelled table, first-encounter order; a categorised standalone entry keeps its
+place in the scope / first-wins order and is displayed in its group).  ``required``
+is shown when the ``required`` member is true or the arity minimum is above 0.
 <<<
 
 [REQUIREMENT]
@@ -1372,6 +1397,12 @@ COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  The man page puts the epilogue under
 NOTES and the Markdown page under ``## Notes`` for the same reason: neither
 format has a standard epilogue heading.
+
+Resolved readings (2026-10-03): as REQ-MAN-015, a present but empty facet renders
+nothing; the precedence sentence is a separate closing paragraph of the Description
+(a root without description and without deprecation still gets a Description
+holding only that sentence); the Shortcuts heading is emitted when at least one
+provider is listed.
 <<<
 
 [REQUIREMENT]
@@ -1413,6 +1444,10 @@ single documentation surface (REQ-MAN-009 parity discipline).
 COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  Maintainer question carried from
 REQ-MAN-016: the variadic terminator ``++`` is not rendered.
+
+Golden coverage status (2026-10-03): the same as REQ-MAN-016 (the pinned producer
+dumps lack only the ``at-least-one`` and ``exactly-one`` relationship kinds, which are
+pinned by the dump-fidelity tests).
 <<<
 
 [[/SECTION]]

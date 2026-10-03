@@ -9,6 +9,8 @@ doc_producer_demo is a documentation producer: its command registry
 exists to be exported, not executed.  Dump it with __dump\-registry
 and pipe the document into the external aclida\-doc renderer to
 obtain one man(7) page per command.
+.PP
+Value precedence: command line, then environment, then configuration providers (docprod.site\-config; the first provider holding a value wins), then declared defaults.
 .SH OPTIONS
 .TP
 .B \fB\-l, \-\-log-level\fR \fI<LOG_LEVEL>\fR
@@ -33,6 +35,9 @@ Settings that control how documentation is produced.
 .TP
 .B \fB\-P, \-\-profile\fR \fI<PROFILE>\fR
 Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFILE]
+.SH CONSTRAINTS
+.IP \(bu 2
+\fB\-\-config\fR and \fB\-\-profile\fR must be given together or not at all.
 .SH SUBCOMMANDS
 .TP
 .BR doc_producer_demo\-config (1)
@@ -83,6 +88,13 @@ Success
 .TP
 .B 2
 Usage error
+.SH NOTES
+Examples:
+  doc_producer_demo __dump\-registry | aclida\-doc \-\-output\-dir man/
+  doc_producer_demo config get render.allow_tokens
+  doc_producer_demo collect ./out ./man \-\-exclude *.tmp
+.PP
+Docs: https://aclida.dev/guide/how\-to/man\-pages
 .SH AUTHORS
 Demo Maintainers
 .PP

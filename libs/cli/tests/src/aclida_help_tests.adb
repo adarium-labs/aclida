@@ -957,6 +957,7 @@ package body Aclida_Help_Tests is
    procedure Test_Default_Value_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Enum_Representations_Appear_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Legacy_Format_Reads_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Multi_Value_Default_Display (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Default_Value_Help_Test_Case) return AUnit.Message_String is
@@ -980,6 +981,10 @@ package body Aclida_Help_Tests is
         (T,
          (Test_Legacy_Format_Reads_Default_Hint'Access,
           AUnit.Format ("Legacy formatters show the default hint like a default"))); --  @relation(FUNC-HELP-020)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Multi_Value_Default_Display'Access,
+          AUnit.Format ("Several declared defaults all show, joined by a comma"))); --  @relation(FUNC-HELP-007)
    end Register_Tests;
 
    --  @relation(FUNC-VAL-007)
@@ -1064,6 +1069,52 @@ package body Aclida_Help_Tests is
             "020: Format_Argument reads Get_Default_Display (the hint), got: " & Pos_Text);
       end;
    end Test_Legacy_Format_Reads_Default_Hint;
+
+   --  FUNC-HELP-007: several declared defaults all show, in declaration
+   --  order, joined by ", " inside one [default: ...] annotation (options
+   --  and positionals); a single default keeps its one-value text.
+   --  @relation(FUNC-HELP-007)
+   procedure Test_Multi_Value_Default_Display (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Two      : String_Args.Value_Vector;
+      One      : String_Args.Value_Vector;
+   begin
+      String_Args.Value_Vectors.Append (Two, To_String_Type ("alpha"));
+      String_Args.Value_Vectors.Append (Two, To_String_Type ("beta"));
+      String_Args.Value_Vectors.Append (One, To_String_Type ("solo"));
+      declare
+         Many_Opt : constant Arg.Argument_Access :=
+           String_Args.Create_Option
+             (Long_Name   => To_String_Type ("tag"),
+              Description => To_String_Type ("Tags"),
+              Arity_In    => Ari.One_Plus,
+              Defaults    => Two);
+         One_Opt  : constant Arg.Argument_Access :=
+           String_Args.Create_Option
+             (Long_Name => To_String_Type ("one"), Description => To_String_Type ("One"), Defaults => One);
+         Many_Pos : constant Arg.Argument_Access :=
+           String_Args.Create_Argument
+             (Name        => To_String_Type ("names"),
+              Description => To_String_Type ("Names"),
+              Arity_In    => Ari.Any_Count,
+              Defaults    => Two);
+         Opt_Text : constant String := As_UTF_8 (Format_Option_Or_Flag (Many_Opt));
+         One_Text : constant String := As_UTF_8 (Format_Option_Or_Flag (One_Opt));
+         Pos_Text : constant String := As_UTF_8 (Format_Argument (Many_Pos));
+      begin
+         Assert
+           (As_UTF_8 (Arg.Get_Default_Display (Many_Opt)) = "alpha, beta",
+            "007: the display text joins every default, got: " & As_UTF_8 (Arg.Get_Default_Display (Many_Opt)));
+         Assert
+           (Contains (Opt_Text, "[default: alpha, beta]"),
+            "007: Format_Option_Or_Flag shows both defaults in one annotation, got: " & Opt_Text);
+         Assert
+           (Contains (Pos_Text, "alpha, beta"), "007: Format_Argument shows both defaults, got: " & Pos_Text);
+         Assert
+           (Contains (One_Text, "[default: solo]"),
+            "007: a single default keeps its text, got: " & One_Text);
+      end;
+   end Test_Multi_Value_Default_Display;
 
    ---------------------------------------------------------------------------
    --  Test Case: Env Var Annotation in Help (FUNC-SHELL-002-E) @relation(FUNC-SHELL-002-E)

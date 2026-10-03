@@ -315,6 +315,14 @@ is
          Slot := Sec_Authors;
       elsif Name_Image = "SUBCOMMANDS" then
          Slot := Sec_Subcommands;
+      elsif Name_Image = "CONSTRAINTS" then
+         Slot := Sec_Constraints;
+      elsif Name_Image = "SHORTCUTS" then
+         Slot := Sec_Shortcuts;
+      elsif Name_Image = "NOTES" then
+         Slot := Sec_Notes;
+      elsif Name_Image = "METADATA" then
+         Slot := Sec_Metadata;
       elsif Name_Image = "NAME"
         or else Name_Image = "SYNOPSIS"
         or else Name_Image = "DESCRIPTION"

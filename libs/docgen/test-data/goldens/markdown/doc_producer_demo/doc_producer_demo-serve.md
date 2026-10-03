@@ -4,7 +4,7 @@
 ## Usage
 
 ```
-doc_producer_demo serve [OPTIONS]
+doc_producer_demo serve [OPTIONS] [DOCROOT] [INDEX]
 ```
 
 ## Description
@@ -32,6 +32,19 @@ document store is unavailable (see EXIT STATUS).
 | `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN\_PROFILE) |
 | `--[no-]use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
 
+## Arguments
+
+| Argument | Description |
+| --- | --- |
+| `index` | File name of the served index (kind: string; env: DOCGEN\_INDEX; deprecated: use --title) |
+
+**Output options**
+Settings that control how documentation is produced.
+
+| Argument | Description |
+| --- | --- |
+| `docroot` | Directory the served index is built from (kind: string; default: ./site; env: DOCGEN\_DOCROOT) |
+
 ## Environment
 
 | Variable | Effect |
@@ -39,6 +52,8 @@ document store is unavailable (see EXIT STATUS).
 | `DOCGEN_BIND` | Read as the fallback value for `--bind`. |
 | `DOCGEN_OPEN` | Read as the fallback value for `--open`. |
 | `DOCGEN_TITLE` | Read as the fallback value for `--title`. |
+| `DOCGEN_DOCROOT` | Read as the fallback value for `docroot`. |
+| `DOCGEN_INDEX` | Read as the fallback value for `index`. |
 | `DOCGEN_LOG_LEVEL` | Read as the fallback value for `--log-level`. |
 | `DOCPROD_CONFIG` | Read as the fallback value for `--config`. |
 | `DOCGEN_TOKEN` | Read as the fallback value for `--token`. |

@@ -144,6 +144,20 @@ is
    --  @relation(FUNC-MAN-002)
    procedure Append_Pp (Target : in out Buffer);
 
+   --  Appends ".IP \(bu 2" — a bullet item head (the CONSTRAINTS entries,
+   --  REQ-MAN-012); the item text follows as ordinary text lines.
+   --
+   --  @relation(FUNC-MAN-002)
+   --  @relation(REQ-MAN-012)
+   procedure Append_Ip_Bullet (Target : in out Buffer);
+
+   --  Appends ".br" — a line break inside the current paragraph (the
+   --  "Reported as" line of a constraint).
+   --
+   --  @relation(FUNC-MAN-002)
+   --  @relation(REQ-MAN-012)
+   procedure Append_Break (Target : in out Buffer);
+
    --  Appends ".RS <indent image>" (default "4") — the fixed-width block
    --  opener paired with Append_Indent_End (.RE); also the .nf-wrapper
    --  pair used by verbatim blocks and the EXAMPLES section (§4.3/§4.4).

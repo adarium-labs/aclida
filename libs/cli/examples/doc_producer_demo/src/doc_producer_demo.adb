@@ -29,6 +29,14 @@
 --    parent config options        inherited-options subsection (FUNC-MAN-026)
 --    variadic arities             arguments[] shapes
 --    Add_Prerequisite             x-aclida-prerequisites (REQ-IRJSON-007)
+--    Register_Value_Provider      info.x-aclida-value-providers -> the value
+--                                 precedence paragraph (REQ-MAN-015)
+--    Add_Constraint (Co_Occurring) x-aclida-constraints -> CONSTRAINTS (REQ-MAN-012)
+--    Add_Environment_Variable     required / sensitive / allow-empty / categorised
+--                                 / default standalone entries (REQ-MAN-014)
+--    positionals                  default + category, deprecated with message,
+--                                 sensitive (REQ-MAN-014)
+--    multi-value default          x-aclida-default array (collect --exclude)
 --
 --  Every facet lands via public, implemented libs/cli APIs only.
 --
@@ -39,17 +47,20 @@ with Ada.Command_Line;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Prerequisites;
+with Aclida.CLI.Validation.Typed_Relationships;
 
 with String_Types; use String_Types;
 
 with Doc_Producer_Demo_Args;
 with Doc_Producer_Demo_Handlers;
+with Doc_Producer_Demo_Provider;
 
 procedure Doc_Producer_Demo is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
    package Prereqs renames Aclida.CLI.Prerequisites;
+   package TR renames Aclida.CLI.Validation.Typed_Relationships;
    package A renames Doc_Producer_Demo_Args;
    package H renames Doc_Producer_Demo_Handlers;
 
@@ -254,6 +265,8 @@ begin
    Root.Add_Option (App, Serve_Id, A.Serve_Bind_Opt);
    Root.Add_Option (App, Serve_Id, A.Serve_Open_Opt);
    Root.Add_Option (App, Serve_Id, A.Serve_Title_Opt);
+   Root.Add_Argument (App, Serve_Id, A.Serve_Docroot_Arg);   --  default + category (positional)
+   Root.Add_Argument (App, Serve_Id, A.Serve_Index_Arg);     --  deprecated with message (positional)
 
    Root.Add_Subcommand (App, Collect_Cmd, Collect_Id, H.Handle_Collect'Access);
    Root.Add_Argument (App, Collect_Id, A.Collect_Paths_Arg);
@@ -261,6 +274,8 @@ begin
 
    Root.Add_Subcommand (App, Sync_Cmd, Sync_Id, H.Handle_Sync'Access);
    Root.Add_Flag (App, Sync_Id, A.Sync_Dry_Run_Flag);
+   Root.Add_Environment_Variable (App, Sync_Id, A.Sync_Token_Env);    --  required + sensitive + allow-empty
+   Root.Add_Environment_Variable (App, Sync_Id, A.Sync_Region_Env);   --  categorised, default
 
    --  Hidden command (registered with a handler like any other command).
    Root.Add_Subcommand (App, Introspect_Cmd, Introspect_Id, H.Handle_Introspect'Access);
@@ -300,8 +315,24 @@ begin
    pragma Unreferenced (Introspect_Id);
 
    ---------------------------------------------------------------------------
-   --  8. Run — dispatches help / version / completion / __dump-registry
-   --     / handler (the dump seam early-bypasses the normal dispatch).
+   --  8. Value provider (info.x-aclida-value-providers, REQ-MAN-015): a
+   --     site-wide source with no entry yet — the documentation states the
+   --     value precedence when a provider is registered.
+   ---------------------------------------------------------------------------
+
+   Root.Register_Value_Provider (App, Doc_Producer_Demo_Provider.Instance_Ref);
+
+   ---------------------------------------------------------------------------
+   --  9. Constraint (x-aclida-constraints, REQ-MAN-012): the configuration
+   --     file and the profile only make sense together.  Both absent (the
+   --     case of every command line of the sample session) satisfies it.
+   ---------------------------------------------------------------------------
+
+   Root.Add_Constraint (App, TR.Co_Occurring ([A.Config_File_Opt, A.Profile_Opt]));
+
+   ---------------------------------------------------------------------------
+   --  10. Run — dispatches help / version / completion / __dump-registry
+   --      / handler (the dump seam early-bypasses the normal dispatch).
    ---------------------------------------------------------------------------
 
    Exit_Status := Root.Run (App);

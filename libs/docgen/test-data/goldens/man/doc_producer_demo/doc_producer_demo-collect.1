@@ -9,7 +9,7 @@ Gather document sources for rendering
 .SH OPTIONS
 .TP
 .B \fB\-x, \-\-exclude\fR \fI<EXCLUDE>\fR...
-Glob to exclude (may be repeated or listed, e.g. \-\-exclude '*.tmp;*.bak') (optional, multiple values, repeatable) (values separated by ',' or ';') [env: DOCGEN_EXCLUDE]
+Glob to exclude (may be repeated or listed, e.g. \-\-exclude '*.tmp;*.bak') (optional, multiple values, repeatable) (values separated by ',' or ';') [default: *.tmp, *.bak] [env: DOCGEN_EXCLUDE]
 .TP
 .B \fB\-h, \-\-help\fR
 Display this help message and exit
@@ -32,7 +32,7 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .SH ARGUMENTS
 .TP
 \fIPATHS\fR
-Files or directories to gather (one or more) (required) [env: DOCGEN_PATHS]
+Files or directories to gather (one or more) (required) (kind: string) [env: DOCGEN_PATHS]
 .SH ENVIRONMENT
 .TP
 \fBDOCGEN_EXCLUDE\fR

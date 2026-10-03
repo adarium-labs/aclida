@@ -42,17 +42,34 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fITAGNAME\fR
-Tag identifier \[u2014] lowercase ASCII, prefix 'svc\-' (required) [env: SHOWCASE_TAG_NAME]
+Tag identifier \[u2014] lowercase ASCII, prefix 'svc\-' (required) (kind: string) Allowed: [length 3 .. 32; allowed characters: lower\-alphanumeric + ['\-']; starts with 'svc\-'] [env: SHOWCASE_TAG_NAME]
+.SS "Output options"
+Settings that affect how results are rendered.
 .TP
 \fIFORMAT\fR
-Rendering format for the printed tag [env: SHOWCASE_FORMAT]
+Rendering format for the printed tag (kind: enumeration) [default: text] (case\-insensitive) [env: SHOWCASE_FORMAT]
+.RS 4
+Allowed:
+.TP
+\fBtext\fR
+Human\-readable plain text
+.TP
+\fBjson\fR
+Machine\-readable JSON document
+.TP
+\fByaml\fR
+(aliases: yml)
+.RE
+.SH CONSTRAINTS
+.IP \(bu 2
+\fBtag \-\-ratio\fR implies \fBtag \-\-checksum\fR.
 .SH ENVIRONMENT
 .TP
 \fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+Optional mirror used when the primary registry is unreachable (kind: string) [default: https://mirror.example/aclida]
 .TP
 \fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+If set (any value), disable coloured output (kind: boolean_presence) Allowed: non\-empty => false, empty/unset => true (case\-insensitive) Presence\-mode: setting the variable, whatever its value, means false.
 .TP
 \fBSHOWCASE_CHECKSUM\fR
 Read as the fallback value for \fB\-\-checksum\fR.

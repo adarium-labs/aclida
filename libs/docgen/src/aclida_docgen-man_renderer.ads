@@ -35,9 +35,13 @@
 --        | [.SH OPTIONS (+ .SS category groups)]¶                (visible
 --          own options, dump order; first-encounter category grouping)
 --        | [.SH OPTIONS INHERITED FROM PARENT COMMANDS]¶         (§4.3)
---        | [.SH ARGUMENTS]¶ | [.SH SUBCOMMANDS]¶
---        | [.SH ENVIRONMENT]¶ | [.SH EXAMPLES]¶
---        | [.SH EXIT STATUS]¶ | [.SH AUTHORS]¶ (root page only)
+--        | [.SH ARGUMENTS (+ .SS category groups)]¶
+--        | [.SH CONSTRAINTS]¶ (REQ-MAN-012) | [.SH SUBCOMMANDS]¶
+--        | [.SH SHORTCUTS]¶ (root only, REQ-MAN-015)
+--        | [.SH ENVIRONMENT (+ .SS category groups)]¶ | [.SH EXAMPLES]¶
+--        | [.SH EXIT STATUS]¶
+--        | [.SH NOTES]¶ | [.SH METADATA]¶ (both root only, REQ-MAN-015)
+--        | [.SH AUTHORS]¶ (root page only)
 --        | [.SH SEE ALSO]¶  (last; man-pages(7) canonical order)
 --
 --      Sections whose facets are absent are omitted entirely — no empty
@@ -96,6 +100,20 @@
 --      tiebreak); contents = parent page ref + all non-hidden SIBLING
 --      refs (excluding self) + caller --see-also extras (deduped by
 --      name+section against the auto set); child refs never appear here.
+--    * CONSTRAINTS (REQ-MAN-012): one .IP bullet per root-scoped constraint
+--      that the page's scope shows (the root page: all; another page: those
+--      that reference one of its command's arguments; a constraint naming a
+--      hidden argument is shown nowhere), the English sentence of the shared
+--      format-neutral Aclida_Docgen.Constraints with bold references and
+--      italic literals.
+--    * Typed values (REQ-MAN-013) and entry parity (REQ-MAN-014): the
+--      enumeration values block replaces the Allowed token when per-value
+--      details exist; positionals and standalone environment entries carry
+--      the option tail (required, kind, default, Allowed / block,
+--      case-insensitive, env / sensitive, deprecated, presence-mode) and
+--      are grouped by category.
+--    * Root page only (REQ-MAN-015): the value-precedence paragraph ends the
+--      DESCRIPTION; SHORTCUTS, NOTES (the epilogue) and METADATA.
 --    * Topic pages (REQ-MAN-006): parsingMode "topic" commands render
 --      through the SAME pipeline (first-class pages; deliberate cobra
 --      divergence) — facts-driven effects fall out with no special-casing.
@@ -108,6 +126,8 @@
 --      same Page_Filename are a Failure (Kind K_Invalid_Dump; §7.2 exit 2).
 --
 --  Requirements Coverage:
+--    * REQ-MAN-012, 013, 014, 015 (@relation(REQ-MAN-012)
+--      @relation(REQ-MAN-013) @relation(REQ-MAN-014) @relation(REQ-MAN-015))
 --    * FUNC-MAN-004, 005, 006, 007, 008, 010, 015, 016, 017, 018, 019,
 --      020, 026 — pages, sections, cross-references, determinism,
 --      condensation above.
@@ -150,17 +170,21 @@ is
       H_Options,
       H_Options_Inherited,
       H_Arguments,
+      H_Constraints,
       H_Subcommands,
+      H_Shortcuts,
       H_Environment,
       H_Examples,
       H_Exit_Status,
+      H_Notes,
+      H_Metadata,
       H_Authors,
       H_See_Also);
 
-   --  Positions 1..12 of the fixed §4.3 assembly order.  The table is the
+   --  Positions 1..16 of the fixed §4.3 assembly order.  The table is the
    --  documented FUNC-MAN-023 seam: a future --section-order option is a
    --  list permutation validated against these positions, not a redesign.
-   type Order_Position is range 1 .. 12;
+   type Order_Position is range 1 .. 16;
 
    Section_Order : constant array (Heading_Kind) of Order_Position :=
      [H_Name              => 1,
@@ -169,12 +193,16 @@ is
       H_Options           => 4,
       H_Options_Inherited => 5,
       H_Arguments         => 6,
-      H_Subcommands       => 7,
-      H_Environment       => 8,
-      H_Examples          => 9,
-      H_Exit_Status       => 10,
-      H_Authors           => 11,
-      H_See_Also          => 12];
+      H_Constraints       => 7,
+      H_Subcommands       => 8,
+      H_Shortcuts         => 9,
+      H_Environment       => 10,
+      H_Examples          => 11,
+      H_Exit_Status       => 12,
+      H_Notes             => 13,
+      H_Metadata          => 14,
+      H_Authors           => 15,
+      H_See_Also          => 16];
 
    --  True for the four mandatory sections (NAME, SYNOPSIS, DESCRIPTION,
    --  OPTIONS): they cannot be suppressed or reordered (FUNC-MAN-023).
@@ -232,6 +260,10 @@ is
    --  @relation(REQ-MAN-004)
    --  @relation(REQ-MAN-007)
    --  @relation(REQ-MAN-008)
+   --  @relation(REQ-MAN-012)
+   --  @relation(REQ-MAN-013)
+   --  @relation(REQ-MAN-014)
+   --  @relation(REQ-MAN-015)
    --  @relation(REQ-MKDN-001)
    function Render_Man_Tree
      (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)

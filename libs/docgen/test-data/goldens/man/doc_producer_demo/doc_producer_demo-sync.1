@@ -31,6 +31,9 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 (DEPRECATED: the cache layout is always current since 1.1; drop the flag) Render using the pre\-1.1 cache layout [default: false] [env: DOCGEN_USE_LEGACY_CACHE]
 .SH ENVIRONMENT
 .TP
+\fBDOCPROD_SYNC_TOKEN\fR
+Credential presented to the remote registry (required) (kind: string) [sensitive value] Empty values allowed.
+.TP
 \fBDOCGEN_DRY_RUN\fR
 Read as the fallback value for \fB\-\-dry\-run\fR.
 .TP
@@ -48,5 +51,10 @@ Read as the fallback value for \fB\-\-profile\fR.
 .TP
 \fBDOCGEN_USE_LEGACY_CACHE\fR
 Read as the fallback value for \fB\-\-use\-legacy\-cache\fR.
+.SS "Output options"
+Settings that control how documentation is produced.
+.TP
+\fBDOCPROD_REGION\fR
+Region of the remote registry (kind: string) [default: eu]
 .SH SEE ALSO
 .BR doc_producer_demo (1), doc_producer_demo\-collect (1), doc_producer_demo\-completion (1), doc_producer_demo\-config (1), doc_producer_demo\-help (1), doc_producer_demo\-pipeline (1), doc_producer_demo\-serve (1), doc_producer_demo\-version (1)

@@ -591,7 +591,8 @@
                 "x-aclida-type": {
                   "kind": "string"
                 },
-                "x-aclida-env": "SHOWCASE_VALUE"
+                "x-aclida-env": "SHOWCASE_VALUE",
+                "x-aclida-sensitive": true
               }
             ]
           }
@@ -746,6 +747,11 @@
               "caseInsensitive": true
             },
             "x-aclida-env": "SHOWCASE_FORMAT",
+            "x-aclida-category": {
+              "name": "Output options",
+              "description": "Settings that affect how results are rendered."
+            },
+            "x-aclida-default": "text",
             "x-aclida-allowed": "text, json, yaml/yml"
           }
         ],
@@ -1141,6 +1147,83 @@
           "args": [
             {
               "name": "--use-cache"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "requires",
+        "severity": "error",
+        "members": [
+          {
+            "name": "--token",
+            "command": "install"
+          },
+          {
+            "name": "--host",
+            "command": "install"
+          },
+          {
+            "name": "--port",
+            "command": "install"
+          }
+        ]
+      },
+      {
+        "kind": "implies",
+        "severity": "error",
+        "members": [
+          {
+            "name": "--ratio",
+            "command": "tag"
+          },
+          {
+            "name": "--checksum",
+            "command": "tag"
+          }
+        ]
+      },
+      {
+        "kind": "conflicts",
+        "severity": "error",
+        "members": [
+          {
+            "name": "--timeout",
+            "command": "install"
+          },
+          {
+            "name": "--use-cache"
+          }
+        ]
+      },
+      {
+        "kind": "implies",
+        "severity": "error",
+        "members": [
+          {
+            "name": "--internal"
+          },
+          {
+            "name": "--quiet"
+          }
+        ]
+      },
+      {
+        "kind": "rule",
+        "id": "legacy-cache",
+        "severity": "warning",
+        "message": "--use-cache is deprecated and is ignored together with --quiet",
+        "when": {
+          "op": "present",
+          "arg": {
+            "name": "--use-cache"
+          }
+        },
+        "then": {
+          "op": "must-not-have",
+          "args": [
+            {
+              "name": "--quiet"
             }
           ]
         }

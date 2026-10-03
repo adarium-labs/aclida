@@ -25,7 +25,10 @@ with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n; use Aclida.CLI.I18n;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Validation.Concrete_Conditions;
+with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Relationships;
+with Aclida.CLI.Validation.Typed_Rules;
 
 with String_Types; use String_Types;
 
@@ -41,6 +44,9 @@ procedure Showcase_App is
    package Cmd renames Aclida.CLI.Command;
    package Cmd_Options renames Aclida.CLI.Command.Options;
    package TR renames Aclida.CLI.Validation.Typed_Relationships;
+   package Rules renames Aclida.CLI.Validation.Typed_Rules;
+   package Conds renames Aclida.CLI.Validation.Concrete_Conditions;
+   package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Prereqs renames Aclida.CLI.Prerequisites;
    package Hks renames Aclida.CLI.Hooks;
    package I18n renames Aclida.CLI.I18n;
@@ -412,6 +418,36 @@ begin
      (App,
       T.Port_Numbers.When_Less_Than_Forbids
         (Option_Instance => A.Install_Port_Opt, Threshold => 1024, Forbidden_Args => [As_Arg (A.Use_Cache_Flag)]));
+
+   --  Relationship constraints (every one holds when its source is absent, so
+   --  the sample sessions are unaffected).  They are documented by the
+   --  CONSTRAINTS section of the man pages and the Constraints section of the
+   --  Markdown pages (REQ-MAN-012, REQ-MKDN-008).
+
+   --  Credentials are only sent to an explicit registry endpoint.
+   Root.Add_Constraint (App, TR.Requires (A.Install_Token_Opt, [A.Install_Host_Opt, A.Install_Port_Opt]));
+
+   --  A completion ratio is only meaningful for a checksummed artefact.
+   Root.Add_Constraint (App, TR.Implies (A.Tag_Ratio_Opt, A.Tag_Checksum_Opt));
+
+   --  The on-disk cache has no connect timeout.
+   Root.Add_Constraint (App, TR.Conflicts (A.Install_Timeout_Opt, As_Arg (A.Use_Cache_Flag)));
+
+   --  The reserved internal flag implies quiet output.  --internal is hidden:
+   --  a constraint that names a hidden option is documented nowhere.
+   Root.Add_Constraint (App, TR.Implies (As_Arg (A.Internal_Flag), As_Arg (A.Quiet_Flag)));
+
+   --  A generic rule (kind "rule") reported as a warning, with an id and a
+   --  custom message: the deprecated flag asks for quiet output to stay off.
+   Root.Add_Constraint
+     (App,
+      Rules.As_Warning
+        (Rules.With_Id
+           (Rules.Rule
+              (Cond    => Conds.Present (As_Arg (A.Use_Cache_Flag)),
+               Eff     => Effects.Must_Not_Have ([As_Arg (A.Quiet_Flag)]),
+               Message => To_String_Type ("--use-cache is deprecated and is ignored together with --quiet")),
+            To_String_Type ("legacy-cache"))));
 
    --  Note (pivot alignment): the five supplementary relational constraints
    --  of the OpenCLI pivot showcase (requires / conflicts / requires_one_of /

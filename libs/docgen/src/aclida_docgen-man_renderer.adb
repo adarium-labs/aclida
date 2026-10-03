@@ -16,6 +16,7 @@
 --  order everywhere; the only sort is SEE ALSO's alphabetical list
 --  (FUNC-MAN-015).
 
+with Aclida_Docgen.Constraints;
 with Aclida_Docgen.Filename;
 with Ada.Containers;
 with Ada.Containers.Vectors;
@@ -58,10 +59,14 @@ is
          when H_Options           => "OPTIONS",
          when H_Options_Inherited => "OPTIONS INHERITED FROM PARENT COMMANDS",
          when H_Arguments         => "ARGUMENTS",
+         when H_Constraints       => "CONSTRAINTS",
          when H_Subcommands       => "SUBCOMMANDS",
+         when H_Shortcuts         => "SHORTCUTS",
          when H_Environment       => "ENVIRONMENT",
          when H_Examples          => "EXAMPLES",
          when H_Exit_Status       => "EXIT STATUS",
+         when H_Notes             => "NOTES",
+         when H_Metadata          => "METADATA",
          when H_Authors           => "AUTHORS",
          when H_See_Also          => "SEE ALSO");
 
@@ -255,6 +260,116 @@ is
          return N;
       end Negation_Wrapped;
 
+      --  A .SS heading argument: protected (hyphens, backslashes, non-ASCII)
+      --  and free of double quotes, which would end the quoted argument
+      --  (a quote is spelled \(dq).
+      function Safe_Heading (Text : String) return String is
+         Protected_Text : constant String := Protect_Output_Line (Text);
+         Result         : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         for C of Protected_Text loop
+            if C = '"' then
+               Append (Result, "\(dq");
+            else
+               Append (Result, C);
+            end if;
+         end loop;
+         return To_String (Result);
+      end Safe_Heading;
+
+      --  Opens the .SS group of Name (and its description line) the first
+      --  time Name is met in Emitted (first-encounter order).
+      procedure Open_Category
+        (B           : in out Buffer;
+         Emitted     : in out String_Vectors.Vector;
+         Name        : Ada.Strings.Unbounded.Unbounded_String;
+         Description : Ada.Strings.Unbounded.Unbounded_String) is
+      begin
+         if not (for some C of Emitted => C = Name) then
+            String_Vectors.Append (Emitted, Name);
+            Append_Ss (B, Safe_Heading (To_String (Name)));
+            if Length (Description) > 0 then
+               Append_Text_Line (B, Protect_Output_Line (To_String (Description)));
+            end if;
+         end if;
+      end Open_Category;
+
+      function Seen_Category
+        (Emitted : String_Vectors.Vector; Name : Ada.Strings.Unbounded.Unbounded_String) return Boolean
+      is (for some C of Emitted => C = Name);
+
+      --  True when an enumeration value carries a description or an alias:
+      --  the values block replaces the Allowed token (REQ-MAN-013).
+      function Has_Value_Details (Facts : Type_Facts) return Boolean
+      is (for some V of Facts.Values => Length (V.Description) > 0 or else not String_Vectors.Is_Empty (V.Aliases));
+
+      --  The values block of REQ-MAN-013 after an entry body: ".RS 4",
+      --  "Allowed:", per value a .TP entry (the value spelling in bold, never
+      --  the Ada image; the description, then "(aliases: a, b)"), ".RE".
+      --  @relation(REQ-MAN-013)
+      procedure Emit_Values_Block (B : in out Buffer; Facts : Type_Facts) is
+      begin
+         Append_Indent_Begin (B, "4");
+         Append_Text_Line (B, "Allowed:");
+         for V of Facts.Values loop
+            Append_Tp (B);
+            Append_Text_Line (B, "\fB" & Protect_Output_Line (To_String (V.Value)) & "\fR");
+            declare
+               Detail : Ada.Strings.Unbounded.Unbounded_String := V.Description;
+               First  : Boolean := True;
+            begin
+               if not String_Vectors.Is_Empty (V.Aliases) then
+                  if Length (Detail) > 0 then
+                     Append (Detail, " ");
+                  end if;
+                  Append (Detail, "(aliases: ");
+                  for Alias of V.Aliases loop
+                     if not First then
+                        Append (Detail, ", ");
+                     end if;
+                     Append (Detail, Alias);
+                     First := False;
+                  end loop;
+                  Append (Detail, ")");
+               end if;
+               if Length (Detail) > 0 then
+                  Append_Paragraphs (B, Protect_Output_Line (To_String (Detail)));
+               end if;
+            end;
+         end loop;
+         Append_Indent_End (B);
+      end Emit_Values_Block;
+
+      --  The first value of a default list ("" when none).
+      function First_Of (Values : String_Vectors.Vector) return Ada.Strings.Unbounded.Unbounded_String
+      is (if String_Vectors.Is_Empty (Values)
+          then Ada.Strings.Unbounded.Null_Unbounded_String
+          else Values.First_Element);
+
+      --  Description led by a deprecation message and followed by the
+      --  annotation Tail (single-space joined, no leading blank when the
+      --  description is empty).
+      function Entry_Body
+        (Description : Ada.Strings.Unbounded.Unbounded_String;
+         Deprecation : Ada.Strings.Unbounded.Unbounded_String;
+         Tail        : Ada.Strings.Unbounded.Unbounded_String) return String
+      is
+         Text : Ada.Strings.Unbounded.Unbounded_String := Description;
+      begin
+         if Length (Deprecation) > 0 then
+            Text :=
+              To_Unbounded_String ("(DEPRECATED: " & To_String (Deprecation) & ")")
+              & (if Length (Description) > 0 then " " & Description else Null_Unbounded_String);
+         end if;
+         if Length (Tail) > 0 then
+            if Length (Text) > 0 then
+               Append (Text, " ");
+            end if;
+            Append (Text, Tail);
+         end if;
+         return To_String (Text);
+      end Entry_Body;
+
       --  @relation(REQ-MAN-009) (entry head/tail conventions)
       procedure Emit_Option_Entry (B : in out Buffer; O : Option_Node) is
          Head : Ada.Strings.Unbounded.Unbounded_String;
@@ -352,14 +467,24 @@ is
             if Length (O.Delimiters) > 0 then
                Annotations := Annotations & " " & Delimiter_Annotation (To_String (O.Delimiters));
             end if;
-            --  The declared default, else the display-only hint (AC-1)
-            if Length (O.Default_Value) > 0 then
-               Annotations := Annotations & " [default: " & To_String (O.Default_Value) & "]";
-            elsif Length (O.Default_Hint) > 0 then
-               Annotations := Annotations & " [default: " & To_String (O.Default_Hint) & "]";
-            end if;
-            if O.Has_Allowed then
+            --  The declared default(s), every value joined by ", " (the
+            --  help's text, FUNC-HELP-007), else the display-only hint
+            --  (AC-1)
+            declare
+               Default_Image : constant String :=
+                 To_String (Default_Text (O.Default_Value, O.Default_Values, O.Default_Hint));
+            begin
+               if Default_Image'Length > 0 then
+                  Annotations := Annotations & " [default: " & Default_Image & "]";
+               end if;
+            end;
+            --  The Allowed text, unless the values block states the
+            --  values (REQ-MAN-013), then the case-insensitivity token
+            if O.Has_Allowed and then not Has_Value_Details (O.Value_Type) then
                Annotations := Annotations & " Allowed: " & To_String (O.Allowed_Text);
+            end if;
+            if O.Value_Type.Case_Insensitive then
+               Annotations := Annotations & " (case-insensitive)";
             end if;
             if O.Has_Env then
                Annotations := Annotations & " [env: " & To_String (O.Env_Name);
@@ -373,27 +498,187 @@ is
             if O.Deprecated and then Length (O.Deprecation_Message) = 0 then
                Annotations := Annotations & " (deprecated)";
             end if;
-            declare
-               Body_Text : Ada.Strings.Unbounded.Unbounded_String := O.Description;
-            begin
-               if Length (O.Deprecation_Message) > 0 then
-                  Body_Text :=
-                    To_Unbounded_String ("(DEPRECATED: " & To_String (O.Deprecation_Message) & ") ") & Body_Text;
-               end if;
-               if Length (Annotations) > 0 then
-                  declare
-                     Tail_Image : constant String := Ada.Strings.Fixed.Trim (To_String (Annotations), Ada.Strings.Left);
-                  begin
-                     if Length (Body_Text) > 0 then
-                        Body_Text := Body_Text & " ";
-                     end if;
-                     Body_Text := Body_Text & Tail_Image;
-                  end;
-               end if;
-               Append_Paragraphs (B, Protect_Output_Line (To_String (Body_Text)));
-            end;
+            Append_Paragraphs
+              (B,
+               Protect_Output_Line
+                 (Entry_Body
+                    (O.Description,
+                     O.Deprecation_Message,
+                     To_Unbounded_String (Ada.Strings.Fixed.Trim (To_String (Annotations), Ada.Strings.Left)))));
+            if Has_Value_Details (O.Value_Type) then
+               Emit_Values_Block (B, O.Value_Type);
+            end if;
          end;
       end Emit_Option_Entry;
+
+      --  A positional entry (REQ-MAN-014): the italic placeholder head; the
+      --  body is "(DEPRECATED: msg) " + the description + the tail in the
+      --  canonical order — (required), (kind: K), [default: x], Allowed: or
+      --  the values block, (case-insensitive), [env: E[, sensitive]] or
+      --  [sensitive value], (deprecated) — as the options (one annotation
+      --  routine in the help).
+      --  @relation(REQ-MAN-013) @relation(REQ-MAN-014)
+      procedure Emit_Argument_Entry (B : in out Buffer; Arg_It : Argument_Node) is
+         Tail : Ada.Strings.Unbounded.Unbounded_String;
+
+         procedure Add (Token : String) is
+         begin
+            if Length (Tail) > 0 then
+               Append (Tail, " ");
+            end if;
+            Append (Tail, Token);
+         end Add;
+
+         Default_Image : constant String :=
+           To_String (Default_Text (First_Of (Arg_It.Default_Values), Arg_It.Default_Values, Arg_It.Default_Hint));
+      begin
+         Append_Tp (B);
+         Append_Text_Line (B, "\fI" & Protect_Output_Line (To_String (Argument_Placeholder (Arg_It))) & "\fR");
+         if Arg_It.Required or else Arg_It.Arity_Min > 0 then
+            Add ("(required)");
+         end if;
+         if Arg_It.Has_Kind then
+            Add ("(kind: " & To_String (Arg_It.Kind) & ")");
+         end if;
+         if Default_Image'Length > 0 then
+            Add ("[default: " & Default_Image & "]");
+         end if;
+         if Length (Arg_It.Allowed_Text) > 0 and then not Has_Value_Details (Arg_It.Value_Type) then
+            Add ("Allowed: " & To_String (Arg_It.Allowed_Text));
+         end if;
+         if Arg_It.Value_Type.Case_Insensitive then
+            Add ("(case-insensitive)");
+         end if;
+         if Arg_It.Has_Env then
+            Add ("[env: " & To_String (Arg_It.Env_Name) & (if Arg_It.Sensitive then ", sensitive" else "") & "]");
+         elsif Arg_It.Sensitive then
+            Add ("[sensitive value]");
+         end if;
+         if Arg_It.Deprecated and then Length (Arg_It.Deprecation_Message) = 0 then
+            Add ("(deprecated)");
+         end if;
+         Append_Paragraphs (B, Protect_Output_Line (Entry_Body (Arg_It.Description, Arg_It.Deprecation_Message, Tail)));
+         if Has_Value_Details (Arg_It.Value_Type) then
+            Emit_Values_Block (B, Arg_It.Value_Type);
+         end if;
+      end Emit_Argument_Entry;
+
+      --  The body of a standalone environment entry (REQ-MAN-014): the
+      --  description, then (required), (kind: K), [default: x], Allowed: or
+      --  the values block, (case-insensitive), [sensitive value], the
+      --  sentence "Empty values allowed." and, for a presence-mode variable,
+      --  the presence sentence.
+      --  @relation(REQ-MAN-013) @relation(REQ-MAN-014)
+      procedure Emit_Standalone_Body (B : in out Buffer; Standalone : Environment_Node) is
+         Tail : Ada.Strings.Unbounded.Unbounded_String;
+
+         procedure Add (Token : String) is
+         begin
+            if Length (Tail) > 0 then
+               Append (Tail, " ");
+            end if;
+            Append (Tail, Token);
+         end Add;
+
+         Default_Image : constant String :=
+           To_String (Default_Text (Standalone.Default, Standalone.Default_Values, Standalone.Default_Hint));
+      begin
+         if Standalone.Required then
+            Add ("(required)");
+         end if;
+         if Standalone.Value_Type.Has_Type and then Length (Standalone.Value_Type.Kind) > 0 then
+            Add ("(kind: " & To_String (Standalone.Value_Type.Kind) & ")");
+         end if;
+         if Default_Image'Length > 0 then
+            Add ("[default: " & Default_Image & "]");
+         end if;
+         if Length (Standalone.Allowed) > 0 and then not Has_Value_Details (Standalone.Value_Type) then
+            Add ("Allowed: " & To_String (Standalone.Allowed));
+         end if;
+         if Standalone.Value_Type.Case_Insensitive then
+            Add ("(case-insensitive)");
+         end if;
+         if Standalone.Sensitive then
+            Add ("[sensitive value]");
+         end if;
+         if Standalone.Allow_Empty then
+            Add ("Empty values allowed.");
+         end if;
+         if To_String (Standalone.Value_Type.Kind) = "boolean_presence" then
+            Add
+              ("Presence-mode: setting the variable, whatever its value, means "
+               & (if Standalone.Value_Type.Presence_Means then "true" else "false")
+               & ".");
+         end if;
+         declare
+            Text : constant String := Entry_Body (Standalone.Description, Null_Unbounded_String, Tail);
+         begin
+            if Text'Length > 0 then
+               Append_Paragraphs (B, Protect_Output_Line (Text));
+            end if;
+         end;
+         if Has_Value_Details (Standalone.Value_Type) then
+            Emit_Values_Block (B, Standalone.Value_Type);
+         end if;
+      end Emit_Standalone_Body;
+
+      --  One constraint bullet (REQ-MAN-012): "[<id>: ]<sentence>[ (warning)]"
+      --  with the argument references in bold and the literal values in
+      --  italic, then the custom message as a "Reported as" line of the
+      --  same bullet.
+      --  @relation(REQ-MAN-012)
+      procedure Emit_Constraint (B : in out Buffer; Item : Constraint_Node) is
+         Line : Ada.Strings.Unbounded.Unbounded_String;
+      begin
+         if Length (Item.Id) > 0 then
+            Append (Line, "\fB" & Protect_Inline (To_String (Item.Id)) & "\fR: ");
+         end if;
+         for Sentence_Part of Aclida_Docgen.Constraints.Describe (Item) loop
+            declare
+               Image : constant String := Protect_Inline (To_String (Sentence_Part.Text));
+            begin
+               case Sentence_Part.Kind is
+                  when Aclida_Docgen.Constraints.Text_Part      =>
+                     Append (Line, Image);
+
+                  when Aclida_Docgen.Constraints.Reference_Part =>
+                     Append (Line, "\fB" & Image & "\fR");
+
+                  when Aclida_Docgen.Constraints.Literal_Part   =>
+                     Append (Line, "\fI" & Image & "\fR");
+               end case;
+            end;
+         end loop;
+         if Item.Is_Warning then
+            Append (Line, " (warning)");
+         end if;
+         Append_Ip_Bullet (B);
+         Append_Text_Line (B, To_String (Line));
+         if Length (Item.Message) > 0 then
+            Append_Break (B);
+            Append_Text_Line (B, "Reported as: " & Protect_Inline (To_String (Item.Message)));
+         end if;
+      end Emit_Constraint;
+
+      --  The value-precedence sentence of the root DESCRIPTION (REQ-MAN-015);
+      --  Providers is not empty.
+      --  @relation(REQ-MAN-015)
+      function Value_Precedence_Sentence (Providers : String_Vectors.Vector) return String is
+         Joined : Ada.Strings.Unbounded.Unbounded_String;
+         First  : Boolean := True;
+      begin
+         for Provider of Providers loop
+            if not First then
+               Append (Joined, ", ");
+            end if;
+            Append (Joined, Provider);
+            First := False;
+         end loop;
+         return
+           "Value precedence: command line, then environment, then configuration providers ("
+           & To_String (Joined)
+           & "; the first provider holding a value wins), then declared defaults.";
+      end Value_Precedence_Sentence;
 
       ---------------------------------------------------------------------
       --  Inherited-option derivation (FUNC-MAN-026): chain walk
@@ -633,10 +918,18 @@ is
                elsif Node.all.Deprecated
                then "[deprecated]"
                else "");
-            Composed           : constant String :=
+            Base_Text          : constant String :=
               Description_Source
               & (if Description_Source'Length > 0 and then Marker'Length > 0 then NL & NL else "")
               & Marker;
+            --  REQ-MAN-015: the root page ends with the value precedence
+            --  when providers are registered (none: no sentence).
+            Precedence         : constant String :=
+              (if Is_Root_Page and then not String_Vectors.Is_Empty (Document.Value_Providers)
+               then Value_Precedence_Sentence (Document.Value_Providers)
+               else "");
+            Composed           : constant String :=
+              Base_Text & (if Base_Text'Length > 0 and then Precedence'Length > 0 then NL & NL else "") & Precedence;
          begin
             Append_Sh (B, Heading_Image (H_Description));
             Append_Paragraphs (B, Protect_Output_Line (Composed));
@@ -658,29 +951,19 @@ is
                         Emit_Option_Entry (B, Opt);
                      end if;
                   end loop;
+                  --  Then each category group in first-encounter order, all
+                  --  its options together (dump order inside the group)
                   for Opt of Node.all.Options loop
-                     if not Opt.Hidden then
-                        if Length (Opt.Category_Name) > 0 then
-                           declare
-                              Already : Boolean := False;
-                           begin
-                              for C of Emitted_Categories loop
-                                 if C = Opt.Category_Name then
-                                    Already := True;
-                                 end if;
-                              end loop;
-                              if not Already then
-                                 String_Vectors.Append (Emitted_Categories, Opt.Category_Name);
-                                 Append_Ss (B, To_String (Opt.Category_Name));
-                                 if Length (Opt.Category_Description) > 0 then
-                                    Append_Text_Line (B, Protect_Output_Line (To_String (Opt.Category_Description)));
-                                 end if;
-                              end if;
-                           end;
-                        end if;
-                        if Length (Opt.Category_Name) > 0 then
-                           Emit_Option_Entry (B, Opt);
-                        end if;
+                     if not Opt.Hidden
+                       and then Length (Opt.Category_Name) > 0
+                       and then not Seen_Category (Emitted_Categories, Opt.Category_Name)
+                     then
+                        Open_Category (B, Emitted_Categories, Opt.Category_Name, Opt.Category_Description);
+                        for Grouped of Node.all.Options loop
+                           if not Grouped.Hidden and then Grouped.Category_Name = Opt.Category_Name then
+                              Emit_Option_Entry (B, Grouped);
+                           end if;
+                        end loop;
                      end if;
                   end loop;
                end;
@@ -710,30 +993,55 @@ is
          begin
             if Have_Argument then
                Append_Sh (B, Heading_Image (H_Arguments));
+               --  Ungrouped positionals first, then each category group in
+               --  first-encounter order (REQ-MAN-014)
                for Arg_It of Node.all.Arguments loop
-                  if not Arg_It.Hidden then
-                     Append_Tp (B);
-                     declare
-                        Arg_Head : constant String :=
-                          "\fI" & Protect_Output_Line (To_String (Argument_Placeholder (Arg_It))) & "\fR";
-                     begin
-                        Append_Text_Line (B, Arg_Head);
-                     end;
-                     declare
-                        Arg_Line : Ada.Strings.Unbounded.Unbounded_String := Arg_It.Description;
-                     begin
-                        if Arg_It.Required then
-                           Arg_Line := Arg_Line & " (required)";
-                        end if;
-                        if Arg_It.Has_Env then
-                           Arg_Line := Arg_Line & " [env: " & To_String (Arg_It.Env_Name) & "]";
-                        end if;
-                        Append_Paragraphs (B, Protect_Output_Line (To_String (Arg_Line)));
-                     end;
+                  if not Arg_It.Hidden and then Length (Arg_It.Category_Name) = 0 then
+                     Emit_Argument_Entry (B, Arg_It);
                   end if;
                end loop;
+               declare
+                  Emitted_Categories : String_Vectors.Vector;
+               begin
+                  for Arg_It of Node.all.Arguments loop
+                     if not Arg_It.Hidden
+                       and then Length (Arg_It.Category_Name) > 0
+                       and then not Seen_Category (Emitted_Categories, Arg_It.Category_Name)
+                     then
+                        Open_Category (B, Emitted_Categories, Arg_It.Category_Name, Arg_It.Category_Description);
+                        for Grouped of Node.all.Arguments loop
+                           if not Grouped.Hidden and then Grouped.Category_Name = Arg_It.Category_Name then
+                              Emit_Argument_Entry (B, Grouped);
+                           end if;
+                        end loop;
+                     end if;
+                  end loop;
+               end;
             end if;
          end;
+
+         -------------------------------------------------------------------
+         --  CONSTRAINTS (REQ-MAN-012): the root-scoped constraints this
+         --  page shows (all on the root page; on another page those that
+         --  reference one of its command's arguments; none that names a
+         --  hidden entity), one bullet each.
+         --  @relation(REQ-MAN-012)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Constraints) then
+            declare
+               Opened : Boolean := False;
+            begin
+               for Item of Document.Root.all.Constraints loop
+                  if Aclida_Docgen.Constraints.Shown_On_Page (Document, Item, Chain) then
+                     if not Opened then
+                        Append_Sh (B, Heading_Image (H_Constraints));
+                        Opened := True;
+                     end if;
+                     Emit_Constraint (B, Item);
+                  end if;
+               end loop;
+            end;
+         end if;
 
          -------------------------------------------------------------------
          --  SUBCOMMANDS (FUNC-MAN-010 gate layout).
@@ -782,37 +1090,100 @@ is
          end if;
 
          -------------------------------------------------------------------
-         --  ENVIRONMENT (FUNC-MAN-016 + REQ-MAN-007 + REQ-MAN-009): the
-         --  standalone entities in scope first (FUNC-ENV-014: the
-         --  inheritable ones of each ancestor, root first, then the page's
-         --  own ones), then the own
-         --  option-bound rows, the own positional-bound rows, the inherited
-         --  option-bound rows and the uncovered envNames roll-up names — the
-         --  Markdown order.  One entry per variable name (first wins); the
-         --  heading opens with the first entry.
-         --  @relation(FUNC-MAN-016) @relation(REQ-MAN-009)
+         --  SHORTCUTS (REQ-MAN-015, root page only): the provider chain,
+         --  then per provider with entries a ".SS" group and one entry per
+         --  alias; a provider without entries (dynamic) is only named.
+         --  @relation(REQ-MAN-015)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Shortcuts)
+           and then Is_Root_Page
+           and then not Shortcut_Provider_Vectors.Is_Empty (Document.Shortcut_Providers)
+         then
+            Append_Sh (B, Heading_Image (H_Shortcuts));
+            declare
+               Chain_Image : Ada.Strings.Unbounded.Unbounded_String;
+               First_Name  : Boolean := True;
+            begin
+               for Provider of Document.Shortcut_Providers loop
+                  if not First_Name then
+                     Append (Chain_Image, ", ");
+                  end if;
+                  Append (Chain_Image, Provider.Name);
+                  First_Name := False;
+               end loop;
+               Append_Text_Line
+                 (B,
+                  "Shortcut providers, consulted in this order: "
+                  & Protect_Inline (To_String (Chain_Image))
+                  & ".");
+            end;
+            for Provider of Document.Shortcut_Providers loop
+               if not Shortcut_Entry_Vectors.Is_Empty (Provider.Entries) then
+                  Append_Ss (B, Safe_Heading ("Provider " & To_String (Provider.Name)));
+                  for Shortcut of Provider.Entries loop
+                     declare
+                        Expansion : Ada.Strings.Unbounded.Unbounded_String := Document.Root.all.Name;
+                     begin
+                        for Token of Shortcut.Expansion loop
+                           Append (Expansion, " ");
+                           Append (Expansion, Token);
+                        end loop;
+                        Append_Tp (B);
+                        Append_Text_Line (B, "\fB" & Protect_Inline (To_String (Shortcut.Alias)) & "\fR");
+                        Append_Text_Line (B, "Expands to " & Protect_Inline (To_String (Expansion)) & ".");
+                     end;
+                  end loop;
+               end if;
+            end loop;
+         end if;
+
+         -------------------------------------------------------------------
+         --  ENVIRONMENT (FUNC-MAN-016 + REQ-MAN-007 + REQ-MAN-009 +
+         --  REQ-MAN-014): the standalone entities in scope first
+         --  (FUNC-ENV-014: the inheritable ones of each ancestor, root
+         --  first, then the page's own ones), then the own option-bound
+         --  rows, the own positional-bound rows, the inherited option-bound
+         --  rows and the uncovered env names — the Markdown order.  One
+         --  entry per variable name (first wins); the heading opens with
+         --  the first entry.  A categorised standalone entry takes its name
+         --  at its place in that order but is DISPLAYED last, in a ".SS"
+         --  group per category (a group would swallow the rows after it).
+         --  @relation(FUNC-MAN-016) @relation(REQ-MAN-009) @relation(REQ-MAN-014)
          -------------------------------------------------------------------
          if not Tool_Overrides.Suppress_Section (Sec_Environment) then
             declare
                Emitted_Names    : String_Vectors.Vector;
                Have_Environment : Boolean := False;
+               Deferred         : Environment_Vectors.Vector;
+
+               procedure Ensure_Heading is
+               begin
+                  if not Have_Environment then
+                     Append_Sh (B, Heading_Image (H_Environment));
+                     Have_Environment := True;
+                  end if;
+               end Ensure_Heading;
+
+               function Name_Taken (Env_Name : String) return Boolean
+               is (for some Emitted of Emitted_Names => To_String (Emitted) = Env_Name);
+
+               --  The .TP + bold name of an entry.
+               procedure Emit_Env_Head (Env_Name : String) is
+               begin
+                  Ensure_Heading;
+                  Append_Tp (B);
+                  Append_Text_Line (B, "\fB" & Protect_Output_Line (Env_Name) & "\fR");
+               end Emit_Env_Head;
 
                --  Opens the entry of Env_Name (heading on the first one,
                --  .TP + bold name); False when the name is already listed.
                function Begin_Env_Entry (Env_Name : String) return Boolean is
                begin
-                  for Emitted of Emitted_Names loop
-                     if To_String (Emitted) = Env_Name then
-                        return False;
-                     end if;
-                  end loop;
-                  if not Have_Environment then
-                     Append_Sh (B, Heading_Image (H_Environment));
-                     Have_Environment := True;
+                  if Name_Taken (Env_Name) then
+                     return False;
                   end if;
                   String_Vectors.Append (Emitted_Names, To_Unbounded_String (Env_Name));
-                  Append_Tp (B);
-                  Append_Text_Line (B, "\fB" & Protect_Output_Line (Env_Name) & "\fR");
+                  Emit_Env_Head (Env_Name);
                   return True;
                end Begin_Env_Entry;
 
@@ -839,22 +1210,14 @@ is
                   for Standalone of Chain.Element (Level).all.Environments loop
                      if not Standalone.Hidden
                        and then (Level = Chain.Last_Index or else Standalone.Inheritable)
-                       and then Begin_Env_Entry (To_String (Standalone.Name))
+                       and then not Name_Taken (To_String (Standalone.Name))
                      then
-                        declare
-                           Env_Line : Ada.Strings.Unbounded.Unbounded_String := Standalone.Description;
-                        begin
-                           if Length (Standalone.Default) > 0 then
-                              Env_Line := Env_Line & " [default: " & To_String (Standalone.Default) & "]";
-                           elsif Length (Standalone.Default_Hint) > 0 then
-                              --  @relation(REQ-MAN-010)
-                              Env_Line := Env_Line & " [default: " & To_String (Standalone.Default_Hint) & "]";
-                           end if;
-                           if Length (Standalone.Allowed) > 0 then
-                              Env_Line := Env_Line & " Allowed: " & To_String (Standalone.Allowed);
-                           end if;
-                           Append_Paragraphs (B, Protect_Output_Line (To_String (Env_Line)));
-                        end;
+                        if Length (Standalone.Category_Name) > 0 then
+                           String_Vectors.Append (Emitted_Names, Standalone.Name);
+                           Deferred.Append (Standalone);
+                        elsif Begin_Env_Entry (To_String (Standalone.Name)) then
+                           Emit_Standalone_Body (B, Standalone);
+                        end if;
                      end if;
                   end loop;
                end loop;
@@ -884,6 +1247,24 @@ is
                for Rollup_Name of Node.all.Env_Names loop
                   Emit_Env_Entry (To_String (Rollup_Name), "", False);
                end loop;
+               --  The categorised standalone entries, one group per category
+               declare
+                  Emitted_Categories : String_Vectors.Vector;
+               begin
+                  for Standalone of Deferred loop
+                     if not Seen_Category (Emitted_Categories, Standalone.Category_Name) then
+                        Ensure_Heading;
+                        Open_Category
+                          (B, Emitted_Categories, Standalone.Category_Name, Standalone.Category_Description);
+                        for Grouped of Deferred loop
+                           if Grouped.Category_Name = Standalone.Category_Name then
+                              Emit_Env_Head (To_String (Grouped.Name));
+                              Emit_Standalone_Body (B, Grouped);
+                           end if;
+                        end loop;
+                     end if;
+                  end loop;
+               end;
             end;
          end if;
 
@@ -918,6 +1299,39 @@ is
                Append_B
                  (B, Protect_Output_Line (Ada.Strings.Fixed.Trim (Integer'Image (Code_Entry.Code), Ada.Strings.Left)));
                Append_Paragraphs (B, Protect_Output_Line (To_String (Code_Entry.Description)));
+            end loop;
+         end if;
+
+         -------------------------------------------------------------------
+         --  NOTES (REQ-MAN-015, root page only): the epilogue through the
+         --  paragraph model, closing remarks before AUTHORS / SEE ALSO.
+         --  @relation(REQ-MAN-015)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Notes)
+           and then Is_Root_Page
+           and then Length (Document.Epilogue) > 0
+         then
+            Append_Sh (B, Heading_Image (H_Notes));
+            Append_Paragraphs (B, Protect_Output_Line (To_String (Document.Epilogue)));
+         end if;
+
+         -------------------------------------------------------------------
+         --  METADATA (REQ-MAN-015, root page only): one entry per root
+         --  metadata pair, in dump order (the name in bold, the value as
+         --  the body).
+         --  @relation(REQ-MAN-015)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Metadata)
+           and then Is_Root_Page
+           and then not Metadata_Vectors.Is_Empty (Node.all.Metadata)
+         then
+            Append_Sh (B, Heading_Image (H_Metadata));
+            for Pair of Node.all.Metadata loop
+               Append_Tp (B);
+               Append_Text_Line (B, "\fB" & Protect_Output_Line (To_String (Pair.Name)) & "\fR");
+               if Length (Pair.Value) > 0 then
+                  Append_Paragraphs (B, Protect_Output_Line (To_String (Pair.Value)));
+               end if;
             end loop;
          end if;
 

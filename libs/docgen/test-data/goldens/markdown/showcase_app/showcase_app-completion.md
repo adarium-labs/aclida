@@ -33,14 +33,21 @@ Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL
 
 | Argument | Description |
 | --- | --- |
-| `shell` | Shell to generate completions for (auto-detected when omitted) (kind: enumeration; env: SHOWCASE\_SHELL) |
+| `shell` | Shell to generate completions for (auto-detected when omitted) (kind: enumeration; case-insensitive; env: SHOWCASE\_SHELL) |
+
+Allowed values for `shell`:
+
+- `bash` — Bash completion script
+- `zsh` — Zsh completion script
+- `fish` — Fish completion script
+- `powershell` — PowerShell completion script (aliases: `pwsh`)
 
 ## Environment
 
 | Variable | Effect |
 | --- | --- |
-| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (default: https://mirror.example/aclida) |
-| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
+| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (kind: string; default: https://mirror.example/aclida) |
+| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (kind: boolean\_presence; allowed: non-empty =\> false, empty/unset =\> true; case-insensitive; presence-mode: setting the variable, whatever its value, means false) |
 | `SHOWCASE_INSTALL` | Read as the fallback value for `--install`. |
 | `SHOWCASE_SHELL` | Read as the fallback value for `shell`. |
 | `SHOWCASE_VERBOSE` | Read as the fallback value for `--verbose`. |

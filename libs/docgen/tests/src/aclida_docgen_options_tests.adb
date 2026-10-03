@@ -850,6 +850,9 @@ package body Aclida_Docgen_Options_Tests is
    overriding
    procedure Register_Tests (T : in out No_Section_Test_Case);
 
+   --  @relation(FUNC-MAN-023) @relation(REQ-MAN-012) @relation(REQ-MAN-015)
+   procedure Test_No_Section_New_Names (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    --  @relation(FUNC-MAN-023)
    procedure Test_No_Section_Suppresses_Optional (T : in out AUnit.Test_Cases.Test_Case'Class);
 
@@ -889,6 +892,8 @@ package body Aclida_Docgen_Options_Tests is
         (T, Test_No_Section_Suppresses_Optional'Access, "Every documented optional-section name is suppressible");
       Register_Routine (T, Test_No_Section_Comma_Repeat'Access, "Comma-separated and repeated names both accumulate");
       Register_Routine
+        (T, Test_No_Section_New_Names'Access, "CONSTRAINTS, SHORTCUTS, NOTES and METADATA are suppressible");
+      Register_Routine
         (T, Test_No_Section_Rejects_Mandatory'Access, "NAME/SYNOPSIS/DESCRIPTION/OPTIONS are NOT suppressible");
       Register_Routine
         (T, Test_No_Section_Rejects_Unknown'Access, "Unknown section names are usage errors, not silent no-ops");
@@ -905,6 +910,16 @@ package body Aclida_Docgen_Options_Tests is
          Test_No_Section_Each_Field_Validated'Access,
          "Every field of a delimited value is validated; ';' is not a delimiter (REQ-MAN-011)");
    end Register_Tests;
+   procedure Test_No_Section_New_Names (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      V        : constant Tool_Options :=
+        Must_Parse
+          (Args ("--output-dir", "out", "--no-section", "CONSTRAINTS,SHORTCUTS", "--no-section", "NOTES,METADATA"));
+      Expected : constant Section_Suppressions :=
+        [Sec_Constraints => True, Sec_Shortcuts => True, Sec_Notes => True, Sec_Metadata => True, others => False];
+   begin
+      Assert (V.Suppress_Section = Expected, "CONSTRAINTS, SHORTCUTS, NOTES and METADATA are suppressible");
+   end Test_No_Section_New_Names;
 
    procedure Test_No_Section_Suppresses_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);

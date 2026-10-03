@@ -128,13 +128,21 @@ is
    --  The typed-value facts of a value holder, a positional or a
    --  standalone environment entry (x-aclida-type / "type", ADR-0033 §5).
    --  Has_Type is False for an untyped entity or a flag (no object in the
-   --  dump).  Read, not rendered, except the positional kind (FUNC-MKDN-009).
+   --  dump).  Rendered: the enumeration value details (Values, REQ-MAN-013),
+   --  Case_Insensitive, the kind of a positional or an environment entry
+   --  (REQ-MAN-014) and Presence_Means of a boolean_presence variable;
+   --  Minimum and Maximum are read, not rendered (the Allowed text carries
+   --  the effective bounds).
    type Type_Facts is record
-      Has_Type : Boolean := False;
-      Kind     : Unbounded_String;
-      Minimum  : Unbounded_String;
-      Maximum  : Unbounded_String;
-      Values   : Type_Value_Vectors.Vector;
+      Has_Type         : Boolean := False;
+      Kind             : Unbounded_String;
+      Minimum          : Unbounded_String;
+      Maximum          : Unbounded_String;
+      Values           : Type_Value_Vectors.Vector;
+      --  "caseInsensitive" (REQ-MAN-013 / REQ-MKDN-009).
+      Case_Insensitive : Boolean := False;
+      --  "presenceMeans" (boolean_presence kind, REQ-MAN-014).
+      Presence_Means   : Boolean := False;
    end record;
 
    --  One option of a command; fields mirror the consumed dump facets.
@@ -169,8 +177,10 @@ is
       Has_Value             : Boolean := False;
       Value_Max             : Natural := 0;
       Placeholder           : Unbounded_String;
-      --  Holder "acceptedValues" (input spellings of a finite value set)
-      --  and "x-aclida-type" (ADR-0033 §5): read, not rendered.
+      --  Holder "acceptedValues" (input spellings of a finite value set):
+      --  read, not rendered (REQ-MAN-016).  "x-aclida-type" (ADR-0033 §5):
+      --  the enumeration value details and the case-insensitivity are
+      --  rendered (REQ-MAN-013), the rest is read, not rendered.
       Accepted_Values       : String_Vectors.Vector;
       Value_Type            : Type_Facts;
       --  x-aclida-occurrences (2026-09-28, ADR-0029): the holder arity
@@ -204,8 +214,8 @@ is
       --  x-aclida-sensitive (§4.6 row 24); x-aclida-deprecated + message
       --  (§4.6 row 26); x-aclida-default (§4.6 row 25, ADR-0033 §4: a
       --  string or an array of strings): Default_Values holds every value,
-      --  Default_Value the first one — the value the help displays and the
-      --  renderers print ("" = none or an explicit empty default).
+      --  Default_Value the first one ("" = none or an explicit empty default);
+      --  the renderers print every value joined by ", " (Default_Text).
       Sensitive             : Boolean := False;
       Deprecated            : Boolean := False;
       Default_Value         : Unbounded_String;
@@ -254,8 +264,10 @@ is
       --  positional's env fallback in its entry tail).
       Has_Env              : Boolean := False;
       Env_Name             : Unbounded_String;
-      --  The other value facets of a positional (ADR-0033 §6), read, not
-      --  rendered (REQ-MAN-009 positional tails: required + env only).
+      --  The other value facets of a positional (ADR-0033 §6), rendered in
+      --  the entry tail like an option's (REQ-MAN-014, REQ-MKDN-010);
+      --  Accepted_Values, Completion_Hint and Completion_Provider are read,
+      --  not rendered (REQ-MAN-016).
       Default_Values       : String_Vectors.Vector;
       Default_Hint         : Unbounded_String;
       Allowed_Text         : Unbounded_String;
@@ -277,7 +289,8 @@ is
    --  documents it on those commands' help, so the renderers surface it
    --  on the ENVIRONMENT section of those pages.
    --  Entry shape (ADR-0033 §6): name, description, default (string or
-   --  array: Default is the first value, the rendered one), defaultHint,
+   --  array: Default_Values holds every value, Default the first one),
+   --  defaultHint,
    --  allowed, type, sensitive, allowEmpty, required, hidden, category,
    --  recursive.  A Hidden entry is skipped by the renderers.
    type Environment_Node is record
@@ -295,7 +308,7 @@ is
       --  hand-built models only.
       Inheritable          : Boolean := True;
       Hidden               : Boolean := False;
-      --  Read, not rendered.
+      --  Rendered in the entry suffix (REQ-MAN-014, REQ-MKDN-010).
       Sensitive            : Boolean := False;
       Allow_Empty          : Boolean := False;
       Required             : Boolean := False;
@@ -320,12 +333,86 @@ is
       Description : Unbounded_String;
    end record;
 
-   --  One root metadata pair (base "metadata", ADR-0033 §3): read, not
-   --  rendered.
+   --  One root metadata pair (base "metadata", ADR-0033 §3): rendered as a
+   --  name / value entry on the root page (REQ-MAN-015, REQ-MKDN-011).
    type Metadata_Node is record
       Name  : Unbounded_String;
       Value : Unbounded_String;
    end record;
+
+   ---------------------------------------------------------------------------
+   --  Constraints (root x-aclida-constraints, ADR-0033 §9, §10.5, §10.6;
+   --  REQ-IRJSON-021): the facts only; the English reading is the
+   --  format-neutral Aclida_Docgen.Constraints.
+   ---------------------------------------------------------------------------
+
+   --  An argument reference {name, command?}: Name is the spelling the help
+   --  prints, Command the space-separated path of the owning command below
+   --  the root ("" = the root).
+   type Constraint_Ref is record
+      Name    : Unbounded_String;
+      Command : Unbounded_String;
+   end record;
+
+   package Ref_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Constraint_Ref);
+
+   --  A condition or effect node of a when / then tree.  Op is the dump's
+   --  kebab-case operator, kept verbatim (an unknown one is described as
+   --  "(not describable)", never guessed).  Arg_Present is False when no
+   --  "arg" object was carried.
+   type Constraint_Tree;
+   type Tree_Ptr is access Constraint_Tree;
+
+   package Tree_Ptr_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Tree_Ptr);
+
+   type Constraint_Tree is record
+      Op          : Unbounded_String;
+      Arg_Present : Boolean := False;
+      Arg         : Constraint_Ref;
+      Args        : Ref_Vectors.Vector;
+      Value       : Unbounded_String;
+      Minimum     : Unbounded_String;
+      Maximum     : Unbounded_String;
+      Values      : String_Vectors.Vector;
+      --  "message" of a fail effect: read, not rendered (the constraint's
+      --  own message is the "Reported as" line).
+      Message     : Unbounded_String;
+      Of_Nodes    : Tree_Ptr_Vectors.Vector;
+   end record;
+
+   --  One x-aclida-constraints entry.  Kind is the dump's kind
+   --  (mutually-exclusive, at-least-one, exactly-one, co-occurring, requires,
+   --  implies, conflicts, value, rule); Is_Warning is severity "warning"
+   --  (absent or "error" = False); When_Tree / Then_Tree are null when absent.
+   type Constraint_Node is record
+      Kind       : Unbounded_String;
+      Id         : Unbounded_String;
+      Message    : Unbounded_String;
+      Is_Warning : Boolean := False;
+      Members    : Ref_Vectors.Vector;
+      When_Tree  : Tree_Ptr := null;
+      Then_Tree  : Tree_Ptr := null;
+   end record;
+
+   --  One static shortcut (info.x-aclida-shortcuts.providers[].entries[]):
+   --  the alias and the argv tokens it expands to.
+   type Shortcut_Entry_Node is record
+      Alias     : Unbounded_String;
+      Expansion : String_Vectors.Vector;
+   end record;
+
+   package Shortcut_Entry_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Shortcut_Entry_Node);
+
+   --  One shortcut provider, in chain order.  Entries is empty for a provider
+   --  whose entries the API cannot enumerate (a dynamic provider).
+   type Shortcut_Provider_Node is record
+      Name    : Unbounded_String;
+      Entries : Shortcut_Entry_Vectors.Vector;
+   end record;
+
+   package Shortcut_Provider_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Shortcut_Provider_Node);
 
    ---------------------------------------------------------------------------
    --  Node vectors + tree root
@@ -342,6 +429,8 @@ is
    package Environment_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Environment_Node);
 
    package Metadata_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Metadata_Node);
+
+   package Constraint_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Constraint_Node);
 
    --  Command tree node.  Access-chained for arbitrary depth (no registry
    --  caps).  Child vectors keep REGISTRATION ORDER (REQ-IRJSON-003).  The
@@ -389,8 +478,12 @@ is
       Subcommands          : Command_Ptr_Vectors.Vector;  --  "commands", registration order
       Exit_Codes           : Exit_Code_Vectors.Vector;    --  declaration order
       Examples             : Example_Vectors.Vector;      --  declaration order (REQ-IRJSON-016)
-      --  Base "metadata" (root, ADR-0033 §3): read, not rendered.
+      --  Base "metadata" (root, ADR-0033 §3): rendered on the root page
+      --  (REQ-MAN-015).
       Metadata             : Metadata_Vectors.Vector;
+      --  x-aclida-constraints (root, ADR-0033 §9): registration order;
+      --  documented by Aclida_Docgen.Constraints (REQ-MAN-012).
+      Constraints          : Constraint_Vectors.Vector;
       --  The effective env names of the command's own options (hidden ones
       --  included) and positionals, own-option order then positional order:
       --  DERIVED by the reader from the x-aclida-env facets (the dump
@@ -423,8 +516,14 @@ is
       Env_Prefix_Present      : Boolean := False;  --  info.x-aclida-env-prefix
       --  (row 4: presence only)
       Authors                 : String_Vectors.Vector;
-      --  info.x-aclida-epilogue (ADR-0033 §7): read, not rendered.
+      --  info.x-aclida-epilogue (ADR-0033 §7): the Notes of the root page
+      --  (REQ-MAN-015).
       Epilogue                : Unbounded_String;
+      --  info.x-aclida-value-providers: provider names, precedence order
+      --  (the value-precedence sentence, REQ-MAN-015).
+      Value_Providers         : String_Vectors.Vector;
+      --  info.x-aclida-shortcuts.providers[], chain order (REQ-MAN-015).
+      Shortcut_Providers      : Shortcut_Provider_Vectors.Vector;
       Unknown_Member_Warnings : String_Vectors.Vector;
       Root                    : Command_Ptr := null;
    end record;
@@ -476,5 +575,17 @@ is
    --  @relation(FUNC-MKDN-006)
    --  @relation(FUNC-MKDN-009)
    function Argument_Placeholder (Argument : Argument_Node) return Unbounded_String;
+
+   --  The default text of an entity (REQ-MAN-014, REQ-MKDN-010): every
+   --  declared default of Values joined by ", " (several values), else Single
+   --  (the first value; also serves a hand-built model that fills only it),
+   --  else the display-only Hint; "" when there is none.  An explicit empty
+   --  default ("") with no hint is "" too.  The help prints the same text
+   --  (FUNC-HELP-007).
+   --
+   --  @relation(REQ-MAN-014)
+   --  @relation(REQ-MKDN-010)
+   function Default_Text
+     (Single : Unbounded_String; Values : String_Vectors.Vector; Hint : Unbounded_String) return Unbounded_String;
 
 end Aclida_Docgen.Model;

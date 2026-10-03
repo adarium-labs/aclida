@@ -47,6 +47,8 @@ package body Aclida_Docgen_Roff_Tests is
    --  @relation(FUNC-MAN-010)
    procedure Test_Br_Carries_Run_Section (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   procedure Test_Bullet_And_Break_Lines (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Control_Emitters_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -61,6 +63,7 @@ package body Aclida_Docgen_Roff_Tests is
       Register_Routine (T, Test_Th_Five_Field_Line'Access, ".TH emits the five-field quoted form");
       Register_Routine (T, Test_Simple_Control_Lines'Access, ".SH/.SS/.TP/.PP/.RS/.RE/.nf/.fi/.B emit pinned shapes");
       Register_Routine (T, Test_Br_Carries_Run_Section'Access, ".BR carries the same-run configured section number");
+      Register_Routine (T, Test_Bullet_And_Break_Lines'Access, ".IP bullet head and .br are fixed ASCII lines");
    end Register_Tests;
 
    procedure Test_Banner_Exact_Payload (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -135,6 +138,18 @@ package body Aclida_Docgen_Roff_Tests is
         (Aclida_Docgen.Roff.Image (B) = (".BR myapp-install (1)" & NL & ".BR aclida-doc (5)" & NL),
          "raw .BR form ""text (section)""; the section comes from the run");
    end Test_Br_Carries_Run_Section;
+
+   --  @relation(FUNC-MAN-002) @relation(REQ-MAN-012)
+   procedure Test_Bullet_And_Break_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      B : Aclida_Docgen.Roff.Buffer;
+   begin
+      Aclida_Docgen.Roff.Append_Ip_Bullet (B);
+      Aclida_Docgen.Roff.Append_Break (B);
+      Assert
+        (Aclida_Docgen.Roff.Image (B) = (".IP \(bu 2" & NL & ".br" & NL),
+         "the bullet head and the line break are fixed ASCII lines");
+   end Test_Bullet_And_Break_Lines;
 
    ---------------------------------------------------------------------------
    --  Test case group: Text-line emitters (escape application point)

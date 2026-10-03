@@ -14,7 +14,10 @@
     "x-aclida-unknown-params": "strict",
     "x-aclida-collected-argument-warning": true,
     "x-aclida-conflict-strategy": "local-priority",
-    "x-aclida-variadic-terminator": "++"
+    "x-aclida-variadic-terminator": "++",
+    "x-aclida-value-providers": [
+      "docprod.site-config"
+    ]
   },
   "command": {
     "name": "doc_producer_demo",
@@ -250,7 +253,8 @@
                 "x-aclida-type": {
                   "kind": "string"
                 },
-                "x-aclida-env": "DOCGEN_VALUE"
+                "x-aclida-env": "DOCGEN_VALUE",
+                "x-aclida-sensitive": true
               }
             ]
           }
@@ -332,6 +336,39 @@
             "x-aclida-default-hint": "<app name> <version>"
           }
         ],
+        "arguments": [
+          {
+            "name": "docroot",
+            "description": "Directory the served index is built from",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "x-aclida-type": {
+              "kind": "string"
+            },
+            "x-aclida-env": "DOCGEN_DOCROOT",
+            "x-aclida-category": {
+              "name": "Output options",
+              "description": "Settings that control how documentation is produced."
+            },
+            "x-aclida-default": "./site"
+          },
+          {
+            "name": "index",
+            "description": "File name of the served index",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "x-aclida-type": {
+              "kind": "string"
+            },
+            "x-aclida-env": "DOCGEN_INDEX",
+            "x-aclida-deprecated": true,
+            "x-aclida-deprecation-message": "use --title"
+          }
+        ],
         "exitCodes": [
           {
             "code": 0,
@@ -380,7 +417,11 @@
             "recursive": true,
             "x-aclida-env": "DOCGEN_EXCLUDE",
             "x-aclida-env-allow-empty": false,
-            "x-aclida-occurrences": "repeatable"
+            "x-aclida-occurrences": "repeatable",
+            "x-aclida-default": [
+              "*.tmp",
+              "*.bak"
+            ]
           }
         ],
         "arguments": [
@@ -422,6 +463,32 @@
           "name": "Content commands",
           "description": "Collect and synchronise document sources."
         },
+        "x-aclida-environments": [
+          {
+            "name": "DOCPROD_SYNC_TOKEN",
+            "description": "Credential presented to the remote registry",
+            "type": {
+              "kind": "string"
+            },
+            "sensitive": true,
+            "allowEmpty": true,
+            "required": true,
+            "recursive": true
+          },
+          {
+            "name": "DOCPROD_REGION",
+            "description": "Region of the remote registry",
+            "default": "eu",
+            "type": {
+              "kind": "string"
+            },
+            "category": {
+              "name": "Output options",
+              "description": "Settings that control how documentation is produced."
+            },
+            "recursive": true
+          }
+        ],
         "x-aclida-prerequisites": [
           {
             "kind": "directory_exists",
@@ -601,6 +668,20 @@
       {
         "code": 2,
         "description": "Usage error"
+      }
+    ],
+    "x-aclida-constraints": [
+      {
+        "kind": "co-occurring",
+        "severity": "error",
+        "members": [
+          {
+            "name": "--config"
+          },
+          {
+            "name": "--profile"
+          }
+        ]
       }
     ]
   }

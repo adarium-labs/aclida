@@ -324,6 +324,20 @@ it.
 - And the output does not contain `i18n demo`
 - And the output contains `exit: 0`
 
+## Scenario: the registry dump carries the constraint kinds that aclida-doc documents
+
+REQ-MAN-012: the relationship constraints and the generic rule reported as a
+warning with an id and a message (the hidden `--internal` is named by one of them).
+
+- When I run `sh -c "./bin/showcase_app __dump-registry 2>/dev/null"`
+- Then the output contains `"kind": "requires"`
+- And the output contains `"kind": "implies"`
+- And the output contains `"kind": "conflicts"`
+- And the output contains `"kind": "rule"`
+- And the output contains `"id": "legacy-cache"`
+- And the output contains `"severity": "warning"`
+- And the output contains `"x-aclida-environments": [`
+
 ## Scenario: an unknown command is a usage error
 
 - When I run `sh -c "./bin/showcase_app bogus; echo exit: $?"`

@@ -205,6 +205,13 @@ STATEMENT: >>>
 The framework SHALL display default values in help output:
 
 * Options with defaults show ``(default: value)``
+* An entity with several declared defaults (a multi-valued option, positional
+  or environment variable) shows ALL of them, in declaration order, joined by
+  ``, `` inside the one annotation (``[default: a, b]``), whatever the source
+  of the display (the layout pipeline and the legacy formatters share one
+  display text); the generated documentation (man pages, Markdown) prints the
+  same text, so the two surfaces agree (2026-10-03, amends the former
+  first-value-only display)
 * Flags can hide default display via Hide_Default_Value option
 * Default values provide users with expected behavior when omitting args
 <<<

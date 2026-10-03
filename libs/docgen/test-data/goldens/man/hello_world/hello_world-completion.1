@@ -23,7 +23,22 @@ Add exclamation mark to the greeting [default: false]
 .SH ARGUMENTS
 .TP
 \fISHELL\fR
-Shell to generate completions for (auto\-detected when omitted)
+Shell to generate completions for (auto\-detected when omitted) (kind: enumeration) (case\-insensitive)
+.RS 4
+Allowed:
+.TP
+\fBbash\fR
+Bash completion script
+.TP
+\fBzsh\fR
+Zsh completion script
+.TP
+\fBfish\fR
+Fish completion script
+.TP
+\fBpowershell\fR
+PowerShell completion script (aliases: pwsh)
+.RE
 .SH EXAMPLES
 .TP
 \fBhello_world completion\fR

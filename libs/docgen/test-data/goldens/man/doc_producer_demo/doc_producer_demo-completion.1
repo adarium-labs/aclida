@@ -32,7 +32,22 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .SH ARGUMENTS
 .TP
 \fISHELL\fR
-Shell to generate completions for (auto\-detected when omitted) [env: DOCGEN_SHELL]
+Shell to generate completions for (auto\-detected when omitted) (kind: enumeration) (case\-insensitive) [env: DOCGEN_SHELL]
+.RS 4
+Allowed:
+.TP
+\fBbash\fR
+Bash completion script
+.TP
+\fBzsh\fR
+Zsh completion script
+.TP
+\fBfish\fR
+Fish completion script
+.TP
+\fBpowershell\fR
+PowerShell completion script (aliases: pwsh)
+.RE
 .SH ENVIRONMENT
 .TP
 \fBDOCGEN_INSTALL\fR

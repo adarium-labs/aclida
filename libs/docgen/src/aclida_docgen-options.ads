@@ -154,7 +154,16 @@ is
    --  SYNOPSIS, DESCRIPTION, OPTIONS) are not listed here: passing one of
    --  their names to --no-section is a usage error (FUNC-MAN-023).
    type Optional_Section is
-     (Sec_Environment, Sec_Examples, Sec_Exit_Status, Sec_See_Also, Sec_Authors, Sec_Subcommands);
+     (Sec_Environment,
+      Sec_Examples,
+      Sec_Exit_Status,
+      Sec_See_Also,
+      Sec_Authors,
+      Sec_Subcommands,
+      Sec_Constraints,
+      Sec_Shortcuts,
+      Sec_Notes,
+      Sec_Metadata);
 
    type Section_Suppressions is array (Optional_Section) of Boolean;
 

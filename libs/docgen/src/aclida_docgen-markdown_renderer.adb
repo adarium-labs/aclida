@@ -18,6 +18,7 @@ with Ada.Containers;
 with Ada.Containers.Vectors;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
+with Aclida_Docgen.Constraints;
 with Aclida_Docgen.Errors;
 with Aclida_Docgen.Filename;
 with Aclida_Docgen.Markdown;
@@ -42,10 +43,14 @@ is
          when H_Options           => "Options",
          when H_Options_Inherited => "Options inherited from parent commands",
          when H_Arguments         => "Arguments",
+         when H_Constraints       => "Constraints",
          when H_Commands          => "Commands",
+         when H_Shortcuts         => "Shortcuts",
          when H_Environment       => "Environment",
          when H_Examples          => "Examples",
          when H_Exit_Status       => "Exit status",
+         when H_Notes             => "Notes",
+         when H_Metadata          => "Metadata",
          when H_See_Also          => "See also");
 
    ---------------------------------------------------------------------------
@@ -165,6 +170,87 @@ is
       end Collect_Ancestor_Options;
 
       ---------------------------------------------------------------------
+      --  Shared pieces of the annotation suffixes (REQ-MKDN-009/010).
+      ---------------------------------------------------------------------
+
+      --  A literal "|" escaped as "\|" so it cannot break a table row, also
+      --  inside a code span (FUNC-MKDN-016).
+      function Table_Safe (Text : String) return String is
+         Result : Unbounded_String;
+      begin
+         for C of Text loop
+            if C = '|' then
+               Append (Result, "\|");
+            else
+               Append (Result, C);
+            end if;
+         end loop;
+         return To_String (Result);
+      end Table_Safe;
+
+      --  The em dash (U+2014) as UTF-8 bytes: the separator of a values-list
+      --  item (REQ-MKDN-009).
+      EM_DASH : constant String := [Character'Val (16#E2#), Character'Val (16#80#), Character'Val (16#94#)];
+
+      --  True when an enumeration value carries a description or an alias:
+      --  the values list replaces the "allowed:" part (REQ-MKDN-009).
+      function Has_Value_Details (Facts : Type_Facts) return Boolean
+      is (for some V of Facts.Values => Length (V.Description) > 0 or else not String_Vectors.Is_Empty (V.Aliases));
+
+      --  The values list of REQ-MKDN-009 that follows the table holding the
+      --  row of Name: "Allowed values for `<name>`:", a blank line, then one
+      --  item per value in declaration order, "- `<value>` — <description>
+      --  (aliases: `a`, `b`)" (the value spelling, never the Ada image).
+      --  @relation(REQ-MKDN-009)
+      procedure Emit_Values_List (B : in out Buffer; Name : String; Facts : Type_Facts) is
+      begin
+         Append_Blank (B);
+         Append_Raw_Line (B, "Allowed values for " & Code_Span (Name) & ":");
+         Append_Blank (B);
+         for V of Facts.Values loop
+            declare
+               Item  : Unbounded_String := To_Unbounded_String (Code_Span (To_String (V.Value)));
+               First : Boolean := True;
+            begin
+               if Length (V.Description) > 0 then
+                  Append (Item, " " & EM_DASH & " " & Escape_Text (To_String (V.Description)));
+               end if;
+               if not String_Vectors.Is_Empty (V.Aliases) then
+                  Append (Item, " (aliases: ");
+                  for Alias of V.Aliases loop
+                     if not First then
+                        Append (Item, ", ");
+                     end if;
+                     Append (Item, Code_Span (To_String (Alias)));
+                     First := False;
+                  end loop;
+                  Append (Item, ")");
+               end if;
+               Append_List_Item (B, To_String (Item));
+            end;
+         end loop;
+      end Emit_Values_List;
+
+      --  The first value of a default list ("" when none).
+      function First_Of (Values : String_Vectors.Vector) return Unbounded_String
+      is (if String_Vectors.Is_Empty (Values) then Null_Unbounded_String else Values.First_Element);
+
+      --  A description cell: the escaped description followed by the
+      --  consolidated suffix "(part; part; ...)" when Parts is not empty.
+      function Cell_With_Parts (Description : Unbounded_String; Parts : Unbounded_String) return String is
+         Full : Unbounded_String := To_Unbounded_String (Escape_Table_Cell (To_String (Description)));
+      begin
+         if Length (Parts) > 0 then
+            if Length (Full) > 0 then
+               Full := Full & " (" & Parts & ")";
+            else
+               Full := "(" & Parts & ")";
+            end if;
+         end if;
+         return To_String (Full);
+      end Cell_With_Parts;
+
+      ---------------------------------------------------------------------
       --  Option cells (FUNC-MKDN-008).
       ---------------------------------------------------------------------
 
@@ -281,15 +367,25 @@ is
          --  The declared default, else the display-only hint; the text is
          --  escaped with its "default: " lead, so the line-start guard never
          --  fires inside the cell (REQ-MKDN-007 AC-1, tech spec R7)
-         if Length (O.Default_Value) > 0 then
-            Add_Part (Escape_Table_Cell ("default: " & To_String (O.Default_Value)));
-         elsif Length (O.Default_Hint) > 0 then
-            Add_Part (Escape_Table_Cell ("default: " & To_String (O.Default_Hint)));
-         end if;
+         --  Several declared defaults: every value, ", " joined (the
+         --  help's text, FUNC-HELP-007); an explicit empty default: no part
+         declare
+            Default_Image : constant String :=
+              To_String (Default_Text (O.Default_Value, O.Default_Values, O.Default_Hint));
+         begin
+            if Default_Image'Length > 0 then
+               Add_Part (Escape_Table_Cell ("default: " & Default_Image));
+            end if;
+         end;
          --  Dump text inside the cell is escaped like the description
-         --  (FUNC-MKDN-016: a '|' or '<' must not break the table)
-         if O.Has_Allowed then
+         --  (FUNC-MKDN-016: a '|' or '<' must not break the table); the
+         --  values list replaces the part when per-value details exist
+         --  (REQ-MKDN-009)
+         if O.Has_Allowed and then not Has_Value_Details (O.Value_Type) then
             Add_Part (Escape_Table_Cell ("allowed: " & To_String (O.Allowed_Text)));
+         end if;
+         if O.Value_Type.Case_Insensitive then
+            Add_Part ("case-insensitive");
          end if;
          if O.Has_Env then
             Add_Part (Escape_Table_Cell ("env: " & To_String (O.Env_Name)));
@@ -409,18 +505,44 @@ is
          Append_Fence_End (B);
       end Emit_Usage;
 
-      procedure Emit_Description (B : in out Buffer; Node : Command_Ptr) is
-         Source : constant String :=
+      --  The value-precedence sentence closing the root Description when
+      --  value providers are registered (REQ-MKDN-011); "" otherwise.
+      --  @relation(REQ-MKDN-011)
+      function Value_Precedence_Sentence return String is
+         Joined : Unbounded_String;
+         First  : Boolean := True;
+      begin
+         if String_Vectors.Is_Empty (Document.Value_Providers) then
+            return "";
+         end if;
+         for Provider of Document.Value_Providers loop
+            if not First then
+               Append (Joined, ", ");
+            end if;
+            Append (Joined, Provider);
+            First := False;
+         end loop;
+         return
+           "Value precedence: command line, then environment, then configuration providers ("
+           & To_String (Joined)
+           & "; the first provider holding a value wins), then declared defaults.";
+      end Value_Precedence_Sentence;
+
+      procedure Emit_Description (B : in out Buffer; Node : Command_Ptr; Is_Root_Page : Boolean) is
+         Source     : constant String :=
            (if Length (Node.all.Long_Description) > 0
             then To_String (Node.all.Long_Description)
             else To_String (Node.all.Description));
+         Precedence : constant String := (if Is_Root_Page then Value_Precedence_Sentence else "");
+         Have_Text  : Boolean := False;
       begin
-         if Source'Length = 0 and then not Node.all.Deprecated then
+         if Source'Length = 0 and then not Node.all.Deprecated and then Precedence'Length = 0 then
             return;
          end if;
          Begin_Section (B, Heading_Image (H_Description));
          if Source'Length > 0 then
             Append_Paragraphs (B, Source);
+            Have_Text := True;
          end if;
          if Node.all.Deprecated then
             Append_Blank (B);
@@ -429,8 +551,30 @@ is
             else
                Append_Raw_Line (B, "**Deprecated.**");
             end if;
+            Have_Text := True;
+         end if;
+         if Precedence'Length > 0 then
+            if Have_Text then
+               Append_Blank (B);
+            end if;
+            Append_Raw_Line (B, Escape_Text (Precedence));
          end if;
       end Emit_Description;
+
+      --  The values lists that follow a table of option rows (REQ-MKDN-009),
+      --  in row order.
+      procedure Emit_Option_Value_Lists
+        (B : in out Buffer; Options : Option_Vectors.Vector; Category : Unbounded_String; Grouped : Boolean) is
+      begin
+         for Opt of Options loop
+            if not Opt.Hidden
+              and then (if Grouped then Opt.Category_Name = Category else Length (Opt.Category_Name) = 0)
+              and then Has_Value_Details (Opt.Value_Type)
+            then
+               Emit_Values_List (B, To_String (Opt.Name), Opt.Value_Type);
+            end if;
+         end loop;
+      end Emit_Option_Value_Lists;
 
       --  @relation(FUNC-MKDN-008)
       procedure Emit_Options (B : in out Buffer; Node : Command_Ptr) is
@@ -451,6 +595,7 @@ is
                   Append_Table_Row (B, Option_Cell (Opt), Option_Description_Cell (Opt));
                end if;
             end loop;
+            Emit_Option_Value_Lists (B, Node.all.Options, Null_Unbounded_String, False);
          end if;
 
          --  Then every category group in first-encounter order.
@@ -481,6 +626,7 @@ is
                               Append_Table_Row (B, Option_Cell (Grouped), Option_Description_Cell (Grouped));
                            end if;
                         end loop;
+                        Emit_Option_Value_Lists (B, Node.all.Options, Opt.Category_Name, True);
                      end if;
                   end;
                end if;
@@ -502,59 +648,174 @@ is
          for Opt of Inherited loop
             Append_Table_Row (B, Option_Cell (Opt), Option_Description_Cell (Opt));
          end loop;
+         for Opt of Inherited loop
+            if Has_Value_Details (Opt.Value_Type) then
+               Emit_Values_List (B, To_String (Opt.Name), Opt.Value_Type);
+            end if;
+         end loop;
       end Emit_Inherited;
 
-      --  @relation(FUNC-MKDN-009)
+      --  The consolidated suffix parts of a positional row, in the canonical
+      --  order of REQ-MKDN-010: required; variadic; kind; default; allowed or
+      --  the values list; case-insensitive; env; sensitive value;
+      --  deprecated[: <msg>].
+      --  @relation(FUNC-MKDN-009) @relation(REQ-MKDN-010)
+      function Argument_Cell (Arg_It : Argument_Node) return String is
+         Parts : Unbounded_String;
+
+         procedure Add_Part (S : String) is
+         begin
+            if Length (Parts) > 0 then
+               Parts := Parts & "; ";
+            end if;
+            Parts := Parts & S;
+         end Add_Part;
+
+         Default_Image : constant String :=
+           To_String (Default_Text (First_Of (Arg_It.Default_Values), Arg_It.Default_Values, Arg_It.Default_Hint));
+      begin
+         if Arg_It.Required or else Arg_It.Arity_Min > 0 then
+            Add_Part ("required");
+         end if;
+         if Arg_It.Arity_Max > 1 then
+            Add_Part ("variadic");
+         end if;
+         if Arg_It.Has_Kind then
+            Add_Part (Escape_Table_Cell ("kind: " & To_String (Arg_It.Kind)));
+         end if;
+         if Default_Image'Length > 0 then
+            Add_Part (Escape_Table_Cell ("default: " & Default_Image));
+         end if;
+         if Length (Arg_It.Allowed_Text) > 0 and then not Has_Value_Details (Arg_It.Value_Type) then
+            Add_Part (Escape_Table_Cell ("allowed: " & To_String (Arg_It.Allowed_Text)));
+         end if;
+         if Arg_It.Value_Type.Case_Insensitive then
+            Add_Part ("case-insensitive");
+         end if;
+         if Arg_It.Has_Env then
+            Add_Part (Escape_Table_Cell ("env: " & To_String (Arg_It.Env_Name)));
+         end if;
+         if Arg_It.Sensitive then
+            Add_Part ("sensitive value");
+         end if;
+         if Arg_It.Deprecated then
+            if Length (Arg_It.Deprecation_Message) > 0 then
+               Add_Part (Escape_Table_Cell ("deprecated: " & To_String (Arg_It.Deprecation_Message)));
+            else
+               Add_Part ("deprecated");
+            end if;
+         end if;
+         return Cell_With_Parts (Arg_It.Description, Parts);
+      end Argument_Cell;
+
+      --  The arguments of one table (the uncategorised ones when Grouped is
+      --  False, else those of Category) and the values lists that follow it.
+      procedure Emit_Argument_Table
+        (B : in out Buffer; Node : Command_Ptr; Category : Unbounded_String; Grouped : Boolean)
+      is
+         function Listed (Arg_It : Argument_Node) return Boolean
+         is (not Arg_It.Hidden
+             and then (if Grouped then Arg_It.Category_Name = Category else Length (Arg_It.Category_Name) = 0));
+      begin
+         Append_Table_Header (B, "Argument", "Description");
+         for Arg_It of Node.all.Arguments loop
+            if Listed (Arg_It) then
+               Append_Table_Row (B, Code_Span (To_String (Arg_It.Name)), Argument_Cell (Arg_It));
+            end if;
+         end loop;
+         for Arg_It of Node.all.Arguments loop
+            if Listed (Arg_It) and then Has_Value_Details (Arg_It.Value_Type) then
+               Emit_Values_List (B, To_String (Arg_It.Name), Arg_It.Value_Type);
+            end if;
+         end loop;
+      end Emit_Argument_Table;
+
+      --  @relation(FUNC-MKDN-009) @relation(REQ-MKDN-010)
       procedure Emit_Arguments (B : in out Buffer; Node : Command_Ptr) is
          Have_Argument : constant Boolean := (for some Arg_It of Node.all.Arguments => not Arg_It.Hidden);
+         Main_Shown    : constant Boolean :=
+           (for some Arg_It of Node.all.Arguments => not Arg_It.Hidden and then Length (Arg_It.Category_Name) = 0);
+         Emitted       : String_Vectors.Vector;
       begin
          if not Have_Argument then
             return;
          end if;
          Begin_Section (B, Heading_Image (H_Arguments));
-         Append_Table_Header (B, "Argument", "Description");
+         --  Ungrouped positionals first, then each category group (bold
+         --  label, its description, its own table) in first-encounter order
+         if Main_Shown then
+            Emit_Argument_Table (B, Node, Null_Unbounded_String, False);
+         end if;
          for Arg_It of Node.all.Arguments loop
-            if not Arg_It.Hidden then
-               declare
-                  Parts : Unbounded_String;
-
-                  procedure Add_Part (S : String) is
-                  begin
-                     if Length (Parts) > 0 then
-                        Parts := Parts & "; ";
-                     end if;
-                     Parts := Parts & S;
-                  end Add_Part;
-               begin
-                  if Arg_It.Required then
-                     Add_Part ("required");
-                  end if;
-                  if Arg_It.Arity_Max > 1 then
-                     Add_Part ("variadic");
-                  end if;
-                  if Arg_It.Has_Kind then
-                     Add_Part (Escape_Table_Cell ("kind: " & To_String (Arg_It.Kind)));
-                  end if;
-                  if Arg_It.Has_Env then
-                     Add_Part (Escape_Table_Cell ("env: " & To_String (Arg_It.Env_Name)));
-                  end if;
-                  declare
-                     Full : Unbounded_String :=
-                       To_Unbounded_String (Escape_Table_Cell (To_String (Arg_It.Description)));
-                  begin
-                     if Length (Parts) > 0 then
-                        if Length (Full) > 0 then
-                           Full := Full & " (" & Parts & ")";
-                        else
-                           Full := "(" & Parts & ")";
-                        end if;
-                     end if;
-                     Append_Table_Row (B, Code_Span (To_String (Arg_It.Name)), To_String (Full));
-                  end;
-               end;
+            if not Arg_It.Hidden
+              and then Length (Arg_It.Category_Name) > 0
+              and then not (for some C of Emitted => C = Arg_It.Category_Name)
+            then
+               if Main_Shown or else not Emitted.Is_Empty then
+                  Append_Blank (B);
+               end if;
+               String_Vectors.Append (Emitted, Arg_It.Category_Name);
+               Append_Raw_Line (B, "**" & Escape_Text (To_String (Arg_It.Category_Name)) & "**");
+               if Length (Arg_It.Category_Description) > 0 then
+                  Append_Text_Line (B, To_String (Arg_It.Category_Description));
+               end if;
+               Append_Blank (B);
+               Emit_Argument_Table (B, Node, Arg_It.Category_Name, True);
             end if;
          end loop;
       end Emit_Arguments;
+
+      --  Constraints (REQ-MKDN-008): one list item per constraint the page's
+      --  scope shows, "[`<id>`: ]<sentence>[ (warning)][ Reported as: <msg>]",
+      --  the references and the literal values in code spans.
+      --  @relation(REQ-MKDN-008)
+      procedure Emit_Constraints (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
+         Opened : Boolean := False;
+
+         --  The custom message on one line (a list item is one line).
+         function One_Line (Text : String) return String is
+            Result : String := Text;
+         begin
+            for C of Result loop
+               if C = ASCII.LF or else C = ASCII.HT then
+                  C := ' ';
+               end if;
+            end loop;
+            return Result;
+         end One_Line;
+      begin
+         for Item of Document.Root.all.Constraints loop
+            if Aclida_Docgen.Constraints.Shown_On_Page (Document, Item, Chain) then
+               if not Opened then
+                  Begin_Section (B, Heading_Image (H_Constraints));
+                  Opened := True;
+               end if;
+               declare
+                  Line : Unbounded_String;
+               begin
+                  if Length (Item.Id) > 0 then
+                     Append (Line, Code_Span (To_String (Item.Id)) & ": ");
+                  end if;
+                  for Sentence_Part of Aclida_Docgen.Constraints.Describe (Item) loop
+                     case Sentence_Part.Kind is
+                        when Aclida_Docgen.Constraints.Text_Part                                               =>
+                           Append (Line, Escape_Text (To_String (Sentence_Part.Text)));
+
+                        when Aclida_Docgen.Constraints.Reference_Part | Aclida_Docgen.Constraints.Literal_Part =>
+                           Append (Line, Code_Span (To_String (Sentence_Part.Text)));
+                     end case;
+                  end loop;
+                  if Item.Is_Warning then
+                     Append (Line, " (warning)");
+                  end if;
+                  if Length (Item.Message) > 0 then
+                     Append (Line, " " & Escape_Text ("Reported as: " & One_Line (To_String (Item.Message))));
+                  end if;
+                  Append_List_Item (B, To_String (Line));
+               end;
+            end if;
+         end loop;
+      end Emit_Constraints;
 
       --  @relation(FUNC-MKDN-013) ("(topic)" marker on topic-command rows)
       procedure Emit_Commands (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
@@ -635,34 +896,82 @@ is
          end;
       end Emit_Commands;
 
-      --  @relation(FUNC-MKDN-012)
+      --  Shortcuts (REQ-MKDN-011, root page only): the provider chain in a
+      --  paragraph, then per provider with entries a bold label and an
+      --  "Alias | Expansion" table; a provider without entries is only named.
+      --  @relation(REQ-MKDN-011)
+      procedure Emit_Shortcuts (B : in out Buffer; Is_Root_Page : Boolean) is
+      begin
+         if not Is_Root_Page or else Shortcut_Provider_Vectors.Is_Empty (Document.Shortcut_Providers) then
+            return;
+         end if;
+         Begin_Section (B, Heading_Image (H_Shortcuts));
+         declare
+            Names : Unbounded_String;
+            First : Boolean := True;
+         begin
+            for Provider of Document.Shortcut_Providers loop
+               if not First then
+                  Append (Names, ", ");
+               end if;
+               Append (Names, Code_Span (To_String (Provider.Name)));
+               First := False;
+            end loop;
+            Append_Raw_Line (B, "Shortcut providers, consulted in this order: " & To_String (Names) & ".");
+         end;
+         for Provider of Document.Shortcut_Providers loop
+            if not Shortcut_Entry_Vectors.Is_Empty (Provider.Entries) then
+               Append_Blank (B);
+               Append_Raw_Line (B, "**Provider " & Code_Span (To_String (Provider.Name)) & "**");
+               Append_Blank (B);
+               Append_Table_Header (B, "Alias", "Expansion");
+               for Shortcut of Provider.Entries loop
+                  declare
+                     Expansion : Unbounded_String := Document.Root.all.Name;
+                  begin
+                     for Token of Shortcut.Expansion loop
+                        Append (Expansion, " ");
+                        Append (Expansion, Token);
+                     end loop;
+                     Append_Table_Row
+                       (B,
+                        Table_Safe (Code_Span (To_String (Shortcut.Alias))),
+                        Table_Safe (Code_Span (To_String (Expansion))));
+                  end;
+               end loop;
+            end if;
+         end loop;
+      end Emit_Shortcuts;
+
+      --  The environment table(s) (FUNC-MKDN-012, REQ-MKDN-010): the
+      --  standalone entries in scope, the bound rows, then the uncovered
+      --  names decide the rows (one per name, the first wins); the
+      --  categorised standalone rows are displayed after the others, one
+      --  table per category.
+      --  @relation(FUNC-MKDN-012) @relation(REQ-MKDN-009) @relation(REQ-MKDN-010)
       procedure Emit_Environment (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
 
          type Env_Entry is record
-            Name   : Unbounded_String;
-            Effect : Unbounded_String;
+            Name                 : Unbounded_String;
+            Effect               : Unbounded_String;
+            Facts                : Type_Facts;
+            Category             : Unbounded_String;
+            Category_Description : Unbounded_String;
          end record;
          package Env_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Env_Entry);
 
          Entries : Env_Vectors.Vector;
 
-         function Already_Present (Name_Image : String) return Boolean is
-            Known : Boolean := False;
-         begin
-            for E of Entries loop
-               if To_String (E.Name) = Name_Image then
-                  Known := True;
-               end if;
-            end loop;
-            return Known;
-         end Already_Present;
+         function Already_Present (Name_Image : String) return Boolean
+         is (for some E of Entries => To_String (E.Name) = Name_Image);
 
          procedure Add_Entry (Name_Image : String; Effect : String) is
          begin
             if not Already_Present (Name_Image) then
                Entries.Append
-                 (Env_Entry'(Name => To_Unbounded_String (Name_Image), Effect => To_Unbounded_String (Effect)));
+                 (Env_Entry'
+                    (Name => To_Unbounded_String (Name_Image), Effect => To_Unbounded_String (Effect), others => <>));
             end if;
          end Add_Entry;
 
@@ -675,6 +984,67 @@ is
             end if;
             Add_Entry (Name_Image, To_String (Effect));
          end Add_Bound_Entry;
+
+         --  The consolidated suffix of a standalone entry (REQ-MKDN-010).
+         function Standalone_Effect (Standalone : Environment_Node) return String is
+            Parts : Unbounded_String;
+
+            procedure Add_Part (S : String) is
+            begin
+               if Length (Parts) > 0 then
+                  Parts := Parts & "; ";
+               end if;
+               Parts := Parts & S;
+            end Add_Part;
+
+            Default_Image : constant String :=
+              To_String (Default_Text (Standalone.Default, Standalone.Default_Values, Standalone.Default_Hint));
+         begin
+            if Standalone.Required then
+               Add_Part ("required");
+            end if;
+            if Standalone.Value_Type.Has_Type and then Length (Standalone.Value_Type.Kind) > 0 then
+               Add_Part (Escape_Table_Cell ("kind: " & To_String (Standalone.Value_Type.Kind)));
+            end if;
+            if Default_Image'Length > 0 then
+               Add_Part (Escape_Table_Cell ("default: " & Default_Image));
+            end if;
+            if Length (Standalone.Allowed) > 0 and then not Has_Value_Details (Standalone.Value_Type) then
+               Add_Part (Escape_Table_Cell ("allowed: " & To_String (Standalone.Allowed)));
+            end if;
+            if Standalone.Value_Type.Case_Insensitive then
+               Add_Part ("case-insensitive");
+            end if;
+            if Standalone.Sensitive then
+               Add_Part ("sensitive value");
+            end if;
+            if Standalone.Allow_Empty then
+               Add_Part ("empty values allowed");
+            end if;
+            if To_String (Standalone.Value_Type.Kind) = "boolean_presence" then
+               Add_Part
+                 ("presence-mode: setting the variable, whatever its value, means "
+                  & (if Standalone.Value_Type.Presence_Means then "true" else "false"));
+            end if;
+            return Cell_With_Parts (Standalone.Description, Parts);
+         end Standalone_Effect;
+
+         --  The rows of Entries whose category is Category (the
+         --  uncategorised ones when Category is empty), then their lists.
+         procedure Emit_Env_Table (Category : Unbounded_String) is
+         begin
+            Append_Table_Header (B, "Variable", "Effect");
+            for E of Entries loop
+               if E.Category = Category then
+                  Append_Table_Row (B, Code_Span (To_String (E.Name)), To_String (E.Effect));
+               end if;
+            end loop;
+            for E of Entries loop
+               if E.Category = Category and then Has_Value_Details (E.Facts) then
+                  Emit_Values_List (B, To_String (E.Name), E.Facts);
+               end if;
+            end loop;
+         end Emit_Env_Table;
       begin
          --  Standalone entities in scope first (REQ-IRJSON-013,
          --  FUNC-ENV-014): the inheritable ones of each ancestor, root
@@ -682,23 +1052,17 @@ is
          --  @relation(FUNC-ENV-014)
          for Level in Chain.First_Index .. Chain.Last_Index loop
             for Standalone of Chain.Element (Level).all.Environments loop
-               if not Standalone.Hidden and then (Level = Chain.Last_Index or else Standalone.Inheritable) then
-                  declare
-                     Effect : Unbounded_String :=
-                       To_Unbounded_String (Escape_Table_Cell (To_String (Standalone.Description)));
-                  begin
-                     if Length (Standalone.Default) > 0 then
-                        Effect := Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default)) & ")";
-                     elsif Length (Standalone.Default_Hint) > 0 then
-                        --  @relation(REQ-MKDN-007)
-                        Effect :=
-                          Effect & " (default: " & Escape_Table_Cell (To_String (Standalone.Default_Hint)) & ")";
-                     end if;
-                     if Length (Standalone.Allowed) > 0 then
-                        Effect := Effect & " (allowed: " & Escape_Table_Cell (To_String (Standalone.Allowed)) & ")";
-                     end if;
-                     Add_Entry (To_String (Standalone.Name), To_String (Effect));
-                  end;
+               if not Standalone.Hidden
+                 and then (Level = Chain.Last_Index or else Standalone.Inheritable)
+                 and then not Already_Present (To_String (Standalone.Name))
+               then
+                  Entries.Append
+                    (Env_Entry'
+                       (Name                 => Standalone.Name,
+                        Effect               => To_Unbounded_String (Standalone_Effect (Standalone)),
+                        Facts                => Standalone.Value_Type,
+                        Category             => Standalone.Category_Name,
+                        Category_Description => Standalone.Category_Description));
                end if;
             end loop;
          end loop;
@@ -727,7 +1091,7 @@ is
             end loop;
          end;
 
-         --  Uncovered envNames roll-up names (empty effect cell).
+         --  Uncovered env-name list names (empty effect cell).
          for Rollup_Name of Node.all.Env_Names loop
             Add_Entry (To_String (Rollup_Name), "");
          end loop;
@@ -736,28 +1100,36 @@ is
             return;
          end if;
          Begin_Section (B, Heading_Image (H_Environment));
-         Append_Table_Header (B, "Variable", "Effect");
-         for E of Entries loop
-            Append_Table_Row (B, Code_Span (To_String (E.Name)), To_String (E.Effect));
-         end loop;
+         --  The uncategorised rows, then one labelled table per category
+         --  in first-encounter order
+         declare
+            Main_Shown : constant Boolean := (for some E of Entries => Length (E.Category) = 0);
+            Emitted    : String_Vectors.Vector;
+         begin
+            if Main_Shown then
+               Emit_Env_Table (Null_Unbounded_String);
+            end if;
+            for E of Entries loop
+               if Length (E.Category) > 0 and then not (for some C of Emitted => C = E.Category) then
+                  if Main_Shown or else not Emitted.Is_Empty then
+                     Append_Blank (B);
+                  end if;
+                  String_Vectors.Append (Emitted, E.Category);
+                  Append_Raw_Line (B, "**" & Escape_Text (To_String (E.Category)) & "**");
+                  if Length (E.Category_Description) > 0 then
+                     Append_Text_Line (B, To_String (E.Category_Description));
+                  end if;
+                  Append_Blank (B);
+                  Emit_Env_Table (E.Category);
+               end if;
+            end loop;
+         end;
       end Emit_Environment;
 
       --  Usage examples: the command line as a code span (a "|" escaped for
       --  the GFM table), then its caption (REQ-IRJSON-016).
       --  @relation(FUNC-HELP-019)
       procedure Emit_Examples (B : in out Buffer; Node : Command_Ptr) is
-         function Table_Safe (Text : String) return String is
-            Result : Unbounded_String;
-         begin
-            for C of Text loop
-               if C = '|' then
-                  Append (Result, "\|");
-               else
-                  Append (Result, C);
-               end if;
-            end loop;
-            return To_String (Result);
-         end Table_Safe;
       begin
          if Natural (Example_Vectors.Length (Node.all.Examples)) = 0 then
             return;
@@ -784,6 +1156,34 @@ is
             Append_Table_Row (B, Code_Image (Code_Entry.Code), Escape_Table_Cell (To_String (Code_Entry.Description)));
          end loop;
       end Emit_Exit_Status;
+
+      --  Notes (REQ-MKDN-011, root page only): the epilogue through the
+      --  paragraph model.
+      --  @relation(REQ-MKDN-011)
+      procedure Emit_Notes (B : in out Buffer; Is_Root_Page : Boolean) is
+      begin
+         if not Is_Root_Page or else Length (Document.Epilogue) = 0 then
+            return;
+         end if;
+         Begin_Section (B, Heading_Image (H_Notes));
+         Append_Paragraphs (B, To_String (Document.Epilogue));
+      end Emit_Notes;
+
+      --  Metadata (REQ-MKDN-011, root page only): a "Name | Value" table,
+      --  one row per root metadata pair in dump order.  No YAML front matter
+      --  (not CommonMark).
+      --  @relation(REQ-MKDN-011)
+      procedure Emit_Metadata (B : in out Buffer; Node : Command_Ptr; Is_Root_Page : Boolean) is
+      begin
+         if not Is_Root_Page or else Metadata_Vectors.Is_Empty (Node.all.Metadata) then
+            return;
+         end if;
+         Begin_Section (B, Heading_Image (H_Metadata));
+         Append_Table_Header (B, "Name", "Value");
+         for Pair of Node.all.Metadata loop
+            Append_Table_Row (B, Code_Span (To_String (Pair.Name)), Escape_Table_Cell (To_String (Pair.Value)));
+         end loop;
+      end Emit_Metadata;
 
       procedure Emit_See_Also (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
@@ -826,14 +1226,18 @@ is
          Append_Banner (B);
          Emit_Header (B, Chain, Is_Root_Page);
          Emit_Usage (B, Chain);
-         Emit_Description (B, Node);
+         Emit_Description (B, Node, Is_Root_Page);
          Emit_Options (B, Node);
          Emit_Inherited (B, Chain);
          Emit_Arguments (B, Node);
+         Emit_Constraints (B, Chain);
          Emit_Commands (B, Chain);
+         Emit_Shortcuts (B, Is_Root_Page);
          Emit_Environment (B, Chain);
          Emit_Examples (B, Node);
          Emit_Exit_Status (B, Node);
+         Emit_Notes (B, Is_Root_Page);
+         Emit_Metadata (B, Node, Is_Root_Page);
          Emit_See_Also (B, Chain);
 
          Pages_Report.Append

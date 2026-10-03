@@ -258,6 +258,7 @@ package Showcase_App_Args is
      T.Strings_Pkg.Create_Argument
        (Name        => To_String_Type ("value"),
         Description => To_String_Type ("Configuration value"),
+        Sensitive   => True,
         Arity_In    => Args.Required_Single_Arity);
 
    ---------------------------------------------------------------------------
@@ -301,7 +302,9 @@ package Showcase_App_Args is
      T.Output_Format_Enums.Create_Argument
        (Name        => To_String_Type ("format"),
         Description => To_String_Type ("Rendering format for the printed tag"),
-        Arity_In    => Args.Optional_Single_Arity);
+        Category    => Output_Cat,
+        Arity_In    => Args.Optional_Single_Arity,
+        Default     => T.Text);
 
    ---------------------------------------------------------------------------
    --  7. `stats <path>+` — direct-mode root subcommand

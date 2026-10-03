@@ -232,12 +232,20 @@ Settings that affect how results are rendered.
 Enable verbose diagnostics (optional) [default: false] [env: SHOWCASE_VERBOSE]
 ```
 
-The full page then carries `SUBCOMMANDS` (`.BR` cross-references to every
-generated child page), `ENVIRONMENT` (the dump's effective, prefix-resolved
-variable names, rendered verbatim), `EXIT STATUS` (from the declared
-`exitCodes` facet) and `AUTHORS` (from the `info.x-aclida-authors` facet) —
-section presence follows the dump document (conditional omission, no empty
-heads). The complete shape is pinned byte-exactly by the man golden fixtures.
+The full page then carries `ARGUMENTS`, `CONSTRAINTS` (the root-scoped argument
+constraints as English rules, on the root page and on the page of each command
+that owns an involved argument), `SUBCOMMANDS` (`.BR` cross-references to every
+generated child page), `SHORTCUTS` (root only), `ENVIRONMENT` (the dump's
+effective, prefix-resolved variable names, rendered verbatim, plus the standalone
+entries with their required / kind / default / allowed / sensitive / presence-mode
+facts, grouped by category), `EXIT STATUS` (from the declared `exitCodes` facet),
+`NOTES` (the epilogue) and `METADATA` (both root only) and `AUTHORS` (from the
+`info.x-aclida-authors` facet) — the root `DESCRIPTION` ends with the value
+precedence when value providers are registered; an enumeration with per-value
+descriptions or aliases gets a values block instead of the `Allowed:` token. Section
+presence follows the dump document (conditional omission, no empty heads);
+`--no-section` also suppresses `CONSTRAINTS`, `SHORTCUTS`, `NOTES` and `METADATA`.
+The complete shape is pinned byte-exactly by the man golden fixtures.
 
 ### Markdown
 
@@ -302,11 +310,15 @@ Settings that affect how results are rendered.
 | [`showcase_app completion`](showcase_app-completion.md) | Generate shell completion scripts |
 ````
 
-The full root page then carries `## Environment` (the effective, prefix-resolved
-variable names plus the standalone `x-aclida-environments` entries) and
-`## Exit status` (from the declared `exitCodes` facet) — section presence
-follows the dump document (conditional omission, no empty heads). The complete
-shape is pinned byte-exactly by the Markdown golden fixtures.
+The full root page then carries `## Constraints` (the same English rules as the
+man page), `## Shortcuts`, `## Environment` (the effective, prefix-resolved
+variable names plus the standalone `x-aclida-environments` entries, each with
+one consolidated suffix), `## Exit status` (from the declared `exitCodes`
+facet), `## Notes` (the epilogue) and `## Metadata` (a name / value table) —
+section presence follows the dump document (conditional omission, no empty
+heads); an enumeration with per-value details gets an `Allowed values for ...:`
+list after its table. No YAML front matter is emitted. The complete shape is
+pinned byte-exactly by the Markdown golden fixtures.
 
 Every page is its own document: H1 is the command (or the application on the
 root page), H2 is every section, and sections whose facet is absent are

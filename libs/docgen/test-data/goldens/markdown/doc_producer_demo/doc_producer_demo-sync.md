@@ -32,12 +32,20 @@ Synchronise document sources with the remote registry
 
 | Variable | Effect |
 | --- | --- |
+| `DOCPROD_SYNC_TOKEN` | Credential presented to the remote registry (required; kind: string; sensitive value; empty values allowed) |
 | `DOCGEN_DRY_RUN` | Read as the fallback value for `--dry-run`. |
 | `DOCGEN_LOG_LEVEL` | Read as the fallback value for `--log-level`. |
 | `DOCPROD_CONFIG` | Read as the fallback value for `--config`. |
 | `DOCGEN_TOKEN` | Read as the fallback value for `--token`. |
 | `DOCGEN_PROFILE` | Read as the fallback value for `--profile`. |
 | `DOCGEN_USE_LEGACY_CACHE` | Read as the fallback value for `--use-legacy-cache`. |
+
+**Output options**
+Settings that control how documentation is produced.
+
+| Variable | Effect |
+| --- | --- |
+| `DOCPROD_REGION` | Region of the remote registry (kind: string; default: eu) |
 
 ## See also
 

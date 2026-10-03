@@ -1948,16 +1948,20 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    begin
       Assert
         (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Usage) = 1
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_See_Also) = 10,
-         "the table pins Usage=1 .. See also=10 in the documented assembly order");
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_See_Also) = 14,
+         "the table pins Usage=1 .. See also=14 in the documented assembly order");
       Assert
         (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options) = 3
          and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options_Inherited) = 4
          and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Arguments) = 5
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Commands) = 6
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Environment) = 7
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Exit_Status) = 9,
-         "the optional band keeps the fixed section 4.3 order");
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Constraints) = 6
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Commands) = 7
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Shortcuts) = 8
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Environment) = 9
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Exit_Status) = 11
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Notes) = 12
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Metadata) = 13,
+         "the optional band keeps the fixed section 4.3 order (REQ-MKDN-011 order)");
       Assert (Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Usage), "Usage is the single unconditional section");
       Assert
         (not Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Options)

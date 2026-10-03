@@ -21,14 +21,26 @@ Connect timeout in seconds (optional) [default: 30] Allowed: [0.1 .. 3600] [env:
 .TP
 .B \fB\-H, \-\-host\fR \fI<HOST>\fR
 Registry hostname (optional) [default: registry.local] [env: SHOWCASE_HOST]
+.TP
+.B \fB\-T, \-\-token\fR \fI<TOKEN>\fR
+API authentication token (optional) [env: SHOWCASE_TOKEN, sensitive]
 .SS "Output options"
 Settings that affect how results are rendered.
 .TP
 .B \fB\-f, \-\-format\fR \fI<FORMAT>\fR
-Result output format (optional) [default: text] Allowed: text, json, yaml/yml [env: SHOWCASE_FORMAT]
+Result output format (optional) [default: text] (case\-insensitive) [env: SHOWCASE_FORMAT]
+.RS 4
+Allowed:
 .TP
-.B \fB\-T, \-\-token\fR \fI<TOKEN>\fR
-API authentication token (optional) [env: SHOWCASE_TOKEN, sensitive]
+\fBtext\fR
+Human\-readable plain text
+.TP
+\fBjson\fR
+Machine\-readable JSON document
+.TP
+\fByaml\fR
+(aliases: yml)
+.RE
 .TP
 .B \fB\-g, \-\-tag\fR \fI<TAG>\fR...
 Additional tag (may be repeated) (optional, repeatable) [env: SHOWCASE_TAG]
@@ -54,14 +66,23 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fIPACKAGE\fR
-Package name to install (required) [env: SHOWCASE_PACKAGE]
+Package name to install (required) (kind: string) [env: SHOWCASE_PACKAGE]
+.SH CONSTRAINTS
+.IP \(bu 2
+When \fBinstall \-\-format\fR is \fIjson\fR, \fBinstall \-\-token\fR must be given.
+.IP \(bu 2
+When \fBinstall \-\-port\fR is given and \fBinstall \-\-port\fR is less than \fI1024\fR, \fB\-\-use\-cache\fR must not be given.
+.IP \(bu 2
+\fBinstall \-\-token\fR requires \fBinstall \-\-host\fR and \fBinstall \-\-port\fR.
+.IP \(bu 2
+\fBinstall \-\-timeout\fR conflicts with \fB\-\-use\-cache\fR.
 .SH ENVIRONMENT
 .TP
 \fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+Optional mirror used when the primary registry is unreachable (kind: string) [default: https://mirror.example/aclida]
 .TP
 \fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+If set (any value), disable coloured output (kind: boolean_presence) Allowed: non\-empty => false, empty/unset => true (case\-insensitive) Presence\-mode: setting the variable, whatever its value, means false.
 .TP
 \fBSHOWCASE_PORT\fR
 Read as the fallback value for \fB\-\-port\fR.

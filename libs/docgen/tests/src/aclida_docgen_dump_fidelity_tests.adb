@@ -30,6 +30,9 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
 
    NL : constant Character := ASCII.LF;
 
+   --  The em dash (U+2014) as UTF-8 bytes (the values-list separator).
+   EM_DASH : constant String := [Character'Val (16#E2#), Character'Val (16#80#), Character'Val (16#94#)];
+
    --  Root "app": --level with two value holders (the first one names the
    --  placeholder, carries acceptedValues, an x-aclida-type with an unknown
    --  member, an unknown member in the holder and in its arity, an unknown
@@ -456,14 +459,37 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
       Plain : constant String := Page (Pages, "app-plain.1");
    begin
       Assert (Root /= "" and then Net /= "" and then Plain /= "", "the three pages are rendered");
-      Assert (Has (Root, "Allowed: low, high"), "the Allowed annotation: " & Root);
+      --  The enumeration carries per-value details (description, alias): the
+      --  values block replaces the Allowed token (REQ-MAN-013)
       Assert
-        (Has (Root, "[default: low]") and then not Has (Root, "[default: high]"),
-         "a multi-value default renders its first value, as the help: " & Root);
+        (not Has (Root, "Allowed: low, high")
+         and then Has
+                    (Root,
+                     ".RS 4"
+                     & NL
+                     & "Allowed:"
+                     & NL
+                     & ".TP"
+                     & NL
+                     & "\fBlow\fR"
+                     & NL
+                     & "Quiet (aliases: l)"
+                     & NL
+                     & ".TP"
+                     & NL
+                     & "\fBhigh\fR"
+                     & NL
+                     & ".RE"),
+         "the values block replaces the Allowed token: " & Root);
+      Assert
+        (Has (Root, "(values separated by ',') [default: low, high] (case\-insensitive) [env: APP_LEVEL]"),
+         "a multi-value default renders every value, as the help (FUNC-HELP-007), then the case token: " & Root);
       Assert
         (Has (Root, "\fBAPP_SECRET\fR"), "the hidden option's variable is listed from the derived env names: " & Root);
       Assert (not Has (Root, "APP_TRACE"), "a hidden standalone entry is skipped: " & Root);
-      Assert (Has (Net, "Networked") and then Has (Net, "(required) [env: APP_TARGET]"), "positional env tail: " & Net);
+      Assert
+        (Has (Net, "Networked") and then Has (Net, "(required) (kind: string) [default: localhost] [env: APP_TARGET]"),
+         "positional tail in the canonical order (REQ-MAN-014): " & Net);
       Assert
         (Has (Net, "\fBAPP_TARGET\fR" & NL & "Read as the fallback value for \fITARGET\fR."),
          "the positional env row in ENVIRONMENT: " & Net);
@@ -495,9 +521,23 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
         (Pos (Root, "[`app plain`]") < Pos (Root, "**Network**")
          and then Pos (Root, "**Network**") < Pos (Root, "[`app net`]"),
          "uncategorized commands first, then the group: " & Root);
-      Assert (Has (Root, "allowed: low, high"), "the Allowed annotation: " & Root);
+      --  The per-value details: the values list replaces the allowed part (REQ-MKDN-009)
       Assert
-        (Has (Net, "| `target` | (required; variadic; kind: string; env: APP\_TARGET) |"),
+        (not Has (Root, "allowed: low, high")
+         and then Has (Root, "default: low, high; case-insensitive; env: APP\_LEVEL")
+         and then Has
+                    (Root,
+                     "Allowed values for `--level`:"
+                     & NL
+                     & NL
+                     & "- `low` "
+                     & EM_DASH
+                     & " Quiet (aliases: `l`)"
+                     & NL
+                     & "- `high`"),
+         "the values list replaces the Allowed annotation: " & Root);
+      Assert
+        (Has (Net, "| `target` | (required; variadic; kind: string; default: localhost; env: APP\_TARGET) |"),
          "positional annotations: unbounded = variadic, the x-aclida-type kind, env: " & Net);
       Assert (not Has (Root, "APP\_TRACE"), "a hidden standalone entry is skipped: " & Root);
       Assert
@@ -558,11 +598,12 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
          and then Has (Config, "\fBAPP_CONF_HOME\fR"),
          "config: inherited and own entities, the non-inheritable one included: " & Config);
       Assert
-        (Pos (Config, "\fBAPP_GLOBAL\fR") < Pos (Config, "\fBAPP_PROFILE\fR")
-         and then Pos (Config, "\fBAPP_PROFILE\fR") < Pos (Config, "\fBAPP_CONF_HOME\fR"),
-         "config: ancestors first, then declaration order: " & Config);
+        (Pos (Config, "\fBAPP_GLOBAL\fR") < Pos (Config, "\fBAPP_CONF_HOME\fR")
+         and then Pos (Config, "\fBAPP_CONF_HOME\fR") < Pos (Config, ".SS ""Profiles""")
+         and then Pos (Config, ".SS ""Profiles""") < Pos (Config, "\fBAPP_PROFILE\fR"),
+         "config: ancestors first, then declaration order, the categorised entry in its group last: " & Config);
       Assert
-        (Has (Get, "\fBAPP_PROFILE\fR") and then Has (Get, "[default: default]"),
+        (Has (Get, "\fBAPP_PROFILE\fR") and then Has (Get, "[default: default, dev]"),
          "get: the inheritable config entity: " & Get);
       Assert (not Has (Get, "APP_CONF_HOME"), "get: the non-inheritable config entity is out of scope");
       Assert
@@ -580,11 +621,13 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
       Assert (Config /= "" and then Get /= "" and then Other /= "", "the pages are rendered");
       Assert
         (Pos (Config, "| `APP_GLOBAL` |") > 0
-         and then Pos (Config, "| `APP_GLOBAL` |") < Pos (Config, "| `APP_PROFILE` |")
-         and then Pos (Config, "| `APP_PROFILE` |") < Pos (Config, "| `APP_CONF_HOME` |"),
+         and then Pos (Config, "| `APP_GLOBAL` |") < Pos (Config, "| `APP_CONF_HOME` |")
+         and then Pos (Config, "| `APP_CONF_HOME` |") < Pos (Config, "**Profiles**")
+         and then Pos (Config, "**Profiles**") < Pos (Config, "| `APP_PROFILE` |"),
          "config: ancestors first, then declaration order: " & Config);
       Assert
-        (Has (Get, "| `APP_PROFILE` | Profile (default: default) (allowed: "), "get: the inheritable entity: " & Get);
+        (Has (Get, "| `APP_PROFILE` | Profile (required; kind: enumeration; default: default, dev; allowed: "),
+         "get: the inheritable entity, one consolidated suffix: " & Get);
       Assert (not Has (Get, "APP_CONF_HOME"), "get: the non-inheritable entity is out of scope");
       Assert
         (Has (Other, "| `APP_GLOBAL` |") and then not Has (Other, "APP_PROFILE"),

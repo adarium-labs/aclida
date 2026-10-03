@@ -46,15 +46,31 @@ Settings that affect how results are rendered.
 
 | Argument | Description |
 | --- | --- |
-| `tag-name` | Tag identifier — lowercase ASCII, prefix 'svc-' (required; kind: string; env: SHOWCASE\_TAG\_NAME) |
-| `format` | Rendering format for the printed tag (kind: enumeration; env: SHOWCASE\_FORMAT) |
+| `tag-name` | Tag identifier — lowercase ASCII, prefix 'svc-' (required; kind: string; allowed: \[length 3 .. 32; allowed characters: lower-alphanumeric + \['-'\]; starts with 'svc-'\]; env: SHOWCASE\_TAG\_NAME) |
+
+**Output options**
+Settings that affect how results are rendered.
+
+| Argument | Description |
+| --- | --- |
+| `format` | Rendering format for the printed tag (kind: enumeration; default: text; case-insensitive; env: SHOWCASE\_FORMAT) |
+
+Allowed values for `format`:
+
+- `text` — Human-readable plain text
+- `json` — Machine-readable JSON document
+- `yaml` (aliases: `yml`)
+
+## Constraints
+
+- `tag --ratio` implies `tag --checksum`.
 
 ## Environment
 
 | Variable | Effect |
 | --- | --- |
-| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (default: https://mirror.example/aclida) |
-| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
+| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (kind: string; default: https://mirror.example/aclida) |
+| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (kind: boolean\_presence; allowed: non-empty =\> false, empty/unset =\> true; case-insensitive; presence-mode: setting the variable, whatever its value, means false) |
 | `SHOWCASE_CHECKSUM` | Read as the fallback value for `--checksum`. |
 | `SHOWCASE_RATIO` | Read as the fallback value for `--ratio`. |
 | `SHOWCASE_TAG_NAME` | Read as the fallback value for `tag-name`. |

@@ -119,6 +119,20 @@ is
    end Append_Pp;
 
    --  @relation(FUNC-MAN-002)
+   --  @relation(REQ-MAN-012)
+   procedure Append_Ip_Bullet (Target : in out Buffer) is
+   begin
+      Append_Line (Target, ".IP \(bu 2");
+   end Append_Ip_Bullet;
+
+   --  @relation(FUNC-MAN-002)
+   --  @relation(REQ-MAN-012)
+   procedure Append_Break (Target : in out Buffer) is
+   begin
+      Append_Line (Target, ".br");
+   end Append_Break;
+
+   --  @relation(FUNC-MAN-002)
    --  @relation(FUNC-MAN-017)
    procedure Append_Indent_Begin (Target : in out Buffer; Indent_Image : String := "4") is
    begin

@@ -32,8 +32,14 @@ Settings that affect how results are rendered.
 
 | Option | Description |
 | --- | --- |
-| `--format, -f FORMAT` | Result output format (default: text; allowed: text, json, yaml/yml; env: SHOWCASE\_FORMAT) |
+| `--format, -f FORMAT` | Result output format (default: text; case-insensitive; env: SHOWCASE\_FORMAT) |
 | `--tag, -g TAG...` | Additional tag (may be repeated) (repeatable; env: SHOWCASE\_TAG) |
+
+Allowed values for `--format`:
+
+- `text` — Human-readable plain text
+- `json` — Machine-readable JSON document
+- `yaml` (aliases: `yml`)
 
 ## Options inherited from parent commands
 
@@ -52,12 +58,19 @@ Settings that affect how results are rendered.
 | --- | --- |
 | `package` | Package name to install (required; kind: string; env: SHOWCASE\_PACKAGE) |
 
+## Constraints
+
+- When `install --format` is `json`, `install --token` must be given.
+- When `install --port` is given and `install --port` is less than `1024`, `--use-cache` must not be given.
+- `install --token` requires `install --host` and `install --port`.
+- `install --timeout` conflicts with `--use-cache`.
+
 ## Environment
 
 | Variable | Effect |
 | --- | --- |
-| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (default: https://mirror.example/aclida) |
-| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
+| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (kind: string; default: https://mirror.example/aclida) |
+| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (kind: boolean\_presence; allowed: non-empty =\> false, empty/unset =\> true; case-insensitive; presence-mode: setting the variable, whatever its value, means false) |
 | `SHOWCASE_PORT` | Read as the fallback value for `--port`. |
 | `SHOWCASE_TIMEOUT` | Read as the fallback value for `--timeout`. |
 | `SHOWCASE_HOST` | Read as the fallback value for `--host`. |

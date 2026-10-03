@@ -122,4 +122,28 @@ is
       return Placeholder_Of (Argument.Name);
    end Argument_Placeholder;
 
+   --  @relation(REQ-MAN-014)
+   --  @relation(REQ-MKDN-010)
+   function Default_Text
+     (Single : Unbounded_String; Values : String_Vectors.Vector; Hint : Unbounded_String) return Unbounded_String
+   is
+      Joined : Unbounded_String;
+      First  : Boolean := True;
+   begin
+      if Natural (Values.Length) > 1 then
+         for Value of Values loop
+            if not First then
+               Append (Joined, ", ");
+            end if;
+            Append (Joined, Value);
+            First := False;
+         end loop;
+         return Joined;
+      end if;
+      if Length (Single) > 0 then
+         return Single;
+      end if;
+      return Hint;
+   end Default_Text;
+
 end Aclida_Docgen.Model;

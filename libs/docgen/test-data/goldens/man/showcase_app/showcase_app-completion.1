@@ -35,14 +35,29 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 .SH ARGUMENTS
 .TP
 \fISHELL\fR
-Shell to generate completions for (auto\-detected when omitted) [env: SHOWCASE_SHELL]
+Shell to generate completions for (auto\-detected when omitted) (kind: enumeration) (case\-insensitive) [env: SHOWCASE_SHELL]
+.RS 4
+Allowed:
+.TP
+\fBbash\fR
+Bash completion script
+.TP
+\fBzsh\fR
+Zsh completion script
+.TP
+\fBfish\fR
+Fish completion script
+.TP
+\fBpowershell\fR
+PowerShell completion script (aliases: pwsh)
+.RE
 .SH ENVIRONMENT
 .TP
 \fBSHOWCASE_MIRROR_URL\fR
-Optional mirror used when the primary registry is unreachable [default: https://mirror.example/aclida]
+Optional mirror used when the primary registry is unreachable (kind: string) [default: https://mirror.example/aclida]
 .TP
 \fBSHOWCASE_NO_COLOR\fR
-If set (any value), disable coloured output Allowed: non\-empty => false, empty/unset => true
+If set (any value), disable coloured output (kind: boolean_presence) Allowed: non\-empty => false, empty/unset => true (case\-insensitive) Presence\-mode: setting the variable, whatever its value, means false.
 .TP
 \fBSHOWCASE_INSTALL\fR
 Read as the fallback value for \fB\-\-install\fR.

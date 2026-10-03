@@ -37,8 +37,10 @@
 --      | [## Description]¶
 --      | [## Options (+ **category** groups)]¶
 --      | [## Options inherited from parent commands]¶
---      | [## Arguments]¶ | [## Commands (+ **category** groups)]¶
---      | [## Environment]¶ | [## Examples]¶ | [## Exit status]¶
+--      | [## Arguments (+ **category** groups)]¶ | [## Constraints]¶
+--      | [## Commands (+ **category** groups)]¶ | [## Shortcuts]¶ (root only)
+--      | [## Environment (+ **category** groups)]¶ | [## Examples]¶
+--      | [## Exit status]¶ | [## Notes]¶ | [## Metadata]¶ (both root only)
 --      | [## See also]¶
 --
 --    * Header (FUNC-MKDN-005): H1 = info.title (fallback root command
@@ -88,6 +90,23 @@
 --      links: parent first (when not the root), then non-hidden siblings in
 --      registration order; child commands are linked from the Commands table
 --      and never repeated here.
+--    * Constraints (REQ-MKDN-008): "## Constraints" after Arguments; one list
+--      item per root-scoped constraint the page's scope shows (root page: all;
+--      other pages: those that reference one of their command's arguments; none
+--      that names a hidden entity), "[`id`: ]<sentence>[ (warning)][ Reported
+--      as: <message>]", the references and literals in code spans; the sentence
+--      comes from the format-neutral Aclida_Docgen.Constraints shared with the
+--      man renderer.
+--    * Typed values and entry parity (REQ-MKDN-009/010): an enumeration with
+--      per-value details gets an "Allowed values for `<name>`:" list after its
+--      table instead of the "allowed:" part; positionals and standalone
+--      environment entries carry the same consolidated suffix as options
+--      (required; kind; default (every value, ", " joined); allowed; case-
+--      insensitive; env; sensitive value; deprecated; empty values allowed;
+--      presence-mode) and are grouped by category.
+--    * Root page only (REQ-MKDN-011): the value-precedence sentence closes the
+--      Description; "## Shortcuts" (after Commands), "## Notes" (the epilogue)
+--      and "## Metadata" (a Name | Value table), no YAML front matter.
 --    * Topic commands (FUNC-MKDN-013): parsingMode "topic" commands are
 --      first-class pages through the same pipeline, marked "(topic)" in the
 --      parent Commands table.
@@ -101,7 +120,11 @@
 --      page filename are a Failure (Kind K_Invalid_Dump; §7.2 exit 2).
 --
 --  Requirements Coverage:
---    * FUNC-MKDN-001..019 — the Markdown generation contract above.
+--    * FUNC-MKDN-001..020 — the Markdown generation contract above.
+--    * REQ-MKDN-008..012 — Constraints, typed values, positional and standalone
+--      environment entry parity, root page application information and the
+--      non-goals (@relation(REQ-MKDN-008) @relation(REQ-MKDN-009)
+--      @relation(REQ-MKDN-010) @relation(REQ-MKDN-011) @relation(REQ-MKDN-012)).
 --    * REQ-MKDN-001 — sibling renderer over the one shared schema core; no
 --      Aclida CLI.* import.
 --    * REQ-MKDN-005 — backend-independent single golden set (plain String
@@ -136,14 +159,18 @@ is
       H_Options,
       H_Options_Inherited,
       H_Arguments,
+      H_Constraints,
       H_Commands,
+      H_Shortcuts,
       H_Environment,
       H_Examples,
       H_Exit_Status,
+      H_Notes,
+      H_Metadata,
       H_See_Also);
 
-   --  Positions 1..10 of the fixed §4.3 assembly order.
-   type Order_Position is range 1 .. 10;
+   --  Positions 1..14 of the fixed §4.3 assembly order.
+   type Order_Position is range 1 .. 14;
 
    Section_Order : constant array (Heading_Kind) of Order_Position :=
      [H_Usage             => 1,
@@ -151,11 +178,15 @@ is
       H_Options           => 3,
       H_Options_Inherited => 4,
       H_Arguments         => 5,
-      H_Commands          => 6,
-      H_Environment       => 7,
-      H_Examples          => 8,
-      H_Exit_Status       => 9,
-      H_See_Also          => 10];
+      H_Constraints       => 6,
+      H_Commands          => 7,
+      H_Shortcuts         => 8,
+      H_Environment       => 9,
+      H_Examples          => 10,
+      H_Exit_Status       => 11,
+      H_Notes             => 12,
+      H_Metadata          => 13,
+      H_See_Also          => 14];
 
    --  True only for Usage, the single unconditional section (FUNC-MKDN-006);
    --  every other section is omitted when its facet is absent

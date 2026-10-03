@@ -919,6 +919,16 @@ is
          Maximum := Max_Read;
       end Parse_Arity_Value;
 
+      --  A JSON boolean member stored into Target.
+      procedure Parse_Bool_Into (Target : in out Boolean) is
+         B : Boolean;
+      begin
+         Parse_Bool_Value (B);
+         if not Fail then
+            Target := B;
+         end if;
+      end Parse_Bool_Into;
+
       --  The members of a typed-value object the reader knows but does not
       --  keep (ADR-0033 §5): skipped silently, like an unread x-aclida-*.
       function Is_Unread_Type_Member (Key_Text : String) return Boolean
@@ -926,7 +936,6 @@ is
           or else Key_Text = "digits"
           or else Key_Text = "delta"
           or else Key_Text = "acceptsRadix"
-          or else Key_Text = "caseInsensitive"
           or else Key_Text = "length"
           or else Key_Text = "nonEmpty"
           or else Key_Text = "charset"
@@ -937,7 +946,6 @@ is
           or else Key_Text = "allowedValues"
           or else Key_Text = "forbiddenValues"
           or else Key_Text = "booleanForms"
-          or else Key_Text = "presenceMeans"
           or else Key_Text = "validators");
 
       --  A typed-value object (x-aclida-type, an environment entry's
@@ -985,6 +993,10 @@ is
                Parse_String_Value (Read_Facts.Maximum);
             elsif Key_Text = "values" then
                Parse_Values ("values");
+            elsif Key_Text = "caseInsensitive" then
+               Parse_Bool_Into (Read_Facts.Case_Insensitive);
+            elsif Key_Text = "presenceMeans" then
+               Parse_Bool_Into (Read_Facts.Presence_Means);
             elsif Is_Unread_Type_Member (Key_Text) then
                Skip_Value;
             else
@@ -999,15 +1011,224 @@ is
          Facts := Read_Facts;
       end Parse_Type_Value;
 
-      --  A JSON boolean member stored into Target.
-      procedure Parse_Bool_Into (Target : in out Boolean) is
-         B : Boolean;
+      ---------------------------------------------------------------------
+      --  Constraints (root x-aclida-constraints, REQ-IRJSON-021) — the facts
+      --  only; the English reading is Aclida_Docgen.Constraints.
+      ---------------------------------------------------------------------
+
+      --  Nesting bound of a when / then tree (AoRTE: the readers and the
+      --  sentence builder recurse over it).
+      Max_Tree_Depth : constant Natural := 32;
+
+      --  An argument reference {name, command?} (ADR-0033 §10.5).
+      procedure Parse_Ref_Value (Ref : out Model.Constraint_Ref) is
+         Read_Ref : Model.Constraint_Ref;
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "name" then
+               Parse_String_Value (Read_Ref.Name);
+            elsif Key_Text = "command" then
+               Parse_String_Value (Read_Ref.Command);
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
       begin
-         Parse_Bool_Value (B);
-         if not Fail then
-            Target := B;
+         Parse ("an argument reference");
+         Ref := Read_Ref;
+      end Parse_Ref_Value;
+
+      --  An array of argument references.
+      procedure Parse_Ref_Array (Into : in out Model.Ref_Vectors.Vector; What : String) is
+         procedure Ref_Element (Index : Natural) is
+            pragma Unreferenced (Index);
+            Ref : Model.Constraint_Ref;
+         begin
+            Parse_Ref_Value (Ref);
+            if not Fail then
+               Into.Append (Ref);
+            end if;
+         end Ref_Element;
+
+         procedure Parse is new Parse_Array (Ref_Element);
+      begin
+         Parse (What);
+      end Parse_Ref_Array;
+
+      --  A condition or effect node (ADR-0033 §10.6), recursive through "of".
+      procedure Parse_Tree_Value (Result : out Model.Tree_Ptr; Depth : Natural);
+
+      procedure Parse_Tree_Value (Result : out Model.Tree_Ptr; Depth : Natural) is
+         Node : constant Model.Tree_Ptr := new Model.Constraint_Tree;
+
+         procedure Of_Element (Index : Natural) is
+            pragma Unreferenced (Index);
+            Child : Model.Tree_Ptr;
+         begin
+            Parse_Tree_Value (Child, Depth + 1);
+            if not Fail then
+               Node.all.Of_Nodes.Append (Child);
+            end if;
+         end Of_Element;
+
+         procedure Parse_Of is new Parse_Array (Of_Element);
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "op" then
+               Parse_String_Value (Node.all.Op);
+            elsif Key_Text = "arg" then
+               Parse_Ref_Value (Node.all.Arg);
+               Node.all.Arg_Present := not Fail;
+            elsif Key_Text = "args" then
+               Parse_Ref_Array (Node.all.Args, "args");
+            elsif Key_Text = "value" then
+               Parse_String_Value (Node.all.Value);
+            elsif Key_Text = "minimum" then
+               Parse_String_Value (Node.all.Minimum);
+            elsif Key_Text = "maximum" then
+               Parse_String_Value (Node.all.Maximum);
+            elsif Key_Text = "values" then
+               Parse_String_Array (Node.all.Values, "values");
+            elsif Key_Text = "message" then
+               Parse_String_Value (Node.all.Message);
+            elsif Key_Text = "of" then
+               Parse_Of ("of");
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
+      begin
+         Result := Node;
+         if Depth > Max_Tree_Depth then
+            Fail_Now ("constraint node nested too deeply");
+            return;
          end if;
-      end Parse_Bool_Into;
+         Parse ("a constraint node");
+      end Parse_Tree_Value;
+
+      --  One x-aclida-constraints entry.  The kind is the entry's identity:
+      --  an entry without one is a schema violation (nothing is guessed).
+      --  @relation(REQ-MAN-012)
+      procedure Parse_Constraint_Value (Constraint : out Model.Constraint_Node) is
+         Read_Constraint : Model.Constraint_Node;
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "kind" then
+               Parse_String_Value (Read_Constraint.Kind);
+            elsif Key_Text = "id" then
+               Parse_String_Value (Read_Constraint.Id);
+            elsif Key_Text = "message" then
+               Parse_String_Value (Read_Constraint.Message);
+            elsif Key_Text = "severity" then
+               declare
+                  V : Unbounded_String;
+               begin
+                  Parse_String_Value (V);
+                  if not Fail then
+                     Read_Constraint.Is_Warning := To_String (V) = "warning";
+                     if To_String (V) /= "warning" and then To_String (V) /= "error" then
+                        Add_Warning ("unknown value """ & To_String (V) & """ at " & Path_Bytes (1 .. Path_Length));
+                     end if;
+                  end if;
+               end;
+            elsif Key_Text = "members" then
+               Parse_Ref_Array (Read_Constraint.Members, "members");
+            elsif Key_Text = "when" then
+               Parse_Tree_Value (Read_Constraint.When_Tree, 0);
+            elsif Key_Text = "then" then
+               Parse_Tree_Value (Read_Constraint.Then_Tree, 0);
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
+      begin
+         Parse ("a constraint");
+         if not Fail and then Length (Read_Constraint.Kind) = 0 then
+            Fail_Now ("a constraint must carry its kind");
+         end if;
+         if not Fail then
+            Constraint := Read_Constraint;
+         end if;
+      end Parse_Constraint_Value;
+
+      ---------------------------------------------------------------------
+      --  Shortcut providers (info.x-aclida-shortcuts, ADR-0033 §10.8)
+      ---------------------------------------------------------------------
+
+      procedure Parse_Shortcuts_Value is
+
+         procedure Provider_Element (Index : Natural) is
+            pragma Unreferenced (Index);
+            Provider : Model.Shortcut_Provider_Node;
+
+            procedure Entry_Element (Entry_Index : Natural) is
+               pragma Unreferenced (Entry_Index);
+               Shortcut : Model.Shortcut_Entry_Node;
+
+               procedure Entry_Member (Key_Text : String) is
+               begin
+                  if Key_Text = "alias" then
+                     Parse_String_Value (Shortcut.Alias);
+                  elsif Key_Text = "expansion" then
+                     Parse_String_Array (Shortcut.Expansion, "expansion");
+                  else
+                     Skip_Unknown_Member (Key_Text);
+                  end if;
+               end Entry_Member;
+
+               procedure Parse_Entry is new Parse_Object (Entry_Member);
+            begin
+               Parse_Entry ("a shortcut entry");
+               if not Fail then
+                  Provider.Entries.Append (Shortcut);
+               end if;
+            end Entry_Element;
+
+            procedure Parse_Entries is new Parse_Array (Entry_Element);
+
+            procedure Provider_Member (Key_Text : String) is
+            begin
+               if Key_Text = "name" then
+                  Parse_String_Value (Provider.Name);
+               elsif Key_Text = "entries" then
+                  Parse_Entries ("entries");
+               else
+                  Skip_Unknown_Member (Key_Text);
+               end if;
+            end Provider_Member;
+
+            procedure Parse_Provider is new Parse_Object (Provider_Member);
+         begin
+            Parse_Provider ("a shortcut provider");
+            if not Fail then
+               Doc.Shortcut_Providers.Append (Provider);
+            end if;
+         end Provider_Element;
+
+         procedure Parse_Providers is new Parse_Array (Provider_Element);
+
+         procedure Shortcuts_Member (Key_Text : String) is
+         begin
+            if Key_Text = "providers" then
+               Parse_Providers ("providers");
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Shortcuts_Member;
+
+         procedure Parse is new Parse_Object (Shortcuts_Member);
+      begin
+         Parse ("x-aclida-shortcuts");
+      end Parse_Shortcuts_Value;
 
       ---------------------------------------------------------------------
       --  Info object (identity fields + root-only x-aclida-* facets)
@@ -1057,6 +1278,11 @@ is
                   Parse_String_Array (Doc.Authors, "x-aclida-authors");
                elsif Key_Text = "x-aclida-epilogue" then
                   Parse_String_Value (Doc.Epilogue);
+               elsif Key_Text = "x-aclida-value-providers" then
+                  --  Provider names, precedence order (REQ-MAN-015)
+                  Parse_String_Array (Doc.Value_Providers, "x-aclida-value-providers");
+               elsif Key_Text = "x-aclida-shortcuts" then
+                  Parse_Shortcuts_Value;
                elsif Is_X_Member (Key_Text) then
                   Skip_Value;    --  open extension namespace, silent
                else
@@ -1508,8 +1734,9 @@ is
                   --  Base OpenCLI inheritance (REQ-IRJSON-017, ADR-0033 §4)
                   Parse_Bool_Into (Option.Inheritable);
                elsif Key_Text = "x-aclida-default" then
-                  --  A string or an array of strings (ADR-0033 §4); the
-                  --  first value is the rendered one.
+                  --  A string or an array of strings (ADR-0033 §4); every value is
+                  --  kept (the renderers join them, FUNC-HELP-007), the first one
+                  --  also in Default_Value.
                   Parse_String_Or_Array (Option.Default_Values, "x-aclida-default");
                   Option.Default_Value := First_Or_Empty (Option.Default_Values);
                elsif Key_Text = "x-aclida-default-hint" then
@@ -2015,6 +2242,27 @@ is
                      return;
                   end if;
                   Scan := Scan + 1;    --  ']'
+               elsif Key_Text = "x-aclida-constraints" then
+                  --  Root-scoped argument constraints, registration order
+                  --  (REQ-IRJSON-021, REQ-MAN-012)
+                  declare
+                     procedure Constraint_Element (Index : Natural) is
+                        pragma Unreferenced (Index);
+                        New_Constraint : Model.Constraint_Node;
+                     begin
+                        Parse_Constraint_Value (New_Constraint);
+                        if not Fail then
+                           Model.Constraint_Vectors.Append (Node.all.Constraints, New_Constraint);
+                        end if;
+                     end Constraint_Element;
+
+                     procedure Parse_Constraints is new Parse_Array (Constraint_Element);
+                  begin
+                     Parse_Constraints ("x-aclida-constraints");
+                  end;
+                  if Fail then
+                     return;
+                  end if;
                elsif Key_Text = "x-aclida-environments" then
                   --  2026-09-24 amendment (REQ-IRJSON-013): standalone
                   --  environment entities declared on THIS command

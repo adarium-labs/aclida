@@ -439,8 +439,17 @@ package body Aclida.CLI.Arguments is
 
    --  @relation(FUNC-HELP-020)
    function Get_Default_Display (Argument_Instance : Argument_Access) return String_Type is
-      Default : constant String_Type := Get_Default_Value_As_String (Argument_Instance);
+      Count   : constant Natural := Default_Count (Argument_Instance);
+      Default : String_Type := Get_Default_Value_As_String (Argument_Instance);
    begin
+      --  Several declared defaults: every value, in declaration order,
+      --  joined by ", " (the documentation tool prints the same text).
+      if Count > 1 then
+         Default := Get_Default_Value (Argument_Instance, 1);
+         for I in 2 .. Count loop
+            Default := Default & String'(", ") & Get_Default_Value (Argument_Instance, I);
+         end loop;
+      end if;
       if Length (Default) > 0 then
          return Default;
       end if;

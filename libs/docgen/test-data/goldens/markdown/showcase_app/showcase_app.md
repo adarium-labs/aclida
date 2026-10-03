@@ -37,6 +37,17 @@ Settings that affect how results are rendered.
 | `-u` | Useless flag to show deprecation without description (default: false; deprecated) |
 | `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE\_CONFIG) |
 
+## Constraints
+
+- At most one of `--verbose`, `--quiet` may be given.
+- At most one of `remove --force`, `remove --dry-run` may be given.
+- When `install --format` is `json`, `install --token` must be given.
+- When `install --port` is given and `install --port` is less than `1024`, `--use-cache` must not be given.
+- `install --token` requires `install --host` and `install --port`.
+- `tag --ratio` implies `tag --checksum`.
+- `install --timeout` conflicts with `--use-cache`.
+- `legacy-cache`: When `--use-cache` is given, `--quiet` must not be given. (warning) Reported as: --use-cache is deprecated and is ignored together with --quiet
+
 ## Commands
 
 | Command | Description |
@@ -65,12 +76,23 @@ Introspect, tag and inspect packages.
 | [`showcase_app tag`](showcase_app-tag.md) | Apply a typed label to a build artefact |
 | [`showcase_app stats`](showcase_app-stats.md) | Show filesystem statistics for one or more paths |
 
+## Shortcuts
+
+Shortcut providers, consulted in this order: `showcase_app.static`.
+
+**Provider `showcase_app.static`**
+
+| Alias | Expansion |
+| --- | --- |
+| `cg` | `showcase_app config get` |
+| `set-host` | `showcase_app config set host` |
+
 ## Environment
 
 | Variable | Effect |
 | --- | --- |
-| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (default: https://mirror.example/aclida) |
-| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (allowed: non-empty =\> false, empty/unset =\> true) |
+| `SHOWCASE_MIRROR_URL` | Optional mirror used when the primary registry is unreachable (kind: string; default: https://mirror.example/aclida) |
+| `SHOWCASE_NO_COLOR` | If set (any value), disable coloured output (kind: boolean\_presence; allowed: non-empty =\> false, empty/unset =\> true; case-insensitive; presence-mode: setting the variable, whatever its value, means false) |
 | `SHOWCASE_VERBOSE` | Read as the fallback value for `--verbose`. |
 | `SHOWCASE_QUIET` | Read as the fallback value for `--quiet`. |
 | `SHOWCASE_DEBUG` | Read as the fallback value for `--debug`. |
@@ -84,3 +106,21 @@ Introspect, tag and inspect packages.
 | --- | --- |
 | 0 | Success |
 | 2 | Usage error |
+
+## Notes
+
+Examples:
+  showcase\_app install ada --port 8443 --host repo.example.com --format json --token s3cr3t
+  showcase\_app remove pkg-a pkg-b --force
+  showcase\_app config set database.url postgres://db.example/aclida
+  showcase\_app tag svc-backend --ratio 0.75 --checksum 0xDEADBEEF json
+  SHOWCASE\_HOST=repo.local showcase\_app install ada
+
+Documentation: https://example.com/showcase\_app
+
+## Metadata
+
+| Name | Value |
+| --- | --- |
+| `homepage` | https://example.com/showcase\_app |
+| `license` | Apache-2.0 WITH LLVM-exception |

@@ -1030,10 +1030,11 @@ package Aclida.CLI.Arguments is
    --  @relation(FUNC-HELP-020)
    function Get_Default_Hint (Argument_Instance : Argument_Access) return String_Type;
 
-   --  Returns the default text to display: Get_Default_Value_As_String when
-   --  non-empty, else Get_Default_Hint.  The single display source for
-   --  help, legacy help and the environment-entity feed.
-   --  @relation(FUNC-HELP-020)
+   --  Returns the default text to display: every declared default joined by
+   --  ", " in declaration order (several values) or Get_Default_Value_As_String
+   --  (one value), when non-empty, else Get_Default_Hint.  The single display
+   --  source for help, legacy help and the environment-entity feed.
+   --  @relation(FUNC-HELP-020) @relation(FUNC-HELP-007)
    function Get_Default_Display (Argument_Instance : Argument_Access) return String_Type;
 
    --  Returns True when one occurrence of the option captures the following

@@ -385,7 +385,7 @@ package body Aclida_Docgen_Renderer_Tests is
       Register_Routine
         (T,
          Test_Section_Order_Table_And_Headings'Access,
-         "Section_Order is the documented 12-position table; Is_Mandatory the four");
+         "Section_Order is the documented 16-position table; Is_Mandatory the four");
    end Register_Tests;
 
    procedure Test_Mandatory_Sections_Lead_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -439,17 +439,21 @@ package body Aclida_Docgen_Renderer_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Section_Order (H_Name) = 1 and then Section_Order (H_See_Also) = 12,
-         "the table pins NAME=1 .. SEE ALSO=12 in the documented assembly order");
+        (Section_Order (H_Name) = 1 and then Section_Order (H_See_Also) = 16,
+         "the table pins NAME=1 .. SEE ALSO=16 in the documented assembly order");
       Assert
         (Section_Order (H_Options_Inherited) = 5
          and then Section_Order (H_Arguments) = 6
-         and then Section_Order (H_Subcommands) = 7
-         and then Section_Order (H_Environment) = 8
-         and then Section_Order (H_Examples) = 9
-         and then Section_Order (H_Exit_Status) = 10
-         and then Section_Order (H_Authors) = 11,
-         "the optional band keeps the man-pages(7) canonical listing");
+         and then Section_Order (H_Constraints) = 7
+         and then Section_Order (H_Subcommands) = 8
+         and then Section_Order (H_Shortcuts) = 9
+         and then Section_Order (H_Environment) = 10
+         and then Section_Order (H_Examples) = 11
+         and then Section_Order (H_Exit_Status) = 12
+         and then Section_Order (H_Notes) = 13
+         and then Section_Order (H_Metadata) = 14
+         and then Section_Order (H_Authors) = 15,
+         "the optional band keeps the man-pages(7) canonical listing (REQ-MAN-015 order)");
       Assert
         (Is_Mandatory (H_Name)
          and Is_Mandatory (H_Synopsis)

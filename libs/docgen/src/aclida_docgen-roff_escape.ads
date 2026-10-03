@@ -111,6 +111,16 @@ is
    function Protect_Output_Line (Text : String) return String
    with Post => Is_Pure_ASCII (Protect_Output_Line'Result);
 
+   --  The byte translation of Protect_Output_Line WITHOUT the line-start
+   --  guard: for the pieces of a line that is assembled from several
+   --  protected parts (a "." that begins a piece is not the line start).
+   --  Guard the assembled line (Roff.Append_Text_Line does).
+   --
+   --  @relation(FUNC-MAN-013)
+   --  @relation(REQ-MAN-012)
+   function Protect_Inline (Text : String) return String
+   with Post => Is_Pure_ASCII (Protect_Inline'Result);
+
    --  Prefixes "\&" when the line's first character is '.' or ''' (groff's
    --  two control characters), preventing unintentional macro invocation;
    --  otherwise returns Text unchanged.  Empty lines are returned as-is.

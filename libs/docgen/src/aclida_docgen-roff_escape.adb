@@ -25,7 +25,7 @@ is
    --  @relation(FUNC-MAN-013)
    --  @relation(FUNC-MAN-014)
    --  @relation(REQ-MAN-004)
-   function Protect_Output_Line (Text : String) return String is
+   function Protect_Inline (Text : String) return String is
       Out_Buf : String (1 .. 10 * Text'Length + 4) := [others => ' '];
       Out_Len : Natural := 0;
 
@@ -69,7 +69,15 @@ is
          end if;
       end loop;
 
-      return Guard_Line_Start (Out_Buf (1 .. Out_Len));
+      return Out_Buf (1 .. Out_Len);
+   end Protect_Inline;
+
+   --  @relation(FUNC-MAN-013)
+   --  @relation(FUNC-MAN-014)
+   --  @relation(REQ-MAN-004)
+   function Protect_Output_Line (Text : String) return String is
+   begin
+      return Guard_Line_Start (Protect_Inline (Text));
    end Protect_Output_Line;
 
    --  @relation(FUNC-MAN-013)
