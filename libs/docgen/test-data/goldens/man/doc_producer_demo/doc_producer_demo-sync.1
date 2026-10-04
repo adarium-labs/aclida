@@ -29,6 +29,9 @@ Documentation profile to render (optional) [default: default] [env: DOCGEN_PROFI
 .TP
 .B \fB\-\-[no-]use-legacy-cache\fR
 (DEPRECATED: the cache layout is always current since 1.1; drop the flag) Render using the pre\-1.1 cache layout [default: false] [env: DOCGEN_USE_LEGACY_CACHE]
+.SH CONSTRAINTS
+.IP \(bu 2
+\fB\-\-config\fR and \fB\-\-profile\fR must be given together or not at all.
 .SH ENVIRONMENT
 .TP
 \fBDOCPROD_SYNC_TOKEN\fR

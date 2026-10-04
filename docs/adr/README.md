@@ -62,3 +62,4 @@ Each ADR has a status:
 | [0031](0031-option-arity-surface.md) | Option Value Surface: Option_Arity, Optional Values, Delimiters, Default Hints | accepted |
 | [0032](0032-command-scoped-environment-variables.md) | Command-Scoped Standalone Environment Variables | accepted |
 | [0033](0033-ir-dialect-alignment-aclida-2.md) | Command IR Dialect Alignment on OpenCLI 0.1: the `aclida-2` Schema | accepted |
+| [0034](0034-command-scoped-constraints.md) | Command-Scoped Constraints | accepted |

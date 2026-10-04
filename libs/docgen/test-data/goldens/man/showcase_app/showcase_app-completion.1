@@ -51,6 +51,13 @@ Fish completion script
 \fBpowershell\fR
 PowerShell completion script (aliases: pwsh)
 .RE
+.SH CONSTRAINTS
+.IP \(bu 2
+At most one of \fB\-\-verbose\fR, \fB\-\-quiet\fR may be given.
+.IP \(bu 2
+\fBlegacy\-cache\fR: When \fB\-\-use\-cache\fR is given, \fB\-\-quiet\fR must not be given. (warning)
+.br
+Reported as: \-\-use\-cache is deprecated and is ignored together with \-\-quiet
 .SH ENVIRONMENT
 .TP
 \fBSHOWCASE_MIRROR_URL\fR

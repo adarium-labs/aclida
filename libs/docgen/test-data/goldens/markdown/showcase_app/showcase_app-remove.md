@@ -38,7 +38,9 @@ Remove one or more installed packages
 
 ## Constraints
 
-- At most one of `remove --force`, `remove --dry-run` may be given.
+- At most one of `--verbose`, `--quiet` may be given.
+- `legacy-cache`: When `--use-cache` is given, `--quiet` must not be given. (warning) Reported as: --use-cache is deprecated and is ignored together with --quiet
+- Exactly one of `remove --force`, `remove --dry-run` must be given.
 
 ## Environment
 

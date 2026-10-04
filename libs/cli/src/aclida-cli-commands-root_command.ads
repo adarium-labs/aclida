@@ -833,19 +833,21 @@ package Aclida.CLI.Commands.Root_Command is
    --
    --  CONSTRAINT SYSTEM OVERVIEW:
    --
-   --  Aclida provides TWO complementary constraint APIs:
+   --  Every constraint is a Typed_Rule built from captured handles
+   --  (ADR-0015) and registered with Add_Constraint:
    --
-   --  1. **Relationship API** (string-based, below + Add_Constraint(Constraint_Rule))
-   --     - Best for: Flag-only constraints, complex boolean logic
-   --     - Examples: Add_Mutually_Exclusive, Add_Requires, Mutually_Exclusive()
-   --     - Trade-off: No compile-time type checking, but flexible
+   --  1. **Relationship helpers** (Aclida.CLI.Validation.Typed_Relationships):
+   --     Mutually_Exclusive, At_Least_One, Exactly_One, Co_Occurring,
+   --     Requires, Implies, Conflicts.
+   --  2. **Value-driven helpers** of the constrained-type generics:
+   --     When_Value_Requires, When_Less_Than_Forbids, When_In_Range_*, ...
+   --  3. **Generic rules** (Aclida.CLI.Validation.Typed_Rules.Rule): a
+   --     condition tree and an effect tree.
    --
-   --  2. **Typed Constraint API** (Add_Constraint(Typed_Rule))
-   --     - Best for: Value-based constraints on typed options
-   --     - Examples: When_Value_Requires, When_Less_Than_Forbids
-   --     - Trade-off: Requires typed options, but compile-time safe
-   --
-   --  Both APIs work together! Use the right tool for each constraint.
+   --  Scope (FUNC-VAL-017, ADR-0034): a rule registered on a command is
+   --  evaluated when the resolved command is that command or, when
+   --  Inheritable (the default), one of its descendants.  A rule
+   --  registered with the root-level Add_Constraint is global.
    --
    ---------------------------------------------------------------------------
 
@@ -853,39 +855,69 @@ package Aclida.CLI.Commands.Root_Command is
    --  Typed Constraint API (Fully-Typed, Zero Strings)
    ---------------------------------------------------------------------------
 
-   --  Add a typed constraint rule to the root command.
-   --
-   --  This API accepts Typed_Rule instances from helper functions:
-   --
-   --  1. **Flag relationship helpers** (recommended for flag constraints):
-   --    - Typed_Relationships: Mutually_Exclusive, At_Least_One, Co_Occurring,
-   --      Requires, Conflicts
-   --    - Example: TR.Mutually_Exclusive([Verbose_Flag, Quiet_Flag])
-   --
-   --  2. **Value-based helpers** (for typed options):
-   --    - Enumerations: When_Value_Requires, When_Value_Forbids
-   --    - Integers: When_Less_Than_Requires/Forbids, When_Greater_Than_*, When_In_Range_*
-   --    - Floats/Fixed_Point/Modular: Same as integers
-   --    - Example: Age_Options.When_Less_Than_Forbids(Age_Option, 18, [Nightclub_Flag])
+   --  Add a typed constraint rule to the root command: the rule is global
+   --  (evaluated whatever command is resolved).  The declaration is not
+   --  checked, so a rule may name arguments of any command; a rule that
+   --  demands a presence (At_Least_One, Exactly_One, Always -> Must_Have)
+   --  belongs on its command instead (the overload below).
    --
    --  **Example (flag relationships):**
    --    use Aclida.CLI.Validation.Typed_Relationships;
-   --    Add_Constraint (Root,
-   --      Mutually_Exclusive([Verbose_Flag, Quiet_Flag]));
+   --    Add_Constraint (Root, Mutually_Exclusive ([Verbose_Flag, Quiet_Flag]));
    --
    --  **Example (value-based):**
-   --    Add_Constraint (Root,
-   --      Age_Options.When_Less_Than_Forbids(
-   --        Age_Option, 18, [Args.Argument_Access(Nightclub_Flag)]));
-   --
-   --  **Benefits:**
-   --    - 100% typed - no strings, compile-time checking
-   --    - Auto-generated error messages
-   --    - Single unified API for all constraints
+   --    Add_Constraint
+   --      (Root, Age_Options.When_Less_Than_Forbids (Age_Option, 18, [Args.Argument_Access (Nightclub_Flag)]));
    --
    --  @param Root The root command
    --  @param Rule The typed constraint rule to add
+   --  @relation(FUNC-VAL-003) @relation(FUNC-VAL-017)
    procedure Add_Constraint (Root : Root_Command_Access; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
+
+   --  True when Rule names an argument that the command Command_Id cannot
+   --  see: neither an argument (option, flag or positional) registered on
+   --  Command_Id, nor an inheritable option or flag of a strict ancestor,
+   --  nor a standalone environment entity in scope on Command_Id.  The
+   --  arguments of a rule are its Members and every handle of its
+   --  described condition and effect trees.  False when Command_Id is not
+   --  registered.
+   --  @relation(FUNC-VAL-017)
+   function Has_Unreachable_Member
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Rule       : Aclida.CLI.Validation.Typed_Rules.Typed_Rule) return Boolean;
+
+   --  Add a typed constraint rule to the command Command_Id (the root or an
+   --  Id returned by Add_Subcommand).  It is evaluated when the resolved
+   --  command is Command_Id or, when Inheritable (default), one of its
+   --  descendants; Inheritable => False restricts it to Command_Id itself
+   --  (FUNC-VAL-017, ADR-0034).  Every argument the rule names must be
+   --  registered before the call and visible from Command_Id
+   --  (Has_Unreachable_Member).
+   --
+   --  **Example:**
+   --    Add_Constraint (Root, Deploy_Id, At_Least_One ([Prod_Flag, Staging_Flag]));
+   --
+   --  @param Root        The root command
+   --  @param Command_Id  The declaring command
+   --  @param Rule        The typed constraint rule to add
+   --  @param Inheritable False to keep the rule off the descendants
+   --  @relation(FUNC-VAL-017)
+   procedure Add_Constraint
+     (Root        : Root_Command_Access;
+      Command_Id  : Aclida.CLI.Command.Command_Id;
+      Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Inheritable : Boolean := True)
+   with
+     Pre =>
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Add_Constraint: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (not Has_Unreachable_Member (Root, Command_Id, Rule)
+                 or else raise Ada.Assertions.Assertion_Error
+                           with
+                             "Add_Constraint: the rule names an argument the command cannot see (register its"
+                             & " arguments first, on this command or as inheritable options of an ancestor)");
 
    --  The number of rules registered with Add_Constraint (read-only
    --  introspection for the IR emitter, ADR-0033 §9).
@@ -898,6 +930,26 @@ package Aclida.CLI.Commands.Root_Command is
    --  @relation(FUNC-VAL-014)
    function Get_Constraint
      (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Validation.Typed_Rules.Typed_Rule
+   with Pre => Index <= Constraint_Count (Root);
+
+   --  Declaring command of the Index-th rule (the root for the root-level
+   --  Add_Constraint).
+   --  @relation(FUNC-VAL-017)
+   function Get_Constraint_Owner (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Command.Command_Id
+   with Pre => Index <= Constraint_Count (Root);
+
+   --  True when the Index-th rule reaches the descendants of its declaring
+   --  command (always True for the root-level Add_Constraint).
+   --  @relation(FUNC-VAL-017)
+   function Is_Constraint_Inheritable (Root : Root_Command_Access; Index : Positive) return Boolean
+   with Pre => Index <= Constraint_Count (Root);
+
+   --  True when the Index-th rule is in scope on Command_Id: its declaring
+   --  command is Command_Id, or an ancestor of Command_Id and the rule is
+   --  inheritable.  False for a Command_Id that is not registered.
+   --  @relation(FUNC-VAL-017)
+   function Is_Constraint_In_Scope
+     (Root : Root_Command_Access; Index : Positive; Command_Id : Aclida.CLI.Command.Command_Id) return Boolean
    with Pre => Index <= Constraint_Count (Root);
 
    ---------------------------------------------------------------------------
@@ -1670,11 +1722,17 @@ private
    --  containers (SPARK.Containers.Formal.Vectors) do not support indefinite types
    --  or access discriminants. The Typed_Rule evaluation logic itself can still be
    --  SPARK-proven separately in its own package.
+   --  A registered rule with its declaring command and scope flag
+   --  (FUNC-VAL-017, ADR-0034); the registration API stores only
+   --  registered Owner values.
+   type Constraint_Registration is record
+      Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Owner       : Aclida.CLI.Command.Command_Id := Aclida.CLI.Command.Command_Id'First;
+      Inheritable : Boolean := True;
+   end record;
+
    package Typed_Rule_Vectors is new
-     Ada.Containers.Indefinite_Vectors
-       (Index_Type   => Positive,
-        Element_Type => Aclida.CLI.Validation.Typed_Rules.Typed_Rule,
-        "="          => Aclida.CLI.Validation.Typed_Rules."=");
+     Ada.Containers.Indefinite_Vectors (Index_Type => Positive, Element_Type => Constraint_Registration);
 
    ---------------------------------------------------------------------------
    --  Metadata Map
@@ -1872,7 +1930,7 @@ private
       --  Registered value providers (registration order preserved) @relation(FUNC-SHELL-003-B)
       Value_Providers : Value_Provider_Vectors.Vector;
 
-      --  Typed constraint rules (fully-typed constraint system)
+      --  Typed constraint rules with their scope, registration order (FUNC-VAL-017)
       Typed_Rules : Typed_Rule_Vectors.Vector;
 
       --  Metadata

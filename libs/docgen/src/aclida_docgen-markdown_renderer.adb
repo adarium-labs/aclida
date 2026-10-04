@@ -784,36 +784,35 @@ is
             return Result;
          end One_Line;
       begin
-         for Item of Document.Root.all.Constraints loop
-            if Aclida_Docgen.Constraints.Shown_On_Page (Document, Item, Chain) then
-               if not Opened then
-                  Begin_Section (B, Heading_Image (H_Constraints));
-                  Opened := True;
-               end if;
-               declare
-                  Line : Unbounded_String;
-               begin
-                  if Length (Item.Id) > 0 then
-                     Append (Line, Code_Span (To_String (Item.Id)) & ": ");
-                  end if;
-                  for Sentence_Part of Aclida_Docgen.Constraints.Describe (Item) loop
-                     case Sentence_Part.Kind is
-                        when Aclida_Docgen.Constraints.Text_Part                                               =>
-                           Append (Line, Escape_Text (To_String (Sentence_Part.Text)));
-
-                        when Aclida_Docgen.Constraints.Reference_Part | Aclida_Docgen.Constraints.Literal_Part =>
-                           Append (Line, Code_Span (To_String (Sentence_Part.Text)));
-                     end case;
-                  end loop;
-                  if Item.Is_Warning then
-                     Append (Line, " (warning)");
-                  end if;
-                  if Length (Item.Message) > 0 then
-                     Append (Line, " " & Escape_Text ("Reported as: " & One_Line (To_String (Item.Message))));
-                  end if;
-                  Append_List_Item (B, To_String (Line));
-               end;
+         --  The constraints in scope on the page's command (ADR-0034)
+         for Item of Aclida_Docgen.Constraints.Page_Constraints (Document, Chain) loop
+            if not Opened then
+               Begin_Section (B, Heading_Image (H_Constraints));
+               Opened := True;
             end if;
+            declare
+               Line : Unbounded_String;
+            begin
+               if Length (Item.Id) > 0 then
+                  Append (Line, Code_Span (To_String (Item.Id)) & ": ");
+               end if;
+               for Sentence_Part of Aclida_Docgen.Constraints.Describe (Item) loop
+                  case Sentence_Part.Kind is
+                     when Aclida_Docgen.Constraints.Text_Part                                               =>
+                        Append (Line, Escape_Text (To_String (Sentence_Part.Text)));
+
+                     when Aclida_Docgen.Constraints.Reference_Part | Aclida_Docgen.Constraints.Literal_Part =>
+                        Append (Line, Code_Span (To_String (Sentence_Part.Text)));
+                  end case;
+               end loop;
+               if Item.Is_Warning then
+                  Append (Line, " (warning)");
+               end if;
+               if Length (Item.Message) > 0 then
+                  Append (Line, " " & Escape_Text ("Reported as: " & One_Line (To_String (Item.Message))));
+               end if;
+               Append_List_Item (B, To_String (Line));
+            end;
          end loop;
       end Emit_Constraints;
 

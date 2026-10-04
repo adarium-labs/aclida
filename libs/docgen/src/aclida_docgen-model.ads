@@ -341,7 +341,7 @@ is
    end record;
 
    ---------------------------------------------------------------------------
-   --  Constraints (root x-aclida-constraints, ADR-0033 §9, §10.5, §10.6;
+   --  Constraints (x-aclida-constraints, ADR-0033 §9, §10.5, §10.6, ADR-0034;
    --  REQ-IRJSON-021): the facts only; the English reading is the
    --  format-neutral Aclida_Docgen.Constraints.
    ---------------------------------------------------------------------------
@@ -384,14 +384,18 @@ is
    --  (mutually-exclusive, at-least-one, exactly-one, co-occurring, requires,
    --  implies, conflicts, value, rule); Is_Warning is severity "warning"
    --  (absent or "error" = False); When_Tree / Then_Tree are null when absent.
+   --  Inheritable is "recursive" (ADR-0034): the constraint also applies to
+   --  the descendants of the command that carries it (absent = False, the
+   --  base default).
    type Constraint_Node is record
-      Kind       : Unbounded_String;
-      Id         : Unbounded_String;
-      Message    : Unbounded_String;
-      Is_Warning : Boolean := False;
-      Members    : Ref_Vectors.Vector;
-      When_Tree  : Tree_Ptr := null;
-      Then_Tree  : Tree_Ptr := null;
+      Kind        : Unbounded_String;
+      Id          : Unbounded_String;
+      Message     : Unbounded_String;
+      Is_Warning  : Boolean := False;
+      Inheritable : Boolean := False;
+      Members     : Ref_Vectors.Vector;
+      When_Tree   : Tree_Ptr := null;
+      Then_Tree   : Tree_Ptr := null;
    end record;
 
    --  One static shortcut (info.x-aclida-shortcuts.providers[].entries[]):
@@ -481,8 +485,9 @@ is
       --  Base "metadata" (root, ADR-0033 §3): rendered on the root page
       --  (REQ-MAN-015).
       Metadata             : Metadata_Vectors.Vector;
-      --  x-aclida-constraints (root, ADR-0033 §9): registration order;
-      --  documented by Aclida_Docgen.Constraints (REQ-MAN-012).
+      --  x-aclida-constraints declared on this command (ADR-0033 §9,
+      --  ADR-0034): registration order; documented on the pages of the
+      --  commands in their scope by Aclida_Docgen.Constraints (REQ-MAN-012).
       Constraints          : Constraint_Vectors.Vector;
       --  The effective env names of the command's own options (hidden ones
       --  included) and positionals, own-option order then positional order:

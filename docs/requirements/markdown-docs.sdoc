@@ -1123,22 +1123,23 @@ specification.
 UID: REQ-MKDN-008
 STATUS: Draft
 PRIORITY: Should
-TITLE: Constraints Section — Root-Scoped Argument Constraints Rendered as English Rules
+TITLE: Constraints Section — Command-Scoped Argument Constraints Rendered as English Rules
 RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-MKDN-008
 - TYPE: Parent
   VALUE: REQ-IRJSON-021
 STATEMENT: >>>
-The Markdown renderer SHALL document the root ``x-aclida-constraints`` of the
-dump (read through the shared reader, REQ-MAN-012) in a ``## Constraints``
-subsection placed after Arguments and before Commands, with the SAME scope
-rules (root page: every constraint; a non-root page: the constraints that
-reference an argument owned by its command; a constraint naming a hidden
-argument or an argument of a hidden command is omitted; an unresolvable
-reference is rendered as carried), the SAME English sentences (the relationship
-phrases and the condition / effect phrase tables of REQ-MAN-012) and the same
-order (registration order) as the man ``CONSTRAINTS`` section.  Markdown form:
+The Markdown renderer SHALL document the ``x-aclida-constraints`` of the dump
+(read on every command node through the shared reader, REQ-MAN-012) in a
+``## Constraints`` subsection placed after Arguments and before Commands, with
+the SAME scope rules (ADR-0034: a page lists the constraints in scope on its
+command, the ``recursive`` ones of each ancestor, root first, then the
+command's own; a constraint naming a hidden argument or an argument of a hidden
+command is omitted; an unresolvable reference is rendered as carried), the SAME
+English sentences (the relationship phrases and the condition / effect phrase
+tables of REQ-MAN-012) and the same order as the man ``CONSTRAINTS`` section.
+Markdown form:
 
   * one list item (``- ``) per constraint: ``[`<id>`: ]<sentence>[ (warning)]``,
     the custom message following the sentence after one space as
@@ -1159,8 +1160,9 @@ Acceptance criteria:
     renders ``- `old-flag`: <sentence> (warning) Reported as: --old is
     deprecated``.
   * AC-5: a member ``{"name": "--depth", "command": "config get"}`` is labelled
-    the backtick-quoted config get --depth and the item appears on the root page and on the
-    ``config get`` page only.
+    the backtick-quoted config get --depth; with the constraints of REQ-MAN-012
+    AC-5, the ``config get`` page lists R, C1, G in that order, ``config set``
+    lists R and C1, and the root page lists none of C1, C2, G.
   * AC-6: a dump without constraints, or a constraint naming a hidden option,
     renders no ``## Constraints`` heading for that page.
 <<<
@@ -1169,7 +1171,7 @@ Same facts as the man page (REQ-MAN-009 style parity: one sentence builder, two
 emphases).  The workbench Markdown renders a ``**Constraints**`` list under
 Options on the root page only, with a fallback text; a level-2 section of its own
 (like Arguments) keeps the heading tree flat, serves pages without options and
-makes the per-command repetition natural.
+makes the per-command listing natural.
 <<<
 COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  Twin of REQ-MAN-012; any change of a
@@ -1178,8 +1180,8 @@ sentence is made in both.
 Resolved readings (2026-10-03): the readings of REQ-MAN-012 apply unchanged (a
 sentence that begins with a plain-text part is capitalised; ``not`` wraps an
 ``and`` / ``or`` child in parentheses; a missing operand, a directional relationship
-with fewer than two members or an unknown kind read ``(not describable)``; hidden
-and ownership look at the members and at the references of the trees; the reader
+with fewer than two members or an unknown kind read ``(not describable)``; the
+hidden check looks at the members and at the references of the trees; the reader
 rejects a constraint without ``kind`` and a tree deeper than 32 levels).  The
 sentence parts are the same in both formats (one shared builder,
 ``Aclida_Docgen.Constraints``): a reference or a literal is a code span here, bold or
@@ -1445,9 +1447,10 @@ COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  Maintainer question carried from
 REQ-MAN-016: the variadic terminator ``++`` is not rendered.
 
-Golden coverage status (2026-10-03): the same as REQ-MAN-016 (the pinned producer
-dumps lack only the ``at-least-one`` and ``exactly-one`` relationship kinds, which are
-pinned by the dump-fidelity tests).
+Golden coverage status (2026-10-04): the same as REQ-MAN-016 (the pinned producer
+dumps carry every listed facet; ``exactly-one`` and ``at-least-one`` come from
+the command-scoped declarations of showcase_app ``remove`` and doc_producer_demo
+``serve``, ADR-0034).
 <<<
 
 [[/SECTION]]

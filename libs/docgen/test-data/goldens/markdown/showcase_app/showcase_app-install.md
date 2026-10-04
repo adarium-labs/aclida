@@ -60,6 +60,8 @@ Allowed values for `--format`:
 
 ## Constraints
 
+- At most one of `--verbose`, `--quiet` may be given.
+- `legacy-cache`: When `--use-cache` is given, `--quiet` must not be given. (warning) Reported as: --use-cache is deprecated and is ignored together with --quiet
 - When `install --format` is `json`, `install --token` must be given.
 - When `install --port` is given and `install --port` is less than `1024`, `--use-cache` must not be given.
 - `install --token` requires `install --host` and `install --port`.

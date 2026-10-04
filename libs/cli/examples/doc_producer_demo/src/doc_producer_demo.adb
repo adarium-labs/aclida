@@ -32,6 +32,7 @@
 --    Register_Value_Provider      info.x-aclida-value-providers -> the value
 --                                 precedence paragraph (REQ-MAN-015)
 --    Add_Constraint (Co_Occurring) x-aclida-constraints -> CONSTRAINTS (REQ-MAN-012)
+--    Add_Constraint (serve, At_Least_One) command-scoped constraint (FUNC-VAL-017)
 --    Add_Environment_Variable     required / sensitive / allow-empty / categorised
 --                                 / default standalone entries (REQ-MAN-014)
 --    positionals                  default + category, deprecated with message,
@@ -329,6 +330,12 @@ begin
    ---------------------------------------------------------------------------
 
    Root.Add_Constraint (App, TR.Co_Occurring ([A.Config_File_Opt, A.Profile_Opt]));
+
+   --  A command-scoped constraint (FUNC-VAL-017, ADR-0034): `serve` must be
+   --  told how the index is reached, an explicit --bind address (its default
+   --  does not count) or --open.  Declared on `serve`, it leaves every other
+   --  command alone, and only the serve pages document it.
+   Root.Add_Constraint (App, Serve_Id, TR.At_Least_One ([A.Serve_Bind_Opt, A.Serve_Open_Opt]));
 
    ---------------------------------------------------------------------------
    --  10. Run — dispatches help / version / completion / __dump-registry

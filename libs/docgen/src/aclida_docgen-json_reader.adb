@@ -1138,6 +1138,9 @@ is
                      end if;
                   end if;
                end;
+            elsif Key_Text = "recursive" then
+               --  Absent = not inherited (the base default, ADR-0034)
+               Parse_Bool_Into (Read_Constraint.Inheritable);
             elsif Key_Text = "members" then
                Parse_Ref_Array (Read_Constraint.Members, "members");
             elsif Key_Text = "when" then
@@ -2243,8 +2246,8 @@ is
                   end if;
                   Scan := Scan + 1;    --  ']'
                elsif Key_Text = "x-aclida-constraints" then
-                  --  Root-scoped argument constraints, registration order
-                  --  (REQ-IRJSON-021, REQ-MAN-012)
+                  --  The constraints declared on this command, registration
+                  --  order (REQ-IRJSON-021, REQ-MAN-012, ADR-0034)
                   declare
                      procedure Constraint_Element (Index : Natural) is
                         pragma Unreferenced (Index);

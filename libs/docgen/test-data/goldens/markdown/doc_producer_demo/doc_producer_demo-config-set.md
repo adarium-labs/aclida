@@ -35,6 +35,10 @@ Update a configuration value
 | `key` | Configuration key to write (required; kind: string; env: DOCGEN\_KEY) |
 | `value` | Configuration value to store (required; kind: string; env: DOCGEN\_VALUE; sensitive value) |
 
+## Constraints
+
+- `--config` and `--profile` must be given together or not at all.
+
 ## Environment
 
 | Variable | Effect |

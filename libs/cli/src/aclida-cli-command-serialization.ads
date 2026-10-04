@@ -133,8 +133,9 @@
 --      @relation(REQ-IRJSON-019)
 --    - REQ-IRJSON-020: application-wide settings on info, root metadata,
 --      built-in markers @relation(REQ-IRJSON-020)
---    - REQ-IRJSON-021: root x-aclida-constraints (relationship kinds, value
---      and rule trees, argument references) @relation(REQ-IRJSON-021)
+--    - REQ-IRJSON-021: x-aclida-constraints on the declaring command's node
+--      (relationship kinds, value and rule trees, argument references,
+--      "recursive" when inheritable, ADR-0034) @relation(REQ-IRJSON-021)
 
 pragma SPARK_Mode (Off);
 
@@ -327,12 +328,17 @@ package Aclida.CLI.Command.Serialization is
 
    package Shortcut_Feed_Vectors is new Ada.Containers.Vectors (Positive, Shortcut_Feed_Entry);
 
-   --  ADR-0033 §9: the root constraints, registration order.
-   package Constraint_Feed_Vectors is new
-     Ada.Containers.Vectors
-       (Positive,
-        Aclida.CLI.Validation.Typed_Rules.Typed_Rule,
-        "=" => Aclida.CLI.Validation.Typed_Rules."=");
+   --  ADR-0033 §9, ADR-0034: one registered constraint, registration
+   --  order.  Command_Id is the declaring command, whose node carries the
+   --  entry; No_Command = the root (like Environment_Entry).  Inheritable
+   --  True emits "recursive": true.
+   type Constraint_Entry is record
+      Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Command_Id  : Cmd.Command_Id_Extended := Cmd.No_Command;
+      Inheritable : Boolean := True;
+   end record;
+
+   package Constraint_Feed_Vectors is new Ada.Containers.Vectors (Positive, Constraint_Entry);
 
    --  ADR-0033 §3: the Ids of the framework-generated commands.
    package Command_Id_Feed_Vectors is new Ada.Containers.Vectors (Positive, Cmd.Command_Id);
@@ -439,7 +445,8 @@ package Aclida.CLI.Command.Serialization is
       Builtin_Commands : Command_Id_Feed_Vectors.Vector;
       Help_Long_Name   : String_Type := Empty_String;
 
-      --  ADR-0033 §9: root constraints (REQ-IRJSON-021).
+      --  ADR-0033 §9, ADR-0034: constraints with their declaring command
+      --  (REQ-IRJSON-021).
       Constraints : Constraint_Feed_Vectors.Vector;
    end record;
 
@@ -536,9 +543,15 @@ package Aclida.CLI.Command.Serialization is
    procedure Add_Dump_Shortcut_Provider
      (Input : in out Dump_Input; Provider : Aclida.CLI.Shortcuts.Shortcut_Provider_Access);
 
-   --  Add one root constraint, registration order (root
-   --  "x-aclida-constraints", ADR-0033 §9).  @relation(REQ-IRJSON-021)
-   procedure Add_Dump_Constraint (Input : in out Dump_Input; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule);
+   --  Add one constraint, registration order: emitted in the
+   --  "x-aclida-constraints" member of its declaring command's node
+   --  (Command_Id; No_Command = the root), with "recursive": true when
+   --  Inheritable (ADR-0033 §9, ADR-0034).  @relation(REQ-IRJSON-021)
+   procedure Add_Dump_Constraint
+     (Input       : in out Dump_Input;
+      Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Command_Id  : Cmd.Command_Id_Extended := Cmd.No_Command;
+      Inheritable : Boolean := True);
 
    --  Mark command Id as framework-generated ("x-aclida-builtin": true).
    --  @relation(REQ-IRJSON-020)

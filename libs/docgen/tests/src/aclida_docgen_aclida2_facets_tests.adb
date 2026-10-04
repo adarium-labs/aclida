@@ -74,9 +74,9 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
    function Constraints_Text return String
    is (Q
          ("'x-aclida-constraints': ["
-          --  1 mutually-exclusive
-          & "{ 'kind': 'mutually-exclusive', 'severity': 'error', 'members': [ { 'name': '--json' },"
-          & " { 'name': '--yaml' } ] },"
+          --  1 mutually-exclusive, inheritable: on every page (ADR-0034)
+          & "{ 'kind': 'mutually-exclusive', 'severity': 'error', 'recursive': true, 'members': ["
+          & " { 'name': '--json' }, { 'name': '--yaml' } ] },"
           --  2 requires with several targets
           & "{ 'kind': 'requires', 'members': [ { 'name': '--ssl' }, { 'name': '--cert' }, { 'name': '--key' } ] },"
           --  3 conflicts
@@ -97,9 +97,9 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
           --  9 warning with id and a custom message
           & "{ 'kind': 'conflicts', 'id': 'old-flag', 'severity': 'warning', 'message': '--old is deprecated',"
           & " 'members': [ { 'name': '--old' }, { 'name': '--json' } ] },"
-          --  10 a sub-command argument
-          & "{ 'kind': 'mutually-exclusive', 'members': [ { 'name': '--depth', 'command': 'config get' },"
-          & " { 'name': '--json' } ] },"
+          --  10 a sub-command argument (root-level, not inheritable)
+          & "{ 'kind': 'requires', 'members': [ { 'name': '--depth', 'command': 'config get' },"
+          & " { 'name': '--yaml' } ] },"
           --  11 a hidden option
           & "{ 'kind': 'mutually-exclusive', 'members': [ { 'name': '--hush' }, { 'name': '--json' } ] },"
           --  12 an argument of a hidden command
@@ -187,9 +187,16 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
           & " { 'name': 'ghost', 'description': 'Hidden positional', 'hidden': true } ],"
           & " 'commands': ["
           & " { 'name': 'config', 'description': 'Configuration', 'commands': ["
-          & " { 'name': 'get', 'description': 'Read', 'options': [ { 'name': '--depth', 'description': 'Depth' } ] },"
+          & " { 'name': 'get', 'description': 'Read', 'options': [ { 'name': '--depth', 'description': 'Depth' } ],"
+          --  declared on config get (ADR-0034)
+          & " 'x-aclida-constraints': [ { 'kind': 'mutually-exclusive', 'members': ["
+          & " { 'name': '--depth', 'command': 'config get' }, { 'name': '--json' } ] } ] },"
           & " { 'name': 'set', 'description': 'Write', 'options': [ { 'name': '--force', 'description': 'Force' } ] }"
-          & " ] },"
+          & " ],"
+          --  declared on config: one inheritable (config, get, set), one not (config only)
+          & " 'x-aclida-constraints': ["
+          & " { 'kind': 'implies', 'recursive': true, 'members': [ { 'name': '--yaml' }, { 'name': '--json' } ] },"
+          & " { 'kind': 'co-occurring', 'members': [ { 'name': '--json' }, { 'name': '--yaml' } ] } ] },"
           & " { 'name': 'hidden-cmd', 'description': 'Hidden command', 'hidden': true,"
           & " 'options': [ { 'name': '--zz', 'description': 'ZZ' } ] },"
           & " { 'name': 'help', 'description': 'Help command'"
@@ -368,6 +375,21 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
         (To_String (Items.Element (10).Members.First_Element.Command) = "config get",
          "a member {name, command} keeps the command path");
       Assert
+        (Items.First_Element.Inheritable and then not Items.Element (2).Inheritable,
+         "ADR-0034: ""recursive"": true is read, absent = not inheritable");
+      declare
+         Config : constant Model.Command_Ptr := D.Root.all.Subcommands.First_Element;
+      begin
+         Assert
+           (Config.all.Constraints.Length = 2
+            and then Config.all.Constraints.First_Element.Inheritable
+            and then not Config.all.Constraints.Last_Element.Inheritable,
+            "ADR-0034: a sub-command node carries its own constraints");
+         Assert
+           (Config.all.Subcommands.First_Element.all.Constraints.Length = 1,
+            "ADR-0034: a nested node carries its own constraints");
+      end;
+      Assert
         (Items.Element (9).Is_Warning
          and then To_String (Items.Element (9).Id) = "old-flag"
          and then To_String (Items.Element (9).Message) = "--old is deprecated"
@@ -481,7 +503,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
          = "When {--level} is given and {--level} is greater than '3', {--x} must be given.",
          "value: and of present + gt, must-have");
       Assert
-        (Plain (Constraint_At (D, 10)) = "At most one of {config get --depth}, {--json} may be given.",
+        (Plain (Constraint_At (D, 10)) = "{config get --depth} requires {--yaml}.",
          "a reference to a sub-command argument carries its command");
       Assert (Plain (Constraint_At (D, 13)) = "When always, (not describable).", "an unknown effect op");
       Assert
@@ -603,6 +625,9 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
       Assert
         (Has (Root, "\fBconfig get \-\-depth\fR"),
          "AC-5: a sub-command argument is labelled with its command: " & Root);
+      --  AC-5 (ADR-0034): a page lists the constraints in scope on its
+      --  command: the inheritable ones of the ancestors, root first, then
+      --  its own.
       Assert
         (Has
            (Get,
@@ -610,12 +635,27 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
             & NL
             & ".IP \(bu 2"
             & NL
+            & "At most one of \fB\-\-json\fR, \fB\-\-yaml\fR may be given."
+            & NL
+            & ".IP \(bu 2"
+            & NL
+            & "\fB\-\-yaml\fR implies \fB\-\-json\fR."
+            & NL
+            & ".IP \(bu 2"
+            & NL
             & "At most one of \fBconfig get \-\-depth\fR, \fB\-\-json\fR may be given."),
-         "AC-5: the constraint is repeated on the config get page: " & Get);
+         "AC-5: config get lists the root and config inheritable constraints, then its own: " & Get);
+      Assert (Count (Get, ".IP \(bu 2") = 3, "AC-5: three constraints in scope on config get: " & Get);
+      Assert (Count (Setp, ".IP \(bu 2") = 2, "AC-5: config set: the two inheritable ones: " & Setp);
       Assert
-        (Count (Get, ".IP \(bu 2") = 1,
-         "AC-5: the config get page lists only the constraint that involves its argument");
-      Assert (not Has (Setp, ".SH CONSTRAINTS") and then not Has (Config, ".SH CONSTRAINTS"), "AC-5: no other page");
+        (Has (Config, "\fB\-\-json\fR and \fB\-\-yaml\fR must be given together or not at all.")
+         and then Count (Config, ".IP \(bu 2") = 3,
+         "AC-5: config lists its non-inheritable constraint too: " & Config);
+      Assert
+        (not Has (Get, "together or not at all") and then not Has (Root, "\fB\-\-yaml\fR implies"),
+         "AC-5: a non-inheritable constraint stays on its command, a command's on its subtree");
+      Assert
+        (not Has (Root, "At most one of \fBconfig get"), "AC-5: the config get constraint is not on the root page");
       Assert
         (not Has (Root, "hush") and then not Has (Root, "\-\-zz"),
          "AC-6: a constraint naming a hidden option or an argument of a hidden command is on no page: " & Root);
@@ -629,7 +669,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
         (Pos (Root, ".SH ARGUMENTS") < Pos (Root, ".SH CONSTRAINTS")
          and then Pos (Root, ".SH CONSTRAINTS") < Pos (Root, ".SH SUBCOMMANDS"),
          "CONSTRAINTS sits after ARGUMENTS and before SUBCOMMANDS");
-      Assert (Count (Root, ".IP \(bu 2") = 14, "the root page lists every shown constraint, 14 of 16: " & Root);
+      Assert (Count (Root, ".IP \(bu 2") = 14, "the root page lists its own shown constraints, 14 of 16: " & Root);
    end Test_Man_Constraints;
 
    --  @relation(REQ-MKDN-008)
@@ -651,9 +691,21 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
          "AC-4: id in a code span, (warning), the message after one space: " & Root);
       Assert (Has (Root, "`config get --depth`"), "AC-5: the sub-command argument label");
       Assert
-        (Has (Get, "## Constraints" & NL & NL & "- At most one of `config get --depth`, `--json` may be given."),
-         "AC-5: repeated on the config get page: " & Get);
-      Assert (not Has (Setp, "## Constraints"), "AC-5: not on the config set page");
+        (Has
+           (Get,
+            "## Constraints"
+            & NL
+            & NL
+            & "- At most one of `--json`, `--yaml` may be given."
+            & NL
+            & "- `--yaml` implies `--json`."
+            & NL
+            & "- At most one of `config get --depth`, `--json` may be given."),
+         "AC-5: config get: the inheritable constraints of the ancestors, then its own: " & Get);
+      Assert
+        (Has (Setp, "## Constraints") and then not Has (Setp, "config get --depth"),
+         "AC-5: config set lists the inheritable ones only: " & Setp);
+      Assert (not Has (Root, "At most one of `config get"), "AC-5: not on the root page");
       Assert
         (not Has (Root, "hush") and then not Has (Root, "--zz"), "AC-6: hidden entities are named on no page: " & Root);
       Assert (Has (Root, "- When always, (not describable)."), "AC-7: not describable");

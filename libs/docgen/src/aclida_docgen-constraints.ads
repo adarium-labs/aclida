@@ -28,11 +28,11 @@
 --      "(not describable)" fallback for an unknown operator or a missing
 --      operand (nothing is guessed, nothing fails).  The text is derived from
 --      kind / members / when / then only, never from the runtime message.
---    * Shown_On_Page (REQ-MAN-012 "SCOPE"): the root page lists every
---      constraint; another page lists those that reference an argument owned
---      by its command; a constraint naming a hidden option, positional or
---      command is shown on no page; an unresolvable reference is kept as
---      carried.
+--    * Page_Constraints (REQ-MAN-012 "SCOPE", ADR-0034): a page lists the
+--      constraints in scope on its command (inheritable ones of the
+--      ancestors, root first, then its own); a constraint naming a hidden
+--      option, positional or command is shown on no page; an unresolvable
+--      reference is kept as carried.
 --
 --  Design Notes:
 --    The English phrase tables are renderer constants (a localisation seam,
@@ -86,19 +86,19 @@ is
    --  @relation(REQ-MKDN-008)
    function Describe (Item : Aclida_Docgen.Model.Constraint_Node) return Part_Vectors.Vector;
 
-   --  True when Item is documented on the page of the last command of Chain
-   --  (the root..command chain): the root page shows every constraint that
-   --  names no hidden entity; another page shows those that reference an
-   --  argument owned by its command.  A constraint naming a hidden option,
-   --  positional or command (or an argument of a hidden command) is shown
-   --  nowhere.
+   --  The constraints documented on the page of the last command of Chain
+   --  (the root..command chain): those in scope on that command (ADR-0034),
+   --  i.e. the inheritable ("recursive") constraints of each ancestor, root
+   --  first, then the command's own, registration order within one command
+   --  -- the order of the standalone environment entries.  A constraint
+   --  naming a hidden option, positional or command (or an argument of a
+   --  hidden command) is shown nowhere.
    --
    --  @relation(REQ-MAN-012)
    --  @relation(REQ-MKDN-008)
-   function Shown_On_Page
-     (Dump  : Aclida_Docgen.Model.Document;
-      Item  : Aclida_Docgen.Model.Constraint_Node;
-      Chain : Aclida_Docgen.Model.Command_Ptr_Vectors.Vector) return Boolean
+   function Page_Constraints
+     (Dump : Aclida_Docgen.Model.Document; Chain : Aclida_Docgen.Model.Command_Ptr_Vectors.Vector)
+      return Aclida_Docgen.Model.Constraint_Vectors.Vector
    with Pre => Dump.Root /= null and then Natural (Chain.Length) >= 1;
 
 end Aclida_Docgen.Constraints;

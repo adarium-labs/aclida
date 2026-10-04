@@ -45,6 +45,11 @@ Settings that control how documentation is produced.
 | --- | --- |
 | `docroot` | Directory the served index is built from (kind: string; default: ./site; env: DOCGEN\_DOCROOT) |
 
+## Constraints
+
+- `--config` and `--profile` must be given together or not at all.
+- At least one of `serve --bind`, `serve --open` must be given.
+
 ## Environment
 
 | Variable | Effect |

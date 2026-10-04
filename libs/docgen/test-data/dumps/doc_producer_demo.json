@@ -386,7 +386,24 @@
         "x-aclida-category": {
           "name": "Lifecycle commands",
           "description": "Serve documents and manage configuration."
-        }
+        },
+        "x-aclida-constraints": [
+          {
+            "kind": "at-least-one",
+            "severity": "error",
+            "members": [
+              {
+                "name": "--bind",
+                "command": "serve"
+              },
+              {
+                "name": "--open",
+                "command": "serve"
+              }
+            ],
+            "recursive": true
+          }
+        ]
       },
       {
         "name": "collect",
@@ -681,7 +698,8 @@
           {
             "name": "--profile"
           }
-        ]
+        ],
+        "recursive": true
       }
     ]
   }

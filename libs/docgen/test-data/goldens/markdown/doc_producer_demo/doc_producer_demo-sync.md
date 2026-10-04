@@ -28,6 +28,10 @@ Synchronise document sources with the remote registry
 | `--profile, -P PROFILE` | Documentation profile to render (default: default; env: DOCGEN\_PROFILE) |
 | `--[no-]use-legacy-cache` | Render using the pre-1.1 cache layout (default: false; env: DOCGEN\_USE\_LEGACY\_CACHE; deprecated: the cache layout is always current since 1.1; drop the flag) |
 
+## Constraints
+
+- `--config` and `--profile` must be given together or not at all.
+
 ## Environment
 
 | Variable | Effect |

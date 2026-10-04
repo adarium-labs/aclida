@@ -93,6 +93,7 @@
 | **Composable conditions** — logical AND, OR, NOT over typed conditions. | Implemented | `FUNC-VAL-012` |
 | **Reusable effects** — `Must_Have`, `Must_Have_One`, `Must_Not_Have`, `Fail`, `Fail_With_Message`, composite AND. | Implemented | `FUNC-VAL-013` |
 | **Rule-based constraint system** — condition + effect + message + severity + fluent API. | Implemented | `FUNC-VAL-014`, `Typed_Rule`, `Add_Constraint(Rule)` |
+| **Command-scoped constraints** — declare a rule on a sub-command; evaluated and documented on that command and its descendants (`Inheritable => False`: the command only); the declaration checks that every argument is visible. | Implemented | `FUNC-VAL-017`, ADR-0034, `Add_Constraint (Root, Command_Id, Rule, Inheritable)` |
 | **Validation before handler invocation** — all checks run before the handler is called. | Implemented | `FUNC-VAL-009`, `FUNC-VAL-015` |
 | **Type-safe handler value access** — `Has_Value` / `Get_Value` on typed constrained packages. | Implemented | `FUNC-VAL-008`, constrained-type packages |
 | **Typo correction / suggestions** — Levenshtein-distance based suggestions for misspelled commands/options. | Implemented | `FUNC-VAL-004`, `Aclida.CLI.Suggestions` |

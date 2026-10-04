@@ -28,6 +28,11 @@ Display version information
 | `--[no-]use-cache` | Use the on-disk cache (default: true; env: SHOWCASE\_USE\_CACHE; deprecated: on by default since 0.4.0 drop the flag) |
 | `--config-file, -c CONFIG_FILE` | Path to an alternate configuration file (env: SHOWCASE\_CONFIG) |
 
+## Constraints
+
+- At most one of `--verbose`, `--quiet` may be given.
+- `legacy-cache`: When `--use-cache` is given, `--quiet` must not be given. (warning) Reported as: --use-cache is deprecated and is ignored together with --quiet
+
 ## Environment
 
 | Variable | Effect |

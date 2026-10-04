@@ -485,43 +485,23 @@ is
       return Unresolved;
    end Resolve;
 
-   --  The path of the last command of Chain below the root, "" for the root.
-   function Page_Path (Chain : Command_Ptr_Vectors.Vector) return String is
-      Path : Unbounded_String;
-   begin
-      for I in Chain.First_Index + 1 .. Chain.Last_Index loop
-         if I > Chain.First_Index + 1 then
-            Append (Path, " ");
-         end if;
-         Append (Path, Chain.Element (I).all.Name);
-      end loop;
-      return To_String (Path);
-   end Page_Path;
+   --  True when Item names a hidden option, positional or command.
+   function Names_Hidden (Dump : Document; Item : Constraint_Node) return Boolean
+   is (for some Ref of References_Of (Item) => Resolve (Dump, Ref) = Resolved_Hidden);
 
    --  @relation(REQ-MAN-012)
    --  @relation(REQ-MKDN-008)
-   function Shown_On_Page (Dump : Document; Item : Constraint_Node; Chain : Command_Ptr_Vectors.Vector) return Boolean
-   is
-      Refs : constant Ref_Vectors.Vector := References_Of (Item);
+   function Page_Constraints (Dump : Document; Chain : Command_Ptr_Vectors.Vector) return Constraint_Vectors.Vector is
+      Result : Constraint_Vectors.Vector;
    begin
-      for Ref of Refs loop
-         if Resolve (Dump, Ref) = Resolved_Hidden then
-            return False;
-         end if;
-      end loop;
-      if Natural (Chain.Length) = 1 then
-         return True;
-      end if;
-      declare
-         Path : constant String := Page_Path (Chain);
-      begin
-         for Ref of Refs loop
-            if To_String (Ref.Command) = Path then
-               return True;
+      for Level in Chain.First_Index .. Chain.Last_Index loop
+         for Item of Chain.Element (Level).all.Constraints loop
+            if (Level = Chain.Last_Index or else Item.Inheritable) and then not Names_Hidden (Dump, Item) then
+               Result.Append (Item);
             end if;
          end loop;
-      end;
-      return False;
-   end Shown_On_Page;
+      end loop;
+      return Result;
+   end Page_Constraints;
 
 end Aclida_Docgen.Constraints;

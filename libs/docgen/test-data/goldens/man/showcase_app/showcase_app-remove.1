@@ -41,7 +41,13 @@ Path to an alternate configuration file (optional) [env: SHOWCASE_CONFIG]
 One or more packages to remove (required) (kind: string) [env: SHOWCASE_PACKAGES]
 .SH CONSTRAINTS
 .IP \(bu 2
-At most one of \fBremove \-\-force\fR, \fBremove \-\-dry\-run\fR may be given.
+At most one of \fB\-\-verbose\fR, \fB\-\-quiet\fR may be given.
+.IP \(bu 2
+\fBlegacy\-cache\fR: When \fB\-\-use\-cache\fR is given, \fB\-\-quiet\fR must not be given. (warning)
+.br
+Reported as: \-\-use\-cache is deprecated and is ignored together with \-\-quiet
+.IP \(bu 2
+Exactly one of \fBremove \-\-force\fR, \fBremove \-\-dry\-run\fR must be given.
 .SH ENVIRONMENT
 .TP
 \fBSHOWCASE_MIRROR_URL\fR

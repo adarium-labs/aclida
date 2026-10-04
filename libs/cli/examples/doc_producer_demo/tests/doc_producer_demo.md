@@ -128,10 +128,31 @@ FUNC-HELP-007: the default annotation lists all the declared defaults.
 - And the output is `config get: stand-in handler (would print the configuration value).`
 - When I run `./bin/doc_producer_demo config set k v`
 - Then the output is `config set: stand-in handler (would store the configuration value).`
-- When I run `./bin/doc_producer_demo serve`
+- When I run `./bin/doc_producer_demo serve --open`
 - Then the output is `serve: stand-in handler (would run the demo document server).`
 - When I run `./bin/doc_producer_demo collect ./out ./man --exclude *.tmp`
 - Then the output is `collect: stand-in handler (would gather the given paths).`
+
+## Scenario: serve needs --bind or --open, the other commands do not
+
+`serve` declares `At_Least_One ([--bind, --open])` on itself (FUNC-VAL-017,
+ADR-0034); the default of `--bind` does not count.
+
+- When I run `sh -c "./bin/doc_producer_demo serve; echo exit: $?"`
+- Then the output is
+```
+error: one of '--bind', '--open' is required
+  |
+  | doc_producer_demo serve
+  |                        ^ add one of them here
+  = help: add one of '--bind', '--open'
+exit: 2
+```
+- When I run `./bin/doc_producer_demo serve --bind 0.0.0.0`
+- Then I get no error
+- When I run `sh -c "./bin/doc_producer_demo config get render.allow_tokens; echo exit: $?"`
+- Then the output does not contain `is required`
+- And the output contains `exit: 0`
 
 ## Scenario: collect requires at least one path
 

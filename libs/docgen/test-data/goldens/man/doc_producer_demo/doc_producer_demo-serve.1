@@ -46,6 +46,11 @@ Settings that control how documentation is produced.
 .TP
 \fIDOCROOT\fR
 Directory the served index is built from (kind: string) [default: ./site] [env: DOCGEN_DOCROOT]
+.SH CONSTRAINTS
+.IP \(bu 2
+\fB\-\-config\fR and \fB\-\-profile\fR must be given together or not at all.
+.IP \(bu 2
+At least one of \fBserve \-\-bind\fR, \fBserve \-\-open\fR must be given.
 .SH ENVIRONMENT
 .TP
 \fBDOCGEN_BIND\fR

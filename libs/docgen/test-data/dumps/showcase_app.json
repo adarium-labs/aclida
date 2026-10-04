@@ -463,7 +463,116 @@
         "x-aclida-category": {
           "name": "Lifecycle commands",
           "description": "Install, remove and configure packages."
-        }
+        },
+        "x-aclida-constraints": [
+          {
+            "kind": "value",
+            "severity": "error",
+            "members": [
+              {
+                "name": "--format",
+                "command": "install"
+              },
+              {
+                "name": "--token",
+                "command": "install"
+              }
+            ],
+            "when": {
+              "op": "eq",
+              "arg": {
+                "name": "--format",
+                "command": "install"
+              },
+              "value": "json"
+            },
+            "then": {
+              "op": "must-have",
+              "args": [
+                {
+                  "name": "--token",
+                  "command": "install"
+                }
+              ]
+            },
+            "recursive": true
+          },
+          {
+            "kind": "value",
+            "severity": "error",
+            "members": [
+              {
+                "name": "--port",
+                "command": "install"
+              },
+              {
+                "name": "--use-cache"
+              }
+            ],
+            "when": {
+              "op": "and",
+              "of": [
+                {
+                  "op": "present",
+                  "arg": {
+                    "name": "--port",
+                    "command": "install"
+                  }
+                },
+                {
+                  "op": "lt",
+                  "arg": {
+                    "name": "--port",
+                    "command": "install"
+                  },
+                  "value": "1024"
+                }
+              ]
+            },
+            "then": {
+              "op": "must-not-have",
+              "args": [
+                {
+                  "name": "--use-cache"
+                }
+              ]
+            },
+            "recursive": true
+          },
+          {
+            "kind": "requires",
+            "severity": "error",
+            "members": [
+              {
+                "name": "--token",
+                "command": "install"
+              },
+              {
+                "name": "--host",
+                "command": "install"
+              },
+              {
+                "name": "--port",
+                "command": "install"
+              }
+            ],
+            "recursive": true
+          },
+          {
+            "kind": "conflicts",
+            "severity": "error",
+            "members": [
+              {
+                "name": "--timeout",
+                "command": "install"
+              },
+              {
+                "name": "--use-cache"
+              }
+            ],
+            "recursive": true
+          }
+        ]
       },
       {
         "name": "remove",
@@ -523,7 +632,23 @@
         "x-aclida-category": {
           "name": "Lifecycle commands",
           "description": "Install, remove and configure packages."
-        }
+        },
+        "x-aclida-constraints": [
+          {
+            "kind": "exactly-one",
+            "severity": "error",
+            "members": [
+              {
+                "name": "--force",
+                "command": "remove"
+              },
+              {
+                "name": "--dry-run",
+                "command": "remove"
+              }
+            ]
+          }
+        ]
       },
       {
         "name": "config",
@@ -758,7 +883,24 @@
         "x-aclida-category": {
           "name": "Diagnostic commands",
           "description": "Introspect, tag and inspect packages."
-        }
+        },
+        "x-aclida-constraints": [
+          {
+            "kind": "implies",
+            "severity": "error",
+            "members": [
+              {
+                "name": "--ratio",
+                "command": "tag"
+              },
+              {
+                "name": "--checksum",
+                "command": "tag"
+              }
+            ],
+            "recursive": true
+          }
+        ]
       },
       {
         "name": "stats",
@@ -1063,138 +1205,8 @@
           {
             "name": "--quiet"
           }
-        ]
-      },
-      {
-        "kind": "mutually-exclusive",
-        "severity": "error",
-        "members": [
-          {
-            "name": "--force",
-            "command": "remove"
-          },
-          {
-            "name": "--dry-run",
-            "command": "remove"
-          }
-        ]
-      },
-      {
-        "kind": "value",
-        "severity": "error",
-        "members": [
-          {
-            "name": "--format",
-            "command": "install"
-          },
-          {
-            "name": "--token",
-            "command": "install"
-          }
         ],
-        "when": {
-          "op": "eq",
-          "arg": {
-            "name": "--format",
-            "command": "install"
-          },
-          "value": "json"
-        },
-        "then": {
-          "op": "must-have",
-          "args": [
-            {
-              "name": "--token",
-              "command": "install"
-            }
-          ]
-        }
-      },
-      {
-        "kind": "value",
-        "severity": "error",
-        "members": [
-          {
-            "name": "--port",
-            "command": "install"
-          },
-          {
-            "name": "--use-cache"
-          }
-        ],
-        "when": {
-          "op": "and",
-          "of": [
-            {
-              "op": "present",
-              "arg": {
-                "name": "--port",
-                "command": "install"
-              }
-            },
-            {
-              "op": "lt",
-              "arg": {
-                "name": "--port",
-                "command": "install"
-              },
-              "value": "1024"
-            }
-          ]
-        },
-        "then": {
-          "op": "must-not-have",
-          "args": [
-            {
-              "name": "--use-cache"
-            }
-          ]
-        }
-      },
-      {
-        "kind": "requires",
-        "severity": "error",
-        "members": [
-          {
-            "name": "--token",
-            "command": "install"
-          },
-          {
-            "name": "--host",
-            "command": "install"
-          },
-          {
-            "name": "--port",
-            "command": "install"
-          }
-        ]
-      },
-      {
-        "kind": "implies",
-        "severity": "error",
-        "members": [
-          {
-            "name": "--ratio",
-            "command": "tag"
-          },
-          {
-            "name": "--checksum",
-            "command": "tag"
-          }
-        ]
-      },
-      {
-        "kind": "conflicts",
-        "severity": "error",
-        "members": [
-          {
-            "name": "--timeout",
-            "command": "install"
-          },
-          {
-            "name": "--use-cache"
-          }
-        ]
+        "recursive": true
       },
       {
         "kind": "implies",
@@ -1206,7 +1218,8 @@
           {
             "name": "--quiet"
           }
-        ]
+        ],
+        "recursive": true
       },
       {
         "kind": "rule",
@@ -1226,7 +1239,8 @@
               "name": "--quiet"
             }
           ]
-        }
+        },
+        "recursive": true
       }
     ]
   }

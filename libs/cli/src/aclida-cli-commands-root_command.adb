@@ -1227,19 +1227,104 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Typed Constraint API Implementation
    ---------------------------------------------------------------------------
 
+   --  A root-level rule is global: owned by the root, inheritable
+   --  (FUNC-VAL-017).  It is evaluated after parsing, in Run.
    procedure Add_Constraint (Root : Root_Command_Access; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule) is
    begin
-      --  Simply store the typed rule in the vector
-      --  It will be evaluated during the validation phase in Run()
-      Typed_Rule_Vectors.Append (Root.Typed_Rules, Rule);
+      Typed_Rule_Vectors.Append
+        (Root.Typed_Rules, Constraint_Registration'(Rule => Rule, Owner => Root.Root_Id, Inheritable => True));
    end Add_Constraint;
+
+   --  @relation(FUNC-VAL-017)
+   procedure Add_Constraint
+     (Root        : Root_Command_Access;
+      Command_Id  : Cmd.Command_Id;
+      Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Inheritable : Boolean := True) is
+   begin
+      Typed_Rule_Vectors.Append
+        (Root.Typed_Rules, Constraint_Registration'(Rule => Rule, Owner => Command_Id, Inheritable => Inheritable));
+   end Add_Constraint;
+
+   --  True when Handle is visible from Command_Id: registered on it, an
+   --  inheritable option or flag of a strict ancestor, or a standalone
+   --  entity in scope on it (FUNC-VAL-017).
+   function Is_Visible_Argument
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Handle : Args.Argument_Access) return Boolean is
+   begin
+      for I in 1 .. Root.Custom_Args.Count loop
+         declare
+            Owner : constant Cmd.Command_Id_Extended := Root.Custom_Args.Args (I).Command_Id;
+         begin
+            if Root.Custom_Args.Args (I).Arg = Handle and then Owner /= Cmd.No_Command then
+               if Owner = Cmd.Command_Id_Extended (Command_Id) then
+                  return True;
+               elsif not Args.Is_Argument (Handle)
+                 and then Args.Is_Inheritable (Handle)
+                 and then Is_Strict_Ancestor (Root, Cmd.Command_Id (Owner), Command_Id)
+               then
+                  return True;
+               end if;
+            end if;
+         end;
+      end loop;
+      for I in 1 .. Get_Env_Entity_Count (Root) loop
+         if Get_Env_Entity (Root, I) = Handle and then Is_Env_Entity_In_Scope (Root, I, Command_Id) then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Is_Visible_Argument;
+
+   --  @relation(FUNC-VAL-017)
+   function Has_Unreachable_Member
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule)
+      return Boolean
+   is
+      package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+
+      --  True when one non-null handle of Handles is not visible.
+      function Any_Unreachable (Handles : Cond_If.Handle_Vectors.Vector) return Boolean is
+      begin
+         for H of Handles loop
+            if H /= null and then not Is_Visible_Argument (Root, Command_Id, H) then
+               return True;
+            end if;
+         end loop;
+         return False;
+      end Any_Unreachable;
+
+      Nodes     : Cond_If.Rule_Node_List;
+      Cond_Root : Positive;
+      Eff_Root  : Positive;
+   begin
+      if not Is_Registered_Command (Root, Command_Id) then
+         return False;
+      end if;
+      Aclida.CLI.Validation.Typed_Rules.Describe_Condition (Rule, Nodes, Cond_Root);
+      Aclida.CLI.Validation.Typed_Rules.Describe_Effect (Rule, Nodes, Eff_Root);
+      return Any_Unreachable (Rule.Members) or else (for some Node of Nodes => Any_Unreachable (Node.Args));
+   end Has_Unreachable_Member;
 
    function Constraint_Count (Root : Root_Command_Access) return Natural
    is (Natural (Typed_Rule_Vectors.Length (Root.Typed_Rules)));
 
    function Get_Constraint
      (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Validation.Typed_Rules.Typed_Rule
-   is (Typed_Rule_Vectors.Element (Root.Typed_Rules, Index));
+   is (Typed_Rule_Vectors.Element (Root.Typed_Rules, Index).Rule);
+
+   function Get_Constraint_Owner (Root : Root_Command_Access; Index : Positive) return Cmd.Command_Id
+   is (Typed_Rule_Vectors.Element (Root.Typed_Rules, Index).Owner);
+
+   function Is_Constraint_Inheritable (Root : Root_Command_Access; Index : Positive) return Boolean
+   is (Typed_Rule_Vectors.Element (Root.Typed_Rules, Index).Inheritable);
+
+   --  @relation(FUNC-VAL-017)
+   function Is_Constraint_In_Scope
+     (Root : Root_Command_Access; Index : Positive; Command_Id : Cmd.Command_Id) return Boolean
+   is (Is_Registered_Command (Root, Command_Id)
+       and then In_Scope
+                  (Root, Get_Constraint_Owner (Root, Index), Is_Constraint_Inheritable (Root, Index), Command_Id));
 
    ---------------------------------------------------------------------------
    --  Subcommand Management
@@ -5930,20 +6015,21 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  Step 7.7: Validate option relationships (FUNC-VAL-003) @relation(FUNC-VAL-003)
                      --  Check mutually exclusive, requires, co-occurring, and conflicts constraints
-                     --  Validate typed constraint rules
-                     if not Typed_Rule_Vectors.Is_Empty (Root_Cmd.Typed_Rules) then
-                        for TR of Root_Cmd.Typed_Rules loop
+                     --  Validate the typed constraint rules in scope on the
+                     --  resolved command (FUNC-VAL-017, ADR-0034)
+                     for Reg of Root_Cmd.Typed_Rules loop
+                        if In_Scope (Root_Cmd, Reg.Owner, Reg.Inheritable, Resolved_Cmd_Id) then
                            declare
                               Typed_Result : constant Val.Validation_Result :=
                                 Aclida.CLI.Validation.Typed_Rules.Evaluate
-                                  (TR, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access);
+                                  (Reg.Rule, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
-                                 Diag.Append (Diags, Constraint_Diagnostic (Root_Cmd, TR, Typed_Result));
+                                 Diag.Append (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result));
                               end if;
                            end;
-                        end loop;
-                     end if;
+                        end if;
+                     end loop;
 
                      --  Block handler execution if validation failed
                      if Diag.Has_Errors (Diags) then
@@ -6881,9 +6967,14 @@ package body Aclida.CLI.Commands.Root_Command is
          end loop;
       end;
 
-      --  Root constraints, registration order (ADR-0033 §9)
+      --  Constraints with their declaring command and scope flag,
+      --  registration order (ADR-0033 §9, ADR-0034)
       for I in 1 .. Constraint_Count (Current_Root) loop
-         Ser.Add_Dump_Constraint (Input, Get_Constraint (Current_Root, I));
+         Ser.Add_Dump_Constraint
+           (Input,
+            Get_Constraint (Current_Root, I),
+            Cmd.Command_Id_Extended (Get_Constraint_Owner (Current_Root, I)),
+            Is_Constraint_Inheritable (Current_Root, I));
       end loop;
 
       --  Root-only authors facet feed (REQ-IRJSON-011): the handler's

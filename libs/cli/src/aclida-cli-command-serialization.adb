@@ -33,7 +33,8 @@
 --      x-aclida-examples[], metadata[] (root), x-aclida-category,
 --      x-aclida-environments[] (owning node only),
 --      x-aclida-prerequisites[], x-aclida-unknown-params,
---      x-aclida-collected-argument-warning, x-aclida-constraints[] (root).
+--      x-aclida-collected-argument-warning, x-aclida-constraints[] (owning
+--      node only).
 --    * Dialect rule (ADR-0033 §1, REQ-IRJSON-007): a key is unprefixed only
 --      with its OpenCLI 0.1 meaning; every other key of an OpenCLI object
 --      is x-aclida-<kebab-case>; keys inside an x-aclida-* value are
@@ -228,6 +229,12 @@ package body Aclida.CLI.Command.Serialization is
    --  (REQ-IRJSON-013, FUNC-ENV-014); No_Command entries attach to the
    --  root, like Feed_Owner.
    function Owns_Environment (Id : Cmd.Command_Id; E : Environment_Entry) return Boolean
+   is ((if E.Command_Id = Cmd.No_Command then Cmd.Command_Id_Extended (Walk_Input.Root_Id) else E.Command_Id)
+       = Cmd.Command_Id_Extended (Id));
+
+   --  True when command Id declares the constraint E (REQ-IRJSON-021,
+   --  ADR-0034); No_Command entries attach to the root.
+   function Owns_Constraint (Id : Cmd.Command_Id; E : Constraint_Entry) return Boolean
    is ((if E.Command_Id = Cmd.No_Command then Cmd.Command_Id_Extended (Walk_Input.Root_Id) else E.Command_Id)
        = Cmd.Command_Id_Extended (Id));
 
@@ -1734,14 +1741,20 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Bool (Level, "x-aclida-collected-argument-warning", C.Collected_Warning);
       end if;
 
-      --  x-aclida-constraints[] — root only (ADR-0033 §9)
+      --  x-aclida-constraints[] — the constraints declared on THIS node,
+      --  registration order, omitted-when-empty (ADR-0033 §9, ADR-0034)
       --  @relation(REQ-IRJSON-021)
-      if Is_Root and then not Constraint_Feed_Vectors.Is_Empty (Walk_Input.Constraints) then
+      if (for some E of Walk_Input.Constraints => Owns_Constraint (Id, E)) then
          Emit_Open (Level, "x-aclida-constraints", "[");
-         for R of Walk_Input.Constraints loop
-            Open_Node_Line (Level + 1);
-            Emit_Constraint (Level + 2, R);
-            Emit_Close (Level + 1, "}");
+         for E of Walk_Input.Constraints loop
+            if Owns_Constraint (Id, E) then
+               Open_Node_Line (Level + 1);
+               Emit_Constraint (Level + 2, E.Rule);
+               if E.Inheritable then
+                  Emit_Bool (Level + 2, "recursive", True);
+               end if;
+               Emit_Close (Level + 1, "}");
+            end if;
          end loop;
          Emit_Close (Level, "]");
       end if;
@@ -1947,9 +1960,14 @@ package body Aclida.CLI.Command.Serialization is
    end Add_Dump_Shortcut_Provider;
 
    --  @relation(REQ-IRJSON-021)
-   procedure Add_Dump_Constraint (Input : in out Dump_Input; Rule : Aclida.CLI.Validation.Typed_Rules.Typed_Rule) is
+   procedure Add_Dump_Constraint
+     (Input       : in out Dump_Input;
+      Rule        : Aclida.CLI.Validation.Typed_Rules.Typed_Rule;
+      Command_Id  : Cmd.Command_Id_Extended := Cmd.No_Command;
+      Inheritable : Boolean := True) is
    begin
-      Constraint_Feed_Vectors.Append (Input.Constraints, Rule);
+      Constraint_Feed_Vectors.Append
+        (Input.Constraints, Constraint_Entry'(Rule => Rule, Command_Id => Command_Id, Inheritable => Inheritable));
    end Add_Dump_Constraint;
 
    --  @relation(REQ-IRJSON-020)

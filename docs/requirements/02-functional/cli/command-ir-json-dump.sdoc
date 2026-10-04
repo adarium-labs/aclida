@@ -146,8 +146,9 @@ Root metadata (Set_Metadata)              | COVERED — REQ-IRJSON-020
                                           | (base "metadata", root only)
 Built-in commands and options             | COVERED — REQ-IRJSON-020
                                           | (x-aclida-builtin)
-Root constraints (Add_Constraint)         | COVERED — REQ-IRJSON-021
-                                          | (x-aclida-constraints, root)
+Constraints (Add_Constraint)              | COVERED — REQ-IRJSON-021
+                                          | (x-aclida-constraints,
+                                          | declaring node, ADR-0034)
 Hook implementations (handler code)       | DOCUMENTED GAP — REQ-IRJSON-007:
                                           | runtime code; only point,
                                           | priority and scope are emitted
@@ -1363,17 +1364,19 @@ name through ``Dump_Input.Help_Long_Name``.
 UID: REQ-IRJSON-021
 STATUS: Implemented
 PRIORITY: Must
-TITLE: Root x-aclida-constraints — Relationship Kinds, Value and Rule Trees, Argument References
+TITLE: x-aclida-constraints on the Declaring Node — Relationship Kinds, Value and Rule Trees, Argument References, Scope
 RELATIONS:
 - TYPE: Parent
   VALUE: REQ-IRJSON-003
 - TYPE: Parent
   VALUE: REQ-IRJSON-007
 STATEMENT: >>>
-The constraints registered on the root (``Add_Constraint``) SHALL be
-emitted on the root command object as ``"x-aclida-constraints"``, in
-registration order, omitted when none (ADR-0033 §9, §10.5, §10.6). Each
-entry, members in this order:
+The constraints registered with ``Add_Constraint`` SHALL be emitted as
+``"x-aclida-constraints"`` on the command object of their declaring
+command (FUNC-VAL-017: the root for ``Add_Constraint (Root, Rule)``, else
+the ``Command_Id`` given), in registration order, omitted on a node that
+declares none (ADR-0033 §9, §10.5, §10.6, ADR-0034). Each entry, members in
+this order:
 
   * ``kind`` — from ``Typed_Rule.Origin``: ``mutually-exclusive`` |
     ``at-least-one`` | ``exactly-one`` | ``co-occurring`` | ``requires`` |
@@ -1386,7 +1389,11 @@ entry, members in this order:
   * ``members`` — the argument references of the rule, for every kind
     except ``rule``, the source first for the directional kinds;
   * ``when`` / ``then`` — the condition and effect trees, for the kinds
-    ``value`` and ``rule`` only.
+    ``value`` and ``rule`` only;
+  * ``recursive`` — ``true`` when the constraint is inheritable (in scope
+    on the descendants of its declaring command; always for the
+    root-level registration), omitted otherwise (base default ``false``,
+    the key of options and environment entries, REQ-IRJSON-017).
 
 ARGUMENT REFERENCES (``members[]``, a node's ``arg`` and ``args[]``) are
 objects ``{name, command?}``: ``name`` is the spelling the help prints
@@ -1424,13 +1431,15 @@ effect nodes and from ``Typed_Rule.Origin`` (no evaluation change);
 no environment-variable condition: none is defined.
 <<<
 RATIONALE: >>>
-The constraint system never reached the ``aclida-1`` dump. Root scope
-follows the API (constraints are registered on the root only); argument
-references carry their command path because a root-scoped constraint may
-involve arguments of any command, where bare names would clash.
+The constraint system never reached the ``aclida-1`` dump. The node
+follows the API (a constraint belongs to the command it is declared on,
+ADR-0034); argument references carry their command path because a
+constraint may involve arguments of several commands (a root-level one, of
+any command), where bare names would clash.
 <<<
 COMMENT: >>>
-ADR-0033 §9, §10.5, §10.6. The annex Contribution 2 is amended to this
-vocabulary and to root scope. Found alongside: ``Exactly_One`` always
-failed at run time (its pair condition was dropped); fixed separately.
+ADR-0033 §9, §10.5, §10.6, amended by ADR-0034 (2026-10-04: declaring node
+instead of root only, ``recursive``). The annex Contribution 2 follows.
+Found alongside: ``Exactly_One`` always failed at run time (its pair
+condition was dropped); fixed separately.
 <<<

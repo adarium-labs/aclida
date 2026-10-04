@@ -186,9 +186,14 @@ retired.
 The API registers constraints on the root only (`Add_Constraint`), so the
 array sits on the root command:
 
+> **Amended by ADR-0034 (2026-10-04).** A constraint can be declared on any
+> command; the array sits on the node of the declaring command and an
+> inheritable entry (the default, and every root-level registration) carries
+> `"recursive": true`.
+
 ```json
 { "kind": "mutually-exclusive|at-least-one|exactly-one|co-occurring|requires|implies|conflicts|value|rule",
-  "id": "…", "severity": "error|warning", "message": "…",
+  "id": "…", "severity": "error|warning", "message": "…", "recursive": true,
   "members": ["--a", "--b"],
   "when": { "op": "and", "of": [ { "op": "present", "arg": "--level" },
                                  { "op": "gt", "arg": "--level", "value": "3" } ] },
@@ -204,7 +209,8 @@ must-have-one, must-not-have, fail, and, or). The facts come from a
 `Describe` null procedure on the condition and effect interfaces and an
 `Origin` field on `Typed_Rule` set by each helper (no evaluation change).
 `To_String` (translated, lossy) is never used as structure. The annex
-Contribution 2 is amended to this vocabulary and to root scope.
+Contribution 2 is amended to this vocabulary and to root scope (to
+command scope since ADR-0034).
 
 ### 10. Clarifications (settled while aligning the annex, 2026-10-03)
 

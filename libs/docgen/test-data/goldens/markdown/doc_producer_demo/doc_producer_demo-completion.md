@@ -41,6 +41,10 @@ Allowed values for `shell`:
 - `fish` — Fish completion script
 - `powershell` — PowerShell completion script (aliases: `pwsh`)
 
+## Constraints
+
+- `--config` and `--profile` must be given together or not at all.
+
 ## Environment
 
 | Variable | Effect |

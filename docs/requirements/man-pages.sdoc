@@ -1359,26 +1359,27 @@ RELATIONS:
 - TYPE: Parent
   VALUE: REQ-IRJSON-021
 STATEMENT: >>>
-The dump reader SHALL accept the root ``x-aclida-constraints`` array of
-REQ-IRJSON-021 (``kind``, ``id``, ``severity``, ``message``, ``members``, the
-``when`` / ``then`` trees and the argument references ``{name, command?}``) as
-members of the strict reader (REQ-MAN-001), and the man renderer SHALL document
+The dump reader SHALL accept the ``x-aclida-constraints`` array of
+REQ-IRJSON-021 on any command object (``kind``, ``id``, ``severity``,
+``message``, ``members``, the ``when`` / ``then`` trees, ``recursive`` and the
+argument references ``{name, command?}``) as members of the strict reader
+(REQ-MAN-001), and the man renderer SHALL document
 the constraints in a ``CONSTRAINTS`` section (ROFF ``.SH CONSTRAINTS``), placed
 after ``ARGUMENTS`` and before ``SUBCOMMANDS``, emitted only when the page has at
 least one constraint to show.
 
-SCOPE (which page shows which constraint).  The API registers constraints on the
-root only (ADR-0033 section 9), so:
+SCOPE (which page shows which constraint, ADR-0034).  A constraint sits on the
+node of the command that declares it, ``recursive`` when it also applies to the
+descendants (FUNC-VAL-017), so a page lists the constraints IN SCOPE on its
+command:
 
-  * the root page lists EVERY constraint of the document, in registration order
-    (the root page is the authoritative list);
-  * a non-root page lists, in registration order, the constraints that
-    reference at least one argument OWNED by that page's command: an argument
-    reference whose ``command`` equals the command's space-separated path below
-    the root (``"config get"``); a reference without ``command`` belongs to the
-    root.  A constraint involving arguments of the root and of ``config get``
-    therefore appears on the root page and on the ``config get`` page, and on no
-    other page;
+  * the ``recursive`` constraints of each ancestor, root first, then the
+    command's own constraints (recursive or not), registration order within one
+    command, one entry per constraint -- the order of the standalone
+    environment entries (REQ-MAN-009, ADR-0032);
+  * a constraint without ``recursive`` appears on the page of its declaring
+    command only; a ``recursive`` constraint of the root (every root-level
+    registration) appears on every page;
   * HIDDEN: a constraint is omitted from every page when any of its references
     resolves to a hidden option or positional, or to an argument of a hidden
     command (hidden entities are never named in the documentation); a reference
@@ -1457,8 +1458,11 @@ Acceptance criteria:
     line ``Reported as: --old is deprecated``; an ``error`` constraint without
     id renders the bare sentence.
   * AC-5: a member ``{"name": "--depth", "command": "config get"}`` is labelled
-    ``config get --depth``; the constraint appears on the root page and on the
-    ``config get`` page and not on the ``config set`` page.
+    ``config get --depth``.  With a ``recursive`` root constraint R, a
+    ``recursive`` constraint C1 and a non-recursive C2 declared on ``config``,
+    and a constraint G declared on ``config get``: the ``config get`` page lists
+    R, C1, G in that order; ``config set`` lists R, C1; ``config`` lists R, C1,
+    C2; the root page lists R and not C1, C2 or G.
   * AC-6: a constraint with a member resolving to a hidden option is rendered
     on no page.
   * AC-7: a ``then`` node ``{"op": "unknown"}`` renders ``(not describable)``
@@ -1476,11 +1480,11 @@ in prose ("--a and --b are mutually exclusive"), so one declarative sentence per
 rule is the idiomatic form.  A dedicated section (instead of the workbench's
 subsection of OPTIONS) is chosen because a constraint may involve positionals
 and arguments of other commands, and an OPTIONS subsection would be missing on
-a page without options.  Listing every root-scoped constraint on the root page
-(the registration scope) while repeating the involved ones on the owning
-command's page serves both readers: the application-wide view and the reader of
-one sub-command, who must not miss a rule that governs an option they are
-looking at.  Hidden entities are never named, like everywhere else.
+a page without options.  Listing on a page exactly the constraints the runtime
+evaluates for its command (ADR-0034) tells the reader of one sub-command every
+rule that can reject their command line, and none that cannot; it is the rule
+the page already follows for inherited options and environment variables.
+Hidden entities are never named, like everywhere else.
 <<<
 COMMENT: >>>
 2026-10-03 (ADR-0033 documentation pass).  The custom ``message`` is the runtime
@@ -1498,7 +1502,7 @@ operator needs (no ``arg``, no ``value`` / ``minimum`` / ``maximum`` / ``values`
 an empty ``args`` or ``of``), a directional relationship (``requires``,
 ``implies``, ``conflicts``) with fewer than two members, a relationship with no
 member and an unknown ``kind`` read ``(not describable)`` — nothing is guessed and
-the run succeeds.  (4) Hidden-ness and ownership look at every reference of the
+the run succeeds.  (4) Hidden-ness looks at every reference of the
 constraint: its ``members`` and the references inside its ``when`` / ``then``
 trees; a reference resolves by option name or alias, or positional name, below
 the command path (command names or aliases).  (5) A constraint entry without
@@ -1510,10 +1514,10 @@ the ``message`` of a ``fail`` effect inside a tree is read, not rendered.  The
 section is a flat list of ``.IP \(bu 2`` bullets: the heading is emitted when the page
 shows at least one entry.
 
-Inherited options: a constraint
-about a root ``recursive`` option is shown on the root page only (ownership is
-by declaring command, as in the dump); a page is not extended to the inherited
-options it lists.  The English phrase tables are renderer constants (a
+2026-10-04 (ADR-0034): the former scope ("root page: every constraint; another
+page: the constraints referencing an argument owned by its command") is replaced
+by the declaring-node scope above; the reader accepts ``x-aclida-constraints``
+on every node and ``recursive``.  The English phrase tables are renderer constants (a
 localisation seam, FUNC-MAN-024), not dump data.  Markdown twin: REQ-MKDN-008
 (same scope, same sentences, same order).
 <<<
@@ -1890,13 +1894,13 @@ be promoted to a sentence in the DESCRIPTION of pages with a variadic holder.
 Markdown twin: REQ-MKDN-012 (same list).
 
 Golden coverage status (2026-10-03).  The pinned producer dumps (showcase_app,
-doc_producer_demo) carry every listed facet except two relationship kinds:
-``at-least-one`` and ``exactly-one``.  The framework evaluates every root-scoped
-constraint on every command line, and these two kinds hold only when one of their
-members is given, so a producer that declared them would reject its own sample
-sessions; they are pinned by the hand-written dump of the dump-fidelity tests
-(``aclida_docgen_aclida2_facets_tests``), as is the ``fail`` effect.  The
-deprecation of a positional without message is likewise pinned by that test only.
+doc_producer_demo) carry every listed facet.  Since ADR-0034 (2026-10-04) the
+two presence-demanding kinds come from command-scoped declarations:
+``exactly-one`` on showcase_app ``remove`` (not recursive) and ``at-least-one``
+on doc_producer_demo ``serve``; before, a root-scoped declaration would have
+rejected every other command line of the sample sessions.  The ``fail`` effect
+and the deprecation of a positional without message are pinned by the
+hand-written dump of ``aclida_docgen_aclida2_facets_tests`` only.
 The hidden option named by a constraint is showcase_app's ``--internal``.
 <<<
 

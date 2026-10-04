@@ -400,38 +400,50 @@ begin
    --  8. Constraints (typed-rule API)
    ---------------------------------------------------------------------------
 
+   --  A constraint is declared on the command it concerns (FUNC-VAL-017,
+   --  ADR-0034): it is evaluated on that command and, when inheritable (the
+   --  default), on its descendants; the other commands are not affected.
+   --  A root-level rule is global.  Every rule is documented by the
+   --  CONSTRAINTS section of the man pages and the Constraints section of the
+   --  Markdown pages of the commands in its scope (REQ-MAN-012, REQ-MKDN-008).
+
    --  Root-level: --verbose and --quiet cannot be combined.
    Root.Add_Constraint (App, TR.Mutually_Exclusive ([As_Arg (A.Verbose_Flag), As_Arg (A.Quiet_Flag)]));
 
-   --  `remove`-level: --force and --dry-run are mutually exclusive.
-   Root.Add_Constraint (App, TR.Mutually_Exclusive ([As_Arg (A.Remove_Force_Flag), As_Arg (A.Remove_Dry_Run_Flag)]));
+   --  `remove` needs exactly one mode: --force or --dry-run (also rules out
+   --  the two together).  Not inheritable: it concerns `remove` alone.
+   Root.Add_Constraint
+     (App,
+      Remove_Id,
+      TR.Exactly_One ([As_Arg (A.Remove_Force_Flag), As_Arg (A.Remove_Dry_Run_Flag)]),
+      Inheritable => False);
 
    --  When the user picks --format=json, also require --token to be supplied
    --  (illustrates a value-driven typed constraint on an enumeration option).
    Root.Add_Constraint
      (App,
+      Install_Id,
       Format_Enums.When_Value_Requires
         (Option_Instance => A.Install_Format_Opt, Value => T.Json, Required_Args => [A.Install_Token_Opt]));
 
-   --  Privileged ports (< 1024) forbid the (also-present) --use-cache deprecated flag.
+   --  Privileged ports (< 1024) forbid the inherited, deprecated --use-cache flag.
    Root.Add_Constraint
      (App,
+      Install_Id,
       T.Port_Numbers.When_Less_Than_Forbids
         (Option_Instance => A.Install_Port_Opt, Threshold => 1024, Forbidden_Args => [As_Arg (A.Use_Cache_Flag)]));
 
    --  Relationship constraints (every one holds when its source is absent, so
-   --  the sample sessions are unaffected).  They are documented by the
-   --  CONSTRAINTS section of the man pages and the Constraints section of the
-   --  Markdown pages (REQ-MAN-012, REQ-MKDN-008).
+   --  the sample sessions are unaffected).
 
    --  Credentials are only sent to an explicit registry endpoint.
-   Root.Add_Constraint (App, TR.Requires (A.Install_Token_Opt, [A.Install_Host_Opt, A.Install_Port_Opt]));
+   Root.Add_Constraint (App, Install_Id, TR.Requires (A.Install_Token_Opt, [A.Install_Host_Opt, A.Install_Port_Opt]));
 
    --  A completion ratio is only meaningful for a checksummed artefact.
-   Root.Add_Constraint (App, TR.Implies (A.Tag_Ratio_Opt, A.Tag_Checksum_Opt));
+   Root.Add_Constraint (App, Tag_Id, TR.Implies (A.Tag_Ratio_Opt, A.Tag_Checksum_Opt));
 
    --  The on-disk cache has no connect timeout.
-   Root.Add_Constraint (App, TR.Conflicts (A.Install_Timeout_Opt, As_Arg (A.Use_Cache_Flag)));
+   Root.Add_Constraint (App, Install_Id, TR.Conflicts (A.Install_Timeout_Opt, As_Arg (A.Use_Cache_Flag)));
 
    --  The reserved internal flag implies quiet output.  --internal is hidden:
    --  a constraint that names a hidden option is documented nowhere.
@@ -449,12 +461,9 @@ begin
                Message => To_String_Type ("--use-cache is deprecated and is ignored together with --quiet")),
             To_String_Type ("legacy-cache"))));
 
-   --  Note (pivot alignment): the five supplementary relational constraints
-   --  of the OpenCLI pivot showcase (requires / conflicts / requires_one_of /
-   --  requires_all_of / implies) are documented in the pivot document only.
-   --  Root.Add_Constraint is root-scoped, so command-level rules such as
-   --  "remove requires a mode" cannot be expressed faithfully here yet; the
-   --  pivot document carries them as specification only.
+   --  Note (pivot alignment): the supplementary relational constraints of
+   --  the OpenCLI pivot showcase that have no counterpart here are
+   --  documented in the pivot document only.
 
    ---------------------------------------------------------------------------
    --  9. Hooks (named hook-point system)

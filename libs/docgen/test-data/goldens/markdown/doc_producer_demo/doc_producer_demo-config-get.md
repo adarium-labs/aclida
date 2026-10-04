@@ -34,6 +34,10 @@ Print a configuration value
 | --- | --- |
 | `key` | Configuration key to read (e.g. render.allow\_tokens) (required; kind: string; env: DOCGEN\_KEY) |
 
+## Constraints
+
+- `--config` and `--profile` must be given together or not at all.
+
 ## Environment
 
 | Variable | Effect |

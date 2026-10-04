@@ -222,6 +222,24 @@ it.
 - Then the output contains `error: the argument '<packages>' is required`
 - And the output contains `exit: 2`
 
+## Scenario: remove needs exactly one mode, and the other commands are not affected
+
+`remove` declares `Exactly_One ([--force, --dry-run])` on itself, not
+inheritable (FUNC-VAL-017, ADR-0034): it is evaluated on `remove` only.
+
+- When I run `sh -c "./bin/showcase_app remove pkg1; echo exit: $?"`
+- Then the output contains `error: one of '--force', '--dry-run' is required`
+- And the output contains `exit: 2`
+- And the output does not contain `package(s)`
+- When I run `sh -c "./bin/showcase_app install ada; echo exit: $?"`
+- Then the output does not contain `--dry-run`
+- And the output contains `exit: 0`
+- When I run `sh -c "./bin/showcase_app config get database.url; echo exit: $?"`
+- Then the output does not contain `is required`
+- And the output contains `exit: 0`
+- When I run `sh -c "./bin/showcase_app stats src; echo exit: $?"`
+- Then the output contains `exit: 0`
+
 ## Scenario: nested config get and set
 
 - When I run `./bin/showcase_app config get database.url`
@@ -328,9 +346,13 @@ it.
 
 REQ-MAN-012: the relationship constraints and the generic rule reported as a
 warning with an id and a message (the hidden `--internal` is named by one of them).
+REQ-IRJSON-021: each sits on the node of its declaring command, `recursive`
+when inheritable.
 
 - When I run `sh -c "./bin/showcase_app __dump-registry 2>/dev/null"`
-- Then the output contains `"kind": "requires"`
+- Then the output contains `"kind": "exactly-one"`
+- And the output contains `"recursive": true`
+- And the output contains `"kind": "requires"`
 - And the output contains `"kind": "implies"`
 - And the output contains `"kind": "conflicts"`
 - And the output contains `"kind": "rule"`

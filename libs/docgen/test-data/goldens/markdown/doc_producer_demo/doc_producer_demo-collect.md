@@ -34,6 +34,10 @@ Gather document sources for rendering
 | --- | --- |
 | `paths` | Files or directories to gather (one or more) (required; variadic; kind: string; env: DOCGEN\_PATHS) |
 
+## Constraints
+
+- `--config` and `--profile` must be given together or not at all.
+
 ## Environment
 
 | Variable | Effect |

@@ -34,6 +34,11 @@ Register or replace a shortcut mapping
 | --- | --- |
 | `arguments` | Token followed by expansion tokens (variadic; kind: string; env: SHOWCASE\_ARGUMENTS) |
 
+## Constraints
+
+- At most one of `--verbose`, `--quiet` may be given.
+- `legacy-cache`: When `--use-cache` is given, `--quiet` must not be given. (warning) Reported as: --use-cache is deprecated and is ignored together with --quiet
+
 ## Environment
 
 | Variable | Effect |

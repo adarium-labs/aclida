@@ -34,6 +34,11 @@ Show filesystem statistics for one or more paths
 | --- | --- |
 | `paths` | File-system paths to inspect (one or more) (required; variadic; kind: string; env: SHOWCASE\_PATHS) |
 
+## Constraints
+
+- At most one of `--verbose`, `--quiet` may be given.
+- `legacy-cache`: When `--use-cache` is given, `--quiet` must not be given. (warning) Reported as: --use-cache is deprecated and is ignored together with --quiet
+
 ## Environment
 
 | Variable | Effect |

@@ -1021,25 +1021,23 @@ is
          end;
 
          -------------------------------------------------------------------
-         --  CONSTRAINTS (REQ-MAN-012): the root-scoped constraints this
-         --  page shows (all on the root page; on another page those that
-         --  reference one of its command's arguments; none that names a
-         --  hidden entity), one bullet each.
+         --  CONSTRAINTS (REQ-MAN-012): the constraints in scope on this
+         --  page's command (inheritable ones of the ancestors, root first,
+         --  then its own; none that names a hidden entity, ADR-0034), one
+         --  bullet each.
          --  @relation(REQ-MAN-012)
          -------------------------------------------------------------------
          if not Tool_Overrides.Suppress_Section (Sec_Constraints) then
             declare
-               Opened : Boolean := False;
+               Items : constant Model.Constraint_Vectors.Vector :=
+                 Aclida_Docgen.Constraints.Page_Constraints (Document, Chain);
             begin
-               for Item of Document.Root.all.Constraints loop
-                  if Aclida_Docgen.Constraints.Shown_On_Page (Document, Item, Chain) then
-                     if not Opened then
-                        Append_Sh (B, Heading_Image (H_Constraints));
-                        Opened := True;
-                     end if;
+               if not Items.Is_Empty then
+                  Append_Sh (B, Heading_Image (H_Constraints));
+                  for Item of Items loop
                      Emit_Constraint (B, Item);
-                  end if;
-               end loop;
+                  end loop;
+               end if;
             end;
          end if;
 
@@ -1112,10 +1110,7 @@ is
                   First_Name := False;
                end loop;
                Append_Text_Line
-                 (B,
-                  "Shortcut providers, consulted in this order: "
-                  & Protect_Inline (To_String (Chain_Image))
-                  & ".");
+                 (B, "Shortcut providers, consulted in this order: " & Protect_Inline (To_String (Chain_Image)) & ".");
             end;
             for Provider of Document.Shortcut_Providers loop
                if not Shortcut_Entry_Vectors.Is_Empty (Provider.Entries) then

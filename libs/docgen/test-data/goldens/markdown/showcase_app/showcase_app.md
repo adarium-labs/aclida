@@ -40,12 +40,6 @@ Settings that affect how results are rendered.
 ## Constraints
 
 - At most one of `--verbose`, `--quiet` may be given.
-- At most one of `remove --force`, `remove --dry-run` may be given.
-- When `install --format` is `json`, `install --token` must be given.
-- When `install --port` is given and `install --port` is less than `1024`, `--use-cache` must not be given.
-- `install --token` requires `install --host` and `install --port`.
-- `tag --ratio` implies `tag --checksum`.
-- `install --timeout` conflicts with `--use-cache`.
 - `legacy-cache`: When `--use-cache` is given, `--quiet` must not be given. (warning) Reported as: --use-cache is deprecated and is ignored together with --quiet
 
 ## Commands

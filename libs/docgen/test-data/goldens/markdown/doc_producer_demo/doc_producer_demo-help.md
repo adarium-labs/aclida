@@ -33,6 +33,10 @@ Display help information for any command.
 | --- | --- |
 | `command` | Command path to show help for (variadic; kind: string; env: DOCGEN\_COMMAND) |
 
+## Constraints
+
+- `--config` and `--profile` must be given together or not at all.
+
 ## Environment
 
 | Variable | Effect |

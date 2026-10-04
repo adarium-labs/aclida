@@ -340,4 +340,69 @@ RELATIONS:
 - TYPE: Parent
   VALUE: FUNC-VAL-001
 
+[REQUIREMENT]
+UID: FUNC-VAL-017
+STATUS: Draft
+PRIORITY: Must
+TITLE: Command-Scoped Constraints
+STATEMENT: >>>
+A typed constraint (``Typed_Rule``, FUNC-VAL-003) SHALL be declarable on a
+command, named by the ``Command_Id`` the application captured from
+``Add_Subcommand`` (or the root's own Id, ADR-0015):
+``Add_Constraint (Root, Command_Id, Rule, Inheritable => True)``.
+
+* **Scope.** A constraint declared on command C SHALL be in scope on C and,
+  when ``Inheritable`` (the default), on every descendant of C;
+  ``Inheritable => False`` SHALL restrict it to C (the rule of options,
+  FUNC-PARSE-027, and of standalone environment entities, FUNC-ENV-014).
+* **Evaluation.** After parsing, only the constraints in scope on the
+  resolved command SHALL be evaluated; a constraint out of scope SHALL
+  report nothing. Its diagnostic, when evaluated, SHALL be the one of the
+  same rule registered on the root (FUNC-DIAG-007).
+* **Root call unchanged.** ``Add_Constraint (Root, Rule)`` SHALL keep its
+  meaning: the rule is owned by the root, inheritable, hence global, and
+  the call carries no new precondition.
+* **Declaration check.** The command-scoped call SHALL fail its
+  precondition (``Assertion_Error`` with a message naming the call, the
+  rule and the fix) when ``Command_Id`` is not registered, or when the rule
+  names an argument that is not visible from ``Command_Id``: an argument
+  is visible when it is registered on ``Command_Id`` (option, flag or
+  positional), is an inheritable option or flag of a strict ancestor, or is
+  a standalone environment entity in scope on ``Command_Id``. The arguments
+  of a rule are its ``Members`` and every handle of its described
+  condition and effect trees (``Describe_Condition`` / ``Describe_Effect``).
+* **Queries.** ``Get_Constraint_Owner``, ``Is_Constraint_Inheritable``,
+  ``Is_Constraint_In_Scope`` and ``Has_Unreachable_Member`` SHALL expose the
+  declaration, read-only.
+
+Acceptance criteria (``app { config [--prod --staging] { get }, other }``):
+
+1. With ``At_Least_One ([--prod, --staging])`` declared on ``config``,
+   ``app other`` and ``app`` succeed; ``app config`` and ``app config get``
+   are usage errors; ``app config get --staging`` succeeds.
+2. The same rule with ``Inheritable => False``: ``app config get``
+   succeeds, ``app config`` is a usage error.
+3. The same rule registered with ``Add_Constraint (Root, Rule)``: ``app
+   other`` is a usage error (global, unchanged).
+4. ``app config`` reports the same diagnostic with the rule declared on
+   ``config`` as with the rule registered on the root; the help of
+   ``config`` is the same.
+5. Declaring the rule on ``other`` (a sibling) fails the precondition
+   with "the rule names an argument the command cannot see"; on an
+   unregistered Id, with "unknown Command_Id".
+6. The Command IR carries each constraint on its declaring node, with
+   ``"recursive": true`` when inheritable (REQ-IRJSON-021).
+<<<
+COMMENT: >>>
+ADR-0034. Before this requirement every rule was evaluated on every
+command: a presence-demanding rule (``At_Least_One``, ``Exactly_One``, a
+generic ``Always -> Must_Have`` rule) written for one sub-command broke all
+the others. Verified by ``aclida_scoped_constraints_tests`` and the
+``remove`` / ``serve`` scenarios of the showcase_app and doc_producer_demo
+examples.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-VAL-003
+
 [[/SECTION]]
