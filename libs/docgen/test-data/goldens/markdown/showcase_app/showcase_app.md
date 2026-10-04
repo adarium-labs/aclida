@@ -7,6 +7,8 @@ Version 0.1.0
 
 Authors: Aclida Contributors, Aclida Showcase Team
 
+Contact: Aclida maintainers <maintainers@example.com>, <https://example.com/showcase_app>
+
 ## Usage
 
 ```
@@ -94,12 +96,20 @@ Shortcut providers, consulted in this order: `showcase_app.static`.
 | `SHOWCASE_CONFIG` | Read as the fallback value for `--config-file`. |
 | `SHOWCASE_INTERNAL` |  |
 
+## Files
+
+- `$XDG_CONFIG_HOME/showcase_app/config.toml`: Default configuration read at start-up (override with --config-file)
+
 ## Exit status
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
 | 2 | Usage error |
+
+## Standards
+
+Utility argument syntax follows POSIX.1-2017 sections 12.1 and 12.2.
 
 ## Notes
 
@@ -112,9 +122,21 @@ Examples:
 
 Documentation: https://example.com/showcase\_app
 
+## DIAGNOSTICS
+
+Errors name the offending argument and point at it on the command line; usage errors exit 2.
+
 ## Metadata
 
 | Name | Value |
 | --- | --- |
 | `homepage` | https://example.com/showcase\_app |
 | `license` | Apache-2.0 WITH LLVM-exception |
+
+## License
+
+Apache License 2.0 with LLVM Exception (`Apache-2.0 WITH LLVM-exception`), <https://spdx.org/licenses/LLVM-exception.html>
+
+## See also
+
+- `aclida(7)`

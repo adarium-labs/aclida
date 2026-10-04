@@ -1,0 +1,167 @@
+[DOCUMENT]
+TITLE: Functional Requirements
+UID: REQ-FUNC
+
+[GRAMMAR]
+ELEMENTS:
+- TAG: REQUIREMENT
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATUS
+    TYPE: SingleChoice(Draft, Approved, In Progress, Implemented, Verified)
+    REQUIRED: False
+  - TITLE: PRIORITY
+    TYPE: SingleChoice(Must, Should, Could, Wont)
+    REQUIRED: False
+  - TITLE: GITHUB
+    TYPE: String
+    REQUIRED: False
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: False
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMMENT
+    TYPE: String
+    REQUIRED: False
+  RELATIONS:
+  - TYPE: Parent
+
+[[SECTION]]
+TITLE: Documentation Facts
+
+[TEXT]
+STATEMENT: >>>
+This document specifies the documentation facts an application declares on
+``Root_Command`` so that the Command IR dump documents it on its own
+(ADR-0035): license, contact, man-page header defaults, and per-command
+SEE ALSO references, FILES, STANDARDS, BUGS, HISTORY and custom sections.
+They reach the dump (REQ-IRJSON-022) and the pages aclida-doc renders
+(REQ-MAN-017, REQ-MKDN-013); the ``--help`` output does not show them.
+<<<
+
+[REQUIREMENT]
+UID: FUNC-DOCF-001
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Application License and Contact
+STATEMENT: >>>
+``Root_Command`` SHALL provide ``Set_License (Root, Name, Identifier := "",
+Url := "")`` and ``Set_Contact (Root, Name := "", Url := "", Email := "")``.
+
+* ``Set_License`` SHALL fail its precondition (``Assertion_Error``, message
+  naming the call and the fix) when ``Name`` is empty; ``Set_Contact`` when
+  the three facts are empty.
+* A second call SHALL replace the first.
+* Without a call, nothing SHALL be emitted (no invented license or contact).
+
+Acceptance criteria:
+
+1. ``Set_License (App, "Apache License 2.0", "Apache-2.0")`` makes the dump
+   carry ``info.license = {"name": "Apache License 2.0", "identifier":
+   "Apache-2.0"}``.
+2. ``Set_Contact (App, Email => "a@b.c")`` makes it carry
+   ``info.contact = {"email": "a@b.c"}``.
+3. ``Set_License (App, "")`` and ``Set_Contact (App)`` fail their
+   precondition.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-022
+
+[REQUIREMENT]
+UID: FUNC-DOCF-002
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Man-Page Header Defaults
+STATEMENT: >>>
+``Root_Command`` SHALL provide ``Set_Man_Section (Root, Section)`` with
+``subtype Man_Section is Positive range 1 .. 9``, and ``Set_Man_Title``,
+``Set_Man_Source``, ``Set_Man_Manual`` taking a non-empty text
+(precondition). They declare the defaults of the man-page header (``.TH``):
+an aclida-doc option overrides each one; without a declaration the
+current derived default applies (REQ-MAN-017).
+
+Acceptance criteria:
+
+1. ``Set_Man_Manual (App, "Showcase")`` makes the dump carry
+   ``info.x-aclida-man = {"manual": "Showcase"}`` (declared members only).
+2. ``Set_Man_Section (App, 8)`` emits ``"section": 8``; a value outside
+   1 .. 9 does not compile or fails the subtype check.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-022
+
+[REQUIREMENT]
+UID: FUNC-DOCF-003
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Per-Command Documentation Sections
+STATEMENT: >>>
+``Root_Command`` SHALL provide, for a command named by its captured
+``Command_Id`` (the root or an ``Add_Subcommand`` Id, ADR-0015):
+
+* ``Add_See_Also (Root, Command_Id, Name, Section := 0)`` — a SEE ALSO
+  reference (``See_Also_Section`` is ``Natural range 0 .. 9``, 0 = none);
+* ``Add_File (Root, Command_Id, Path, Description := "")`` — FILES;
+* ``Add_Standard (Root, Command_Id, Text)`` — STANDARDS;
+* ``Set_Bugs (Root, Command_Id, Text)`` and ``Set_History (Root,
+  Command_Id, Text)`` — BUGS and HISTORY, a second call replacing the
+  first;
+* ``Add_Custom_Section (Root, Command_Id, Title, Content)`` — a section of
+  its own.
+
+Each call SHALL fail its precondition (message naming the call) when
+``Command_Id`` is not registered or a required text (name, path, text,
+title, content) is empty. The facts SHALL be kept in registration order,
+without bound, and SHALL belong to the page of their command only (no
+inheritance by sub-commands). The ``--help`` output SHALL be unchanged.
+
+Acceptance criteria:
+
+1. ``Add_See_Also (App, Root_Id, "aclida", 7)`` and ``Add_See_Also (App,
+   Root_Id, "git")`` make the root node carry ``"x-aclida-see-also":
+   ["aclida(7)", "git"]``.
+2. ``Add_File (App, Id, "/etc/app.conf", "Configuration")`` emits
+   ``{"path": "/etc/app.conf", "description": "Configuration"}``; without a
+   description, ``{"path": ...}`` only.
+3. Two ``Set_Bugs`` on one command leave one ``x-aclida-bugs``, the second
+   text.
+4. A fact declared on ``install`` is on the ``install`` node only.
+5. An unregistered ``Command_Id`` or an empty text fails the precondition.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-022
+
+[REQUIREMENT]
+UID: FUNC-DOCF-004
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Derived Documentation Facts
+STATEMENT: >>>
+Without any new declaration:
+
+* the dump's ``info.description`` (base OpenCLI) SHALL be the root's long
+  description when it has one (it stays on the root node as
+  ``x-aclida-long-description`` too);
+* each framework-generated command SHALL carry ``x-aclida-builtin-role``:
+  ``help``, ``version``, ``completion`` (prints the scripts), ``complete``
+  (the runtime ``__complete`` entry) or ``shortcut``; the shortcut
+  sub-commands carry ``x-aclida-builtin`` only.
+
+Acceptance criteria:
+
+1. A root with a long description emits it as ``info.description``.
+2. The ``completion`` and ``__complete`` commands carry the roles
+   ``completion`` and ``complete``.
+<<<
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-022
+
+[[/SECTION]]

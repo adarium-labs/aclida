@@ -397,6 +397,41 @@ begin
    Root.Add_Exit_Code (App, Config_Get_Id, 67, To_String_Type ("Key not found (EX_NOTFOUND)"));
 
    ---------------------------------------------------------------------------
+   --  7.9 Documentation facts (ADR-0035): carried by the registry dump,
+   --  rendered by aclida-doc into the man and Markdown pages (the --help
+   --  output does not show them).
+   ---------------------------------------------------------------------------
+
+   Root.Set_License
+     (App,
+      Name       => To_String_Type ("Apache License 2.0 with LLVM Exception"),
+      Identifier => To_String_Type ("Apache-2.0 WITH LLVM-exception"),
+      Url        => To_String_Type ("https://spdx.org/licenses/LLVM-exception.html"));
+   Root.Set_Contact
+     (App,
+      Name  => To_String_Type ("Aclida maintainers"),
+      Url   => To_String_Type ("https://example.com/showcase_app"),
+      Email => To_String_Type ("maintainers@example.com"));
+   Root.Set_Man_Manual (App, To_String_Type ("Aclida Showcase"));
+   Root.Add_See_Also (App, Root.Get_Command_Id (App), To_String_Type ("aclida"), 7);
+   Root.Add_File
+     (App,
+      Root.Get_Command_Id (App),
+      To_String_Type ("$XDG_CONFIG_HOME/showcase_app/config.toml"),
+      To_String_Type ("Default configuration read at start-up (override with --config-file)"));
+   Root.Add_Standard
+     (App,
+      Root.Get_Command_Id (App),
+      To_String_Type ("Utility argument syntax follows POSIX.1-2017 sections 12.1 and 12.2."));
+   Root.Add_Custom_Section
+     (App,
+      Root.Get_Command_Id (App),
+      To_String_Type ("DIAGNOSTICS"),
+      To_String_Type ("Errors name the offending argument and point at it on the command line; usage errors exit 2."));
+   Root.Set_Bugs (App, Install_Id, To_String_Type ("Report bugs at https://example.com/showcase_app/issues."));
+   Root.Set_History (App, Install_Id, To_String_Type ("The install command first appeared in showcase_app 0.1.0."));
+
+   ---------------------------------------------------------------------------
    --  8. Constraints (typed-rule API)
    ---------------------------------------------------------------------------
 

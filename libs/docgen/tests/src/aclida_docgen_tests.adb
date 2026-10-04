@@ -69,6 +69,7 @@ with Aclida_Docgen_Markdown_Golden_Tests;
 with Aclida_Docgen_Gates_Tests;
 with Aclida_Docgen_Dump_Fidelity_Tests;
 with Aclida_Docgen_Aclida2_Facets_Tests;
+with Aclida_Docgen_Doc_Facts_Tests;
 
 procedure Aclida_Docgen_Tests is
 
@@ -93,6 +94,7 @@ procedure Aclida_Docgen_Tests is
       Result.Add_Test (Aclida_Docgen_Gates_Tests.Suite);
       Result.Add_Test (Aclida_Docgen_Dump_Fidelity_Tests.Suite);
       Result.Add_Test (Aclida_Docgen_Aclida2_Facets_Tests.Suite);
+      Result.Add_Test (Aclida_Docgen_Doc_Facts_Tests.Suite);
       return Result;
    end All_Tests;
 

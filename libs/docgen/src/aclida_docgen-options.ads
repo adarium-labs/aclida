@@ -153,6 +153,11 @@ is
    --  The suppressible OPTIONAL man sections.  Mandatory sections (NAME,
    --  SYNOPSIS, DESCRIPTION, OPTIONS) are not listed here: passing one of
    --  their names to --no-section is a usage error (FUNC-MAN-023).
+   --  The --no-section spelling of each is the heading with "_" for the
+   --  space (ENVIRONMENT, EXIT_STATUS, SEE_ALSO, ...).  The documentation
+   --  facts sections (ADR-0035, REQ-MAN-017): FILES, STANDARDS, HISTORY,
+   --  BUGS, CUSTOM_SECTIONS (every custom section of the page at once) and
+   --  COPYRIGHT; the contact belongs to AUTHORS.
    type Optional_Section is
      (Sec_Environment,
       Sec_Examples,
@@ -163,7 +168,13 @@ is
       Sec_Constraints,
       Sec_Shortcuts,
       Sec_Notes,
-      Sec_Metadata);
+      Sec_Metadata,
+      Sec_Files,
+      Sec_Standards,
+      Sec_History,
+      Sec_Bugs,
+      Sec_Custom_Sections,
+      Sec_Copyright);
 
    type Section_Suppressions is array (Optional_Section) of Boolean;
 
@@ -177,10 +188,15 @@ is
    --  a non-empty name and an explicit "(S)" section; an omitted section
    --  binds to the tool's final --section value (end-of-parse resolution,
    --  not first-encounter — the --section flag may follow --see-also).
-   --  Man-only: rejected under --format markdown.
+   --  Man-only: rejected under --format markdown.  Bound_To_Run_Section is
+   --  True for a bare NAME when --section was not given: the man renderer
+   --  then binds it to the run's effective section (the dump's
+   --  x-aclida-man.section when declared, ADR-0035); Section holds the
+   --  default meanwhile.
    type Page_Reference is record
-      Name    : Ada.Strings.Unbounded.Unbounded_String;
-      Section : Section_Number := Default_Section;
+      Name                 : Ada.Strings.Unbounded.Unbounded_String;
+      Section              : Section_Number := Default_Section;
+      Bound_To_Run_Section : Boolean := False;
    end record;
 
    package Page_Reference_Vectors is new
@@ -211,6 +227,12 @@ is
       --  non-default value under Format_Markdown is rejected at parse time.
       Section : Section_Number := Default_Section;
 
+      --  True when --section was given on the command line.  Precedence of
+      --  the run's section (ADR-0035, REQ-MAN-017): an explicit --section,
+      --  else the dump's info.x-aclida-man.section, else Section (the
+      --  default 1).
+      Section_Given : Boolean := False;
+
       --  Filename + cross-reference separator (FUNC-MAN-011/021): 1..4
       --  printable-ASCII characters, none of '/' '.' '\' ' ' and no
       --  control characters (validated by Is_Well_Formed_Separator).
@@ -218,9 +240,11 @@ is
       Separator : Ada.Strings.Unbounded.Unbounded_String :=
         Ada.Strings.Unbounded.To_Unbounded_String (Default_Separator);
 
-      --  .TH overrides (FUNC-MAN-012, §4.5); empty = derived default:
-      --  title  — root page only override (subcommand titles remain
-      --           upper-cased qualified page names);
+      --  .TH overrides (FUNC-MAN-012, §4.5); empty = not given.  Each
+      --  overrides the dump's info.x-aclida-man member, which overrides the
+      --  derived default (ADR-0035, REQ-MAN-017):
+      --  title  — root page only (subcommand titles remain upper-cased
+      --           qualified page names);
       --  source — default "<info.title>[ <info.version>]";
       --  manual — default "<info.title>".
       --  Man-only: rejected under --format markdown.

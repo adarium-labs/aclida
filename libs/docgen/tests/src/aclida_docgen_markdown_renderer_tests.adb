@@ -1948,8 +1948,8 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    begin
       Assert
         (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Usage) = 1
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_See_Also) = 14,
-         "the table pins Usage=1 .. See also=14 in the documented assembly order");
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_See_Also) = 20,
+         "the table pins Usage=1 .. See also=20 in the documented assembly order");
       Assert
         (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options) = 3
          and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options_Inherited) = 4
@@ -1958,10 +1958,17 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
          and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Commands) = 7
          and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Shortcuts) = 8
          and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Environment) = 9
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Exit_Status) = 11
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Notes) = 12
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Metadata) = 13,
-         "the optional band keeps the fixed section 4.3 order (REQ-MKDN-011 order)");
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Files) = 10
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Examples) = 11
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Exit_Status) = 12
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Standards) = 13
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_History) = 14
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Notes) = 15
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Bugs) = 16
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Custom_Sections) = 17
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Metadata) = 18
+         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_License) = 19,
+         "the optional band keeps the fixed section 4.3 order (REQ-MKDN-011, REQ-MKDN-013 order)");
       Assert (Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Usage), "Usage is the single unconditional section");
       Assert
         (not Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Options)

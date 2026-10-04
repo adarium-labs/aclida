@@ -207,7 +207,7 @@ Excerpt of a real, generated page — the root of `showcase_app`
 
 ```roff
 .\" Generated from the Command IR JSON dump by aclida-doc; do not edit.
-.TH SHOWCASE_APP 1 "2026-09-24" "showcase_app 0.1.0" "showcase_app"
+.TH SHOWCASE_APP 1 "2026-09-24" "showcase_app 0.1.0" "Aclida Showcase"
 .SH NAME
 showcase_app \- Showcase of every Aclida CLI feature
 .SH SYNOPSIS
@@ -238,14 +238,22 @@ that owns an involved argument), `SUBCOMMANDS` (`.BR` cross-references to every
 generated child page), `SHORTCUTS` (root only), `ENVIRONMENT` (the dump's
 effective, prefix-resolved variable names, rendered verbatim, plus the standalone
 entries with their required / kind / default / allowed / sensitive / presence-mode
-facts, grouped by category), `EXIT STATUS` (from the declared `exitCodes` facet),
-`NOTES` (the epilogue) and `METADATA` (both root only) and `AUTHORS` (from the
-`info.x-aclida-authors` facet) — the root `DESCRIPTION` ends with the value
+facts, grouped by category), `FILES`, `EXAMPLES`, `EXIT STATUS` (from the
+declared `exitCodes` facet), `STANDARDS`, `HISTORY`, `NOTES` (the epilogue, root
+only), `BUGS`, the application's custom sections (their declared title,
+upper-cased), `METADATA` (root only), `AUTHORS` (from the `info.x-aclida-authors`
+facet, closed by the `info.contact` line), `COPYRIGHT` (the `info.license`, root
+only) and `SEE ALSO` (parent, siblings, the command's `x-aclida-see-also` entries
+and the `--see-also` extras) — the root `DESCRIPTION` ends with the value
 precedence when value providers are registered; an enumeration with per-value
 descriptions or aliases gets a values block instead of the `Allowed:` token. Section
 presence follows the dump document (conditional omission, no empty heads);
-`--no-section` also suppresses `CONSTRAINTS`, `SHORTCUTS`, `NOTES` and `METADATA`.
-The complete shape is pinned byte-exactly by the man golden fixtures.
+`--no-section` also suppresses `CONSTRAINTS`, `SHORTCUTS`, `NOTES`, `METADATA`,
+`FILES`, `STANDARDS`, `HISTORY`, `BUGS`, `CUSTOM_SECTIONS` (all custom sections)
+and `COPYRIGHT`. The `.TH` fields and the section follow the precedence
+option (`--section`, `--title`, `--source`, `--manual`) > the dump's
+`info.x-aclida-man` > the derived default (ADR-0035). The complete shape is
+pinned byte-exactly by the man golden fixtures.
 
 ### Markdown
 
@@ -263,6 +271,8 @@ Showcase of every Aclida CLI feature
 Version 0.1.0
 
 Authors: Aclida Contributors, Aclida Showcase Team
+
+Contact: Aclida maintainers <maintainers@example.com>, <https://example.com/showcase_app>
 
 ## Usage
 
@@ -313,8 +323,10 @@ Settings that affect how results are rendered.
 The full root page then carries `## Constraints` (the same English rules as the
 man page), `## Shortcuts`, `## Environment` (the effective, prefix-resolved
 variable names plus the standalone `x-aclida-environments` entries, each with
-one consolidated suffix), `## Exit status` (from the declared `exitCodes`
-facet), `## Notes` (the epilogue) and `## Metadata` (a name / value table) —
+one consolidated suffix), `## Files`, `## Exit status` (from the declared
+`exitCodes` facet), `## Standards`, `## History`, `## Notes` (the epilogue),
+`## Bugs`, the custom sections (title as declared), `## Metadata` (a name /
+value table), `## License` and `## See also` (the `x-aclida-see-also` entries) —
 section presence follows the dump document (conditional omission, no empty
 heads); an enumeration with per-value details gets an `Allowed values for ...:`
 list after its table. No YAML front matter is emitted. The complete shape is

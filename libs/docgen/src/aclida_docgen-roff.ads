@@ -198,6 +198,14 @@ is
    --  @relation(FUNC-MAN-019)
    procedure Append_Br (Target : in out Buffer; Text : String; Section : Options.Section_Number);
 
+   --  Appends ".BR <arguments>" — the alternating bold/roman macro with
+   --  final, already protected arguments (the SEE ALSO list, whose entries
+   --  carry their own sections, REQ-MAN-017).
+   --
+   --  @relation(FUNC-MAN-019)
+   --  @relation(REQ-MAN-017)
+   procedure Append_Br_Arguments (Target : in out Buffer; Arguments : String);
+
    ---------------------------------------------------------------------------
    --  Text-line / paragraph emitters (escape application point, §3.4)
    ---------------------------------------------------------------------------

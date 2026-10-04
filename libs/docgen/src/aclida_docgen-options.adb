@@ -49,6 +49,7 @@ with Aclida.CLI.Types;
 with Aclida.CLI.Commands.Root_Command;
 
 with Aclida_Docgen.Command;
+with Aclida_Docgen.Model;
 
 package body Aclida_Docgen.Options
   with SPARK_Mode => Off
@@ -243,57 +244,23 @@ is
    package Parsed_Ref_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Parsed_Reference);
 
    --  Parses NAME(S) images: bare non-empty name, or NAME + "(S)".
+   --  The shared page-reference parser (Model.Parse_Page_Reference, also
+   --  used for the dump's x-aclida-see-also entries): "git()", "git(1x)",
+   --  "git(10)" are rejected; a bare name resolves its section at
+   --  end-of-parse.
    function Parse_See_Also_Spec (Spec : String; Reference : out Parsed_Reference) return Boolean is
-      Open_At : Natural := 0;
+      Name    : Unbounded_String;
+      Section : Aclida_Docgen.Model.Declared_Man_Section;
    begin
-      if Spec'Length = 0 then
+      if not Aclida_Docgen.Model.Parse_Page_Reference (Spec, Name, Section) then
          return False;
       end if;
-      for I in Spec'Range loop
-         if Spec (I) = '(' then
-            Open_At := I;
-            exit;
-         end if;
-      end loop;
-
-      if Open_At = 0 then
-         --  Bare name: section resolved at end-of-parse.
-         Reference.Name := To_Unbounded_String (Spec);
-         Reference.Explicit := False;
-         return True;
-      end if;
-
-      --  NAME(S): non-empty name, closing paren at the very end, digits
-      --  inside, value within the 1..9 section domain.
-      if Open_At = Spec'First or else Spec (Spec'Last) /= ')' or else Spec'Last <= Open_At then
-         return False;
-      end if;
-      declare
-         Section_Text : constant String := Spec (Open_At + 1 .. Spec'Last - 1);
-         Section      : Natural := 0;
-      begin
-         if Section_Text'Length = 0 then
-            return False;                    --  "git()"
-
-         end if;
-         for C of Section_Text loop
-            if not Is_Digit (C) then
-               return False;                 --  "git(1x)"
-
-            end if;
-         end loop;
-         for C of Section_Text loop
-            Section := 10 * Section + (Character'Pos (C) - Character'Pos ('0'));
-         end loop;
-         if Section not in 1 .. 9 then
-            return False;                    --  "git(10)"
-
-         end if;
-         Reference.Name := To_Unbounded_String (Spec (Spec'First .. Open_At - 1));
+      Reference.Name := Name;
+      Reference.Explicit := Section /= 0;
+      if Section /= 0 then
          Reference.Section := Section;
-         Reference.Explicit := True;
-         return True;
-      end;
+      end if;
+      return True;
    end Parse_See_Also_Spec;
 
    --  Slot resolution of one --no-section field name.  Mandatory section
@@ -323,6 +290,18 @@ is
          Slot := Sec_Notes;
       elsif Name_Image = "METADATA" then
          Slot := Sec_Metadata;
+      elsif Name_Image = "FILES" then
+         Slot := Sec_Files;
+      elsif Name_Image = "STANDARDS" then
+         Slot := Sec_Standards;
+      elsif Name_Image = "HISTORY" then
+         Slot := Sec_History;
+      elsif Name_Image = "BUGS" then
+         Slot := Sec_Bugs;
+      elsif Name_Image = "CUSTOM_SECTIONS" then
+         Slot := Sec_Custom_Sections;
+      elsif Name_Image = "COPYRIGHT" then
+         Slot := Sec_Copyright;
       elsif Name_Image = "NAME"
         or else Name_Image = "SYNOPSIS"
         or else Name_Image = "DESCRIPTION"
@@ -511,6 +490,9 @@ is
       --     of Set_Value_Checks passed.
       Result.Format := Command.Format_Value;
       Result.Section := Section_Number (Command.Section_Value);
+      --  An explicit --section overrides the dump's x-aclida-man.section
+      --  (ADR-0035): the renderer needs to know it was given.
+      Result.Section_Given := Command.Section_Bound;
       Result.Verbose := Command.Verbose_Value;
       Result.Output_Directory := To_Unbounded_String (Command.Output_Dir_Value);
 
@@ -555,6 +537,10 @@ is
          end;
       end loop;
 
+      --  A bare name with no --section keeps Bound_To_Run_Section: the man
+      --  renderer binds it to the run's effective section, which the dump's
+      --  x-aclida-man.section may set (ADR-0035).  An explicit duplicate
+      --  makes the kept entry explicit.
       declare
          Resolved : Page_Reference;
          Found    : Boolean := False;
@@ -562,10 +548,14 @@ is
          for Pending_Ref of Pending_Extras loop
             Resolved := (Name => Pending_Ref.Name, others => <>);
             Resolved.Section := (if Pending_Ref.Explicit then Pending_Ref.Section else Result.Section);
+            Resolved.Bound_To_Run_Section := not Pending_Ref.Explicit and then not Result.Section_Given;
             Found := False;
             for Kept of Result.See_Also_Extras loop
                if Kept.Name = Resolved.Name and then Kept.Section = Resolved.Section then
                   Found := True;
+                  if not Resolved.Bound_To_Run_Section then
+                     Kept.Bound_To_Run_Section := False;
+                  end if;
                end if;
             end loop;
             if not Found then

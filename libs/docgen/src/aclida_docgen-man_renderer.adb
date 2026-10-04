@@ -63,12 +63,87 @@ is
          when H_Subcommands       => "SUBCOMMANDS",
          when H_Shortcuts         => "SHORTCUTS",
          when H_Environment       => "ENVIRONMENT",
+         when H_Files             => "FILES",
          when H_Examples          => "EXAMPLES",
          when H_Exit_Status       => "EXIT STATUS",
+         when H_Standards         => "STANDARDS",
+         when H_History           => "HISTORY",
          when H_Notes             => "NOTES",
+         when H_Bugs              => "BUGS",
+         when H_Custom_Sections   => "",
          when H_Metadata          => "METADATA",
          when H_Authors           => "AUTHORS",
+         when H_Copyright         => "COPYRIGHT",
          when H_See_Also          => "SEE ALSO");
+
+   --  A .SH / .SS argument: protected (hyphens, backslashes, non-ASCII) and
+   --  free of double quotes, which would end a quoted argument (a quote is
+   --  spelled \(dq).
+   function Safe_Heading (Text : String) return String is
+      Protected_Text : constant String := Aclida_Docgen.Roff_Escape.Protect_Output_Line (Text);
+      Result         : Ada.Strings.Unbounded.Unbounded_String;
+   begin
+      for C of Protected_Text loop
+         if C = '"' then
+            Ada.Strings.Unbounded.Append (Result, "\(dq");
+         else
+            Ada.Strings.Unbounded.Append (Result, C);
+         end if;
+      end loop;
+      return Ada.Strings.Unbounded.To_String (Result);
+   end Safe_Heading;
+
+   --  @relation(REQ-MAN-017)
+   function Custom_Heading_Image (Title : String) return String is
+      Upper : String := Title;
+   begin
+      for C of Upper loop
+         if C in 'a' .. 'z' then
+            C := Character'Val (Character'Pos (C) - 32);
+         elsif C = ASCII.LF or else C = ASCII.HT then
+            C := ' ';
+         end if;
+      end loop;
+      --  Upper-cased BEFORE the protection, so no escape is altered.
+      return '"' & Safe_Heading (Upper) & '"';
+   end Custom_Heading_Image;
+
+   --  @relation(REQ-MAN-017)
+   --  @relation(FUNC-MAN-009)
+   function Effective_Section
+     (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
+      return Aclida_Docgen.Options.Section_Number
+   is (if Tool_Options.Section_Given
+       then Tool_Options.Section
+       elsif Document.Man.Section in Aclida_Docgen.Options.Section_Number
+       then Document.Man.Section
+       else Tool_Options.Section);
+
+   --  "<name> <email>, <url>" with the declared members only (the email and
+   --  the URL in angle brackets, the usual author-line form).
+   function Contact_Line (Contact : Contact_Facts) return String is
+      Line : Unbounded_String := Contact.Name;
+   begin
+      if Length (Contact.Email) > 0 then
+         if Length (Line) > 0 then
+            Append (Line, " ");
+         end if;
+         Append (Line, "<" & To_String (Contact.Email) & ">");
+      end if;
+      if Length (Contact.Url) > 0 then
+         if Length (Line) > 0 then
+            Append (Line, ", ");
+         end if;
+         Append (Line, "<" & To_String (Contact.Url) & ">");
+      end if;
+      return To_String (Line);
+   end Contact_Line;
+
+   --  "<name> (<identifier>), <url>" with the declared members only.
+   function License_Line (License : License_Facts) return String
+   is (To_String (License.Name)
+       & (if Length (License.Identifier) > 0 then " (" & To_String (License.Identifier) & ")" else "")
+       & (if Length (License.Url) > 0 then ", <" & To_String (License.Url) & ">" else ""));
 
    ---------------------------------------------------------------------------
    --  Small helpers
@@ -259,23 +334,6 @@ is
          end if;
          return N;
       end Negation_Wrapped;
-
-      --  A .SS heading argument: protected (hyphens, backslashes, non-ASCII)
-      --  and free of double quotes, which would end the quoted argument
-      --  (a quote is spelled \(dq).
-      function Safe_Heading (Text : String) return String is
-         Protected_Text : constant String := Protect_Output_Line (Text);
-         Result         : Ada.Strings.Unbounded.Unbounded_String;
-      begin
-         for C of Protected_Text loop
-            if C = '"' then
-               Append (Result, "\(dq");
-            else
-               Append (Result, C);
-            end if;
-         end loop;
-         return To_String (Result);
-      end Safe_Heading;
 
       --  Opens the .SS group of Name (and its description line) the first
       --  time Name is met in Emitted (first-encounter order).
@@ -724,19 +782,26 @@ is
       --  alphabetically sorted by name with a stable section tiebreak.
       ---------------------------------------------------------------------
 
+      --  Has_Section is False for a dump entry without a section (section 0)
+      --  or one the page-reference parser rejects: a bare name (REQ-MAN-017).
       type Ref_Entry is record
-         Name    : Ada.Strings.Unbounded.Unbounded_String;
-         Section : Section_Number := Default_Section;
+         Name        : Ada.Strings.Unbounded.Unbounded_String;
+         Section     : Section_Number := Default_Section;
+         Has_Section : Boolean := True;
       end record;
       package Ref_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Ref_Entry);
 
       function Ref_Is_Duplicated
-        (Ref_Set : Ref_Vectors.Vector; Ref_Name : String; Ref_Sect : Section_Number) return Boolean
+        (Ref_Set : Ref_Vectors.Vector; Ref_Name : String; Ref_Sect : Section_Number; Has_Section : Boolean := True)
+         return Boolean
       is
          Known : Boolean := False;
       begin
          for Existing of Ref_Set loop
-            if To_String (Existing.Name) = Ref_Name and then Existing.Section = Ref_Sect then
+            if To_String (Existing.Name) = Ref_Name
+              and then Existing.Has_Section = Has_Section
+              and then (not Has_Section or else Existing.Section = Ref_Sect)
+            then
                Known := True;
             end if;
          end loop;
@@ -758,7 +823,12 @@ is
                begin
                   if To_String (Prev.Name) > To_String (T.Name) then
                      Swap := True;
-                  elsif To_String (Prev.Name) = To_String (T.Name) and then Prev.Section > T.Section then
+                  elsif To_String (Prev.Name) = To_String (T.Name)
+                    and then (if Prev.Has_Section = T.Has_Section
+                              then Prev.Has_Section and then Prev.Section > T.Section
+                              else Prev.Has_Section)
+                  then
+                     --  Same name: a bare entry first, then by section.
                      Swap := True;
                   end if;
                   exit when not Swap;
@@ -815,13 +885,18 @@ is
          end;
 
          -------------------------------------------------------------------
-         --  Banner + .TH (FUNC-MAN-012 five fields, section 4.5).
+         --  Banner + .TH (FUNC-MAN-012 five fields, section 4.5).  Each
+         --  field: the aclida-doc option, else the dump's x-aclida-man
+         --  member, else the derived default (REQ-MAN-017, ADR-0035).
+         --  @relation(REQ-MAN-017)
          -------------------------------------------------------------------
          Append_Banner (B);
          declare
             Title_Image : constant String :=
               (if Is_Root_Page and then Length (Tool_Overrides.Title_Override) > 0
                then To_String (Tool_Overrides.Title_Override)
+               elsif Is_Root_Page and then Length (Document.Man.Title) > 0
+               then To_String (Document.Man.Title)
                elsif Is_Root_Page
                then Upper_Protected_Token (To_String (Node.all.Name))
                else Upper_Protected_Token (To_String (Token_Image)));
@@ -829,6 +904,8 @@ is
             Source_Image : constant String :=
               (if Length (Tool_Overrides.Source_Override) > 0
                then To_String (Tool_Overrides.Source_Override)
+               elsif Length (Document.Man.Source) > 0
+               then To_String (Document.Man.Source)
                elsif Length (Document.Title) > 0 and then Length (Document.Version) > 0
                then To_String (Document.Title) & " " & To_String (Document.Version)
                else To_String (Document.Title));
@@ -836,6 +913,8 @@ is
             Manual_Image : constant String :=
               (if Length (Tool_Overrides.Manual_Override) > 0
                then To_String (Tool_Overrides.Manual_Override)
+               elsif Length (Document.Man.Manual) > 0
+               then To_String (Document.Man.Manual)
                else To_String (Document.Title));
          begin
             Append_Th
@@ -908,9 +987,13 @@ is
          --  DESCRIPTION (FUNC-MAN-007).
          -------------------------------------------------------------------
          declare
+            --  info.description (ADR-0035) is the root long description:
+            --  a fallback of the root page, never a second paragraph.
             Description_Source : constant String :=
               (if Length (Node.all.Long_Description) > 0
                then To_String (Node.all.Long_Description)
+               elsif Is_Root_Page and then Length (Document.Description) > 0
+               then To_String (Document.Description)
                else To_String (Node.all.Description));
             Marker             : constant String :=
               (if Length (Node.all.Deprecation_Message) > 0
@@ -1264,6 +1347,23 @@ is
          end if;
 
          -------------------------------------------------------------------
+         --  FILES (REQ-MAN-017): one .TP per file, registration order; the
+         --  path in italic (man-pages(7) convention for file names), the
+         --  description as the body.
+         --  @relation(REQ-MAN-017)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Files) and then not File_Vectors.Is_Empty (Node.all.Files) then
+            Append_Sh (B, Heading_Image (H_Files));
+            for File of Node.all.Files loop
+               Append_Tp (B);
+               Append_Text_Line (B, "\fI" & Protect_Output_Line (To_String (File.Path)) & "\fR");
+               if Length (File.Description) > 0 then
+                  Append_Paragraphs (B, Protect_Output_Line (To_String (File.Description)));
+               end if;
+            end loop;
+         end if;
+
+         -------------------------------------------------------------------
          --  EXAMPLES (FUNC-MAN-017 + REQ-IRJSON-016): each command line in
          --  bold on its own text line (never a macro argument, so quotes
          --  stay literal), then its caption.
@@ -1298,6 +1398,33 @@ is
          end if;
 
          -------------------------------------------------------------------
+         --  STANDARDS and HISTORY (REQ-MAN-017): one paragraph per standard,
+         --  the history text through the paragraph model.
+         --  @relation(REQ-MAN-017)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Standards)
+           and then not String_Vectors.Is_Empty (Node.all.Standards)
+         then
+            Append_Sh (B, Heading_Image (H_Standards));
+            declare
+               First_Standard : Boolean := True;
+            begin
+               for Standard of Node.all.Standards loop
+                  if not First_Standard then
+                     Append_Pp (B);
+                  end if;
+                  First_Standard := False;
+                  Append_Paragraphs (B, Protect_Output_Line (To_String (Standard)));
+               end loop;
+            end;
+         end if;
+
+         if not Tool_Overrides.Suppress_Section (Sec_History) and then Length (Node.all.History) > 0 then
+            Append_Sh (B, Heading_Image (H_History));
+            Append_Paragraphs (B, Protect_Output_Line (To_String (Node.all.History)));
+         end if;
+
+         -------------------------------------------------------------------
          --  NOTES (REQ-MAN-015, root page only): the epilogue through the
          --  paragraph model, closing remarks before AUTHORS / SEE ALSO.
          --  @relation(REQ-MAN-015)
@@ -1308,6 +1435,23 @@ is
          then
             Append_Sh (B, Heading_Image (H_Notes));
             Append_Paragraphs (B, Protect_Output_Line (To_String (Document.Epilogue)));
+         end if;
+
+         -------------------------------------------------------------------
+         --  BUGS, then the custom sections in registration order, each under
+         --  its declared title upper-cased (REQ-MAN-017).
+         --  @relation(REQ-MAN-017)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Bugs) and then Length (Node.all.Bugs) > 0 then
+            Append_Sh (B, Heading_Image (H_Bugs));
+            Append_Paragraphs (B, Protect_Output_Line (To_String (Node.all.Bugs)));
+         end if;
+
+         if not Tool_Overrides.Suppress_Section (Sec_Custom_Sections) then
+            for Custom of Node.all.Custom_Sections loop
+               Append_Sh (B, Custom_Heading_Image (To_String (Custom.Title)));
+               Append_Paragraphs (B, Protect_Output_Line (To_String (Custom.Content)));
+            end loop;
          end if;
 
          -------------------------------------------------------------------
@@ -1334,9 +1478,12 @@ is
          --  AUTHORS (FUNC-MAN-020 + REQ-IRJSON-011): ROOT page only.
          --  @relation(FUNC-MAN-020)
          -------------------------------------------------------------------
+         --  The contact (info.contact, REQ-MAN-017) closes the section:
+         --  "Contact: <name> <email>, <url>" (declared members only).
+         --  @relation(REQ-MAN-017)
          if not Tool_Overrides.Suppress_Section (Sec_Authors)
            and then Is_Root_Page
-           and then String_Vectors.Length (Document.Authors) > 0
+           and then (String_Vectors.Length (Document.Authors) > 0 or else Document.Contact.Present)
          then
             Append_Sh (B, Heading_Image (H_Authors));
             declare
@@ -1349,7 +1496,23 @@ is
                   First_Author := False;
                   Append_Text_Line (B, Protect_Output_Line (To_String (Author)));
                end loop;
+               if Document.Contact.Present then
+                  if not First_Author then
+                     Append_Pp (B);
+                  end if;
+                  Append_Text_Line (B, Protect_Output_Line ("Contact: " & Contact_Line (Document.Contact)));
+               end if;
             end;
+         end if;
+
+         -------------------------------------------------------------------
+         --  COPYRIGHT (REQ-MAN-017, root page only): the license.
+         --  @relation(REQ-MAN-017)
+         -------------------------------------------------------------------
+         if not Tool_Overrides.Suppress_Section (Sec_Copyright) and then Is_Root_Page and then Document.License.Present
+         then
+            Append_Sh (B, Heading_Image (H_Copyright));
+            Append_Text_Line (B, Protect_Output_Line ("License: " & License_Line (Document.License)));
          end if;
 
          -------------------------------------------------------------------
@@ -1368,7 +1531,9 @@ is
                         Token : constant String := Filename.Page_Name (Names, Separator_Img);
                      begin
                         if not Ref_Is_Duplicated (Ref_Set, Token, Run_Section) then
-                           Ref_Set.Append (Ref_Entry'(Name => To_Unbounded_String (Token), Section => Run_Section));
+                           Ref_Set.Append
+                             (Ref_Entry'
+                                (Name => To_Unbounded_String (Token), Section => Run_Section, Has_Section => True));
                         end if;
                      end Add_Auto_Ref;
 
@@ -1395,12 +1560,43 @@ is
                   end;
                end if;
 
-               for Extra of Tool_Overrides.See_Also_Extras loop
-                  if not Ref_Is_Duplicated (Ref_Set, To_String (Extra.Name), Extra.Section) then
-                     Ref_Set.Append (Ref_Entry'(Name => Extra.Name, Section => Extra.Section));
-                  end if;
+               --  The page's own x-aclida-see-also entries (REQ-MAN-017):
+               --  NAME(S) keeps S; a bare NAME (section 0) and an unparsable
+               --  entry are bare names without a section (ADR-0035).
+               for Spec of Node.all.See_Also loop
+                  declare
+                     Ref_Name    : Ada.Strings.Unbounded.Unbounded_String;
+                     Ref_Section : Model.Declared_Man_Section;
+                  begin
+                     if not Model.Parse_Page_Reference (To_String (Spec), Ref_Name, Ref_Section) then
+                        if not Ref_Is_Duplicated (Ref_Set, To_String (Spec), Run_Section, Has_Section => False) then
+                           Ref_Set.Append (Ref_Entry'(Name => Spec, Section => Run_Section, Has_Section => False));
+                        end if;
+                     elsif Ref_Section = 0 then
+                        --  Section 0 = no section (ADR-0035): a bare name.
+                        if not Ref_Is_Duplicated (Ref_Set, To_String (Ref_Name), Run_Section, Has_Section => False) then
+                           Ref_Set.Append (Ref_Entry'(Name => Ref_Name, Section => Run_Section, Has_Section => False));
+                        end if;
+                     elsif not Ref_Is_Duplicated (Ref_Set, To_String (Ref_Name), Ref_Section) then
+                        Ref_Set.Append (Ref_Entry'(Name => Ref_Name, Section => Ref_Section, Has_Section => True));
+                     end if;
+                  end;
                end loop;
 
+               for Extra of Tool_Overrides.See_Also_Extras loop
+                  declare
+                     Bound : constant Section_Number :=
+                       (if Extra.Bound_To_Run_Section then Run_Section else Extra.Section);
+                  begin
+                     if not Ref_Is_Duplicated (Ref_Set, To_String (Extra.Name), Bound) then
+                        Ref_Set.Append (Ref_Entry'(Name => Extra.Name, Section => Bound, Has_Section => True));
+                     end if;
+                  end;
+               end loop;
+
+               --  One .BR line alternating bold names and roman "(S),"
+               --  tails; each entry carries its own section.  A name with a
+               --  space is quoted; a bare entry has a roman "," only.
                if Ref_Set.Length > 0 then
                   Sort_Refs (Ref_Set);
                   Append_Sh (B, Heading_Image (H_See_Also));
@@ -1409,24 +1605,27 @@ is
                   begin
                      for I in Ref_Vectors.Extended_Index range Ref_Set.First_Index .. Ref_Set.Last_Index loop
                         declare
-                           Ref_It : constant Ref_Entry := Ref_Set.Element (I);
+                           Ref_It   : constant Ref_Entry := Ref_Set.Element (I);
+                           Is_Last  : constant Boolean := I = Ref_Set.Last_Index;
+                           Name_Arg : constant String := Protect_Output_Line (To_String (Ref_It.Name));
+                           Tail     : constant String :=
+                             (if Ref_It.Has_Section then "(" & Decimal_Image (Ref_It.Section) & ")" else "")
+                             & (if Is_Last then "" else ",");
                         begin
                            if I > Ref_Set.First_Index then
-                              Joined := Joined & ", ";
+                              Joined := Joined & " ";
                            end if;
-                           if I < Ref_Set.Last_Index then
-                              Joined :=
-                                Joined
-                                & Protect_Output_Line (To_String (Ref_It.Name))
-                                & " ("
-                                & Decimal_Image (Ref_It.Section)
-                                & ")";
+                           if Ada.Strings.Fixed.Index (Name_Arg, " ") > 0 or else Name_Arg'Length = 0 then
+                              Joined := Joined & '"' & Safe_Heading (To_String (Ref_It.Name)) & '"';
                            else
-                              Joined := Joined & Protect_Output_Line (To_String (Ref_It.Name));
+                              Joined := Joined & Name_Arg;
+                           end if;
+                           if Tail'Length > 0 then
+                              Joined := Joined & " " & Tail;
                            end if;
                         end;
                      end loop;
-                     Append_Br (B, To_String (Joined), Run_Section);
+                     Append_Br_Arguments (B, To_String (Joined));
                   end;
                end if;
             end;
@@ -1457,7 +1656,7 @@ is
                   return;
                end if;
                if not Node.all.Hidden then
-                  Render_Page (Chain, Tool_Options.Section, Tool_Options);
+                  Render_Page (Chain, Effective_Section (Document, Tool_Options), Tool_Options);
                end if;
                if Fail then
                   return;

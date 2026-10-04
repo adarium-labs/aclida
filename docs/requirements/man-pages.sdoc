@@ -1904,6 +1904,53 @@ hand-written dump of ``aclida_docgen_aclida2_facets_tests`` only.
 The hidden option named by a constraint is showcase_app's ``--internal``.
 <<<
 
+[REQUIREMENT]
+UID: REQ-MAN-017
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Documentation Facts — FILES, STANDARDS, HISTORY, BUGS, Custom Sections, COPYRIGHT, Contact, SEE ALSO from the Dump, .TH Defaults
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MAN-001
+- TYPE: Parent
+  VALUE: REQ-IRJSON-022
+STATEMENT: >>>
+The reader SHALL accept the documentation facts of REQ-IRJSON-022 (a wrong
+type is a reader error; ``x-aclida-man.section`` outside 1..9 is a reader
+error) and the man renderer SHALL render them (ADR-0035):
+
+* SECTIONS, in the man-pages(7) order: ``FILES`` after ENVIRONMENT (one
+  ``.TP`` per file, the path in italic, the description as body);
+  ``STANDARDS`` and ``HISTORY`` after EXIT STATUS; ``BUGS`` after NOTES;
+  the custom sections after BUGS, each under its declared title (ASCII
+  letters upper-cased), registration order; ``COPYRIGHT`` (``License: <name>
+  (<identifier>), <url>``) on the root page after AUTHORS; the contact
+  (``Contact: <name> <email>, <url>``) as the last paragraph of AUTHORS on
+  the root page. A page shows only the facts of its own command.
+* SEE ALSO: the command's ``x-aclida-see-also`` entries join the derived
+  references and the ``--see-also`` extras, deduplicated by name and section
+  and sorted as today; an entry without a section, or that is not
+  ``name(section)`` (a tolerated-content warning), is shown as a bare name
+  without section.
+* ``.TH`` header and file names: the section is ``--section`` when given,
+  else ``x-aclida-man.section``, else 1 (it also drives the file names and
+  the same-run cross-references); title (root page), source and manual are
+  the explicit aclida-doc option when given, else the dump's
+  ``x-aclida-man`` member, else the current derived default.
+* SUPPRESSION: each new section can be suppressed with ``--no-section``
+  (``FILES``, ``STANDARDS``, ``HISTORY``, ``BUGS``, ``CUSTOM_SECTIONS``,
+  ``COPYRIGHT``; the contact goes with ``AUTHORS``).
+* SHAPE: a license without ``name``, an empty contact, a file without
+  ``path`` or a custom section without ``title`` or ``content`` is a reader
+  error; an unknown built-in role is kept with a warning.
+* A dump without these facts renders byte-identically to before.
+<<<
+COMMENT: >>>
+2026-10-04 (ADR-0035). Pinned by the showcase_app goldens (license,
+contact, manual, see-also, file, standard, custom section on the root;
+bugs and history on ``install``). Markdown twin: REQ-MKDN-013.
+<<<
+
 [[/SECTION]]
 
 [[SECTION]]

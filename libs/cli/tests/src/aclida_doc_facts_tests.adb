@@ -1,0 +1,316 @@
+-------------------------------------------------------------------------------
+--  Aclida_Doc_Facts_Tests - Documentation facts in the Command IR (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-DOCF-001) @relation(FUNC-DOCF-002) @relation(FUNC-DOCF-003)
+--    @relation(FUNC-DOCF-004) @relation(REQ-IRJSON-022)
+
+with Ada.Assertions;
+with Ada.Exceptions;
+with Ada.Strings.Fixed;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.I18n;
+
+with Aclida_Integration_Support;
+with Aclida_Occurrence_Test_Support; use Aclida_Occurrence_Test_Support;
+
+package body Aclida_Doc_Facts_Tests is
+
+   use type Root.Exit_Code;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   function Has (Text : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Text, Pattern) > 0);
+
+   function Pos (Text : String; Pattern : String; From : Positive := 1) return Natural
+   is (if From > Text'Last
+       then 0
+       else Ada.Strings.Fixed.Index (Text (Positive'Max (From, Text'First) .. Text'Last), Pattern));
+
+   function Count (Text : String; Pattern : String) return Natural
+   is (Ada.Strings.Fixed.Count (Text, Pattern));
+
+   --  From Anchor to the next Until_Pattern after it ("" when Anchor is absent).
+   function Slice (Text : String; Anchor : String; Until_Pattern : String) return String is
+      Start : constant Natural := Pos (Text, Anchor);
+      Next  : Natural;
+   begin
+      if Start = 0 then
+         return "";
+      end if;
+      Next := Pos (Text, Until_Pattern, Start + Anchor'Length);
+      return Text (Start .. (if Next = 0 then Text'Last else Next - 1));
+   end Slice;
+
+   function Dump_Of (App : Root.Root_Command_Access) return String is
+      R : constant Aclida_Integration_Support.Captured_Run :=
+        Aclida_Integration_Support.Run_Captured (App, "__dump-registry");
+   begin
+      Assert (R.Code = Root.Exit_Success, "__dump-registry exits 0: " & R.Stderr);
+      return R.Stdout;
+   end Dump_Of;
+
+   --  The info object of a dump (up to the conventions member).
+   function Info_Of (Text : String) return String
+   is (Slice (Text, """info"": {", """conventions"": {"));
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Doc_Facts_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Doc_Facts_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Doc_Facts_Test);
+   overriding
+   procedure Tear_Down (T : in out Doc_Facts_Test);
+
+   overriding
+   function Name (T : Doc_Facts_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Documentation facts in the Command IR (ADR-0035)");
+   end Name;
+
+   overriding
+   procedure Tear_Down (T : in out Doc_Facts_Test) is
+      pragma Unreferenced (T);
+   begin
+      Aclida.CLI.I18n.Deactivate;
+      Reset_Spies;
+   end Tear_Down;
+
+   ---------------------------------------------------------------------------
+   --  info facts
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-DOCF-001) @relation(FUNC-DOCF-002) @relation(FUNC-DOCF-004)
+   procedure Test_Info_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Bare : constant Root.Root_Command_Access := New_App;
+      App  : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Set_Long_Description (App, +"A longer text.");
+      Root.Set_License (App, +"Apache License 2.0", Identifier => +"Apache-2.0");
+      Root.Set_Contact (App, Email => +"team@example.com");
+      Root.Set_Man_Section (App, 8);
+      Root.Set_Man_Manual (App, +"Admin Manual");
+      declare
+         Info      : constant String := Info_Of (Dump_Of (App));
+         Bare_Info : constant String := Info_Of (Dump_Of (Bare));
+      begin
+         Assert (Has (Info, """description"": ""A longer text."""), "info.description: " & Info);
+         Assert
+           (Pos (Info, """summary""") < Pos (Info, """description""")
+            and then Pos (Info, """description""") < Pos (Info, """version"""),
+            "description sits between summary and version");
+         Assert
+           (Has (Info, """license"": {")
+            and then Has (Info, """name"": ""Apache License 2.0""")
+            and then Has (Info, """identifier"": ""Apache-2.0""")
+            and then not Has (Slice (Info, """license"": {", "}"), """url"""),
+            "the declared license members only: " & Info);
+         Assert
+           (Has (Slice (Info, """contact"": {", "}"), """email"": ""team@example.com""")
+            and then not Has (Slice (Info, """contact"": {", "}"), """name"""),
+            "the declared contact members only: " & Info);
+         Assert
+           (Has (Slice (Info, """x-aclida-man"": {", "}"), """section"": 8")
+            and then Has (Slice (Info, """x-aclida-man"": {", "}"), """manual"": ""Admin Manual""")
+            and then not Has (Slice (Info, """x-aclida-man"": {", "}"), """title"""),
+            "the declared man defaults only: " & Info);
+         Assert
+           (not Has (Bare_Info, """license""")
+            and then not Has (Bare_Info, """contact""")
+            and then not Has (Bare_Info, """x-aclida-man""")
+            and then not Has (Bare_Info, """description"""),
+            "nothing is invented: " & Bare_Info);
+      end;
+   end Test_Info_Facts;
+
+   ---------------------------------------------------------------------------
+   --  Per-command facts
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-DOCF-003)
+   procedure Test_Command_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
+   begin
+      Root.Add_See_Also (App, Root_Id, +"aclida", 7);
+      Root.Add_See_Also (App, Root_Id, +"git");
+      Root.Add_File (App, Root_Id, +"/etc/app.conf", +"Configuration");
+      Root.Add_File (App, Root_Id, +"/var/lib/app");
+      Root.Add_Standard (App, Root_Id, +"POSIX.1-2017 utility syntax.");
+      Root.Add_Custom_Section (App, Root_Id, +"DIAGNOSTICS", +"Errors point at the argument.");
+      Root.Set_Bugs (App, Sub_Id, +"First text.");
+      Root.Set_Bugs (App, Sub_Id, +"Report bugs upstream.");
+      Root.Set_History (App, Sub_Id, +"Appeared in 0.1.");
+      declare
+         Text     : constant String := Dump_Of (App);
+         Install  : constant String := Slice (Text, """name"": ""install""", """name"": ""help""");
+         Root_End : constant String := Slice (Text, """x-aclida-see-also""", """x-aclida-constraints""");
+      begin
+         Assert
+           (Has (Root_End, """aclida(7)""")
+            and then Has (Root_End, """git""")
+            and then Pos (Root_End, """aclida(7)""") < Pos (Root_End, """git"""),
+            "see-also: name(section) or name, registration order: " & Root_End);
+         Assert
+           (Has (Root_End, """path"": ""/etc/app.conf""")
+            and then Has (Root_End, """description"": ""Configuration""")
+            and then Has (Root_End, """path"": ""/var/lib/app"""),
+            "files: {path, description?}: " & Root_End);
+         Assert
+           (Count (Slice (Root_End, """path"": ""/var/lib/app""", "}"), """description""") = 0,
+            "a file without description has none");
+         Assert (Has (Root_End, """POSIX.1-2017 utility syntax."""), "standards: " & Root_End);
+         Assert
+           (Has (Root_End, """title"": ""DIAGNOSTICS""")
+            and then Has (Root_End, """content"": ""Errors point at the argument."""),
+            "custom sections: {title, content}: " & Root_End);
+         Assert
+           (Has (Install, """x-aclida-bugs"": ""Report bugs upstream.""")
+            and then not Has (Install, "First text.")
+            and then Count (Text, """x-aclida-bugs""") = 1,
+            "a second Set_Bugs replaces the first, on install only: " & Install);
+         Assert (Has (Install, """x-aclida-history"": ""Appeared in 0.1."""), "history on install: " & Install);
+         Assert
+           (not Has (Install, "x-aclida-see-also") and then not Has (Install, "x-aclida-files"),
+            "the root facts stay on the root node: " & Install);
+         Assert
+           (Pos (Text, """x-aclida-see-also""") < Pos (Text, """x-aclida-files""")
+            and then Pos (Text, """x-aclida-files""") < Pos (Text, """x-aclida-standards""")
+            and then Pos (Text, """x-aclida-standards""") < Pos (Text, """x-aclida-custom-sections"""),
+            "member order: see-also, files, standards, custom sections");
+      end;
+   end Test_Command_Facts;
+
+   --  @relation(FUNC-DOCF-004)
+   procedure Test_Builtin_Roles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Text : constant String := Dump_Of (App);
+   begin
+      Assert
+        (Has (Text, """x-aclida-builtin-role"": ""help""")
+         and then Has (Text, """x-aclida-builtin-role"": ""version""")
+         and then Has (Text, """x-aclida-builtin-role"": ""completion""")
+         and then Has (Text, """x-aclida-builtin-role"": ""complete"""),
+         "the entry-point roles of the built-in commands: " & Text);
+      Assert
+        (Has (Slice (Text, """name"": ""completion""", """x-aclida-builtin-role"""), """x-aclida-builtin"": true"),
+         "the role follows the built-in marker");
+   end Test_Builtin_Roles;
+
+   ---------------------------------------------------------------------------
+   --  Preconditions and help
+   ---------------------------------------------------------------------------
+
+   Pre_App : Root.Root_Command_Access;
+
+   procedure Empty_License is
+   begin
+      Root.Set_License (Pre_App, Empty_String);
+   end Empty_License;
+
+   procedure Empty_Contact is
+   begin
+      Root.Set_Contact (Pre_App);
+   end Empty_Contact;
+
+   procedure Unknown_Command is
+   begin
+      Root.Add_File (Pre_App, Cmd.Command_Id'Last, +"/etc/x");
+   end Unknown_Command;
+
+   procedure Empty_Section_Content is
+   begin
+      Root.Add_Custom_Section (Pre_App, Root.Get_Command_Id (Pre_App), +"NOTES", Empty_String);
+   end Empty_Section_Content;
+
+   generic
+      with procedure Register;
+   function Precondition_Message return String;
+
+   function Precondition_Message return String is
+   begin
+      Register;
+      return "";
+   exception
+      when E : Ada.Assertions.Assertion_Error =>
+         return Ada.Exceptions.Exception_Message (E);
+   end Precondition_Message;
+
+   function License_Message is new Precondition_Message (Empty_License);
+   function Contact_Message is new Precondition_Message (Empty_Contact);
+   function Unknown_Message is new Precondition_Message (Unknown_Command);
+   function Content_Message is new Precondition_Message (Empty_Section_Content);
+
+   --  @relation(FUNC-DOCF-001) @relation(FUNC-DOCF-003)
+   procedure Test_Preconditions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Pre_App := New_App;
+      Assert (Has (License_Message, "Set_License: the license name is empty"), "empty license name");
+      Assert (Has (Contact_Message, "Set_Contact: no contact fact"), "empty contact");
+      Assert (Has (Unknown_Message, "Add_File: unknown Command_Id"), "unknown command");
+      Assert (Has (Content_Message, "Add_Custom_Section: empty content"), "empty section content");
+   end Test_Preconditions;
+
+   --  The --help output does not show the documentation facts.
+   --  @relation(FUNC-DOCF-003)
+   procedure Test_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Plain    : constant Root.Root_Command_Access := New_App;
+      Declared : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Set_License (Declared, +"MIT");
+      Root.Add_See_Also (Declared, Root.Get_Command_Id (Declared), +"git", 1);
+      Root.Add_File (Declared, Root.Get_Command_Id (Declared), +"/etc/app.conf");
+      Root.Set_Bugs (Declared, Root.Get_Command_Id (Declared), +"None known.");
+      Assert
+        (To_UTF_8 (Root.Generate_Help (Declared, Width => 120)) = To_UTF_8 (Root.Generate_Help (Plain, Width => 120)),
+         "the help is unchanged by the documentation facts");
+   end Test_Help_Unchanged;
+
+   ---------------------------------------------------------------------------
+   --  Registration
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Register_Tests (T : in out Doc_Facts_Test) is
+      use AUnit.Test_Cases;
+   begin
+      Add_Routine (T, (Test_Info_Facts'Access, AUnit.Format ("info: description, license, contact, man defaults")));
+      Add_Routine
+        (T,
+         (Test_Command_Facts'Access,
+          AUnit.Format ("command: see-also, files, standards, bugs, history, custom sections")));
+      Add_Routine (T, (Test_Builtin_Roles'Access, AUnit.Format ("built-in commands carry their role")));
+      Add_Routine (T, (Test_Preconditions'Access, AUnit.Format ("declaration preconditions and messages")));
+      Add_Routine (T, (Test_Help_Unchanged'Access, AUnit.Format ("help unchanged by the documentation facts")));
+   end Register_Tests;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Doc_Facts_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Doc_Facts_Tests;

@@ -52,7 +52,6 @@ with Termicap.Dimensions;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.CLI.Command.Serialization;
 
 package body Aclida.CLI.Commands.Root_Command is
 
@@ -1715,6 +1714,118 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       Add_Example (Root, Root.Root_Id, Example);
    end Add_Example;
+
+   ---------------------------------------------------------------------------
+   --  Documentation Facts (FUNC-DOCF-001..004, ADR-0035)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-DOCF-001)
+   procedure Set_License
+     (Root       : Root_Command_Access;
+      Name       : String_Type;
+      Identifier : String_Type := Empty_String;
+      Url        : String_Type := Empty_String) is
+   begin
+      Root.Info_Docs.License_Name := Name;
+      Root.Info_Docs.License_Identifier := Identifier;
+      Root.Info_Docs.License_Url := Url;
+   end Set_License;
+
+   --  @relation(FUNC-DOCF-001)
+   procedure Set_Contact
+     (Root  : Root_Command_Access;
+      Name  : String_Type := Empty_String;
+      Url   : String_Type := Empty_String;
+      Email : String_Type := Empty_String) is
+   begin
+      Root.Info_Docs.Contact_Name := Name;
+      Root.Info_Docs.Contact_Url := Url;
+      Root.Info_Docs.Contact_Email := Email;
+   end Set_Contact;
+
+   --  @relation(FUNC-DOCF-002)
+   procedure Set_Man_Section (Root : Root_Command_Access; Section : Man_Section) is
+   begin
+      Root.Info_Docs.Man_Section := Section;
+   end Set_Man_Section;
+
+   procedure Set_Man_Title (Root : Root_Command_Access; Title : String_Type) is
+   begin
+      Root.Info_Docs.Man_Title := Title;
+   end Set_Man_Title;
+
+   procedure Set_Man_Source (Root : Root_Command_Access; Source : String_Type) is
+   begin
+      Root.Info_Docs.Man_Source := Source;
+   end Set_Man_Source;
+
+   procedure Set_Man_Manual (Root : Root_Command_Access; Manual : String_Type) is
+   begin
+      Root.Info_Docs.Man_Manual := Manual;
+   end Set_Man_Manual;
+
+   --  Append a per-command fact; a single-valued kind (bugs, history)
+   --  replaces the command's previous one.  @relation(FUNC-DOCF-003)
+   procedure Store_Doc_Fact (Root : Root_Command_Access; Fact : Ser.Doc_Fact_Entry) is
+      use type Ser.Doc_Fact_Kind;
+   begin
+      if Fact.Kind = Ser.Fact_Bugs or else Fact.Kind = Ser.Fact_History then
+         for I in 1 .. Natural (Ser.Doc_Fact_Feed_Vectors.Length (Root.Doc_Facts)) loop
+            declare
+               Stored : constant Ser.Doc_Fact_Entry := Ser.Doc_Fact_Feed_Vectors.Element (Root.Doc_Facts, I);
+            begin
+               if Stored.Command_Id = Fact.Command_Id and then Stored.Kind = Fact.Kind then
+                  Ser.Doc_Fact_Feed_Vectors.Replace_Element (Root.Doc_Facts, I, Fact);
+                  return;
+               end if;
+            end;
+         end loop;
+      end if;
+      Ser.Doc_Fact_Feed_Vectors.Append (Root.Doc_Facts, Fact);
+   end Store_Doc_Fact;
+
+   procedure Add_See_Also
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Name : String_Type; Section : See_Also_Section := 0) is
+   begin
+      Store_Doc_Fact
+        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_See_Also, Text => Name, Detail => <>, Section => Section));
+   end Add_See_Also;
+
+   procedure Add_File
+     (Root        : Root_Command_Access;
+      Command_Id  : Cmd.Command_Id;
+      Path        : String_Type;
+      Description : String_Type := Empty_String) is
+   begin
+      Store_Doc_Fact
+        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_File, Text => Path, Detail => Description, Section => 0));
+   end Add_File;
+
+   procedure Add_Standard (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
+   begin
+      Store_Doc_Fact
+        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_Standard, Text => Text, Detail => <>, Section => 0));
+   end Add_Standard;
+
+   procedure Set_Bugs (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
+   begin
+      Store_Doc_Fact
+        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_Bugs, Text => Text, Detail => <>, Section => 0));
+   end Set_Bugs;
+
+   procedure Set_History (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Text : String_Type) is
+   begin
+      Store_Doc_Fact
+        (Root, (Command_Id => Command_Id, Kind => Ser.Fact_History, Text => Text, Detail => <>, Section => 0));
+   end Set_History;
+
+   procedure Add_Custom_Section
+     (Root : Root_Command_Access; Command_Id : Cmd.Command_Id; Title : String_Type; Content : String_Type) is
+   begin
+      Store_Doc_Fact
+        (Root,
+         (Command_Id => Command_Id, Kind => Ser.Fact_Custom_Section, Text => Title, Detail => Content, Section => 0));
+   end Add_Custom_Section;
 
    ---------------------------------------------------------------------------
    --  Recursive Help Flag Addition
@@ -6896,18 +7007,19 @@ package body Aclida.CLI.Commands.Root_Command is
          Input.Help_Long_Name := Args.Get_Long_Name (Args.Argument_Access (Current_Root.Help_Flag));
       end if;
       declare
-         procedure Mark (Id : Cmd.Command_Id_Extended) is
+         procedure Mark (Id : Cmd.Command_Id_Extended; Role : Ser.Builtin_Role := Ser.No_Role) is
          begin
             if Id /= Cmd.No_Command then
-               Ser.Add_Builtin_Command (Input, Cmd.Command_Id (Id));
+               Ser.Add_Builtin_Command (Input, Cmd.Command_Id (Id), Role);
             end if;
          end Mark;
       begin
-         Mark (Current_Root.Builtins.Help_Id);
-         Mark (Current_Root.Builtins.Version_Id);
-         Mark (Current_Root.Builtins.Completion_Id);
-         Mark (Current_Root.Builtins.Complete_Id);
-         Mark (Current_Root.Builtins.Shortcut_Id);
+         --  With their entry-point role (ADR-0035)
+         Mark (Current_Root.Builtins.Help_Id, Ser.Role_Help);
+         Mark (Current_Root.Builtins.Version_Id, Ser.Role_Version);
+         Mark (Current_Root.Builtins.Completion_Id, Ser.Role_Completion);
+         Mark (Current_Root.Builtins.Complete_Id, Ser.Role_Complete);
+         Mark (Current_Root.Builtins.Shortcut_Id, Ser.Role_Shortcut);
          if Current_Root.Builtins.Shortcut_Id /= Cmd.No_Command then
             declare
                Shortcut_Cmd : constant Cmd.Command :=
@@ -6919,6 +7031,10 @@ package body Aclida.CLI.Commands.Root_Command is
             end;
          end if;
       end;
+
+      --  Documentation facts (ADR-0035), registration order
+      Input.Info_Docs := Current_Root.Info_Docs;
+      Input.Doc_Facts := Current_Root.Doc_Facts;
 
       --  Application-wide settings (ADR-0033 §7)
       Input.Epilogue := Current_Root.Epilogue;

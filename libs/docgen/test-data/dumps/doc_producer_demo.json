@@ -4,6 +4,7 @@
   "info": {
     "title": "doc_producer_demo",
     "summary": "Documentation producer reference app (feeds aclida-doc)",
+    "description": "doc_producer_demo is a documentation producer: its command registry\nexists to be exported, not executed.  Dump it with __dump-registry\nand pipe the document into the external aclida-doc renderer to\nobtain one man(7) page per command.",
     "version": "0.1.0",
     "x-aclida-env-prefix": "DOCGEN",
     "x-aclida-authors": [
@@ -553,6 +554,7 @@
         "x-aclida-long-description": "Display help information for any command.",
         "x-aclida-parsing-mode": "direct",
         "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "help",
         "arguments": [
           {
             "name": "command",
@@ -586,7 +588,8 @@
         "name": "version",
         "description": "Display version information",
         "x-aclida-parsing-mode": "direct",
-        "x-aclida-builtin": true
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "version"
       },
       {
         "name": "completion",
@@ -594,6 +597,7 @@
         "x-aclida-long-description": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
         "x-aclida-parsing-mode": "direct",
         "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "completion",
         "options": [
           {
             "name": "--install",
@@ -680,6 +684,7 @@
         "hidden": true,
         "x-aclida-parsing-mode": "direct",
         "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "complete",
         "arguments": [
           {
             "name": "words",

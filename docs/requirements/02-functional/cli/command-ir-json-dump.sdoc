@@ -279,14 +279,19 @@ top-level members, in this order (no other top-level keys):
   * ``"info"``     — the CLI identity block, in this member order:
       - ``title``   — the root command name;
       - ``summary`` — the root description, omitted when empty;
+      - ``description`` — the root long description, omitted when none
+        (REQ-IRJSON-022);
       - ``version`` — the application version, ALWAYS emitted (OpenCLI
         requires it): the empty string ``""`` when none is declared;
+      - ``license``, ``contact``, ``x-aclida-man`` — when declared
+        (REQ-IRJSON-022);
       - ``x-aclida-env-prefix`` — the configured environment prefix,
         omitted when empty;
       - ``x-aclida-authors`` — REQ-IRJSON-011;
       - the application-wide settings of REQ-IRJSON-020.
     Identity fields NOT available in the IR (or the supplemental feed)
-    MUST NOT be fabricated (``contact``, ``license`` are never emitted).
+    MUST NOT be fabricated (``contact`` and ``license`` only when the
+    application declares them, FUNC-DOCF-001).
     Emitted strings are plain strings, not TranslatableText objects
     (REQ-IRJSON-007).
   * ``"conventions"`` — the base OpenCLI parsing conventions, fixed in
@@ -1459,4 +1464,47 @@ ADR-0033 §9, §10.5, §10.6, amended by ADR-0034 (2026-10-04: declaring node
 instead of root only, ``recursive``). The annex Contribution 2 follows.
 Found alongside: ``Exactly_One`` always failed at run time (its pair
 condition was dropped); fixed separately.
+<<<
+
+[REQUIREMENT]
+UID: REQ-IRJSON-022
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Documentation Facts — info description, license, contact, man defaults; per-command see-also, files, standards, bugs, history, custom sections; built-in roles
+RELATIONS:
+- TYPE: Parent
+  VALUE: REQ-IRJSON-002
+- TYPE: Parent
+  VALUE: REQ-IRJSON-003
+STATEMENT: >>>
+The documentation facts of FUNC-DOCF-001..004 SHALL be emitted, each only
+when declared (or derivable), never fabricated (ADR-0035):
+
+* ``info``, after ``summary``: ``description`` (base OpenCLI), the root's
+  long description; after ``version``: ``license`` ``{name, identifier?,
+  url?}`` and ``contact`` ``{name?, url?, email?}`` (base OpenCLI objects),
+  then ``x-aclida-man`` ``{section?, title?, source?, manual?}`` with the
+  declared members only (``section`` a number 1..9).
+* on the command object of the declaring command, after
+  ``x-aclida-environments`` and the prerequisites and overrides, before
+  ``x-aclida-constraints``, in this order: ``x-aclida-see-also`` (strings
+  ``"name(section)"``, or ``"name"`` without a section),
+  ``x-aclida-files`` (``[{path, description?}]``), ``x-aclida-standards``
+  (strings), ``x-aclida-bugs`` and ``x-aclida-history`` (strings),
+  ``x-aclida-custom-sections`` (``[{title, content}]``); arrays in
+  registration order, each member omitted when the command declares none.
+* on each framework-generated command, after ``"x-aclida-builtin": true``:
+  ``x-aclida-builtin-role`` = ``help`` | ``version`` | ``completion`` |
+  ``complete`` | ``shortcut``.
+<<<
+RATIONALE: >>>
+The annex proposed these facts (Contribution 3, §6); a renderer needed
+command-line options of its own to state them, so two consumers of one
+dump documented the application differently. Declared by the application
+and carried by the dump, they make the dump self-sufficient.
+<<<
+COMMENT: >>>
+ADR-0035 (2026-10-04). ``completionEntry`` of the annex is replaced by the
+built-in roles; ``completionDirective``, a value-holder description and
+``interactive`` are not supported (no such fact in the API).
 <<<

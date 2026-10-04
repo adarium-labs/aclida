@@ -174,6 +174,13 @@ is
       Append_Line (Target, ".BR " & Text & " (" & Decimal_Image (Section) & ")");
    end Append_Br;
 
+   --  @relation(FUNC-MAN-019)
+   --  @relation(REQ-MAN-017)
+   procedure Append_Br_Arguments (Target : in out Buffer; Arguments : String) is
+   begin
+      Append_Line (Target, ".BR " & Arguments);
+   end Append_Br_Arguments;
+
    ---------------------------------------------------------------------------
    --  Text-line / paragraph emitters (escape application point)
    ---------------------------------------------------------------------------

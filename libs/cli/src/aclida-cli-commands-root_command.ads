@@ -102,6 +102,7 @@ with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
 with Aclida.Terminal;
 with String_Types.Command_Line;
+private with Aclida.CLI.Command.Serialization;
 
 package Aclida.CLI.Commands.Root_Command is
 
@@ -1406,6 +1407,141 @@ package Aclida.CLI.Commands.Root_Command is
        Root /= null and then Aclida.CLI.Help.Example_Count (Get_Examples (Root, Id)) < Aclida.CLI.Help.Max_Examples;
 
    ---------------------------------------------------------------------------
+   --  Documentation Facts (FUNC-DOCF-001..004, ADR-0035)
+   ---------------------------------------------------------------------------
+   --
+   --  Facts that document the application in the Command IR dump and the
+   --  pages aclida-doc renders from it; the --help output does not show
+   --  them.  Each is emitted only when declared.  Per-command facts belong
+   --  to the page of their command only (no inheritance).
+
+   --  The man-page section of the application's pages.
+   subtype Man_Section is Positive range 1 .. 9;
+
+   --  The section of a SEE ALSO reference; 0 = none ("name" alone).
+   subtype See_Also_Section is Natural range 0 .. 9;
+
+   --  The application license (base OpenCLI info.license): its name, and
+   --  optionally its SPDX identifier and URL.  A second call replaces it.
+   --  @relation(FUNC-DOCF-001)
+   procedure Set_License
+     (Root       : Root_Command_Access;
+      Name       : String_Type;
+      Identifier : String_Type := Empty_String;
+      Url        : String_Type := Empty_String)
+   with
+     Pre =>
+       (Length (Name) > 0
+        or else raise Ada.Assertions.Assertion_Error with "Set_License: the license name is empty (give its name)");
+
+   --  The contact of the application (base OpenCLI info.contact): a name,
+   --  a URL, an e-mail address, at least one of them.  A second call
+   --  replaces it.  @relation(FUNC-DOCF-001)
+   procedure Set_Contact
+     (Root  : Root_Command_Access;
+      Name  : String_Type := Empty_String;
+      Url   : String_Type := Empty_String;
+      Email : String_Type := Empty_String)
+   with
+     Pre =>
+       (Length (Name) > 0
+        or else Length (Url) > 0
+        or else Length (Email) > 0
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Set_Contact: no contact fact (give a name, a URL or an e-mail address)");
+
+   --  Defaults of the man-page header (.TH): the section, the root page
+   --  title, the source and the manual.  An aclida-doc option overrides
+   --  each one (ADR-0035).  @relation(FUNC-DOCF-002)
+   procedure Set_Man_Section (Root : Root_Command_Access; Section : Man_Section);
+
+   --  @relation(FUNC-DOCF-002)
+   procedure Set_Man_Title (Root : Root_Command_Access; Title : String_Type)
+   with Pre => (Length (Title) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Title: empty title");
+
+   --  @relation(FUNC-DOCF-002)
+   procedure Set_Man_Source (Root : Root_Command_Access; Source : String_Type)
+   with Pre => (Length (Source) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Source: empty source");
+
+   --  @relation(FUNC-DOCF-002)
+   procedure Set_Man_Manual (Root : Root_Command_Access; Manual : String_Type)
+   with Pre => (Length (Manual) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Man_Manual: empty manual");
+
+   --  A SEE ALSO reference of command Command_Id: a page name and its man
+   --  section (0 = none).  Registration order.  @relation(FUNC-DOCF-003)
+   procedure Add_See_Also
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Name       : String_Type;
+      Section    : See_Also_Section := 0)
+   with
+     Pre =>
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Add_See_Also: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Length (Name) > 0 or else raise Ada.Assertions.Assertion_Error with "Add_See_Also: empty page name");
+
+   --  A file the command reads or writes (FILES): its path and an optional
+   --  description.  Registration order.  @relation(FUNC-DOCF-003)
+   procedure Add_File
+     (Root        : Root_Command_Access;
+      Command_Id  : Aclida.CLI.Command.Command_Id;
+      Path        : String_Type;
+      Description : String_Type := Empty_String)
+   with
+     Pre =>
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Add_File: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Length (Path) > 0 or else raise Ada.Assertions.Assertion_Error with "Add_File: empty path");
+
+   --  A standard the command conforms to (STANDARDS), one sentence.
+   --  Registration order.  @relation(FUNC-DOCF-003)
+   procedure Add_Standard (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : String_Type)
+   with
+     Pre =>
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Add_Standard: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Length (Text) > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Standard: empty text");
+
+   --  The BUGS text of the command (known defects, how to report one).  A
+   --  second call replaces it.  @relation(FUNC-DOCF-003)
+   procedure Set_Bugs (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : String_Type)
+   with
+     Pre =>
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Set_Bugs: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Length (Text) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_Bugs: empty text");
+
+   --  The HISTORY text of the command.  A second call replaces it.
+   --  @relation(FUNC-DOCF-003)
+   procedure Set_History (Root : Root_Command_Access; Command_Id : Aclida.CLI.Command.Command_Id; Text : String_Type)
+   with
+     Pre =>
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Set_History: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Length (Text) > 0 or else raise Ada.Assertions.Assertion_Error with "Set_History: empty text");
+
+   --  A section of the command's page with a title of its own and a text.
+   --  Registration order.  @relation(FUNC-DOCF-003)
+   procedure Add_Custom_Section
+     (Root       : Root_Command_Access;
+      Command_Id : Aclida.CLI.Command.Command_Id;
+      Title      : String_Type;
+      Content    : String_Type)
+   with
+     Pre =>
+       (Is_Registered_Command (Root, Command_Id)
+        or else raise Ada.Assertions.Assertion_Error
+                  with "Add_Custom_Section: unknown Command_Id (use the root or an Id returned by Add_Subcommand)")
+       and then (Length (Title) > 0 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty title")
+       and then (Length (Content) > 0
+                 or else raise Ada.Assertions.Assertion_Error with "Add_Custom_Section: empty content");
+
+   ---------------------------------------------------------------------------
    --  Main Entry Point
    ---------------------------------------------------------------------------
 
@@ -1944,6 +2080,12 @@ private
 
       --  Epilogue text displayed at bottom of help output
       Epilogue : String_Type := Empty_String;
+
+      --  Documentation facts (ADR-0035), in the form the dump emits them:
+      --  the application-wide ones and the per-command ones, registration
+      --  order (unbounded).  @relation(FUNC-DOCF-001) @relation(FUNC-DOCF-003)
+      Info_Docs : Aclida.CLI.Command.Serialization.Info_Doc_Facts;
+      Doc_Facts : Aclida.CLI.Command.Serialization.Doc_Fact_Feed_Vectors.Vector;
 
       --  Generated Environment variables section toggle for help output
       Env_Section_In_Help : Boolean := False;

@@ -343,6 +343,49 @@ package Aclida.CLI.Command.Serialization is
    --  ADR-0033 §3: the Ids of the framework-generated commands.
    package Command_Id_Feed_Vectors is new Ada.Containers.Vectors (Positive, Cmd.Command_Id);
 
+   --  ADR-0035: the role of a framework-generated command
+   --  ("x-aclida-builtin-role"); No_Role for the shortcut sub-commands.
+   type Builtin_Role is (No_Role, Role_Help, Role_Version, Role_Completion, Role_Complete, Role_Shortcut);
+
+   type Builtin_Role_Entry is record
+      Id   : Cmd.Command_Id;
+      Role : Builtin_Role := No_Role;
+   end record;
+
+   package Builtin_Role_Feed_Vectors is new Ada.Containers.Vectors (Positive, Builtin_Role_Entry);
+
+   --  ADR-0035: one per-command documentation fact, registration order.
+   --  Text is the page name (see-also), path (file), sentence (standard),
+   --  text (bugs, history) or title (custom section); Detail the file
+   --  description or the section content; Section the see-also section
+   --  (0 = none).
+   type Doc_Fact_Kind is (Fact_See_Also, Fact_File, Fact_Standard, Fact_Bugs, Fact_History, Fact_Custom_Section);
+
+   type Doc_Fact_Entry is record
+      Command_Id : Cmd.Command_Id;
+      Kind       : Doc_Fact_Kind := Fact_Standard;
+      Text       : String_Type := Empty_String;
+      Detail     : String_Type := Empty_String;
+      Section    : Natural range 0 .. 9 := 0;
+   end record;
+
+   package Doc_Fact_Feed_Vectors is new Ada.Containers.Vectors (Positive, Doc_Fact_Entry);
+
+   --  ADR-0035: the application-wide documentation facts of "info"; empty
+   --  strings and Man_Section 0 mean "not declared".
+   type Info_Doc_Facts is record
+      License_Name       : String_Type := Empty_String;
+      License_Identifier : String_Type := Empty_String;
+      License_Url        : String_Type := Empty_String;
+      Contact_Name       : String_Type := Empty_String;
+      Contact_Url        : String_Type := Empty_String;
+      Contact_Email      : String_Type := Empty_String;
+      Man_Section        : Natural range 0 .. 9 := 0;
+      Man_Title          : String_Type := Empty_String;
+      Man_Source         : String_Type := Empty_String;
+      Man_Manual         : String_Type := Empty_String;
+   end record;
+
    ---------------------------------------------------------------------------
    --  Dump_Input — everything the emitter needs, built by the caller
    ---------------------------------------------------------------------------
@@ -445,9 +488,16 @@ package Aclida.CLI.Command.Serialization is
       Builtin_Commands : Command_Id_Feed_Vectors.Vector;
       Help_Long_Name   : String_Type := Empty_String;
 
+      --  ADR-0035: the roles of the framework-generated commands.
+      Builtin_Roles : Builtin_Role_Feed_Vectors.Vector;
+
       --  ADR-0033 §9, ADR-0034: constraints with their declaring command
       --  (REQ-IRJSON-021).
       Constraints : Constraint_Feed_Vectors.Vector;
+
+      --  ADR-0035: documentation facts (REQ-IRJSON-022).
+      Info_Docs : Info_Doc_Facts;
+      Doc_Facts : Doc_Fact_Feed_Vectors.Vector;
    end record;
 
    ---------------------------------------------------------------------------
@@ -555,7 +605,11 @@ package Aclida.CLI.Command.Serialization is
 
    --  Mark command Id as framework-generated ("x-aclida-builtin": true).
    --  @relation(REQ-IRJSON-020)
-   procedure Add_Builtin_Command (Input : in out Dump_Input; Id : Cmd.Command_Id);
+   procedure Add_Builtin_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Role : Builtin_Role := No_Role);
+
+   --  Append one per-command documentation fact (ADR-0035), emitted on the
+   --  node of Fact.Command_Id in registration order.  @relation(REQ-IRJSON-022)
+   procedure Add_Doc_Fact (Input : in out Dump_Input; Fact : Doc_Fact_Entry);
 
    --  Register a command the walker must skip entirely (REQ-IRJSON-008: the
    --  emitted document MUST NOT contain "__dump-registry" itself).  The

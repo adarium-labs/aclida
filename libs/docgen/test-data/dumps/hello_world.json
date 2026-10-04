@@ -99,6 +99,7 @@
         "x-aclida-long-description": "Display help information for any command.",
         "x-aclida-parsing-mode": "direct",
         "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "help",
         "arguments": [
           {
             "name": "command",
@@ -130,7 +131,8 @@
         "name": "version",
         "description": "Display version information",
         "x-aclida-parsing-mode": "direct",
-        "x-aclida-builtin": true
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "version"
       },
       {
         "name": "completion",
@@ -138,6 +140,7 @@
         "x-aclida-long-description": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
         "x-aclida-parsing-mode": "direct",
         "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "completion",
         "options": [
           {
             "name": "--install",
@@ -220,6 +223,7 @@
         "hidden": true,
         "x-aclida-parsing-mode": "direct",
         "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "complete",
         "arguments": [
           {
             "name": "words",

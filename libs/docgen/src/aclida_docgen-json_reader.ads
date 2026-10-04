@@ -123,6 +123,12 @@
 --      006 (env facets), 007 (dialect rule; x-aclida-* tolerance),
 --      009/010 (pure-ASCII, deterministic input shape), 011
 --      (x-aclida-authors).
+--    * REQ-IRJSON-022 — the documentation facts (ADR-0035): info
+--      description / license / contact / x-aclida-man (section 1..9, else a
+--      reader error), command x-aclida-see-also / files / standards / bugs /
+--      history / custom-sections / builtin-role; strict shapes, unknown
+--      members and roles and unparsable references warned, never fatal.
+--      @relation(REQ-IRJSON-022)
 --
 --  External Effects: None (pure text-to-model transformation; no I/O).
 --  Thread Safety: Pure function of Data.

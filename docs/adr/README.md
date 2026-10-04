@@ -63,3 +63,4 @@ Each ADR has a status:
 | [0032](0032-command-scoped-environment-variables.md) | Command-Scoped Standalone Environment Variables | accepted |
 | [0033](0033-ir-dialect-alignment-aclida-2.md) | Command IR Dialect Alignment on OpenCLI 0.1: the `aclida-2` Schema | accepted |
 | [0034](0034-command-scoped-constraints.md) | Command-Scoped Constraints | accepted |
+| [0035](0035-documentation-facts-in-the-ir.md) | Documentation Facts in the Command IR | accepted |

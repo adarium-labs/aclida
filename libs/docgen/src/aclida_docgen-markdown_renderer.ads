@@ -39,9 +39,20 @@
 --      | [## Options inherited from parent commands]¶
 --      | [## Arguments (+ **category** groups)]¶ | [## Constraints]¶
 --      | [## Commands (+ **category** groups)]¶ | [## Shortcuts]¶ (root only)
---      | [## Environment (+ **category** groups)]¶ | [## Examples]¶
---      | [## Exit status]¶ | [## Notes]¶ | [## Metadata]¶ (both root only)
---      | [## See also]¶
+--      | [## Environment (+ **category** groups)]¶ | [## Files]¶
+--      | [## Examples]¶ | [## Exit status]¶ | [## Standards]¶ | [## History]¶
+--      | [## Notes]¶ (root only) | [## Bugs]¶ | [## <custom title>]¶...
+--      | [## Metadata]¶ | [## License]¶ (both root only) | [## See also]¶
+--
+--    * Documentation facts (REQ-MKDN-013, ADR-0035), on the page of the
+--      command that declares them: Files ("- `path`: description"),
+--      Standards (one paragraph each), History and Bugs (paragraph model),
+--      the custom sections (heading = the title as declared, content through
+--      the paragraph model); root page only: "Contact: <name> <email>, <url>"
+--      after the Authors line of the header (email and URL as autolinks) and
+--      "## License" ("<name> (`<identifier>`), <url>").  The page's
+--      x-aclida-see-also entries close "## See also" as code spans, verbatim,
+--      in dump order (also on the root page).  x-aclida-man is man-only.
 --
 --    * Header (FUNC-MKDN-005): H1 = info.title (fallback root command
 --      name) on the root page, the qualified command name otherwise; summary
@@ -125,6 +136,7 @@
 --      environment entry parity, root page application information and the
 --      non-goals (@relation(REQ-MKDN-008) @relation(REQ-MKDN-009)
 --      @relation(REQ-MKDN-010) @relation(REQ-MKDN-011) @relation(REQ-MKDN-012)).
+--    * REQ-MKDN-013 — the documentation facts (@relation(REQ-MKDN-013)).
 --    * REQ-MKDN-001 — sibling renderer over the one shared schema core; no
 --      Aclida CLI.* import.
 --    * REQ-MKDN-005 — backend-independent single golden set (plain String
@@ -153,6 +165,8 @@ is
    --  The H2 section kinds a page can carry, in DECLARATION order = the
    --  fixed assembly order of §4.3.  H1 (the document title) is not a
    --  section; H3+ are reserved seams and are not emitted (§4.3).
+   --  H_Custom_Sections stands for every custom section of the page, each
+   --  headed by its title as declared (REQ-MKDN-013).
    type Heading_Kind is
      (H_Usage,
       H_Description,
@@ -163,14 +177,20 @@ is
       H_Commands,
       H_Shortcuts,
       H_Environment,
+      H_Files,
       H_Examples,
       H_Exit_Status,
+      H_Standards,
+      H_History,
       H_Notes,
+      H_Bugs,
+      H_Custom_Sections,
       H_Metadata,
+      H_License,
       H_See_Also);
 
-   --  Positions 1..14 of the fixed §4.3 assembly order.
-   type Order_Position is range 1 .. 14;
+   --  Positions 1..20 of the fixed §4.3 assembly order.
+   type Order_Position is range 1 .. 20;
 
    Section_Order : constant array (Heading_Kind) of Order_Position :=
      [H_Usage             => 1,
@@ -182,11 +202,17 @@ is
       H_Commands          => 7,
       H_Shortcuts         => 8,
       H_Environment       => 9,
-      H_Examples          => 10,
-      H_Exit_Status       => 11,
-      H_Notes             => 12,
-      H_Metadata          => 13,
-      H_See_Also          => 14];
+      H_Files             => 10,
+      H_Examples          => 11,
+      H_Exit_Status       => 12,
+      H_Standards         => 13,
+      H_History           => 14,
+      H_Notes             => 15,
+      H_Bugs              => 16,
+      H_Custom_Sections   => 17,
+      H_Metadata          => 18,
+      H_License           => 19,
+      H_See_Also          => 20];
 
    --  True only for Usage, the single unconditional section (FUNC-MKDN-006);
    --  every other section is omitted when its facet is absent
@@ -199,6 +225,8 @@ is
    --  The English H2 heading image of Kind ("Usage", "Description",
    --  "Options inherited from parent commands", "Exit status", ...).  THE
    --  single origin of the section headings (a future locale seam).
+   --  H_Custom_Sections has no fixed heading (each custom section carries
+   --  its declared title): "".
    --
    --  @relation(FUNC-MKDN-002)
    function Heading_Image (Kind : Heading_Kind) return String;
@@ -239,6 +267,7 @@ is
    --  @relation(REQ-MKDN-001)
    --  @relation(REQ-MKDN-005)
    --  @relation(REQ-MKDN-006)
+   --  @relation(REQ-MKDN-013)
    function Render_Markdown_Tree
      (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
       return Aclida_Docgen.Renderer.Render_Results.Result

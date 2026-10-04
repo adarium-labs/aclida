@@ -47,10 +47,16 @@ is
          when H_Commands          => "Commands",
          when H_Shortcuts         => "Shortcuts",
          when H_Environment       => "Environment",
+         when H_Files             => "Files",
          when H_Examples          => "Examples",
          when H_Exit_Status       => "Exit status",
+         when H_Standards         => "Standards",
+         when H_History           => "History",
          when H_Notes             => "Notes",
+         when H_Bugs              => "Bugs",
+         when H_Custom_Sections   => "",
          when H_Metadata          => "Metadata",
+         when H_License           => "License",
          when H_See_Also          => "See also");
 
    ---------------------------------------------------------------------------
@@ -419,6 +425,63 @@ is
       --  Page sections.
       ---------------------------------------------------------------------
 
+      ---------------------------------------------------------------------
+      --  Documentation facts helpers (REQ-MKDN-013)
+      ---------------------------------------------------------------------
+
+      --  True when Text can be a CommonMark autolink: an absolute URI (a
+      --  scheme of 2..32 letters, digits, '+', '.', '-' starting with a
+      --  letter, then ':') or an email address (one '@' inside), and no
+      --  space, '<', '>', '\' or control character.
+      function Is_Autolink_Safe (Text : String) return Boolean is
+         At_Count : Natural := 0;
+         Colon_At : Natural := 0;
+      begin
+         if Text'Length = 0 then
+            return False;
+         end if;
+         for I in Text'Range loop
+            if Text (I) <= ' ' or else Text (I) in '<' | '>' | '\' | Character'Val (127) then
+               return False;
+            elsif Text (I) = '@' then
+               At_Count := At_Count + 1;
+            elsif Text (I) = ':' and then Colon_At = 0 then
+               Colon_At := I;
+            end if;
+         end loop;
+         if Colon_At - Text'First in 2 .. 32
+           and then Text (Text'First) in 'a' .. 'z' | 'A' .. 'Z'
+           and then (for all C of Text (Text'First .. Colon_At - 1) =>
+                       C in 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '+' | '.' | '-')
+         then
+            return True;
+         end if;
+         return At_Count = 1 and then Text (Text'First) /= '@' and then Text (Text'Last) /= '@';
+      end Is_Autolink_Safe;
+
+      --  "<Text>" (a CommonMark autolink) when safe, else escaped text.
+      function Autolink (Text : String) return String
+      is (if Is_Autolink_Safe (Text) then "<" & Text & ">" else Escape_Table_Cell (Text));
+
+      --  "<name> <email>, <url>" with the declared members only.
+      function Contact_Line (Contact : Contact_Facts) return String is
+         Line : Unbounded_String := To_Unbounded_String (Escape_Table_Cell (To_String (Contact.Name)));
+      begin
+         if Length (Contact.Email) > 0 then
+            if Length (Line) > 0 then
+               Append (Line, " ");
+            end if;
+            Append (Line, Autolink (To_String (Contact.Email)));
+         end if;
+         if Length (Contact.Url) > 0 then
+            if Length (Line) > 0 then
+               Append (Line, ", ");
+            end if;
+            Append (Line, Autolink (To_String (Contact.Url)));
+         end if;
+         return To_String (Line);
+      end Contact_Line;
+
       --  @relation(FUNC-MKDN-005)
       procedure Emit_Header (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector; Is_Root_Page : Boolean) is
          Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
@@ -465,6 +528,11 @@ is
                   Append_Blank (B);
                   Append_Text_Line (B, To_String (Authors_Line));
                end;
+            end if;
+            --  The contact (info.contact, REQ-MKDN-013) follows the authors.
+            if Document.Contact.Present then
+               Append_Blank (B);
+               Append_Raw_Line (B, "Contact: " & Contact_Line (Document.Contact));
             end if;
          end if;
       end Emit_Header;
@@ -529,9 +597,13 @@ is
       end Value_Precedence_Sentence;
 
       procedure Emit_Description (B : in out Buffer; Node : Command_Ptr; Is_Root_Page : Boolean) is
+         --  info.description (ADR-0035) is the root long description: a
+         --  fallback of the root page, never a second paragraph.
          Source     : constant String :=
            (if Length (Node.all.Long_Description) > 0
             then To_String (Node.all.Long_Description)
+            elsif Is_Root_Page and then Length (Document.Description) > 0
+            then To_String (Document.Description)
             else To_String (Node.all.Description));
          Precedence : constant String := (if Is_Root_Page then Value_Precedence_Sentence else "");
          Have_Text  : Boolean := False;
@@ -1184,33 +1256,134 @@ is
          end loop;
       end Emit_Metadata;
 
-      procedure Emit_See_Also (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
-         Node : constant Command_Ptr := Chain.Element (Chain.Last_Index);
+      ---------------------------------------------------------------------
+      --  Documentation facts (REQ-MKDN-013, ADR-0035): on the page of the
+      --  command that declares them, in the man relative order.
+      ---------------------------------------------------------------------
+
+      --  Files: "- `path`: description", registration order.
+      --  @relation(REQ-MKDN-013)
+      procedure Emit_Files (B : in out Buffer; Node : Command_Ptr) is
       begin
-         if Natural (Chain.Length) = 1 then
+         if File_Vectors.Is_Empty (Node.all.Files) then
             return;
          end if;
-         declare
-            Parent_Node  : constant Command_Ptr := Chain.Element (Chain.Last_Index - 1);
-            Parent_Chain : Command_Ptr_Vectors.Vector;
-         begin
-            for I in Chain.First_Index .. Chain.Last_Index - 1 loop
-               Parent_Chain.Append (Chain.Element (I));
-            end loop;
+         Begin_Section (B, Heading_Image (H_Files));
+         for File of Node.all.Files loop
+            Append_List_Item
+              (B,
+               Code_Span (To_String (File.Path))
+               & (if Length (File.Description) > 0
+                  then ": " & Escape_Table_Cell (To_String (File.Description))
+                  else ""));
+         end loop;
+      end Emit_Files;
 
-            Begin_Section (B, Heading_Image (H_See_Also));
-            Append_List_Item (B, Link_Of (Parent_Chain));
-            for Sibling of Visible_Subcommands (Parent_Node) loop
-               if Sibling /= Node then
-                  declare
-                     Sibling_Chain : Command_Ptr_Vectors.Vector := Parent_Chain;
-                  begin
-                     Sibling_Chain.Append (Sibling);
-                     Append_List_Item (B, Link_Of (Sibling_Chain));
-                  end;
+      --  Standards: one paragraph per entry.
+      --  @relation(REQ-MKDN-013)
+      procedure Emit_Standards (B : in out Buffer; Node : Command_Ptr) is
+         First : Boolean := True;
+      begin
+         if String_Vectors.Is_Empty (Node.all.Standards) then
+            return;
+         end if;
+         Begin_Section (B, Heading_Image (H_Standards));
+         for Standard of Node.all.Standards loop
+            if not First then
+               Append_Blank (B);
+            end if;
+            First := False;
+            Append_Paragraphs (B, To_String (Standard));
+         end loop;
+      end Emit_Standards;
+
+      --  History or Bugs: the text through the paragraph model.
+      --  @relation(REQ-MKDN-013)
+      procedure Emit_Text_Section (B : in out Buffer; Kind : Heading_Kind; Text : Unbounded_String) is
+      begin
+         if Length (Text) = 0 then
+            return;
+         end if;
+         Begin_Section (B, Heading_Image (Kind));
+         Append_Paragraphs (B, To_String (Text));
+      end Emit_Text_Section;
+
+      --  The custom sections, registration order, each under its title as
+      --  declared (one line, escaped).
+      --  @relation(REQ-MKDN-013)
+      procedure Emit_Custom_Sections (B : in out Buffer; Node : Command_Ptr) is
+      begin
+         for Custom of Node.all.Custom_Sections loop
+            Begin_Section (B, Escape_Table_Cell (To_String (Custom.Title)));
+            Append_Paragraphs (B, To_String (Custom.Content));
+         end loop;
+      end Emit_Custom_Sections;
+
+      --  License (root page only): "<name> (`<identifier>`), <url>".
+      --  @relation(REQ-MKDN-013)
+      procedure Emit_License (B : in out Buffer; Is_Root_Page : Boolean) is
+         License : Model.License_Facts renames Document.License;
+      begin
+         if not Is_Root_Page or else not License.Present then
+            return;
+         end if;
+         Begin_Section (B, Heading_Image (H_License));
+         Append_Raw_Line
+           (B,
+            Escape_Table_Cell (To_String (License.Name))
+            & (if Length (License.Identifier) > 0 then " (" & Code_Span (To_String (License.Identifier)) & ")" else "")
+            & (if Length (License.Url) > 0 then ", " & Autolink (To_String (License.Url)) else ""));
+      end Emit_License;
+
+      --  See also: the parent and the visible siblings (links), then the
+      --  page's x-aclida-see-also entries as code spans, verbatim, in dump
+      --  order without duplicates (REQ-MKDN-013; also on the root page).
+      procedure Emit_See_Also (B : in out Buffer; Chain : Command_Ptr_Vectors.Vector) is
+         Node   : constant Command_Ptr := Chain.Element (Chain.Last_Index);
+         Opened : Boolean := False;
+
+         procedure Item (Text : String) is
+         begin
+            if not Opened then
+               Begin_Section (B, Heading_Image (H_See_Also));
+               Opened := True;
+            end if;
+            Append_List_Item (B, Text);
+         end Item;
+      begin
+         if Natural (Chain.Length) > 1 then
+            declare
+               Parent_Node  : constant Command_Ptr := Chain.Element (Chain.Last_Index - 1);
+               Parent_Chain : Command_Ptr_Vectors.Vector;
+            begin
+               for I in Chain.First_Index .. Chain.Last_Index - 1 loop
+                  Parent_Chain.Append (Chain.Element (I));
+               end loop;
+
+               Item (Link_Of (Parent_Chain));
+               for Sibling of Visible_Subcommands (Parent_Node) loop
+                  if Sibling /= Node then
+                     declare
+                        Sibling_Chain : Command_Ptr_Vectors.Vector := Parent_Chain;
+                     begin
+                        Sibling_Chain.Append (Sibling);
+                        Item (Link_Of (Sibling_Chain));
+                     end;
+                  end if;
+               end loop;
+            end;
+         end if;
+         for Index in Node.all.See_Also.First_Index .. Node.all.See_Also.Last_Index loop
+            declare
+               Spec : constant Unbounded_String := Node.all.See_Also.Element (Index);
+            begin
+               if not (for some Earlier in Node.all.See_Also.First_Index .. Index - 1 =>
+                         Node.all.See_Also.Element (Earlier) = Spec)
+               then
+                  Item (Code_Span (To_String (Spec)));
                end if;
-            end loop;
-         end;
+            end;
+         end loop;
       end Emit_See_Also;
 
       ---------------------------------------------------------------------
@@ -1233,10 +1406,16 @@ is
          Emit_Commands (B, Chain);
          Emit_Shortcuts (B, Is_Root_Page);
          Emit_Environment (B, Chain);
+         Emit_Files (B, Node);
          Emit_Examples (B, Node);
          Emit_Exit_Status (B, Node);
+         Emit_Standards (B, Node);
+         Emit_Text_Section (B, H_History, Node.all.History);
          Emit_Notes (B, Is_Root_Page);
+         Emit_Text_Section (B, H_Bugs, Node.all.Bugs);
+         Emit_Custom_Sections (B, Node);
          Emit_Metadata (B, Node, Is_Root_Page);
+         Emit_License (B, Is_Root_Page);
          Emit_See_Also (B, Chain);
 
          Pages_Report.Append

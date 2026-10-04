@@ -439,8 +439,8 @@ package body Aclida_Docgen_Renderer_Tests is
       pragma Unreferenced (T);
    begin
       Assert
-        (Section_Order (H_Name) = 1 and then Section_Order (H_See_Also) = 16,
-         "the table pins NAME=1 .. SEE ALSO=16 in the documented assembly order");
+        (Section_Order (H_Name) = 1 and then Section_Order (H_See_Also) = 22,
+         "the table pins NAME=1 .. SEE ALSO=22 in the documented assembly order");
       Assert
         (Section_Order (H_Options_Inherited) = 5
          and then Section_Order (H_Arguments) = 6
@@ -448,12 +448,25 @@ package body Aclida_Docgen_Renderer_Tests is
          and then Section_Order (H_Subcommands) = 8
          and then Section_Order (H_Shortcuts) = 9
          and then Section_Order (H_Environment) = 10
-         and then Section_Order (H_Examples) = 11
-         and then Section_Order (H_Exit_Status) = 12
-         and then Section_Order (H_Notes) = 13
-         and then Section_Order (H_Metadata) = 14
-         and then Section_Order (H_Authors) = 15,
-         "the optional band keeps the man-pages(7) canonical listing (REQ-MAN-015 order)");
+         and then Section_Order (H_Files) = 11
+         and then Section_Order (H_Examples) = 12
+         and then Section_Order (H_Exit_Status) = 13
+         and then Section_Order (H_Standards) = 14
+         and then Section_Order (H_History) = 15
+         and then Section_Order (H_Notes) = 16
+         and then Section_Order (H_Bugs) = 17
+         and then Section_Order (H_Custom_Sections) = 18
+         and then Section_Order (H_Metadata) = 19
+         and then Section_Order (H_Authors) = 20
+         and then Section_Order (H_Copyright) = 21,
+         "the optional band keeps the man-pages(7) canonical listing (REQ-MAN-015, REQ-MAN-017 order)");
+      for Kind in Heading_Kind loop
+         if Kind /= Heading_Kind'First then
+            Assert
+              (Section_Order (Kind) = Section_Order (Heading_Kind'Pred (Kind)) + 1,
+               "declaration order is the assembly order");
+         end if;
+      end loop;
       Assert
         (Is_Mandatory (H_Name)
          and Is_Mandatory (H_Synopsis)

@@ -38,10 +38,13 @@
 --        | [.SH ARGUMENTS (+ .SS category groups)]¶
 --        | [.SH CONSTRAINTS]¶ (REQ-MAN-012) | [.SH SUBCOMMANDS]¶
 --        | [.SH SHORTCUTS]¶ (root only, REQ-MAN-015)
---        | [.SH ENVIRONMENT (+ .SS category groups)]¶ | [.SH EXAMPLES]¶
---        | [.SH EXIT STATUS]¶
---        | [.SH NOTES]¶ | [.SH METADATA]¶ (both root only, REQ-MAN-015)
---        | [.SH AUTHORS]¶ (root page only)
+--        | [.SH ENVIRONMENT (+ .SS category groups)]¶ | [.SH FILES]¶
+--        | [.SH EXAMPLES]¶ | [.SH EXIT STATUS]¶ | [.SH STANDARDS]¶
+--        | [.SH HISTORY]¶ | [.SH NOTES]¶ (root only, REQ-MAN-015)
+--        | [.SH BUGS]¶ | [.SH <CUSTOM TITLE>]¶... (REQ-MAN-017)
+--        | [.SH METADATA]¶ (root only, REQ-MAN-015)
+--        | [.SH AUTHORS]¶ (root page only; the contact closes it)
+--        | [.SH COPYRIGHT]¶ (root page only, the license, REQ-MAN-017)
 --        | [.SH SEE ALSO]¶  (last; man-pages(7) canonical order)
 --
 --      Sections whose facets are absent are omitted entirely — no empty
@@ -98,8 +101,20 @@
 --    * SEE ALSO (FUNC-MAN-019 + REQ-MAN-008 + gate layout): comma-
 --      separated .BR list, alphabetically sorted (byte-wise, stable
 --      tiebreak); contents = parent page ref + all non-hidden SIBLING
---      refs (excluding self) + caller --see-also extras (deduped by
---      name+section against the auto set); child refs never appear here.
+--      refs (excluding self) + the page's x-aclida-see-also entries +
+--      caller --see-also extras (deduped by name+section against the auto
+--      set); child refs never appear here.  A bare --see-also NAME binds
+--      to the run's section; a dump entry without a section (section 0) or
+--      one the page-reference parser rejects is a bare bold name without a
+--      section, distinct from any NAME(S) (REQ-MAN-017).
+--    * Documentation facts (REQ-MAN-017, ADR-0035), on the page of the
+--      command that declares them: FILES (.TP, the path in italic, the
+--      description as body), STANDARDS (one paragraph per entry), HISTORY
+--      and BUGS (the paragraph model), the custom sections (heading =
+--      Custom_Heading_Image); root page only: the contact as the last
+--      AUTHORS paragraph ("Contact: <name> <email>, <url>"), COPYRIGHT (the
+--      license: "License: <name> (<identifier>), <url>").  .TH precedence:
+--      --section/--title/--source/--manual > info.x-aclida-man > derived.
 --    * CONSTRAINTS (REQ-MAN-012): one .IP bullet per root-scoped constraint
 --      that the page's scope shows (the root page: all; another page: those
 --      that reference one of its command's arguments; a constraint naming a
@@ -126,8 +141,9 @@
 --      same Page_Filename are a Failure (Kind K_Invalid_Dump; §7.2 exit 2).
 --
 --  Requirements Coverage:
---    * REQ-MAN-012, 013, 014, 015 (@relation(REQ-MAN-012)
---      @relation(REQ-MAN-013) @relation(REQ-MAN-014) @relation(REQ-MAN-015))
+--    * REQ-MAN-012, 013, 014, 015, 017 (@relation(REQ-MAN-012)
+--      @relation(REQ-MAN-013) @relation(REQ-MAN-014) @relation(REQ-MAN-015)
+--      @relation(REQ-MAN-017))
 --    * FUNC-MAN-004, 005, 006, 007, 008, 010, 015, 016, 017, 018, 019,
 --      020, 026 — pages, sections, cross-references, determinism,
 --      condensation above.
@@ -163,6 +179,10 @@ is
    --  All section kinds a page can carry, in DECLARATION order = the fixed
    --  assembly order of §4.3.  The first four are mandatory and never
    --  move or disappear (FUNC-MAN-008/023).
+   --  H_Custom_Sections stands for every custom section of the page
+   --  (x-aclida-custom-sections, registration order): each one is headed
+   --  by its declared title, upper-cased (ASCII letters) as man-pages(7)
+   --  headings are (REQ-MAN-017).
    type Heading_Kind is
      (H_Name,
       H_Synopsis,
@@ -174,17 +194,23 @@ is
       H_Subcommands,
       H_Shortcuts,
       H_Environment,
+      H_Files,
       H_Examples,
       H_Exit_Status,
+      H_Standards,
+      H_History,
       H_Notes,
+      H_Bugs,
+      H_Custom_Sections,
       H_Metadata,
       H_Authors,
+      H_Copyright,
       H_See_Also);
 
-   --  Positions 1..16 of the fixed §4.3 assembly order.  The table is the
+   --  Positions 1..22 of the fixed §4.3 assembly order.  The table is the
    --  documented FUNC-MAN-023 seam: a future --section-order option is a
    --  list permutation validated against these positions, not a redesign.
-   type Order_Position is range 1 .. 16;
+   type Order_Position is range 1 .. 22;
 
    Section_Order : constant array (Heading_Kind) of Order_Position :=
      [H_Name              => 1,
@@ -197,12 +223,18 @@ is
       H_Subcommands       => 8,
       H_Shortcuts         => 9,
       H_Environment       => 10,
-      H_Examples          => 11,
-      H_Exit_Status       => 12,
-      H_Notes             => 13,
-      H_Metadata          => 14,
-      H_Authors           => 15,
-      H_See_Also          => 16];
+      H_Files             => 11,
+      H_Examples          => 12,
+      H_Exit_Status       => 13,
+      H_Standards         => 14,
+      H_History           => 15,
+      H_Notes             => 16,
+      H_Bugs              => 17,
+      H_Custom_Sections   => 18,
+      H_Metadata          => 19,
+      H_Authors           => 20,
+      H_Copyright         => 21,
+      H_See_Also          => 22];
 
    --  True for the four mandatory sections (NAME, SYNOPSIS, DESCRIPTION,
    --  OPTIONS): they cannot be suppressed or reordered (FUNC-MAN-023).
@@ -214,10 +246,33 @@ is
    --  The English heading image of Kind ("NAME", "SYNOPSIS", "OPTIONS
    --  INHERITED FROM PARENT COMMANDS", ...).  THE single origin of
    --  headings (FUNC-MAN-024 seam): a future locale parameter replaces
-   --  exactly this lookup.
+   --  exactly this lookup.  H_Custom_Sections has no fixed heading (its
+   --  sections carry their declared titles): "" .
    --
    --  @relation(FUNC-MAN-024)
    function Heading_Image (Kind : Heading_Kind) return String;
+
+   --  The man heading of a custom section: its declared title with the
+   --  ASCII letters a-z upper-cased (man-pages(7) headings are upper case;
+   --  other characters, non-ASCII letters included, are kept), then
+   --  protected for a .SH argument.  The Markdown renderer keeps the title
+   --  as declared.
+   --
+   --  @relation(REQ-MAN-017)
+   function Custom_Heading_Image (Title : String) return String;
+
+   --  The man section of the run (ADR-0035): an explicit --section
+   --  (Tool_Options.Section_Given), else the dump's info.x-aclida-man
+   --  section when declared, else Tool_Options.Section (default 1).  It
+   --  numbers every page, its filename and every same-run cross-reference
+   --  (FUNC-MAN-009), and binds the section-less --see-also extras (a
+   --  section-less dump reference stays without a section, ADR-0035).
+   --
+   --  @relation(REQ-MAN-017)
+   --  @relation(FUNC-MAN-009)
+   function Effective_Section
+     (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)
+      return Aclida_Docgen.Options.Section_Number;
 
    --  REQ-MAN-004 contract predicate over rendered pages: every filename
    --  and every page body is pure ASCII (printable + LF + HT).
@@ -264,6 +319,7 @@ is
    --  @relation(REQ-MAN-013)
    --  @relation(REQ-MAN-014)
    --  @relation(REQ-MAN-015)
+   --  @relation(REQ-MAN-017)
    --  @relation(REQ-MKDN-001)
    function Render_Man_Tree
      (Document : Aclida_Docgen.Model.Document; Tool_Options : Aclida_Docgen.Options.Tool_Options)

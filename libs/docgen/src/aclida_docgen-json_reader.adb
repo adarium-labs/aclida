@@ -1234,6 +1234,118 @@ is
       end Parse_Shortcuts_Value;
 
       ---------------------------------------------------------------------
+      --  Documentation facts of info (ADR-0035, REQ-IRJSON-022): strict
+      --  shapes (a wrong JSON type is a reader error), unknown members
+      --  tolerated like everywhere else (section 3.5).
+      ---------------------------------------------------------------------
+
+      --  info.license {name, identifier?, url?}: the name is the license's
+      --  identity, an object without it is a schema violation.
+      --  @relation(REQ-IRJSON-022)
+      procedure Parse_License_Value is
+         Read_License : Model.License_Facts;
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "name" then
+               Parse_String_Value (Read_License.Name);
+            elsif Key_Text = "identifier" then
+               Parse_String_Value (Read_License.Identifier);
+            elsif Key_Text = "url" then
+               Parse_String_Value (Read_License.Url);
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
+      begin
+         Parse ("license");
+         if not Fail and then Length (Read_License.Name) = 0 then
+            Fail_Now ("a license must carry its name");
+         end if;
+         if not Fail then
+            Read_License.Present := True;
+            Doc.License := Read_License;
+         end if;
+      end Parse_License_Value;
+
+      --  info.contact {name?, url?, email?}: at least one member.
+      --  @relation(REQ-IRJSON-022)
+      procedure Parse_Contact_Value is
+         Read_Contact : Model.Contact_Facts;
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "name" then
+               Parse_String_Value (Read_Contact.Name);
+            elsif Key_Text = "url" then
+               Parse_String_Value (Read_Contact.Url);
+            elsif Key_Text = "email" then
+               Parse_String_Value (Read_Contact.Email);
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
+      begin
+         Parse ("contact");
+         if not Fail
+           and then Length (Read_Contact.Name) = 0
+           and then Length (Read_Contact.Url) = 0
+           and then Length (Read_Contact.Email) = 0
+         then
+            Fail_Now ("a contact must carry a name, a url or an email");
+         end if;
+         if not Fail then
+            Read_Contact.Present := True;
+            Doc.Contact := Read_Contact;
+         end if;
+      end Parse_Contact_Value;
+
+      --  info.x-aclida-man {section?, title?, source?, manual?}: the
+      --  declared man-page header defaults; a section outside 1..9 is a
+      --  schema violation (the man section domain, ADR-0035).
+      --  @relation(REQ-IRJSON-022)
+      procedure Parse_Man_Value is
+         Read_Man : Model.Man_Defaults;
+
+         procedure Member (Key_Text : String) is
+         begin
+            if Key_Text = "section" then
+               declare
+                  Value : Integer;
+               begin
+                  Parse_Integer_Value (Value);
+                  if not Fail then
+                     if Value in 1 .. 9 then
+                        Read_Man.Section := Value;
+                     else
+                        Fail_Now ("x-aclida-man.section must be a man section from 1 to 9");
+                     end if;
+                  end if;
+               end;
+            elsif Key_Text = "title" then
+               Parse_String_Value (Read_Man.Title);
+            elsif Key_Text = "source" then
+               Parse_String_Value (Read_Man.Source);
+            elsif Key_Text = "manual" then
+               Parse_String_Value (Read_Man.Manual);
+            else
+               Skip_Unknown_Member (Key_Text);
+            end if;
+         end Member;
+
+         procedure Parse is new Parse_Object (Member);
+      begin
+         Parse ("x-aclida-man");
+         if not Fail then
+            Doc.Man := Read_Man;
+         end if;
+      end Parse_Man_Value;
+
+      ---------------------------------------------------------------------
       --  Info object (identity fields + root-only x-aclida-* facets)
       ---------------------------------------------------------------------
 
@@ -1286,6 +1398,15 @@ is
                   Parse_String_Array (Doc.Value_Providers, "x-aclida-value-providers");
                elsif Key_Text = "x-aclida-shortcuts" then
                   Parse_Shortcuts_Value;
+               elsif Key_Text = "description" then
+                  --  Base OpenCLI (ADR-0035): the root long description
+                  Parse_String_Value (Doc.Description);
+               elsif Key_Text = "license" then
+                  Parse_License_Value;
+               elsif Key_Text = "contact" then
+                  Parse_Contact_Value;
+               elsif Key_Text = "x-aclida-man" then
+                  Parse_Man_Value;
                elsif Is_X_Member (Key_Text) then
                   Skip_Value;    --  open extension namespace, silent
                else
@@ -1974,6 +2095,78 @@ is
       end Parse_Example_Value;
 
       ---------------------------------------------------------------------
+      --  Documentation facts of a command (ADR-0035, REQ-IRJSON-022)
+      ---------------------------------------------------------------------
+
+      --  x-aclida-files [{path, description?}]: the path is required.
+      --  @relation(REQ-IRJSON-022)
+      procedure Parse_Files_Value (Node : Model.Command_Ptr) is
+         procedure File_Element (Index : Natural) is
+            pragma Unreferenced (Index);
+            Read_File : Model.File_Node;
+
+            procedure Member (Key_Text : String) is
+            begin
+               if Key_Text = "path" then
+                  Parse_String_Value (Read_File.Path);
+               elsif Key_Text = "description" then
+                  Parse_String_Value (Read_File.Description);
+               else
+                  Skip_Unknown_Member (Key_Text);
+               end if;
+            end Member;
+
+            procedure Parse is new Parse_Object (Member);
+         begin
+            Parse ("a file entry");
+            if not Fail and then Length (Read_File.Path) = 0 then
+               Fail_Now ("a file entry must carry its path");
+            end if;
+            if not Fail then
+               Node.all.Files.Append (Read_File);
+            end if;
+         end File_Element;
+
+         procedure Parse_Files is new Parse_Array (File_Element);
+      begin
+         Parse_Files ("x-aclida-files");
+      end Parse_Files_Value;
+
+      --  x-aclida-custom-sections [{title, content}]: both required.
+      --  @relation(REQ-IRJSON-022)
+      procedure Parse_Custom_Sections_Value (Node : Model.Command_Ptr) is
+         procedure Section_Element (Index : Natural) is
+            pragma Unreferenced (Index);
+            Read_Section : Model.Custom_Section_Node;
+
+            procedure Member (Key_Text : String) is
+            begin
+               if Key_Text = "title" then
+                  Parse_String_Value (Read_Section.Title);
+               elsif Key_Text = "content" then
+                  Parse_String_Value (Read_Section.Content);
+               else
+                  Skip_Unknown_Member (Key_Text);
+               end if;
+            end Member;
+
+            procedure Parse is new Parse_Object (Member);
+         begin
+            Parse ("a custom section");
+            if not Fail and then (Length (Read_Section.Title) = 0 or else Length (Read_Section.Content) = 0) then
+               Fail_Now ("a custom section must carry its title and its content");
+            end if;
+            if not Fail then
+               Node.all.Custom_Sections.Append (Read_Section);
+            end if;
+         end Section_Element;
+
+         procedure Parse_Sections is new Parse_Array (Section_Element);
+      begin
+         Parse_Sections ("x-aclida-custom-sections");
+      end Parse_Custom_Sections_Value;
+
+      ---------------------------------------------------------------------
       --  Command node (recursive)
       ---------------------------------------------------------------------
 
@@ -2293,6 +2486,55 @@ is
                   --  The command's own category (REQ-IRJSON-005), for the
                   --  Markdown Commands grouping (FUNC-MKDN-010)
                   Parse_Category_Value (Node.all.Category_Name, Node.all.Category_Description);
+               elsif Key_Text = "x-aclida-see-also" then
+                  --  ADR-0035: kept verbatim; one the page-reference
+                  --  parser rejects is rendered as a bare name (warning).
+                  declare
+                     First_New : constant Positive := Natural (Node.all.See_Also.Length) + 1;
+                  begin
+                     Parse_String_Array (Node.all.See_Also, "x-aclida-see-also");
+                     if not Fail then
+                        for Index in First_New .. Natural (Node.all.See_Also.Length) loop
+                           declare
+                              Spec    : constant String := To_String (Node.all.See_Also.Element (Index));
+                              Name    : Unbounded_String;
+                              Section : Model.Declared_Man_Section;
+                           begin
+                              if not Model.Parse_Page_Reference (Spec, Name, Section) then
+                                 Add_Warning
+                                   ("SEE ALSO reference """
+                                    & Spec
+                                    & """ is not NAME or NAME(S) with S from 1 to 9 (rendered as a bare name) at "
+                                    & Path_Bytes (1 .. Path_Length)
+                                    & "["
+                                    & Decimal_Image (Index - First_New)
+                                    & "]");
+                              end if;
+                           end;
+                        end loop;
+                     end if;
+                  end;
+               elsif Key_Text = "x-aclida-files" then
+                  Parse_Files_Value (Node);
+               elsif Key_Text = "x-aclida-standards" then
+                  Parse_String_Array (Node.all.Standards, "x-aclida-standards");
+               elsif Key_Text = "x-aclida-bugs" then
+                  Parse_String_Value (Node.all.Bugs);
+               elsif Key_Text = "x-aclida-history" then
+                  Parse_String_Value (Node.all.History);
+               elsif Key_Text = "x-aclida-custom-sections" then
+                  Parse_Custom_Sections_Value (Node);
+               elsif Key_Text = "x-aclida-builtin-role" then
+                  --  ADR-0035: read, not rendered; an unknown role is kept
+                  --  with a warning (tolerated content, section 3.5).
+                  Parse_String_Value (Node.all.Builtin_Role);
+                  if not Fail and then not Model.Is_Known_Builtin_Role (To_String (Node.all.Builtin_Role)) then
+                     Add_Warning
+                       ("unknown value """
+                        & To_String (Node.all.Builtin_Role)
+                        & """ at "
+                        & Path_Bytes (1 .. Path_Length));
+                  end if;
                elsif Is_X_Member (Key_Text) then
                   Skip_Value;    --  tolerated silently ...
                   Node.all.Unknown_X_Count := Node.all.Unknown_X_Count + 1;

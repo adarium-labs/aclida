@@ -14,6 +14,7 @@
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Value_Source;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Rules;
 
@@ -213,7 +214,9 @@ is
 
    --  Explicit-usage probe: Is_Set is the abstract primitive that ignores
    --  defaults (unlike Has_Value / Value_Count, which count Default_Values
-   --  too).  The current-run handles are non-null after New_Run.
+   --  too).  The current-run handles are non-null after New_Run.  A typed
+   --  option (Integers, Enumerations) with a Default reports Is_Set even when
+   --  not given: Section_Bound reads the value source instead.
    function Was_Set (Handle : Aclida.CLI.Arguments.Nullable_Argument_Access) return Boolean
    is (Aclida.CLI.Arguments.Is_Set (Handle));
 
@@ -236,6 +239,12 @@ is
       end if;
       return Section_Domain (Aclida_Docgen.Defaults.Default_Section);
    end Section_Value;
+
+   --  The typed option counts its declared default as a value (Is_Set is
+   --  True without --section); the value source tells a given value apart.
+   function Section_Bound return Boolean
+   is (Aclida.CLI.Arguments.Get_Value_Source (Current.Section)
+       not in Aclida.CLI.Value_Source.Default | Aclida.CLI.Value_Source.Unset);
 
    function Verbose_Value return Boolean
    is (Aclida.CLI.Arguments.Is_Set (Current.Verbose));

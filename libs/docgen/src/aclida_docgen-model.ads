@@ -79,7 +79,8 @@
 --      (exitCodes), REQ-IRJSON-005 (categories), REQ-IRJSON-006 (env facets;
 --      the env-name list is derived, ADR-0033), REQ-IRJSON-011
 --      (x-aclida-authors), REQ-IRJSON-019 (typed values, arity, defaults),
---      REQ-MAN-007 (verbatim env names).
+--      REQ-MAN-007 (verbatim env names), REQ-IRJSON-022 (documentation
+--      facts, ADR-0035).  @relation(REQ-IRJSON-022)
 --
 --  External Effects: None (passive data + pure queries).
 --  Thread Safety: Read-only sharing of a built Document is safe.
@@ -419,6 +420,59 @@ is
      Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Shortcut_Provider_Node);
 
    ---------------------------------------------------------------------------
+   --  Documentation facts (ADR-0035, REQ-IRJSON-022): rendered by the man
+   --  (REQ-MAN-017) and Markdown (REQ-MKDN-013) renderers.
+   ---------------------------------------------------------------------------
+
+   --  One x-aclida-files entry: the path and its description ("" = none).
+   type File_Node is record
+      Path        : Unbounded_String;
+      Description : Unbounded_String;
+   end record;
+
+   package File_Vectors is new Ada.Containers.Vectors (Index_Type => Positive, Element_Type => File_Node);
+
+   --  One x-aclida-custom-sections entry: the title as declared, the text.
+   type Custom_Section_Node is record
+      Title   : Unbounded_String;
+      Content : Unbounded_String;
+   end record;
+
+   package Custom_Section_Vectors is new
+     Ada.Containers.Vectors (Index_Type => Positive, Element_Type => Custom_Section_Node);
+
+   --  info.license (base OpenCLI): Present when the dump carries the object;
+   --  Identifier (SPDX) and Url are "" when not declared.
+   type License_Facts is record
+      Present    : Boolean := False;
+      Name       : Unbounded_String;
+      Identifier : Unbounded_String;
+      Url        : Unbounded_String;
+   end record;
+
+   --  info.contact (base OpenCLI): Present when the dump carries the object;
+   --  each member is "" when not declared (at least one is declared).
+   type Contact_Facts is record
+      Present : Boolean := False;
+      Name    : Unbounded_String;
+      Url     : Unbounded_String;
+      Email   : Unbounded_String;
+   end record;
+
+   --  A man section of the dump, 0 = not declared.
+   subtype Declared_Man_Section is Natural range 0 .. 9;
+
+   --  info.x-aclida-man: the man-page header defaults the application
+   --  declared (Section 0 / "" = not declared).  aclida-doc options override
+   --  them; they override the derived defaults (ADR-0035).
+   type Man_Defaults is record
+      Section : Declared_Man_Section := 0;
+      Title   : Unbounded_String;
+      Source  : Unbounded_String;
+      Manual  : Unbounded_String;
+   end record;
+
+   ---------------------------------------------------------------------------
    --  Node vectors + tree root
    ---------------------------------------------------------------------------
 
@@ -495,6 +549,25 @@ is
       --  carries no roll-up, ADR-0033 §3); the renderers list the names no
       --  other ENVIRONMENT row covers (REQ-IRJSON-006, §4.6 row 38).
       Env_Names            : String_Vectors.Vector;
+      --  Documentation facts of this command's page (ADR-0035,
+      --  REQ-IRJSON-022), registration order, never inherited:
+      --    See_Also        x-aclida-see-also: "name(section)" or "name",
+      --                    kept verbatim (the renderers parse them with
+      --                    Parse_Page_Reference)
+      --    Files           x-aclida-files
+      --    Standards       x-aclida-standards
+      --    Bugs, History   x-aclida-bugs, x-aclida-history ("" = none)
+      --    Custom_Sections x-aclida-custom-sections
+      --    Builtin_Role    x-aclida-builtin-role of a framework-generated
+      --                    command (help, version, completion, complete,
+      --                    shortcut; "" = none): read, not rendered
+      See_Also             : String_Vectors.Vector;
+      Files                : File_Vectors.Vector;
+      Standards            : String_Vectors.Vector;
+      Bugs                 : Unbounded_String;
+      History              : Unbounded_String;
+      Custom_Sections      : Custom_Section_Vectors.Vector;
+      Builtin_Role         : Unbounded_String;
       --  Tolerated unknown x-aclida-* members under this node (§3.5;
       --  surfaced by --verbose).
       Unknown_X_Count      : Natural := 0;
@@ -529,6 +602,14 @@ is
       Value_Providers         : String_Vectors.Vector;
       --  info.x-aclida-shortcuts.providers[], chain order (REQ-MAN-015).
       Shortcut_Providers      : Shortcut_Provider_Vectors.Vector;
+      --  Documentation facts of info (ADR-0035, REQ-IRJSON-022):
+      --  "description" (base OpenCLI; the root long description, already
+      --  rendered as the root page description), "license", "contact" and
+      --  "x-aclida-man" (man-only header defaults).
+      Description             : Unbounded_String;
+      License                 : License_Facts;
+      Contact                 : Contact_Facts;
+      Man                     : Man_Defaults;
       Unknown_Member_Warnings : String_Vectors.Vector;
       Root                    : Command_Ptr := null;
    end record;
@@ -592,5 +673,28 @@ is
    --  @relation(REQ-MKDN-010)
    function Default_Text
      (Single : Unbounded_String; Values : String_Vectors.Vector; Hint : Unbounded_String) return Unbounded_String;
+
+   --  Parses a page reference "NAME(S)" (S a decimal man section in 1..9,
+   --  Section := S) or a bare "NAME" (Section := 0, no section).  False for
+   --  an empty spelling, an empty name, an empty / non-decimal / out-of-range
+   --  section or text after the closing parenthesis.  The one parser of the
+   --  --see-also values and of the x-aclida-see-also entries (ADR-0035).
+   --
+   --  @relation(FUNC-MAN-019)
+   --  @relation(REQ-MAN-017)
+   --  @relation(REQ-IRJSON-022)
+   function Parse_Page_Reference
+     (Spec : String; Name : out Unbounded_String; Section : out Declared_Man_Section) return Boolean;
+
+   --  True for the x-aclida-builtin-role values ADR-0035 defines (the
+   --  reader keeps any other value, with a warning).
+   --
+   --  @relation(REQ-IRJSON-022)
+   function Is_Known_Builtin_Role (Role : String) return Boolean
+   is (Role = "help"
+       or else Role = "version"
+       or else Role = "completion"
+       or else Role = "complete"
+       or else Role = "shortcut");
 
 end Aclida_Docgen.Model;

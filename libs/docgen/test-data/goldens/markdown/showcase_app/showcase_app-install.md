@@ -94,6 +94,14 @@ Allowed values for `--format`:
 | 2 | Usage error |
 | 69 | Registry unavailable (EX\_UNAVAILABLE) |
 
+## History
+
+The install command first appeared in showcase\_app 0.1.0.
+
+## Bugs
+
+Report bugs at https://example.com/showcase\_app/issues.
+
 ## See also
 
 - [`showcase_app`](showcase_app.md)

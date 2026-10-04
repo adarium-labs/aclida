@@ -1453,6 +1453,34 @@ the command-scoped declarations of showcase_app ``remove`` and doc_producer_demo
 ``serve``, ADR-0034).
 <<<
 
+[REQUIREMENT]
+UID: REQ-MKDN-013
+STATUS: Implemented
+PRIORITY: Should
+TITLE: Documentation Facts — Files, Standards, History, Bugs, Custom Sections, License, Contact, See Also from the Dump
+RELATIONS:
+- TYPE: Parent
+  VALUE: FUNC-MKDN-001
+- TYPE: Parent
+  VALUE: REQ-MAN-017
+STATEMENT: >>>
+The Markdown renderer SHALL render the documentation facts of REQ-IRJSON-022
+as level-2 sections in the same relative order as the man renderer
+(REQ-MAN-017): Files (one list item per file, the path in a code span, then
+the description), Standards, History, Bugs, the custom sections (their title
+as declared), and on the root page ``## License`` (``<name> (`<id>`),
+<url>``) after Metadata and the contact as a paragraph after the
+``Authors:`` line (``Contact: <name> <email>, <url>``, autolinks when
+safe); the ``x-aclida-see-also`` entries join the See also list (code spans,
+dump order, no duplicates), on the root page too. ``x-aclida-man`` is
+man-only and ignored. A page shows only the facts of its own command; a dump
+without these facts renders byte-identically to before.
+<<<
+COMMENT: >>>
+2026-10-04 (ADR-0035). Twin of REQ-MAN-017; pinned by the showcase_app
+goldens.
+<<<
+
 [[/SECTION]]
 
 [[SECTION]]

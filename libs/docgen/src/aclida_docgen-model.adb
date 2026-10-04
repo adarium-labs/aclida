@@ -146,4 +146,54 @@ is
       return Hint;
    end Default_Text;
 
+   --  @relation(FUNC-MAN-019)
+   --  @relation(REQ-MAN-017)
+   --  @relation(REQ-IRJSON-022)
+   function Parse_Page_Reference
+     (Spec : String; Name : out Unbounded_String; Section : out Declared_Man_Section) return Boolean
+   is
+      Open_At : Natural := 0;
+      Value   : Natural := 0;
+   begin
+      Name := Null_Unbounded_String;
+      Section := 0;
+      if Spec'Length = 0 then
+         return False;
+      end if;
+      for I in Spec'Range loop
+         if Spec (I) = '(' then
+            Open_At := I;
+            exit;
+         end if;
+      end loop;
+
+      if Open_At = 0 then
+         --  Bare name: no section.
+         Name := To_Unbounded_String (Spec);
+         return True;
+      end if;
+
+      --  NAME(S): non-empty name, closing parenthesis at the very end,
+      --  decimal digits inside, value within 1..9 (accumulation stops past
+      --  9, so no digit run can overflow).
+      if Open_At = Spec'First or else Spec (Spec'Last) /= ')' or else Spec'Last - Open_At < 2 then
+         return False;
+      end if;
+      for C of Spec (Open_At + 1 .. Spec'Last - 1) loop
+         if C not in '0' .. '9' then
+            return False;
+         end if;
+         Value := 10 * Value + (Character'Pos (C) - Character'Pos ('0'));
+         if Value > 9 then
+            return False;
+         end if;
+      end loop;
+      if Value = 0 then
+         return False;
+      end if;
+      Name := To_Unbounded_String (Spec (Spec'First .. Open_At - 1));
+      Section := Value;
+      return True;
+   end Parse_Page_Reference;
+
 end Aclida_Docgen.Model;

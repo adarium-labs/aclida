@@ -1441,6 +1441,132 @@ package body Aclida.CLI.Command.Serialization is
    end Emit_Constraint;
 
    ---------------------------------------------------------------------------
+   --  Documentation Facts (ADR-0035, REQ-IRJSON-022)
+   ---------------------------------------------------------------------------
+
+   --  The "x-aclida-builtin-role" image of a framework-generated command.
+   function Builtin_Role_Image (Role : Builtin_Role) return String
+   is (case Role is
+         when No_Role         => "",
+         when Role_Help       => "help",
+         when Role_Version    => "version",
+         when Role_Completion => "completion",
+         when Role_Complete   => "complete",
+         when Role_Shortcut   => "shortcut");
+
+   --  The documentation facts of command Id, registration order, each
+   --  member omitted when the command declares none.
+   --  @relation(REQ-IRJSON-022)
+   procedure Emit_Command_Doc_Facts (Id : Cmd.Command_Id; Level : Natural) is
+
+      function Declares (Kind : Doc_Fact_Kind) return Boolean
+      is (for some F of Walk_Input.Doc_Facts => F.Command_Id = Id and then F.Kind = Kind);
+
+      --  "name(section)", or "name" without a section.
+      function Reference (F : Doc_Fact_Entry) return String_Type
+      is (if F.Section = 0
+          then F.Text
+          else String_Types."&" (F.Text, String'("(" & Character'Val (Character'Pos ('0') + F.Section) & ")")));
+
+      --  An array of the strings of Kind (see-also, standards).
+      procedure Emit_Strings (Key : String; Kind : Doc_Fact_Kind) is
+      begin
+         if Declares (Kind) then
+            Emit_Open (Level, Key, "[");
+            for F of Walk_Input.Doc_Facts loop
+               if F.Command_Id = Id and then F.Kind = Kind then
+                  Emit_Element (Level + 1, (if Kind = Fact_See_Also then Reference (F) else F.Text));
+               end if;
+            end loop;
+            Emit_Close (Level, "]");
+         end if;
+      end Emit_Strings;
+
+      --  An array of {Text_Key, Detail_Key?} objects of Kind (files,
+      --  custom sections).
+      procedure Emit_Objects (Key : String; Kind : Doc_Fact_Kind; Text_Key, Detail_Key : String) is
+      begin
+         if Declares (Kind) then
+            Emit_Open (Level, Key, "[");
+            for F of Walk_Input.Doc_Facts loop
+               if F.Command_Id = Id and then F.Kind = Kind then
+                  Open_Node_Line (Level + 1);
+                  Emit_Str (Level + 2, Text_Key, F.Text);
+                  if not String_Types.Is_Empty (F.Detail) then
+                     Emit_Str (Level + 2, Detail_Key, F.Detail);
+                  end if;
+                  Emit_Close (Level + 1, "}");
+               end if;
+            end loop;
+            Emit_Close (Level, "]");
+         end if;
+      end Emit_Objects;
+
+      --  The text of a single-valued Kind (bugs, history): the one stored.
+      procedure Emit_Text (Key : String; Kind : Doc_Fact_Kind) is
+      begin
+         for F of Walk_Input.Doc_Facts loop
+            if F.Command_Id = Id and then F.Kind = Kind then
+               Emit_Str (Level, Key, F.Text);
+            end if;
+         end loop;
+      end Emit_Text;
+   begin
+      Emit_Strings ("x-aclida-see-also", Fact_See_Also);
+      Emit_Objects ("x-aclida-files", Fact_File, "path", "description");
+      Emit_Strings ("x-aclida-standards", Fact_Standard);
+      Emit_Text ("x-aclida-bugs", Fact_Bugs);
+      Emit_Text ("x-aclida-history", Fact_History);
+      Emit_Objects ("x-aclida-custom-sections", Fact_Custom_Section, "title", "content");
+   end Emit_Command_Doc_Facts;
+
+   --  The application-wide documentation facts of info (ADR-0035): the
+   --  base license and contact objects, then x-aclida-man; declared
+   --  members only.  @relation(REQ-IRJSON-022)
+   procedure Emit_Info_Doc_Facts is
+      D : Info_Doc_Facts renames Walk_Input.Info_Docs;
+
+      procedure Optional (Level : Natural; Key : String; Value : String_Type) is
+      begin
+         if not String_Types.Is_Empty (Value) then
+            Emit_Str (Level, Key, Value);
+         end if;
+      end Optional;
+   begin
+      if not String_Types.Is_Empty (D.License_Name) then
+         Emit_Open (2, "license", "{");
+         Emit_Str (3, "name", D.License_Name);
+         Optional (3, "identifier", D.License_Identifier);
+         Optional (3, "url", D.License_Url);
+         Emit_Close (2, "}");
+      end if;
+      if not (String_Types.Is_Empty (D.Contact_Name)
+              and then String_Types.Is_Empty (D.Contact_Url)
+              and then String_Types.Is_Empty (D.Contact_Email))
+      then
+         Emit_Open (2, "contact", "{");
+         Optional (3, "name", D.Contact_Name);
+         Optional (3, "url", D.Contact_Url);
+         Optional (3, "email", D.Contact_Email);
+         Emit_Close (2, "}");
+      end if;
+      if D.Man_Section /= 0
+        or else not (String_Types.Is_Empty (D.Man_Title)
+                     and then String_Types.Is_Empty (D.Man_Source)
+                     and then String_Types.Is_Empty (D.Man_Manual))
+      then
+         Emit_Open (2, "x-aclida-man", "{");
+         if D.Man_Section /= 0 then
+            Emit_Num (3, "section", D.Man_Section);
+         end if;
+         Optional (3, "title", D.Man_Title);
+         Optional (3, "source", D.Man_Source);
+         Optional (3, "manual", D.Man_Manual);
+         Emit_Close (2, "}");
+      end if;
+   end Emit_Info_Doc_Facts;
+
+   ---------------------------------------------------------------------------
    --  Command Node Emission (REQ-IRJSON-003)
    ---------------------------------------------------------------------------
 
@@ -1491,6 +1617,12 @@ package body Aclida.CLI.Command.Serialization is
       --  @relation(REQ-IRJSON-020)
       if Is_Builtin_Command (Id) then
          Emit_Bool (Level, "x-aclida-builtin", True);
+         --  The entry point it is (ADR-0035)  @relation(REQ-IRJSON-022)
+         for R of Walk_Input.Builtin_Roles loop
+            if R.Id = Id and then R.Role /= No_Role then
+               Emit_Image (Level, "x-aclida-builtin-role", Builtin_Role_Image (R.Role));
+            end if;
+         end loop;
       end if;
 
       --  options[]: the registry backbone in registration order merged
@@ -1752,6 +1884,9 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Bool (Level, "x-aclida-collected-argument-warning", C.Collected_Warning);
       end if;
 
+      --  Documentation facts declared on THIS node (ADR-0035)
+      Emit_Command_Doc_Facts (Id, Level);
+
       --  x-aclida-constraints[] — the constraints declared on THIS node,
       --  registration order, omitted-when-empty (ADR-0033 §9, ADR-0034)
       --  @relation(REQ-IRJSON-021)
@@ -1785,8 +1920,14 @@ package body Aclida.CLI.Command.Serialization is
       if not String_Types.Is_Empty (Cmd.Get_Description (Root_C)) then
          Emit_Str (2, "summary", Cmd.Get_Description (Root_C));
       end if;
+      --  Base description: the root's long description (ADR-0035)
+      --  @relation(REQ-IRJSON-022)
+      if Cmd.Has_Long_Description (Root_C) then
+         Emit_Str (2, "description", Cmd.Get_Long_Description (Root_C));
+      end if;
       --  Required by OpenCLI: always emitted, "" when undeclared.
       Emit_Str (2, "version", Walk_Input.App_Version);
+      Emit_Info_Doc_Facts;
       if not String_Types.Is_Empty (Walk_Input.Env_Prefix) then
          Emit_Str (2, "x-aclida-env-prefix", Walk_Input.Env_Prefix);
       end if;
@@ -1995,10 +2136,19 @@ package body Aclida.CLI.Command.Serialization is
    end Add_Dump_Constraint;
 
    --  @relation(REQ-IRJSON-020)
-   procedure Add_Builtin_Command (Input : in out Dump_Input; Id : Cmd.Command_Id) is
+   procedure Add_Builtin_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Role : Builtin_Role := No_Role) is
    begin
       Command_Id_Feed_Vectors.Append (Input.Builtin_Commands, Id);
+      if Role /= No_Role then
+         Builtin_Role_Feed_Vectors.Append (Input.Builtin_Roles, Builtin_Role_Entry'(Id => Id, Role => Role));
+      end if;
    end Add_Builtin_Command;
+
+   --  @relation(REQ-IRJSON-022)
+   procedure Add_Doc_Fact (Input : in out Dump_Input; Fact : Doc_Fact_Entry) is
+   begin
+      Doc_Fact_Feed_Vectors.Append (Input.Doc_Facts, Fact);
+   end Add_Doc_Fact;
 
    --  @relation(REQ-IRJSON-008)
    procedure Add_Excluded_Command (Input : in out Dump_Input; Id : Cmd.Command_Id; Name : String_Type) is

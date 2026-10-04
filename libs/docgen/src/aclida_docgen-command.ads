@@ -112,6 +112,8 @@ is
    --  Typed values bound at parse time (defaults applied when the option
    --  was not bound, so these are total on a completed run).
    function Section_Value return Section_Domain;
+   --  True when --section was given (not its declared default).
+   function Section_Bound return Boolean;
    function Verbose_Value return Boolean;
 
    --  Single-occurrence string options: bound state + Latin-1 image.
