@@ -403,9 +403,13 @@ failures, and `gnatprove.out` keeps stale per-unit results):
    `-help-renderer`, `-parsing-parser` (calls SPARK_Mode Off functions),
    `-parsing-lexer` (box aggregate).
 
-Suggested direction: decide per unit between a real SPARK port and an
-explicit, documented SPARK_Mode Off boundary; scope the CI command to the
-Aclida projects (`--no-subprojects` per crate, or third-party projects
-marked externally built) so vendor code does not block it. The other crates
-are clean with `--no-subprojects`: `aclida_terminal`, `style`, `common`,
-`reflow`, `layout`, `docgen` (no error).
+Point 1 is settled (2026-10-04): proof is scoped to the Aclida projects.
+`tools/prove.sh` proves each crate on its own sources (`--no-subprojects`,
+stack raised to 64 MiB); vendor code in the closure is read for its
+contracts, never proved. `aclida_terminal`, `style`, `common`, `reflow`,
+`layout` and `docgen` pass.
+
+Point 2 is deferred by decision (2026-10-04): `tools/prove.sh cli` stays
+red until each unit gets either a real SPARK port or an explicit,
+documented SPARK_Mode Off boundary. A CI proof step is still missing
+(docs/improvement-backlog.md).
