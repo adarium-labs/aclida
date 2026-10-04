@@ -289,6 +289,11 @@ top-level members, in this order (no other top-level keys):
     MUST NOT be fabricated (``contact``, ``license`` are never emitted).
     Emitted strings are plain strings, not TranslatableText objects
     (REQ-IRJSON-007).
+  * ``"conventions"`` — the base OpenCLI parsing conventions, fixed in
+    Aclida (2026-10-04, annex alignment): ``{"groupOptions": true,
+    "optionSeparator": " ", "x-aclida-attached-separator": "="}`` —
+    short options group (``-vf``), a value follows its option as the
+    next word, or attached after ``=`` (``--output=file``, ``-o=value``).
   * ``"command"``  — the root command node (REQ-IRJSON-003), derived
     from the command reached via ``Root_Id`` (i.e. the registry's root
     is the document root; the ``Is_Root`` facet is represented by
@@ -361,8 +366,9 @@ with their IR values, omitted when the facet is unset):
     (``metadata_key_present``, ``metadata_key_equals``, ``file_exists``,
     ``directory_exists``, ``environment_variable_present``,
     ``environment_variable_equals``, ``custom_predicate``), the payload
-    members of that kind, and ``message`` the custom failure message
-    when set (was ``failureMessage``).
+    members of that kind (``predicate`` omitted for an unnamed custom
+    predicate), and ``message`` the custom failure message when set (was
+    ``failureMessage``).
   * ``x-aclida-unknown-params`` — the per-command override of the
     unknown-parameter mode (``strict`` | ``permissive`` | ``collector``),
     only when the command overrides it.
@@ -493,7 +499,9 @@ the dump:
     boolean always emitted (``true`` or ``false``) whenever the binding
     exists (``Allow_Empty_Env``).
   * A positional bound to an environment variable SHALL carry
-    ``"x-aclida-env"`` (the effective name).
+    ``"x-aclida-env"`` (the effective name) and
+    ``"x-aclida-env-allow-empty"``, emitted like an option's (2026-10-04:
+    the runtime honours the toggle on positionals too).
   * A handle the runtime never reads from the environment (the built-in
     ``--version`` flag, which is not a registered declaration) SHALL NOT
     carry an env name, even when an env prefix is set.
@@ -1266,8 +1274,9 @@ The dump SHALL carry the value facts of every value-taking entity
   * POSITIONAL VALUE FACETS: a positional object carries, in this member
     order: ``name``, ``required`` (``true`` when its arity minimum is
     above 0), ``description``, ``arity``, ``acceptedValues``,
-    ``x-aclida-type``, ``x-aclida-env``, ``hidden``,
-    ``x-aclida-category``, ``x-aclida-sensitive``,
+    ``x-aclida-type``, ``x-aclida-env``, ``x-aclida-env-allow-empty``
+    (REQ-IRJSON-006), ``hidden``, ``group`` (the base display tag, when
+    set, as on options), ``x-aclida-category``, ``x-aclida-sensitive``,
     ``x-aclida-completion-hint``, ``x-aclida-completion-provider``,
     ``x-aclida-default`` or ``x-aclida-default-hint``,
     ``x-aclida-allowed``, ``x-aclida-deprecated``,
@@ -1316,6 +1325,10 @@ metadata and the built-in markers (ADR-0033 §3, §7, §10.7, §10.8,
       - ``x-aclida-conflict-strategy`` — always: ``local-priority`` |
         ``global-priority`` | ``strict-error`` | ``merge-values``;
       - ``x-aclida-variadic-terminator`` — always: ``"++"``;
+      - ``x-aclida-value-source-precedence`` — always: the fixed
+        value-source chain, highest first, the kebab-case of
+        ``Aclida.CLI.Value_Source`` without ``Unset``: ``["cli",
+        "environment", "configuration-provider", "default"]``;
       - ``x-aclida-value-providers`` — the registered value providers'
         names in precedence order, omitted when none;
       - ``x-aclida-shortcuts`` — only when shortcut expansion is enabled:
@@ -1324,12 +1337,16 @@ metadata and the built-in markers (ADR-0033 §3, §7, §10.7, §10.8,
         provider (``Static_Shortcut_Provider``), whose entries the API
         can enumerate; a file or dynamic provider is a name only;
       - ``x-aclida-hooks`` — the registered hooks, omitted when none, in
-        the hook registry's order (the engine keeps it sorted by
-        priority): ``{point, priority, command?}``, ``point`` the
-        kebab-case of the API hook-point name (``on-pre-parse``,
-        ``on-post-handler``, ...), ``command`` the space-separated path
-        below the root of a command-scoped hook (omitted for a global or
-        root hook); hooks carry no description.
+        EXECUTION order (the hook registry's order: priority ascending,
+        a global hook before a per-command one at equal priority, then
+        registration order): ``{point, priority, global?, command?}``,
+        ``point`` the kebab-case of the API hook-point name
+        (``on-pre-parse``, ``on-post-handler``, ...); ``global: true``
+        on a global hook (``Register_Global_Hook``); a per-command hook
+        carries ``command``, the space-separated path below the root,
+        omitted for a hook of the root command itself (2026-10-04: a
+        root hook was indistinguishable from a global one); hooks carry
+        no description.
   * PER-COMMAND OVERRIDES: ``x-aclida-unknown-params`` and
     ``x-aclida-collected-argument-warning`` on a command object only when
     that command overrides the application-wide value (REQ-IRJSON-003).

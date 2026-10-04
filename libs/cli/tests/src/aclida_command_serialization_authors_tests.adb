@@ -170,7 +170,29 @@ package body Aclida_Command_Serialization_Authors_Tests is
      & NL
      & "    ""x-aclida-conflict-strategy"": ""local-priority"","
      & NL
-     & "    ""x-aclida-variadic-terminator"": ""++"""
+     & "    ""x-aclida-variadic-terminator"": ""++"","
+     & NL
+     & "    ""x-aclida-value-source-precedence"": ["
+     & NL
+     & "      ""cli"","
+     & NL
+     & "      ""environment"","
+     & NL
+     & "      ""configuration-provider"","
+     & NL
+     & "      ""default"""
+     & NL
+     & "    ]"
+     & NL
+     & "  },"
+     & NL
+     & "  ""conventions"": {"
+     & NL
+     & "    ""groupOptions"": true,"
+     & NL
+     & "    ""optionSeparator"": "" "","
+     & NL
+     & "    ""x-aclida-attached-separator"": ""="""
      & NL
      & "  },"
      & NL

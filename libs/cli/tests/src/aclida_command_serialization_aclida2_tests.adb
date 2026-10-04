@@ -25,6 +25,7 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Context;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Shortcuts;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -109,6 +110,12 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    begin
       Result := Hks.Hook_Continue;
    end Noop_Hook;
+
+   function Always_Ready (Context : Aclida.CLI.Context.Execution_Context) return Boolean is
+      pragma Unreferenced (Context);
+   begin
+      return True;
+   end Always_Ready;
 
    ---------------------------------------------------------------------------
    --  Text helpers (the dump is pure ASCII, D7)
@@ -249,6 +256,69 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       end;
       Shr.Clear (Static_Shortcuts);
    end Test_Info_Settings;
+
+   --  Facts the annex alignment made lossless (2026-10-04): hook scope
+   --  (global marker, root-scoped hook), positional group and env
+   --  allow-empty, an unnamed predicate, the value-source precedence and
+   --  the parsing conventions.
+   --  @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-006) @relation(REQ-IRJSON-002)
+   procedure Test_Alignment_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"alignapp", +"Alignment fixture");
+      Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
+      Net_Id : Cmd.Command_Id;
+      Host   : constant Args.Argument_Access := Strs.Create_Argument (Name => +"host", Description => +"Host");
+   begin
+      Cmd.Add_Prerequisite (Net, Aclida.CLI.Prerequisites.Require_Predicate (Always_Ready'Access));
+      Root.Add_Subcommand (App, Net, Net_Id);
+      Args.Set_Group_ID (Host.all, +"remote");
+      Args.Set_Env_Name (Host.all, +"ALIGN_HOST");
+      Args.Set_Allow_Empty_Env (Host.all, True);
+      Root.Add_Argument (App, Net_Id, Host);
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Noop_Hook'Access, 10);
+      Root.Register_Hook (App, Hks.On_Pre_Handler, Noop_Hook'Access, Root.Get_Command_Id (App), 20);
+      Root.Register_Hook (App, Hks.On_Post_Handler, Noop_Hook'Access, Net_Id, 30);
+      declare
+         Text     : constant String := Dump (App);
+         Global_H : constant String := Slice (Text, """point"": ""on-pre-parse""", "}");
+         Root_H   : constant String := Slice (Text, """point"": ""on-pre-handler""", "}");
+         Net_H    : constant String := Slice (Text, """point"": ""on-post-handler""", "}");
+         --  The positional object: up to the next "name" member (its arity
+         --  and type objects carry none).
+         Host_A   : constant String := Slice (Text, """name"": ""host""", """name"":");
+         Prereq   : constant String := Slice (Text, """kind"": ""custom_predicate""", "}");
+      begin
+         Assert (Has (Global_H, """global"": true"), "a global hook carries ""global"": true: " & Global_H);
+         Assert
+           (not Has (Root_H, """global""") and then not Has (Root_H, """command"""),
+            "a hook of the root command is neither global nor pathed: " & Root_H);
+         Assert
+           (Has (Net_H, """command"": ""net""") and then not Has (Net_H, """global"""),
+            "a sub-command hook carries its path: " & Net_H);
+         Assert
+           (Has (Host_A, """group"": ""remote""")
+            and then Has (Host_A, """x-aclida-env"": ""ALIGN_HOST""")
+            and then Has (Host_A, """x-aclida-env-allow-empty"": true"),
+            "a positional carries its group and env allow-empty: " & Host_A);
+         Assert (Prereq /= "" and then not Has (Prereq, """predicate"""), "an unnamed predicate omits it: " & Prereq);
+         Assert
+           (Has (Text, """x-aclida-value-source-precedence"": [")
+            and then Pos (Text, """cli""") < Pos (Text, """environment""")
+            and then Pos (Text, """environment""") < Pos (Text, """configuration-provider""")
+            and then Pos (Text, """configuration-provider""") < Pos (Text, """default"""),
+            "the value-source precedence, highest first: " & Text);
+         Assert
+           (Has (Text, """conventions"": {")
+            and then Has (Text, """groupOptions"": true")
+            and then Has (Text, """optionSeparator"": "" """)
+            and then Has (Text, """x-aclida-attached-separator"": ""="""),
+            "the parsing conventions: " & Text);
+         Assert
+           (Pos (Text, """info"": {") < Pos (Text, """conventions"": {")
+            and then Pos (Text, """conventions"": {") < Pos (Text, """command"": {"),
+            "conventions sit between info and command");
+      end;
+   end Test_Alignment_Facts;
 
    --  Root metadata, built-in markers, --help once (ADR-0033 §3, §4, §10.12).
    --  @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-017)
@@ -697,6 +767,9 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
       Add (Test_Environment_Entry_Shape'Access, "x-aclida-environments entry shape");
       Add (Test_Constraints'Access, "x-aclida-constraints: relationships, value-driven, rule, references");
       Add (Test_Command_Overrides'Access, "per-command unknown-params / collected-argument-warning overrides");
+      Add
+        (Test_Alignment_Facts'Access,
+         "hook scope marker, positional group / env allow-empty, unnamed predicate, precedence, conventions");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

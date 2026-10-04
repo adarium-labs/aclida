@@ -15,6 +15,12 @@
     "x-aclida-collected-argument-warning": true,
     "x-aclida-conflict-strategy": "local-priority",
     "x-aclida-variadic-terminator": "++",
+    "x-aclida-value-source-precedence": [
+      "cli",
+      "environment",
+      "configuration-provider",
+      "default"
+    ],
     "x-aclida-shortcuts": {
       "providers": [
         {
@@ -42,35 +48,43 @@
     "x-aclida-hooks": [
       {
         "point": "on-pre-parse",
-        "priority": 10
+        "priority": 10,
+        "global": true
       },
       {
         "point": "on-parse-error",
-        "priority": 30
+        "priority": 30,
+        "global": true
       },
       {
         "point": "on-validation-success",
-        "priority": 40
+        "priority": 40,
+        "global": true
       },
       {
         "point": "on-validation-failure",
-        "priority": 40
+        "priority": 40,
+        "global": true
       },
       {
         "point": "on-initialize",
-        "priority": 50
+        "priority": 50,
+        "global": true
       },
       {
         "point": "on-pre-handler",
-        "priority": 50
+        "priority": 50,
+        "global": true
       },
       {
         "point": "on-finalize",
-        "priority": 50
+        "priority": 50,
+        "global": true
       },
       {
         "point": "on-command-not-found",
-        "priority": 60
+        "priority": 60,
+        "global": true
       },
       {
         "point": "on-post-handler",
@@ -83,6 +97,11 @@
         "command": "install"
       }
     ]
+  },
+  "conventions": {
+    "groupOptions": true,
+    "optionSeparator": " ",
+    "x-aclida-attached-separator": "="
   },
   "command": {
     "name": "showcase_app",
@@ -443,7 +462,8 @@
                 "typeValidator": true
               }
             },
-            "x-aclida-env": "SHOWCASE_PACKAGE"
+            "x-aclida-env": "SHOWCASE_PACKAGE",
+            "x-aclida-env-allow-empty": false
           }
         ],
         "exitCodes": [
@@ -612,7 +632,8 @@
             "x-aclida-type": {
               "kind": "string"
             },
-            "x-aclida-env": "SHOWCASE_PACKAGES"
+            "x-aclida-env": "SHOWCASE_PACKAGES",
+            "x-aclida-env-allow-empty": false
           }
         ],
         "exitCodes": [
@@ -670,7 +691,8 @@
                 "x-aclida-type": {
                   "kind": "string"
                 },
-                "x-aclida-env": "SHOWCASE_KEY"
+                "x-aclida-env": "SHOWCASE_KEY",
+                "x-aclida-env-allow-empty": false
               }
             ],
             "exitCodes": [
@@ -703,7 +725,8 @@
                 "x-aclida-type": {
                   "kind": "string"
                 },
-                "x-aclida-env": "SHOWCASE_KEY"
+                "x-aclida-env": "SHOWCASE_KEY",
+                "x-aclida-env-allow-empty": false
               },
               {
                 "name": "value",
@@ -717,6 +740,7 @@
                   "kind": "string"
                 },
                 "x-aclida-env": "SHOWCASE_VALUE",
+                "x-aclida-env-allow-empty": false,
                 "x-aclida-sensitive": true
               }
             ]
@@ -834,6 +858,7 @@
               "prefix": "svc-"
             },
             "x-aclida-env": "SHOWCASE_TAG_NAME",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-allowed": "[length 3 .. 32; allowed characters: lower-alphanumeric + ['-']; starts with 'svc-']"
           },
           {
@@ -872,6 +897,7 @@
               "caseInsensitive": true
             },
             "x-aclida-env": "SHOWCASE_FORMAT",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-category": {
               "name": "Output options",
               "description": "Settings that affect how results are rendered."
@@ -917,7 +943,8 @@
             "x-aclida-type": {
               "kind": "string"
             },
-            "x-aclida-env": "SHOWCASE_PATHS"
+            "x-aclida-env": "SHOWCASE_PATHS",
+            "x-aclida-env-allow-empty": false
           }
         ],
         "x-aclida-category": {
@@ -974,7 +1001,8 @@
                 "x-aclida-type": {
                   "kind": "string"
                 },
-                "x-aclida-env": "SHOWCASE_ARGUMENTS"
+                "x-aclida-env": "SHOWCASE_ARGUMENTS",
+                "x-aclida-env-allow-empty": false
               }
             ]
           },
@@ -993,7 +1021,8 @@
                 "x-aclida-type": {
                   "kind": "string"
                 },
-                "x-aclida-env": "SHOWCASE_TOKEN"
+                "x-aclida-env": "SHOWCASE_TOKEN",
+                "x-aclida-env-allow-empty": false
               }
             ]
           },
@@ -1021,7 +1050,8 @@
             "x-aclida-type": {
               "kind": "string"
             },
-            "x-aclida-env": "SHOWCASE_COMMAND"
+            "x-aclida-env": "SHOWCASE_COMMAND",
+            "x-aclida-env-allow-empty": false
           }
         ],
         "x-aclida-examples": [
@@ -1104,6 +1134,7 @@
               "caseInsensitive": true
             },
             "x-aclida-env": "SHOWCASE_SHELL",
+            "x-aclida-env-allow-empty": false,
             "x-aclida-allowed": "bash, zsh, fish, powershell/pwsh"
           }
         ],
@@ -1147,6 +1178,7 @@
               "kind": "string"
             },
             "x-aclida-env": "SHOWCASE_WORDS",
+            "x-aclida-env-allow-empty": false,
             "hidden": true
           }
         ]

@@ -2456,6 +2456,10 @@ is
                      Doc.Root := new Model.Command_Node'(others => <>);
                      Parse_Command_Value (Doc.Root);
                      Seen_Command := True;
+                  elsif Key_Text = "conventions" then
+                     --  OpenCLI base parsing conventions (fixed in Aclida,
+                     --  REQ-IRJSON-002): known, not rendered
+                     Skip_Value;
                   elsif Is_X_Member (Key_Text) then
                      Skip_Value;   --  tolerated silently at envelope level
                   else

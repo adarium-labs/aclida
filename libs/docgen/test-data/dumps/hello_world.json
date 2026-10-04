@@ -11,7 +11,18 @@
     "x-aclida-unknown-params": "strict",
     "x-aclida-collected-argument-warning": true,
     "x-aclida-conflict-strategy": "local-priority",
-    "x-aclida-variadic-terminator": "++"
+    "x-aclida-variadic-terminator": "++",
+    "x-aclida-value-source-precedence": [
+      "cli",
+      "environment",
+      "configuration-provider",
+      "default"
+    ]
+  },
+  "conventions": {
+    "groupOptions": true,
+    "optionSeparator": " ",
+    "x-aclida-attached-separator": "="
   },
   "command": {
     "name": "hello_world",

@@ -74,6 +74,7 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Environment;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Value_Source;
 
 package body Aclida.CLI.Command.Serialization is
 
@@ -1190,12 +1191,19 @@ package body Aclida.CLI.Command.Serialization is
       end if;
       Emit_Type_Info (A_Level, "x-aclida-type", Info);
       --  2026-09-24 amendment (REQ-IRJSON-012): environment fallback
-      --  annotation parity with the help pipeline's positional rows.
+      --  annotation parity with the help pipeline's positional rows, with
+      --  its allow-empty toggle, explicit either way like an option's
+      --  (REQ-IRJSON-006).
       if not String_Types.Is_Empty (Arg_Eff_Env) then
          Emit_Str (A_Level, "x-aclida-env", Arg_Eff_Env);
+         Emit_Bool (A_Level, "x-aclida-env-allow-empty", Args.Has_Allow_Empty_Env (Handle));
       end if;
       if Args.Is_Hidden (Handle) then
          Emit_Bool (A_Level, "hidden", True);
+      end if;
+      --  Base display tag, as on options (ADR-0033 §11).
+      if not String_Types.Is_Empty (Args.Get_Group_ID (Handle)) then
+         Emit_Str (A_Level, "group", Args.Get_Group_ID (Handle));
       end if;
       Emit_Category (A_Level, "x-aclida-category", Args.Get_Category (Handle));
       if Args.Is_Sensitive (Handle) then
@@ -1721,7 +1729,10 @@ package body Aclida.CLI.Command.Serialization is
                      Emit_Str (Level + 2, "value", P.Environment_Equals_Value);
 
                   when Prep.Custom_Predicate                    =>
-                     Emit_Str (Level + 2, "predicate", P.Predicate_Name);
+                     --  Omitted when unnamed, like the other optional texts
+                     if not String_Types.Is_Empty (P.Predicate_Name) then
+                        Emit_Str (Level + 2, "predicate", P.Predicate_Name);
+                     end if;
                end case;
                if not String_Types.Is_Empty (P.Failure_Message) then
                   Emit_Str (Level + 2, "message", P.Failure_Message);
@@ -1802,6 +1813,15 @@ package body Aclida.CLI.Command.Serialization is
          Kebab_Image (Aclida.CLI.Command.Options.Conflict_Strategy'Image (Walk_Input.Conflict)));
       Emit_Image (2, "x-aclida-variadic-terminator", Variadic_Terminator);
 
+      --  The value-source precedence chain, highest first: the fixed order
+      --  of Aclida.CLI.Value_Source (Unset excluded), in kebab-case.
+      --  @relation(REQ-IRJSON-020)
+      Emit_Open (2, "x-aclida-value-source-precedence", "[");
+      for Source in Aclida.CLI.Value_Source.CLI .. Aclida.CLI.Value_Source.Default loop
+         Emit_Element (3, To_String_Type (Kebab_Image (Aclida.CLI.Value_Source.Value_Source'Image (Source))));
+      end loop;
+      Emit_Close (2, "]");
+
       if not Value_Provider_Feed_Vectors.Is_Empty (Walk_Input.Value_Providers) then
          Emit_Open (2, "x-aclida-value-providers", "[");
          for P of Walk_Input.Value_Providers loop
@@ -1850,16 +1870,20 @@ package body Aclida.CLI.Command.Serialization is
          Emit_Close (2, "}");
       end if;
 
-      --  Registered hooks, registration order (ADR-0033 §10.7).
+      --  Registered hooks in execution order: priority ascending, global
+      --  before per-command at equal priority, then registration order
+      --  (the order Aclida.CLI.Hooks keeps; ADR-0033 §10.7).  A global hook
+      --  carries "global": true; a per-command hook its "command" path,
+      --  omitted for the root (an argument-reference path).
       if not Hook_Feed_Vectors.Is_Empty (Walk_Input.Hooks) then
          Emit_Open (2, "x-aclida-hooks", "[");
          for H of Walk_Input.Hooks loop
             Open_Node_Line (3);
             Emit_Image (4, "point", Kebab_Image (Aclida.CLI.Hooks.Hook_Point_Name'Image (H.Point)));
             Emit_Num (4, "priority", H.Priority);
-            if H.Command_Id /= Cmd.No_Command
-              and then Natural (H.Command_Id) <= Cmd.Command_Count (Walk_Input.Registry.Constant_Reference)
-            then
+            if H.Command_Id = Cmd.No_Command then
+               Emit_Bool (4, "global", True);
+            elsif Natural (H.Command_Id) <= Cmd.Command_Count (Walk_Input.Registry.Constant_Reference) then
                declare
                   Path : constant String_Type := Command_Path (Cmd.Command_Id (H.Command_Id));
                begin
@@ -2035,6 +2059,16 @@ package body Aclida.CLI.Command.Serialization is
       --  info identity block and application-wide settings taken from the
       --  root at dump time; nothing fabricated (REQ-IRJSON-002).
       Emit_Info (Cmd.Get_Command (Walk_Input.Registry.Constant_Reference, Walk_Input.Root_Id));
+
+      --  Parsing conventions (OpenCLI base object, fixed in Aclida): short
+      --  options group (-vf), a value follows its option as the next word,
+      --  or attached with '=' (--output=file, -o=value).
+      --  @relation(REQ-IRJSON-002)
+      Emit_Open (1, "conventions", "{");
+      Emit_Bool (2, "groupOptions", True);
+      Emit_Image (2, "optionSeparator", " ");
+      Emit_Image (2, "x-aclida-attached-separator", "=");
+      Emit_Close (1, "}");
 
       --  command node: Is_Root encoded by position (REQ-IRJSON-002).
       Emit_Open (1, "command", "{");

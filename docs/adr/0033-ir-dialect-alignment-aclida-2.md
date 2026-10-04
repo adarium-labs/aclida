@@ -89,7 +89,10 @@ Chosen option: **C**.
 
 `"opencli": "0.1"`, `"schema": "aclida-2"`. `aclida-doc` accepts only
 `aclida-2` (strict gate, REQ-MAN-001). `info.version` is always emitted
-(required by OpenCLI; empty string when undeclared).
+(required by OpenCLI; empty string when undeclared). Since 2026-10-04
+(annex alignment) the base `conventions` object follows `info`:
+`{"groupOptions": true, "optionSeparator": " ", "x-aclida-attached-separator": "="}`,
+the fixed parsing conventions of Aclida.
 
 ### 3. Commands
 
@@ -153,7 +156,9 @@ Positionals carry the same value facets as an option's value holder:
 `x-aclida-default`, `x-aclida-default-hint`, `x-aclida-type`,
 `acceptedValues`, `x-aclida-allowed`, `x-aclida-completion-hint`,
 `x-aclida-completion-provider`, `x-aclida-sensitive`, `x-aclida-deprecated`
-(+ message), `x-aclida-category`, `x-aclida-env`.
+(+ message), `x-aclida-category`, `x-aclida-env` with
+`x-aclida-env-allow-empty`, and the base `group` tag (the last two since
+2026-10-04, as on options).
 
 `x-aclida-environments[]` entries: `name`, `description`, `default` (string
 or array), `defaultHint`, `allowed`, `type`, `sensitive`, `allowEmpty`,
@@ -169,7 +174,10 @@ them.
 `x-aclida-conflict-strategy` (the API values, kebab-case),
 `x-aclida-variadic-terminator` (`"++"`), `x-aclida-value-providers[]`
 (provider names, precedence order), `x-aclida-shortcuts` (`{providers[]}`,
-names in chain order), `x-aclida-hooks[] {point, priority, command?}`.
+names in chain order), `x-aclida-hooks[] {point, priority, global?, command?}`
+(execution order), `x-aclida-value-source-precedence` (since 2026-10-04:
+`["cli", "environment", "configuration-provider", "default"]`, the fixed
+chain, highest first).
 
 ### 8. Arity
 
@@ -194,18 +202,22 @@ array sits on the root command:
 ```json
 { "kind": "mutually-exclusive|at-least-one|exactly-one|co-occurring|requires|implies|conflicts|value|rule",
   "id": "…", "severity": "error|warning", "message": "…", "recursive": true,
-  "members": ["--a", "--b"],
-  "when": { "op": "and", "of": [ { "op": "present", "arg": "--level" },
-                                 { "op": "gt", "arg": "--level", "value": "3" } ] },
-  "then": { "op": "must-have", "args": ["--x"] } }
+  "members": [ { "name": "--a" }, { "name": "--b", "command": "config get" } ],
+  "when": { "op": "and", "of": [ { "op": "present", "arg": { "name": "--level" } },
+                                 { "op": "gt", "arg": { "name": "--level" }, "value": "3" } ] },
+  "then": { "op": "must-have", "args": [ { "name": "--x" } ] } }
 ```
 
+(Argument references are objects, §10.5; the bare strings of the first
+version of this example were stale.)
+
 Relationship helpers emit `kind` + `members` (source first for the
-directional kinds); value-driven helpers and generic rules emit `when` /
-`then` trees (`op`: present, absent, and, or, not, always, never, eq, ne,
+directional kinds); value-driven helpers emit `members` (source, then
+targets) and the `when` / `then` trees, generic rules the trees only
+(`op`: present, absent, and, or, not, always, never, eq, ne,
 lt, le, gt, ge, in-range, one-of, not-one-of, length-*, starts-with,
 ends-with, contains, only-chars, without-chars; effects: must-have,
-must-have-one, must-not-have, fail, and, or). The facts come from a
+must-have-one, must-not-have, exactly-one, fail, and, or). The facts come from a
 `Describe` null procedure on the condition and effect interfaces and an
 `Origin` field on `Typed_Rule` set by each helper (no evaluation change).
 `To_String` (translated, lossy) is never used as structure. The annex
@@ -233,8 +245,9 @@ command scope since ADR-0034).
 5. **Argument references.** Constraint members, `arg` and `args` are
    objects `{name, command?}`: `name` is the spelling the help prints
    (`--format`, a positional's name), `command` the space-separated path
-   below the root (`"config get"`), omitted for the root. Root-scoped
-   constraints may involve arguments of any command; bare names would clash.
+   below the root (`"config get"`), omitted for the root. A constraint may
+   involve arguments of several commands (an inherited option, or any
+   command for a root-level registration); bare names would clash.
 6. **Constraint nodes.** Conditions: `{op, arg?, value?, values?, minimum?,
    maximum?, of?}` (`values` for `one-of`/`not-one-of`, `minimum`/`maximum`
    for `in-range` and `length-in-range`, `value` for comparisons, the
@@ -245,7 +258,10 @@ command scope since ADR-0034).
    API has no environment-variable condition: none is defined.
 7. **Hooks.** `point` is the kebab-case of the API name (`on-post-handler`);
    `command` uses the path form of item 5. Hooks carry no description (the
-   API has none).
+   API has none). Amended 2026-10-04: a global hook carries `global: true`
+   (a hook of the root command, which has no path, was otherwise read as
+   global); the array is in execution order (priority, global first at equal
+   priority, then registration).
 8. **Shortcuts.** `{providers: [{name, entries?}]}`: `entries`
    (`[{alias, expansion[]}]`) only for a provider whose entries the API can
    enumerate (a static provider); a dynamic provider is a name only.
