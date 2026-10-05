@@ -82,7 +82,7 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 # result ("standard:wide_wide_string") is illegal for the typed variable.
 STRING_TYPE ?= standard
 
-.PHONY: help doctor build test e2e prove format clean \
+.PHONY: help doctor build test e2e prove format clean check-workflow \
         generate-config build-tracer test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
@@ -124,6 +124,9 @@ doctor: ## Probe the toolchain; non-zero on any missing piece
 
 clean: ## Remove the inventories and the reports (build products are per crate)
 	rm -rf "$(INVENTORY_DIR)" "$(REPORTS)"
+
+check-workflow: ## Check the feature-workflow surface (task specs, thin agents, /dev twins)
+	bash tools/check_workflow.sh
 
 # ----------------------------------------------------------------------------
 ##@ Build and test (Alire)
