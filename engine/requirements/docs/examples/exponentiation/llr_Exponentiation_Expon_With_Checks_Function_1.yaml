@@ -1,0 +1,77 @@
+visibility: compiler
+
+context:
+  Given `Int` the `Integer` or `Long_Long_Integer` type.
+
+description:
+  1:
+    text: |-
+      The RTL shall implement the `Expon` function in the `System.Expont` package
+      with the following specification:
+
+      ```ada
+      function Expon (Left : Int; Right : Natural) return Int;
+      -- Left: The base of the exponentiation of type Int
+      -- Right: The exponent of type Natural
+      -- Expon'Result: the exponentiation of Left by Right
+      ```
+    parent_req:
+      - hlr_Exponentiation_Int_1.1
+    verification: test
+    implemented_by:
+      - System.Exp_Int
+      - System.Exp_LLI
+
+  2:
+    text: |-
+      When `Right` is strictly positive, the `Expon` function of the `System.Expont`
+      package shall return the result of the multiplication of `Left` by itself
+      `Right - 1` times.
+    parent_req:
+      - hlr_Exponentiation_Int_1.2
+    verification: test
+    implemented_by:
+      - System.Exp_Int
+      - System.Exp_LLI
+
+  3:
+    text: |-
+      When `Right` is equal to 0, the `Expon` function of the `System.Expont`
+      package shall return 1.
+    parent_req:
+      - hlr_Exponentiation_Int_1.3
+    verification: test
+    implemented_by:
+      - System.Exp_Int
+      - System.Exp_LLI
+
+  4:
+    text: |-
+      When `Right` is different from 0 and `Left` is equal to 0, the `Expon`
+      function of the `System.Expont` package shall return 0.
+    parent_req:
+      - hlr_Exponentiation_Int_1.2
+    verification: test
+    implemented_by:
+      - System.Exp_Int
+      - System.Exp_LLI
+
+  5:
+    text: |-
+      When the multiplications result in an overflow, the `Expon` function of the
+      `System.Expont` package shall raise `Constraint_Error`.
+    parent_req:
+      - hlr_Exponentiation_Int_2.1
+    verification: test
+    implemented_by:
+      - System.Exp_Int
+      - System.Exp_LLI
+
+algorithm_aspects:
+  This function uses the **exponentiation by squaring** approach.
+  The case `Left = 0` is handled directly to avoid unnecessary multiplications.
+
+rationale: |-
+  When the application using exponentiation is compiled with overflow checks,
+  the compiler will create a call to the instantiation of this function for the
+  corresponding type.

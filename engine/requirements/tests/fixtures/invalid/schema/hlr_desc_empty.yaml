@@ -1,0 +1,5 @@
+# E-SCHEMA: a statement's text must be a non-empty string (minLength 1).
+description:
+  1:
+    text: ""
+    derived: true

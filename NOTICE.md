@@ -1,0 +1,15 @@
+# Notices
+
+Portions of this repository — `engine/requirements/`, `engine/report/`,
+`engine/ada_tracer/`, `engine/workflow/`, `LICENSE-APACHE-2.0`,
+`LICENSE-CC-BY-4.0`, and adapted excerpts of the trace-chain, sign-off and
+feature-workflow machinery (`requirements/trace_chain.yaml`,
+`requirements/signoffs.yaml`, the task specs under `engine/workflow/tasks/`,
+the thin agent wrappers under `.claude/agents/` and `.codex/agents/`) — are
+reused from *GNAT Foundry: Intersection*
+(https://github.com/AdaCore/gnat-foundry-intersection), dual-licensed under
+the Apache License 2.0 and the Creative Commons Attribution 4.0 International
+license. Vendoring snapshot taken 2026-10-05 (upstream main @
+7fa76456bb1f67e1fa665f0a4a27cacc92c9ea52). This repository inherits
+Apache-2.0 OR CC-BY-4.0 for the vendored portions; everything else remains
+under the repository's own license (see `LICENSE`).

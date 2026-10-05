@@ -1,0 +1,5 @@
+# E-EARS-PATTERN: no leading keyword and no "the <system> shall <response>" core.
+description:
+  1:
+    text: Beeping shall occur whenever the button is pressed.
+    derived: true
