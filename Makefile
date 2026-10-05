@@ -86,7 +86,7 @@ STRING_TYPE ?= standard
         generate-config build-tracer test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
-        report report-pdf signoff test-reqs-engine test-report-engine check-python
+        prove-report report report-pdf signoff test-reqs-engine test-report-engine check-python
 
 # ----------------------------------------------------------------------------
 ##@ General
@@ -252,16 +252,31 @@ inventories: code-inventory test-inventory ## Generate both inventories
 ##@ Verification report (engine/report)
 # ----------------------------------------------------------------------------
 
+# The report reads one clean, forced gnatprove run. tools/prove.sh proves each
+# crate on its own sources (KI-039: the closure is not SPARK-legal), so the
+# report's proof scope is one crate per run, PROOF_CRATE (default: common).
+# Widening it to several crates needs an aggregate proof root (Track 3).
+PROOF_CRATE ?= common
+PROOF_DIR = $(shell find "$(CURDIR)/libs/$(PROOF_CRATE)/obj" -type d -name gnatprove 2>/dev/null | head -1)
+
+prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (assumptions, output header)
+	tools/prove.sh $(PROOF_CRATE) -- --clean >/dev/null 2>&1 || true
+	tools/prove.sh $(PROOF_CRATE) -- -f --level=2 --report=statistics --assumptions --output-header
+	dir=$$(find "libs/$(PROOF_CRATE)/obj" -type d -name gnatprove | head -1); test -n "$$dir"
+	(cd "libs/$(PROOF_CRATE)" && $(ALR) exec -- gnatprove --version) > "$$dir/gnatprove-version.txt"
+
 # The prerequisites regenerate the evidence, so the report never describes
-# stale artifacts; proof and coverage evidence join when Track 3 lands.
+# stale artifacts; coverage evidence joins when a coverage tool is available.
 # Not `validate-reqs`: trace gaps are open items in the report, not a stop.
-REPORT_EVIDENCE := validate-reqs-corpus trace-report requirements-doc
+REPORT_EVIDENCE := validate-reqs-corpus trace-report requirements-doc prove-report
 
 report: $(REPORT_EVIDENCE) ## Regenerate the evidence, then the verification report (HTML)
-	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" --code-inventory "$(CODE_INVENTORY)"
+	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" \
+	    --code-inventory "$(CODE_INVENTORY)" --proof-dir "$(PROOF_DIR)"
 
 report-pdf: $(REPORT_EVIDENCE) ## Same, plus a PDF rendering (rst2pdf)
-	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" --pdf --code-inventory "$(CODE_INVENTORY)"
+	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" --pdf \
+	    --code-inventory "$(CODE_INVENTORY)" --proof-dir "$(PROOF_DIR)"
 
 # HUMAN ONLY: a human runs this having read the item; agents are forbidden to.
 signoff: ## (human) Sign a review item, or list their state (ITEM=<id>, ALL=1, BY=, DATE=, NOTE=)

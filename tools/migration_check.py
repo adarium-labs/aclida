@@ -263,7 +263,8 @@ def render_map(res: Result, preamble: Path | None) -> str:
                 }
                 disposition = "/".join(sorted(kinds))
                 new_status = ", ".join(sorted({str(by_sid[s].status) for s in sids}))
-                decision = "; ".join(d for d in {by_sid[s].decision or "" for s in sids} if d)
+                # Ordered, de-duplicated: the map must render identically on every run.
+                decision = "; ".join(dict.fromkeys(d for s in sids if (d := by_sid[s].decision)))
                 target = ", ".join(f"`{s}`" for s in sids)
             elif uid in disposed:
                 entry = disposed[uid]
