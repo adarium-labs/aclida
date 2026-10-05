@@ -6,6 +6,10 @@
 # Commentary belongs in an entry's `note:`, which a re-stamp preserves; comments
 # written between entries do not survive one.
 signoffs:
+  - item: conops
+    digest: sha256:f05f85e1a070dfc1f192ddb17e5eccd4f4f278752bc7cde7bdea46637ffb9e83
+    by: Quentin DAUPRAT
+    date: 2026-10-05
   - item: waiver:7.3
     digest: sha256:2972a2bf1775e030f0fe625a7c0d97c6326643ccbb4bef467aa7024d39c3b25b
     by: Quentin DAUPRAT
