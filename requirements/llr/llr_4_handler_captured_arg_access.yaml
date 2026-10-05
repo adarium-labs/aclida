@@ -1,0 +1,85 @@
+context: |-
+  The handler access pattern for registered arguments, options and flags:
+  handlers capture `Argument_Access` / `Flag_Access` values at registration and
+  read runtime state through typed accessors on those handles. Each statement
+  refines the synthesized captured-handle umbrella.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/handler-captured-arg-access.sdoc
+
+description:
+  1:
+    text: |-
+      The framework shall allow application code to capture the
+      ``Argument_Access`` or ``Flag_Access`` value associated with a registered
+      argument, option or flag at registration time and retain that handle for
+      later handler use.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-HCAA-001]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      When a command handler reads a captured positional argument or option, the
+      framework shall provide typed access through that captured handle using the
+      package accessors ``Has_Value`` and ``Get_Value``.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-HCAA-002]
+      priority: must
+      status: implemented
+  3:
+    text: |-
+      When a command handler reads a captured flag, the framework shall provide
+      flag state access through that captured handle using ``Flags.Is_Set``.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HCAA-003]
+      priority: must
+      status: implemented
+  4:
+    text: |-
+      The framework shall ensure that the handle captured at registration refers
+      to the same registered argument, option or flag object whose runtime state
+      is observed by the command handler during execution.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HCAA-004]
+      priority: must
+      status: implemented
+  5:
+    text: |-
+      The framework shall define argument, option and flag access for handler
+      logic in terms of handles captured at registration rather than
+      execution-context lookup by name or by index, including flag lookup by
+      name such as ``Ctx.Get_Flag (Name)``.
+    parent_req:
+      - hlr_1_cli_commands.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Context
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HCAA-005]
+      priority: must
+      status: implemented

@@ -1,0 +1,135 @@
+context: |-
+  The redesigned validation callback contract: the condition-evaluation and
+  effect-evaluation interfaces and the typed-rule data model of
+  `Aclida.CLI.Validation`, migrated from name-based to captured-handle
+  references. Each statement refines the synthesized validation-callback
+  umbrella.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/validation-callback-arg-ref.sdoc
+
+description:
+  1:
+    text: |-
+      The framework shall define the validation callback access-function types
+      for argument presence and argument value retrieval so that each callback
+      receives a captured argument handle (``Argument_Access`` or
+      ``Flag_Access``) instead of an argument name, applied uniformly to the
+      condition-evaluation and effect-evaluation interfaces.
+    parent_req:
+      - hlr_1_cli_commands.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Condition_Interface
+      - Aclida.CLI.Validation.Effect_Interface
+    meta:
+      legacy: [FUNC-VCAR-001]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall provide a distinct callback access-function type that
+      accepts a ``Flag_Access`` handle, ensuring flag state is queried through
+      the appropriate typed accessor rather than through an option-oriented
+      presence callback or a single fully type-safe polymorphic handle type that
+      requires no unsafe coercion, where flag presence semantics differ from
+      option or positional-argument semantics.
+    parent_req:
+      - hlr_1_cli_commands.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Condition_Interface
+      - Aclida.CLI.Validation.Effect_Interface
+    meta:
+      legacy: [FUNC-VCAR-002]
+      legacy_parent: [FUNC-VCAR-001]
+      priority: must
+      status: implemented
+  3:
+    text: |-
+      The framework shall store in typed validation rules and typed validation
+      relationships that reference registered arguments, options or flags the
+      ``Argument_Access`` or ``Flag_Access`` value captured when the rule or
+      relationship was constructed, invoke callbacks with those stored handles,
+      and not store argument names for the purpose of runtime argument identity
+      resolution.
+    parent_req:
+      - hlr_1_cli_commands.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Relationships
+      - Aclida.CLI.Validation.Concrete_Conditions
+      - Aclida.CLI.Validation.Concrete_Effects
+    meta:
+      legacy: [FUNC-VCAR-003]
+      legacy_parent: [FUNC-VCAR-001]
+      priority: must
+      status: implemented
+  4:
+    text: |-
+      The framework shall determine argument presence and retrieve argument
+      values in the library-internal callback implementations that wire the
+      condition-evaluation and effect-evaluation interfaces to the execution
+      state through the captured ``Argument_Access`` or ``Flag_Access`` handle,
+      using the typed accessors established by FUNC-HCAA-002 and FUNC-HCAA-003,
+      without calling any execution-context accessor that identifies an argument
+      by name or by index.
+    parent_req:
+      - hlr_1_cli_commands.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-VCAR-004]
+      legacy_parent: [FUNC-VCAR-001]
+      priority: must
+      status: implemented
+  5:
+    text: |-
+      The framework shall not introduce any additional public validation API
+      symbol that accepts an argument name for the purpose of identifying a
+      registered argument, option or flag, while validation functions that
+      operate on string values (for example ``Not_Empty`` or ``Max_Length``)
+      remain unaffected.
+    parent_req:
+      - hlr_1_cli_commands.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Relationships
+    meta:
+      legacy: [FUNC-VCAR-005]
+      priority: must
+      status: implemented
+  6:
+    text: |-
+      The framework shall keep the observable validation semantics equivalent to
+      the pre-migration implementation, after the callback-contract migration: a
+      rule that previously passed still passes and a rule that previously
+      produced an error still produces an error, with messages conveying the
+      same constraint violation information wherever a verbatim reproduction is
+      technically impossible.
+    parent_req:
+      - hlr_1_cli_commands.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Relationships
+    meta:
+      legacy: [FUNC-VCAR-006]
+      priority: must
+      status: implemented
+  7:
+    text: |-
+      The framework shall remove from the public validation API the
+      ``Argument_Present_Function`` and ``Argument_Value_Function``
+      access-function types that accept an argument name parameter, as defined in
+      both the condition-evaluation and effect-evaluation interfaces, without
+      retaining them as deprecated aliases.
+    parent_req:
+      - hlr_1_cli_commands.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Condition_Interface
+      - Aclida.CLI.Validation.Effect_Interface
+    meta:
+      legacy: [FUNC-VCAR-007]
+      priority: must
+      status: implemented

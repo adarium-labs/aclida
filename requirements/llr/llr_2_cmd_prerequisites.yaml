@@ -1,0 +1,115 @@
+context: |-
+  Declarative command prerequisites in `Aclida.CLI.Prerequisites`, registered
+  on `Aclida.CLI.Command` and evaluated by `Aclida.CLI.Execution` before the
+  handler. Each statement refines the synthesized prerequisite umbrella.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/cmd-prerequisites.sdoc
+
+description:
+  1:
+    text: |-
+      The framework shall allow commands to declaratively register prerequisites
+      that are satisfied before the command's handler executes, associable with
+      specific commands or subcommands, chainable, and evaluated against the
+      current execution state.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Prerequisites
+    meta:
+      legacy: [FUNC-CMD-016]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall support at least state-based, file-existence,
+      environment-variable and custom-predicate types of prerequisite check:
+
+      * **State-based**: a specific state flag or metadata key in the execution
+        context.
+      * **File existence**: a specific file or directory exists on the
+        filesystem.
+      * **Environment variable**: a required environment variable is set, and
+        optionally matches a value.
+      * **Custom predicate**: a user-defined function or predicate that receives
+        the execution context and returns a boolean result.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Prerequisites
+    meta:
+      legacy: [FUNC-CMD-017]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+  3:
+    text: |-
+      The framework shall evaluate prerequisites in registration order,
+      stopping at the first failed prerequisite so that the command handler and
+      any subsequent prerequisites are not executed and pre-run hooks run only
+      when all prerequisites are satisfied.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+      - Aclida.CLI.Execution
+    meta:
+      legacy: [FUNC-CMD-018]
+      legacy_parent: [VIS-011]
+      priority: should
+      status: implemented
+  4:
+    text: |-
+      The framework shall provide a mechanism for prerequisites to return
+      custom error messages when they are not satisfied, generating a default
+      informative message based on the prerequisite type when none is provided,
+      and reporting prerequisite failures through the standard Aclida error path
+      with a non-zero exit code.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Prerequisites
+    meta:
+      legacy: [FUNC-CMD-019]
+      legacy_parent: [VIS-011]
+      priority: must
+      status: implemented
+  5:
+    text: |-
+      The framework shall integrate command prerequisites with the existing
+      lifecycle hooks and middleware, evaluating them after
+      ``On_Validation_Success`` and before ``On_Pre_Handler`` and allowing
+      middleware to inspect or bypass prerequisite checks.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+      - Aclida.CLI.Execution
+    meta:
+      legacy: [FUNC-CMD-020]
+      legacy_parent: [VIS-013]
+      priority: should
+      status: implemented
+  6:
+    text: |-
+      The framework shall support SPARK-compatible prerequisite expressions so
+      that state-gated execution can be formally verified: predicates carry a
+      ``SPARK_Mode => On`` annotation where possible and the execution engine
+      introduces no side effects that violate SPARK contracts.
+    parent_req:
+      - hlr_1_cli_commands.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Prerequisites
+    meta:
+      legacy: [FUNC-CMD-021]
+      legacy_parent: [VIS-011]
+      priority: could
+      status: implemented

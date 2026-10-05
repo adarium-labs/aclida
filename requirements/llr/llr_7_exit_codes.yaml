@@ -1,0 +1,321 @@
+context: |-
+  Declared exit codes: the per-command declaration API, the conventional
+  bundles and the help section that documents them, migrated from the legacy
+  exit-code document. Each statement refines the synthesized exit-code
+  umbrella.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/exit-codes.sdoc
+
+description:
+  1:
+    text: |-
+      The framework shall allow applications to declare named exit codes with
+      per-command descriptions as part of the command's documentation surface
+      and of the framework's intermediate help representation, as metadata only.
+
+      * The declared codes form the documentation contract consumed by later
+        features (manual-page generation; the per-command ``exitCodes`` list in
+        the machine-readable description).
+      * Declarations do not alter parsing, validation or the error pipeline.
+      * Sub-requirements REQ-EXIT-002 through REQ-EXIT-008 specify the detailed
+        behaviour; all must sub-requirements are satisfied for the feature to be
+        complete.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall expose on ``Root_Command`` a builder-style declaration
+      API ``Add_Exit_Code`` mirroring the ``Set_Epilogue``/``Set_Metadata``
+      pattern, appending one ``Exit_Code_Entry`` (``Code`` of subtype
+      ``Exit_Code`` and ``Description``) to the command's bounded exit-code
+      container and using the string abstraction exclusively for descriptions.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-002]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the declaration API/storage, the last-write-wins replacement rule
+        and the subcommand declaration path are independent behaviors.
+  3:
+    text: |-
+      When the same numeric code is declared twice on the same command, the
+      framework shall replace the previous description deterministically
+      (last-write-wins) and keep the physical container ordering internal so that
+      it never leaks into rendered output.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+    meta:
+      legacy: [REQ-EXIT-002]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the declaration API/storage, the last-write-wins replacement rule
+        and the subcommand declaration path are independent behaviors.
+  4:
+    text: |-
+      The framework shall provide a single uniform declaration entry point per
+      command and per-command storage, with the equivalent declaration path
+      available for subcommands.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-002]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the declaration API/storage, the last-write-wins replacement rule
+        and the subcommand declaration path are independent behaviors.
+  5:
+    text: |-
+      The framework shall reuse the existing conventional constants from
+      ``Aclida.CLI.Defaults`` — ``Exit_Success`` (0), ``Exit_Failure`` (1),
+      ``Exit_Usage_Error`` (2) and ``Exit_Internal`` (3) — in its documentation
+      and in the common declaration bundle, without introducing a parallel set of
+      exit-code constants; additional conventional names are added only where a
+      documented justification from the reference-framework survey exists and
+      carry a relation tag and a rationale comment.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.Defaults
+    meta:
+      legacy: [REQ-EXIT-003]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+  6:
+    text: |-
+      The framework shall expose on ``Root_Command`` a one-call helper
+      ``Set_Exit_Code_Style`` that declares a conventional bundle of exit codes
+      selected by ``Exit_Code_Style`` (``Style_None``, ``Style_Plain``,
+      ``Style_Sysexits``), where ``Style_Plain`` declares the four conventional
+      codes 0/1/2/3 and ``Style_Sysexits`` declares the BSD sysexits bundle with
+      one-line descriptions, and the bound on declared codes accommodates the
+      full bundle plus application codes.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-004]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the style helper and bundle contents are independent of the
+        replacement-ordering rule between explicit declarations and bundles.
+  7:
+    text: |-
+      The framework shall make bundle installation behave like repeated
+      ``Add_Exit_Code`` calls: a code already explicitly declared keeps its
+      description unless the bundle is installed after the explicit declaration
+      (then last-write-wins), codes declared explicitly after the bundle override
+      the bundle descriptions, and the ordering rule is documented in the
+      specification; under ``Style_Sysexits`` the framework's usage errors exit
+      with 64 (EX_USAGE).
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-004]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the style helper and bundle contents are independent of the
+        replacement-ordering rule between explicit declarations and bundles.
+  8:
+    text: |-
+      The framework shall scope exit-code declarations per command so that a
+      command's help shows only that command's own declared exit codes and codes
+      declared on ancestors (including the root) are not inherited into
+      descendant help output, and omits the exit-status section entirely when a
+      command has no declared codes, so existing help output stays byte-identical
+      unless the application opts in.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-005]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+  9:
+    text: |-
+      The framework shall add a new section kind ``Section_Exit_Codes`` to the
+      help section enumeration, aligned with the environment-variable and
+      example sections, whose content is a definition list with one definition
+      entry per declared code carrying the numeric code rendered as text and the
+      declared description.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [REQ-EXIT-006]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the new section kind and its content model are independent of its
+        ordering and participation in the per-section machinery.
+  10:
+    text: |-
+      The framework shall populate the exit-status section from the command's
+      declared entries in ascending numeric code order, one entry per unique
+      code regardless of declaration order, and lets the section participate in
+      the existing per-section machinery — default ordering immediately after
+      the environment-variable section and before the example section,
+      ``Set_Section_Order``, ``Hide_Section``/``Show_Section``,
+      ``Set_Section_Renderer``, and the equality/copy operations used by tests.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [REQ-EXIT-006]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the new section kind and its content model are independent of its
+        ordering and participation in the per-section machinery.
+  11:
+    text: |-
+      The framework shall emit the exit-code section in the terminal help
+      renderer with the heading ``Exit status:`` followed by one line per entry
+      in the deterministic order delivered by the builder, honoring the
+      configured terminal width through the existing reflow and
+      description-wrapping machinery and matching the definition-list style of
+      the environment-variables section so that golden-style tests can pin the
+      rendered bytes.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.Defaults
+    meta:
+      legacy: [REQ-EXIT-007]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the rendered section format is independent of its cross-backend
+        determinism.
+  12:
+    text: |-
+      The framework shall produce the rendered exit-code section deterministically
+      on all supported string backends (standard, wide string, wide wide string
+      and uxstring), with the same code order and the same wrapping.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [REQ-EXIT-007]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the rendered section format is independent of its cross-backend
+        determinism.
+  13:
+    text: |-
+      The framework shall keep the existing runtime exit-code mechanism as the
+      single source of runtime truth — handlers request exit codes through the
+      context and ``Run`` propagates the requested code to process termination
+      unchanged — with the declaration feature remaining thin wiring: no redesign
+      of the error pipeline, no new exception paths and no runtime validation
+      that a requested code is declared.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-008]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the unchanged runtime contract is independent of the
+        documentation mapping convention.
+  14:
+    text: |-
+      The framework shall document the mapping convention by which a handler maps
+      its failure modes to its declared codes (for example an install command
+      declaring 0/64/69 maps its registry-unavailable failure to 69), so that
+      rendered help and actual behaviour stay in sync.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-008]
+      legacy_parent: [REQ-EXIT-001]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the unchanged runtime contract is independent of the
+        documentation mapping convention.
+  15:
+    text: |-
+      The framework shall keep the names introduced by the exit-code feature
+      aligned with the machine-readable command-description profile: the
+      per-command list carries exactly two fields, ``code`` (integer) and
+      ``description`` (text), the API field names ``Code`` and ``Description``
+      match those tokens, localization hooks are not introduced in the in-code
+      API, the showcase example declares the codes documented in the pivot
+      example for matching commands, and the exit-code test battery, the
+      proofs on touched files and the build on a wide backend and on uxstring
+      stay clean.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-EXIT-009]
+      priority: should
+      status: implemented

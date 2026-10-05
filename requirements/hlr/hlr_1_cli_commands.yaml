@@ -1,0 +1,147 @@
+context: |-
+  The command tree, execution lifecycle, named hook points, captured argument
+  handles, validation callback references, execution-context narrowing and
+  declared exit codes of the CLI framework (`libs/cli`). The container holds
+  only synthesized umbrella statements; every legacy requirement is an LLR
+  under one of them, and every umbrella is the `parent_req` of at least one
+  LLR.
+
+description:
+  1:
+    text: |-
+      The framework shall let an application organize its interface as a tree
+      of commands and sub-commands of unlimited depth, resolvable by primary
+      name, alias or category, with a root that runs in direct mode (operands
+      only) or hybrid mode (sub-commands first, then operands).
+    source:
+      - CONOPS §2.3
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-CMD-001, FUNC-CMD-002, FUNC-CMD-003,
+        FUNC-CMD-006, FUNC-CMD-007, FUNC-CMD-008
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall give every application a root command that carries
+      built-in ``--help``/``-h`` and ``--version``/``-V`` flags plus ``help``
+      and ``version`` subcommands, resolves conflicts with user-defined flags
+      by deferred registration, and exposes version, author, metadata and
+      epilogue facts.
+    source:
+      - CONOPS §2.2
+      - CONOPS §2.4
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-CMD-010, FUNC-CMD-011, FUNC-CMD-012,
+        FUNC-CMD-013, FUNC-CMD-014, FUNC-CMD-015
+      priority: must
+      status: implemented
+  3:
+    text: |-
+      The framework shall invoke a command's handler with the parsed values
+      when the command is resolved, run the complete lifecycle through a single
+      ``Run`` entry point, and route every framework-written message to the
+      standard-output or standard-error channel, including captured sinks
+      scoped to one call.
+    source:
+      - CONOPS §2.3
+      - CONOPS §4.1
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-CMD-009, FUNC-CMD-022
+      priority: must
+      status: implemented
+  4:
+    text: |-
+      The framework shall expose named lifecycle hook points and a middleware
+      chain through which an embedder observes and intervenes in parsing,
+      validation, dispatch and finalization in a deterministic order and with
+      structured results.
+    source:
+      - CONOPS §6.1
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-CMD-004, FUNC-CMD-005, FUNC-HOOK-001,
+        FUNC-HOOK-002, FUNC-HOOK-003, FUNC-HOOK-004, FUNC-HOOK-005,
+        FUNC-HOOK-006, FUNC-HOOK-007
+      priority: must
+      status: implemented
+  5:
+    text: |-
+      The framework shall let an application declaratively gate a command on
+      prerequisites that are evaluated against the execution state in
+      registration order before the handler, with typed checks and standard
+      error reporting.
+    source:
+      - CONOPS §6.1
+      - CONOPS §3.2
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-CMD-016, FUNC-CMD-017, FUNC-CMD-018,
+        FUNC-CMD-019, FUNC-CMD-020, FUNC-CMD-021
+      priority: must
+      status: implemented
+  6:
+    text: |-
+      The framework shall give a handler access to its argument, option and
+      flag values only through handles captured at registration, so that a
+      mistyped reference is a compile-time error and never a run-time one.
+    source:
+      - CONOPS §3.4
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-003,
+        FUNC-HCAA-004, FUNC-HCAA-005
+      priority: must
+      status: implemented
+  7:
+    text: |-
+      The framework shall evaluate declared validation rules and relationships
+      through captured argument handles rather than argument names, preserving
+      the observable pass/fail semantics.
+    source:
+      - CONOPS §3.4
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-VCAR-001, FUNC-VCAR-002, FUNC-VCAR-003,
+        FUNC-VCAR-004, FUNC-VCAR-005, FUNC-VCAR-006, FUNC-VCAR-007
+      priority: must
+      status: implemented
+  8:
+    text: |-
+      The framework shall offer no name- or index-based argument lookup from the
+      execution context, keep that surface closed to new additions, and preserve
+      observable handler behaviour after the migration.
+    source:
+      - CONOPS §3.4
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-ECN-001, FUNC-ECN-002, FUNC-ECN-003,
+        FUNC-ECN-004, FUNC-ECN-005, FUNC-ECN-006, FUNC-ECN-007,
+        FUNC-ECN-008, FUNC-ECN-009, FUNC-ECN-010, FUNC-ECN-011
+      priority: must
+      status: implemented
+  9:
+    text: |-
+      The framework shall let an application declare per-command named exit
+      codes, document them in a deterministic help section, and propagate a
+      handler-requested code to process termination unchanged.
+    source:
+      - CONOPS §4.2
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups REQ-EXIT-001, REQ-EXIT-002, REQ-EXIT-003,
+        REQ-EXIT-004, REQ-EXIT-005, REQ-EXIT-006, REQ-EXIT-007,
+        REQ-EXIT-008, REQ-EXIT-009
+      priority: must
+      status: implemented
