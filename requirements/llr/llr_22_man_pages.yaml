@@ -1,0 +1,1055 @@
+# Low-level requirements for the manual-page document
+# docs/requirements/man-pages.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement —
+# parents of other legacy requirements included — is an LLR statement; the
+# legacy ``RELATIONS: Parent`` links are kept as meta.legacy_parent on the
+# child. Each statement carries parent_req (a synthesized umbrella in
+# hlr_9_docgen_man.yaml), verification and implemented_by. The approved-only
+# remainder lives in backlog/llr/llr_22_man_pages_backlog.yaml.
+visibility: api
+context: |-
+  The external, schema-only manual-page tool: its strict Command IR JSON
+  reader, its ROFF writer and page model, and the renderer that turns the
+  dump into one ``man(7)`` page per command without importing the CLI library.
+preconditions:
+  - The producing application exports the Command IR JSON dump document
+    (schema ``aclida-2``) before the tool runs, through the pipe recipe or an
+    equivalent dump file.
+algorithm_aspects: |-
+  The reader parses the dump into a model tree; the renderer walks the tree and
+  emits ROFF macros through the roff/roff-escape packages; the writer lays the
+  pages out on disk under the derived filenames.
+meta:
+  legacy_file: docs/requirements/man-pages.sdoc
+description:
+  # --- FUNC-MAN-001 ---
+  1:
+    text: |-
+      The documentation tool shall derive its entire input from the Command IR
+      JSON dump document (schema ``aclida-2``) produced by the hidden
+      ``__dump-registry`` subcommand, consuming it from the pipe recipe
+      (``myapp __dump-registry | aclida-doc``) or an equivalent dump file, and
+      not require access to the live registry, the in-memory help IR or
+      any separate description API.
+
+      * The consumed facets include the per-command visibility, the
+        descriptions, options and arguments, ``exitCodes``, the environment
+        facets, the examples, and the commands tree; the ``aclida-2`` facet
+        rendering adds constraints, typed values, positional and
+        standalone-environment facets and the root information facets.
+    parent_req:
+      - hlr_9_docgen_man.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Json_Reader
+      - Aclida_Docgen.Writer
+    meta:
+      legacy: [FUNC-MAN-001]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-002 ---
+  2:
+    text: |-
+      The documentation tool shall encode generated manual pages as ROFF
+      source conforming to the ``man(7)`` macro package (groff dialect),
+      directly consumable by ``groff(1)`` and ``man(1)`` without an additional
+      transformation step.
+    parent_req:
+      - hlr_9_docgen_man.2
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-002]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-003 ---
+  3:
+    text: |-
+      The documentation tool shall ship as a standalone external tool that
+      reads the dump and writes manual-page files to disk, so that a shipped
+      application gains no run-time ``--man`` or ``--help-man`` flag and no
+      manual-page generation code, generation is an external
+      build/packaging-time step, and no ``libs/cli`` unit exposes a
+      manual-page-generation entry point.
+
+      * The tool is its own program with its own command-line surface (input
+        source, output directory, section number, format selector and the other
+        options); the in-framework help pipeline is unaffected.
+    parent_req:
+      - hlr_9_docgen_man.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Writer
+      - Aclida_Docgen.Options
+      - Aclida_Docgen.Command
+    meta:
+      legacy: [FUNC-MAN-003]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-004 ---
+  4:
+    text: |-
+      When a command tree has subcommands, the documentation tool shall produce
+      one independent manual-page file for the root and every non-hidden
+      subcommand, traversing the command hierarchy recursively and excluding
+      hidden commands from generation.
+    parent_req:
+      - hlr_9_docgen_man.3
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Model
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-004]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-005 ---
+  5:
+    text: |-
+      The documentation tool shall make every generated page contain a ``NAME``
+      section (``.SH NAME``) listing the command name followed by a short
+      description separated by a dash (`` - ``), following the ``man(7)``
+      convention used by ``whatis(1)`` and ``apropos(1)``.
+    parent_req:
+      - hlr_9_docgen_man.4
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-005]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-006 ---
+  6:
+    text: |-
+      The documentation tool shall make every generated page contain a
+      ``SYNOPSIS`` section (``.SH SYNOPSIS``) that renders the command usage
+      line from the dump, including the command name, the positional argument
+      placeholders and the option synopsis, with the command name and option
+      flags in bold and replaceable values in italic.
+    parent_req:
+      - hlr_9_docgen_man.4
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+    meta:
+      legacy: [FUNC-MAN-006]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-007 ---
+  7:
+    text: |-
+      The documentation tool shall make every generated page contain a
+      ``DESCRIPTION`` section (``.SH DESCRIPTION``) populated from the command's
+      long description, falling back to the short description when the dump
+      provides only that.
+    parent_req:
+      - hlr_9_docgen_man.4
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-007]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-008 ---
+  8:
+    text: |-
+      The documentation tool shall make every generated page contain an
+      ``OPTIONS`` section (``.SH OPTIONS``) that documents all non-hidden flags
+      and options as ``.TP`` tagged-paragraph entries carrying the option
+      name(s) in bold, the value placeholder in italic and the option
+      description, and place the mandatory sections NAME, SYNOPSIS,
+      DESCRIPTION and OPTIONS in that order before any optional section.
+    parent_req:
+      - hlr_9_docgen_man.4
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-008]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-009 ---
+  9:
+    text: |-
+      The documentation tool shall accept a manual section number that is an
+      integer in the inclusive range 1..9, default it to ``1``, reject a value
+      outside the range, and reflect the configured number in the ``.TH``
+      header line and in all ``.BR`` cross-reference macros of the same
+      generation run.
+    parent_req:
+      - hlr_9_docgen_man.5
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Defaults
+      - Aclida_Docgen.Filename
+      - Aclida_Docgen.Options
+      - Aclida_Docgen.Roff
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-009]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-010 ---
+  10:
+    text: |-
+      When a command has subcommands, the documentation tool shall include
+      references to each non-hidden subcommand's manual page using the ROFF
+      ``.BR`` macro with the subcommand's qualified filename and section
+      number, in a dedicated ``SUBCOMMANDS`` or ``SEE ALSO`` section of the
+      parent page.
+    parent_req:
+      - hlr_9_docgen_man.3
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-010]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-011 ---
+  11:
+    text: |-
+      The documentation tool shall derive output filenames as
+      ``{command-name}.{section}`` for the root and
+      ``{parent}{sep}{child}.{section}`` for each descendant, prepending every
+      further ancestor with the same separator, with the separator defaulting
+      to ``-`` (hyphen) and remaining configurable.
+
+      * Command names containing spaces have the spaces replaced by the
+        separator before the filename is built.
+    parent_req:
+      - hlr_9_docgen_man.3
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Defaults
+      - Aclida_Docgen.Filename
+      - Aclida_Docgen.Options
+    meta:
+      legacy: [FUNC-MAN-011]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-012 ---
+  12:
+    text: |-
+      The documentation tool shall begin every generated page with a ROFF
+      ``.TH`` macro line carrying at minimum the title (the command name in
+      upper case), the section number, the date, the source string and the
+      manual name, each independently configurable, with the date defaulting to
+      the current date or the value of the ``SOURCE_DATE_EPOCH`` environment
+      variable when set.
+    parent_req:
+      - hlr_9_docgen_man.5
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Options
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-012]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-013 ---
+  13:
+    text: |-
+      The documentation tool shall escape the characters that would misformat
+      ROFF output — the hyphen-minus (``U+002D``) as ``\-``, the backslash
+      (``U+005C``) as ``\\``, and a period or single quote as the first
+      character of an output line prefixed with ``\&`` — and not silently
+      truncate or discard text containing them.
+    parent_req:
+      - hlr_9_docgen_man.2
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Roff
+      - Aclida_Docgen.Roff_Escape
+    meta:
+      legacy: [FUNC-MAN-013]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-014 ---
+  14:
+    text: |-
+      The documentation tool shall support the full Unicode repertoire of all
+      human-readable fields in the generated output — command names,
+      descriptions, option help text, author strings and the like — and not
+      silently truncate, replace or omit non-ASCII characters.
+    parent_req:
+      - hlr_9_docgen_man.2
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Json_Reader
+      - Aclida_Docgen.Roff
+      - Aclida_Docgen.Roff_Escape
+      - Aclida_Docgen.Unicode
+    meta:
+      legacy: [FUNC-MAN-014]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-015 ---
+  15:
+    text: |-
+      When the Command IR snapshot and the generation metadata are identical
+      (section number, separator, ``.TH`` fields), the documentation tool shall
+      produce byte-identical output across multiple invocations, embedding no
+      wall-clock timestamp or process identifier that would cause
+      non-determinism between runs.
+    parent_req:
+      - hlr_9_docgen_man.3
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-015]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-016 ---
+  16:
+    text: |-
+      When the Command IR contains environment-variable bindings in scope on a
+      command, the documentation tool shall emit an ``ENVIRONMENT`` section
+      (``.SH ENVIRONMENT``) documenting each variable name and its effect, and
+      omit the section entirely when no binding is declared.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-016]
+      priority: should
+      status: implemented
+
+  # --- FUNC-MAN-017 ---
+  17:
+    text: |-
+      When the Command IR exposes usage examples (the ``x-aclida-examples``
+      facet), the documentation tool shall emit an ``EXAMPLES`` section
+      (``.SH EXAMPLES``) rendering each example — one ``.TP`` entry with the
+      command line in bold on its own text line and its description paragraph
+      — and omit the section when the dump carries none.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-017]
+      priority: should
+      status: implemented
+
+  # --- FUNC-MAN-018 ---
+  18:
+    text: |-
+      When the Command IR contains exit-code metadata, the documentation tool
+      shall emit an ``EXIT STATUS`` section (``.SH EXIT STATUS``) listing each
+      exit code and its meaning, and omit the section when the metadata
+      is absent.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-018]
+      priority: should
+      status: implemented
+
+  # --- FUNC-MAN-019 ---
+  19:
+    text: |-
+      The documentation tool shall emit a ``SEE ALSO`` section
+      (``.SH SEE ALSO``) that lists the manual page of the parent command (when
+      any) and all non-hidden sibling and child command pages using ``.BR``
+      cross-reference macros, and that appends the caller-supplied additional
+      ``{name, section}`` entries to the automatically generated list.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+      - Aclida_Docgen.Options
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-019]
+      priority: should
+      status: implemented
+
+  # --- FUNC-MAN-020 ---
+  20:
+    text: |-
+      When the Command IR exposes author metadata, the documentation tool shall
+      emit an ``AUTHORS`` section (``.SH AUTHORS``) rendering the author
+      information from the same metadata field the help pipeline consumes for
+      author attribution, and omit the section when no author is
+      declared.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-020]
+      priority: should
+      status: implemented
+
+  # --- FUNC-MAN-021 ---
+  21:
+    text: |-
+      The documentation tool shall let the caller configure the character or
+      short string used to join command names in output filenames, replacing
+      the default hyphen (``-``) with an alternative such as underscore
+      (``_``), and apply the configured separator consistently to every
+      filename and every cross-reference macro generated in the same run.
+    parent_req:
+      - hlr_9_docgen_man.3
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Filename
+      - Aclida_Docgen.Options
+    meta:
+      legacy: [FUNC-MAN-021]
+      priority: could
+      status: implemented
+
+  # --- FUNC-MAN-023 (split: suppression) ---
+  22:
+    text: |-
+      The documentation tool shall allow the caller to suppress any individual
+      optional section from the output by name, and never suppress the
+      mandatory NAME, SYNOPSIS, DESCRIPTION and OPTIONS sections.
+
+      * The suppressible names include CONSTRAINTS, SHORTCUTS, NOTES and
+        METADATA alongside the optional sections of the base document.
+    parent_req:
+      - hlr_9_docgen_man.9
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Options
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-023]
+      priority: could
+      status: implemented
+      decision: "split: caller-controlled section suppression is implemented while caller-controlled reordering is deferred"
+
+  # --- FUNC-MAN-024 ---
+  23:
+    text: |-
+      The design of the documentation tool shall not preclude future
+      localization of its generated section headings and boilerplate text, and
+      the tool may accept an optional locale parameter that selects localized
+      heading strings where translations are available.
+    parent_req:
+      - hlr_9_docgen_man.9
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-024]
+      priority: could
+      status: implemented
+
+  # --- FUNC-MAN-025 ---
+  24:
+    text: |-
+      The framework shall provide, for each command, a structured exit-code
+      metadata representation comprising at minimum the integer exit value and
+      a human-readable description, allowing zero or more entries per command
+      and exposing it through the same Command IR consumed by the help renderer
+      and the documentation tool without a parallel registration mechanism.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida_Docgen.Json_Reader
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-025]
+      priority: must
+      status: implemented
+
+  # --- FUNC-MAN-026 ---
+  25:
+    text: |-
+      When a subcommand's parent or any transitive ancestor declares options
+      that propagate to descendants, the documentation tool shall render those
+      inherited options in a dedicated ``OPTIONS INHERITED FROM PARENT
+      COMMANDS`` subsection of the subcommand's page, distinct from the
+      subcommand's own ``OPTIONS`` section and using the same ``.TP`` /
+      bold-italic formatting as locally declared options.
+
+      * The inherited selection is read from the dump tree: the non-hidden
+        options of the ancestors carrying ``recursive``, nearest ancestor
+        first, de-duplicated against the subcommand's own options and the
+        nearer ancestors' options.
+      * The root's built-in ``--help`` keeps its per-page treatment among the
+        own options and never appears in this subsection.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+    meta:
+      legacy: [FUNC-MAN-026]
+      priority: should
+      status: implemented
+
+  # --- REQ-MAN-001 ---
+  26:
+    text: |-
+      The documentation tool shall read the dump through its own minimal,
+      strict, purpose-built JSON reader for the known OpenCLI + Aclida superset
+      schema, accepting only the ``"schema": "aclida-2"`` marker, decoding
+      every escape losslessly, rejecting malformed JSON or a wrong member type
+      with a Result-pattern error that names the offending document path,
+      rejecting the retired ``aclida-1`` marker, tolerating unknown
+      ``x-aclida-*`` members, and adding no JSON library to its dependency
+      graph.
+    parent_req:
+      - hlr_9_docgen_man.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Errors
+      - Aclida_Docgen.Json_Reader
+    meta:
+      legacy: [REQ-MAN-001]
+      legacy_parent: [FUNC-MAN-001]
+      priority: must
+      status: implemented
+
+  # --- REQ-MAN-002 ---
+  27:
+    text: |-
+      The documentation tool shall keep the dump data path — reader, model,
+      renderers and writer — free of any ``Aclida.CLI.*`` import or compilation
+      dependency, while its own command-line surface (argv tokenization, option
+      binding, ``--help``) is authored with the CLI library and the dependency
+      arrow stays one-way and verifiable at compilation level.
+    parent_req:
+      - hlr_9_docgen_man.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Command
+      - Aclida_Docgen.Command_Handlers
+      - Aclida_Docgen.Json_Reader
+    meta:
+      legacy: [REQ-MAN-002]
+      legacy_parent: [FUNC-MAN-003]
+      priority: must
+      status: implemented
+
+  # --- REQ-MAN-003 ---
+  28:
+    text: |-
+      The documentation tool shall ship as its own Alire tool crate with its
+      own manifest, outside the ``meta/aclida`` virtual package and
+      ``libs/cli``, with its tests and example applications following the
+      project's examples pattern (each with its own project file and manifest).
+    parent_req:
+      - hlr_9_docgen_man.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen
+      - Aclida_Docgen.Options
+    meta:
+      legacy: [REQ-MAN-003]
+      legacy_parent: [FUNC-MAN-003]
+      priority: must
+      status: implemented
+
+  # --- REQ-MAN-004 ---
+  29:
+    text: |-
+      The documentation tool shall emit pure-ASCII ROFF text regardless of the
+      string backend of the producing application and of its own build,
+      preserving every non-ASCII code point without silent truncation,
+      replacement or omission and rendering it so that groff on a UTF-8 device
+      displays the original characters, keeping a single backend-independent
+      golden set.
+    parent_req:
+      - hlr_9_docgen_man.2
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Json_Reader
+      - Aclida_Docgen.Roff
+      - Aclida_Docgen.Roff_Escape
+      - Aclida_Docgen.Unicode
+    meta:
+      legacy: [REQ-MAN-004]
+      legacy_parent: [FUNC-MAN-014]
+      priority: must
+      status: implemented
+
+  # --- REQ-MAN-005 ---
+  30:
+    text: |-
+      The documentation tool's test suite shall provide a parse-validity check
+      of generated manual pages using ``groff -man`` or ``man -l`` when either
+      formatter is available, skip with a visible diagnostic when neither is
+      available, and treat the check as strict in CI configurations where
+      groff is installed.
+    parent_req:
+      - hlr_9_docgen_man.2
+    verification: test
+    implemented_by:
+      - Aclida_Docgen
+    meta:
+      legacy: [REQ-MAN-005]
+      legacy_parent: [FUNC-MAN-002]
+      priority: should
+      status: implemented
+
+  # --- REQ-MAN-006 ---
+  31:
+    text: |-
+      The documentation tool shall draw its test fixtures from real producers,
+      never from hand-written replacement JSON, and include byte-stable golden
+      tests over a root-only CLI, a multi-subcommand
+      tree with inherited options, environment-backed options, declared exit
+      codes and topic commands, together with the escaping unit tests and the
+      determinism tests.
+    parent_req:
+      - hlr_9_docgen_man.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen
+    meta:
+      legacy: [REQ-MAN-006]
+      legacy_parent: [FUNC-MAN-001]
+      priority: must
+      status: implemented
+
+  # --- REQ-MAN-007 ---
+  32:
+    text: |-
+      When the ``ENVIRONMENT`` section is emitted, the documentation tool shall
+      render environment-variable names exactly as the dump's per-option and
+      per-positional ``x-aclida-env`` facet carries them, deriving a command's
+      list of consulted names from its own options and positionals, and not
+      re-derive, re-prefix, re-case or otherwise transform an effective
+      name or consult any application-side prefix configuration.
+
+      * No environment facet in the dump yields no ``ENVIRONMENT`` section.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [REQ-MAN-007]
+      legacy_parent: [FUNC-MAN-016]
+      priority: must
+      status: implemented
+
+  # --- REQ-MAN-008 ---
+  33:
+    text: |-
+      When a section's content is wholly determined by a dump facet, the
+      documentation tool shall render only what the document carries — each
+      ``EXIT STATUS`` entry from the command's ``exitCodes`` facet, and the
+      automatic ``SEE ALSO`` cross-references from the dump's command tree
+      plus the caller-supplied extras — and not reconstruct producer-side
+      semantics or invent an entry not present in or derivable from the dump.
+    parent_req:
+      - hlr_9_docgen_man.6
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [REQ-MAN-008]
+      legacy_parent: [FUNC-MAN-018]
+      priority: should
+      status: implemented
+
+  # --- REQ-MAN-009 ---
+  34:
+    text: |-
+      The documentation tool shall present option and argument entries with the
+      help pipeline's entry-presentation semantics, so both surfaces state the
+      same facts in the same order.
+
+      * Head: short aliases first, then the long name; a negatable flag renders
+        the ``--[no-]name`` spelling; a value holder renders the bracketed
+        italic placeholder.
+      * Annotation tail: one line whose tokens follow the help pipeline's
+        canonical order (arity, default, allowed, environment, deprecation)
+        with the help's bracket spellings.
+      * Occurrence policy: a ``repeatable`` option carries the ``...``
+        placeholder suffix and the arity token gains ``repeatable``; a
+        ``last-wins`` or single option carries no indicator; an unknown value
+        is read as single with a tolerated-content warning.
+      * A deprecation message renders inline as ``(DEPRECATED: msg)`` ahead of
+        the first description line.
+      * ``OPTIONS`` grouping lists uncategorised options first, then each
+        category group in first-encounter order, stable within the group.
+      * ``ENVIRONMENT`` lists the standalone entries in scope on the page's
+        command, hidden ones skipped, in the Markdown order: standalone
+        entries, own option-bound rows, own positional-bound rows, inherited
+        option-bound rows, then the uncovered names of the command's
+        environment-name list.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [REQ-MAN-009]
+      legacy_parent: [FUNC-MAN-008]
+      priority: must
+      status: implemented
+
+  # --- REQ-MAN-010 ---
+  35:
+    text: |-
+      The documentation tool shall read the option value surface facets of the
+      dump (the default hint, the optional-value holder, the delimiters and
+      their alternatives and the word-capture mode) as known members of its
+      strict reader and render them like the CLI help: a default hint in the
+      default token's place, an optional value as a bracketed attached
+      placeholder (``--color[=<WHEN>]``), and a delimiter annotation
+      ``(values separated by ',')`` with its alternatives.
+
+      * A dump without these members renders byte-identically to before.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Json_Reader
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+    meta:
+      legacy: [REQ-MAN-010]
+      legacy_parent: [REQ-MAN-009, REQ-IRJSON-018]
+      priority: should
+      status: implemented
+
+  # --- REQ-MAN-011 ---
+  36:
+    text: |-
+      The documentation tool shall declare every constraint of its own options
+      to the framework, which renders it in the help, the Command IR, the
+      manual page and the Markdown page, and its option descriptions state only
+      the meaning of the option, repeating no requirement, bound, allowed-value
+      list, default or value syntax.
+
+      * ``--output-dir`` is declared required; ``--format`` takes its allowed
+        values and ``man`` default from the enumeration and the declared
+        default; ``--section`` takes its 1..9 bounds and its ``1`` default from
+        the constrained type and the declared default; ``--separator`` takes
+        its ``-`` default from the declared default.
+      * ``--source`` and ``--manual`` are declared with their default hints;
+        ``--no-section`` declares the comma delimiter, an arity of one or more,
+        the one-word capture and the repeatable policy; ``--see-also`` takes
+        its repeatability from the repeatable policy.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Options
+      - Aclida_Docgen.Command
+    meta:
+      legacy: [REQ-MAN-011]
+      legacy_parent: [REQ-MAN-002, FUNC-HELP-020, FUNC-PARSE-015]
+      priority: should
+      status: implemented
+
+  # --- REQ-MAN-012 (split: reader/section) ---
+  37:
+    text: |-
+      The documentation tool shall accept the dump's ``x-aclida-constraints``
+      array on any command object as a known member of its strict reader and
+      document a page's constraints in a ``CONSTRAINTS`` section
+      (``.SH CONSTRAINTS``) placed after ``ARGUMENTS`` and before
+      ``SUBCOMMANDS``, emitted only when the page has at least one constraint
+      to show.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Constraints
+      - Aclida_Docgen.Json_Reader
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [REQ-MAN-012]
+      legacy_parent: [FUNC-MAN-008, REQ-IRJSON-021]
+      priority: should
+      status: implemented
+      decision: "split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors"
+
+  # --- REQ-MAN-012 (split: scope) ---
+  38:
+    text: |-
+      The documentation tool shall list on a page exactly the constraints in
+      scope on its command — the ``recursive`` constraints of each ancestor,
+      root first, then the command's own constraints in registration order, one
+      entry per constraint — and omit a constraint from every page when
+      any of its references resolves to a hidden option, positional or argument
+      of a hidden command, rendering an unresolvable reference as carried
+      without failing.
+
+      * A constraint without ``recursive`` appears on the page of its declaring
+        command only; a root-level ``recursive`` constraint appears on every
+        page.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Constraints
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [REQ-MAN-012]
+      legacy_parent: [FUNC-MAN-008, REQ-IRJSON-021]
+      priority: should
+      status: implemented
+      decision: "split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors"
+
+  # --- REQ-MAN-012 (split: layout) ---
+  39:
+    text: |-
+      The documentation tool shall render one bullet (``.IP \(bu 2``) per
+      constraint whose text is ``[<id>: ]<sentence>[ (warning)]`` derived from
+      the constraint's kind, members and condition/effect trees only — with
+      argument references in bold, literal values in italic, the list
+      connectors ``A, B and C`` and ``A, B, C``, the warning marker only for
+      ``warning`` severity, and a custom message on a second ``Reported as:``
+      line — and read an undescribable node as ``(not describable)``
+      without making the renderer fail.
+
+      * The English phrase tables are renderer constants (a localization seam),
+        never dump data; the ``SYNOPSIS`` is unchanged and all text is
+        ROFF-escaped.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Constraints
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [REQ-MAN-012]
+      legacy_parent: [FUNC-MAN-008, REQ-IRJSON-021]
+      priority: should
+      status: implemented
+      decision: "split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors"
+
+  # --- REQ-MAN-013 (split: reader) ---
+  40:
+    text: |-
+      The documentation tool shall accept the dump's typed-value facets as
+      known members of its strict reader — ``x-aclida-type`` on an option's
+      value holder, on a positional and on a standalone environment entry,
+      with the type kind, bounds, modulus, digits, delta, accepted radix, the
+      value list with images, aliases and descriptions, case-insensitivity,
+      the string constraints, boolean forms, presence meaning and validators —
+      together with the base ``acceptedValues``.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Json_Reader
+    meta:
+      legacy: [REQ-MAN-013]
+      legacy_parent: [REQ-MAN-009, REQ-IRJSON-019]
+      priority: should
+      status: implemented
+      decision: "split: strict-reader acceptance of the typed-value facets and their rendering are independent behaviors"
+
+  # --- REQ-MAN-013 (split: renderer) ---
+  41:
+    text: |-
+      The documentation tool shall render an enumeration whose values carry a
+      description or aliases as a values block that replaces the
+      ``Allowed: <text>`` token — one ``.TP`` entry per value in declaration
+      order, the value's ``value`` spelling in bold and the description with
+      ``(aliases: a, b)`` as the body — add ``(case-insensitive)`` at the
+      Allowed token's position when the type is case-insensitive, and re-derive
+      from ``x-aclida-type`` no bound already carried by ``x-aclida-allowed``
+      so that a bound is never stated twice.
+
+      * The value kind is not rendered for options; it is rendered for
+        positionals and standalone environment entries; boolean forms,
+        accepted values, modulus, digits, delta, radix and validators are read
+        and not rendered.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [REQ-MAN-013]
+      legacy_parent: [REQ-MAN-009, REQ-IRJSON-019]
+      priority: should
+      status: implemented
+      decision: "split: strict-reader acceptance of the typed-value facets and their rendering are independent behaviors"
+
+  # --- REQ-MAN-014 (split: positional) ---
+  42:
+    text: |-
+      The documentation tool shall render positional entries (``ARGUMENTS``)
+      with the same annotation facts, canonical order and bracket spellings as
+      option entries — the required marker, the kind, the default or default
+      hint, the allowed text or values block, case-insensitivity, the
+      environment and sensitivity markers and deprecation — and group
+      positionals carrying a category like options, ungrouped ones first, then
+      one ``.SS "<category>"`` per category in first-encounter order.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+    meta:
+      legacy: [REQ-MAN-014]
+      legacy_parent: [REQ-MAN-009, REQ-IRJSON-019, REQ-IRJSON-013]
+      priority: should
+      status: implemented
+      decision: "split: positional entry rendering and standalone environment entry rendering are independent behaviors"
+
+  # --- REQ-MAN-014 (split: environment) ---
+  43:
+    text: |-
+      The documentation tool shall render standalone environment entries with
+      the same annotation facts and order as option entries — the required
+      marker, the kind, the default or hint, the allowed text or values block,
+      case-insensitivity, sensitivity, ``Empty values allowed.`` and the
+      presence-mode sentence — display categorised entries in their
+      ``.SS "<category>"`` group after the uncategorised rows in the
+      established scope and first-wins order, and render a multi-valued
+      default as every value joined by a comma and a space inside one
+      ``[default: a, b]`` token while an explicit empty default renders none.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+    meta:
+      legacy: [REQ-MAN-014]
+      legacy_parent: [REQ-MAN-009, REQ-IRJSON-019, REQ-IRJSON-013]
+      priority: should
+      status: implemented
+      decision: "split: positional entry rendering and standalone environment entry rendering are independent behaviors"
+
+  # --- REQ-MAN-015 (split: reader/precedence) ---
+  44:
+    text: |-
+      The documentation tool shall accept the ``info`` members
+      ``x-aclida-epilogue``, ``x-aclida-value-providers`` and
+      ``x-aclida-shortcuts`` and the root ``metadata`` array as known members
+      of its strict reader, and render on the root page only a last
+      description paragraph stating the value precedence when at least one
+      provider is listed, omitting the sentence when no provider exists.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Json_Reader
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [REQ-MAN-015]
+      legacy_parent: [REQ-IRJSON-020, FUNC-MAN-020]
+      priority: should
+      status: implemented
+      decision: "split: strict-reader acceptance with value precedence and the root-page sections are independent behaviors"
+
+  # --- REQ-MAN-015 (split: root sections) ---
+  45:
+    text: |-
+      The documentation tool shall render on the root page only, and only when
+      the facet is present and non-empty, a ``SHORTCUTS`` section (the provider
+      order and one ``.TP`` entry per alias with its expansion), a ``NOTES``
+      section from the epilogue and a ``METADATA`` section with one ``.TP``
+      entry per item in dump order, in the page order NAME, SYNOPSIS,
+      DESCRIPTION, OPTIONS, OPTIONS INHERITED FROM PARENT COMMANDS, ARGUMENTS,
+      CONSTRAINTS, SUBCOMMANDS, SHORTCUTS, ENVIRONMENT, EXAMPLES, EXIT STATUS,
+      NOTES, METADATA, AUTHORS, SEE ALSO.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [REQ-MAN-015]
+      legacy_parent: [REQ-IRJSON-020, FUNC-MAN-020]
+      priority: should
+      status: implemented
+      decision: "split: strict-reader acceptance with value precedence and the root-page sections are independent behaviors"
+
+  # --- REQ-MAN-016 ---
+  46:
+    text: |-
+      The documentation tool shall render every fact of the ``aclida-2`` dump
+      either through a requirement of the manual-page document or as one of its
+      listed deliberate non-goals, reading the listed facets where required and
+      never rendering the non-goal members (completion hints, built-ins,
+      parser settings, hooks, the unrendered type members and the retired
+      inheritance members), with the real-producer golden fixtures exercising
+      every rendered facet at least once.
+    parent_req:
+      - hlr_9_docgen_man.7
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [REQ-MAN-016]
+      legacy_parent: [FUNC-MAN-001, REQ-IRJSON-007]
+      priority: must
+      status: implemented
+
+  # --- REQ-MAN-017 ---
+  47:
+    text: |-
+      The documentation tool shall accept the dump's documentation facts and
+      render them in the ``man(7)`` section order — ``FILES`` after
+      ENVIRONMENT, ``STANDARDS`` and ``HISTORY`` after EXIT STATUS, ``BUGS``
+      after NOTES, the custom sections after BUGS under their upper-cased
+      titles, ``COPYRIGHT`` after AUTHORS and the contact as the last paragraph
+      of AUTHORS — join the command's ``x-aclida-see-also`` entries into SEE
+      ALSO deduplicated and sorted, derive the ``.TH`` section, title, source
+      and manual from the explicit option else the dump's ``x-aclida-man``
+      member else the default, suppress each new section through
+      ``--no-section``, and render byte-identically when the facts are absent.
+    parent_req:
+      - hlr_9_docgen_man.8
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Model
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [REQ-MAN-017]
+      legacy_parent: [FUNC-MAN-001, REQ-IRJSON-022]
+      priority: should
+      status: implemented

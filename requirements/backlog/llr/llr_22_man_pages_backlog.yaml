@@ -1,0 +1,69 @@
+# Approved/draft remainder of the manual-page document
+# docs/requirements/man-pages.sdoc: the future-friendly extensions the tool
+# does not implement yet (ROFF section injection, caller-controlled section
+# reordering and mdoc(7) output). Validated like the traced LLRs, not part of
+# the trace chain.
+visibility: api
+context: |-
+  The approved-only layout and format extensions of the documentation tool.
+  The opt-in package seams exist, but the behaviour itself is not implemented,
+  so these statements carry no machine evidence and live outside the trace
+  chain.
+meta:
+  legacy_file: docs/requirements/man-pages.sdoc
+description:
+  # --- FUNC-MAN-022 ---
+  1:
+    text: |-
+      The documentation tool shall provide a caller hook that injects
+      additional ROFF content (raw groff macros or structured text) before or
+      after any named section in the generated page, appending to or
+      prepending before the target section without altering the generator's
+      own output for that section.
+    parent_req:
+      - hlr_9_docgen_man_backlog.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Options
+    meta:
+      legacy: [FUNC-MAN-022]
+      priority: could
+      status: approved
+
+  # --- FUNC-MAN-023 (split: reordering) ---
+  2:
+    text: |-
+      The documentation tool shall let the caller reorder the optional sections
+      (ENVIRONMENT, EXAMPLES, EXIT STATUS, SEE ALSO, AUTHORS, CONSTRAINTS,
+      SHORTCUTS, NOTES and METADATA) analogously to the help pipeline's
+      section-customization capability, while the mandatory NAME, SYNOPSIS,
+      DESCRIPTION and OPTIONS sections stay fixed.
+    parent_req:
+      - hlr_9_docgen_man_backlog.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Options
+      - Aclida_Docgen.Man_Renderer
+    meta:
+      legacy: [FUNC-MAN-023]
+      priority: could
+      status: approved
+      decision: "split: caller-controlled section suppression is implemented while caller-controlled reordering is deferred"
+
+  # --- FUNC-MAN-027 ---
+  3:
+    text: |-
+      The documentation tool shall support emitting output in the ``mdoc(7)``
+      macro package as an additional, opt-in output format selected per
+      generation run, applying to that output every behavioural rule of the
+      ``man(7)`` output with ``mdoc(7)``-equivalent macros and leaving the
+      ``man(7)`` output unchanged when ``man(7)`` is selected.
+    parent_req:
+      - hlr_9_docgen_man_backlog.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Roff
+    meta:
+      legacy: [FUNC-MAN-027]
+      priority: could
+      status: approved

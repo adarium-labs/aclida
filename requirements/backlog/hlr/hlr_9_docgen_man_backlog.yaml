@@ -1,0 +1,23 @@
+# Approved/draft remainder of the "manual pages" domain (CONOPS §5):
+# caller-controlled section reordering, ROFF section injection and mdoc(7)
+# output. Validated like the traced HLRs, not part of the trace chain.
+meta:
+  legacy_file: docs/requirements/man-pages.sdoc
+context: |-
+  The future-friendly extensions of the man-page document that are audited
+  approved only: the generator's output layout and format are not implemented
+  beyond the opt-in seam that keeps them possible.
+description:
+  1:
+    text: |-
+      The documentation tool shall keep the layout and output format of a
+      generated page open to caller control, supporting section reordering,
+      injected ROFF content and an opt-in ``mdoc(7)`` format without changing
+      the default ``man(7)`` output.
+    source:
+      - CONOPS §5.3
+    meta:
+      priority: could
+      status: approved
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MAN-022, FUNC-MAN-023, FUNC-MAN-027"
