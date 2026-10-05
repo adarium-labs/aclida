@@ -30,7 +30,9 @@ description:
       ``Aclida.CLI.Parsing.Lexer``.
     parent_req:
       - hlr_2_cli_parsing.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Parsing.Lexer
     meta:
@@ -46,7 +48,9 @@ description:
       command-line order.
     parent_req:
       - hlr_2_cli_parsing.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Arguments
       - Aclida.CLI.Commands.Root_Command
@@ -64,7 +68,9 @@ description:
       their values.
     parent_req:
       - hlr_2_cli_parsing.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Arity
       - Aclida.CLI.Command.Options
@@ -84,7 +90,9 @@ description:
       long-only options and flags (``--config-file``).
     parent_req:
       - hlr_2_cli_parsing.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Arguments
     meta:
@@ -98,7 +106,9 @@ description:
       for every option and every flag.
     parent_req:
       - hlr_2_cli_parsing.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Arguments
     meta:
@@ -188,7 +198,9 @@ description:
       the inheritance chain, in ``Aclida.CLI.Command.Options``.
     parent_req:
       - hlr_2_cli_parsing.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command.Options
     meta:
@@ -204,7 +216,9 @@ description:
       ``Aclida.CLI.Command.Options``.
     parent_req:
       - hlr_2_cli_parsing.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command.Options
     meta:
@@ -366,7 +380,9 @@ description:
       compact command-line syntax.
     parent_req:
       - hlr_2_cli_parsing.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Parsing.Lexer
     meta:
@@ -383,7 +399,9 @@ description:
       (``-vp1234``, ``-abcovalue``), in ``Aclida.CLI.Parsing.Lexer``.
     parent_req:
       - hlr_2_cli_parsing.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Parsing.Lexer
     meta:
@@ -399,7 +417,9 @@ description:
       ``Aclida.CLI.Parsing.Lexer``.
     parent_req:
       - hlr_2_cli_parsing.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Parsing.Lexer
     meta:
@@ -415,7 +435,9 @@ description:
       ``Aclida.CLI.Parsing.Tokens``.
     parent_req:
       - hlr_2_cli_parsing.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Parsing.Lexer
       - Aclida.CLI.Parsing.Tokens
@@ -433,7 +455,9 @@ description:
       forms being equivalent.
     parent_req:
       - hlr_2_cli_parsing.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Parsing.Parser
     meta:
@@ -450,7 +474,9 @@ description:
       (``app remote add origin``).
     parent_req:
       - hlr_2_cli_parsing.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Parsing.Parser
     meta:

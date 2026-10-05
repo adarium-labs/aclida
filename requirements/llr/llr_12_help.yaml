@@ -36,7 +36,9 @@ description:
       that consume the machine-readable command description.
     parent_req:
       - hlr_4_cli_help.7
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Help.Formatters
       - Aclida.CLI.Help.Renderer
@@ -410,7 +412,9 @@ description:
         when `Show_Inherited_Options` is false.
     parent_req:
       - hlr_4_cli_help.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Help.Builder

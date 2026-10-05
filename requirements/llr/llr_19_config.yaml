@@ -93,7 +93,9 @@ description:
       `Config.Terminal_Width`.
     parent_req:
       - hlr_6_cli_env_config.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.Defaults
       - Aclida.Defaults.Resolved_Terminal_Width

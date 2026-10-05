@@ -26,7 +26,9 @@ description:
       equivalent dump file.
     parent_req:
       - hlr_10_docgen_markdown.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Json_Reader
       - Aclida_Docgen.Renderer
@@ -43,7 +45,9 @@ description:
       metadata store.
     parent_req:
       - hlr_10_docgen_markdown.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Json_Reader
       - Aclida_Docgen.Model
@@ -60,7 +64,9 @@ description:
       conforming to the GitHub Flavored Markdown dialect of CommonMark.
     parent_req:
       - hlr_10_docgen_markdown.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Markdown_Renderer
@@ -76,7 +82,9 @@ description:
       without an additional transformation step.
     parent_req:
       - hlr_10_docgen_markdown.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Renderer
@@ -95,7 +103,9 @@ description:
       Markdown documentation to disk as one or more files or a single stream.
     parent_req:
       - hlr_10_docgen_markdown.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Options
       - Aclida_Docgen.Writer
@@ -112,7 +122,9 @@ description:
       rather than shipping them as separate tools.
     parent_req:
       - hlr_10_docgen_markdown.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Options
       - Aclida_Docgen.Renderer
@@ -130,7 +142,9 @@ description:
       runtime role is the ``__dump-registry`` dump seam.
     parent_req:
       - hlr_10_docgen_markdown.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Renderer
       - Aclida_Docgen.Options
@@ -148,7 +162,9 @@ description:
       hierarchy recursively.
     parent_req:
       - hlr_10_docgen_markdown.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Model
@@ -163,7 +179,9 @@ description:
       as not visible in the dump.
     parent_req:
       - hlr_10_docgen_markdown.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -182,7 +200,9 @@ description:
       attribution when the root ``info.x-aclida-authors`` facet is present.
     parent_req:
       - hlr_10_docgen_markdown.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -197,7 +217,9 @@ description:
       fabricating it or rendering a placeholder.
     parent_req:
       - hlr_10_docgen_markdown.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -214,7 +236,9 @@ description:
       block.
     parent_req:
       - hlr_10_docgen_markdown.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Markdown_Renderer
@@ -231,7 +255,9 @@ description:
       ``direct``, and positional argument placeholders.
     parent_req:
       - hlr_10_docgen_markdown.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Model
@@ -250,7 +276,9 @@ description:
       back to the short ``description``.
     parent_req:
       - hlr_10_docgen_markdown.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Markdown_Renderer
@@ -265,7 +293,9 @@ description:
       neither a long nor a short description is present in the dump.
     parent_req:
       - hlr_10_docgen_markdown.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
     meta:
@@ -286,7 +316,9 @@ description:
       allowed values, environment binding, deprecation).
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Model
@@ -315,7 +347,9 @@ description:
         ``(repeatable)``.
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -338,7 +372,9 @@ description:
         and no ``repeatable`` part.
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -362,7 +398,9 @@ description:
       * AC-8: an option with a value holder never carries ``[no-]``.
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -384,7 +422,9 @@ description:
       grouped by category like options.
     parent_req:
       - hlr_10_docgen_markdown.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Model
@@ -402,7 +442,9 @@ description:
       command category when category facets are present.
     parent_req:
       - hlr_10_docgen_markdown.7
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Filename
@@ -421,7 +463,9 @@ description:
       omitting the section when the facet is absent.
     parent_req:
       - hlr_10_docgen_markdown.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -439,7 +483,9 @@ description:
       all environment facets are absent.
     parent_req:
       - hlr_10_docgen_markdown.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -457,7 +503,9 @@ description:
       name kept, the first winning.
     parent_req:
       - hlr_10_docgen_markdown.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -473,7 +521,9 @@ description:
       variable (positional ``x-aclida-env``) a row like an option-bound one.
     parent_req:
       - hlr_10_docgen_markdown.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -491,7 +541,9 @@ description:
       discoverable rather than silently dropped.
     parent_req:
       - hlr_10_docgen_markdown.7
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -508,7 +560,9 @@ description:
       page/link convention.
     parent_req:
       - hlr_10_docgen_markdown.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Filename
@@ -524,7 +578,9 @@ description:
       additional entries as an invocation parameter.
     parent_req:
       - hlr_10_docgen_markdown.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -541,7 +597,9 @@ description:
       inherited options distinctly from the subcommand's own options.
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Model
@@ -560,7 +618,9 @@ description:
       from a help-renderer traversal.
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Model
@@ -582,7 +642,9 @@ description:
       literally.
     parent_req:
       - hlr_10_docgen_markdown.9
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Markdown_Escape
@@ -598,7 +660,9 @@ description:
       containing those characters.
     parent_req:
       - hlr_10_docgen_markdown.9
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Escape
       - Aclida_Docgen.Markdown_Renderer
@@ -617,7 +681,9 @@ description:
       omitting non-ASCII characters.
     parent_req:
       - hlr_10_docgen_markdown.9
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Escape
       - Aclida_Docgen.Markdown_Renderer
@@ -634,7 +700,9 @@ description:
       emitted Markdown carries the original characters.
     parent_req:
       - hlr_10_docgen_markdown.9
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Json_Reader
       - Aclida_Docgen.Unicode
@@ -653,7 +721,9 @@ description:
       ``STRING_TYPE`` backends of the producing application.
     parent_req:
       - hlr_10_docgen_markdown.10
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Markdown_Renderer
@@ -671,7 +741,9 @@ description:
       with any sort being byte-wise and stable.
     parent_req:
       - hlr_10_docgen_markdown.10
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Markdown_Renderer
@@ -711,7 +783,9 @@ description:
       the Result-pattern error contract.
     parent_req:
       - hlr_10_docgen_markdown.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
       - Aclida_Docgen.Json_Reader
@@ -731,7 +805,9 @@ description:
       manifest.
     parent_req:
       - hlr_10_docgen_markdown.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Renderer
       - Aclida_Docgen.Markdown_Renderer
@@ -752,7 +828,9 @@ description:
       including the Markdown renderer's.
     parent_req:
       - hlr_10_docgen_markdown.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
       - Aclida_Docgen.Errors
@@ -813,7 +891,9 @@ description:
       linter is available in the environment.
     parent_req:
       - hlr_10_docgen_markdown.11
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
     meta:
@@ -829,7 +909,9 @@ description:
       treating the check as strict under a CI environment variable.
     parent_req:
       - hlr_10_docgen_markdown.11
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
     meta:
@@ -850,7 +932,9 @@ description:
       exactly as it does for the man renderer.
     parent_req:
       - hlr_10_docgen_markdown.11
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
     meta:
@@ -867,7 +951,9 @@ description:
       per-backend variants.
     parent_req:
       - hlr_10_docgen_markdown.11
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Writer
@@ -886,7 +972,9 @@ description:
       ``STRING_TYPE`` test battery.
     parent_req:
       - hlr_10_docgen_markdown.11
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Writer
@@ -906,7 +994,9 @@ description:
       same input, output-directory, date/reproducibility and verbose options.
     parent_req:
       - hlr_10_docgen_markdown.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Options
       - Aclida_Docgen.Renderer
@@ -925,7 +1015,9 @@ description:
       a usage error with exit code 1.
     parent_req:
       - hlr_10_docgen_markdown.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Options
       - Aclida_Docgen.Renderer
@@ -946,7 +1038,9 @@ description:
       inherited-options and ENVIRONMENT entries.
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
       - Aclida_Docgen.Man_Renderer
@@ -965,7 +1059,9 @@ description:
       rendering the implicit value.
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:
@@ -982,7 +1078,9 @@ description:
       quotes.
     parent_req:
       - hlr_10_docgen_markdown.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown_Renderer
     meta:

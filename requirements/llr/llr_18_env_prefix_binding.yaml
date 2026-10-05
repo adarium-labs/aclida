@@ -17,7 +17,7 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
-      - Aclida.CLI.Commands.Root_Command.Bind_Environment_Values
+      - Aclida.CLI.Commands.Root_Command.Bind_Option_Env_Bindings
     meta:
       legacy: [REQ-ENVPREF-001]
       priority: must
@@ -64,7 +64,7 @@ description:
       - hlr_6_cli_env_config.2
     verification: test
     implemented_by:
-      - Aclida.CLI.Commands.Root_Command.Bind_Environment_Values
+      - Aclida.CLI.Commands.Root_Command.Bind_Option_Env_Bindings
       - Aclida.CLI.Environment.Read
     meta:
       legacy: [REQ-ENVPREF-001]
@@ -100,7 +100,7 @@ description:
       - hlr_6_cli_env_config.2
     verification: test
     implemented_by:
-      - Aclida.CLI.Commands.Root_Command.Bind_Environment_Values
+      - Aclida.CLI.Commands.Root_Command.Bind_Option_Env_Bindings
       - Aclida.CLI.Commands.Root_Command.Bind_Env_Entities
     meta:
       legacy: [REQ-ENVPREF-001]
@@ -121,7 +121,7 @@ description:
     implemented_by:
       - Aclida.CLI.Environment.Resolve_Effective_Name
       - Aclida.CLI.Help.Builder
-      - Aclida.CLI.Command_Serialization
+      - Aclida.CLI.Command.Serialization
     meta:
       legacy: [REQ-ENVPREF-002]
       priority: must
@@ -153,7 +153,7 @@ description:
       - hlr_6_cli_env_config.2
     verification: test
     implemented_by:
-      - Aclida.CLI.Command_Serialization
+      - Aclida.CLI.Command.Serialization
     meta:
       legacy: [REQ-ENVPREF-002]
       priority: must

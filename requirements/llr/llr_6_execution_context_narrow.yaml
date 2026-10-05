@@ -16,7 +16,9 @@ description:
       ``aclida-cli-context.adb``, without retaining a deprecated alias.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:
@@ -32,7 +34,9 @@ description:
       ``aclida-cli-context.adb``, without retaining a deprecated alias.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:
@@ -48,7 +52,9 @@ description:
       ``aclida-cli-context.adb``, without retaining a deprecated alias.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:
@@ -80,7 +86,9 @@ description:
       ``aclida-cli-context.adb``, without retaining a deprecated alias.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:
@@ -96,7 +104,9 @@ description:
       through iteration.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:
@@ -112,7 +122,9 @@ description:
       the deleted symbols, before any of those accessors are removed.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
       - Aclida.CLI.Commands.Root_Command
@@ -134,7 +146,9 @@ description:
       suite compiling and passing with no references to the deleted symbols.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Arguments
       - Aclida.CLI.Context
@@ -156,7 +170,9 @@ description:
       example programs compiling and producing correct output.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Arguments
       - Aclida.CLI.Context
@@ -180,7 +196,9 @@ description:
       introspection.
     parent_req:
       - hlr_1_cli_commands.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:

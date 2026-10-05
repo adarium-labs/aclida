@@ -49,7 +49,9 @@ description:
       by one empty line.
     parent_req:
       - hlr_5_cli_diagnostics.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Diagnostics.Rendering
       - Aclida.CLI.Diagnostics
@@ -76,7 +78,9 @@ description:
       its character range.
     parent_req:
       - hlr_5_cli_diagnostics.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Diagnostics.Rendering
     meta:
@@ -123,7 +127,9 @@ description:
       sensitive environment variable the value is not shown.
     parent_req:
       - hlr_5_cli_diagnostics.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
@@ -211,7 +217,9 @@ description:
       the nearest first and then in name order.
     parent_req:
       - hlr_5_cli_diagnostics.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Suggestions
       - Aclida.CLI.Commands.Root_Command
@@ -277,7 +285,9 @@ description:
       warnings without failing.
     parent_req:
       - hlr_5_cli_diagnostics.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Diagnostics
@@ -295,7 +305,9 @@ description:
       code.
     parent_req:
       - hlr_5_cli_diagnostics.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Diagnostics
       - Aclida.CLI.Commands.Root_Command

@@ -47,7 +47,9 @@ description:
         machinery still applies (REQ-IRJSON-009).
     parent_req:
       - hlr_8_cli_ir_dump.13
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command.Serialization
       - Aclida.CLI.Command.Serialization.Serialize_To_JSON
@@ -68,7 +70,9 @@ description:
         decision recorded 2026-09-24).
     parent_req:
       - hlr_8_cli_ir_dump.13
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command.Serialization
     meta:
@@ -101,7 +105,9 @@ description:
         violation — a caller contract, not a runtime Result.
     parent_req:
       - hlr_8_cli_ir_dump.13
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command.Serialization
       - Aclida.CLI.Command.Serialization.Make_Dump_Input
@@ -611,7 +617,9 @@ description:
           contract (REQ-IRJSON-010).
     parent_req:
       - hlr_8_cli_ir_dump.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command.Serialization
     meta:

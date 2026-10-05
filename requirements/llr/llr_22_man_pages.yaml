@@ -81,7 +81,9 @@ description:
         options); the in-framework help pipeline is unaffected.
     parent_req:
       - hlr_9_docgen_man.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Writer
       - Aclida_Docgen.Options
@@ -118,7 +120,9 @@ description:
       convention used by ``whatis(1)`` and ``apropos(1)``.
     parent_req:
       - hlr_9_docgen_man.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
     meta:
@@ -136,7 +140,9 @@ description:
       flags in bold and replaceable values in italic.
     parent_req:
       - hlr_9_docgen_man.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Model
@@ -154,7 +160,9 @@ description:
       provides only that.
     parent_req:
       - hlr_9_docgen_man.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Roff
@@ -174,7 +182,9 @@ description:
       DESCRIPTION and OPTIONS in that order before any optional section.
     parent_req:
       - hlr_9_docgen_man.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Model
@@ -194,7 +204,9 @@ description:
       generation run.
     parent_req:
       - hlr_9_docgen_man.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Defaults
       - Aclida_Docgen.Filename
@@ -216,7 +228,9 @@ description:
       parent page.
     parent_req:
       - hlr_9_docgen_man.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Model
@@ -239,7 +253,9 @@ description:
         separator before the filename is built.
     parent_req:
       - hlr_9_docgen_man.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Defaults
       - Aclida_Docgen.Filename
@@ -260,7 +276,9 @@ description:
       variable when set.
     parent_req:
       - hlr_9_docgen_man.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Options
       - Aclida_Docgen.Roff
@@ -279,7 +297,9 @@ description:
       truncate or discard text containing them.
     parent_req:
       - hlr_9_docgen_man.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Roff
       - Aclida_Docgen.Roff_Escape
@@ -297,7 +317,9 @@ description:
       silently truncate, replace or omit non-ASCII characters.
     parent_req:
       - hlr_9_docgen_man.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Json_Reader
       - Aclida_Docgen.Roff
@@ -318,7 +340,9 @@ description:
       non-determinism between runs.
     parent_req:
       - hlr_9_docgen_man.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Roff
@@ -336,7 +360,9 @@ description:
       omit the section entirely when no binding is declared.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
     meta:
@@ -354,7 +380,9 @@ description:
       — and omit the section when the dump carries none.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Roff
@@ -372,7 +400,9 @@ description:
       is absent.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Roff
@@ -391,7 +421,9 @@ description:
       ``{name, section}`` entries to the automatically generated list.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Model
@@ -412,7 +444,9 @@ description:
       declared.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
     meta:
@@ -430,7 +464,9 @@ description:
       filename and every cross-reference macro generated in the same run.
     parent_req:
       - hlr_9_docgen_man.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Filename
       - Aclida_Docgen.Options
@@ -469,7 +505,9 @@ description:
       heading strings where translations are available.
     parent_req:
       - hlr_9_docgen_man.9
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
     meta:
@@ -487,7 +525,9 @@ description:
       and the documentation tool without a parallel registration mechanism.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
       - Aclida.CLI.Commands.Root_Command
@@ -516,7 +556,9 @@ description:
         own options and never appears in this subsection.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
       - Aclida_Docgen.Model
@@ -558,7 +600,9 @@ description:
       arrow stays one-way and verifiable at compilation level.
     parent_req:
       - hlr_9_docgen_man.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Command
       - Aclida_Docgen.Command_Handlers
@@ -578,7 +622,9 @@ description:
       project's examples pattern (each with its own project file and manifest).
     parent_req:
       - hlr_9_docgen_man.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
       - Aclida_Docgen.Options
@@ -599,7 +645,9 @@ description:
       golden set.
     parent_req:
       - hlr_9_docgen_man.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Json_Reader
       - Aclida_Docgen.Roff
@@ -621,7 +669,9 @@ description:
       groff is installed.
     parent_req:
       - hlr_9_docgen_man.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
     meta:
@@ -641,7 +691,9 @@ description:
       determinism tests.
     parent_req:
       - hlr_9_docgen_man.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
     meta:
@@ -663,7 +715,9 @@ description:
       * No environment facet in the dump yields no ``ENVIRONMENT`` section.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
     meta:
@@ -683,7 +737,9 @@ description:
       semantics or invent an entry not present in or derivable from the dump.
     parent_req:
       - hlr_9_docgen_man.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
     meta:
@@ -720,7 +776,9 @@ description:
         environment-name list.
     parent_req:
       - hlr_9_docgen_man.7
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Man_Renderer
     meta:
@@ -743,7 +801,9 @@ description:
       * A dump without these members renders byte-identically to before.
     parent_req:
       - hlr_9_docgen_man.7
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Json_Reader
       - Aclida_Docgen.Man_Renderer
@@ -774,7 +834,9 @@ description:
         its repeatability from the repeatable policy.
     parent_req:
       - hlr_9_docgen_man.7
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Options
       - Aclida_Docgen.Command

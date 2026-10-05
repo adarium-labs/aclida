@@ -14,7 +14,9 @@ description:
       process environment in addition to explicit command-line input.
     parent_req:
       - hlr_7_cli_shell.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Environment
       - Aclida.CLI.Arguments
@@ -38,7 +40,9 @@ description:
       argument. If no explicit name is given, automatic naming may apply.
     parent_req:
       - hlr_7_cli_shell.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Arguments.Set_Env_Name
       - Aclida.CLI.Environment.Resolve_Effective_Name
@@ -109,7 +113,9 @@ description:
       `Invalid value for option '--port': environment variable PORT="abc" is not a valid integer`).
     parent_req:
       - hlr_7_cli_shell.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command.Env_Value_Error
       - Aclida.CLI.Commands.Root_Command.Bind_Env_Entities
@@ -136,7 +142,7 @@ description:
       - hlr_7_cli_shell.1
     verification: test
     implemented_by:
-      - Aclida.CLI.Help_Builder
+      - Aclida.CLI.Help.Builder
       - Aclida.CLI.Help
     meta:
       legacy: [FUNC-SHELL-002-E]
@@ -256,7 +262,9 @@ description:
       format parser.
     parent_req:
       - hlr_7_cli_shell.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Value_Providers
       - Aclida.CLI.Commands.Root_Command
@@ -292,7 +300,9 @@ description:
       propagate exceptions across the package boundary.
     parent_req:
       - hlr_7_cli_shell.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Value_Providers.Value_Provider
       - Aclida.CLI.Value_Providers.Lookup
@@ -314,7 +324,9 @@ description:
       responsibility.
     parent_req:
       - hlr_7_cli_shell.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command.Register_Value_Provider
       - Aclida.CLI.Value_Providers
@@ -336,7 +348,9 @@ description:
       concatenating or otherwise combining values across providers.
     parent_req:
       - hlr_7_cli_shell.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Value_Source
@@ -358,7 +372,9 @@ description:
       `Aclida.Results` pattern without raising an exception.
     parent_req:
       - hlr_7_cli_shell.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Value_Providers
@@ -381,7 +397,9 @@ description:
       the framework, not the provider.
     parent_req:
       - hlr_7_cli_shell.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Value_Providers
       - Aclida.CLI.Commands.Root_Command
@@ -440,7 +458,9 @@ description:
       token with an ordered sequence of replacement tokens.
     parent_req:
       - hlr_7_cli_shell.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Shortcuts
       - Aclida.CLI.Commands.Root_Command.Enable_Shortcuts
@@ -460,7 +480,9 @@ description:
       or command routing.
     parent_req:
       - hlr_7_cli_shell.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command.Enable_Shortcuts
       - Aclida.CLI.Shortcuts
@@ -489,7 +511,9 @@ description:
       inheritance with it.
     parent_req:
       - hlr_7_cli_shell.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Shortcuts.Shortcut_Provider
       - Aclida.CLI.Shortcuts.Lookup
@@ -515,7 +539,9 @@ description:
       level or are heap-allocated.
     parent_req:
       - hlr_7_cli_shell.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider
       - Aclida.CLI.Shortcuts
@@ -539,7 +565,9 @@ description:
       unconditionally.
     parent_req:
       - hlr_7_cli_shell.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Shortcuts.Static_Shortcut_Provider
     meta:
@@ -564,7 +592,9 @@ description:
       the in-memory state.
     parent_req:
       - hlr_7_cli_shell.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Shortcuts.File_Shortcut_Provider
     meta:
@@ -657,7 +687,9 @@ description:
       conflict with user-defined arguments.
     parent_req:
       - hlr_7_cli_shell.5
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Completion.Engine.Generate_Completions
       - Aclida.CLI.Commands.Root_Command

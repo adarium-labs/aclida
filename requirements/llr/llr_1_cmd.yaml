@@ -14,7 +14,9 @@ description:
       subcommand subsubcommand``).
     parent_req:
       - hlr_1_cli_commands.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
     meta:
@@ -28,7 +30,9 @@ description:
       primary name or any alias with case-insensitive matching.
     parent_req:
       - hlr_1_cli_commands.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
       - Aclida.CLI.Command.Options
@@ -44,7 +48,9 @@ description:
       default ``Commands:`` header.
     parent_req:
       - hlr_1_cli_commands.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
       - Aclida.CLI.Commands.Root_Command
@@ -73,7 +79,9 @@ description:
       execution at any stage.
     parent_req:
       - hlr_1_cli_commands.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:
@@ -102,7 +110,9 @@ description:
          ``production``.
     parent_req:
       - hlr_1_cli_commands.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
       - Aclida.CLI.Commands.Root_Command
@@ -117,7 +127,9 @@ description:
       application.
     parent_req:
       - hlr_1_cli_commands.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
       - Aclida.CLI.Commands.Root_Command
@@ -133,7 +145,9 @@ description:
       mechanism as top-level commands.
     parent_req:
       - hlr_1_cli_commands.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
     meta:
@@ -146,7 +160,9 @@ description:
       a command is invoked, receiving parsed arguments, options and flags.
     parent_req:
       - hlr_1_cli_commands.3
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:
@@ -159,7 +175,9 @@ description:
       displays the application version information and exits.
     parent_req:
       - hlr_1_cli_commands.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command.Options
       - Aclida.CLI.Commands.Root_Command
@@ -193,7 +211,9 @@ description:
       ``--no-help`` or ``(default: False)`` displays.
     parent_req:
       - hlr_1_cli_commands.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
@@ -208,7 +228,9 @@ description:
       subcommand`` for nested subcommands.
     parent_req:
       - hlr_1_cli_commands.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
@@ -222,7 +244,9 @@ description:
       ``--version`` flag.
     parent_req:
       - hlr_1_cli_commands.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
@@ -239,7 +263,9 @@ description:
       forms.
     parent_req:
       - hlr_1_cli_commands.2
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:

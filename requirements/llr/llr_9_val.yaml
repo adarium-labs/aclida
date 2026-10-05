@@ -35,7 +35,9 @@ description:
       validators, and the like), and custom types with predicates.
     parent_req:
       - hlr_3_cli_validation.1
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Types.Constrained.Integers
       - Aclida.CLI.Types.Constrained.Floats
@@ -55,7 +57,9 @@ description:
       functions or access-to-function values — to arguments and options.
     parent_req:
       - hlr_3_cli_validation.4
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Validation
       - Aclida.CLI.Types.Constrained.Integers
@@ -127,7 +131,9 @@ description:
       diagnostic (FUNC-DIAG-008).
     parent_req:
       - hlr_3_cli_validation.9
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Suggestions
       - Aclida.CLI.Suggestions.Suggest_Command
@@ -146,7 +152,9 @@ description:
       suggestions, and support for custom messages.
     parent_req:
       - hlr_3_cli_validation.9
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Errors
     meta:
@@ -214,7 +222,9 @@ description:
       argument yields an Integer value directly and not a String.
     parent_req:
       - hlr_3_cli_validation.7
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
     meta:
@@ -232,7 +242,9 @@ description:
       receive valid typed values.
     parent_req:
       - hlr_3_cli_validation.7
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Context
       - Aclida.CLI.Commands.Root_Command
@@ -303,7 +315,9 @@ description:
       example ``Present (Age_Option) and Age_Constraints.Less_Than (18)``.
     parent_req:
       - hlr_3_cli_validation.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Validation.Concrete_Conditions
     meta:
@@ -322,7 +336,9 @@ description:
       composite effects combining several effects with the AND operator.
     parent_req:
       - hlr_3_cli_validation.6
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Validation.Concrete_Effects
     meta:

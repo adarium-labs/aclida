@@ -20,7 +20,9 @@ description:
       the topic mode is a runtime diagnostic error.
     parent_req:
       - hlr_4_cli_help.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
       - Aclida.CLI.Help.Builder
@@ -45,7 +47,9 @@ description:
       all existing help, parse and execution outputs remain byte-identical.
     parent_req:
       - hlr_4_cli_help.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Command
     meta:
@@ -106,7 +110,9 @@ description:
       parse/dispatch error machinery.
     parent_req:
       - hlr_4_cli_help.8
-    verification: test
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
     meta:
@@ -135,7 +141,7 @@ description:
       - hlr_4_cli_help.8
     verification: test
     implemented_by:
-      - Aclida.CLI.Help.Section_Topics
+      - Aclida.CLI.Help
       - Aclida.CLI.Help
       - Aclida.CLI.Help.Builder
     meta:

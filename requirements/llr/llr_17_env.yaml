@@ -792,9 +792,9 @@ description:
       - hlr_6_cli_env_config.1
     verification: test
     implemented_by:
-      - Aclida.CLI.Command_Serialization
-      - Aclida.Docgen.Man_Renderer
-      - Aclida.Docgen.Markdown_Renderer
+      - Aclida.CLI.Command.Serialization
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Markdown_Renderer
     meta:
       legacy: [FUNC-ENV-014]
       legacy_parent: [FUNC-ENV-001, FUNC-ENV-002, FUNC-PARSE-027]
