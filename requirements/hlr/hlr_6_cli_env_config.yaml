@@ -1,0 +1,89 @@
+meta:
+  legacy_file:
+    - docs/requirements/02-functional/cli/env.sdoc
+    - docs/requirements/02-functional/cli/env-prefix-binding.sdoc
+    - docs/requirements/02-functional/cli/config.sdoc
+context: |-
+  Where a value comes from: environment variables (standalone typed entities and
+  option-bound fallbacks), the runtime-overridable defaults surface, and the
+  compile-time capacity bounds that back the framework's containers.
+description:
+  1:
+    text: |-
+      The framework shall let an embedder declare named environment variables
+      that are resolved from the environment during the binding phase and
+      documented in help, without supplying any command-line token for them.
+    source:
+      - CONOPS §2.4
+      - CONOPS §3.1
+      - CONOPS §3.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-ENV-001, FUNC-ENV-002, FUNC-ENV-003, FUNC-ENV-004,
+        FUNC-ENV-005, FUNC-ENV-006, FUNC-ENV-007, FUNC-ENV-008, FUNC-ENV-009,
+        FUNC-ENV-010, FUNC-ENV-011, FUNC-ENV-012, FUNC-ENV-013 and FUNC-ENV-014.
+
+  2:
+    text: |-
+      When an option or argument has no command-line value, the framework shall
+      fall back to its environment variable — derived from the configured root
+      prefix or from an explicit mapping — before any configuration provider or
+      declared default, and keep the runtime name in agreement with the help
+      annotation and the machine-readable description.
+    source:
+      - CONOPS §2.4
+      - CONOPS §3.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups REQ-ENVPREF-001 and REQ-ENVPREF-002.
+
+  3:
+    text: |-
+      The framework shall derive help layout, help and error wording, suggestion
+      thresholds, completion limits and built-in command metadata from one
+      centralised, runtime-overridable defaults surface.
+    source:
+      - CONOPS §2.4
+      - CONOPS §5.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-CONF-001, FUNC-CONF-002, FUNC-CONF-003,
+        FUNC-CONF-010, FUNC-CONF-011, FUNC-CONF-012, FUNC-CONF-013,
+        FUNC-CONF-020, FUNC-CONF-021, FUNC-CONF-030 and FUNC-CONF-051.
+
+  4:
+    text: |-
+      The framework shall size its containers from compile-time configuration
+      variables declared by the embedder's Alire manifest.
+    source:
+      - CONOPS §7.1
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-CONF-040.
+
+  5:
+    text: |-
+      The framework shall terminate a program with the conventional exit
+      statuses published as a single source of truth that the embedder may
+      declare and document.
+    source:
+      - CONOPS §4.2
+    meta:
+      priority: could
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-CONF-052.

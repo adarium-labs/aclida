@@ -1,0 +1,161 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/env-prefix-binding.sdoc
+context: |-
+  Environment prefix runtime binding: the root command's configured
+  environment-variable prefix made effective in the run pipeline, and one
+  shared effective-name resolution function for runtime, help and the Command IR
+  dump.
+description:
+  1:
+    text: |-
+      The framework shall include an environment-binding phase in the run
+      pipeline, between command-line value sync and configuration-provider
+      binding, that processes every Option, Argument and Flag entity still
+      `Unset` after command-line binding.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Commands.Root_Command.Bind_Environment_Values
+    meta:
+      legacy: [REQ-ENVPREF-001]
+      priority: must
+      status: implemented
+      decision: "split: the existence and position of the environment-binding phase is separate from name resolution, binding semantics and precedence"
+
+  2:
+    text: |-
+      The framework shall, for each such entity, resolve its effective
+      environment variable name via `Aclida.CLI.Environment.Resolve_Effective_Name`
+      — passing the entity's long name, the configured root prefix from
+      `Get_Env_Prefix`, the entity's explicit environment name and its
+      explicit-mapping flag — and consult the process environment when the
+      resolved name is non-empty.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Environment.Resolve_Effective_Name
+      - Aclida.CLI.Commands.Root_Command.Get_Env_Prefix
+    meta:
+      legacy: [REQ-ENVPREF-001]
+      priority: must
+      status: implemented
+      decision: "split: effective-name resolution is a distinct step from the binding behaviour it feeds"
+
+  3:
+    text: |-
+      When the resolved name is non-empty and the process environment supplies a
+      value, the framework shall bind the entity following the FUNC-SHELL-002
+      semantics exactly:
+
+      * a present value binds the entity and stamps its value source as the
+        environment;
+      * an empty-string value binds only when the entity opts in via
+        `Allow_Empty_Env`, otherwise the entity is treated as unset;
+      * the value passes through the same type-conversion and validation
+        pipeline as a CLI value, error messages attribute the environment
+        variable as the value source, and failures are reported via the result
+        pattern without exceptions;
+      * sensitive entities follow the redaction rules and multi-value entities
+        decode per the multi-value rule.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Bind_Environment_Values
+      - Aclida.CLI.Environment.Read
+    meta:
+      legacy: [REQ-ENVPREF-001]
+      priority: must
+      status: implemented
+      decision: "split: the per-value binding semantics delegated to FUNC-SHELL-002 are a distinct behaviour"
+
+  4:
+    text: |-
+      The framework shall give an explicit `Set_Env_Name` mapping precedence over
+      prefix derivation and apply derivation only when no explicit name is set
+      and both the configured prefix and the entity's long name are non-empty,
+      with an empty prefix leaving derivation disabled so that entities fall
+      through to the configuration-provider and default value slots.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Environment.Resolve_Effective_Name
+    meta:
+      legacy: [REQ-ENVPREF-001]
+      priority: must
+      status: implemented
+      decision: "split: explicit-name precedence and the empty-prefix fall-through are a precedence rule"
+
+  5:
+    text: |-
+      The framework shall make the configured prefix affect runtime value
+      resolution rather than only help annotations or dump output, while prefix
+      derivation does not apply to standalone `Environment_Variable` entities,
+      which keep their explicit-name-only binding.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Bind_Environment_Values
+      - Aclida.CLI.Commands.Root_Command.Bind_Env_Entities
+    meta:
+      legacy: [REQ-ENVPREF-001]
+      priority: must
+      status: implemented
+      decision: "split: the runtime-effect guarantee and the standalone-entity exclusion are distinct from the resolution mechanics"
+
+  6:
+    text: |-
+      The framework shall resolve every effective environment variable name that
+      is displayed or relied upon through the single function
+      `Aclida.CLI.Environment.Resolve_Effective_Name`, covering runtime binding,
+      the help inline `[env: NAME]` annotation and environment-variables
+      section, and the Command IR `x-aclida-env` facet.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Environment.Resolve_Effective_Name
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Command_Serialization
+    meta:
+      legacy: [REQ-ENVPREF-002]
+      priority: must
+      status: implemented
+      decision: "split: the single-source-of-truth property is separate from the removal of the parallel derivation and the regression guard"
+
+  7:
+    text: |-
+      The framework shall remove private or parallel name-derivation logic,
+      replacing the help builder's inline prefix concatenation, upper-casing and
+      hyphen replacement with calls to the shared resolution function.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Environment.Resolve_Effective_Name
+    meta:
+      legacy: [REQ-ENVPREF-002]
+      priority: must
+      status: implemented
+      decision: "split: eliminating the duplicate derivation is a distinct refactoring obligation"
+
+  8:
+    text: |-
+      The framework shall keep the Command IR dump's environment facet output
+      unchanged for existing valid configurations as a regression guard.
+    parent_req:
+      - hlr_6_cli_env_config.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command_Serialization
+    meta:
+      legacy: [REQ-ENVPREF-002]
+      priority: must
+      status: implemented
+      decision: "split: the byte-stability regression guard is a separate verifiable property"
