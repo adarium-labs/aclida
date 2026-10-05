@@ -28,6 +28,7 @@ coverage/
 *.gcov
 *.gcda
 *.gcno
+*.srctrace
 
 # Development files
 .als.json
