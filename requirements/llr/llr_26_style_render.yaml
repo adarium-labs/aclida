@@ -1,0 +1,207 @@
+# Low-level requirements for the render document
+# docs/requirements/02-functional/style/render.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement —
+# parents of other legacy requirements included — is an LLR statement. Each
+# statement carries parent_req (a synthesized umbrella in hlr_11_style.yaml),
+# verification and implemented_by.
+visibility: api
+context: |-
+  Capability-aware rendering and SGR emission: the Render signature and its
+  termicap boundary, the no-upsampling and downsampling rules, the SGR color
+  and attribute forms, and the passthrough and strip-round-trip invariants.
+preconditions:
+  - The caller supplies a pre-resolved Termicap terminal-capability record.
+algorithm_aspects: |-
+  Render resolves each channel to a Downsampled_Color, accumulates the active
+  SGR parameters into one open sequence, and appends the text and a full reset.
+meta:
+  legacy_file: docs/requirements/02-functional/style/render.sdoc
+description:
+  # --- FUNC-STYLE-020 ---
+  1:
+    text: |-
+      The style library shall provide a ``Render`` function returning
+      ``String_Types.String_Type`` that wraps ``Text`` in the ANSI escape
+      sequences appropriate for the detected terminal capabilities, consuming
+      the caller-supplied ``Termicap.Capabilities.Terminal_Capabilities`` value
+      and performing no capability detection or environment-variable parsing
+      itself.
+
+      ```ada
+      function Render
+        (Style_Value : Style_Type;
+         Text : String_Types.String_Type;
+         Capabilities : Termicap.Capabilities.Terminal_Capabilities)
+         return String_Types.String_Type;
+      ```
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-020]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-021 ---
+  2:
+    text: |-
+      The style library shall delegate all color-level resolution and
+      environment-variable override handling — including ``NO_COLOR``,
+      ``FORCE_COLOR``, ``CLICOLOR`` and ``CLICOLOR_FORCE`` — to the
+      ``termicap`` crate, base every color-emission decision inside ``Render``
+      solely on ``Capabilities.Color``, and project a stored color onto the
+      target level by calling ``Termicap.Downsampling.Downsample`` rather than
+      implementing its own conversion arithmetic.
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-021]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-022 ---
+  3:
+    text: |-
+      When the ``Style_Type`` stores a ``Termicap.Downsampling.Color_Index_16``
+      foreground or background color and ``Capabilities.Color /=
+      Termicap.Color.None``, the style library shall keep that color in the
+      16-color domain and not silently convert it to a 256-color or
+      truecolor SGR sequence even when ``Capabilities.Color`` indicates a
+      richer palette.
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-022]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-023 ---
+  4:
+    text: |-
+      The style library shall emit, for any
+      ``Termicap.Downsampling.Downsampled_Color`` value, the SGR color codes
+      determined by its ``Level``
+      discriminant: ``True_Color`` as foreground ``38;2;R;G;B`` and background
+      ``48;2;R;G;B`` using the ``.RGB_Value`` component field;
+      ``Extended_256`` as foreground ``38;5;N`` and background ``48;5;N`` using
+      ``.Index_256``; ``Basic_16`` as foreground ``30..37`` (indices 0–7) or
+      ``90..97`` (indices 8–15) and background ``40..47`` or ``100..107`` using
+      ``.Index_16``; and ``None`` by omitting all color SGR codes, returning
+      ``Text`` unchanged when no text attributes are set either.
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-023]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-024 ---
+  5:
+    text: |-
+      When emitting SGR codes for a styled span, the style library shall
+      combine all active SGR parameters — attributes and colors — into a single
+      escape sequence of the form ``ESC [ p1;p2;...;pN m``; emitting one
+      sequence per parameter is prohibited.
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-024]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-025 ---
+  6:
+    text: |-
+      The style library shall terminate every styled span with a full SGR reset
+      ``ESC [ 0 m`` and not emit per-attribute resets such as ``ESC[22m``
+      for bold off or ``ESC[24m`` for underline off.
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-025]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-026 ---
+  7:
+    text: |-
+      When package policy determines that no ANSI sequences should be emitted —
+      specifically when ``Capabilities.Color = Termicap.Color.None``, including
+      the case where ``termicap`` has honored a ``NO_COLOR`` environment
+      override — the style library shall return ``Text`` unchanged, without
+      prepending or appending any escape sequences.
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-026]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-027 ---
+  8:
+    text: |-
+      The style library shall satisfy the strip-round-trip invariant
+      ``Strip_Ansi (Render (S, T, Caps)) = T`` for any style ``S``, string
+      ``T`` and terminal capabilities ``Caps``, so that stripping all ANSI
+      escape sequences from a rendered string recovers exactly the original
+      plain-text value ``T``.
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-027]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-028 ---
+  9:
+    text: |-
+      When the ``Style_Type`` stores a ``Termicap.Downsampling.RGB`` or
+      ``Termicap.Downsampling.Color_Index_256`` foreground or background
+      color, the style library shall downsample it to the target level
+      indicated by ``Capabilities.Color`` by calling
+      ``Termicap.Downsampling.Downsample`` — never re-implementing the
+      downsampling algorithm — and then inspect the ``Level``
+      discriminant of the returned ``Downsampled_Color`` to emit the matching
+      SGR form (FUNC-STYLE-023).
+    parent_req:
+      - hlr_11_style.1
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Render
+    meta:
+      legacy: [FUNC-STYLE-028]
+      priority: must
+      status: implemented

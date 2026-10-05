@@ -1,0 +1,182 @@
+# Low-level requirements for the style-value document
+# docs/requirements/02-functional/style/style.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement —
+# parents of other legacy requirements included — is an LLR statement; the
+# legacy ``RELATIONS: Parent`` links are kept as meta.legacy_parent on the
+# child. Each statement carries parent_req (a synthesized umbrella in
+# hlr_11_style.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  The immutable Style_Type value of the style library: its private record,
+  the no-style baseline, the color and attribute builders, and the
+  parent/child merge that composes styles.
+preconditions:
+  - The termicap crate is available and exposes its public Downsampling types.
+algorithm_aspects: |-
+  Every builder copies the receiver and returns a fresh value; Merge resolves
+  each channel by the child's presence flag and ORs the attribute array.
+meta:
+  legacy_file: docs/requirements/02-functional/style/style.sdoc
+description:
+  # --- FUNC-STYLE-010 ---
+  1:
+    text: |-
+      The style library shall define a ``Style_Type`` as a ``tagged private``
+      type whose private representation contains a foreground field and a
+      background field of type ``Termicap.Downsampling.Downsampled_Color``
+      initialized to ``(Level => Termicap.Color.None)``, explicit
+      ``Has_Foreground`` and ``Has_Background`` Booleans defaulting to
+      ``False``, and an ``Attributes`` array of type ``Attribute_Array``
+      defaulting to all ``False``, with the ``Attribute`` enumeration carrying
+      exactly the values ``Bold``, ``Dim``, ``Italic``, ``Underline``,
+      ``Blink``, ``Reverse_Video``, ``Strikethrough`` (the name
+      ``Reverse_Video``, not ``Reverse``, which is an Ada reserved word) and
+      ``Attribute_Array`` declared as ``array (Attribute) of Boolean with
+      Pack``.
+    parent_req:
+      - hlr_11_style.2
+    verification: test
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-010]
+      priority: must
+      status: implemented
+      status_note: >-
+        the private representation was reshaped by the v2 amendments
+        (FUNC-STYLE-079, FUNC-STYLE-088) to a per-channel variant; the public
+        tagged-private style value and attribute model are implemented, and the
+        code exposes additional attribute literals beyond the legacy list
+
+  # --- FUNC-STYLE-011 ---
+  2:
+    text: |-
+      The style library shall expose a constant ``Default_Style`` of type
+      ``Style_Type`` representing the no-style baseline — ``Has_Foreground =
+      False``, ``Has_Background = False``, every ``Attributes`` entry ``False``
+      and both color fields ``(Level => Termicap.Color.None)``.
+
+      ```ada
+      Default_Style : constant Style_Type;
+      ```
+    parent_req:
+      - hlr_11_style.2
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.New_Style
+    meta:
+      legacy: [FUNC-STYLE-011]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-012 ---
+  3:
+    text: |-
+      The style library shall provide ``With_Foreground`` as two pure overloads
+      that each take a ``Style_Value : Style_Type`` first and a color second —
+      ``Termicap.Downsampling.RGB`` and
+      ``Termicap.Downsampling.Color_Index_256`` — and return a new
+      ``Style_Type`` with ``Has_Foreground`` set to ``True`` and
+      ``Foreground_Color`` updated to the appropriate ``Downsampled_Color``
+      variant, without mutating the original ``Style_Value``.
+
+      A separate ``Color_Index_16`` overload is neither needed nor possible:
+      ``Color_Index_16`` is a constrained subtype of ``Color_Index_256``
+      (``range 0 .. 15``), so callers pass a ``Color_Index_16`` value to the
+      ``Color_Index_256`` overload directly.
+
+      ```ada
+      function With_Foreground
+        (Style_Value : Style_Type; Color : Termicap.Downsampling.RGB) return Style_Type;
+      function With_Foreground
+        (Style_Value : Style_Type; Color : Termicap.Downsampling.Color_Index_256) return Style_Type;
+      ```
+    parent_req:
+      - hlr_11_style.3
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.With_Foreground
+    meta:
+      legacy: [FUNC-STYLE-012]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-013 ---
+  4:
+    text: |-
+      The style library shall provide ``With_Background`` as two pure overloads
+      structurally identical to ``With_Foreground`` (FUNC-STYLE-012) but
+      targeting the ``Background_Color`` field and the ``Has_Background``
+      sentinel — ``With_Background (Style_Value : Style_Type; Color :
+      Termicap.Downsampling.RGB)`` and ``With_Background (Style_Value :
+      Style_Type; Color : Termicap.Downsampling.Color_Index_256)`` — without
+      mutating the original ``Style_Value``.
+
+      As with FUNC-STYLE-012, a separate ``Color_Index_16`` overload is neither
+      needed nor possible because ``Color_Index_16`` is a subtype of
+      ``Color_Index_256``.
+    parent_req:
+      - hlr_11_style.3
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.With_Background
+    meta:
+      legacy: [FUNC-STYLE-013]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-015 ---
+  5:
+    text: |-
+      The style library shall provide the attribute builders ``With_Attribute
+      (Style_Value : Style_Type; Attribute_Value : Attribute)``, ``With_Bold``,
+      ``With_Italic`` and ``With_Underline``, each returning a new
+      ``Style_Type`` with the corresponding ``Attributes`` entry set to
+      ``True``, each idempotent on an already-enabled attribute, and none
+      mutating the original ``Style_Value``.
+
+      The ``With_`` prefix disambiguates builder functions from the
+      ``Attribute`` enumeration literals (``Bold``, ``Italic``,
+      ``Underline``); no bare ``Bold (S)`` is provided.
+    parent_req:
+      - hlr_11_style.2
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.With_Attribute
+      - Aclida.Style.With_Bold
+      - Aclida.Style.With_Italic
+      - Aclida.Style.With_Underline
+    meta:
+      legacy: [FUNC-STYLE-015]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-016 ---
+  6:
+    text: |-
+      The style library shall provide a pure ``Merge`` function returning a
+      ``Style_Type`` formed with child-override semantics: the result
+      foreground is the child's color and presence when the child has a
+      foreground set and the parent's otherwise, the same rule applies to the
+      background, and the result ``Attribute_Array`` is the element-wise
+      logical OR of the parent's and the child's attributes, with neither
+      operand mutated.
+
+      ```ada
+      function Merge (Parent_Style : Style_Type; Child_Style : Style_Type) return Style_Type;
+      ```
+    parent_req:
+      - hlr_11_style.2
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Merge
+    meta:
+      legacy: [FUNC-STYLE-016]
+      priority: must
+      status: implemented

@@ -1,0 +1,93 @@
+# Low-level requirements for the visible-width document
+# docs/requirements/02-functional/style/width.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement —
+# parents of other legacy requirements included — is an LLR statement. Each
+# statement carries parent_req (a synthesized umbrella in hlr_11_style.yaml),
+# verification and implemented_by.
+visibility: api
+context: |-
+  Visible-width measurement and the umwi boundary contract: the Visible_Width
+  signature, the delegation of Unicode width to umwi, and the
+  render-equivalence invariant.
+preconditions:
+  - The umwi crate is available and exposes its Configuration type.
+algorithm_aspects: |-
+  Visible_Width strips ANSI sequences, converts the remaining bytes to UTF-8
+  and counts columns through Umwi.Count with the supplied configuration.
+meta:
+  legacy_file: docs/requirements/02-functional/style/width.sdoc
+description:
+  # --- FUNC-STYLE-050 ---
+  1:
+    text: |-
+      The style library shall provide a ``Visible_Width`` function returning
+      the number of terminal columns that ``Input_Text`` would occupy when
+      rendered, ignoring all ANSI escape sequences, computed equivalently to
+      ``Umwi.Count (To_UTF_8 (Strip_Ansi (Input_Text)), Conf => Width_Config).Width``
+      where ``Strip_Ansi`` is defined by FUNC-STYLE-040 through FUNC-STYLE-046
+      and ``To_UTF_8`` converts a ``String_Types.String_Type`` to its UTF-8 byte
+      representation.
+
+      ```ada
+      function Visible_Width
+        (Input_Text : String_Types.String_Type; Width_Config : Umwi.Configuration := Umwi.Default)
+         return Natural;
+      ```
+
+      The ``Width_Config`` parameter is an ``Umwi.Configuration`` from the
+      ``umwi`` crate and defaults to ``Umwi.Default`` (East Asian Ambiguous
+      characters treated as Narrow); callers needing Wide treatment pass an
+      explicit configuration. Both the parameter and the result follow the
+      anystrings ``String_Types.String_Type`` boundary.
+    parent_req:
+      - hlr_11_style.10
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Visible_Width
+    meta:
+      legacy: [FUNC-STYLE-050]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-051 ---
+  2:
+    text: |-
+      The style library shall delegate all codepoint-width computation and
+      grapheme-cluster boundary detection to the ``umwi`` crate, maintaining no
+      own Unicode width tables, grapheme-cluster segmentation algorithms or
+      ambiguous-width policy logic, using the public ``Umwi.Configuration``
+      type from ``umwi`` without re-declaring or shadowing it, and applying no
+      additional adjustment to the authoritative ``Umwi.Count (...).Width``
+      value.
+    parent_req:
+      - hlr_11_style.10
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Visible_Width
+    meta:
+      legacy: [FUNC-STYLE-051]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-052 ---
+  3:
+    text: |-
+      The style library shall satisfy the render-equivalence invariant
+      ``Visible_Width (Render (S, T, Caps)) = Visible_Width (T)`` for any
+      ``Style_Type`` ``S``, ``String_Types.String_Type`` ``T`` and
+      ``Termicap.Capabilities.Terminal_Capabilities`` ``Caps``, both sides
+      using ``Visible_Width`` with the same ``Width_Config`` (defaulting to
+      ``Umwi.Default``) so that the comparison is ANSI-aware on both sides.
+    parent_req:
+      - hlr_11_style.10
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Visible_Width
+    meta:
+      legacy: [FUNC-STYLE-052]
+      priority: must
+      status: implemented

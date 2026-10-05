@@ -1,0 +1,150 @@
+# High-level requirements for the "styling" domain (CONOPS §5.1, §5.2).
+# Domain container of docs/requirements/02-functional/style/*.sdoc.
+#
+# Thin HLR layer: synthesized umbrellas only (origin: synthesized), each phrased
+# as externally observable behavior, traced to CONOPS leaves through source:,
+# and the parent_req of at least one LLR statement in the llr_2x_style_*.yaml
+# containers. No legacy UID sits on an HLR statement; the legacy requirements
+# themselves are LLR statements.
+context: |-
+  Given the aclida_style library (`libs/style`, package `Aclida.Style`) and a
+  caller that has already resolved the terminal's capabilities. The umbrellas
+  state what a program using the library observes: how styled text is emitted,
+  how colors are represented and degraded, how adaptive colors follow the
+  terminal background, how hyperlinks are rendered, and how text is measured.
+description:
+  1:
+    text: |-
+      The style library shall render text into the requested string type
+      wrapped in a single combined ANSI SGR sequence appropriate for the
+      supplied terminal capabilities, followed by a full reset, consuming the
+      caller's pre-resolved capability value and returning the text unchanged
+      when no styling is emitted.
+    source:
+      - CONOPS §5.1
+      - CONOPS §1.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-020, FUNC-STYLE-021, FUNC-STYLE-022, FUNC-STYLE-023, FUNC-STYLE-024, FUNC-STYLE-025, FUNC-STYLE-026, FUNC-STYLE-027, FUNC-STYLE-028"
+  2:
+    text: |-
+      The style library shall provide an immutable style value that carries
+      text attributes and is composed by merging a parent and a child style
+      with child-override semantics, with attribute setters that are
+      idempotent.
+    source:
+      - CONOPS §5.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-010, FUNC-STYLE-011, FUNC-STYLE-015, FUNC-STYLE-016"
+  3:
+    text: |-
+      The style library shall let the foreground and background channel of a
+      style be set from a literal color or from a color profile and store at
+      most one color per channel.
+    source:
+      - CONOPS §5.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-012, FUNC-STYLE-013, FUNC-STYLE-077, FUNC-STYLE-078, FUNC-STYLE-079"
+  4:
+    text: |-
+      The style library shall represent every color with the public
+      ``Termicap.Downsampling`` types rather than a local color model, and
+      offer hex and named 16-color convenience constructors that return those
+      types.
+    source:
+      - CONOPS §1.3
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-005, FUNC-STYLE-006, FUNC-STYLE-007"
+  5:
+    text: |-
+      The style library shall let a caller declare a color with independently
+      optional true-color, 256-color and 16-color slots and resolve it against
+      the terminal's color level without upsampling, falling back to
+      automatic downsampling when no defined slot fits.
+    source:
+      - CONOPS §5.1
+      - CONOPS §1.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-070, FUNC-STYLE-071, FUNC-STYLE-072, FUNC-STYLE-073, FUNC-STYLE-074, FUNC-STYLE-075, FUNC-STYLE-076"
+  6:
+    text: |-
+      The style library shall observe the terminal's light or dark background
+      mode lazily at render time, cache the result under a stable environment
+      key, and expose a configurable fallback for the unknown mode.
+    source:
+      - CONOPS §1.3
+      - CONOPS §5.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-060, FUNC-STYLE-061, FUNC-STYLE-062, FUNC-STYLE-063, FUNC-STYLE-064"
+  7:
+    text: |-
+      The style library shall let a caller declare a color with distinct light
+      and dark profiles and resolve it at render time from the background
+      mode in effect, with a configurable fallback when the mode is unknown,
+      precedence over any literal color on the same channel, and no exception
+      on any path.
+    source:
+      - CONOPS §1.3
+      - CONOPS §5.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-080, FUNC-STYLE-081, FUNC-STYLE-082, FUNC-STYLE-083, FUNC-STYLE-084, FUNC-STYLE-085, FUNC-STYLE-086, FUNC-STYLE-087, FUNC-STYLE-088, FUNC-STYLE-089, FUNC-STYLE-089B, FUNC-STYLE-091"
+  8:
+    text: |-
+      The style library shall render an OSC 8 hyperlink when the terminal
+      supports hyperlinks and otherwise fall back to the label alone or to the
+      label followed by the URL, validating the URL against control
+      characters and the OSC terminator before emission.
+    source:
+      - CONOPS §5.1
+      - CONOPS §1.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-030, FUNC-STYLE-031, FUNC-STYLE-032, FUNC-STYLE-033, FUNC-STYLE-034, FUNC-STYLE-035, FUNC-STYLE-036, FUNC-STYLE-037"
+  9:
+    text: |-
+      The style library shall remove recognized ANSI escape sequences from
+      text, tolerating malformed sequences and remaining idempotent.
+    source:
+      - CONOPS §5.1
+      - CONOPS §5.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-040, FUNC-STYLE-041, FUNC-STYLE-042, FUNC-STYLE-043, FUNC-STYLE-044, FUNC-STYLE-045, FUNC-STYLE-046"
+  10:
+    text: |-
+      The style library shall measure the terminal columns occupied by text
+      after ignoring ANSI escape sequences, delegating Unicode width and
+      grapheme-cluster boundaries to the ``umwi`` crate so that rendered text
+      measures the same as its plain form.
+    source:
+      - CONOPS §5.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-STYLE-050, FUNC-STYLE-051, FUNC-STYLE-052"
