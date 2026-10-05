@@ -257,12 +257,17 @@ inventories: code-inventory test-inventory ## Generate both inventories
 # report's proof scope is one crate per run, PROOF_CRATE (default: common).
 # Widening it to several crates needs an aggregate proof root (Track 3).
 PROOF_CRATE ?= common
-PROOF_DIR = $(shell find "$(CURDIR)/libs/$(PROOF_CRATE)/obj" -type d -name gnatprove 2>/dev/null | head -1)
+# The crate's own proof directory, not the one of the sparklib dependency
+# that shares its obj/ tree.
+PROOF_DIR = $(shell find "$(CURDIR)/libs/$(PROOF_CRATE)/obj" -type d -name gnatprove -not -path '*/sparklib/*' 2>/dev/null | head -1)
 
 prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (assumptions, output header)
+	# tools/prove.sh runs a plain `alr exec`: resolve the crate non-interactively
+	# first, or an unresolved crate waits on Alire's prompt forever.
+	(cd "libs/$(PROOF_CRATE)" && $(ALR) build --stop-after=generation >/dev/null)
 	tools/prove.sh $(PROOF_CRATE) -- --clean >/dev/null 2>&1 || true
 	tools/prove.sh $(PROOF_CRATE) -- -f --level=2 --report=statistics --assumptions --output-header
-	dir=$$(find "libs/$(PROOF_CRATE)/obj" -type d -name gnatprove | head -1); test -n "$$dir"
+	dir=$$(find "libs/$(PROOF_CRATE)/obj" -type d -name gnatprove -not -path '*/sparklib/*' | head -1); test -n "$$dir"
 	(cd "libs/$(PROOF_CRATE)" && $(ALR) exec -- gnatprove --version) > "$$dir/gnatprove-version.txt"
 
 # The prerequisites regenerate the evidence, so the report never describes
