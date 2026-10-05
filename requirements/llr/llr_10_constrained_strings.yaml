@@ -1,0 +1,305 @@
+# Low-level requirements for the constrained-strings document
+# docs/requirements/02-functional/cli/constrained-strings.sdoc.
+#
+# One container per legacy StrictDoc document. Every statement refines an HLR
+# statement of hlr_3_cli_validation.yaml through parent_req. Statements whose
+# legacy parent lives outside this batch (the argument hierarchy, the
+# captured-handle requirements, the help requirements) refine the domain
+# umbrella hlr_3_cli_validation.11 instead of a cross-domain HLR.
+visibility: api
+context: |-
+  The generic package ``Aclida.CLI.Types.Constrained.Strings``: first-class
+  constrained string arguments and options with derived types, full
+  constructor metadata, typed value storage and defaults, built-in mainstream
+  string predicates, custom validators (the only route to regex), a typed
+  constraint builder and relationship helpers, help-text description overrides,
+  and a captured-handle-only runtime API. Source files:
+  ``libs/cli/src/aclida-cli-types-constrained-strings.ads`` and
+  ``libs/cli/src/aclida-cli-types-constrained-strings.adb``.
+preconditions:
+  - The base argument hierarchy and the constrained-family packages exist, and
+    the string backend is selected at build time (standard, wide_string,
+    wide_wide_string or uxstring).
+algorithm_aspects: |-
+  The package owns ``String_Argument`` and ``String_Option`` derived from the
+  base hierarchy, stores ``String_Type`` values, and validates through the same
+  ``Validation_Result`` pipeline as the constrained numeric and enumeration
+  packages. Regex matching is deliberately not built in; applications attach a
+  custom validator.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/constrained-strings.sdoc
+description:
+  # --- FUNC-CS-001 (child of FUNC-VAL-001) ---
+  1:
+    text: |-
+      The framework shall provide a generic package
+      ``Aclida.CLI.Types.Constrained.Strings`` in
+      ``aclida-cli-types-constrained-strings.ads`` that implements string
+      arguments and options as a full constrained-type package, not as a thin
+      accessor wrapper. The package is generic to match the constrained-type
+      family; its initial generic formal list may be empty because the stored
+      value type is the project ``String_Type``, and future generic formals may
+      be added for string policy knobs when they can be supplied with
+      backward-compatible defaults.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-001]
+      legacy_parent: [FUNC-VAL-001]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-002 (child of FUNC-PARSE-016, outside this batch) ---
+  2:
+    text: |-
+      The package shall define ``String_Argument`` derived from
+      ``Aclida.CLI.Arguments.Argument`` and ``String_Option`` derived from
+      ``Aclida.CLI.Arguments.Option``, together with the corresponding
+      class-wide access types for package-internal allocation and dispatch, so
+      that strings stay aligned with the constrained numeric and enumeration
+      packages and the constrained package is the standard construction surface
+      for string arguments and options.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-002]
+      legacy_parent: [FUNC-PARSE-016]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-003 (child of FUNC-HCAA-001, outside this batch) ---
+  3:
+    text: |-
+      The package shall provide ``Create_Argument`` and ``Create_Option``
+      overloads that return capturable ``Argument_Access`` handles and can
+      initialize the same mainstream metadata currently available on the
+      ``Aclida.CLI.Arguments`` factories, including name, description, arity,
+      deprecation state, deprecation message, group identifier, category, hidden
+      flag, value hint, custom completion provider, environment variable name,
+      environment explicitness, sensitivity, empty-environment allowance, and
+      option inheritable state.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-003]
+      legacy_parent: [FUNC-HCAA-001]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-004 (child of FUNC-VAL-007) ---
+  4:
+    text: |-
+      The package shall support string default values and multi-value storage
+      with a ``Value_Vector`` equivalent to the constrained-family vector API,
+      providing constructor overloads for no default, a single default value,
+      and a default value collection when the selected arity permits multiple
+      values, and exposing ``Has_Value``, ``Value_Count``, ``Get_Value``,
+      ``Get_Values`` and ``Get_Value_At`` over captured ``Argument_Access``
+      handles, consistent with the existing constrained packages.
+    parent_req:
+      - hlr_3_cli_validation.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-004]
+      legacy_parent: [FUNC-VAL-007]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-005 (child of FUNC-VAL-006) ---
+  5:
+    text: |-
+      The package shall provide built-in string validation for mainstream
+      predicates: minimum length, maximum length, inclusive length range,
+      non-empty after exact storage semantics, membership in an allowed value
+      set, exclusion from a forbidden value set, allowed character set,
+      forbidden character set, required prefix, required suffix, and required
+      substring containment.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-005]
+      legacy_parent: [FUNC-VAL-006]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-006 (child of FUNC-VAL-002) ---
+  6:
+    text: |-
+      The package shall not expose a regex-specific built-in validation function
+      or builder operation, leaving regex validation to type-level or
+      instance-level custom validators attached to the string argument or
+      option, so that applications can choose their own regex engine and policy
+      without adding a mandatory dependency to ``aclida_cli``.
+    parent_req:
+      - hlr_3_cli_validation.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-006]
+      legacy_parent: [FUNC-VAL-002]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-007 (child of FUNC-VAL-002) ---
+  7:
+    text: |-
+      The package shall define string validator access types and provide
+      ``Add_Validator`` and ``Set_Type_Validator`` operations equivalent to the
+      existing constrained packages, executing built-in string constraints, the
+      optional type-level validator and the instance-level validators in a
+      deterministic order before command handlers are invoked, with validator
+      functions receiving ``String_Type`` values and returning
+      ``Validation_Result`` so they integrate with the existing validation and
+      error-formatting pipeline.
+    parent_req:
+      - hlr_3_cli_validation.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-007]
+      legacy_parent: [FUNC-VAL-002]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-008 (child of FUNC-VAL-010) ---
+  8:
+    text: |-
+      The package shall provide a ``Constraint_Builder`` for captured string
+      arguments and options that creates type-safe validation conditions for
+      equality, inequality, allowed values, forbidden values, length
+      comparisons, length ranges, prefix, suffix, substring containment, allowed
+      character set, and forbidden character set, giving string arguments parity
+      with the constrained numeric and enumeration packages while keeping regex
+      out of the built-in condition set.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-008]
+      legacy_parent: [FUNC-VAL-010]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-009 (child of FUNC-VAL-011) ---
+  9:
+    text: |-
+      The package shall provide strongly typed relationship helpers for common
+      string conditions, including value equality, value inequality,
+      allowed-value membership, length comparisons, prefix, suffix, and
+      substring containment, each with ``Requires`` and ``Forbids`` variants
+      over captured argument handles, mirroring the constrained-family
+      convenience APIs used to construct typed validation rules without
+      string-name lookup.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-009]
+      legacy_parent: [FUNC-VAL-011]
+      priority: should
+      status: implemented
+
+  # --- FUNC-CS-010 (child of FUNC-HCAA-005, outside this batch) ---
+  10:
+    text: |-
+      The package shall not accept ``Execution_Context`` or string name or index
+      parameters for public value access, validation builder or relationship
+      helper operations, identifying arguments and options in public runtime
+      operations only through captured ``Argument_Access`` handles, enforcing
+      ADR-0015 and keeping the package compatible with the post
+      ``EXECUTION-CONTEXT-NARROW`` API direction.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-010]
+      legacy_parent: [FUNC-HCAA-005]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-011 (child of FUNC-HELP-001, outside this batch) ---
+  11:
+    text: |-
+      The package shall override help-description primitives so that built-in
+      string constraints and defaults can be rendered in generated help text,
+      including length bounds, allowed values, forbidden values when
+      appropriate, character policy summaries, and default values; the exact
+      wording may be implementation-defined, but it must be deterministic and
+      suitable for CLI help output.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-CS-011]
+      legacy_parent: [FUNC-HELP-001]
+      priority: must
+      status: implemented
+
+  # --- FUNC-CS-012 (leaf) ---
+  12:
+    text: |-
+      The package specification shall include ``pragma SPARK_Mode (On)`` or an
+      equivalent aspect and initial contracts for public accessors and builders
+      sufficient to mark the spec as a SPARK candidate, consistent with the
+      roadmap classification for ``CONSTRAINED-STRINGS``; the body may
+      selectively opt out of SPARK where current container, dispatching or
+      string operations prevent proof, while the public spec still exposes clear
+      contracts and avoids exception-based validation semantics.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-012]
+      priority: should
+      status: implemented
+
+  # --- FUNC-CS-013 (leaf) ---
+  13:
+    text: |-
+      The package specification shall include package-level documentation
+      following the project coding-style mandate, describing purpose,
+      responsibilities, SPARK status, constructors, built-in string
+      constraints, the custom-validator regex extension, captured-handle usage,
+      and the relationship to the constrained type family, making explicit that
+      regex belongs in custom validators and that the package is intended as the
+      mainstream string construction surface.
+    parent_req:
+      - hlr_3_cli_validation.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-CS-013]
+      priority: should
+      status: implemented

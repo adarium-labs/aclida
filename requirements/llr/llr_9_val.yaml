@@ -1,0 +1,612 @@
+# Low-level requirements for the validation document
+# docs/requirements/02-functional/cli/val.sdoc.
+#
+# One container per legacy StrictDoc document. Every statement, legacy parents
+# included, is an LLR statement; the legacy RELATIONS: Parent link is kept on
+# the child as meta.legacy_parent. parent_req names the synthesized umbrella in
+# hlr_3_cli_validation.yaml that the statement refines.
+visibility: api
+context: |-
+  The validation framework: type-driven validation, custom validators,
+  built-in value checks, default values, the typed constraint API and its
+  rule/condition/effect model, the execution order of constraint validation,
+  radix-literal conversion for constrained integer and modular values, and
+  command-scoped constraint declarations. Failures are result values, never
+  exceptions used for control flow (CONOPS §7.1).
+preconditions:
+  - The command tree, its arguments and its constraints are declared before
+    parsing, and the command line and value sources are available to the
+    parser.
+algorithm_aspects: |-
+  Constrained types convert and validate values before the handler; typed rules
+  pair condition and effect trees evaluated on the root command after parsing;
+  the conversion generics of ``Aclida.Conversion`` supply the radix-literal
+  front end.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/val.sdoc
+description:
+  # --- FUNC-VAL-001 ---
+  1:
+    text: |-
+      The framework shall derive validation of every argument value from Ada's
+      type system, supporting numeric ranges (Integer and Float with
+      constraints, Fixed-point with constraints, and the like), enumerations,
+      strings with and without constraints (URL, email, regex through custom
+      validators, and the like), and custom types with predicates.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Floats
+      - Aclida.CLI.Types.Constrained.Fixed_Point
+      - Aclida.CLI.Types.Constrained.Modular
+      - Aclida.CLI.Types.Constrained.Enumerations
+      - Aclida.CLI.Validation
+    meta:
+      legacy: [FUNC-VAL-001]
+      priority: must
+      status: implemented
+
+  # --- FUNC-VAL-002 ---
+  2:
+    text: |-
+      The framework shall allow developers to attach custom validation logic —
+      functions or access-to-function values — to arguments and options.
+    parent_req:
+      - hlr_3_cli_validation.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Floats
+      - Aclida.CLI.Types.Constrained.Fixed_Point
+      - Aclida.CLI.Types.Constrained.Modular
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      legacy: [FUNC-VAL-002]
+      priority: should
+      status: implemented
+
+  # --- FUNC-VAL-003 split ---
+  3:
+    text: |-
+      The framework shall validate declared option and argument relationships
+      before the command handler runs, supporting mutually exclusive options
+      (which cannot be used together), dependent options (which require another
+      option to be present), conditional requirements (required only if another
+      option is present), conflict detection (two options that cannot coexist),
+      co-occurring options (all or none present), and at-least-one requirements
+      (at least one of a set present).
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Relationships
+      - Aclida.CLI.Validation.Typed_Rules
+      - Aclida.CLI.Validation.Concrete_Effects
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-VAL-003]
+      priority: must
+      status: implemented
+      decision: "split: the relationship kinds and the presence semantics are independent behaviors"
+
+  4:
+    text: |-
+      When evaluating a relationship or a typed rule, the framework shall treat
+      an argument as present only when the command line, the environment or a
+      configuration provider gave it a value, never treating a declared default
+      as making it present; thus a ``Forbids`` rule on ``--output`` declared
+      with a default does not fire when ``--output`` is not on the command line,
+      and a rule "``--port`` requires ``--use-cache``" is not satisfied by the
+      declared default of ``--use-cache`` but is satisfied when the environment
+      variable bound to ``--use-cache`` is set. Its errors are rendered by
+      FUNC-DIAG-007.
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-VAL-003]
+      priority: must
+      status: implemented
+      decision: "split: the presence definition and its examples are independent of the relationship-kind list"
+
+  # --- FUNC-VAL-004 ---
+  5:
+    text: |-
+      When a user enters an unknown command or an unknown flag or option, the
+      framework shall suggest the closest valid names using the Levenshtein
+      edit distance, matching case-insensitively and keeping only candidates
+      whose distance does not exceed a limit derived from the input length (a
+      third of its length in code points, at least 1 and at most 3), with
+      candidates deduplicated and scoped to the command level, ordered by
+      distance and then by name, and rendered as ``help`` lines of the
+      diagnostic (FUNC-DIAG-008).
+    parent_req:
+      - hlr_3_cli_validation.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Suggestions
+      - Aclida.CLI.Suggestions.Suggest_Command
+      - Aclida.CLI.Suggestions.Suggest_Option
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-VAL-004]
+      priority: should
+      status: implemented
+
+  # --- FUNC-VAL-005 ---
+  6:
+    text: |-
+      The framework shall provide clear and precise error messages that carry
+      contextual information (which command and which argument), actionable
+      suggestions, and support for custom messages.
+    parent_req:
+      - hlr_3_cli_validation.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Errors
+    meta:
+      legacy: [FUNC-VAL-005]
+      priority: must
+      status: implemented
+
+  # --- FUNC-VAL-006 ---
+  7:
+    text: |-
+      The framework shall support built-in value validation including choice
+      validation (the value must be one of predefined options), range validation
+      (numeric values within specified bounds), pattern validation (string
+      values matching specified patterns), path validation (file or directory
+      existence checks), and custom validation through user-defined validation
+      functions.
+    parent_req:
+      - hlr_3_cli_validation.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation
+    meta:
+      legacy: [FUNC-VAL-006]
+      priority: should
+      status: implemented
+
+  # --- FUNC-VAL-007 split ---
+  8:
+    text: |-
+      The framework shall support static default values for options and
+      arguments, applied when the user does not provide an explicit value.
+    parent_req:
+      - hlr_3_cli_validation.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-VAL-007]
+      priority: should
+      status: implemented
+      decision: "split: applying a default and displaying it in help are independent behaviors"
+
+  9:
+    text: |-
+      The framework shall display the declared default value of an option or
+      argument in the help output.
+    parent_req:
+      - hlr_3_cli_validation.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-VAL-007]
+      priority: should
+      status: implemented
+      decision: "split: applying a default and displaying it in help are independent behaviors"
+
+  # --- FUNC-VAL-008 ---
+  10:
+    text: |-
+      The framework shall provide type-safe access to argument values in
+      handlers: handlers receive typed argument references through the execution
+      context, type-specific accessors perform automatic conversion to native
+      types, and handler code performs no string parsing, so that an integer
+      argument yields an Integer value directly and not a String.
+    parent_req:
+      - hlr_3_cli_validation.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-VAL-008]
+      priority: must
+      status: implemented
+
+  # --- FUNC-VAL-009 ---
+  11:
+    text: |-
+      The framework shall validate all arguments and options before invoking the
+      command handler: type validation runs before the handler receives the
+      context, required-argument checks complete before the handler, custom
+      validators execute in registration order, and handlers are guaranteed to
+      receive valid typed values.
+    parent_req:
+      - hlr_3_cli_validation.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-VAL-009]
+      priority: must
+      status: implemented
+
+  # --- FUNC-VAL-010 ---
+  12:
+    text: |-
+      The framework shall provide a fully typed constraint API for validating
+      option values based on their types, including type-safe constraint
+      builders for Integer, Float, Fixed_Point and Modular types and constraint
+      builders for Enumeration types, comparison operations (less than, greater
+      than, equals, not equals, in range), compile-time type checking with no
+      string-based option names, automatic error-message generation from
+      constraint definitions, and polymorphic storage through
+      ``Condition_Interface`` and ``Effect_Interface``.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Constraints
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Floats
+      - Aclida.CLI.Types.Constrained.Fixed_Point
+      - Aclida.CLI.Types.Constrained.Modular
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      legacy: [FUNC-VAL-010]
+      priority: must
+      status: implemented
+
+  # --- FUNC-VAL-011 ---
+  13:
+    text: |-
+      The framework shall support constraints that depend on option values: if
+      an option value matches a condition, require other options; if an option
+      value matches a condition, forbid other options; conditions expressed as
+      comparisons (``<``, ``<=``, ``>``, ``>=``, ``=``, ``/=``) or as range
+      checks (value in min..max); and multiple conditions composed with logical
+      operators (and, or, not). For example, "if age < 18, then nightclub option
+      is forbidden".
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Constraints
+      - Aclida.CLI.Validation.Typed_Rules
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Floats
+      - Aclida.CLI.Types.Constrained.Fixed_Point
+      - Aclida.CLI.Types.Constrained.Modular
+    meta:
+      legacy: [FUNC-VAL-011]
+      priority: must
+      status: implemented
+
+  # --- FUNC-VAL-012 ---
+  14:
+    text: |-
+      The framework shall support logical composition of constraint conditions:
+      the AND operator (both conditions must be true), the OR operator (either
+      condition must be true) and the NOT operator (the condition must be
+      false), through operator overloading that yields a natural syntax and
+      allows mixing typed and non-typed conditions in the same expression, for
+      example ``Present (Age_Option) and Age_Constraints.Less_Than (18)``.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Concrete_Conditions
+    meta:
+      legacy: [FUNC-VAL-012]
+      priority: should
+      status: implemented
+
+  # --- FUNC-VAL-013 ---
+  15:
+    text: |-
+      The framework shall provide reusable constraint effects: ``Must_Have``
+      (require all specified arguments present), ``Must_Have_One`` (require at
+      least one argument present), ``Must_Not_Have`` (forbid specified
+      arguments), ``Fail`` (unconditional validation failure),
+      ``Fail_With_Message`` (unconditional failure with a custom message), and
+      composite effects combining several effects with the AND operator.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Concrete_Effects
+    meta:
+      legacy: [FUNC-VAL-013]
+      priority: should
+      status: implemented
+
+  # --- FUNC-VAL-014 ---
+  16:
+    text: |-
+      The framework shall support rule-based constraint validation in which a
+      rule consists of a condition, an effect, an optional message and a
+      severity level; rules can be errors that fail validation or warnings that
+      are non-blocking; rules can carry custom identifiers for debugging; rules
+      support a fluent customization API (``With_Id``, ``With_Message``,
+      ``As_Warning``); and rules are added to the root command through
+      ``Add_Constraint``.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Rules
+      - Aclida.CLI.Validation.Condition_Interface
+      - Aclida.CLI.Validation.Effect_Interface
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-VAL-014]
+      priority: should
+      status: implemented
+
+  # --- FUNC-VAL-015 ---
+  17:
+    text: |-
+      The framework shall execute constraint validation after argument parsing
+      completes and before the command handler is invoked, in the order the
+      constraints were added, with clear error messages that indicate which
+      constraint failed and display both auto-generated and custom messages,
+      short-circuiting on the first error so that failures do not cascade.
+    parent_req:
+      - hlr_3_cli_validation.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Rules
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-VAL-015]
+      priority: must
+      status: implemented
+
+  # --- FUNC-VAL-016 split ---
+  18:
+    text: |-
+      The framework shall accept the numeric literal syntax of the
+      Radix_Literals front end (ADR-0021) for every value converted to a
+      constrained signed integer type
+      (``Aclida.CLI.Types.Constrained.Integers``) or to a constrained modular
+      type (``Aclida.CLI.Types.Constrained.Modular``), by default and without
+      any declaration:
+
+      * decimal literals, with ``_`` separators inside digit runs;
+      * C-style prefixed literals ``0x`` / ``0X`` (hexadecimal), ``0o`` / ``0O``
+        (octal) and ``0b`` / ``0B`` (binary), digits case-insensitive;
+      * Ada based literals ``base#digits#`` with a base from 2 to 16, and their
+        exponent form ``base#digits#Eexp``;
+      * an optional leading ``+`` or ``-`` sign on every form;
+      * leading and trailing spaces, ignored.
+
+      Acceptance criteria (``Checksum`` is ``mod 2**32``, ``Port`` is
+      ``range 1 .. 65_535``):
+
+      1. ``--checksum 0xCAFEBABE`` binds 3_405_691_582;
+         ``--checksum 0XcafeBABE`` binds the same value.
+      2. ``--checksum 0o17``, ``--checksum 0b1111``, ``--checksum 16#F#`` and
+         ``--checksum 15`` each bind 15; ``--checksum 16#F#E1`` binds 240.
+      3. ``--checksum 0xFFFF_FFFF`` binds ``Checksum'Last``;
+         ``--checksum 0x1_0000_0000`` is rejected (out of range).
+      4. ``--checksum -1`` and ``--checksum -0x1`` are rejected.
+      5. ``--port 0x50`` binds 80; ``--port -0x1`` and ``--port 0x1_0000`` are
+         rejected (out of range).
+      6. ``--port 1e3``, ``--port 8.0``, ``--port 0x`` and ``--port 16#G#`` are
+         rejected.
+      7. The value ``" 80 "`` (surrounding spaces) converts to 80 for ``Port``.
+      8. An environment variable bound to ``--checksum`` holding
+         ``0xCAFEBABE``, and a configuration provider supplying
+         ``0xCAFEBABE``, both bind 3_405_691_582.
+      9. A ``mod 2**64`` option accepts ``0xFFFF_FFFF_FFFF_FFFF`` (its
+         ``'Last``, beyond ``Long_Long_Integer'Last``).
+      10. The help of an option declared with default ``16#FF#`` shows
+          ``[default: 255]`` and its range in decimal.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Modular
+      - Aclida.Conversion
+    meta:
+      legacy: [FUNC-VAL-016]
+      legacy_parent: [FUNC-VAL-001]
+      priority: should
+      status: implemented
+      decision: "split: the accepted syntax, the source coverage, the conversion/rejection rule and the decimal rendering surfaces are independent behaviors"
+
+  # --- FUNC-VAL-016 source coverage ---
+  19:
+    text: |-
+      The radix-literal rule shall apply to every source that supplies such a
+      value: the command line (options and positional arguments), environment
+      variables bound to an option or declared standalone (FUNC-SHELL-002,
+      FUNC-ENV-002) and configuration value providers (FUNC-SHELL-003).
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Modular
+      - Aclida.Conversion
+    meta:
+      legacy: [FUNC-VAL-016]
+      legacy_parent: [FUNC-VAL-001]
+      priority: should
+      status: implemented
+      decision: "split: the accepted syntax, the source coverage, the conversion/rejection rule and the decimal rendering surfaces are independent behaviors"
+
+  # --- FUNC-VAL-016 conversion / rejection ---
+  20:
+    text: |-
+      When converting such a value, the framework shall convert the literal
+      exactly, rejecting with the existing invalid-value diagnostic of the
+      target type any literal whose value lies outside the range of that type
+      (``T'First .. T'Last``, a negative value for a modular type included), as
+      a malformed literal is rejected, and any literal that denotes a
+      non-integer value (a decimal point, or a decimal exponent such as
+      ``1e3``).
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Modular
+      - Aclida.Conversion
+    meta:
+      legacy: [FUNC-VAL-016]
+      legacy_parent: [FUNC-VAL-001]
+      priority: should
+      status: implemented
+      decision: "split: the accepted syntax, the source coverage, the conversion/rejection rule and the decimal rendering surfaces are independent behaviors"
+
+  # --- FUNC-VAL-016 decimal rendering ---
+  21:
+    text: |-
+      The framework shall keep showing ranges and default values in decimal in
+      help output, the Command IR and every other rendered surface.
+    parent_req:
+      - hlr_3_cli_validation.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Modular
+    meta:
+      legacy: [FUNC-VAL-016]
+      legacy_parent: [FUNC-VAL-001]
+      priority: should
+      status: implemented
+      decision: "split: the accepted syntax, the source coverage, the conversion/rejection rule and the decimal rendering surfaces are independent behaviors"
+
+  # --- FUNC-VAL-017 split ---
+  22:
+    text: |-
+      The framework shall allow a typed constraint (``Typed_Rule``,
+      FUNC-VAL-003) to be declared on a command, named by the ``Command_Id``
+      the application captured from ``Add_Subcommand`` (or the root's own Id,
+      ADR-0015), through
+      ``Add_Constraint (Root, Command_Id, Rule, Inheritable => True)``. A
+      constraint declared on command C is in scope on C and, when
+      ``Inheritable`` (the default), on every descendant of C, while
+      ``Inheritable => False`` restricts it to C (the rule of options,
+      FUNC-PARSE-027, and of standalone environment entities, FUNC-ENV-014).
+
+      Acceptance criteria (``app { config [--prod --staging] { get }, other }``):
+
+      1. With ``At_Least_One ([--prod, --staging])`` declared on ``config``,
+         ``app other`` and ``app`` succeed; ``app config`` and
+         ``app config get`` are usage errors; ``app config get --staging``
+         succeeds.
+      2. The same rule with ``Inheritable => False``: ``app config get``
+         succeeds, ``app config`` is a usage error.
+      3. The same rule registered with ``Add_Constraint (Root, Rule)``:
+         ``app other`` is a usage error (global, unchanged).
+      4. ``app config`` reports the same diagnostic with the rule declared on
+         ``config`` as with the rule registered on the root; the help of
+         ``config`` is the same.
+      5. Declaring the rule on ``other`` (a sibling) fails the precondition with
+         "the rule names an argument the command cannot see"; on an
+         unregistered Id, with "unknown Command_Id".
+      6. The Command IR carries each constraint on its declaring node, with
+         ``"recursive": true`` when inheritable (REQ-IRJSON-021).
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Commands.Root_Command.Add_Constraint
+    meta:
+      legacy: [FUNC-VAL-017]
+      legacy_parent: [FUNC-VAL-003]
+      priority: must
+      status: implemented
+      decision: "split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors"
+
+  23:
+    text: |-
+      When parsing completes, the framework shall evaluate only the constraints
+      in scope on the resolved command, report nothing for a constraint out of
+      scope, and render an evaluated constraint's diagnostic exactly as the
+      same rule registered on the root (FUNC-DIAG-007).
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Commands.Root_Command.Add_Constraint
+    meta:
+      legacy: [FUNC-VAL-017]
+      legacy_parent: [FUNC-VAL-003]
+      priority: must
+      status: implemented
+      decision: "split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors"
+
+  24:
+    text: |-
+      The call ``Add_Constraint (Root, Rule)`` shall keep its meaning: the rule
+      is owned by the root, inheritable and therefore global, and the call
+      carries no new precondition.
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Commands.Root_Command.Add_Constraint
+    meta:
+      legacy: [FUNC-VAL-017]
+      legacy_parent: [FUNC-VAL-003]
+      priority: must
+      status: implemented
+      decision: "split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors"
+
+  25:
+    text: |-
+      The command-scoped call shall fail its precondition with an
+      ``Assertion_Error`` carrying a message that names the call, the rule and
+      the fix when ``Command_Id`` is not registered, or when the rule names an
+      argument that is not visible from ``Command_Id``; an argument is visible
+      when it is registered on ``Command_Id`` (option, flag or positional), is
+      an inheritable option or flag of a strict ancestor, or is a standalone
+      environment entity in scope on ``Command_Id``. The arguments of a rule are
+      its ``Members`` and every handle of its described condition and effect
+      trees (``Describe_Condition`` / ``Describe_Effect``).
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Commands.Root_Command.Add_Constraint
+    meta:
+      legacy: [FUNC-VAL-017]
+      legacy_parent: [FUNC-VAL-003]
+      priority: must
+      status: implemented
+      decision: "split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors"
+
+  26:
+    text: |-
+      The framework shall expose the declaration, read-only, through
+      ``Get_Constraint_Owner``, ``Is_Constraint_Inheritable``,
+      ``Is_Constraint_In_Scope`` and ``Has_Unreachable_Member``.
+    parent_req:
+      - hlr_3_cli_validation.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-VAL-017]
+      legacy_parent: [FUNC-VAL-003]
+      priority: must
+      status: implemented
+      decision: "split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors"
