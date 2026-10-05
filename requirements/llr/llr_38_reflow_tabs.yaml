@@ -1,0 +1,73 @@
+# Low-level requirements for the tabs document
+# docs/requirements/02-functional/reflow/tabs.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; each carries parent_req (a synthesized umbrella in
+# hlr_12_reflow.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  Tab expansion semantics: when tabs are expanded, the post-tokenisation
+  no-tab invariant and the default and valid range of the tab width.
+preconditions:
+  - The configured tab width is a positive integer.
+algorithm_aspects: |-
+  The tokeniser substitutes spaces for each tab while tracking the input
+  column, so the greedy wrapper only ever sees spaces.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/tabs.sdoc
+description:
+  # --- FUNC-REFLOW-060 ---
+  1:
+    text: |-
+      The reflow library shall expand horizontal tab characters (U+0009) in the
+      input to spaces during the tokenisation phase, before any line-fitting or
+      column-width logic is applied and so that the algorithm never encounters a
+      U+0009 in the token stream, each tab advancing the current column position
+      to the next multiple of ``Options.Tab_Width``, the number of substituted
+      spaces being ``Tab_Width - (current_column mod Tab_Width)`` where
+      ``current_column`` is the zero-based visible column position at the start
+      of the tab within the input text.
+    parent_req:
+      - hlr_12_reflow.9
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Tokenise
+    meta:
+      legacy: [FUNC-REFLOW-060]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-061 ---
+  2:
+    text: |-
+      The reflow library shall, after the tokenisation step completes, ensure
+      that no ``Whitespace_Run`` token contains a U+0009 byte and that every
+      token is one of a ``Word`` (non-whitespace, non-escape bytes), a
+      ``Whitespace_Run`` (U+0020 bytes only) or an ``Ansi_Escape`` (raw escape
+      bytes, which in well-formed input contain no U+0009).
+    parent_req:
+      - hlr_12_reflow.9
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Tokenise
+    meta:
+      legacy: [FUNC-REFLOW-061]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-062 ---
+  3:
+    text: |-
+      The reflow library shall default ``Wrap_Options.Tab_Width`` to 8,
+      matching the POSIX and Python ``textwrap`` default, while accepting any
+      ``Positive`` value (statically excluding zero and negative values) without
+      further constraining the range.
+    parent_req:
+      - hlr_12_reflow.9
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap_Options
+    meta:
+      legacy: [FUNC-REFLOW-062]
+      priority: must
+      status: implemented

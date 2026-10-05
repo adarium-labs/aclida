@@ -1,0 +1,97 @@
+# Low-level requirements for the indent_dedent document
+# docs/requirements/02-functional/reflow/indent_dedent.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; each carries parent_req (a synthesized umbrella in
+# hlr_12_reflow.yaml), verification and implemented_by. The Indent empty-line
+# policy (FUNC-REFLOW-026) is audited as not implemented and lives in
+# backlog/llr/llr_34_reflow_indent_dedent_backlog.yaml.
+visibility: api
+context: |-
+  Line-level indentation primitives: prepending a prefix to the lines of a text
+  and removing the longest common leading whitespace.
+preconditions:
+  - The input is a portable string whose lines are delimited by U+000A.
+algorithm_aspects: |-
+  Indent splits on U+000A and prefixes the non-empty lines; Dedent first scans
+  all non-empty lines for the longest common leading run of spaces and tabs,
+  then strips that run from every line.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/indent_dedent.sdoc
+description:
+  # --- FUNC-REFLOW-025 ---
+  1:
+    text: |-
+      The reflow library shall provide the function
+
+      ``function Indent (Text : String_Types.String_Type; Prefix : String_Types.String_Type) return String_Types.String_Type``
+
+      which prepends ``Prefix`` to the beginning of every line of ``Text``,
+      lines being delimited by U+000A, the final line receiving the prefix even
+      when it does not end with a newline, and both ``Text`` and ``Prefix``
+      using the portable string type.
+    parent_req:
+      - hlr_12_reflow.4
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Indent
+    meta:
+      legacy: [FUNC-REFLOW-025]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-027 ---
+  2:
+    text: |-
+      The reflow library shall provide the function
+
+      ``function Dedent (Text : String_Types.String_Type) return String_Types.String_Type``
+
+      which computes the longest common leading whitespace prefix across all
+      non-empty lines of ``Text`` and removes that prefix from the beginning of
+      every line, returning ``Text`` unchanged when no common prefix exists,
+      ignoring empty lines and lines consisting only of whitespace when
+      computing the common prefix but stripping the common prefix from them when
+      they begin with it.
+    parent_req:
+      - hlr_12_reflow.5
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Dedent
+    meta:
+      legacy: [FUNC-REFLOW-027]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-028 ---
+  3:
+    text: |-
+      The reflow library shall, for the purposes of ``Dedent``, treat only space
+      (U+0020) and horizontal tab (U+0009) as leading-prefix whitespace, not
+      removing other Unicode whitespace such as U+00A0 NO-BREAK SPACE or
+      U+2003 EM SPACE.
+    parent_req:
+      - hlr_12_reflow.5
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Dedent
+    meta:
+      legacy: [FUNC-REFLOW-028]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-029 ---
+  4:
+    text: |-
+      If ``Text`` contains no non-empty lines (it is empty, or it consists
+      entirely of lines that contain only whitespace), then the reflow library
+      shall return ``Text`` unchanged from ``Dedent``.
+    parent_req:
+      - hlr_12_reflow.5
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Dedent
+    meta:
+      legacy: [FUNC-REFLOW-029]
+      priority: must
+      status: implemented

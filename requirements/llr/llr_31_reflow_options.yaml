@@ -1,0 +1,134 @@
+# Low-level requirements for the options document
+# docs/requirements/02-functional/reflow/options.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; each carries parent_req (a synthesized umbrella in
+# hlr_12_reflow.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  The configuration surface of the reflow library: the long-word policy
+  enumeration, the options record shared by Wrap and Fill, the default options
+  value and the portable string type used throughout the public API.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/options.sdoc
+description:
+  # --- FUNC-REFLOW-005 ---
+  1:
+    text: |-
+      The reflow library shall declare, before the options record that names it
+      as a component type, a long-word mode enumeration with exactly two
+      literals:
+
+      * ``Overflow`` — a word wider than the available line width is placed on
+        its own line and emitted whole, even if this causes the line to exceed
+        the width.
+      * ``Break_Anywhere`` — a word wider than the available width is broken at
+        the nearest grapheme-cluster boundary at or before the width, never in
+        the middle of a multi-byte UTF-8 code point and never in the middle of a
+        grapheme cluster, the boundary being determined through the project's
+        Unicode width engine.
+    parent_req:
+      - hlr_12_reflow.10
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Long_Word_Mode
+    meta:
+      legacy: [FUNC-REFLOW-005]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-006 ---
+  2:
+    text: |-
+      The reflow library shall declare an options record for ``Wrap`` and
+      ``Fill`` with the following components and defaults, every string-typed
+      component using the portable string type from the ``anystrings`` library:
+
+      * ``Width : Positive := 80`` — the maximum visible column width of any
+        output line, measured in terminal columns, not bytes.
+      * ``Initial_Indent : String_Type := Empty_String`` — text prepended to the
+        first output line.
+      * ``Subsequent_Indent : String_Type := Empty_String`` — text prepended to
+        every output line after the first.
+      * ``Tab_Width : Positive := 8`` — the column multiple to which a
+        horizontal tab (U+0009) is expanded at tokenisation time.
+      * ``Break_On_Hyphens : Boolean := True`` — whether a hyphen within a word
+        is a secondary break opportunity.
+      * ``Preserve_Ansi : Boolean := True`` — whether the active-style reset and
+        re-emission policy is applied across line boundaries.
+      * ``Ambiguous_Wide : Boolean := False`` — whether characters of ambiguous
+        East-Asian width are counted as two columns rather than one.
+      * ``Long_Word_Policy : Long_Word_Mode := Overflow`` — the behaviour when a
+        single word is wider than ``Width - Visible_Width(Subsequent_Indent)``.
+    parent_req:
+      - hlr_12_reflow.10
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap_Options
+      - Aclida.Reflow.Default_Wrap_Options
+    meta:
+      legacy: [FUNC-REFLOW-006]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-007 ---
+  3:
+    text: |-
+      The reflow library shall use the portable string type from the
+      ``anystrings`` crate for every parameter and return value of a public
+      function that carries text content — the ``Wrap``, ``Fill``, ``Indent``,
+      ``Dedent`` and ``Truncate`` signatures and the ``Initial_Indent``,
+      ``Subsequent_Indent`` and ``Ellipsis`` parameters — while exposing no raw
+      ``String``, ``Wide_String`` or ``Wide_Wide_String`` in its public
+      interface.
+    parent_req:
+      - hlr_12_reflow.11
+    verification: test
+    implemented_by:
+      - Aclida.Reflow
+      - Aclida.Reflow.Wrap_Options
+    meta:
+      legacy: [FUNC-REFLOW-007]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-008 ---
+  4:
+    text: |-
+      The reflow library shall make a default-initialised options value —
+      ``(others => <>)`` or any value where all components take their default
+      expressions — produce behaviour equivalent to Python's
+      ``textwrap.fill(text, width=80)`` for ASCII-only input: 80-column width,
+      no indentation, tab width 8, break on hyphens, ANSI preserved, ambiguous
+      characters counted as single-width and the overflow policy for long words.
+    parent_req:
+      - hlr_12_reflow.10
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Default_Wrap_Options
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-008]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-009 ---
+  5:
+    text: |-
+      When the ``Break_On_Hyphens`` option is ``True``, the reflow library shall
+      treat a hyphen character (U+002D) occurring within — but not at the start
+      or end of — a word token as a secondary line-break opportunity, breaking
+      after the hyphen and retaining it on the current line when the portion of
+      the word after the hyphen does not fit, while when the option is ``False``
+      it never breaks at an intra-word hyphen and treats the word, hyphens
+      included, as a single unbreakable unit subject to the long-word policy.
+    parent_req:
+      - hlr_12_reflow.2
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap_Options
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-009]
+      priority: should
+      status: implemented

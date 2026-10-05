@@ -1,0 +1,204 @@
+# Low-level requirements for the wrap document
+# docs/requirements/02-functional/reflow/wrap.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; each carries parent_req (a synthesized umbrella in
+# hlr_12_reflow.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  Single-paragraph wrapping: the Wrap function's contract, its token model,
+  the greedy line-fitting algorithm, indent application, the two long-word
+  policies and the two verifiable output properties.
+preconditions:
+  - The input is a portable string carrying optional ANSI escape sequences.
+algorithm_aspects: |-
+  Wrap normalises newlines, tokenises into Word / Whitespace_Run / Ansi_Escape
+  tokens with tab expansion, then fits tokens greedily into lines, maintaining
+  an ANSI style stack across line breaks.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/wrap.sdoc
+description:
+  # --- FUNC-REFLOW-010 ---
+  1:
+    text: |-
+      The reflow library shall provide the function
+
+      ``function Wrap (Text : String_Types.String_Type; Options : Wrap_Options) return String_Types.String_Type``
+
+      which treats its entire input as a single paragraph, normalising every
+      newline (U+000A and the sequence U+000D U+000A) to a single space before
+      tokenisation rather than treating it as a paragraph break, separates the
+      returned lines with U+000A, leaves no trailing whitespace on a line except
+      characters belonging to the indent prefix, and returns an empty string for
+      empty input and otherwise never a trailing newline.
+    parent_req:
+      - hlr_12_reflow.1
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-010]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-011 ---
+  2:
+    text: |-
+      The reflow library shall, before applying line fitting and while expanding
+      horizontal tabs (FUNC-REFLOW-060) so that no U+0009 remains in the stream,
+      tokenise the newline-normalised input into typed tokens each of exactly one
+      of:
+
+      * ``Word`` — a maximal run of non-whitespace, non-escape characters,
+        recording its byte span and its visible width measured through the
+        project's Unicode width engine with the caller's ambiguous-width
+        configuration.
+      * ``Whitespace_Run`` — a maximal run of space (U+0020) and/or tab (U+0009)
+        characters after tab expansion, whose visible width is the number of
+        space characters it represents post-expansion and which is
+        indistinguishable from an original space when normalised from a newline.
+      * ``Ansi_Escape`` — any sequence matching ``ESC [ <params> <letter>``
+        (CSI) or ``ESC <single-char>`` (Fe), of zero visible width, which is
+        never broken under any circumstances.
+    parent_req:
+      - hlr_12_reflow.1
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Tokenise
+    meta:
+      legacy: [FUNC-REFLOW-011]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-012 ---
+  3:
+    text: |-
+      The reflow library shall apply a greedy line-fitting algorithm to the
+      token stream that
+
+      1. initialises the first line with ``Initial_Indent`` and, when ANSI is
+         preserved and the active-style stack is non-empty at the start of a
+         non-first line, re-emits the active style immediately after the indent
+         prefix (FUNC-REFLOW-042);
+      2. for each ``Word`` or ``Whitespace_Run`` token computes the available
+         width as the configured width minus the current visible width, appends
+         the token when its visible width fits, and otherwise closes the current
+         line (applying the end-of-line reset when applicable, FUNC-REFLOW-043),
+         begins a new line with ``Subsequent_Indent``, re-emits the active style
+         and places the token on the new line;
+      3. emits ``Ansi_Escape`` tokens at the position they occupy in the token
+         stream, updating the active-style stack (FUNC-REFLOW-041) and leaving
+         the current visible width unchanged; and
+      4. suppresses leading ``Whitespace_Run`` tokens at the start of a new line
+         rather than emitting them.
+    parent_req:
+      - hlr_12_reflow.1
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-012]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-013 ---
+  4:
+    text: |-
+      The reflow library shall prepend ``Initial_Indent`` to the first output
+      line and ``Subsequent_Indent`` to every subsequent output line, computing
+      the visible width of each indent prefix through the same Unicode
+      configuration as the rest of the algorithm and including it in the
+      column accounting for that line, so that the available width for words on
+      a line is the configured width minus the visible width of that line's
+      indent.
+    parent_req:
+      - hlr_12_reflow.1
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-013]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-014 ---
+  5:
+    text: |-
+      When a ``Word`` token has a visible width greater than the configured
+      width minus the visible width of ``Subsequent_Indent`` and the long-word
+      policy is ``Overflow``, the reflow library shall place the word on its own
+      line preceded only by the appropriate indent prefix and, when ANSI is
+      preserved, the re-emitted active style, emit the entire word without
+      truncation even when its width exceeds the configured width, and start a
+      fresh line before processing subsequent tokens, so that only a line
+      containing exactly one ``Word`` token and no other visible content may
+      exceed the configured width.
+    parent_req:
+      - hlr_12_reflow.1
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-014]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-015 ---
+  6:
+    text: |-
+      When a ``Word`` token is wider than the available width and the long-word
+      policy is ``Break_Anywhere``, the reflow library shall break the token at
+      the grapheme-cluster boundary whose cumulative visible width is the
+      largest value not exceeding the available width — never splitting a
+      multi-byte UTF-8 code point and never splitting a grapheme cluster, the
+      boundary being determined through the project's Unicode width engine —
+      emit the first part on the current line and carry the remainder forward
+      under the same fitting algorithm until the word is exhausted.
+    parent_req:
+      - hlr_12_reflow.1
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+      - Aclida.Reflow.Cluster_Split
+    meta:
+      legacy: [FUNC-REFLOW-015]
+      priority: should
+      status: implemented
+
+  # --- FUNC-REFLOW-016 ---
+  7:
+    text: |-
+      The reflow library shall guarantee that every output line produced by
+      ``Wrap`` has a visible width not exceeding the configured width, measured
+      through the project's Unicode width engine with the caller's
+      ambiguous-width choice after stripping any ANSI escape sequences, the sole
+      exception being a line produced under the ``Overflow`` policy
+      (FUNC-REFLOW-014) that contains exactly one word token wider than the
+      available width.
+    parent_req:
+      - hlr_12_reflow.1
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-016]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-017 ---
+  8:
+    text: |-
+      The reflow library shall preserve the text content of ``Wrap``: applying
+      the ANSI-strip operation to each output line, concatenating the stripped
+      lines separated by single spaces, and normalising all whitespace runs of
+      that concatenation to single spaces with leading and trailing whitespace
+      stripped yields exactly the ANSI-stripped input normalised the same way.
+    parent_req:
+      - hlr_12_reflow.1
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-017]
+      priority: must
+      status: implemented

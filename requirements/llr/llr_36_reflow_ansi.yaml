@@ -1,0 +1,153 @@
+# Low-level requirements for the ansi document
+# docs/requirements/02-functional/reflow/ansi.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; each carries parent_req (a synthesized umbrella in
+# hlr_12_reflow.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  ANSI escape preservation: opaque classification without duplicating SGR
+  semantics, the active-style stack, its re-emission and reset at line
+  boundaries, the never-break-inside-escape invariant and the canonical
+  example.
+preconditions:
+  - ANSI escape sequences in the input are well formed.
+algorithm_aspects: |-
+  The tokeniser recognises CSI and Fe sequences; the wrapper maintains a stack
+  of raw SGR byte spans, replaying it after the indent on each new line and
+  emitting a reset before each inserted line break.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/ansi.sdoc
+description:
+  # --- FUNC-REFLOW-040 ---
+  1:
+    text: |-
+      The reflow library shall classify ANSI escape tokens opaquely — any byte
+      sequence matching ``ESC [ <params> <final-letter>`` (CSI) or
+      ``ESC <single-byte>`` (two-byte Fe) treated as an ``Ansi_Escape`` token —
+      recording raw byte spans in the active-style stack rather than parsed
+      style values, and importing or depending on the style package only at
+      test time, never at the Ada ``with``-clause level.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Tokenise
+      - Aclida.Reflow.Is_Sgr_Reset
+    meta:
+      legacy: [FUNC-REFLOW-040]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-041 ---
+  2:
+    text: |-
+      The reflow library shall, during the greedy-wrap algorithm, maintain an
+      active-style stack by pushing the raw bytes of a processed
+      ``Ansi_Escape`` token when the sequence is an SGR that does not contain a
+      ``0`` parameter as its sole or first parameter, clearing the stack
+      entirely when the token is an SGR reset (``ESC [ m``, ``ESC [ 0 m`` or
+      ``ESC [ 0 ; ... m``), and leaving the stack unchanged for non-SGR
+      sequences, which are nonetheless emitted byte-for-byte, the stack
+      representing the currently active SGR spans whose raw bytes are never
+      parsed as style values.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Push_Style
+      - Aclida.Reflow.Clear_Stack
+      - Aclida.Reflow.Is_Sgr_Reset
+    meta:
+      legacy: [FUNC-REFLOW-041]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-042 ---
+  3:
+    text: |-
+      When ANSI is preserved and the active-style stack is non-empty at the
+      start of a non-first output line, the reflow library shall emit the
+      contents of the active-style stack, in order from bottom to top,
+      immediately after the ``Subsequent_Indent`` prefix and before any word
+      tokens, using the exact raw bytes of each stack entry rather than a
+      re-encoded or synthesised form.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Replay_Stack
+    meta:
+      legacy: [FUNC-REFLOW-042]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-043 ---
+  4:
+    text: |-
+      When ANSI is preserved and the active-style stack is non-empty at the
+      point where a line break is inserted, the reflow library shall emit the
+      SGR reset sequence ``ESC [ 0 m`` at the end of the current line
+      immediately before the line-separator U+000A, while not emitting that
+      reset on the final output line when the stack is empty at that point.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-043]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-044 ---
+  5:
+    text: |-
+      The reflow library shall never insert a line break (U+000A) inside an
+      ``Ansi_Escape`` token, emitting the token in its entirety on a single
+      line regardless of the ANSI-preservation setting, the long-word policy or
+      any other option.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Tokenise
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-044]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-045 ---
+  6:
+    text: |-
+      When ANSI is not preserved, the reflow library shall omit the end-of-line
+      resets and the active-style re-emissions at line starts while still
+      emitting ``Ansi_Escape`` tokens byte-for-byte at their position in the
+      token stream and still never breaking inside an escape sequence.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-045]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-046 ---
+  7:
+    text: |-
+      The reflow library shall produce, for ``Width = 10`` and the input
+      ``ESC[1;31mhello world this is long ESC[0m``, exactly the three output
+      lines ``ESC[1;31mhello ESC[0m``, ``ESC[1;31mworld this ESC[0m`` and
+      ``ESC[1;31mis long ESC[0m``, where ``ESC`` is the byte ``0x1B``.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-046]
+      priority: must
+      status: implemented
