@@ -142,14 +142,16 @@ build: ## Build the CLI library (libs/cli) on STRING_TYPE
 	cd libs/cli && STRING_TYPE=$(STRING_TYPE) $(ALR) build
 
 # Each suite lands in bin/<STRING_TYPE>/<crate> (or bin/<crate> for a crate
-# that does not select a backend); `alr run` cannot pick between backends.
+# that does not select a backend); `alr run` cannot pick between backends. A
+# suite runs from its own crate: the docgen golden fixtures are resolved
+# relative to the working directory.
 test: ## Build and run every library's AUnit suite on STRING_TYPE
 	for crate in $(ALL_TEST_CRATES); do
 	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
 	  echo "== $$crate"
 	  (cd "$$crate" && $(ALR) build)
-	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then "$$crate/bin/$(STRING_TYPE)/$$name"
-	  else "$$crate/bin/$$name"; fi
+	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then (cd "$$crate" && "bin/$(STRING_TYPE)/$$name")
+	  else (cd "$$crate" && "bin/$$name"); fi
 	done
 
 e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS, e.g. --all-backends)
@@ -284,8 +286,15 @@ prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (as
 # library's own AUnit suite run under the gnatcov instrumented runtime. One
 # entry per crate, <tests crate>:<library project name>; the library crate is
 # the parent directory of its tests crate (where the SID files of its
-# instrumented units land).
-COVERAGE_CRATES ?= libs/common/tests:aclida_common
+# instrumented units land). Not libs/cli yet: gnatcov FSF 26.2 inserts its
+# witness declarations ahead of the `pragma SPARK_Mode (Off)` that opens the
+# declarative part of eleven subprogram bodies (aclida-cli-help and three
+# other units), which GNAT rejects as misplaced; `--spark-compat` does not
+# cover it. Rewriting those pragmas as `with SPARK_Mode => Off` aspects would
+# unblock the crate.
+COVERAGE_CRATES ?= libs/common/tests:aclida_common libs/style/tests:aclida_style \
+                   libs/reflow/tests:aclida_reflow libs/docgen/tests:aclida_docgen \
+                   libs/aclida_terminal/tests:aclida_terminal
 COVERAGE_LEVEL  ?= stmt+mcdc
 # `alr install gnatcov` lands in ~/.alire/bin, which `alr exec` does not put on
 # PATH: resolve the binary here and pass its absolute path through.
@@ -324,9 +333,9 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	     && $(ALR) exec -- "$(GNATCOV)" instrument -P "$$gpr" --level=$(COVERAGE_LEVEL) \
 	          --projects "$$lib" --no-subprojects --runtime-project "$(GNATCOV_RTS)" \
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)")
-	  exe="$$crate/bin/$(STRING_TYPE)/$$name"; [ -x "$$exe" ] || exe="$$crate/bin/$$name"
-	  GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "$$exe" > "$(GNATCOV_TRACES)/$$name.log" 2>&1 \
-	    || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
+	  exe="bin/$(STRING_TYPE)/$$name"; [ -x "$$crate/$$exe" ] || exe="bin/$$name"
+	  (cd "$$crate" && GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
+	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
 	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
 	done
 
