@@ -1,0 +1,24 @@
+# High-level requirements for the "Markdown documentation" domain (CONOPS §5.3),
+# backlog remainder. Domain container of docs/requirements/markdown-docs.sdoc.
+#
+# Synthesized umbrella whose only LLR child (FUNC-MKDN-020, the Examples
+# section) is audited draft because no spec/impl/test evidence is recorded for
+# it; the container is therefore outside the trace chain, like its LLR.
+context: |-
+  Given a Command IR JSON dump document that carries command-scoped example
+  facets. The umbrella states what a documentation consumer observes: the
+  declared examples appear as documentation table rows.
+meta:
+  legacy_file: docs/requirements/markdown-docs.sdoc
+description:
+  1:
+    text: |-
+      The documentation tool shall render a command's declared examples as a
+      table of the example command line and its description.
+    source:
+      - CONOPS §2.4
+    meta:
+      priority: should
+      status: draft
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MKDN-020"
