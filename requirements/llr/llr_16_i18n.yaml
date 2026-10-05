@@ -139,3 +139,35 @@ description:
       priority: could
       status: implemented
       legacy_parent: [FUNC-I18N-001]
+  6:
+    text: |-
+      The framework shall make every framework msgid routed through the
+      translation seam statically extractable, so a source extractor can
+      enumerate the call sites without running the program: call sites pass a
+      literal, or a literal composed from static literals, at the call.
+      Messages ordered by a count are routed through a dedicated seam
+      consultation helper carrying the full ngettext tuple (`msgctxt`, `msgid`,
+      `msgid_plural`, `N`, ordered parameters); with no translation callback
+      installed the helper returns the call site's historical composition
+      byte-identically, with a callback it forwards a `Message_Plural` request
+      and renders the result verbatim, and the framework embeds no per-language
+      plural-rule tables, plural selection remaining the host's responsibility.
+      An external extractor (its own Alire crate, `Libadalang`-based, outside
+      `libs/cli`) enumerates the framework call sites (plain and plural, reached
+      through local renames) from the framework sources and emits a versioned
+      gettext catalog skeleton (`msgctxt`, `msgid`, `msgid_plural`, `#:
+      file:line` references), and a regeneration script re-emits the skeleton
+      and fails when it differs from the committed file.
+    parent_req:
+      - hlr_5_cli_diagnostics.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.I18n.Call_Sites.Tr_Plural
+      - Aclida.CLI.I18n.Call_Sites.Tr_Text_Plural
+      - Aclida.CLI.I18n.Call_Sites
+      - Aclida.CLI.I18n
+    meta:
+      legacy: [FUNC-I18N-006]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-I18N-004]

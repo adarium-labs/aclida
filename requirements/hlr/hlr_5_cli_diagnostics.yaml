@@ -97,4 +97,4 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        umbrella: groups FUNC-I18N-004, FUNC-I18N-005
+        umbrella: groups FUNC-I18N-004, FUNC-I18N-005, FUNC-I18N-006
