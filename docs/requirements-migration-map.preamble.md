@@ -23,7 +23,7 @@ vocabulary.
 | `1:1` | one legacy UID became one statement |
 | `split` | one legacy UID became several statements (independent behaviors or several *shall*s); each target states the decision |
 | `merge` | several legacy UIDs became one statement; the statement states the decision |
-| `absorbed` | vision-level text absorbed into `docs/conops.md`; the target is the leaf |
+| `absorbed` | vision-level text absorbed into `requirements/conops.md`; the target is the leaf |
 | `covered_by` | already stated by another requirement; the target is that statement |
 | `retired` | dropped on purpose; the reason says why |
 

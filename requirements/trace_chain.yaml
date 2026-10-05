@@ -7,7 +7,7 @@ layers:
   - name: CONOPS
     title: Concept of Operations (CONOPS)
     kind: markdown-leaves
-    path: ../docs/conops.md
+    path: conops.md
     waivers: trace_waivers.yaml
   - name: HLR
     title: High-Level Requirements (HLR)

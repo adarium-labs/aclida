@@ -18,7 +18,7 @@ requirements/
 
 ## Layers
 
-- **CONOPS** — `docs/conops.md`, leaves `N.M`, cited as `CONOPS §N.M`.
+- **CONOPS** — `requirements/conops.md`, leaves `N.M`, cited as `CONOPS §N.M`.
 - **HLR** (`hlr_*.yaml`) — externally observable behavior, one container per
   domain. Every statement carries `source:` with at least one `CONOPS §N.M`
   (secondary refs such as `ADR-0012` or `arc42 §01` may follow; the engine
