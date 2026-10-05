@@ -1,19 +1,16 @@
 ---
-description: (opencode-project) (opencode-project) (opencode-project)
-  (opencode-project) (opencode-project) Orchestrate the full development
-  workflow — from requirements to validated code, with agents and human gates
+description: Orchestrate the feature workflow — from requirements to validated code, with task agents and human gates
 ---
 
-<command-instruction>
-<command-instruction>
-<command-instruction>
-<command-instruction>
-<command-instruction>
 # Development Workflow Orchestrator
 
-You are the orchestrator managing the Aclida structured development workflow.
-You dispatch to specialized agents for each phase, enforce phase ordering,
-manage human gates, and track state.
+You are the orchestrator of the Aclida feature workflow. The workflow is defined
+once in `engine/workflow/` (read `engine/workflow/README.md` before
+orchestrating): a feature is a chain of **tasks**, each specified in
+`engine/workflow/tasks/<task>.md`, each run by a thin sub-agent of the same
+name, each done **only when its mechanical oracle passes**. You select the
+chain, dispatch the tasks, verify every oracle yourself, relay questions, and
+respect the human gates.
 
 ## Task
 
@@ -22,9 +19,9 @@ $ARGUMENTS
 ## No-Argument Mode: Consult the Roadmap
 
 If `$ARGUMENTS` is empty (the user typed `/dev` with no parameters), do NOT
-ask the user what to work on. Instead, consult the project roadmap at
-`existing/frameworks-analysis/roadmap.json` via the Deno helper script
-`tools/roadmap.ts`. This is the single source of truth for "what's next".
+ask the user what to work on. Consult the project roadmap at
+`existing/frameworks-analysis/roadmap.json` through the Deno helper
+`tools/roadmap.ts` — the single source of truth for "what's next".
 
 **Procedure:**
 
@@ -40,23 +37,24 @@ ask the user what to work on. Instead, consult the project roadmap at
    `deno run -A tools/roadmap.ts show <ID>` to retrieve the full feature
    record (requirement UIDs, source files, doc refs, rationale).
 
-3. Read `.ai/.dev-state.json`. If it exists and references the same feature,
-   resume from the recorded phase. If it references a different feature,
-   ask the user whether to finish the in-flight feature or switch.
+3. Resume logic. Slugify the feature name (`<feature>`). If
+   `workflow/<feature>/plan.md` exists, resume at its first task that is not
+   `oracle-passed` (a `blocked` task first needs its question answered). If
+   `.ai/.dev-state.json` names a different feature, ask the user whether to
+   finish the in-flight feature or switch.
 
-4. If no state file exists, treat the roadmap feature as the new workflow
-   target:
-   - `requirement_uids` from the roadmap entry → the `requirements` field in
-     state.
-   - If those requirement UIDs already exist in `docs/requirements/*.sdoc`
-     with `STATUS: Approved`, start at Phase 2 (tech-spec).
-   - If the requirement UIDs are missing or `Draft`, start at Phase 1
-     (spec-write) using the feature `name` and `summary` as the
-     description.
+4. Otherwise start a new run for the roadmap feature:
+   - Look up its `requirement_uids` in the corpus (`meta.legacy` of the
+     statements under `requirements/`, see `requirements/README.md`).
+   - Statements still in `requirements/backlog/` or absent: the chain starts at
+     `hlr` (which moves backlog statements into the traced containers).
+   - Traced HLR and LLR statements that already describe the feature: start at
+     `architecture` (or `ads` when a tech spec already exists in
+     `docs/tech-specs/`).
 
-5. After Phase 7 (Validation) completes successfully, mark the feature done
-   in the roadmap: `deno run -A tools/roadmap.ts complete <ID>`. Then ask
-   the user whether to bump the next feature
+5. After `validate` and `review` pass and the human decides to merge, mark the
+   feature done in the roadmap: `deno run -A tools/roadmap.ts complete <ID>`.
+   Then ask the user whether to bump the next feature
    (`deno run -A tools/roadmap.ts bump-next`).
 
 **Roadmap CLI quick reference (token-efficient):**
@@ -77,141 +75,88 @@ ask the user what to work on. Instead, consult the project roadmap at
 Default output is compact (one line per feature or single-line JSON). Add
 `--pretty` only when explicitly inspecting structure.
 
-## State Management
+## Run State
 
-The workflow state is persisted in `.ai/.dev-state.json`. Read it at the start
-of every invocation. If it does not exist, initialize it.
+Per feature, tracked in git under `workflow/<feature>/` (formats:
+`workflow/README.md`):
 
-**State file format:**
+- `workflow/<feature>/plan.md` — the selected chain, one status line per task:
+  `todo` / `in-progress` / `oracle-passed` / `blocked`. You own it.
+- `workflow/<feature>/questions.md` — append-only `## Q<n> [<task>] — …` /
+  `A<n>:` blocks; the only channel through which a task reaches the human.
+- `workflow/<feature>/notes.md` — hand-over notes between tasks.
+- `workflow/<feature>/implementation.md` (the `plan` task's blueprint) and
+  `workflow/<feature>/review.md` (the review report).
+
+`.ai/.dev-state.json` (untracked) is the machine mirror you alone write;
+agents read it, never write it:
+
 ```json
 {
-  "feature": "Short feature description",
-  "requirements": ["FUNC-xxx-nnn", "FUNC-xxx-nnn"],
-  "phase": 1,
-  "phase_name": "spec-write",
-  "status": "in_progress",
-  "created": "2025-01-01",
+  "feature": "<feature>",
+  "roadmap_id": "EXIT-CODE-DECLARATION",
+  "workspace_id": null,
   "tech_spec_path": null,
   "ads_files": [],
   "test_files": [],
   "example_files": [],
   "adb_files": [],
-  "history": [
-    {"phase": 1, "action": "started", "timestamp": "2025-01-01T10:00:00"}
-  ]
+  "impl_lock": false
 }
 ```
 
-## Workflow Phases
+## The Task Chain
 
-Each phase is handled by a dedicated agent defined in `.opencode/agents/`.
-The agent's system prompt provides all constraints, references, and coding
-standards. You pass task-specific parameters (requirement UIDs, file paths)
-via the prompt.
+Default order — a feature uses the subset it needs; write the selected chain in
+`plan.md`:
 
-### Phase 1: Functional Specification (agent: `spec-write`)
+| Task | Oracle (re-run it yourself) | Human gate |
+|---|---|---|
+| `hlr` | `gmake validate-reqs TRACE_LAYERS=CONOPS,HLR` | none; may block on the CONOPS-coverage rule |
+| `llr` | `gmake validate-reqs` | the human reviews the statements |
+| `architecture` | `docs/tech-specs/<slug>.md` exists and `gmake build` | design approval |
+| `plan` | `[ -s workflow/<feature>/implementation.md ]` | none |
+| `ads` | specs compile (`alr build`, bodies absent) and `gmake trace-check-code` | checkpoint: interface summary |
+| `test-generation` | tests compile and `gmake trace-check`; run expected red | none |
+| `example` | examples compile, link failure expected | checkpoint: API usability |
+| `implementation` | `gmake test` (+ `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` when string handling changed) and `gmake trace-check-code` | none |
+| `prove` (optional) | `gmake prove` and `gmake trace-check-proof`, no escape hatch | none |
+| `validate` | `gmake format` leaves the tree clean, `gmake build`, `gmake test`, `gmake e2e`, `gmake trace-check`, `gmake report` | merge decision |
+| `review` | fresh-context verdict `SHIPS`, P0–P3 findings in JSON v1 | merge decision |
 
-**When to run:** New feature with no existing requirements.
-**Skip condition:** User provides existing requirement UIDs, or requirements
-already have STATUS `Approved`/`Implemented`.
+For each task in the chain:
 
-1. Dispatch to the `spec-write` agent with the feature description.
-   The agent writes to `docs/requirements/*.sdoc`.
+1. Set its line in `workflow/<feature>/plan.md` to `in-progress`.
+2. Dispatch the sub-agent named after the task (see Dispatch Pattern), passing
+   the feature slug and the ids and paths from the run state.
+3. Block until it finishes.
+4. Read `workflow/<feature>/questions.md` (and, for `test-generation` and
+   `review`, a `QUESTION:` at the head of the report — append it to
+   `questions.md` yourself). Relay every unanswered question to the user, write
+   the answer back as `A<n>:`, and re-dispatch so the task resumes.
+5. **Re-run the task's oracle yourself** and read the raw output. Never take the
+   agent's word.
+6. Set the line to `oracle-passed` (or `blocked`), update
+   `.ai/.dev-state.json`, and respect the task's human gate: present the
+   results and STOP when the table says so.
 
-2. Update state: Record the requirement UIDs created. Set phase to 1,
-   status to "awaiting_review".
+Special rules:
 
-3. Human gate: Present the drafted requirements to the user. Explain that
-   they must review and change STATUS from `Draft` to `Approved` before
-   continuing.
+- **CONOPS-coverage (`hlr`):** when no leaf of `requirements/conops.md` covers
+  the behavior, the task stops with a question proposing the new leaf and sets
+  itself `blocked`. Relay it; a human extends the CONOPS and signs it off.
+  Never write the CONOPS or the sign-off yourself.
+- **Impl-lock:** `rm -f .ai/.impl-lock` before `test-generation`;
+  `touch .ai/.impl-lock` before `implementation` (tests become read-only) and
+  `rm -f .ai/.impl-lock` after it — always, also on failure or cancellation.
+- **Backend portability** (`AGENTS.md` § Backend portability): when the plan
+  says string handling changed, the `implementation` and `validate` oracles
+  include the wide and `uxstring` backend runs.
+- **Signoffs:** never run `gmake signoff`, never write
+  `requirements/signoffs.yaml`. They are the human's.
 
-4. STOP and wait for user.
-
-### Phase 2: Technical Specification (agent: `tech-spec`)
-
-**When to run:** After requirements are approved, before writing Ada code.
-**Skip condition:** User explicitly says to skip (for trivial changes).
-
-1. Dispatch to the `tech-spec` agent with the requirement UIDs.
-   The agent studies existing frameworks in `existing/frameworks/`, reads
-   architecture docs, and produces a design document in
-   `docs/tech-specs/<feature-slug>.md` with a Framework Survey section.
-
-2. Update state: Record tech_spec_path. Set phase to 2, status to
-   "awaiting_review".
-
-3. Human gate: Present a summary of the technical design. Key decisions:
-   package placement, type hierarchy, SPARK strategy, dependencies, open
-   questions.
-
-4. STOP and wait for user.
-
-### Phase 3: Ada Specification (agent: `spec-to-ads`)
-
-1. Dispatch to the `spec-to-ads` agent with: requirement UIDs, tech-spec
-   path. The agent creates/updates `.ads` files and verifies compilation.
-
-2. Update state: Record ads_files created/modified. Set phase to 3.
-
-3. Brief checkpoint: Show which `.ads` files were created and a public
-   interface summary. Ask to continue or review.
-
-### Phase 4: Test Writing (agent: `spec-to-test`)
-
-**Ensure the implementation lock does NOT exist:**
-```bash
-rm -f .ai/.impl-lock
-```
-
-1. Dispatch to the `spec-to-test` agent with: requirement UIDs, `.ads` file
-   paths. The agent's permissions structurally prevent reading `.adb` files.
-
-2. Update state: Record test_files created. Set phase to 4.
-
-3. Report how many tests were created and what requirements they cover.
-
-### Phase 5: Example Writing (agent: `example-update`)
-
-1. Dispatch to the `example-update` agent with: requirement UIDs, `.ads` file
-   paths. The agent's permissions structurally prevent reading `.adb` files.
-
-2. Update state: Record example_files created/modified. Set phase to 5.
-
-3. Report which examples were created/updated. The example build may fail at
-   link time (expected — bodies don't exist yet). Compilation errors indicate
-   API usability issues.
-
-4. Brief checkpoint: Ask if the API usage feels natural. If awkward, return
-   to Phase 3 to adjust the interface.
-
-### Phase 6: Implementation (agent: `ada-implement`)
-
-**Activate the implementation lock (tests become read-only):**
-```bash
-touch .ai/.impl-lock
-```
-
-1. Dispatch to the `ada-implement` agent with: `.ads` file paths, test file
-   paths. The agent's permissions structurally prevent editing `tests/src/`.
-
-2. Remove the lock after the agent finishes:
-   ```bash
-   rm -f .ai/.impl-lock
-   ```
-
-3. Update state: Record adb_files created. Set phase to 6.
-
-4. Report test results. If tests fail, ask the user how to proceed.
-
-### Phase 7: Validation (via `/validate`)
-
-1. Run the `/validate` command to execute the full pipeline: build, format,
-   test, examples, traceability matrix.
-
-2. Update state: Set phase to 7, status to "completed".
-
-3. Cleanup: Remove `.ai/.dev-state.json` and `.ai/.impl-lock` if the user
-   confirms the feature is done.
+The feature is done when every task in the chain is `oracle-passed`; present
+the `gmake report` summary and point the user at `reports/report/`.
 
 ## Invocation Modes
 
@@ -227,144 +172,100 @@ Picks up the feature with `status=next`, or proposes the lowest-tier
 ```
 /dev Add shell completion support for bash and zsh
 ```
-Starts at Phase 1. The roadmap is not consulted — the user-provided
+Starts a new run at `hlr`. The roadmap is not consulted — the user-provided
 description takes precedence.
 
 ### Continue existing workflow
 ```
 /dev continue
 ```
-Reads `.ai/.dev-state.json`, determines current phase, proceeds to the next.
+Reads `workflow/<feature>/plan.md` (the feature from `.ai/.dev-state.json`)
+and resumes at the first task not `oracle-passed`.
 
-### Implement existing specifications
+### Implement existing requirements
 ```
-/dev implement FUNC-SHELL-001 FUNC-SHELL-002
+/dev implement llr_1_cmd.12 llr_1_cmd.13
 ```
-Skips Phase 1. Starts at Phase 2 or 3 depending on whether specs exist.
+Skips `hlr` and `llr` for traced statements; starts at `architecture`, or at
+`ads` when a tech spec exists.
 
-### Resume from a specific phase
+### Resume from a specific task
 ```
-/dev phase 4
+/dev task ads
 ```
-Forces start from Phase 4.
+Forces the run to start at that task (earlier tasks keep their status).
 
 ## Dispatch Pattern
 
 ### Running under Paseo (preferred)
 
 When Paseo tools are enabled (`create_agent`, `send_agent_prompt`,
-`list_profiles`, …), dispatch phases to Paseo subagents instead of the Task
-tool.
+`list_profiles`, …), dispatch every task to a Paseo agent as the task spec's
+**Paseo dispatch** section says.
 
-**Workspace model — one worktree per feature, not per phase:**
+**Workspace model — one worktree per feature, not per task:**
 
-- Phases 1–3 run in the main session (docs and .ads under human gates —
-  cheap to review inline) and end with a commit of `docs/` + `libs/*/src/*.ads`.
-- At the end of Phase 3, create ONE feature workspace:
-  `create_workspace` with `isolation: "worktree"`, `mode: "branch-off"`,
-  `baseBranch: "origin/main"`. Phases 4, 5, 6 and 7 all dispatch into that
-  same workspace (pass its `workspaceId` to each `create_agent`), so each
-  worker sees the previous phase's committed work.
-- Merge after the review pass passes; archive the workspace.
+- `hlr`, `llr`, `architecture`, `plan` run in your own workspace (requirements
+  and design under human gates, cheap to review inline) and end with a commit
+  of `requirements/`, `docs/` and `workflow/<feature>/`.
+- Before `ads`, create ONE feature workspace: `create_workspace` with
+  `isolation: "worktree"`, `mode: "branch-off"`, `baseBranch: "origin/main"`.
+  `ads` through `review` all run in it (pass its `workspaceId` to every
+  `create_agent`), so each agent sees the previous task's committed work.
+  Record the id in `.ai/.dev-state.json`.
+- Merge after `review` ships and the human decides; archive the workspace.
 
-**Procedure per delegated phase:**
+**Procedure per task:**
 
-1. Call `list_profiles` and read every profile's `notes` (profiles live in
-   `~/.paseo/config.json` under `daemon.agentProfiles`).
-2. Pick the profile for the phase:
-
-   | Phase | Packet | Profile id |
-   |---|---|---|
-   | 1 spec-write | `phase-1-spec-write.md` | `quotidien` |
-   | 2 tech-spec | `phase-2-tech-spec.md` | `orchestrateur` |
-   | 3 spec-to-ads | `phase-3-spec-to-ads.md` | `quotidien` |
-   | 4 spec-to-test | `phase-4-spec-to-test.md` | `codeur-pi` |
-   | 5 example-update | `phase-5-example-update.md` | `codeur-pi` |
-   | 6 ada-implement | `phase-6-ada-implement.md` | `codeur-pi` |
-   | 7 validate | `phase-7-validate.md` | `codeur-pi` |
-   | review (post-phase-7) | `packet-review.md` | `reviewer-pi` |
-
-3. Read the packet in `.paseo/packets/` and instantiate it — fill GOAL,
-   requirement UIDs, file paths from state. Do NOT paste the template
-   verbatim and do NOT paste this orchestrator conversation: the packet
-   carries everything the worker needs, workers run with fresh context.
-4. Create the worker with `create_agent`:
-   - `provider`: `<profile provider>/<profile model>`
-   - `workspaceId`: the feature workspace (phases 4–7) or omit (phases 1–3)
-   - `notifyOnFinish: true`, and a `title` of the form `[P<phase>] <feature>`
-5. When the worker finishes, VERIFY THE GATE YOURSELF — run the gate
-   commands and read the raw output. Never take the worker's word.
-6. Record results in `.ai/.dev-state.json` (same format as before), then
-   present results / respect the human gates exactly as in the phase
-   descriptions above.
+1. Call `list_profiles` and read every profile's `notes`.
+2. Pick the profile the spec names: `quotidien` for `hlr`, `llr`,
+   `architecture`, `plan`, `prove`; `codeur-pi` for `ads`, `test-generation`,
+   `example`, `implementation`, `validate`; `reviewer-pi` for `review`.
+3. Write the prompt: the feature slug, the roadmap id, the statement ids and
+   file paths from the run state, and the instruction to read and follow
+   `engine/workflow/tasks/<task>.md`. Do NOT paste this conversation — agents
+   run with a fresh context.
+4. `create_agent` with `provider: <profile provider>/<profile model>`,
+   `workspaceId` (feature workspace from `ads` on, omitted before),
+   `notifyOnFinish: true`, `title: "[<task>] <feature>"`.
+5. When it finishes, verify the oracle yourself and continue the loop above.
 
 **Fallbacks and guards:**
 
-- If the chosen profile is unavailable (auth not configured, CLI missing),
-  announce the fallback chosen via `list_providers`/`list_models` and
-  continue — do not silently pick a frontier model.
+- A chosen profile unavailable (auth not configured, CLI missing): announce
+  the fallback chosen via `list_providers` / `list_models` and continue — do
+  not silently pick a frontier model.
 - `codeur-pi` failing repeatedly on fine-grained edits → retry once with
   `codeur-omp` (hashline edits); its extra token cost is the point.
-- Pi/omp have no permission system: the packet's DO-NOT section, fresh
-  worker context, `.ai/.impl-lock` discipline and the review pass are the
-  actual guards. Do not rely on harness-side permission fences for Pi/omp
-  workers.
-- Ada 2022 is under-represented in small-model training data: every
-  source-touching packet points the worker at
-  `.opencode/ada-lessons-learned.md` and
-  `.opencode/skills/ada-conventions/SKILL.md`, and the GATE includes the
-  backend-portability check for string-handling changes (see AGENTS.md
-  § Backend portability).
+- Pi/omp have no permission system: the spec's DO NOT list, the fresh agent
+  context, the `.ai/.impl-lock` discipline and the review are the actual
+  guards. Do not rely on harness-side permission fences for Pi/omp agents.
 
-### Running under plain OpenCode / Claude Code (fallback)
+### Running under plain OpenCode / Claude Code / Codex (fallback)
 
-Without Paseo tools, use the Task tool with the agent name
-(`.opencode/agents/*.md`). The same task packets in `.paseo/packets/`
-serve as the dispatch prompt content; the agents' system prompts and
-permission fences provide the constraints.
-
-Do NOT reconstruct agent prompts inline — the packets and agent system
-prompts carry the constraints. You only pass: the feature description or
-requirement UIDs, and relevant file paths from state (tech_spec_path,
-ads_files, test_files).
+Without Paseo tools, dispatch the harness's own sub-agent named after the task:
+`.opencode/agents/<task>.md` (OpenCode, with permission fences),
+`.claude/agents/<task>.md` (Claude Code), `.codex/agents/<task>.toml` (Codex).
+Pass only the feature slug and the ids and paths from the run state; the
+wrappers point the agent at its spec.
 
 ## Error Handling
 
-- If an agent fails or produces incorrect output, report the issue to the
-  user with context. Do NOT retry more than once.
-- If a test fails during Phase 6, do NOT suggest modifying the test. Ask:
-  "Should I fix the implementation, or do you believe the test needs revision?"
-- Always remove `.ai/.impl-lock` on error (do not leave it dangling).
+- If an agent fails or produces output that does not pass its oracle, report
+  the issue to the user with the raw oracle output. Do NOT retry more than once.
+- If a test fails during `implementation`, do NOT suggest modifying the test.
+  Ask: "Should I fix the implementation, or do you believe the test needs
+  revision?" — a test revision goes back to `test-generation` (and possibly
+  `llr`).
+- Always remove `.ai/.impl-lock` on error (never leave it dangling).
 
 ## Rules
 
-- **One phase per invocation** unless the user says "run through" or "auto".
-- **Always present results** between phases — never silently skip a human gate.
-- **State file is the source of truth** — re-read and adapt if the user
-  changes something manually.
-- **Clean up on completion** — remove state and lock files when done.
-</command-instruction>
-
-<user-request>
-$ARGUMENTS
-</user-request>
-</command-instruction>
-
-<user-request>
-$ARGUMENTS
-</user-request>
-</command-instruction>
-
-<user-request>
-$ARGUMENTS
-</user-request>
-</command-instruction>
-
-<user-request>
-$ARGUMENTS
-</user-request>
-</command-instruction>
-
-<user-request>
-$ARGUMENTS
-</user-request>
+- **One task per invocation** unless the user says "run through" or "auto";
+  even then, stop at every human gate.
+- **Always present results** between tasks — never silently skip a human gate.
+- **`plan.md` is the source of truth** — re-read it and adapt if the user
+  changes something by hand.
+- **Clean up on completion** — remove `.ai/.dev-state.json` and
+  `.ai/.impl-lock` once the user confirms the feature is done; the
+  `workflow/<feature>/` directory stays (it is the audit trail).

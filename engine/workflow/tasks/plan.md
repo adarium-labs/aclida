@@ -2,36 +2,44 @@
 
 ## Purpose
 
-Write a plan for the implementation and LLRs in Ada, honoring the architecture
-and the code conventions.
+Turn the LLRs and the approved tech spec into a concrete blueprint for the
+`ads`, `test-generation`, `example` and `implementation` tasks: which files,
+which declarations, which tests, in which order.
 
 ## Inputs
 
-- `workflow/<feature>/notes.md` — if it exists.
-- `requirements/llr/*.yaml` — what to implement (the spec).
-- `design/architecture.md` — where the code goes and the bus/proof boundaries.
-- `design/code_conventions.md` — the implementation must heed these conventions.
-- Existing `src/` code.
+- `workflow/<feature>/notes.md` — hand-over notes (tech spec path, statements
+  added).
+- The feature's LLR statements (`requirements/llr/*.yaml`).
+- The approved tech spec `docs/tech-specs/<slug>.md`.
+- Existing `libs/*/src/` specs and `libs/*/tests/src/` suites near the change.
 
 ## Outputs
 
- Detailed plan in `workflow/<feature>/implementation.md` — what to implement, and where it goes.
+- `workflow/<feature>/implementation.md`, covering:
+  - the `.ads` files to create or change, with the public declarations each
+    carries and the LLR ids they realize (`implemented_by`);
+  - the test plan: for every `test`-verified LLR statement, the suite and the
+    routine(s) that will cite it with `--@covers <id>`, including error paths
+    and backend-sensitive string cases;
+  - the examples to add or update under `libs/cli/examples/`;
+  - the `.adb` work, and whether string handling changes (it decides the
+    backend-portability gate of `implementation` and `validate`);
+  - whether the `prove` task is in the chain.
+- `workflow/<feature>/notes.md` updated (entries now captured by the plan
+  removed).
 
 ## Procedure
 
-1. Read `workflow/<feature>/notes.md` if it exists, which might mention architecture
-   changes made to support the work.
-2. Read the LLRs and existing architecture.
-3. Plan the work: identify any changes that will need to be made in the implementation.
-   This should contain a testing plan.
-4. Write the implementation plan in `workflow/<feature>/implementation.md`.
-5. Add in `workflow/<feature>/notes.md` any notes that might be useful to the proof or test generation phases.
-6. Remove any entries from `workflow/<feature>/notes.md` that are now addressed or captured in the plan.
+1. Read the notes, the LLRs and the tech spec.
+2. Map every LLR statement to its declaration, its test and its body.
+3. Write `workflow/<feature>/implementation.md`.
+4. Tidy `workflow/<feature>/notes.md`.
 
 ## Oracle
 
 ```bash
-bash -c "[ -s workflow/<feature>/implementation.md ]"
+[ -s workflow/<feature>/implementation.md ]
 ```
 
 **Done when the plan file exists and is non-empty.**
@@ -39,7 +47,21 @@ bash -c "[ -s workflow/<feature>/implementation.md ]"
 ## Escalation
 
 Append a question to `workflow/<feature>/questions.md` and stop if an LLR cannot
-be implemented as written (it is infeasible or contradicts another requirement —
-that is an LLR/HLR gap, not something to code around), or if implementing it
-would require an architecture change not yet made (return to the Architecture
-task).
+be realized as written (infeasible, or contradicts another requirement — an
+LLR/HLR gap, not something to plan around), or if the plan needs a design change
+the tech spec does not make (return to the `architecture` task).
+
+## Paseo dispatch
+
+- **Profile:** `quotidien`.
+- **Workspace:** the orchestrator's own workspace (no `workspaceId`); the
+  requirements phase ends with a commit of `requirements/`, `docs/` and
+  `workflow/<feature>/` there. The feature worktree is created from that
+  commit for the `ads` task onwards.
+- **Agent:** `create_agent` with `title: "[plan] <feature>"`,
+  `notifyOnFinish: true`; the prompt names the feature slug and this spec —
+  never the orchestrator conversation.
+- **DO NOT:** write Ada, tests, examples or requirements; modify `existing/`;
+  write `requirements/signoffs.yaml` or run `gmake signoff`.
+- **Verification:** the orchestrator re-runs the oracle itself; it never trusts
+  the agent's word.

@@ -2,61 +2,84 @@
 
 ## Purpose
 
-Generate the unit-test harness for new/changed code (GNATtest + AUnit) and fill
-in meaningful test bodies, so the suite builds and passes.
+Write the AUnit tests of the feature from the LLR statements and the `.ads`
+contracts, **before any body exists**. This is a deliberate divergence from the
+foundry chain (tests after implementation): the tests specify correct behavior,
+so implementation knowledge must not reach them. The run is expected red.
 
 ## Inputs
 
-- `workflow/<feature>/notes.md` — if this exists, it may contain notes relevant to this task.
-- New/changed `src/` specs — the subprograms needing tests.
-- Existing test bodies under `tests/`, which mirrors `src/` (e.g.
-  `tests/core/controller-test_data-tests.adb`, `tests/core/conflicts-*`,
-  `tests/types/states-*`, `tests/hal/common/`) — match their style. Only
-  code outside the `begin read only` regions is yours to edit.
-- `CLAUDE.md` (Claude Code) or `AGENTS.md` (Codex) — the "When editing tests" rules.
+- `workflow/<feature>/implementation.md` (the test plan) and `notes.md`.
+- The feature's LLR statements (`requirements/llr/*.yaml`) — the expected
+  values come from here.
+- The `.ads` specs the `ads` task wrote — the only view of the code you get.
+- Existing suites in `libs/*/tests/src/` — match their naming, registration and
+  backend-agnostic bodies; `libs/cli/tests/AGENTS.md`.
 
 ## Outputs
 
-- Regenerated GNATtest skeletons plus hand-written test bodies under `tests/`
-  covering the new behavior. (Generated `*-test_data.ads` files stay untracked;
-  `.adb` bodies are tracked.)
+- New or extended suites under `libs/*/tests/src/`, registered in the runner.
+- Every test routine carries a `--@covers` tag as the **first editable line of
+  its body**, naming the LLR statement id(s) it verifies:
+
+  ```ada
+  --@covers llr_1_cmd.12 llr_1_cmd.13
+  ```
+
+  A boundary or robustness test no requirement governs says
+  `--@covers none: <reason>`. `@relation` tags are retired.
+- The `--@covers` mapping (routine → ids) in the final report; the orchestrator
+  records it in `workflow/<feature>/notes.md` (this task edits nothing outside
+  `libs/*/tests/src/`).
 
 ## Procedure
 
-1. Regenerate the harness: `make generate-tests`.
-2. Fill in the test bodies for the new/changed subprograms (in the editable
-   regions) — assert the behavior the LLRs specify.
-3. Trace every routine to its requirement: put a `--@covers` tag as the first
-   editable line of each test body naming the LLR statement id(s) it verifies
-   (whitespace/comma-separated, may span several tags) —
-
-   ```ada
-   --@covers llr_4_controller.2 llr_4_controller.3
-   ```
-
-   A routine that verifies code no requirement governs (a boundary/robustness
-   test) says so with `--@covers none: <reason>`. The trace gate
-   (`make trace-check` — *not* `make validate-reqs`, which cannot afford the Ada
-   toolchain the `TEST` layer's inventory needs) fails if any routine has no tag
-   or names an LLR that does not exist. Every LLR declaring the `test` method
-   must be covered by some routine's tag, and a tag citing an LLR that does not
-   declare it is an error — add a `method: test` entry to that statement's
-   `verification:` in the same change if the test is genuine.
-4. Build and run (the oracle). Coverage-to-100% is the *next* task, not this one;
-   here the bar is "harness builds, all tests pass and no traceability gaps".
+1. The implementation lock must be **absent** during this task:
+   `.ai/.impl-lock` is created only for the `implementation` task (tests then
+   become read-only) and removed after it. If it exists, stop and escalate.
+2. For every `test`-verified LLR statement, write the routine(s) the plan
+   names. Transcribe the expected results from the statement, never from code.
+   Cover error paths (`Result` failures) and backend-sensitive string cases.
+3. Use `String_Type` and the anystrings helpers; no backend-specific branches.
+4. Build the test crate; run the backend binary directly
+   (`./bin/standard/aclida_cli_tests` — `alr run` fails with "Too many
+   candidates"). New tests fail or error for missing bodies: expected. Compile
+   errors are API findings.
+5. Run the full trace gate: every routine tagged, every tag names an existing
+   statement that declares `test`, every `test`-verified statement covered.
 
 ## Oracle
 
 ```bash
-make generate-tests && make build-native && make test && make trace-check
+cd libs/<crate>/tests && alr build   # tests compile against the specs
+gmake trace-check
 ```
 
-**Done when all succeed** — the harness regenerates, the app builds, the AUnit
-runner reports 0 failures, and the full trace gate is clean.
+**Done when the tests compile and `gmake trace-check` is clean.** The run itself
+is expected red (no bodies yet); a compile error is not acceptable.
 
 ## Escalation
 
-Append a question to `workflow/<feature>/questions.md` and stop if the expected
-result of a behavior is genuinely ambiguous from the LLRs (the test would encode
-a guess — fix the LLR instead), or if a subprogram is untestable as structured
-(may need an Architecture change).
+Raise a question and stop if the expected
+result of a behavior is ambiguous from the LLRs (the test would encode a guess —
+fix the LLR instead), or if a subprogram is untestable through its spec (an
+`ads` / `architecture` change). This task cannot edit `workflow/`: put the
+question, in the `questions.md` format, at the head of the final report under
+`QUESTION:`; the orchestrator appends it to `workflow/<feature>/questions.md`.
+
+## Paseo dispatch
+
+- **Profile:** `codeur-pi`; `codeur-omp` as the fallback for fine-grained edit
+  trouble.
+- **Workspace:** the feature worktree workspace (`workspaceId` of the workspace
+  created before `ads`).
+- **Agent:** `title: "[test-generation] <feature>"`, `notifyOnFinish: true`; the
+  prompt names the feature slug, the LLR ids, the `.ads` files and this spec.
+- **Impl-lock:** the orchestrator makes sure `.ai/.impl-lock` does not exist
+  before dispatching (`rm -f .ai/.impl-lock`).
+- **DO NOT:** read `libs/*/src/*.adb` (implementation knowledge contaminates the
+  tests); edit anything outside `libs/*/tests/src/`; edit existing tests except
+  to register new suites; write `requirements/signoffs.yaml` or run
+  `gmake signoff`.
+- **Verification:** the orchestrator re-runs the oracle itself and reads the raw
+  output; it never trusts the agent's word.

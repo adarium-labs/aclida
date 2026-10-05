@@ -2,55 +2,76 @@
 
 ## Purpose
 
-Implement the LLRs in Ada, honoring the architecture and the code conventions,
-so the app builds, lints clean, and the existing test suite stays green.
+Write the `.adb` bodies that realize the LLRs behind the specs, so that the
+tests written by `test-generation` pass — without touching those tests.
 
 ## Inputs
 
-- `workflow/<feature>/implementation.md` if this exists — this is your blueprint for the implementation: follow this carefully.
-- `workflow/<feature>/notes.md` if this exists — it might contain useful notes.
-- The LLRs in `requirements/llr/*.yaml` — what to implement.
-- `design/architecture.md` — where the code goes and the bus/proof boundaries.
-- `design/code_conventions.md` — code conventions to follow.
-- Existing `src/` code — match surrounding style.
+- `workflow/<feature>/implementation.md` — the blueprint; follow it.
+- `workflow/<feature>/notes.md` — hand-over notes.
+- The feature's LLR statements (`requirements/llr/*.yaml`).
+- The `.ads` specs (do not change their interface) and the tests to satisfy.
+- The tech spec `docs/tech-specs/<slug>.md`.
+- `AGENTS.md` § CONVENTIONS, § ANTI-PATTERNS, § Backend portability; the coding
+  style `existing/CODING_STYLE.md` when available.
 
 ## Outputs
 
-- Changes in sources under `src/` implementing the LLRs. Write Ada code;
-  use C only if absolutely necessary and only in the hardware interface layer.
+- `.adb` bodies under `libs/*/src/` (flat, dash-encoded), Result pattern
+  (`Aclida.Results`) — no exceptions for control flow; `String_Type` /
+  `Character_Type` in anything public, plain `String` only for local
+  conversion inside bodies.
+- A compile-time check that is the evidence of a `static_check` LLR statement
+  carries `--@covers <id>` on the line directly above the pragma.
+- `workflow/<feature>/notes.md` updated: addressed entries removed; anything
+  the `prove` or `validate` task needs added; whether string handling changed.
 
 ## Procedure
 
-1. Implement each LLR statement in the module the architecture assigns it to.
-2. Keep `core` SPARK-friendly if it is in a proof target (the Prove task will
-   check this next; don't introduce constructs that block proof).
-3. If a compile-time check you add is the evidence for a `static_check` LLR
-   statement, tag it: a `--@covers <llr id>` comment on the line directly
-   before the pragma / aspect (see `engine/requirements/docs/README.md`).
-4. Document specs per the conventions.
-5. Build, lint, and run the tests (the oracle).
-6. Edit `workflow/<feature>/notes.md` to remove any entries that are now addressed or captured in the
-   implementation, and to add any notes that might be necessary for the proof or test generation phases.
+1. **Impl-lock.** `.ai/.impl-lock` exists for the whole task — tests are
+   read-only while it does. The orchestrator creates it before dispatch and
+   removes it after, **always, also on failure** (a dangling lock blocks the
+   next test-generation run).
+2. Implement each LLR statement in the package its `implemented_by` names.
+3. Build and run the suite; iterate on the bodies until green. If a test looks
+   wrong, stop and escalate — never edit it.
+4. **Backend-portability gate** (`AGENTS.md` § Backend portability): when the
+   change touches string handling, run the suite under a wide backend and under
+   `uxstring` too.
+5. Run the code trace gate.
 
 ## Oracle
 
 ```bash
-make check && make build-native && make trace-check-code && make test
+gmake test
+libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string   # only when string handling changed
+gmake trace-check-code
 ```
 
-**Done when all four succeed** — lint clean, native build succeeds, the AUnit
-suite passes (0 failures), and there are no traceability gaps.
-
-In a fresh checkout the first `trace-check-code` run builds the Ada tracer (and
-with it, Libadalang) which may take a long time. If it dies with
-`gcc: fatal error: Killed signal terminated program gnat1`, the compiler was
-killed for running out of memory: cap the parallelism of the Makefile's
-`build-tracer` recipe (e.g. pass `-j6`).
+**Done when `gmake test` reports 0 failures and 0 errors, the backend run passes
+when it applies, and `gmake trace-check-code` is clean.**
 
 ## Escalation
 
 Append a question to `workflow/<feature>/questions.md` and stop if an LLR cannot
-be implemented as written (it is infeasible or contradicts another requirement —
-that is an LLR/HLR gap, not something to code around), or if implementing it
-would require an architecture change not yet made (return to the Architecture
-task).
+be implemented as written (an LLR/HLR gap, not something to code around), if a
+test contradicts its requirement, or if the `.ads` interface cannot be honored
+(return to `ads`).
+
+## Paseo dispatch
+
+- **Profile:** `codeur-pi`; `codeur-omp` as the fallback for fine-grained edit
+  trouble.
+- **Workspace:** the feature worktree workspace.
+- **Agent:** `title: "[implementation] <feature>"`, `notifyOnFinish: true`; the
+  prompt names the feature slug, the `.ads` and test files and this spec.
+- **Impl-lock:** the orchestrator runs `touch .ai/.impl-lock` in the feature
+  workspace before dispatch and `rm -f .ai/.impl-lock` after the agent
+  finishes — always, also when it fails or is cancelled.
+- **DO NOT:** edit `libs/*/tests/src/**` (if a test looks wrong, stop and
+  report); edit `requirements/**`, docs, ADRs or the roadmap; change a `.ads`
+  interface; add dependencies; use `gprbuild` directly; write
+  `requirements/signoffs.yaml` or run `gmake signoff`.
+- **Verification:** the orchestrator re-runs the oracle itself (including the
+  backend run when string handling changed) and reads the raw output; it never
+  trusts the agent's word.

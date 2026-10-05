@@ -23,7 +23,10 @@ requirements/
   domain. Every statement carries `source:` with at least one `CONOPS §N.M`
   (secondary refs such as `ADR-0012` or `arc42 §01` may follow; the engine
   ignores refs that are not CONOPS leaves). `derived: true` needs a human
-  sign-off: avoid it; if no leaf fits, ask (see *Escalation*).
+  sign-off: avoid it; if no leaf fits, ask (see *Escalation*). A feature
+  whose behavior no leaf covers follows the CONOPS-coverage rule of
+  `engine/workflow/tasks/hlr.md`: a human extends the CONOPS before the HLR
+  is written.
 - **LLR** (`llr_*.yaml`) — the mechanism and the API: one container per
   legacy StrictDoc document. Every statement carries `parent_req:` (full HLR
   statement ids), `verification:` and `implemented_by:` (fully qualified

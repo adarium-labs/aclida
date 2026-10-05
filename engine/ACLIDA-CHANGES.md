@@ -41,6 +41,36 @@ Unmodified.
 
 ## engine/workflow
 
-Task specs adapted to Aclida in sub-step D of the Track 0 plan
-(`docs/plans/2026-10-05-pre-release-verification.md`); the adapted files are
-listed here when that step lands.
+Adapted to Aclida in sub-step D of the Track 0 plan
+(`docs/plans/2026-10-05-pre-release-verification.md`). The foundry task model
+is kept: a spec and a mechanical oracle per task, run state under
+`workflow/<feature>/`, `questions.md` as the only escalation channel,
+`signoffs.yaml` and the sign-off target forbidden to agents. The chain replaces
+the former seven-phase `/dev` and derives the tests from the LLRs before any
+body exists (upstream: tests after implementation). Every spec gains a
+`## Paseo dispatch` section (profile, workspace, title, DO NOT list,
+orchestrator-verified oracle). Oracles cite the root `Makefile`'s `gmake`
+targets; `@relation` gives way to `--@covers` and `implemented_by`.
+
+1. **Adapted** — `README.md` (task table, order, Paseo orchestration loop, human
+   gates, run state, forbidden actions; the GNATformat note is dropped:
+   `gmake format` works on this toolchain); `tasks/hlr.md` (adds the
+   CONOPS-coverage rule: no covering leaf → a question proposing the leaf, the
+   task `blocked`, a human extends the CONOPS; never `derived: true`);
+   `tasks/llr.md`; `tasks/architecture.md` (now the technical specification
+   `docs/tech-specs/<slug>.md`); `tasks/plan.md`; `tasks/test-generation.md`
+   (AUnit from the LLRs and the `.ads` only, run expected red, impl-lock
+   absent); `tasks/implementation.md` (impl-lock, backend-portability gate);
+   `tasks/prove.md`.
+2. **Added** — `tasks/ads.md`, `tasks/example.md`, `tasks/validate.md`,
+   `tasks/review.md` (the former phases 3, 5 and 7, and the pre-merge review).
+3. **Deleted** — `tasks/coverage.md`: the community toolchain has no
+   GNATcoverage. `libs/cli/scripts/run_coverage.sh` stays a manual gcov tool,
+   outside the workflow.
+
+Outside `engine/`, the thin wrappers follow the upstream shape:
+`.claude/agents/<task>.md`, `.codex/agents/<task>.toml`,
+`.opencode/agents/<task>.md` (with OpenCode permission fences), a `/<task>`
+command in `.claude/commands/` and `.opencode/commands/`, and the run-state
+formats in `workflow/README.md`. `tools/check_workflow.sh`
+(`gmake check-workflow`) checks that surface.

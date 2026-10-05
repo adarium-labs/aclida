@@ -1,122 +1,126 @@
 # Feature workflow
 
-This directory is part of *the engine*: reusable, tool-agnostic definitions for
-driving a feature through a fixed, auditable process. It is the single source of
-truth for the workflow — both Claude Code (via the thin agents under
-`.claude/agents/`) and Codex (via `.codex/agents/`) read the same specs here.
+This directory is part of *the engine*: tool-agnostic definitions for driving a
+feature through a fixed, auditable process. It is the single source of truth
+for the workflow — Claude Code (`.claude/agents/<task>.md`), Codex
+(`.codex/agents/<task>.toml`) and OpenCode (`.opencode/agents/<task>.md`) reach
+the same specs here through thin wrappers, and each task has a `/<task>`
+command in `.claude/commands/` and `.opencode/commands/`. `/dev` drives the
+chain.
 
-A **feature** is added as a succession of **Tasks**. Each Task type has:
+A **feature** is added as a succession of **Tasks**. Each task has:
 
-- a **spec** in [`tasks/`](tasks/) describing exactly what to do, and
-- an **oracle** — a mechanical command whose success *is* the definition of
-  "done". A Task is complete only when its oracle passes. Nothing else counts.
+- a **spec** in [`tasks/`](tasks/) — **Purpose / Inputs / Outputs / Procedure /
+  Oracle / Escalation / Paseo dispatch**;
+- an **oracle** — mechanical commands whose success *is* the definition of
+  "done". A task is complete only when its oracle passes. Nothing else counts.
+
+`tools/check_workflow.sh` (`gmake check-workflow`) checks this surface: every
+task has its spec sections and its three wrappers and two commands, the `/dev`
+twins carry the same body, every cited `gmake` target exists.
 
 ## Task types and default order
 
 ```
-HLR ─▶ LLR ─▶ Architecture ─▶ Plan ─▶ Implementation ─▶ Prove ─▶ Test generation ─▶ Coverage
+hlr ─▶ llr ─▶ architecture ─▶ plan ─▶ ads ─▶ test-generation ─▶ example ─▶ implementation ─▶ [prove] ─▶ validate ─▶ review
 ```
 
-A feature uses **only the subset it needs** — e.g. a proof-strengthening change
-may run `Prove` + `Coverage` alone; a pure requirements clarification may run
-`HLR` alone. The orchestrator picks the chain per feature (see
-[Orchestration](#orchestration)).
+Unlike the upstream foundry chain, tests are derived from the LLRs and the
+`.ads` contracts **before any body exists** (`test-generation` precedes
+`implementation`; its run is expected red). A feature uses **only the subset it
+needs** — a requirements clarification may run `hlr` + `llr` alone, a proof
+strengthening `prove` + `validate`.
 
-| # | Task | Spec |
-|---|------|------|
-| 1 | Elaborate HLR | [`tasks/hlr.md`](tasks/hlr.md) |
-| 2 | Elaborate LLR | [`tasks/llr.md`](tasks/llr.md) |
-| 3 | Architecture | [`tasks/architecture.md`](tasks/architecture.md) |
-| 4 | Plan | [`tasks/plan.md`](tasks/plan.md) |
-| 5 | Implementation | [`tasks/implementation.md`](tasks/implementation.md) |
-| 6 | Prove | [`tasks/prove.md`](tasks/prove.md) |
-| 7 | Test generation | [`tasks/test-generation.md`](tasks/test-generation.md) |
-| 8 | Coverage | [`tasks/coverage.md`](tasks/coverage.md) |
+| # | Task | Spec | Oracle | Human gate |
+|---|------|------|--------|------------|
+| 1 | hlr | [`tasks/hlr.md`](tasks/hlr.md) | `gmake validate-reqs TRACE_LAYERS=CONOPS,HLR` | — (CONOPS-coverage rule may block) |
+| 2 | llr | [`tasks/llr.md`](tasks/llr.md) | `gmake validate-reqs` | the human reviews the statements |
+| 3 | architecture | [`tasks/architecture.md`](tasks/architecture.md) | `docs/tech-specs/<slug>.md` exists and `gmake build` | design approval |
+| 4 | plan | [`tasks/plan.md`](tasks/plan.md) | `[ -s workflow/<feature>/implementation.md ]` | — |
+| 5 | ads | [`tasks/ads.md`](tasks/ads.md) | the crate's specs compile (`alr build`, bodies absent) and `gmake trace-check-code` | checkpoint: interface summary |
+| 6 | test-generation | [`tasks/test-generation.md`](tasks/test-generation.md) | tests compile and `gmake trace-check`; run expected red | — |
+| 7 | example | [`tasks/example.md`](tasks/example.md) | examples compile, link failure expected | checkpoint: API usability |
+| 8 | implementation | [`tasks/implementation.md`](tasks/implementation.md) | `gmake test` (+ `run-all-backends.sh uxstring wide_wide_string` when string handling changed) and `gmake trace-check-code` | — |
+| 9 | prove (optional) | [`tasks/prove.md`](tasks/prove.md) | `gmake prove` and `gmake trace-check-proof`, no escape hatch | — |
+| 10 | validate | [`tasks/validate.md`](tasks/validate.md) | `gmake format` leaves the tree clean, `gmake build`, `gmake test`, `gmake e2e`, `gmake trace-check`, `gmake report` | merge decision |
+| 11 | review | [`tasks/review.md`](tasks/review.md) | fresh-context verdict `SHIPS`, findings P0–P3 in JSON v1 | merge decision |
 
-Every spec follows the same shape — **Purpose / Inputs / Outputs / Procedure /
-Oracle / Escalation**.
+There is no coverage task: the community toolchain has no GNATcoverage.
+`libs/cli/scripts/run_coverage.sh` remains a manual gcov tool.
 
 ## Orchestration
 
-The workflow is driven by a **main (orchestrating) session**, human-in-the-loop.
-There is no orchestration engine — the loop is:
+The workflow is driven by a **main (orchestrating) session**, human-in-the-loop
+(`/dev`). There is no orchestration engine — the loop is:
 
-1. Give the feature a slug and create its run directory: `workflow/<feature>/`.
-2. Write `workflow/<feature>/plan.md` — the selected task chain and a status line
-   per task (see [Run state](#run-state)).
+1. Slugify the feature and create its run directory `workflow/<feature>/`
+   (format: [`workflow/README.md`](../../workflow/README.md)).
+2. Write `workflow/<feature>/plan.md` — the selected chain, one status line per
+   task — and mirror it in `.ai/.dev-state.json` (orchestrator-only).
 3. For each task, in order:
-   a. Dispatch the matching sub-agent (task `hlr` → agent `hlr-author`, etc.).
-      Pass the feature slug to the sub-agent.
-   b. **Block until the sub-agent completes.**.
-   c. After the sub-agent returns, read `workflow/<feature>/questions.md`. If it
-      contains an unanswered question, relay it to the human, write the answer
-      back into the file, and re-dispatch the sub-agent so it can resume.
-   d. Update the task's status in `workflow/<feature>/plan.md`.
-4. The feature is done when every task in the chain is `oracle-passed`.
-5. Once the feature is done, run `make report` to produce the final report.
-   Include a summary of the results in your concluding message, and direct the
-   user to where they can read it in full.
+   1. Dispatch the matching sub-agent (task `hlr` → agent `hlr`, etc.), passing
+      the feature slug. Under Paseo, follow the task's **Paseo dispatch**
+      section; otherwise use the harness's own sub-agent mechanism.
+   2. Block until it completes.
+   3. Read `workflow/<feature>/questions.md`. An unanswered question goes to the
+      human; write the answer back as `A<n>:` and re-dispatch so the agent
+      resumes. `test-generation` and `review` cannot edit `workflow/`: they put
+      their question at the head of their report under `QUESTION:`, and you
+      append it.
+   4. **Re-run the oracle yourself** and read the raw output. Advance only when
+      it passes; never take the agent's word.
+   5. Update the task's status in `plan.md`; respect the task's human gate.
+4. The feature is done when every task in the chain is `oracle-passed`; then
+   present `gmake report` (the verification report, `reports/report/`).
+
+### Paseo model
+
+- `hlr`, `llr`, `architecture`, `plan` run in the orchestrator's workspace and end
+  with a commit of `requirements/`, `docs/` and `workflow/<feature>/`.
+- Then ONE feature worktree workspace is created (`create_workspace`,
+  `isolation: "worktree"`, `mode: "branch-off"`, `baseBranch: "origin/main"`);
+  `ads` through `review` all run in it, each seeing the previous task's commit.
+- Each agent: `create_agent` with the profile the spec names, `title:
+  "[<task>] <feature>"`, `notifyOnFinish: true`, and a prompt carrying the slug,
+  the ids and paths from the run state and the spec path — never the
+  orchestrator conversation.
+- Profiles (`list_profiles`, read each profile's notes): `quotidien` for hlr,
+  llr, architecture, plan, prove; `codeur-pi` for ads, test-generation, example,
+  implementation, validate (`codeur-omp` as the fallback for fine-grained edit
+  trouble); `reviewer-pi` for review. An unavailable profile: announce the
+  fallback chosen through `list_providers` / `list_models` — never silently
+  pick a frontier model.
+- Pi/omp have no permission system: the spec's DO NOT list, the fresh context,
+  the `.ai/.impl-lock` discipline and the review are the guards.
+- Merge after `review` ships and the human decides; archive the workspace.
 
 ## Run state
 
-Per feature, under `workflow/<feature>/` (tracked in git — auditable, and any CLI
-can read/write it):
+Per feature, under `workflow/<feature>/`, tracked in git (auditable, any CLI can
+read and write it): `plan.md` (chain and statuses), `questions.md` (the only
+escalation channel), `notes.md` (hand-over between tasks), plus
+`implementation.md` (the `plan` task's blueprint) and `review.md` (the review
+report). Formats: [`workflow/README.md`](../../workflow/README.md).
 
-### `plan.md`
-
-The selected chain and per-task status. One line per task; status is one of
-`todo` · `in-progress` · `oracle-passed` · `blocked`:
-
-```markdown
-# Feature: <feature> — <one-line goal>
-
-- [ ] hlr — todo
-- [ ] llr — todo
-- [ ] architecture — todo
-- [ ] plan — todo
-- [ ] implementation — todo
-- [ ] prove — todo
-- [ ] test-generation — todo
-- [ ] coverage — todo
-```
-
-### `questions.md`
-
-Append-only Q&A log — the **only** channel a sub-agent uses to reach a human. A
-sub-agent that hits a decision it cannot make (a genuine design/requirements
-choice, not a coding detail it should just decide) **appends a question block and
-stops** rather than guessing:
-
-```markdown
-## Q1 [prove] — <the question, with enough context to answer>
-<optional: options considered, why blocked>
-
-A1:
-```
-
-The human (or the orchestrator on their behalf) fills the `A<n>:` line. Work
-resumes on re-dispatch. Never edit or delete a prior Q/A — only append.
-
-### `notes.md`
-
-Any notes that are useful for the next sub-agents in the chain. Delete notes when addressed.
+`.ai/.dev-state.json` (untracked) is the machine mirror the orchestrator writes:
+feature, roadmap id, workspace id, `tech_spec_path`, ads/test/example/adb files,
+lock state. Agents read it, never write it. `.ai/.impl-lock` exists only during
+`implementation`.
 
 ## What the workflow MAY NOT touch
 
 `requirements/signoffs.yaml` records that a *human* read the items no tool can
-check — the trace waivers, the derived requirements, and the CONOPS. Running
-`make signoff` is FORBIDDEN. Writing `signoffs.yaml` directly is FORBIDDEN.
+check — the trace waivers, the derived requirements and the CONOPS. Running
+`gmake signoff` is FORBIDDEN to agents and to the orchestrator acting on its
+own. Writing `signoffs.yaml` directly is FORBIDDEN. Extending
+`requirements/conops.md` is a human act too (the `hlr` task proposes, a human
+writes and signs).
 
 ## Adding or changing a task type
 
-Edit the spec here (and, if the oracle command changes, the table above and the
-matching `.claude/agents/*.md` and `.codex/agents/*.toml` wrappers). Keep the
-substance in this directory; the agent wrappers stay thin so the CLIs never
-diverge. Update `CLAUDE.md` and `AGENTS.md` accordingly. Keep their project
-rules in sync; only the client-specific orchestration instructions differ.
-
-## A note on GNATformat
-
-`make format` and `make check` do not format or check Ada sources on the
-community toolchain: the GNATformat that path provides is disabled for now.
-Match the surrounding style by hand.
+Edit the spec here; if the oracle or the fences change, update the matching
+wrappers (`.claude/agents/<task>.md`, `.codex/agents/<task>.toml`,
+`.opencode/agents/<task>.md`), the two `/<task>` commands, the table above,
+`/dev` (both twins) and the "Feature workflow" section of `AGENTS.md`. Keep the
+substance in this directory; the wrappers stay thin so the harnesses never
+diverge. Run `gmake check-workflow`.

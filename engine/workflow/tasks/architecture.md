@@ -1,54 +1,80 @@
-# Task: Code architecture modification
+# Task: Architecture (technical specification)
 
 ## Purpose
 
-Adjust the code architecture so the feature has a place to live — new/changed
-modules, bus boundaries, `.gpr` project graph, or the SPARK proof boundary —
-*before* implementation. Keep `design/architecture.md` the accurate description
-of the code (it is meant to be edited in step with the code).
+Decide where and how the feature lives in the code before any Ada is written:
+package placement, public API shape, string handling, SPARK strategy,
+dependencies. The decisions land in a technical specification,
+`docs/tech-specs/<slug>.md`, and — when they move a boundary — in the arc42
+architecture and an ADR.
 
 ## Inputs
 
-- `design/architecture.md` — current architecture (state machine, core loop, data
-  buses, `.gpr` graph, SPARK proof boundaries). Read fully.
-- `design/code_conventions.md` — naming, documentation, type-system, no globals,
-  no magic numbers.
-- `requirements/llr/*.yaml` (and HLRs) — what the architecture must support.
+- `workflow/<feature>/notes.md` and the feature's LLR statements
+  (`requirements/llr/*.yaml`) — what the design must support.
+- `docs/tech-specs/*.md` — read one or two first and match their format.
+- `docs/architecture/` (arc42) and `docs/adr/` — the constraints. A design that
+  contradicts an ADR needs an ADR proposal, not a silent deviation.
+- `existing/frameworks/` (clap, click, cobra, optparse-applicative, picocli),
+  when available — read-only reference implementations for the framework
+  survey.
+- `AGENTS.md` § CONVENTIONS and § Backend portability.
 
 ## Outputs
 
-- Edits to the `.gpr` project graph and package structure under `src/` as needed
-  (new packages, moved boundaries) — skeletons/specs, not full implementation.
-- **`design/architecture.md` edited in sync** — the doc must describe the code as
-  it now is.
-- If the SPARK proof boundary moves, keep the `state_machine_loop_proof`
-  instantiation harness (`src/proof/state_machine_loop_proof.{ads,adb}`) in step
-  with the generic surface. A new generic under proof needs a harness of its own
-  there, or nothing in its body is analyzed.
+- `docs/tech-specs/<slug>.md` with a framework survey section and an explicit
+  written conclusion for each of:
+  1. package placement (flat `src/`, dash-encoded name, hierarchy level);
+  2. type hierarchy and public API shape (Result pattern, captured handles —
+     no name/index lookup);
+  3. string handling (`String_Type` via `anystrings` only; backend portability
+     implications);
+  4. SPARK strategy (what is in the proof scope, which contracts, what stays
+     out and why);
+  5. dependencies (none without an ADR);
+  6. open questions, numbered, each with the options considered.
+- `docs/architecture/` edited in step when a boundary moves; a new
+  `docs/adr/` record (status Proposed) when a decision needs one.
+- A pointer to the tech spec (`tech_spec_path`) in `workflow/<feature>/notes.md`.
 
 ## Procedure
 
-1. Locate where the feature fits in the existing layering (`types` → `core`,
-   `hal`, `app`).
-2. Make the minimal structural change that supports the LLRs; respect the
-   conventions (no globals, narrow types, child packages, no namespaces).
-3. Update `design/architecture.md` to match.
-4. Verify the tree still builds and lints (the oracle).
+1. Read the LLRs, the arc42 sections and the ADRs the feature touches.
+2. Survey how the reference frameworks solve the same problem (skip with a
+   note when `existing/` is absent).
+3. Write the tech spec; settle the six decisions; list the open questions.
+4. Update arc42 / add the ADR when required.
+5. Run the oracle (the tree must still build: this task writes no Ada, so a
+   failure means the tree was already broken — escalate).
 
 ## Oracle
 
 ```bash
-make check && make build-native
+test -f docs/tech-specs/<slug>.md && gmake build
 ```
 
-**Done when both succeed** — `check` (Ada/shell/Python lint) is clean and the
-native app builds. (There is no requirements/proof gate for this task by design;
-correctness is confirmed by the downstream Implementation, Prove, and Coverage
-tasks.)
+**Done when the tech spec exists and the build succeeds.**
+
+**Human gate:** the orchestrator presents the six decisions and the open
+questions; the human approves the design before the chain moves on.
 
 ## Escalation
 
-Append a question to `workflow/<feature>/questions.md` and stop if the change
-would move the SPARK proof boundary in a way that risks `core`'s provability, or
-if there are competing structural options with materially different trade-offs
-that a human should choose between.
+Append a question to `workflow/<feature>/questions.md` and stop when two
+structural options have materially different trade-offs a human should choose
+between, when the design contradicts an accepted ADR, or when it would move the
+SPARK proof boundary at the cost of provability.
+
+## Paseo dispatch
+
+- **Profile:** `quotidien`.
+- **Workspace:** the orchestrator's own workspace (no `workspaceId`); the
+  requirements phase ends with a commit of `requirements/` and `docs/` there.
+- **Agent:** `create_agent` with `title: "[architecture] <feature>"`,
+  `notifyOnFinish: true`; the prompt names the feature slug, the LLR ids and
+  this spec — never the orchestrator conversation.
+- **DO NOT:** write Ada (`.ads`/`.adb`), tests, examples or requirements;
+  modify `existing/`; add a dependency without an ADR; write
+  `requirements/signoffs.yaml` or run `gmake signoff`.
+- **Verification:** the orchestrator re-runs the oracle itself and reads the raw
+  output; it never trusts the agent's word.

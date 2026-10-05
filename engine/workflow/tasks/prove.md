@@ -2,53 +2,64 @@
 
 ## Purpose
 
-Keep the SPARK Silver proof targets (`types.gpr`, `core.gpr`) proven after the
-change — absence of run-time errors, discharged at `--level=2` with checks as
-errors.
+Keep the SPARK proof targets proven after the change (ADR-0003: Gold for the
+core; absence of run-time errors at the least), and tie the proof evidence to
+the `proof`-verified LLR statements. Optional in the chain: the plan says
+whether the feature needs it.
 
 ## Inputs
 
-- `workflow/<feature>/notes.md` — if this exists, it may contain notes relevant to this task.
-- `src/core/*` and `src/types/*` — the proof targets (contracts, invariants,
-  loop invariants, ghost code as needed).
-- `src/proof/state_machine_loop_proof.{ads,adb}` — the in-SPARK instantiation
-  harness that exercises the generic core loop under proof.
-- `CLAUDE.md` (Claude Code) or `AGENTS.md` (Codex) — the "Keeping `core` proven" rules.
+- `workflow/<feature>/notes.md` — what changed in the proof scope.
+- The SPARK units the feature touches (`SPARK_Mode` specs and bodies).
+- The feature's LLR statements declaring `proof`.
+- `tools/prove.sh` (what `gmake prove` runs, crate by crate).
 
 ## Outputs
 
-- Edits to contracts / invariants / ghost code in the proof targets so `make
-  prove` is clean. If the generic surface changed, the
-  `state_machine_loop_proof` harness updated in step.
+- Contracts, loop invariants, ghost code and lemmas so that `gmake prove` is
+  clean.
+- A contract that is the evidence of a `proof`-verified LLR statement carries
+  `--@covers <id>` on the line directly above the aspect (or above the `with`
+  opening a one-line aspect list) — `engine/requirements/docs/README.md`.
 
 ## Procedure
 
-1. Run the oracle to see the unproved checks.
-2. Discharge them by strengthening contracts, adding loop invariants, or adding
-   *proof-only ghost code / lemmas* — never by weakening what is being proven.
-3. If a contract you add or change is the evidence for a `proof`-verified LLR
-   statement, tag it: a `--@covers <llr id>` comment on the line directly
-   before the aspect (or above the `with` opening a one-line aspect list) —
-   see `engine/requirements/docs/README.md`.
+1. Run the oracle to list the unproved checks.
+2. Discharge them by strengthening contracts, adding loop invariants or
+   proof-only ghost code — never by weakening what is proven.
+3. Tag the contracts that are LLR evidence.
 4. Re-run until clean.
+
+**Hard rule:** never discharge an obligation with an escape hatch — no
+`pragma Assume`, no `pragma Annotate (GNATprove, …, Assume …)`, no suppressed
+checks, no `SPARK_Mode => Off` added to dodge a proof. If the code can no longer
+be proven without one, stop and escalate: that broken invariant is the finding.
 
 ## Oracle
 
 ```bash
-make prove && make trace-check-proof
+gmake prove
+gmake trace-check-proof
 ```
 
-**Done when it exits 0 with no unproved checks or traceability gaps.**
-
-**Hard rule (from CLAUDE.md / AGENTS.md — never violate):** do **not** discharge a proof
-obligation with a manual escape hatch — no `pragma Annotate ... Assume`, no
-`pragma Assume`, no suppressed checks, or the like. If the core can no longer be
-proven without such an escape hatch, **stop and raise a flag** (escalate) rather
-than papering over it — that broken invariant is a signal worth surfacing.
+**Done when both exit 0** — no unproved check, no proof traceability gap.
 
 ## Escalation
 
 Append a question to `workflow/<feature>/questions.md` and stop if a check cannot
-be discharged without an escape hatch (surface exactly which obligation and why),
-or if proving it would require changing a contract in a way that alters intended
-behavior — a human must decide.
+be discharged without an escape hatch (name the obligation and why), or if
+proving it would change a contract in a way that alters intended behavior.
+
+## Paseo dispatch
+
+- **Profile:** `quotidien`.
+- **Workspace:** the feature worktree workspace.
+- **Agent:** `title: "[prove] <feature>"`, `notifyOnFinish: true`; the prompt
+  names the feature slug, the units in scope and this spec.
+- **DO NOT:** use `pragma Assume`, `Annotate … Assume`, suppressed checks or
+  `SPARK_Mode => Off` to close a proof; edit `libs/*/tests/src/**` or
+  `requirements/**`; write `requirements/signoffs.yaml` or run
+  `gmake signoff`.
+- **Verification:** the orchestrator re-runs the oracle itself and reads the raw
+  output; it also greps the diff for `Assume` and suppressed checks. It never
+  trusts the agent's word.
