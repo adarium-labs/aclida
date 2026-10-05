@@ -116,6 +116,11 @@ doctor: ## Probe the toolchain; non-zero on any missing piece
 	else
 	  printf '  %-12s MISSING  (Alire dependency of libs/cli)\n' gnatprove; rc=1
 	fi
+	if [ -x "$(GNATCOV)" ]; then
+	  printf '  %-12s OK       %s\n' gnatcov "$$("$(GNATCOV)" --version 2>/dev/null | head -1)"
+	else
+	  printf '  %-12s MISSING  (alr install gnatcov; ~/.alire/bin)\n' gnatcov; rc=1
+	fi
 	for s in anystring functional termicap radix_literals umwi vss_text; do
 	  if [ -e "$(CURDIR)/../$$s" ]; then printf '  %-12s OK       sibling checkout\n' "$$s"
 	  else printf '  %-12s MISSING  sibling checkout ../%s (CLAUDE.md)\n' "$$s" "$$s"; rc=1; fi
@@ -123,8 +128,8 @@ doctor: ## Probe the toolchain; non-zero on any missing piece
 	if [ $$rc -eq 0 ]; then echo "doctor: all tools present"; fi
 	exit $$rc
 
-clean: ## Remove the inventories and the reports (build products are per crate)
-	rm -rf "$(INVENTORY_DIR)" "$(REPORTS)"
+clean: ## Remove the inventories, the reports and the coverage traces (build products are per crate)
+	rm -rf "$(INVENTORY_DIR)" "$(REPORTS)" "$(GNATCOV_TRACES)" "$(GNATCOV_SIDS)"
 
 check-workflow: ## Check the feature-workflow surface (task specs, thin agents, /dev twins)
 	bash tools/check_workflow.sh
@@ -250,7 +255,7 @@ test-inventory: build-tracer generate-config ## Generate the TEST-layer inventor
 inventories: code-inventory test-inventory ## Generate both inventories
 
 # ----------------------------------------------------------------------------
-##@ Verification report (engine/report)
+##@ Proof evidence (gnatprove)
 # ----------------------------------------------------------------------------
 
 # The report reads one clean, forced gnatprove run. tools/prove.sh proves each
@@ -272,31 +277,41 @@ prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (as
 	(cd "libs/$(PROOF_CRATE)" && $(ALR) exec -- gnatprove --version) > "$$dir/gnatprove-version.txt"
 
 # ----------------------------------------------------------------------------
-##@ Coverage (gnatcov, `alr install gnatcov`)
+##@ Coverage (gnatcov)
 # ----------------------------------------------------------------------------
 
 # Statement and MC/DC coverage of the library units, measured from each
-# crate's AUnit suite run under the gnatcov instrumented runtime. One entry
-# per crate: <tests crate>:<library project whose units are the scope>.
+# library's own AUnit suite run under the gnatcov instrumented runtime. One
+# entry per crate, <tests crate>:<library project name>; the library crate is
+# the parent directory of its tests crate (where the SID files of its
+# instrumented units land).
 COVERAGE_CRATES ?= libs/common/tests:aclida_common
 COVERAGE_LEVEL  ?= stmt+mcdc
-GNATCOV          := gnatcov
+# `alr install gnatcov` lands in ~/.alire/bin, which `alr exec` does not put on
+# PATH: resolve the binary here and pass its absolute path through.
+GNATCOV ?= $(or $(shell command -v gnatcov 2>/dev/null),$(HOME)/.alire/bin/gnatcov)
 GNATCOV_RTS_PREFIX := $(CURDIR)/obj/gnatcov-rts
-GNATCOV_RTS      := $(GNATCOV_RTS_PREFIX)/share/gpr/gnatcov_rts.gpr
-GNATCOV_TRACES   := $(CURDIR)/obj/gnatcov-traces
-COVERAGE_REPORTS := $(REPORTS)/coverage
-COVERAGE_XML     := $(COVERAGE_REPORTS)/xml
+GNATCOV_RTS        := $(GNATCOV_RTS_PREFIX)/share/gpr/gnatcov_rts.gpr
+GNATCOV_TRACES     := $(CURDIR)/obj/gnatcov-traces
+GNATCOV_SIDS       := $(CURDIR)/obj/gnatcov-sids.txt
+COVERAGE_XML       := $(REPORTS)/coverage/xml
+# The crate whose Alire environment gnatcov runs in: the first measured one.
+COVERAGE_ENV_CRATE := $(firstword $(subst :, ,$(firstword $(COVERAGE_CRATES))))
 
-coverage-rts: $(GNATCOV_RTS) ## Provision the local gnatcov runtime (once)
+coverage-rts: $(GNATCOV_RTS) ## Provision the local gnatcov runtime (once, obj/gnatcov-rts)
 
-# Built under the Alire environment of a tests crate: that is where the
-# compiler the instrumented runtime must match comes from.
+# Built in the Alire environment of a tests crate, so the instrumented runtime
+# matches the compiler the suites build with.
 $(GNATCOV_RTS):
-	cd libs/common/tests && $(ALR) exec -- $(GNATCOV) setup --prefix="$(GNATCOV_RTS_PREFIX)"
+	cd "$(COVERAGE_ENV_CRATE)" && $(ALR) exec -- "$(GNATCOV)" setup --prefix="$(GNATCOV_RTS_PREFIX)"
 
-# Instrument the library units, build the suite against the instrumented
-# sources (-m2: checksums, so the switch between plain and instrumented
-# builds recompiles only what changed) and run it; one trace per crate.
+# Per crate: drop the SIDs of any earlier instrumentation (another backend's
+# would otherwise consolidate as stale units), instrument the library units
+# (`--no-subprojects`: `--projects` alone also instruments every project the
+# library imports, dependencies and sibling checkouts included), build the
+# suite against the instrumented sources (-m2: checksums, so the switch between
+# plain and instrumented builds recompiles only what changed) and run it; one
+# trace per crate.
 coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the suites of COVERAGE_CRATES under gnatcov
 	rm -rf "$(GNATCOV_TRACES)"
 	mkdir -p "$(GNATCOV_TRACES)"
@@ -304,9 +319,10 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	  crate=$${spec%%:*}; lib=$${spec#*:}
 	  gpr=$$(basename "$$(ls $$crate/*.gpr | head -1)"); name=$${gpr%.gpr}
 	  echo "== coverage: $$crate (scope $$lib)"
+	  find "$$(dirname "$$crate")/obj" -name '*.sid' -delete 2>/dev/null || true
 	  (cd "$$crate" \
-	     && $(ALR) exec -- $(GNATCOV) instrument -P "$$gpr" --level=$(COVERAGE_LEVEL) \
-	          --projects "$$lib" --runtime-project "$(GNATCOV_RTS)" \
+	     && $(ALR) exec -- "$(GNATCOV)" instrument -P "$$gpr" --level=$(COVERAGE_LEVEL) \
+	          --projects "$$lib" --no-subprojects --runtime-project "$(GNATCOV_RTS)" \
 	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)")
 	  exe="$$crate/bin/$(STRING_TYPE)/$$name"; [ -x "$$exe" ] || exe="$$crate/bin/$$name"
 	  GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "$$exe" > "$(GNATCOV_TRACES)/$$name.log" 2>&1 \
@@ -314,21 +330,27 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
 	done
 
-# One consolidated XML report over every trace: the SID files of all
-# instrumented units are listed explicitly, so crates with distinct projects
-# consolidate into one document. The exact command and the tool version are
-# recorded beside the XML, which `report` reads.
-GNATCOV_SIDS := $(CURDIR)/obj/gnatcov-sids.txt
-coverage-report-xml: ## gnatcov XML report over the traces (what `report` reads)
+# One consolidated XML report over every trace: the SID files of the measured
+# libraries are listed explicitly, so several crates consolidate into one
+# document. The tool version and the exact command are recorded beside the
+# XML `report` reads, the command only after a zero exit.
+coverage-report-xml: ## gnatcov XML report over the traces of coverage-test (what `report` reads)
+	rm -rf "$(COVERAGE_XML)"
 	mkdir -p "$(COVERAGE_XML)"
-	find libs -name '*.sid' -not -path '*/tests/*' > "$(GNATCOV_SIDS)"
+	: > "$(GNATCOV_SIDS)"
+	for spec in $(COVERAGE_CRATES); do
+	  find "$(CURDIR)/$$(dirname "$${spec%%:*}")/obj" -name '*.sid' >> "$(GNATCOV_SIDS)"
+	done
 	test -s "$(GNATCOV_SIDS)"
+	ls "$(GNATCOV_TRACES)"/*.srctrace >/dev/null
 	cmd="$(GNATCOV) coverage --level=$(COVERAGE_LEVEL) --sid=@$(GNATCOV_SIDS) --annotate=xml --output-dir $(COVERAGE_XML) $(GNATCOV_TRACES)/*.srctrace"
-	(cd libs/common/tests && $(ALR) exec -- $$cmd)
+	(cd "$(COVERAGE_ENV_CRATE)" && $(ALR) exec -- $$cmd)
 	echo "$$cmd" > "$(COVERAGE_XML)/gnatcov-command.txt"
-	$(GNATCOV) --version > "$(COVERAGE_XML)/gnatcov-version.txt"
+	"$(GNATCOV)" --version > "$(COVERAGE_XML)/gnatcov-version.txt"
 
-all-coverage: coverage-test coverage-report-xml ## Instrument, build, run the suites and write the XML report
+# The report step runs after the traces exist whatever the job count.
+all-coverage: coverage-test ## Instrument, build and run the suites, then write the XML report
+	$(MAKE) coverage-report-xml
 
 # ----------------------------------------------------------------------------
 ##@ Verification report (engine/report)

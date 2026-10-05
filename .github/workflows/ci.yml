@@ -83,3 +83,23 @@ jobs:
         run: make build-tracer
       - name: Traceability gate
         run: make trace-check
+
+  # Structural coverage (stmt+mcdc) of the library units under gnatcov: the
+  # evidence `make report` reads. Same sibling-checkout prerequisite as
+  # trace-check; enable the two together.
+  coverage:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    name: coverage (gnatcov stmt+mcdc over COVERAGE_CRATES)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: gnatcov (alr install, lands in ~/.alire/bin)
+        run: alr -n install gnatcov
+      - name: Instrument, run the suites, write the XML report
+        run: make all-coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: reports/coverage/xml

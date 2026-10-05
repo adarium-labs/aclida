@@ -137,6 +137,7 @@ gmake trace-check-code # Trace gate for the implementation step (CODE + STATIC)
 gmake trace-check-proof # Trace gate for the proof step (CODE + STATIC + PROOF)
 gmake trace            # Traceability tables for development
 
+gmake all-coverage     # stmt+mcdc coverage of COVERAGE_CRATES under gnatcov (reports/coverage/xml/)
 gmake report           # Regenerate the evidence, then the verification report (reports/report/)
 gmake check-workflow   # Check the feature-workflow surface
 ```
