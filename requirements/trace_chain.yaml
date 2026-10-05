@@ -1,0 +1,59 @@
+# Traceability chain, top to bottom; `reqs trace` checks each (parent, child)
+# pair both ways. Paths are relative to this file. `parent` defaults to the
+# entry above, so the layers below LLR make the list a tree. A `method` layer
+# must cover exactly the LLRs declaring that verification method; there is no
+# layer for `review`, which carries no machine evidence.
+layers:
+  - name: CONOPS
+    title: Concept of Operations (CONOPS)
+    kind: markdown-leaves
+    path: ../docs/conops.md
+    waivers: trace_waivers.yaml
+  - name: HLR
+    title: High-Level Requirements (HLR)
+    kind: requirement-yaml
+    path: hlr
+    id_pattern: 'CONOPS §(\d+\.\d+)'
+  - name: LLR
+    title: Low-Level Requirements (LLR)
+    kind: requirement-yaml
+    path: llr
+    id_pattern: '(.+\.\d+)'
+  # The layers below read generated inventories (`gmake inventories`, needs the
+  # Ada toolchain): `gmake validate-reqs` selects CONOPS,HLR,LLR via --layers,
+  # `gmake trace-check` and `gmake trace` take the whole chain.
+  - name: TEST
+    kind: ada-tests
+    path: ../obj/analysis/test_inventory.json
+    parent: LLR
+    id_pattern: '(.+\.\d+)'
+    method: test  # also keeps an empty inventory loud: test-verified LLRs go uncovered
+    # AUnit routines: `(T : in out AUnit.Test_Cases.Test_Case'Class)` or a
+    # fixture type `<Name>_Test` (Aclida engine extension, engine/ACLIDA-CHANGES.md).
+    test_type_pattern: "^(AUnit\\.Test_Cases\\.Test_Case'Class|\\w+_Test)$"
+  - name: CODE
+    kind: ada-entities
+    path: ../obj/analysis/code_inventory.json
+    parent: LLR
+    refs_point_down: true   # the LLR names the code, not the reverse
+    ref_field: implemented_by
+    partial_coverage: true  # code no LLR names is expected, never flagged
+  # PROOF/STATIC read the source's `--@covers`-tagged checks (`anchors` says
+  # which constructs count for which method).
+  - name: PROOF
+    kind: ada-checks
+    path: ../obj/analysis/code_inventory.json
+    parent: LLR
+    id_pattern: '(.+\.\d+)'
+    method: proof
+    anchors:
+      - aspect:Post
+  - name: STATIC
+    kind: ada-checks
+    path: ../obj/analysis/code_inventory.json
+    parent: LLR
+    id_pattern: '(.+\.\d+)'
+    method: static_check
+    anchors:  # named, not bare `pragma`: a tagged runtime pragma must not count
+      - pragma:Compile_Time_Error
+      - aspect:No_Return

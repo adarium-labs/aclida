@@ -1,0 +1,5 @@
+# CONOPS leaves that no HLR realizes, each with its reason. A waiver is a
+# reviewed decision (human sign-off in signoffs.yaml), not a shortcut: a
+# wrongly waived leaf silently drops a real obligation. Filled in at the end
+# of the requirements migration, once the uncovered leaves are known.
+waivers: []

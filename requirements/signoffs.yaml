@@ -1,0 +1,6 @@
+# Recorded human review of the items that cannot be checked automatically:
+# the CONOPS, the trace waivers, the derived requirements.
+#
+# Entries are protected by a digest. Agents MUST NOT edit this file or run
+# `gmake signoff`; a human does, having read the item.
+signoffs: []
