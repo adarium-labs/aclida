@@ -172,6 +172,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-040)
    procedure Test_Plain_Text_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.1
       pragma Unreferenced (T);
       Input  : constant String_Types.String_Type := S ("Hello, World!");
       Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
@@ -181,6 +182,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-040)
    procedure Test_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.1
       pragma Unreferenced (T);
       Input  : constant String_Types.String_Type := S ("abc");
       Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
@@ -190,6 +192,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-041)
    procedure Test_Strip_SGR_Bold (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
       --  ESC [ 1 m  (SGR Bold)
       Input  : constant String_Types.String_Type := S (ESC & "[1mHello" & ESC & "[0m");
@@ -200,6 +203,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-041)
    procedure Test_Strip_SGR_Reset (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
       Input  : constant String_Types.String_Type := S (ESC & "[0m");
       Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
@@ -209,6 +213,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-041)
    procedure Test_Strip_CSI_Cursor_Up (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
       --  ESC [ 2 A  (cursor up 2)
       Input  : constant String_Types.String_Type := S ("x" & ESC & "[2Ay");
@@ -219,6 +224,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-041)
    procedure Test_Strip_CSI_With_Intermediates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
       --  ESC [ 0x20 0x72 -- intermediate byte 0x20 (space), final byte 0x72 ('r')
       Inter  : constant Character := Character'Val (16#20#);
@@ -230,6 +236,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-041)
    procedure Test_Strip_CSI_Preserves_Surrounding_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.2
       pragma Unreferenced (T);
       Input  : constant String_Types.String_Type := S ("before" & ESC & "[1;32mgreen" & ESC & "[0mafter");
       Output : constant String_Types.String_Type := Style.Strip_Ansi (Input);
@@ -239,6 +246,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-042)
    procedure Test_Strip_OSC_BEL_Terminated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.3
       pragma Unreferenced (T);
       --  ESC ] 2 ; title BEL
       Input  : constant String_Types.String_Type := S (ESC & "]2;My Title" & BEL);
@@ -249,6 +257,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-042)
    procedure Test_Strip_OSC_ST_Terminated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.3
       pragma Unreferenced (T);
       --  ESC ] 2 ; title ESC \
       ST     : constant String := [ESC, '\'];
@@ -260,6 +269,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-042)
    procedure Test_Strip_OSC_Hyperlink (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.3
       pragma Unreferenced (T);
       --  OSC 8 ; ; https://example.com ST  label  OSC 8 ; ; ST
       ST     : constant String := [ESC, '\'];
@@ -273,6 +283,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-043)
    procedure Test_Strip_DCS (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.4
       pragma Unreferenced (T);
       --  ESC P data ESC \
       ST     : constant String := [ESC, '\'];
@@ -284,6 +295,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-043)
    procedure Test_Strip_SOS (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.4
       pragma Unreferenced (T);
       ST     : constant String := [ESC, '\'];
       Input  : constant String_Types.String_Type := S ("a" & ESC & "Xsome" & ST & "b");
@@ -294,6 +306,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-043)
    procedure Test_Strip_PM (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.4
       pragma Unreferenced (T);
       ST     : constant String := [ESC, '\'];
       Input  : constant String_Types.String_Type := S ("a" & ESC & "^pm" & ST & "b");
@@ -304,6 +317,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-043)
    procedure Test_Strip_APC (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.4
       pragma Unreferenced (T);
       ST     : constant String := [ESC, '\'];
       Input  : constant String_Types.String_Type := S ("a" & ESC & "_apc" & ST & "b");
@@ -314,6 +328,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-044)
    procedure Test_Strip_ESC_A (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.5
       pragma Unreferenced (T);
       --  ESC A  (0x41, in range 0x40-0x5F, not a string-introducer)
       Input  : constant String_Types.String_Type := S ("x" & ESC & "Ay");
@@ -324,6 +339,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-044)
    procedure Test_Strip_ESC_M (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.5
       pragma Unreferenced (T);
       --  ESC M  (0x4D, Reverse Index -- in range, not a string-introducer)
       Input  : constant String_Types.String_Type := S ("x" & ESC & "My");
@@ -334,6 +350,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-044)
    procedure Test_Strip_ESC_Does_Not_Consume_CSI (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.5
       pragma Unreferenced (T);
       --  ESC [ is the CSI introducer. The full CSI sequence ESC [ 1 m must be
       --  removed, not just ESC [.
@@ -345,6 +362,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-045)
    procedure Test_Malformed_ESC_Drops_Only_ESC (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.6
       pragma Unreferenced (T);
       --  ESC followed by a byte not recognized as a valid sequence introducer.
       --  Use 0x60 (backtick) -- above 0x5F so not in the single-char range either.
@@ -358,6 +376,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-045)
    procedure Test_No_Exception_On_Malformed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.6
       pragma Unreferenced (T);
       --  A lone ESC at the very end of the string.
       Input  : constant String_Types.String_Type := S ("text" & ESC);
@@ -369,6 +388,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-046)
    procedure Test_Idempotent_Plain_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.7
       pragma Unreferenced (T);
       Input : constant String_Types.String_Type := S ("Hello");
       Once  : constant String_Types.String_Type := Style.Strip_Ansi (Input);
@@ -379,6 +399,7 @@ package body Aclida_Style_Ansi_Tests is
 
    --  @relation(FUNC-STYLE-046)
    procedure Test_Idempotent_After_Strip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_28_style_ansi.7
       pragma Unreferenced (T);
       --  Start with styled input; verify strip(strip(S)) = strip(S).
       Input : constant String_Types.String_Type := S (ESC & "[1;32mgreen" & ESC & "[0m");

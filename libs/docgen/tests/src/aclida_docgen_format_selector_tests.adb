@@ -126,6 +126,7 @@ package body Aclida_Docgen_Format_Selector_Tests is
    end Register_Tests;
 
    procedure Test_Man_Routing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages : constant Renderer.Page_Vectors.Vector := Render_Ok (Sample_Document, Tool_Config (Format_Man));
    begin
@@ -138,6 +139,7 @@ package body Aclida_Docgen_Format_Selector_Tests is
    end Test_Man_Routing;
 
    procedure Test_Markdown_Routing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages : constant Renderer.Page_Vectors.Vector := Render_Ok (Sample_Document, Tool_Config (Format_Markdown));
    begin
@@ -150,6 +152,7 @@ package body Aclida_Docgen_Format_Selector_Tests is
    end Test_Markdown_Routing;
 
    procedure Test_Format_Image_Spellings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Format_Image (Format_Man) = "man", "the man value spelling is ""man""");
@@ -196,6 +199,7 @@ package body Aclida_Docgen_Format_Selector_Tests is
    end Register_Tests;
 
    procedure Test_Separator_Applied_To_Both_Formats (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Man_Pages : constant Renderer.Page_Vectors.Vector := Render_Ok (Sample_Document, Tool_Config (Format_Man, "_"));
       Md_Pages  : constant Renderer.Page_Vectors.Vector :=
@@ -206,6 +210,7 @@ package body Aclida_Docgen_Format_Selector_Tests is
    end Test_Separator_Applied_To_Both_Formats;
 
    procedure Test_Two_Runs_Per_Format_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       D : constant Model.Document := Sample_Document;
 

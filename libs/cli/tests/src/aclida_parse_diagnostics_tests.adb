@@ -126,6 +126,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  FUNC-DIAG-008 AC3: unknown option with a suggestion
    procedure Test_Unknown_Option_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -147,6 +149,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  FUNC-PARSE-027 (amended): an option typed before its sub-command
    procedure Test_Option_Before_Its_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -169,6 +173,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  FUNC-DIAG-005: missing value, insertion point after the option
    procedure Test_Missing_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -198,6 +204,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  words); the list-form help is derived from the canonical delimiter.
    --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-015)
    procedure Test_Surplus_After_List_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
       pragma Unreferenced (T);
       App        : constant Root.Root_Command_Access := New_Plain_App;
       No_Section : constant Args.Argument_Access :=
@@ -229,6 +236,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  KI-007: the same without a list form
    procedure Test_Surplus_After_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -255,6 +264,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  occurrence: no note (tech spec §4.7.4).
    --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-015)
    procedure Test_Surplus_List_Uses_Canonical_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -286,6 +296,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  line is the "repeat the option" form.
    --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-015)
    procedure Test_Surplus_Without_Delimiters_No_List_Form (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -316,6 +327,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  (tech spec §4.7.4).
    --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-015)
    procedure Test_Surplus_After_Variadic_Delimited_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -354,6 +366,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  attached delimited occurrence (--tag=a,b c), whose list form remains.
    --  @relation(FUNC-PARSE-023) @relation(FUNC-PARSE-024)
    procedure Test_Surplus_After_Attached_No_Note (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.26 llr_8_parse.27 llr_8_parse.28 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       declare
@@ -404,6 +417,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  FUNC-DIAG-002 AC1 / FUNC-PARSE-025: repeated option
    procedure Test_Repeated_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Pad : constant String := [1 .. 21 => ' '];
@@ -437,6 +452,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  FUNC-DIAG-010 AC2 (KI-029): --verbose then --no-verbose
    procedure Test_Repeated_Negated_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -464,6 +481,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  Unknown command with a suggestion
    procedure Test_Unknown_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App        : constant Root.Root_Command_Access := New_Plain_App;
       Install_Id : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
@@ -486,6 +505,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  FUNC-DIAG-011 AC1 (KI-033): 64 under the BSD style
    procedure Test_BSD_Usage_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -506,6 +527,8 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  FUNC-DIAG-008 AC1-2 (KI-029, KI-035 point 3): no duplicates, no
    --  far suggestion
    procedure Test_Suggestion_Limits (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Doubled : constant Sug.Suggestion_Array := Sug.Suggest_Option (+"--al", [+"--all", +"--all", +"--help"]);
       Far     : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"pdf", [+"man", +"markdown"]);
@@ -517,6 +540,8 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  A conversion error on the command line: the primary span on the
    --  value, the option word as a secondary span (FUNC-DIAG-002)
    procedure Test_Conversion_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -537,6 +562,8 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  A value from the environment that fails conversion: no span, a note
    --  names the variable (FUNC-ENV-008, KI-028)
    procedure Test_Env_Value_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -554,6 +581,8 @@ package body Aclida_Parse_Diagnostics_Tests is
 
    --  FUNC-DIAG-008: the did-you-mean of a rejected value is a help line
    procedure Test_Value_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -576,6 +605,8 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  FUNC-DIAG-013: Collector warns on a collected surplus argument and the
    --  run goes on; the application or one command turns the warning off
    procedure Test_Collected_Argument_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_Plain_App;
       Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -618,6 +649,8 @@ package body Aclida_Parse_Diagnostics_Tests is
    --  FUNC-DIAG-010: an option typed in its short form is named as typed,
    --  then its long name: "'-n' ('--number')"
    procedure Test_Short_Form_Named_As_Typed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin

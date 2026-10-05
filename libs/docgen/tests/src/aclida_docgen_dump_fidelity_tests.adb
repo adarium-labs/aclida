@@ -392,6 +392,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Register_Tests;
 
    procedure Test_Reader_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       D     : constant Model.Document := Read_Ok (Fidelity_Document);
       Level : constant Model.Option_Node := D.Root.all.Options.First_Element;
@@ -426,6 +427,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Reader_Facets;
 
    procedure Test_Reader_Tolerance_Warnings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       D : constant Model.Document := Read_Ok (Fidelity_Document);
    begin
@@ -442,6 +444,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Reader_Tolerance_Warnings;
 
    procedure Test_Exit_Code_Without_Code_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       R : constant Reader.Parser_Results.Result := Reader.Read (Codeless_Exit_Document);
    begin
@@ -452,6 +455,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Exit_Code_Without_Code_Rejected;
 
    procedure Test_Man_Positional_Env_And_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages : constant Renderer.Page_Vectors.Vector := Man_Pages;
       Root  : constant String := Page (Pages, "app.1");
@@ -508,6 +512,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Man_Positional_Env_And_Environment;
 
    procedure Test_Markdown_From_Dump (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages : constant Renderer.Page_Vectors.Vector := Markdown_Pages;
       Root  : constant String := Page (Pages, "app.md");
@@ -547,6 +552,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Markdown_From_Dump;
 
    procedure Test_Reader_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       D      : constant Model.Document := Read_Ok (Scoped_Env_Document);
       Config : constant Model.Command_Ptr := D.Root.all.Subcommands.First_Element;
@@ -583,6 +589,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Reader_Scoped_Environments;
 
    procedure Test_Man_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages  : constant Renderer.Page_Vectors.Vector := Scoped_Pages (Aclida_Docgen.Options.Format_Man);
       Root   : constant String := Page (Pages, "app.1");
@@ -612,6 +619,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Man_Scoped_Environments;
 
    procedure Test_Markdown_Scoped_Environments (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages  : constant Renderer.Page_Vectors.Vector := Scoped_Pages (Aclida_Docgen.Options.Format_Markdown);
       Config : constant String := Page (Pages, "app-config.md");
@@ -635,6 +643,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Markdown_Scoped_Environments;
 
    procedure Test_Negation_Spelling_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       D     : constant Model.Document := Read_Ok (Negation_Document);
       Man_R : constant Renderer.Render_Results.Result :=
@@ -658,6 +667,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Negation_Spelling_Parity;
 
    procedure Test_Reader_Aclida2_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       D      : constant Model.Document := Read_Ok (Fidelity_Document);
       Root   : constant Model.Command_Ptr := D.Root;
@@ -718,6 +728,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Reader_Aclida2_Facets;
 
    procedure Test_Builtin_Help_On_Every_Page (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       D        : constant Model.Document := Read_Ok (Fidelity_Document);
       Net      : constant Model.Command_Ptr := D.Root.all.Subcommands.First_Element;
@@ -741,6 +752,7 @@ package body Aclida_Docgen_Dump_Fidelity_Tests is
    end Test_Builtin_Help_On_Every_Page;
 
    procedure Test_Aclida1_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Old : constant String :=
         "{ ""opencli"": ""0.1"", ""schema"": ""aclida-1"", ""info"": { ""title"": ""app"" },"

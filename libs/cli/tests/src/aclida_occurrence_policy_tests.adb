@@ -137,6 +137,7 @@ package body Aclida_Occurrence_Policy_Tests is
 
    --  @relation(FUNC-PARSE-025)
    procedure Test_Effective_Root_Default_Resolves_To_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       for Root_Policy in Occ.Occurrence_Policy loop
@@ -148,6 +149,7 @@ package body Aclida_Occurrence_Policy_Tests is
 
    --  @relation(FUNC-PARSE-025)
    procedure Test_Effective_Explicit_Declaration_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       for Declared in Occ.Occurrence_Policy loop
@@ -163,6 +165,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  spelled with them records the same declaration.
    --  @relation(FUNC-PARSE-025)
    procedure Test_Arguments_Reexports_Equal_Core_Literals (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       Declared : constant Args.Occurrence_Declaration := Args.Repeatable;
       Opt      : constant Args.Argument_Access := New_Name (Args.Last_Wins);
@@ -187,6 +190,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  FUNC-PARSE-025 "Root default": Single unless changed.
    --  @relation(FUNC-PARSE-025)
    procedure Test_Root_Default_Policy_Single_And_Settable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -201,6 +205,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  Set_Occurrences.
    --  @relation(FUNC-PARSE-025)
    procedure Test_Declared_Occurrences_Default_And_Setter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       Plain    : constant Args.Argument_Access := New_Name;
       Explicit : constant Args.Argument_Access := New_Name (Occ.Last_Wins);
@@ -217,6 +222,7 @@ package body Aclida_Occurrence_Policy_Tests is
 
    --  @relation(FUNC-PARSE-025)
    procedure Test_New_Flag_Occurrences_Parameter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       Plain     : constant Args.Flag_Access := New_Verbose;
       Counting  : constant Args.Flag_Access := New_Verbose (Occ.Repeatable);
@@ -232,6 +238,7 @@ package body Aclida_Occurrence_Policy_Tests is
 
    --  @relation(FUNC-PARSE-025)
    procedure Test_Effective_Occurrences_Options_And_Flags (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       Plain_Opt : constant Args.Argument_Access := New_Name;
       Last_Opt  : constant Args.Argument_Access := New_Name (Occ.Last_Wins);
@@ -257,6 +264,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  Positional arguments are out of scope of the policy (FUNC-PARSE-025).
    --  @relation(FUNC-PARSE-025)
    procedure Test_Effective_Occurrences_Positional_Is_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       Pos : constant Args.Argument_Access := New_Pos ("target");
    begin
@@ -274,6 +282,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  FUNC-SHELL-014: a further occurrence is legal iff Repeatable or Last_Wins.
    --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
    procedure Test_Is_Repeatable_Follows_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.26 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       Single_Opt : constant Args.Argument_Access := New_Name (Occ.Single);
       Rep_Opt    : constant Args.Argument_Access := New_Name (Occ.Repeatable);
@@ -306,6 +315,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC1: app --name a --name b.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC1_Long_Repeat_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -318,6 +328,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC2: app -n a -n b.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC2_Short_Repeat_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -329,6 +340,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  attached value is not part of the spelling.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC3_Mixed_Spellings_Report_Second (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       declare
@@ -356,6 +368,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC4: repeated Single flag, long and short (bundled).
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    procedure Test_AC4_Single_Flag_Repeat_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.12 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       declare
@@ -384,6 +397,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC5 (Single): app --color --no-color.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    procedure Test_AC5_Single_Negated_Repeat_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.12 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -394,6 +408,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC5 (Last_Wins) + AC17: the last spelling decides.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    procedure Test_AC5_AC17_Last_Wins_Flag_Last_Spelling_Decides (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.12 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       declare
@@ -420,6 +435,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC6: inherited option given at the parent level and after `sub`.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC6_Inherited_Option_Counts_Twice (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       --  Single
@@ -466,6 +482,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC7: Repeatable with arity exactly 1 is not greedy.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-011)
    procedure Test_AC7_Repeatable_Exactly_One_Not_Greedy (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.13 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       declare
@@ -500,6 +517,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC8: Last_Wins replaces all values of earlier occurrences.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC8_Last_Wins_Replaces_All_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Pair : constant Args.Argument_Access :=
@@ -515,6 +533,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC9: an environment value is not an occurrence; the CLI replaces it.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-SHELL-002-H)
    procedure Test_AC9_Environment_Is_Not_An_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.9 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_NAME", "e");
@@ -554,6 +573,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC10: the root default applies to options without an explicit policy.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC10_Root_Default_Last_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       declare
@@ -579,6 +599,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC11: the help flag wins over the repeat error.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC11_Help_Wins_Over_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;
@@ -593,6 +614,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC12: each Repeatable occurrence stays greedy up to the next option.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-011)
    procedure Test_AC12_Repeatable_Variadic_Occurrences_Accumulate (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.13 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Files : constant Args.Argument_Access :=
@@ -607,6 +629,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC13: -vvv on Repeatable counts 3; on Last_Wins counts 1.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    procedure Test_AC13_Counting_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.12 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       declare
@@ -637,6 +660,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC14: the new msgid goes through the translation callback.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC14_Repeat_Msgid_Routed_Through_Callback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;
@@ -655,6 +679,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC15: a surplus positional is reported before the repeat.
    --  @relation(FUNC-PARSE-025)
    procedure Test_AC15_Surplus_Reported_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;
@@ -671,6 +696,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC16: negation resets a Repeatable count.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    procedure Test_AC16_Negation_Resets_Repeatable_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.12 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       declare
@@ -701,6 +727,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC18: lone spellings on a Single flag.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-010)
    procedure Test_AC18_Single_Flag_Lone_Spellings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.12 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       declare
@@ -727,6 +754,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC19: two distinct declarations at two levels are not a repeat.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-027)
    procedure Test_AC19_Distinct_Declarations_Not_A_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Sub_Id   : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -745,6 +773,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  option (here the long and short names of one declaration, Repeatable).
    --  @relation(FUNC-PARSE-025) @relation(FUNC-PARSE-011)
    procedure Test_Repeatable_Mixed_Spellings_Accumulate (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.13 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := New_Name (Occ.Repeatable);
@@ -757,6 +786,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  A single occurrence under the default policy is accepted.
    --  @relation(FUNC-PARSE-025)
    procedure Test_Single_Occurrence_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Opt     : constant Args.Argument_Access := New_Name;
@@ -819,6 +849,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  A Single option is not re-suggested, whatever its arity.
    --  @relation(FUNC-SHELL-014)
    procedure Test_Completion_Single_Not_Resuggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.26
       pragma Unreferenced (T);
       Result : constant Comp.Completion_Result := Complete_After_Name (Occ.Single, Occ.Single, With_Lookup => True);
    begin
@@ -830,6 +861,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  occurrence is legal).
    --  @relation(FUNC-SHELL-014)
    procedure Test_Completion_Repeatable_And_Last_Wins_Resuggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.26
       pragma Unreferenced (T);
    begin
       Assert
@@ -843,6 +875,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  The root default resolves a Root_Default declaration.
    --  @relation(FUNC-SHELL-014)
    procedure Test_Completion_Root_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.26
       pragma Unreferenced (T);
    begin
       Assert
@@ -857,6 +890,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  Single (the arity no longer decides).
    --  @relation(FUNC-SHELL-014)
    procedure Test_Completion_Without_Lookup_Uses_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.26
       pragma Unreferenced (T);
    begin
       Assert

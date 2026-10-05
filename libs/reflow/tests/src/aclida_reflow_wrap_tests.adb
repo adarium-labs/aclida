@@ -210,6 +210,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-017)
    procedure Test_Wrap_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.8
       pragma Unreferenced (T);
       Result : constant String_Type := Reflow.Wrap (Empty_String);
    begin
@@ -218,6 +219,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-014)
    procedure Test_Wrap_Single_Short_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.5
       pragma Unreferenced (T);
       Input  : constant String_Type := Make_String ("Hello");
       Result : constant String_Type := Reflow.Wrap (Input, Make_Opts_Width (80));
@@ -227,6 +229,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-014)
    procedure Test_Wrap_Multi_Word_Fits_One_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.5
       pragma Unreferenced (T);
       --  "Hello World" = 11 chars, fits in Width => 80.
       Input  : constant String_Type := Make_String ("Hello World");
@@ -237,6 +240,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-014)
    procedure Test_Wrap_Multi_Word_Overflow_Wraps (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.5
       pragma Unreferenced (T);
       --  "Hello World" with Width=8: "Hello" (5) fits, " World" (6 more) doesn't.
       --  Expected output: "Hello" LF "World"
@@ -249,6 +253,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-012)
    procedure Test_Wrap_Initial_Indent_First_Line_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.3
       pragma Unreferenced (T);
       --  "one two" with Width=10 and Initial_Indent=">> "
       --  ">> one" (6) fits, "two" spills to next line with Subsequent_Indent (empty).
@@ -265,6 +270,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-011)
    procedure Test_Wrap_Subsequent_Indent_All_But_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.2
       pragma Unreferenced (T);
       --  "one two" with Width=10, Subsequent_Indent="  " (2 spaces).
       --  First line: "one" (3); second line: "  two" (5 with indent).
@@ -279,6 +285,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-010)
    procedure Test_Wrap_Embedded_LF_Collapsed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.1
       pragma Unreferenced (T);
       --  "Hello\nWorld" with Width=80 — LF is collapsed to space.
       Input    : constant String_Type := Make_String ("Hello") & LF & Make_String ("World");
@@ -290,6 +297,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-010)
    procedure Test_Wrap_Embedded_CRLF_Collapsed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.1
       pragma Unreferenced (T);
       --  "Hello\r\nWorld" with Width=80 — CRLF is collapsed to space.
       Input    : constant String_Type :=
@@ -304,6 +312,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-015)
    procedure Test_Wrap_Long_Word_Overflow_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.6
       pragma Unreferenced (T);
       --  "short VeryLongWordThatExceedsWidth end" with Width=10.
       --  "short" fits line 1; "VeryLongWordThatExceedsWidth" overflows onto line 2
@@ -320,6 +329,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-015)
    procedure Test_Wrap_Long_Word_Break_Anywhere_Equals_Overflow_V1 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.6
       pragma Unreferenced (T);
       --  Phase B: Break_Anywhere now splits long words at grapheme cluster
       --  boundaries (umwi fork added Clusters/Next_Cluster).  Output must
@@ -347,6 +357,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-016)
    procedure Test_Wrap_Width_One_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.7
       pragma Unreferenced (T);
       Opts   : constant Reflow.Wrap_Options := (Width => 1, others => <>);
       Input  : constant String_Type := Make_String ("Hi");
@@ -359,6 +370,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-013)
    procedure Test_Wrap_No_Trailing_Newline (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.4
       pragma Unreferenced (T);
       Input  : constant String_Type := Make_String ("Hello World");
       Result : constant String_Type := Reflow.Wrap (Input, Make_Opts_Width (5));
@@ -371,6 +383,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-013)
    procedure Test_Wrap_Lines_Separated_By_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.4
       pragma Unreferenced (T);
       Input    : constant String_Type := Make_String ("Hello World");
       Result   : constant String_Type := Reflow.Wrap (Input, Make_Opts_Width (5));
@@ -381,6 +394,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-015)
    procedure Test_Wrap_Break_Anywhere_Wide_Cluster_Overflow_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.6
       pragma Unreferenced (T);
       --  Phase D8: a single wide cluster wider than the available budget
       --  cannot be split without breaking a user-perceived character.  The
@@ -407,6 +421,7 @@ package body Aclida_Reflow_Wrap_Tests is
 
    --  @relation(FUNC-REFLOW-015)
    procedure Test_Wrap_Break_Anywhere_Zwj_Flag_Cluster_Atomic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_32_reflow_wrap.6
       pragma Unreferenced (T);
       --  Phase D8: a regional-indicator-sequence flag (U+1F1FA U+1F1F8) is a
       --  SINGLE grapheme cluster encoded as 8 UTF-8 bytes.  Break_Anywhere must

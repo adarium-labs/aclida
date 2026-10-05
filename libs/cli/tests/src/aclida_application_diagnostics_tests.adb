@@ -156,6 +156,8 @@ package body Aclida_Application_Diagnostics_Tests is
 
    --  FUNC-DIAG-009 AC1: Report_Error on a captured handle
    procedure Test_Report_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.12 llr_15_diagnostics.9 llr_3_hooks.10 llr_3_hooks.11 llr_3_hooks.8 llr_3_hooks.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -175,6 +177,8 @@ package body Aclida_Application_Diagnostics_Tests is
 
    --  A Set_Error message is a diagnostic without span, its exit code kept
    procedure Test_Set_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.12 llr_15_diagnostics.9 llr_3_hooks.10 llr_3_hooks.11 llr_3_hooks.8 llr_3_hooks.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin
@@ -189,6 +193,8 @@ package body Aclida_Application_Diagnostics_Tests is
 
    --  FUNC-DIAG-012: a deprecated option warns, the command runs
    procedure Test_Deprecated_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.12 llr_15_diagnostics.9 llr_3_hooks.10 llr_3_hooks.11 llr_3_hooks.8 llr_3_hooks.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Old : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"old", Description => +"old flag");
@@ -219,6 +225,8 @@ package body Aclida_Application_Diagnostics_Tests is
    --  FUNC-HOOK-006 AC1 (KI-025): parse error, then finalize; a valid run
    --  goes through On_Post_Parse and finalizes once
    procedure Test_Hooks_Dispatched (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.12 llr_15_diagnostics.9 llr_3_hooks.10 llr_3_hooks.11 llr_3_hooks.8 llr_3_hooks.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
    begin

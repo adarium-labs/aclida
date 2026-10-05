@@ -94,6 +94,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Register_Tests;
 
    procedure Test_Root_Page_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -105,6 +106,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Test_Root_Page_Name;
 
    procedure Test_Child_Page_Names (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -119,6 +121,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Test_Child_Page_Names;
 
    procedure Test_Custom_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -130,6 +133,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Test_Custom_Separator;
 
    procedure Test_Spaces_Become_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -186,6 +190,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Register_Tests;
 
    procedure Test_Filename_Section_Suffix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -200,6 +205,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Test_Filename_Section_Suffix;
 
    procedure Test_Filename_Uses_Configured_Separator_And_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -240,6 +246,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Register_Tests;
 
    procedure Test_Refs_And_Files_Share_One_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Token : constant String := Aclida_Docgen.Filename.Page_Name (Names ("myapp", "install"), "-");
       File  : constant String := Aclida_Docgen.Filename.Page_Filename (Names ("myapp", "install"), "-", 1);
@@ -292,6 +299,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Register_Tests;
 
    procedure Test_Extension_Parameterised_Filename (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Token : constant String := Aclida_Docgen.Filename.Page_Name (Names ("myapp", "install"), "-");
    begin
@@ -312,6 +320,7 @@ package body Aclida_Docgen_Filename_Tests is
    end Test_Extension_Parameterised_Filename;
 
    procedure Test_Man_Wrapper_Uses_The_Same_Builder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert

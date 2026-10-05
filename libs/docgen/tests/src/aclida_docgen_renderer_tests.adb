@@ -297,6 +297,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Minimal_Root_Page_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Page_Text : constant String :=
         Body_Of (Render_Ok (Doc_Of (New_Cmd ("myapp", "Test application"), Title => "app", Version => "0.1.0")), 1);
@@ -334,6 +336,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Minimal_Root_Page_Bytes;
 
    procedure Test_Name_Falls_Back_To_Info_Title (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Page_Text : constant String := Body_Of (Render_Ok (Doc_Of (New_Cmd ("myapp"), Title => "Fallback App")), 1);
    begin
@@ -343,6 +347,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Name_Falls_Back_To_Info_Title;
 
    procedure Test_Empty_Name_Line_Is_Invalid_Dump (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Render_Must_Fail
@@ -389,6 +395,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Mandatory_Sections_Lead_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -436,6 +444,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Mandatory_Sections_Lead_In_Order;
 
    procedure Test_Section_Order_Table_And_Headings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert
@@ -534,6 +544,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Ref_Tree;
 
    procedure Test_Subcommands_Dedicated_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Pages        : constant Renderer.Page_Vectors.Vector := Render_Ok (Ref_Tree);
       Root_Page    : constant String := Body_Of (Pages, 1);
@@ -554,6 +566,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Subcommands_Dedicated_Section;
 
    procedure Test_See_Also_Parent_Siblings_Sorted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Pages        : constant Renderer.Page_Vectors.Vector := Render_Ok (Ref_Tree);
       Install_Page : constant String := Body_Of (Pages, 2);
@@ -620,6 +634,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Synopsis_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       declare
@@ -674,6 +690,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Synopsis_Placeholders;
 
    procedure Test_Direct_Mode_Suppresses_Options_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -686,6 +704,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Direct_Mode_Suppresses_Options_Placeholder;
 
    procedure Test_Option_Value_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root     : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D        : Model.Document := Doc_Of (Root, Title => "app");
@@ -821,6 +841,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Annotation_Fixed_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -845,6 +867,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Annotation_Fixed_Order;
 
    procedure Test_Deprecated_Marking (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -859,6 +883,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Deprecated_Marking;
 
    procedure Test_Deprecated_Command_Marking (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       declare
@@ -887,6 +913,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Deprecated_Command_Marking;
 
    procedure Test_Default_Value_Display (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -900,6 +928,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Default_Value_Display;
 
    procedure Test_Category_Grouping_First_Encounter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root        : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D           : Model.Document := Doc_Of (Root, Title => "app");
@@ -928,6 +958,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Category_Grouping_First_Encounter;
 
    procedure Test_Hidden_Options_Filtered (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root       : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D          : Model.Document := Doc_Of (Root, Title => "app");
@@ -952,6 +984,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Value_Opt;
 
    procedure Test_Repeatable_Option_Entry (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -972,6 +1006,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Repeatable_Option_Entry;
 
    procedure Test_Repeatable_Required_Option_Entry (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -993,6 +1029,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Repeatable_Required_Option_Entry;
 
    procedure Test_Repeatable_Flag_Entry (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -1019,6 +1057,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Repeatable_Flag_Entry;
 
    procedure Test_Examples_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -1055,6 +1095,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Examples_Section;
 
    procedure Test_Last_Wins_And_Variadic_Occurrence_Rendering (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root      : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D         : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -1088,6 +1130,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Last_Wins_And_Variadic_Occurrence_Rendering;
 
    procedure Test_Default_Hint_Renders_As_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D      : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -1132,6 +1176,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Default_Hint_Renders_As_Default;
 
    procedure Test_Optional_Value_Head (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D     : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -1173,6 +1219,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Optional_Value_Head;
 
    procedure Test_Delimiter_Annotation_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D       : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -1226,6 +1274,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Delimiter_Annotation_Position;
 
    procedure Test_Value_Surface_Absent_Renders_As_Before (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D     : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -1326,6 +1376,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Leaf_Page_Of;
 
    procedure Test_Inherited_Derivation_Nearest_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Leaf_Page       : constant String := Leaf_Page_Of;
       Inherited_Pos   : constant Natural := Section_Pos (Leaf_Page, "OPTIONS INHERITED FROM PARENT COMMANDS");
@@ -1345,6 +1397,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Inherited_Derivation_Nearest_Wins;
 
    procedure Test_Root_Has_No_Inherited_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Pages     : constant Renderer.Page_Vectors.Vector := Render_Ok (Inherited_Tree);
       Root_Page : constant String := Body_Of (Pages, 1);
@@ -1361,6 +1415,8 @@ package body Aclida_Docgen_Renderer_Tests is
 
    --  Tree: root(--shared, --root-only [not inheritable]) -> leaf(--leaf).
    procedure Test_Non_Inheritable_Option_Not_Inherited (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root      : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       Leaf      : constant Model.Command_Ptr := New_Cmd ("leaf", "Leaf level");
@@ -1385,6 +1441,8 @@ package body Aclida_Docgen_Renderer_Tests is
    --  Tree: root(--manual [hint], --color [optional value], --exclude
    --  [delimiters]) -> leaf(--leaf).
    procedure Test_Inherited_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       Leaf    : constant Model.Command_Ptr := New_Cmd ("leaf", "Leaf level");
@@ -1474,6 +1532,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Env_Names_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -1502,6 +1562,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Env_Names_Verbatim;
 
    procedure Test_Env_Names_Fallback_Entries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -1532,6 +1594,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Env_Names_Fallback_Entries;
 
    procedure Test_Env_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root     : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D        : constant Model.Document := Doc_Of (Root, Title => "app");
@@ -1599,6 +1663,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Exit_Status_Declaration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -1626,6 +1692,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Exit_Status_Declaration_Order;
 
    procedure Test_Authors_Root_Only_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -1677,6 +1745,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Topic_Runs_Through_Same_Pipeline (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root      : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       Topic_Cmd : constant Model.Command_Ptr := New_Cmd ("basics", "Basics topic");
@@ -1755,6 +1825,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Suppression_Of_Optional_Sections (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -1777,6 +1849,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Suppression_Of_Optional_Sections;
 
    procedure Test_Hidden_Commands_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       Secret : constant Model.Command_Ptr := New_Cmd ("secret", "Hidden command");
@@ -1795,6 +1869,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Hidden_Commands_Excluded;
 
    procedure Test_Filename_Collision_Is_Invalid_Dump (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -1813,6 +1889,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Filename_Collision_Is_Invalid_Dump;
 
    procedure Test_Two_Runs_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       D      : constant Model.Document := Ref_Tree;
       First  : constant Renderer.Page_Vectors.Vector := Render_Ok (D);
@@ -1827,6 +1905,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Two_Runs_Byte_Identical;
 
    procedure Test_Unicode_Content_Stays_Pure_Ascii (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Model text is decoded UTF-8 (section 3.2): the man renderer is the
       --  side that re-encodes it to \[uXXXX].
@@ -1877,6 +1957,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Extras_Merge_Dedupe_And_Sort (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D     : Model.Document := Doc_Of (Root, Title => "app");
@@ -1953,6 +2035,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Chain_Of_Walks_The_Tree (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Tree       : constant Model.Document := Inherited_Tree;
       Mid        : constant Model.Command_Ptr := Model.Command_Ptr_Vectors.Element (Tree.Root.all.Subcommands, 1);
@@ -1972,6 +2056,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Chain_Of_Walks_The_Tree;
 
    procedure Test_Visible_Subcommands_Filters_Hidden (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       First   : constant Model.Command_Ptr := New_Cmd ("first", "First");
@@ -1994,6 +2080,8 @@ package body Aclida_Docgen_Renderer_Tests is
    end Test_Visible_Subcommands_Filters_Hidden;
 
    procedure Test_Placeholder_Derivation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Value_Holder : Model.Option_Node := Opt ("--take", "", "");
       Pos_Name     : Model.Argument_Node := (others => <>);

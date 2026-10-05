@@ -78,6 +78,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Register_Tests;
 
    procedure Test_Create_Mutually_Exclusive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Verbose_Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
       Quiet_Flag   : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("quiet"));
@@ -89,6 +91,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_Create_Mutually_Exclusive;
 
    procedure Test_Create_At_Least_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       From_File  : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("from-file"));
       From_Stdin : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("from-stdin"));
@@ -99,6 +103,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_Create_At_Least_One;
 
    procedure Test_Create_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Mode_A : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("mode-a"));
       Mode_B : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("mode-b"));
@@ -111,6 +117,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_Create_Exactly_One;
 
    procedure Test_Create_Co_Occurring (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Encrypt : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("encrypt"));
       Sign    : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("sign"));
@@ -121,6 +129,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_Create_Co_Occurring;
 
    procedure Test_Create_Requires_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Compress : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("compress"));
       Output   : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("output"));
@@ -131,6 +141,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_Create_Requires_Single;
 
    procedure Test_Create_Requires_Multiple (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       SSL  : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("ssl"));
       Cert : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("cert"));
@@ -142,6 +154,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_Create_Requires_Multiple;
 
    procedure Test_Create_Implies (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Debug   : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("debug"));
       Verbose : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
@@ -152,6 +166,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_Create_Implies;
 
    procedure Test_Create_Conflicts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Json : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("json"));
       Xml  : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("xml"));
@@ -201,6 +217,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Register_Tests;
 
    procedure Test_When_Less_Than_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option       : constant Age_Options.Argument_Access :=
         Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -212,6 +230,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_When_Less_Than_Requires;
 
    procedure Test_When_Less_Than_Forbids (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option     : constant Age_Options.Argument_Access :=
         Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -223,6 +243,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_When_Less_Than_Forbids;
 
    procedure Test_When_Greater_Than_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option      : constant Age_Options.Argument_Access :=
         Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -234,6 +256,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_When_Greater_Than_Requires;
 
    procedure Test_When_Greater_Than_Forbids (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option       : constant Age_Options.Argument_Access :=
         Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -245,6 +269,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_When_Greater_Than_Forbids;
 
    procedure Test_When_In_Range_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option   : constant Age_Options.Argument_Access :=
         Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -256,6 +282,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_When_In_Range_Requires;
 
    procedure Test_When_In_Range_Forbids (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option     : constant Age_Options.Argument_Access :=
         Age_Options.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -296,6 +324,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Register_Tests;
 
    procedure Test_When_Value_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Auth_Option : constant Auth_Options.Argument_Access :=
         Auth_Options.Create_Option
@@ -311,6 +341,8 @@ package body Aclida_Typed_Relationships_Tests is
    end Test_When_Value_Requires;
 
    procedure Test_When_Value_Forbids (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.16 llr_9_val.17
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Auth_Option : constant Auth_Options.Argument_Access :=
         Auth_Options.Create_Option

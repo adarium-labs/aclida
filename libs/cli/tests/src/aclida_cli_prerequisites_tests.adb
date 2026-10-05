@@ -166,6 +166,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-016)
    procedure Test_Add_Prerequisite_Registers_In_Order (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.1
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -194,6 +195,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-016)
    procedure Test_Prerequisites_Are_Associated_With_Specific_Commands (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.1
       pragma Unreferenced (T);
       Registry      : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Command  : constant Cmd.Command :=
@@ -225,6 +227,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-017)
    procedure Test_Metadata_Prerequisite_Builders (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       Presence_Prerequisite : constant Pri.Prerequisite_Definition :=
         Pri.Require_Metadata (To_String_Type ("profile"), To_String_Type ("profile required"));
@@ -257,6 +260,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-017)
    procedure Test_Filesystem_Prerequisite_Builders (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       File_Prerequisite      : constant Pri.Prerequisite_Definition :=
         Pri.Require_File (To_String_Type ("/tmp/config.yml"), To_String_Type ("config file required"));
@@ -271,6 +275,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-017)
    procedure Test_Environment_Prerequisite_Builders (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       Presence_Prerequisite : constant Pri.Prerequisite_Definition :=
         Pri.Require_Environment (To_String_Type ("ACLIDA_TOKEN"), To_String_Type ("token required"));
@@ -300,6 +305,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-017)
    procedure Test_Predicate_Prerequisite_Builder (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.2
       pragma Unreferenced (T);
       Predicate_Prerequisite : constant Pri.Prerequisite_Definition :=
         Pri.Require_Predicate
@@ -323,6 +329,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-018)
    procedure Test_Evaluate_All_Uses_Registration_Order (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.3
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("verify"), To_String_Type ("Verify state"));
       Context            : Ctx.Execution_Context := Create_Context_For (Command_Definition);
@@ -349,6 +356,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-018)
    procedure Test_Evaluate_All_Short_Circuits_On_Failure (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.3
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("publish"), To_String_Type ("Publish artifacts"));
@@ -383,6 +391,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-019)
    procedure Test_Custom_Failure_Message_Is_Reported (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.4
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -406,6 +415,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-019)
    procedure Test_Default_Failure_Message_Is_Informative (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.4
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -434,6 +444,7 @@ package body Aclida_CLI_Prerequisites_Tests is
    --  @relation(FUNC-CMD-020)
    --  @relation(FUNC-CMD-019)
    procedure Test_Execution_Prerequisite_Failure_Stops_Pre_Hooks_And_Handler (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.4 llr_2_cmd_prerequisites.5
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
       Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
@@ -464,6 +475,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-020)
    procedure Test_Phase_Order_Places_Prerequisites_Between_Validation_And_Pre_Hooks (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -479,6 +491,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-020)
    procedure Test_Pre_Prerequisite_Middleware_Can_Bypass_Checks (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.5
       pragma Unreferenced (T);
       Engine             : Exec.Execution_Engine := Exec.Create_Engine;
       Command_Definition : Cmd.Command := Cmd.Make_Command (To_String_Type ("ship"), To_String_Type ("Ship release"));
@@ -517,6 +530,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
    --  @relation(FUNC-CMD-021)
    procedure Test_Spark_Compatible_Predicate_Is_Represented (T : in out Prerequisites_Test) is
+      --@covers llr_2_cmd_prerequisites.6
       pragma Unreferenced (T);
       Predicate_Prerequisite : constant Pri.Prerequisite_Definition :=
         Pri.Require_Predicate

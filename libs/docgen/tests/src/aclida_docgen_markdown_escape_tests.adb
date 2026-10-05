@@ -61,6 +61,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Register_Tests;
 
    procedure Test_Code_Span_Default_Fence (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Code_Span ("abc") = "`abc`", "the default fence is one backtick");
@@ -71,6 +72,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Test_Code_Span_Default_Fence;
 
    procedure Test_Code_Span_Backtick_Runs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Single : constant String := Code_Span ("a`b");
       Double : constant String := Code_Span ("a``b");
@@ -134,6 +136,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Register_Tests;
 
    procedure Test_Inline_Metacharacters_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Escape_Text ("plain text") = "plain text", "text without metacharacters is unchanged");
@@ -147,6 +150,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Test_Inline_Metacharacters_Escaped;
 
    procedure Test_Backslash_Escaped_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Escape_Text ("a\b") = "a\\b", "a literal backslash becomes a doubled backslash");
@@ -155,6 +159,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Test_Backslash_Escaped_First;
 
    procedure Test_Non_Ascii_Untouched (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       E_Acute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Grinning : constant String :=
@@ -206,6 +211,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Register_Tests;
 
    procedure Test_Block_Guard_Characters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Escape_Text ("# heading") = "\# heading", "an ATX heading start is escaped");
@@ -218,6 +224,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Test_Block_Guard_Characters;
 
    procedure Test_Block_Guard_Ordered_Lists (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Escape_Text ("1. item") = "1\. item", "the ordered-list marker period is escaped (CommonMark)");
@@ -225,6 +232,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Test_Block_Guard_Ordered_Lists;
 
    procedure Test_Block_Guard_Only_At_Line_Start (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Escape_Text ("not # a heading") = "not # a heading", "a mid-line hash needs no guard");
@@ -274,6 +282,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Register_Tests;
 
    procedure Test_Table_Cell_Collapses_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Escape_Table_Cell ("single line") = "single line", "a plain cell is unchanged");
@@ -285,6 +294,7 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    end Test_Table_Cell_Collapses_LF;
 
    procedure Test_Table_Cell_Keeps_Pipe_Escaping (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Escape_Table_Cell ("a|b") = "a\|b", "a pipe in a cell is escaped (FUNC-MKDN-016's mandated \|)");

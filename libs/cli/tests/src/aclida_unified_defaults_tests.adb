@@ -20,6 +20,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-010)
    procedure Test_Help_Layout_Constants (T : in out Defaults_Test) is
+      --@covers llr_19_config.4
       pragma Unreferenced (T);
    begin
       Assert
@@ -36,6 +37,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
    procedure Test_Help_String_Defaults (T : in out Defaults_Test) is
+      --@covers llr_19_config.6 llr_19_config.7
       pragma Unreferenced (T);
    begin
       Assert (not Is_Empty (Aclida.Defaults.Title_Options_Default), "Title_Options_Default should be non-empty");
@@ -48,6 +50,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-021)
    procedure Test_Error_Threshold_Constants (T : in out Defaults_Test) is
+      --@covers llr_19_config.9
       pragma Unreferenced (T);
    begin
       Assert (Aclida.Defaults.Default_Max_Levenshtein_Distance = 3, "Default_Max_Levenshtein_Distance should be 3");
@@ -59,6 +62,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-020)
    procedure Test_Error_String_Defaults (T : in out Defaults_Test) is
+      --@covers llr_19_config.8
       pragma Unreferenced (T);
    begin
       Assert
@@ -77,6 +81,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-030)
    procedure Test_Completion_Defaults (T : in out Defaults_Test) is
+      --@covers llr_19_config.10
       pragma Unreferenced (T);
    begin
       Assert (Aclida.Defaults.Default_Max_Completion_Items = 256, "Default_Max_Completion_Items should be 256");
@@ -84,6 +89,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-051)
    procedure Test_Builtin_Command_Defaults (T : in out Defaults_Test) is
+      --@covers llr_19_config.12
       pragma Unreferenced (T);
    begin
       Assert
@@ -101,6 +107,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-003)
    procedure Test_Config_Default_Initialization (T : in out Defaults_Test) is
+      --@covers llr_19_config.3
       pragma Unreferenced (T);
    begin
       Assert
@@ -124,6 +131,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-003)
    procedure Test_Config_Function_Pointer_Override (T : in out Defaults_Test) is
+      --@covers llr_19_config.3
       pragma Unreferenced (T);
 
       function Custom_Title return String_Type is
@@ -142,6 +150,7 @@ package body Aclida_Unified_Defaults_Tests is
 
    --  @relation(FUNC-CONF-052)
    procedure Test_Exit_Codes (T : in out Defaults_Test) is
+      --@covers llr_19_config.13
       pragma Unreferenced (T);
    begin
       --  The ordering relationship between exit codes is the meaningful invariant.

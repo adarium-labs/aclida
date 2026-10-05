@@ -159,6 +159,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    --  @relation(FUNC-REFLOW-040)
    procedure Test_Ansi_Sgr_Width_Zero_In_Wrap (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.1
       pragma Unreferenced (T);
       --  "ABCDE" with SGR red around it -- should fit in Width=5 because
       --  the SGR bytes do not count towards visible width.
@@ -178,6 +179,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    --  @relation(FUNC-REFLOW-041)
    procedure Test_Ansi_Preserve_True_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.2
       pragma Unreferenced (T);
       --  With Preserve_Ansi=True (default) and a wrap at a line break, the reset
       --  ESC[0m must be injected at the break point.
@@ -210,6 +212,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    --  @relation(FUNC-REFLOW-041)
    procedure Test_Ansi_Preserve_False_No_Injection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.2
       pragma Unreferenced (T);
       --  Preserve_Ansi=False: bytes pass through opaquely; NO additional ESC[0m
       --  or style-replay bytes are injected.
@@ -235,6 +238,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    --  @relation(FUNC-REFLOW-042)
    procedure Test_Ansi_Reset_Emitted_At_Line_Break (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.3
       pragma Unreferenced (T);
       --  "AB CD" with SGR red active, Width=3.
       --  Line 1: "AB" (2 cols); line 2: "CD" (2 cols).
@@ -261,6 +265,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    --  @relation(FUNC-REFLOW-043)
    procedure Test_Ansi_Styles_Replayed_After_Indent_On_Next_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.4
       pragma Unreferenced (T);
       --  SGR red active across a line break.
       --  On the second line, after the (empty) Subsequent_Indent, ESC[31m must be re-emitted.
@@ -291,6 +296,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    --  @relation(FUNC-REFLOW-044)
    procedure Test_Ansi_Malformed_Escape_Dropped_Silently (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.5
       pragma Unreferenced (T);
       --  A bare ESC followed by a non-sequence byte should be dropped silently.
       --  Use ESC followed by 0x60 (backtick) -- not a recognised sequence introducer.
@@ -306,6 +312,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    --  @relation(FUNC-REFLOW-045)
    procedure Test_Ansi_Nested_Sgr_Stacking (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.6
       pragma Unreferenced (T);
       --  Two SGR sequences applied before a wrap point.
       --  After the line break both ESC[31m and ESC[1m must be replayed.
@@ -343,6 +350,7 @@ package body Aclida_Reflow_Ansi_Tests is
 
    --  @relation(FUNC-REFLOW-046)
    procedure Test_Ansi_Sgr_Zero_Clears_Stack (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.7
       pragma Unreferenced (T);
       --  ESC[31m text ESC[1;0m text2 -- after the reset, style stack is empty.
       --  When text2 wraps there must be no ESC[31m style replay (stack is empty).
@@ -376,6 +384,7 @@ package body Aclida_Reflow_Ansi_Tests is
    --  @relation(FUNC-REFLOW-042)
    --  @relation(FUNC-REFLOW-043)
    procedure Test_Ansi_Golden_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_36_reflow_ansi.3 llr_36_reflow_ansi.4
       pragma Unreferenced (T);
       --  Golden fixture from tech-spec canonical spec s6.4:
       --  Input:  "Hello " ESC[31;1m "World" ESC[0m " of Reflow"

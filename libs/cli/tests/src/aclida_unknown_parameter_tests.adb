@@ -75,6 +75,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Default_Mode_Is_Strict (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
@@ -86,6 +87,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Set_Mode_Permissive (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
@@ -98,6 +100,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Set_Mode_Collector (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
@@ -110,6 +113,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Set_Per_Command_Mode (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => To_String_Type ("Test application"));
@@ -139,6 +143,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Strict_Rejects_Unknown_Long_Option (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("--unknown");
       Options    : constant Par.Option_Vector := Known_Verbose_Options;
@@ -149,6 +154,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Strict_Rejects_Unknown_Short_Option (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("-x");
       Options    : constant Par.Option_Vector := Known_Verbose_Options;
@@ -159,6 +165,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Strict_Accepts_Known_Options (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("-v --output=file.txt");
       Options    : constant Par.Option_Vector := Known_Verbose_And_Output_Options;
@@ -175,6 +182,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Permissive_Ignores_Unknown_Long_Option (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("--unknown --verbose");
       Options    : constant Par.Option_Vector := Known_Verbose_Options;
@@ -187,6 +195,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Permissive_Ignores_Unknown_Short_Option (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("-x -v");
       Options    : constant Par.Option_Vector := Known_Verbose_Options;
@@ -199,6 +208,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Permissive_Preserves_Known_Options (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("--unknown -v --output=result.txt --bogus");
       Options    : constant Par.Option_Vector := Known_Verbose_And_Output_Options;
@@ -219,6 +229,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Collector_Stores_Unknown_Long_Option (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("--unknown");
       Options    : constant Par.Option_Vector := Known_Verbose_Options;
@@ -230,6 +241,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Collector_Stores_Unknown_With_Equals_Value (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("--unknown=foo");
       Options    : constant Par.Option_Vector := Known_Verbose_Options;
@@ -246,6 +258,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Collector_Stores_Multiple_Unknowns (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("--foo --bar");
       Options    : constant Par.Option_Vector := Known_Verbose_Options;
@@ -257,6 +270,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Collector_Unknown_Is_Long (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result    : constant Lex.Tokenize_Result := Tokenize_OK ("--long-form -x");
       Options       : constant Par.Option_Vector := Known_Verbose_Options;
@@ -277,6 +291,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Collector_Preserves_Known_Options (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Tokenize_OK ("-v --unknown --output=file.txt");
       Options    : constant Par.Option_Vector := Known_Verbose_And_Output_Options;
@@ -297,6 +312,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Context_No_Unknown_Parameters_By_Default (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Context : constant Ctx.Execution_Context := Ctx.Create_Context;
    begin
@@ -306,6 +322,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_Context_Add_And_Retrieve_Unknown (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Context   : Ctx.Execution_Context := Ctx.Create_Context;
       Param     : constant AST.Unknown_Parameter :=
@@ -333,6 +350,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_AST_Empty_Tree_No_Unknowns (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Tree : constant AST.Parse_Tree := AST.Empty_Tree;
    begin
@@ -341,6 +359,7 @@ package body Aclida_Unknown_Parameter_Tests is
 
    --  @relation(FUNC-PARSE-007)
    procedure Test_AST_Add_Unknown (T : in out Unknown_Param_Test) is
+      --@covers llr_8_parse.9
       pragma Unreferenced (T);
       Tree      : AST.Parse_Tree := AST.Empty_Tree;
       Param     : constant AST.Unknown_Parameter :=

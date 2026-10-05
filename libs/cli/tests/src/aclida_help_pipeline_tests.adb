@@ -123,6 +123,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Build_Returns_Document (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
@@ -138,6 +139,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Build_Width_Propagated (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
@@ -150,6 +152,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Build_Has_Usage_Section (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Path  : constant Cmd.Command_Path := Root_Path (R);
@@ -168,6 +171,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Build_Has_Options_Section (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Path  : constant Cmd.Command_Path := Root_Path (R);
@@ -186,6 +190,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Build_Hidden_Section_Excluded (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
@@ -213,6 +218,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Build_Custom_Section_Order (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Path  : constant Cmd.Command_Path := Root_Path (R);
@@ -252,6 +258,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Non_Empty_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
@@ -265,6 +272,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Width_Respected (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       --  Build with width 40 (very narrow) and verify each line fits.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
@@ -294,6 +302,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Render_Custom_Renderer_Invoked (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       --  Install a custom renderer for Section_Usage that always emits a
       --  recognizable sentinel string, then check it appears in the output.
@@ -315,6 +324,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Hidden_Section_Absent (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
@@ -339,6 +349,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Word_Wrap_Wraps_Long_Text (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       Long_Text : constant String_Type :=
         To_String_Type
@@ -358,6 +369,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Word_Wrap_Preserves_Short_Text (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       Short_Text : constant String_Type := To_String_Type ("Short.");
       Wrapped    : constant String_Type := Layout.Word_Wrap (Short_Text, 80);
@@ -368,6 +380,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Pad_Right_Exact_Width (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       Text   : constant String_Type := To_String_Type ("hello");
       Padded : constant String_Type := Layout.Pad_Right (Text, 10);
@@ -377,6 +390,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Pad_Right_Already_Width (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       Text   : constant String_Type := To_String_Type ("hello");
       Padded : constant String_Type := Layout.Pad_Right (Text, 5);
@@ -387,6 +401,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Basic (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       Entries  : Help.Definition_List (Help.Max_Entries_Per_Section);
       Entry_1  : Help.Definition_Entry;
@@ -413,6 +428,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Capped (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       Entries  : Help.Definition_List (Help.Max_Entries_Per_Section);
       Entry_1  : Help.Definition_Entry;
@@ -432,6 +448,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Definition_List_Aligned (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       Entries    : Help.Definition_List (Help.Max_Entries_Per_Section);
       Entry_1    : Help.Definition_Entry;
@@ -470,6 +487,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Hide_Section_Excludes_From_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -485,6 +503,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Show_Section_Restores_Visibility (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -501,6 +520,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Hide_Protected_Usage_Section_Is_Ignored (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -516,6 +536,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Hide_Protected_Header_Section_Is_Ignored (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -532,6 +553,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Section_Order_Honored (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Order : constant Root.Section_Order_Array :=
@@ -568,6 +590,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Section_Renderer_Invoked (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -583,6 +606,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Clear_Section_Renderer_Restores_Default (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -599,6 +623,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Command_Category_Display_Priority (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -610,6 +635,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Option_Category_Display_Priority (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -625,6 +651,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Generate_Help_Returns_Non_Empty (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Output : constant String_Type := Root.Generate_Help (R, Width => 80);
@@ -634,6 +661,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Generate_Help_Width_Applied (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       --  Build with a narrow width and verify the output respects it.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
@@ -658,6 +686,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Generate_Help_Custom_Order_Reflected (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Order : constant Root.Section_Order_Array :=
@@ -684,6 +713,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Generate_Help_Hidden_Section_Absent (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -699,6 +729,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Generate_Help_Subcommand (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Sub    : Cmd.Command :=
@@ -856,6 +887,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Usage_Line_Starts_With_Program_Name (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       --  Build without a path (Use_Path = False) — the usage line must begin
       --  with "Usage: " & Get_Name (Root_Cmd) per §4.2.1 (no double space).
@@ -873,6 +905,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Usage_Line_With_Path_Starts_With_Program_Name (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       --  Build with a path (Use_Path = True) — the usage line must still
       --  begin with "Usage: testapp" (program name included in path).
@@ -888,6 +921,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Authors_Single_Line_Two_Authors (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       --  §4.2.1 Pass A: two authors → single line "authors: A, B".
       R    : constant Root.Root_Command_Access := Make_Test_Root;
@@ -907,6 +941,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Authors_Empty_No_Authors_Line (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       --  §4.2.1 Pass A: empty authors list → no "authors:" line at all.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
@@ -922,6 +957,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-007)
    procedure Test_Default_Value_Annotation_In_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.7
       pragma Unreferenced (T);
       --  §4.2.1: Annot_Default_Value emitted for options with a default.
       R      : constant Root.Root_Command_Access := Make_Annotated_Root;
@@ -934,6 +970,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-006)
    procedure Test_Allowed_Values_Annotation_In_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.6
       pragma Unreferenced (T);
       --  §4.2.1: Annot_Allowed_Values emitted for typed integer options (range).
       R      : constant Root.Root_Command_Access := Make_Annotated_Root;
@@ -947,6 +984,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-008)
    procedure Test_Deprecated_Annotation_In_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.8
       pragma Unreferenced (T);
       --  §4.2.1: Annot_Deprecated emitted for deprecated flags.
       R      : constant Root.Root_Command_Access := Make_Annotated_Root;
@@ -957,6 +995,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Negatable_Flag_Syntax_In_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
@@ -966,6 +1005,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-VAL-007)
    procedure Test_Visible_Flag_Default_In_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_9_val.8 llr_9_val.9
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command
@@ -990,6 +1030,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-001)
    --  @relation(FUNC-HELP-013)
    procedure Test_Usage_Line_Lists_Positional_Arguments_In_Order (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1 llr_12_help.13
       pragma Unreferenced (T);
       R                   : constant Root.Root_Command_Access := Make_Positional_Root;
       Full_Output         : constant String_Type := Root.Generate_Help (R, Width => 120);
@@ -1013,6 +1054,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-001)
    --  @relation(FUNC-HELP-014)
    procedure Test_Positional_Arguments_Render_In_Arguments_Section (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1 llr_12_help.14
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access := Make_Positional_Root;
       Full_Output        : constant String_Type := Root.Generate_Help (R, Width => 120);
@@ -1053,6 +1095,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    procedure Test_Options_Section_Excludes_Positional_Arguments (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1 llr_12_help.13 llr_12_help.14
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access := Make_Positional_Root;
       Full_Output        : constant String_Type := Root.Generate_Help (R, Width => 120);
@@ -1091,6 +1134,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-013)
    procedure Test_Required_Variadic_Token_In_Usage_Line (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.13
       pragma Unreferenced (T);
       --  The required-variadic positional "sources" must appear in the usage
       --  line as <sources…> (U+2026) or <sources...> (ASCII fallback).
@@ -1110,6 +1154,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-013)
    procedure Test_Required_Variadic_Token_Not_Old_Form_In_Usage_Line (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.13
       pragma Unreferenced (T);
       --  The old form "<sources>..." (ellipsis outside brackets) must NOT appear.
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
@@ -1122,6 +1167,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-014)
    procedure Test_Required_Variadic_Token_In_Arguments_Table (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.14
       pragma Unreferenced (T);
       --  The required-variadic positional "sources" must appear in the
       --  Arguments section left column as <sources…> / <sources...>.
@@ -1144,6 +1190,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-014)
    procedure Test_Required_Variadic_Token_Not_Old_Form_In_Arguments_Table (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.14
       pragma Unreferenced (T);
       --  The old form "<sources>..." must NOT appear anywhere in the output.
       R      : constant Root.Root_Command_Access := Make_Positional_Root;
@@ -1157,6 +1204,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    procedure Test_Optional_Variadic_Token_Shape (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.13 llr_12_help.14
       pragma Unreferenced (T);
       --  An optional-variadic positional (Zero_Or_More / Any_Count) must use
       --  the bracket form [name…] / [name...], NOT <name…>.
@@ -1186,6 +1234,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-013)
    procedure Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.13
       pragma Unreferenced (T);
       --  A non-variadic positional ("input", "output", "format") must NOT
       --  have any ellipsis suffix in the usage line.
@@ -1209,6 +1258,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    procedure Test_Variadic_Option_Ellipsis_In_Options_Table (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.13 llr_12_help.14
       pragma Unreferenced (T);
       --  A required-variadic option must render its meta placeholder with an
       --  ellipsis inside the angle brackets: --files <FILES…>.
@@ -1232,6 +1282,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  @relation(FUNC-HELP-013)
    --  @relation(FUNC-HELP-014)
    procedure Test_Variadic_Option_No_Old_Form_In_Options_Table (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.13 llr_12_help.14
       pragma Unreferenced (T);
       --  The old form "<FILES>..." (ellipsis outside brackets) must NOT appear
       --  in the Options section for a variadic option.
@@ -1245,6 +1296,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-008)
    procedure Test_Deprecated_Text_Precedes_Description_In_Default_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.8
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access := Make_Annotated_Root;
       Output   : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
@@ -1274,6 +1326,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  no arity annotation any more, so "(optional)" disappears from --port
    --  (FUNC-HELP-005 AC4); the remaining annotations keep their order.
    procedure Test_All_Five_Annotations_In_Canonical_Order (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.5 llr_12_help.6 llr_12_help.7 llr_12_help.8 llr_20_shell.6
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access := Make_Annotated_Root;
       Output     : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 120));
@@ -1293,6 +1346,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Default_Options_Format_Config_Returns_Config (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       --  Default config must be valid per Is_Valid_Options_Format_Config.
       Config : constant Root.Options_Format_Config := Root.Default_Options_Format_Config;
@@ -1304,6 +1358,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Get_Options_Format_Config_Roundtrip (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Config : constant Root.Options_Format_Config := Root.Default_Options_Format_Config;
@@ -1316,6 +1371,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Is_Valid_Options_Format_Config_Valid_Config (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       --  Construct a minimal valid config: one left-column field (long flag).
       Config : Root.Options_Format_Config;
@@ -1329,6 +1385,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Is_Valid_Options_Format_Config_Duplicate_Field_Invalid (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       --  Duplicate Field_Long_Flag → invalid per §4.7.4 rule 4.
       Config : Root.Options_Format_Config;
@@ -1344,6 +1401,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Field_Description_Placement_New_Line_In_Output (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Annotated_Root;
       Config : Root.Options_Format_Config;
@@ -1381,6 +1439,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Annotation_Field_Placement_Left_Is_Invalid (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       --  §4.7.4 rule 5: annotation fields (Field_Description, Field_Arity,
       --  Field_Default, …) must not use Placement_Left.
@@ -1401,6 +1460,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Options_Format_Config_Invalid_Config_Raises (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.4
       pragma Unreferenced (T);
       pragma Assertion_Policy (Pre => Check);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
@@ -1455,6 +1515,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-012)
    procedure Test_Group_Description_Renders_Between_Title_And_Entries (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.12
       pragma Unreferenced (T);
       --  §4.3.1: description appears after the group title and before entries.
       R         : constant Root.Root_Command_Access := Make_Grouped_Root;
@@ -1473,6 +1534,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-012)
    procedure Test_Group_Description_Blank_Line_Before_Entries (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.12
       pragma Unreferenced (T);
       --  §4.3.1 step 3: when both title and description are emitted, a blank
       --  line (LF) must separate the description from the definition list.
@@ -1496,6 +1558,7 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-012)
    procedure Test_Blank_Line_Between_Groups (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.12
       pragma Unreferenced (T);
       --  §4.3.1 step 5: a blank line must appear between consecutive groups.
       R        : constant Root.Root_Command_Access := Make_Grouped_Root;
@@ -1676,6 +1739,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  env annotation); no hint and no default -> no default annotation.
    --  @relation(FUNC-HELP-020)
    procedure Test_Default_Hint_Renders_Like_Default (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.20
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -1712,6 +1776,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  order, joined by ", " inside one annotation (option and positional).
    --  @relation(FUNC-HELP-007)
    procedure Test_Multi_Value_Default_Renders_Joined (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.7
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_Root;
       Two : String_Args.Value_Vector;
@@ -1748,6 +1813,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  "Environment variables:" section; an empty hint renders nothing.
    --  @relation(FUNC-HELP-020)
    procedure Test_Default_Hint_In_Env_Section (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.20
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -1788,6 +1854,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  never handed to the translation callback as a msgid.
    --  @relation(FUNC-HELP-020)
    procedure Test_Default_Hint_Not_Translated (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.20
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -1821,6 +1888,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  is not mandatory (Minimum_Required (Arity_In) = 0).
    --  @relation(FUNC-HELP-020)
    procedure Test_Env_Default_Hint_Precondition (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.20
       pragma Unreferenced (T);
    begin
       --  Mandatory entity (minimum 1) + non-empty hint: rejected.
@@ -1884,6 +1952,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  unaffected.
    --  @relation(FUNC-HELP-021)
    procedure Test_Optional_Value_Placeholder (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.21
       pragma Unreferenced (T);
       Both  : constant Root.Root_Command_Access := Make_Test_Root;
       Long  : constant Root.Root_Command_Access := Make_Test_Root;
@@ -1942,6 +2011,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  fallback).
    --  @relation(FUNC-HELP-021)
    procedure Test_Optional_Value_Multiple_Ellipsis (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.21
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -1978,6 +2048,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  the placeholder itself is unchanged.
    --  @relation(FUNC-HELP-021)
    procedure Test_Delimiter_Annotation (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.21
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -2030,6 +2101,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  Delimiters, Default, Allowed, Env, Deprecated.
    --  @relation(FUNC-HELP-021) @relation(FUNC-HELP-020)
    procedure Test_Delimiter_Annotation_IR_And_Order (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.20 llr_12_help.21
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -2112,6 +2184,7 @@ package body Aclida_Help_Pipeline_Tests is
    --  Annot_Delimiters in the IR).
    --  @relation(FUNC-HELP-021)
    procedure Test_Value_Surface_Absent_Renders_As_Before (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.21
       pragma Unreferenced (T);
       Annotated : constant Root.Root_Command_Access := Make_Annotated_Root;
       Variadic  : constant Root.Root_Command_Access := Make_Variadic_Option_Root;

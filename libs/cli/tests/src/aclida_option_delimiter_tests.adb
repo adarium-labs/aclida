@@ -272,6 +272,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  empty fields; "a,,b" keeps the middle empty field.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
    procedure Test_Field_Count_And_Empty_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.48 llr_8_parse.49
       pragma Unreferenced (T);
       Comma : constant String_Type := +",";
    begin
@@ -296,6 +297,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  every declared character.
    --  @relation(FUNC-PARSE-015)
    procedure Test_Field_Delimiter_Sets (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       Both : constant String_Type := +",;";
    begin
@@ -314,6 +316,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  Spans are code-point ranges in Raw; First > Last for an empty field.
    --  @relation(FUNC-PARSE-015)
    procedure Test_Field_Spans (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       Comma : constant String_Type := +",";
       S     : Ari.Field_Span;
@@ -343,6 +346,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  are code points, on every backend.
    --  @relation(FUNC-PARSE-015)
    procedure Test_Field_Non_ASCII_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       Dot     : constant String_Type := Decoded (MIDDLE_DOT_UTF_8);
       E_Acute : constant String_Type := Decoded (E_ACUTE_UTF_8);
@@ -370,6 +374,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  Get_Word_Capture and the Args.One_Word / Args.Variadic re-exports.
    --  @relation(FUNC-PARSE-015)
    procedure Test_Delimiter_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       Tag   : constant Args.Argument_Access := New_Tag;
       Semi  : constant Args.Argument_Access := New_Tag (Delims => ";,");
@@ -409,6 +414,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  declared character splits, empty fields kept.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
    procedure Test_Split_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.48 llr_8_parse.49
       pragma Unreferenced (T);
       Plain : constant Args.Argument_Access := New_Plain ("tags", Ari.One_Plus);
       Tag   : constant Args.Argument_Access := New_Tag;
@@ -446,6 +452,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  Captures_Following_Words, every branch.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_Captures_Following_Words (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
       Single    : constant Args.Argument_Access := New_Plain ("name");
       Multi     : constant Args.Argument_Access := New_Plain ("files", Ari.One_Plus);
@@ -471,6 +478,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  Has_Consistent_Value_Surface for the delimiter rules.
    --  @relation(FUNC-PARSE-015)
    procedure Test_Consistent_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       Plain     : constant Args.Argument_Access := New_Plain ("name");
       Multi     : constant Args.Argument_Access := New_Plain ("files", Ari.One_Plus);
@@ -506,6 +514,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  Root.Add_Option rejects an inconsistent declaration (precondition).
    --  @relation(FUNC-PARSE-015)
    procedure Test_Add_Option_Rejects_Inconsistent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
 
       function Add_Raises (Opt : Args.Argument_Access) return Boolean is
@@ -536,6 +545,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  Options_Equal compares them.
    --  @relation(FUNC-PARSE-015)
    procedure Test_Def_Delimiters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       Full      : constant Par.Option_Def :=
         Par.Def_Option ('t', +"tag", Is_Variadic => True, Max_Values => 3, Delimiters => +",;");
@@ -560,6 +570,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  shapes at parser level; the parser never splits a word.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_Parser_Counts_Fields (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
       Bounded : Par.Option_Vector (Par.Max_Options);
       Open    : Par.Option_Vector (Par.Max_Options);
@@ -608,6 +619,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  Word_Capture (all three overloads for integers).
    --  @relation(FUNC-PARSE-015)
    procedure Test_Typed_Generics_Accept_Delimiters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       Int_Opt   : constant Args.Argument_Access :=
         Port_Args.Create_Option
@@ -688,6 +700,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  precondition.
    --  @relation(FUNC-PARSE-015)
    procedure Test_AC6_Delimiters_On_Maximum_One_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
    begin
       Assert (Delimited_Default_Arity_Raises, "015-AC6: Delimiters with the default arity (exactly 1) must fail");
@@ -698,6 +711,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  ADR-0031 ergonomics: the precondition names the rule and the fix.
    --  @relation(FUNC-PARSE-015)
    procedure Test_Precondition_Message_Names_The_Fix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       Expected : constant String :=
         "Create_Option: Delimiters need an arity maximum > 1 (use Arity_In => Args.One_Plus)";
@@ -718,6 +732,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  AC11: Variadic without delimiters fails the factory precondition.
    --  @relation(FUNC-PARSE-015)
    procedure Test_AC11_Variadic_Without_Delimiters_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
    begin
       Assert (Variadic_No_Delimiter_Raises, "015-AC11: Word_Capture => Variadic without Delimiters must fail");
@@ -733,6 +748,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  AC1: --tag a,b;c gives a, b, c in order.
    --  @relation(FUNC-PARSE-015)
    procedure Test_AC1_Split_On_Every_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Tag : constant Args.Argument_Access := New_Tag;
@@ -746,6 +762,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  AC2: --tag=a,b and -ta,b give a, b.
    --  @relation(FUNC-PARSE-015)
    procedure Test_AC2_Attached_Forms_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
 
       procedure Check (Line : String) is
@@ -765,6 +782,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  AC3: --tag a,,b gives a, "", b.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-030)
    procedure Test_AC3_Empty_Field_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.48 llr_8_parse.49
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Tag : constant Args.Argument_Access := New_Tag;
@@ -781,6 +799,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  violation (three values after splitting).
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_AC4_Split_Values_Count_Toward_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
 
       function New_Pair return Args.Argument_Access
@@ -811,6 +830,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  AC5: --tag a,b without declared delimiters: one value 'a,b'.
    --  @relation(FUNC-PARSE-015)
    procedure Test_AC5_No_Delimiter_No_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Tag : constant Args.Argument_Access := New_Plain ("tag", Ari.One_Plus);
@@ -824,6 +844,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  AC7: --tag a,b --tag c on a Repeatable option gives a, b, c.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-025)
    procedure Test_AC7_Repeatable_Occurrences_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Tag : constant Args.Argument_Access := New_Tag (Policy => Occ.Repeatable);
@@ -839,6 +860,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  §4.7.1).  --port 80,443 binds both values.
    --  @relation(FUNC-PARSE-015)
    procedure Test_AC8_Each_Field_Converted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18
       pragma Unreferenced (T);
 
       function New_Port return Args.Argument_Access
@@ -902,6 +924,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  without, 'c' is a surplus token with the list hint '--tag a,b,c'.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-023)
    procedure Test_AC9_One_Word_Hands_On_Next_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.26 llr_8_parse.27 llr_8_parse.28
       pragma Unreferenced (T);
    begin
       declare
@@ -949,6 +972,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  'd' on; --tag a,b c,d takes both words (four values, arity error).
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_AC10_Variadic_Capture (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       declare

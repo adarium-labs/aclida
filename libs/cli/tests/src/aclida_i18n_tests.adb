@@ -439,6 +439,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Translate_Identity_When_No_Callback_Installed (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -454,6 +455,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Translate_Identity_Returns_Msgid_Never_Msgid_Plural (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -469,6 +471,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Active_Translation_Installed_False_By_Default (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -479,6 +482,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-002)
    procedure Test_Active_Locale_Empty_When_No_Seam_Active (T : in out I18n_Test) is
+      --@covers llr_16_i18n.2
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -492,6 +496,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    procedure Test_Translate_Invokes_Installed_Callback_Simple_Msgid (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3 llr_16_i18n.4
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -509,6 +514,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-001) @relation(FUNC-I18N-003)
    procedure Test_Translate_Contextual_Matches_Msgctxt_And_Msgid (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1 llr_16_i18n.3
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -530,6 +536,7 @@ package body Aclida_I18n_Tests is
    --  pass-through convention).  The framework must render that fallback
    --  verbatim — it never invents a translation of its own.
    procedure Test_Translate_Context_Mismatch_Returns_Msgid_Verbatim (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -547,6 +554,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Translate_Unknown_Msgid_Returned_Verbatim (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -564,6 +572,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Deactivate_Restores_Identity_Mapping (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -579,6 +588,7 @@ package body Aclida_I18n_Tests is
    --  Per the .ads contract a null Translator installs the identity
    --  mapping — the Deactivate equivalent.
    procedure Test_Activate_Null_Translator_Behaves_As_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -594,6 +604,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-002)
    procedure Test_Active_Translation_Installed_True_After_Activate (T : in out I18n_Test) is
+      --@covers llr_16_i18n.2 llr_16_i18n.3
       pragma Unreferenced (T);
       Active_Locale : String_Type;
    begin
@@ -616,6 +627,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-004)
    procedure Test_Plural_Tuple_Transmitted_Exactly_As_Sent (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -639,6 +651,7 @@ package body Aclida_I18n_Tests is
    --  The framework never pre-selects a plural form: the callback receives
    --  n as-is for every value and its return is rendered verbatim.
    procedure Test_Plural_Count_Forwarded_As_Is_For_All_Values (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Counts : constant array (1 .. 4) of Natural := [0, 1, 2, 100];
       Result : String_Type;
@@ -670,6 +683,7 @@ package body Aclida_I18n_Tests is
    --  the recorded fields are asserted against the values sent, proving
    --  the parameters travel AS-IS in the documented (fixed) order.
    procedure Test_Params_Arrive_As_Is_In_Documented_Order (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -701,6 +715,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-004)
    procedure Test_Unset_Params_Beyond_Count_Not_Repacked (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Req    : I18n.Translation_Request := Make_Simple ("{0}-only template");
       Result : String_Type;
@@ -728,6 +743,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-004)
    procedure Test_Callback_Return_Rendered_Verbatim_No_Token_Expansion (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -745,6 +761,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-001) @relation(FUNC-I18N-004)
    procedure Test_Simple_Request_Fields_Forwarded_Without_Post_Processing (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1 llr_16_i18n.4
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -769,6 +786,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-002)
    procedure Test_Normalize_Locale_Primary_Subtag_Table (T : in out I18n_Test) is
+      --@covers llr_16_i18n.2
       pragma Unreferenced (T);
 
       type Locale_Case is record
@@ -816,6 +834,7 @@ package body Aclida_I18n_Tests is
    --  test-side replica of the documented precedence algorithm, so the
    --  assertion holds whatever the environment contains ("" in bare CI).
    procedure Test_Detect_Locale_Follows_Documented_Precedence (T : in out I18n_Test) is
+      --@covers llr_16_i18n.2
       pragma Unreferenced (T);
       Expected : constant String_Type := Env_Expected_Locale;
       First    : String_Type;
@@ -843,6 +862,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-002)
    procedure Test_Root_Set_Locale_Override_Roundtrip (T : in out I18n_Test) is
+      --@covers llr_16_i18n.2
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -871,6 +891,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-002)
    procedure Test_Root_Set_Locale_Empty_Restores_Detection (T : in out I18n_Test) is
+      --@covers llr_16_i18n.2
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -896,6 +917,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-002)
    procedure Test_Root_Default_Locale_Matches_Environment_Contract (T : in out I18n_Test) is
+      --@covers llr_16_i18n.2
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -917,6 +939,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-002)
    procedure Test_Root_Locale_Override_Is_Per_Root (T : in out I18n_Test) is
+      --@covers llr_16_i18n.2
       pragma Unreferenced (T);
       R1       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app-one"), Description => Empty_String);
@@ -943,6 +966,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Get_Translation_Function_Default_Null (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -953,6 +977,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Set_Get_Translation_Function_Roundtrip (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -969,6 +994,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Clear_Translation_Function_Restores_Null (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -985,6 +1011,7 @@ package body Aclida_I18n_Tests is
    --  Run / Generate_Help pipeline entry — NOT at Set time.  (The Run-path
    --  activation itself is Phase-6 integration, asserted there.)
    procedure Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet (T : in out I18n_Test) is
+      --@covers llr_16_i18n.3
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -1046,6 +1073,7 @@ package body Aclida_I18n_Tests is
    --  Option_Arity inherits every constructor and query (ADR-0031 §1,
    --  FUNC-PARSE-024), so Validate_Arity (Exactly (1), 2) is ambiguous.
    procedure Test_Arity_Validation_Messages_Identity_Exact (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       R : Ary.Arity_Result;
    begin
@@ -1109,6 +1137,7 @@ package body Aclida_I18n_Tests is
    --  @relation(FUNC-I18N-001)
    --  Identity goldens for the parameterizable Describe_Arity branches.
    procedure Test_Describe_Arity_Messages_Identity_Exact (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -1145,6 +1174,7 @@ package body Aclida_I18n_Tests is
    --  identity golden both before and after routing (the host callback
    --  substitutes); the template/param assertions fail until routing.
    procedure Test_Arity_Validate_Callback_Params_In_Documented_Order (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       R : Ary.Arity_Result;
    begin
@@ -1177,6 +1207,7 @@ package body Aclida_I18n_Tests is
    --  Parser missing-value identity.  Current composition renders the
    --  option name WITHOUT dashes: "Option 'out' requires a value".
    procedure Test_Parser_Missing_Value_Message_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--out"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -1198,6 +1229,7 @@ package body Aclida_I18n_Tests is
    --  @relation(FUNC-I18N-001)
    --  Parser unknown-option identity.
    procedure Test_Parser_Unknown_Option_Message_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--bogus"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -1221,6 +1253,7 @@ package body Aclida_I18n_Tests is
    --  dashes, per the current composition) as its single parameter.
    --  Template assertions fail until routing.
    procedure Test_Parser_Missing_Value_Callback_Params (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--out"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -1262,6 +1295,7 @@ package body Aclida_I18n_Tests is
    --  "'{0}' requires metadata key '{1}'" and "'{0}' failed prerequisite
    --  '{1}'" with (command name, requirement) in that fixed order.
    procedure Test_Prerequisite_Default_Messages_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -1306,6 +1340,7 @@ package body Aclida_I18n_Tests is
    --  identity Default is pinned by Test_Prerequisite_Default_Messages_
    --  Identity instead.  Template assertions fail until routing.
    procedure Test_Prerequisite_Callback_Params_In_Documented_Order (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Command_Definition : Cmd.Command :=
         Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -1347,6 +1382,7 @@ package body Aclida_I18n_Tests is
    --  Max_Length golden has exactly one space before the 5 — the current
    --  composition feeds Positive'Image (" 5") straight into the message.
    procedure Test_Validation_Value_Check_Messages_Identity_Exact (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -1389,6 +1425,7 @@ package body Aclida_I18n_Tests is
    --  The pattern-validator msgid carries the raw pattern as its single
    --  parameter.  Template assertions fail until routing.
    procedure Test_Validation_Pattern_Callback_Params (T : in out I18n_Test) is
+      --@covers llr_16_i18n.4
       pragma Unreferenced (T);
       Result : Val.Validation_Result;
    begin
@@ -1421,6 +1458,7 @@ package body Aclida_I18n_Tests is
    --  evaluation failure message capitalizes it; both join option names
    --  (with dashes) by " and ".
    procedure Test_Typed_Effect_At_Least_One_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Effect      : constant Eff_If.Effect_Interface_Ref :=
         Eff.Must_Have_One (Eff.Argument_Access_Array'[1 => Alpha_Arg, 2 => Beta_Arg]);
@@ -1450,6 +1488,7 @@ package body Aclida_I18n_Tests is
    --  public Evaluate path with a non-sentinel effect (it would require
    --  the excluded sentinel Fail effect) and is therefore not pinned.
    procedure Test_Typed_Rule_Wrapper_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Effect : constant Eff_If.Effect_Interface_Ref :=
         Eff.Must_Have_One (Eff.Argument_Access_Array'[1 => Alpha_Arg, 2 => Beta_Arg]);
@@ -1472,6 +1511,7 @@ package body Aclida_I18n_Tests is
    --  composition.  Range description per the existing describe functions:
    --  "1 .. 10".
    procedure Test_Constrained_Integer_Invalid_Value_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Arg     : constant Level_Args.Argument_Access := Level_Args.Create_Option (Long_Name => To_String_Type ("level"));
       Message : constant String := Add_Value_Raised_Message (Arg, "abc");
@@ -1488,6 +1528,7 @@ package body Aclida_I18n_Tests is
    --  is a help line of the run diagnostic, FUNC-DIAG-008)
    --  (input, canonical values).
    procedure Test_Constrained_Enum_Suggestion_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
       Message : constant String := Add_Value_Raised_Message (Arg, "stat");
@@ -1503,6 +1544,7 @@ package body Aclida_I18n_Tests is
    --  Enumeration far-miss identity: the valid-values listing carries
    --  (input, canonical values).
    procedure Test_Constrained_Enum_No_Suggestion_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Arg     : constant Mode_Args.Argument_Access := Mode_Args.Create_Option (Long_Name => To_String_Type ("mode"));
       Message : constant String := Add_Value_Raised_Message (Arg, "zzz");
@@ -1520,6 +1562,7 @@ package body Aclida_I18n_Tests is
    --  message carries a "Value " prefix and the allowed set is rendered
    --  quoted (per Aclida_Types_Constrained_Strings_Tests).
    procedure Test_Constrained_String_Not_In_Allowed_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Arg     : constant Format_Args.Argument_Access :=
         Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
@@ -1546,6 +1589,7 @@ package body Aclida_I18n_Tests is
    --  uses the type's 'Image rendering (scientific notation for a
    --  digits-6 float).
    procedure Test_Constrained_Float_Out_Of_Range_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Arg     : constant Ratio_Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => To_String_Type ("ratio"));
       Message : constant String := Add_Value_Raised_Message (Arg, "99.0");
@@ -1592,6 +1636,7 @@ package body Aclida_I18n_Tests is
    --  @relation(FUNC-I18N-001)
    --  Shortcut Add empty-token rejection identity (public Static provider).
    procedure Test_Shortcut_Add_Empty_Token_Message_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("app.static"));
       Exp    : SC.Token_Vector := SC.Empty_Tokens;
@@ -1613,6 +1658,7 @@ package body Aclida_I18n_Tests is
    --  @relation(FUNC-I18N-001)
    --  Shortcut Remove unregistered-token rejection identity.
    procedure Test_Shortcut_Remove_Unregistered_Token_Message_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make (To_String_Type ("app.static"));
       Result : SC.Result_Type := SC.Make_Success;
@@ -1634,6 +1680,7 @@ package body Aclida_I18n_Tests is
    --  Install.Unsupported_Message surface; the trailing slot carries the
    --  full follow-up command example).
    procedure Test_Completion_PowerShell_Unsupported_Message_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Message : constant String :=
         To_Latin_1 (Install.Unsupported_Message (Shells.Powershell, To_String_Type ("myapp")));
@@ -1650,6 +1697,7 @@ package body Aclida_I18n_Tests is
    --  Shell-catalog Kind_Description identity (public getter, FUNC-SHELL-009
    --  catalog single source of truth).
    procedure Test_Completion_Shell_Descriptions_Identity (T : in out I18n_Test) is
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
    begin
       I18n.Deactivate;
@@ -1760,6 +1808,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-HELP-021) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    procedure Test_Delimiter_Annotation_Msgid_Through_Seam (T : in out I18n_Test) is
+      --@covers llr_12_help.21 llr_16_i18n.3 llr_16_i18n.4
       pragma Unreferenced (T);
       Text : constant String := Delimited_Help (",");
       I    : constant Natural := Find_Delim (VALUES_MSGID, "','");
@@ -1783,6 +1832,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-HELP-021) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    procedure Test_Delimiter_Joining_Msgids_Through_Seam (T : in out I18n_Test) is
+      --@covers llr_12_help.21 llr_16_i18n.3 llr_16_i18n.4
       pragma Unreferenced (T);
    begin
       --  Two characters: "{0} or {1}" joins the pair.

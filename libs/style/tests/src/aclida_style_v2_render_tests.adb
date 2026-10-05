@@ -271,6 +271,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-077)
    procedure Test_Channel_Profile_FG_Builder_Returns_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.11
       pragma Unreferenced (T);
       Profile : constant Style.Color_Profile := Make_Profile (255, 128, 0);
       S       : constant Style.Style_Type := Style.New_Style.With_Foreground (Profile);
@@ -281,6 +282,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-077)
    procedure Test_Channel_Profile_FG_Stub_No_SGR_Emitted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.11
       pragma Unreferenced (T);
       --  STUB GOLDEN — update in Phase 6.
       --  Phase 3 body resolves Channel_Profile to Downsampled_Color'(Level => None),
@@ -297,6 +299,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-077)
    procedure Test_Channel_Profile_FG_Strip_Ansi_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.11
       pragma Unreferenced (T);
       Profile : constant Style.Color_Profile := Make_Profile (0, 255, 128);
       S       : constant Style.Style_Type := Style.New_Style.With_Foreground (Profile);
@@ -314,6 +317,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-078)
    procedure Test_Channel_Profile_BG_Builder_Returns_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.12
       pragma Unreferenced (T);
       Profile : constant Style.Color_Profile := Make_Profile (0, 0, 200);
       S       : constant Style.Style_Type := Style.New_Style.With_Background (Profile);
@@ -324,6 +328,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-078)
    procedure Test_Channel_Profile_BG_Strip_Ansi_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.12
       pragma Unreferenced (T);
       --  STUB GOLDEN — update in Phase 6.
       Profile : constant Style.Color_Profile := Make_Profile (50, 100, 200);
@@ -342,6 +347,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-084)
    procedure Test_Channel_Adaptive_FG_Builder_Returns_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.10
       pragma Unreferenced (T);
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (100, 200, 50);
       S        : constant Style.Style_Type := Style.New_Style.With_Foreground (Adaptive);
@@ -352,6 +358,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-084)
    procedure Test_Channel_Adaptive_FG_Stub_No_SGR_Emitted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.10
       pragma Unreferenced (T);
       --  STUB GOLDEN — update in Phase 6.
       --  Phase 3 body resolves Channel_Adaptive to Downsampled_Color'(Level => None)
@@ -368,6 +375,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-084)
    procedure Test_Channel_Adaptive_FG_Strip_Ansi_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.10
       pragma Unreferenced (T);
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (0, 150, 255);
       S        : constant Style.Style_Type := Style.New_Style.With_Foreground (Adaptive);
@@ -385,6 +393,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-085)
    procedure Test_Channel_Adaptive_BG_Builder_Returns_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.11
       pragma Unreferenced (T);
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (10, 20, 30);
       S        : constant Style.Style_Type := Style.New_Style.With_Background (Adaptive);
@@ -395,6 +404,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-085)
    procedure Test_Channel_Adaptive_BG_Strip_Ansi_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.11
       pragma Unreferenced (T);
       --  STUB GOLDEN — update in Phase 6.
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (200, 100, 50);
@@ -413,6 +423,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-089)
    procedure Test_Strip_Ansi_Round_Trip_Profile_FG_And_BG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.15
       pragma Unreferenced (T);
       FG_Profile : constant Style.Color_Profile := Make_Profile (200, 50, 50);
       BG_Profile : constant Style.Color_Profile := Make_Profile (20, 20, 80);
@@ -428,6 +439,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-089)
    procedure Test_Strip_Ansi_Round_Trip_Adaptive_FG_And_BG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.15
       pragma Unreferenced (T);
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (128, 64, 192);
       S        : constant Style.Style_Type := Style.New_Style.With_Foreground (Adaptive).With_Background (Adaptive);
@@ -441,6 +453,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-089)
    procedure Test_Strip_Ansi_Round_Trip_Empty_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.15
       pragma Unreferenced (T);
       Profile   : constant Style.Color_Profile := Make_Profile (255, 100, 0);
       Adaptive  : constant Style.Adaptive_Color := Make_Adaptive (0, 100, 255);
@@ -459,6 +472,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-089B)
    procedure Test_Last_Write_Wins_Profile_Overwrites_Literal_FG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.16
       pragma Unreferenced (T);
       --  STUB GOLDEN — update in Phase 6.
       --  Set a literal RGB foreground first (would emit SGR), then overwrite
@@ -478,6 +492,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-089B)
    procedure Test_Last_Write_Wins_Literal_Overwrites_Profile_FG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.16
       pragma Unreferenced (T);
       --  Set a Color_Profile foreground first (stub: no SGR), then overwrite
       --  with a literal RGB (emits SGR at True_Color caps).  Last write wins.
@@ -496,6 +511,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-089B)
    procedure Test_Last_Write_Wins_Adaptive_Overwrites_Literal_FG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.16
       pragma Unreferenced (T);
       --  STUB GOLDEN — update in Phase 6.
       --  Set a literal RGB foreground first, then overwrite with Adaptive_Color.
@@ -515,6 +531,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-089B)
    procedure Test_Last_Write_Wins_Adaptive_Overwrites_Profile_FG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.16
       pragma Unreferenced (T);
       --  STUB GOLDEN — update in Phase 6.
       --  Set a Color_Profile foreground first (stub: no SGR), then overwrite
@@ -538,6 +555,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-091)
    procedure Test_Fallback_Light_Builder_Returns_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.17
       pragma Unreferenced (T);
       S : constant Style.Style_Type := Style.New_Style.With_Unknown_Background_Fallback (Style.Light);
       pragma Unreferenced (S);
@@ -547,6 +565,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-091)
    procedure Test_Fallback_Dark_Builder_Returns_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.17
       pragma Unreferenced (T);
       S : constant Style.Style_Type := Style.New_Style.With_Unknown_Background_Fallback (Style.Dark);
       pragma Unreferenced (S);
@@ -556,6 +575,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-091)
    procedure Test_Fallback_Unknown_Builder_Returns_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.17
       pragma Unreferenced (T);
       --  Per spec: Unknown is accepted and treated as Light at render time; no exception.
       S : constant Style.Style_Type := Style.New_Style.With_Unknown_Background_Fallback (Style.Unknown);
@@ -566,6 +586,7 @@ package body Aclida_Style_V2_Render_Tests is
 
    --  @relation(FUNC-STYLE-091)
    procedure Test_Fallback_Strip_Ansi_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.17
       pragma Unreferenced (T);
       --  STUB GOLDEN — update in Phase 6.
       Adaptive : constant Style.Adaptive_Color := Make_Adaptive (255, 100, 50);

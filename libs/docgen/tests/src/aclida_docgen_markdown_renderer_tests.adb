@@ -291,6 +291,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Root_H1_From_Title (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "My App")), 1);
@@ -299,6 +300,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Root_H1_From_Title;
 
    procedure Test_Root_H1_Fallback_To_Root_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root)), 1);
@@ -307,6 +309,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Root_H1_Fallback_To_Root_Name;
 
    procedure Test_NonRoot_H1_Qualified (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Child : constant Model.Command_Ptr := New_Cmd ("install", "Install a package");
@@ -322,6 +325,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_NonRoot_H1_Qualified;
 
    procedure Test_Summary_Version_Authors (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root description");
       D    : Model.Document := Doc_Of (Root, Title => "myapp", Summary => "Test application", Version => "1.2.0");
@@ -342,6 +346,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Summary_Version_Authors;
 
    procedure Test_Absent_Header_Fields_Omitted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
@@ -351,6 +356,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Absent_Header_Fields_Omitted;
 
    procedure Test_Banner_First_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
@@ -409,6 +415,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Usage_Always_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
@@ -418,6 +425,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Usage_Always_Present;
 
    procedure Test_Usage_Command_And_Options_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -432,6 +440,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Usage_Command_And_Options_Placeholders;
 
    procedure Test_Usage_Direct_Mode_Suppresses_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -445,6 +454,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Usage_Direct_Mode_Suppresses_Options;
 
    procedure Test_Usage_Positional_Grammar (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Target : Model.Argument_Node := (others => <>);
@@ -469,6 +479,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Usage_Positional_Grammar;
 
    procedure Test_Usage_Ascii_Ellipsis (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Paths : Model.Argument_Node := (others => <>);
@@ -602,6 +613,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Options_Table_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -617,6 +629,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Options_Table_Shape;
 
    procedure Test_Option_Cell_Spellings_And_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -633,6 +646,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Option_Cell_Spellings_And_Placeholder;
 
    procedure Test_Negatable_Flag_Spelling (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Help   : Model.Option_Node := Opt ("--help", "-h", "Print help");
@@ -659,6 +673,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Negatable_Flag_Spelling;
 
    procedure Test_Annotation_Fixed_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       O    : Model.Option_Node := Opt ("--token", "-t", "Use the token");
@@ -687,6 +702,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Annotation_Fixed_Order;
 
    procedure Test_Category_Group_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root        : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Categorized : Model.Option_Node := Opt ("--special", "", "Special option");
@@ -705,6 +721,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Category_Group_Label;
 
    procedure Test_Hidden_Options_Filtered (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root       : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Hidden_Opt : Model.Option_Node := Opt ("--secret", "", "Internal");
@@ -720,6 +737,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Hidden_Options_Filtered;
 
    procedure Test_Escaped_Pipe_In_Cell (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -744,6 +762,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Value_Opt;
 
    procedure Test_Repeatable_Option_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       O    : Model.Option_Node := Value_Opt ("--tag", "-g", "Additional tag");
@@ -760,6 +779,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Repeatable_Option_Row;
 
    procedure Test_Repeatable_Required_Option_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       O    : Model.Option_Node := Value_Opt ("--tag", "", "Additional tag");
@@ -778,6 +798,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Repeatable_Required_Option_Row;
 
    procedure Test_Repeatable_Flag_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       O    : Model.Option_Node := Opt ("--debug", "-d", "Increase debug verbosity");
@@ -794,6 +815,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Repeatable_Flag_Row;
 
    procedure Test_Last_Wins_And_Variadic_Occurrence_Rows (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root      : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Last_Wins : Model.Option_Node := Value_Opt ("--mode", "", "Pick a mode");
@@ -820,6 +842,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Last_Wins_And_Variadic_Occurrence_Rows;
 
    procedure Test_Default_Hint_Part_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Source : Model.Option_Node := Value_Opt ("--source", "", "Override the source");
@@ -862,6 +885,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Default_Hint_Part_Escaped;
 
    procedure Test_Default_Text_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Glob  : Model.Option_Node := Value_Opt ("--glob", "", "File pattern");
@@ -886,6 +910,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Default_Text_Escaped;
 
    procedure Test_Optional_Value_Cell (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Color : Model.Option_Node := Value_Opt ("--color", "", "Colourise output");
@@ -920,6 +945,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Optional_Value_Cell;
 
    procedure Test_Delimiter_Part_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root    : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Exclude : Model.Option_Node := Value_Opt ("--exclude", "", "Exclude globs", Maximum => 65535);
@@ -964,6 +990,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Delimiter_Part_Position;
 
    procedure Test_Value_Surface_Absent_Rows_As_Before (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Level : Model.Option_Node := Value_Opt ("--level", "-l", "Log level");
@@ -1053,6 +1080,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Inherited_Tree;
 
    procedure Test_Inherited_Derivation_Nearest_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages     : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Inherited_Tree);
       Leaf_Page : constant String := Body_Of (Pages, 3);
@@ -1070,6 +1098,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Inherited_Derivation_Nearest_Wins;
 
    procedure Test_Root_Has_No_Inherited_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages     : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Inherited_Tree);
       Root_Page : constant String := Body_Of (Pages, 1);
@@ -1085,6 +1114,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
 
    --  Tree: root(--shared, --root-only [not inheritable]) -> leaf(--leaf).
    procedure Test_Non_Inheritable_Option_Not_Inherited (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root      : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       Leaf      : constant Model.Command_Ptr := New_Cmd ("leaf", "Leaf level");
@@ -1109,6 +1139,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    --  Tree: root(--manual [hint], --color [optional value], --exclude
    --  [delimiters]) -> leaf(--leaf).
    procedure Test_Inherited_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root    : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       Leaf    : constant Model.Command_Ptr := New_Cmd ("leaf", "Leaf level");
@@ -1192,6 +1223,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Arguments_Table (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Target : Model.Argument_Node := (others => <>);
@@ -1216,6 +1248,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Arguments_Table;
 
    procedure Test_Argument_Variadic_And_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Paths : Model.Argument_Node := (others => <>);
@@ -1237,6 +1270,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Argument_Variadic_And_Env;
 
    procedure Test_Argument_Kind_When_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root     : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       File_Arg : Model.Argument_Node := (others => <>);
@@ -1254,6 +1288,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Argument_Kind_When_Present;
 
    procedure Test_Arguments_Omitted_When_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
@@ -1304,6 +1339,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Commands_Table_Links (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Child : constant Model.Command_Ptr := New_Cmd ("install", "Install a package");
@@ -1323,6 +1359,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Commands_Table_Links;
 
    procedure Test_Commands_Aliases_And_Topic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Child : constant Model.Command_Ptr := New_Cmd ("install", "Install a package");
@@ -1340,6 +1377,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Commands_Aliases_And_Topic;
 
    procedure Test_Commands_Category_Grouping (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Child : constant Model.Command_Ptr := New_Cmd ("install", "Install a package");
@@ -1354,6 +1392,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Commands_Category_Grouping;
 
    procedure Test_Commands_Omitted_When_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
@@ -1405,6 +1444,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Environment_Order_And_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Entity : Model.Environment_Node := (others => <>);
@@ -1451,6 +1491,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Environment_Order_And_Verbatim;
 
    procedure Test_Environment_Omitted_When_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
@@ -1459,6 +1500,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Environment_Omitted_When_None;
 
    procedure Test_Environment_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root     : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Hinted   : Model.Environment_Node := (others => <>);
@@ -1525,6 +1567,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Examples_Table (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -1549,6 +1592,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Examples_Table;
 
    procedure Test_Exit_Status_Declaration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin
@@ -1569,6 +1613,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Exit_Status_Declaration_Order;
 
    procedure Test_Exit_Status_Omitted_When_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
@@ -1630,6 +1675,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Ref_Tree;
 
    procedure Test_See_Also_Parent_Then_Siblings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages        : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Ref_Tree);
       Install_Page : constant String := Body_Of (Pages, 2);
@@ -1644,6 +1690,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_See_Also_Parent_Then_Siblings;
 
    procedure Test_See_Also_No_Child_Duplication (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pages     : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (Ref_Tree);
       Root_Page : constant String := Body_Of (Pages, 1);
@@ -1712,6 +1759,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Description_Prefers_Long (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Child : constant Model.Command_Ptr := New_Cmd ("install", "Short summary");
@@ -1730,6 +1778,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Description_Prefers_Long;
 
    procedure Test_Description_Fallback_Short (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Child : constant Model.Command_Ptr := New_Cmd ("install", "Short summary");
@@ -1748,6 +1797,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Description_Fallback_Short;
 
    procedure Test_Deprecated_Command_Marking (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       declare
@@ -1779,6 +1829,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Deprecated_Command_Marking;
 
    procedure Test_Topic_First_Class_Page (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Topic : constant Model.Command_Ptr := New_Cmd ("basics", "Basics topic");
@@ -1801,6 +1852,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Topic_First_Class_Page;
 
    procedure Test_Non_Ascii_Lossless (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "caf" & E_Acute & " " & Grinning);
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root, Title => "myapp")), 1);
@@ -1812,6 +1864,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Non_Ascii_Lossless;
 
    procedure Test_Conditional_Omission (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp");
       Page : constant String := Body_Of (Render_Md_Ok (Doc_Of (Root)), 1);
@@ -1881,6 +1934,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Markdown_Filenames (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root  : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Child : constant Model.Command_Ptr := New_Cmd ("install", "Install a package");
@@ -1896,6 +1950,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Markdown_Filenames;
 
    procedure Test_Hidden_Commands_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root   : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
       Secret : constant Model.Command_Ptr := New_Cmd ("secret", "Hidden command");
@@ -1912,6 +1967,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Hidden_Commands_Excluded;
 
    procedure Test_Filename_Collision_Is_Invalid_Dump (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
       D    : Model.Document := Doc_Of (Root, Title => "app");
@@ -1930,6 +1986,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Filename_Collision_Is_Invalid_Dump;
 
    procedure Test_Two_Runs_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       D      : constant Model.Document := Ref_Tree;
       First  : constant Renderer.Page_Vectors.Vector := Render_Md_Ok (D);
@@ -1944,6 +2001,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Test_Two_Runs_Byte_Identical;
 
    procedure Test_Section_Order_Table_And_Headings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert

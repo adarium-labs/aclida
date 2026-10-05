@@ -160,6 +160,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-060)
    procedure Test_Tab_At_Column_Zero_Expands_To_Tab_Width_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.1
       pragma Unreferenced (T);
       --  Input: TAB only (col 0, Tab_Width=8 default) => 8 spaces.
       --  Width=80 so wrapping never triggers.
@@ -173,6 +174,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-060)
    procedure Test_Tab_At_Mid_Column_Expands_To_Correct_Padding (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.1
       pragma Unreferenced (T);
       --  "ABC" (3 chars = col 3) then TAB with Tab_Width=8.
       --  Next tab stop = 8 => 8 - (3 mod 8) = 5 spaces.
@@ -187,6 +189,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-060)
    procedure Test_Tab_Width_Four_At_Column_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.1
       pragma Unreferenced (T);
       --  TAB at col 0 with Tab_Width=4 => 4 spaces.
       Input    : constant String_Type := TAB;
@@ -199,6 +202,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-060)
    procedure Test_Tab_Width_Four_At_Column_Three (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.1
       pragma Unreferenced (T);
       --  "ABC" (col 3) + TAB with Tab_Width=4.
       --  Next stop at 4 => 4 - (3 mod 4) = 1 space.
@@ -212,6 +216,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-061)
    procedure Test_No_Tab_Byte_In_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.2
       pragma Unreferenced (T);
       --  Any input with a TAB must produce output with zero TAB bytes.
       Input  : constant String_Type := Make_String ("A") & TAB & Make_String ("B");
@@ -224,6 +229,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-061)
    procedure Test_Multiple_Tabs_All_Removed_From_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.2
       pragma Unreferenced (T);
       --  Input with three TABs must produce output with zero TABs.
       Input  : constant String_Type := TAB & Make_String ("A") & TAB & Make_String ("B") & TAB;
@@ -236,6 +242,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-062)
    procedure Test_Tab_Width_Default_Is_Eight (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.3
       pragma Unreferenced (T);
       --  Wrap with Default_Wrap_Options (Tab_Width=8 default).
       --  TAB at col 0 should produce 8 spaces — same as explicit Tab_Width=8.
@@ -254,6 +261,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-062)
    procedure Test_Tab_Width_One_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.3
       pragma Unreferenced (T);
       --  Tab_Width=1 is the minimum Positive; TAB at col 0 => 1 space.
       Input    : constant String_Type := TAB;
@@ -266,6 +274,7 @@ package body Aclida_Reflow_Tabs_Tests is
 
    --  @relation(FUNC-REFLOW-062)
    procedure Test_Tab_Width_Large_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_38_reflow_tabs.3
       pragma Unreferenced (T);
       --  Tab_Width=100 is a valid Positive value; must not raise.
       --  TAB at col 0 => 100 spaces.

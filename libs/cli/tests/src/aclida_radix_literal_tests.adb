@@ -153,6 +153,7 @@ package body Aclida_Radix_Literal_Tests is
    --  AC1-AC3: every literal form binds the right modular value.
    --  @relation(FUNC-VAL-016)
    procedure Test_AC1_AC3_Modular_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.18 llr_9_val.19 llr_9_val.20 llr_9_val.21
       pragma Unreferenced (T);
    begin
       Assert_Checksum ("0xCAFEBABE", 3_405_691_582);
@@ -169,6 +170,7 @@ package body Aclida_Radix_Literal_Tests is
    --  AC4-AC6: out-of-range, negative modular and malformed literals.
    --  @relation(FUNC-VAL-016)
    procedure Test_AC4_AC6_Rejections (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.18 llr_9_val.19 llr_9_val.20 llr_9_val.21
       pragma Unreferenced (T);
    begin
       Assert_Rejected ("checksum", "-1", New_Checksum);
@@ -193,6 +195,7 @@ package body Aclida_Radix_Literal_Tests is
    --  AC7: surrounding spaces are ignored (typed conversion, any source).
    --  @relation(FUNC-VAL-016)
    procedure Test_AC7_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.18 llr_9_val.19 llr_9_val.20 llr_9_val.21
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := New_Port;
    begin
@@ -203,6 +206,7 @@ package body Aclida_Radix_Literal_Tests is
    --  AC8: environment and configuration-provider values.
    --  @relation(FUNC-VAL-016)
    procedure Test_AC8_Environment_And_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.18 llr_9_val.19 llr_9_val.20 llr_9_val.21
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_CHECKSUM", "0xCAFEBABE");
@@ -234,6 +238,7 @@ package body Aclida_Radix_Literal_Tests is
    --  AC9: the whole mod 2**64 range, beyond Long_Long_Integer'Last.
    --  @relation(FUNC-VAL-016)
    procedure Test_AC9_Full_Modular_64 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.18 llr_9_val.19 llr_9_val.20 llr_9_val.21
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := Word_64_Args.Create_Option (Long_Name => +"mask", Description => +"mask");
@@ -248,6 +253,7 @@ package body Aclida_Radix_Literal_Tests is
    --  AC10: help keeps decimal ranges and defaults.
    --  @relation(FUNC-VAL-016)
    procedure Test_AC10_Help_Stays_Decimal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.18 llr_9_val.19 llr_9_val.20 llr_9_val.21
       pragma Unreferenced (T);
       --  No translation spy: the spy echoes msgids ("[default: {0}]")
       App : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app");

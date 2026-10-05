@@ -67,6 +67,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Register_Tests;
 
    procedure Test_Banner_Exact_Payload (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-027 migrated to llr_22_man_pages_backlog.3
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -80,6 +81,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Banner_Exact_Payload;
 
    procedure Test_Th_Five_Field_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-027 migrated to llr_22_man_pages_backlog.3
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -90,6 +92,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Th_Five_Field_Line;
 
    procedure Test_Simple_Control_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-027 migrated to llr_22_man_pages_backlog.3
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -129,6 +132,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Simple_Control_Lines;
 
    procedure Test_Br_Carries_Run_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-027 migrated to llr_22_man_pages_backlog.3
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -141,6 +145,7 @@ package body Aclida_Docgen_Roff_Tests is
 
    --  @relation(FUNC-MAN-002) @relation(REQ-MAN-012)
    procedure Test_Bullet_And_Break_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.2 llr_22_man_pages.37 llr_22_man_pages.38 llr_22_man_pages.39
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -185,6 +190,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Register_Tests;
 
    procedure Test_Text_Line_Gets_Both_Passes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-027 migrated to llr_22_man_pages_backlog.3
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -201,6 +207,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Text_Line_Gets_Both_Passes;
 
    procedure Test_Text_Line_Pass_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-027 migrated to llr_22_man_pages_backlog.3
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -276,6 +283,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Register_Tests;
 
    procedure Test_Paragraphs_Plain_Separated_With_Pp (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -290,6 +298,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Paragraphs_Plain_Separated_With_Pp;
 
    procedure Test_Paragraphs_Indented_Block_Is_Verbatim (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       B  : Aclida_Docgen.Roff.Buffer;
       B2 : Aclida_Docgen.Roff.Buffer;
@@ -320,6 +329,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Paragraphs_Indented_Block_Is_Verbatim;
 
    procedure Test_Paragraphs_Blank_Run_Collapses (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -330,6 +340,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Paragraphs_Blank_Run_Collapses;
 
    procedure Test_Paragraph_Lines_Are_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -340,6 +351,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Paragraph_Lines_Are_Escaped;
 
    procedure Test_Paragraphs_Empty_Text_Appends_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -393,6 +405,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Register_Tests;
 
    procedure Test_Buffer_Append_Order_Stable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -405,6 +418,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Buffer_Append_Order_Stable;
 
    procedure Test_Image_Ends_With_Single_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin
@@ -420,6 +434,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Image_Ends_With_Single_LF;
 
    procedure Test_Unicode_Escape_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       use Aclida_Docgen.Roff;
    begin
@@ -430,6 +445,7 @@ package body Aclida_Docgen_Roff_Tests is
    end Test_Unicode_Escape_Shape;
 
    procedure Test_Is_Valid_Scalar (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-MAN-022 migrated to llr_22_man_pages_backlog.1
       pragma Unreferenced (T);
       use Aclida_Docgen.Roff;
    begin

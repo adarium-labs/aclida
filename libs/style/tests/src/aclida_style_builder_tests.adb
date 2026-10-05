@@ -261,6 +261,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-010)
    procedure Test_Style_Type_Is_Tagged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.1
       pragma Unreferenced (T);
       --  Arrange/Act: declare a variable of Style_Type — this compiles only if
       --  Style_Type is a tagged type (the type constraint is structural)
@@ -275,6 +276,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-011)
    procedure Test_Default_Style_Has_No_Foreground (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.2
       pragma Unreferenced (T);
       --  Act: render Default_Style with True_Color caps and a known text
       --  If Has_Foreground = False, the output must equal the input text (no SGR)
@@ -289,6 +291,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-011)
    procedure Test_Default_Style_Has_No_Background (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.2
       pragma Unreferenced (T);
       --  Same logic — Default_Style has no background
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
@@ -300,6 +303,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-011)
    procedure Test_New_Style_Equals_Default_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.2
       pragma Unreferenced (T);
       Caps           : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Text           : constant String_Type := To_String_Type ("test");
@@ -312,6 +316,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-011)
    procedure Test_New_Style_Has_No_Attributes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.2
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Text   : constant String_Type := To_String_Type ("plain");
@@ -326,6 +331,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-012)
    procedure Test_With_Foreground_RGB_Returns_New_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.3
       pragma Unreferenced (T);
       Red_Color : constant Termicap.Downsampling.RGB := Make_RGB (255, 0, 0);
       Base      : constant Style.Style_Type := Style.New_Style;
@@ -340,6 +346,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-012)
    procedure Test_With_Foreground_Does_Not_Mutate_Receiver (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.3
       pragma Unreferenced (T);
       --  The base style must remain unchanged after With_Foreground is called
       Caps          : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
@@ -356,6 +363,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-012)
    procedure Test_With_Foreground_Index256 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.3
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Extended_256);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Style.Red);
@@ -371,6 +379,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-013)
    procedure Test_With_Background_RGB_Returns_New_Style (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.4
       pragma Unreferenced (T);
       Caps       : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Blue_Color : constant Termicap.Downsampling.RGB := Make_RGB (0, 0, 255);
@@ -383,6 +392,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-013)
    procedure Test_With_Background_Does_Not_Mutate_Receiver (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.4
       pragma Unreferenced (T);
       Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Blue_Color       : constant Termicap.Downsampling.RGB := Make_RGB (0, 0, 255);
@@ -397,6 +407,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-013)
    procedure Test_With_Background_Index256 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.4
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Extended_256);
       S      : constant Style.Style_Type := Style.New_Style.With_Background (Style.Blue);
@@ -412,6 +423,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-015)
    procedure Test_With_Bold_Sets_Bold (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.5
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       S      : constant Style.Style_Type := Style.New_Style.With_Bold;
@@ -424,6 +436,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-015)
    procedure Test_With_Italic_Sets_Italic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.5
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       S      : constant Style.Style_Type := Style.New_Style.With_Italic;
@@ -435,6 +448,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-015)
    procedure Test_With_Underline_Sets_Underline (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.5
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       S      : constant Style.Style_Type := Style.New_Style.With_Underline;
@@ -446,6 +460,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-015)
    procedure Test_With_Attribute_Generic_Blink (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.5
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       S      : constant Style.Style_Type := Style.New_Style.With_Attribute (Style.Blink);
@@ -457,6 +472,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-015)
    procedure Test_With_Attribute_Idempotent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.5
       pragma Unreferenced (T);
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       Text      : constant String_Type := To_String_Type ("once");
@@ -470,6 +486,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-015)
    procedure Test_With_Attribute_Does_Not_Mutate_Receiver (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.5
       pragma Unreferenced (T);
       Caps           : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.Basic_16);
       Base           : constant Style.Style_Type := Style.New_Style;
@@ -483,6 +500,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-015)
    procedure Test_Chained_Builder_All_Attributes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.5
       pragma Unreferenced (T);
       Caps   : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       --  Chain: bold + italic + underline + foreground
@@ -500,6 +518,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-016)
    procedure Test_Merge_Child_Foreground_Overrides_Parent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.6
       pragma Unreferenced (T);
       Caps          : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Parent        : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
@@ -517,6 +536,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-016)
    procedure Test_Merge_Child_Without_Foreground_Inherits_Parent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.6
       pragma Unreferenced (T);
       Caps          : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Parent        : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
@@ -531,6 +551,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-016)
    procedure Test_Merge_Attributes_Are_Logical_Or (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.6
       pragma Unreferenced (T);
       Caps       : constant Termicap.Capabilities.Terminal_Capabilities :=
         Make_Caps (Termicap.Color.None);  --  use None so only attributes differ
@@ -549,6 +570,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-016)
    procedure Test_Merge_Does_Not_Mutate_Parent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.6
       pragma Unreferenced (T);
       Caps            : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Parent          : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
@@ -565,6 +587,7 @@ package body Aclida_Style_Builder_Tests is
 
    --  @relation(FUNC-STYLE-016)
    procedure Test_Merge_Does_Not_Mutate_Child (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_25_style_style.6
       pragma Unreferenced (T);
       Caps            : constant Termicap.Capabilities.Terminal_Capabilities := Make_Caps (Termicap.Color.True_Color);
       Parent          : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));

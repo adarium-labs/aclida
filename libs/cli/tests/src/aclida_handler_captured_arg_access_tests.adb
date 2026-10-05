@@ -139,6 +139,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    --  @relation(FUNC-HCAA-001)
    procedure Test_Create_Argument_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         String_Args.Create_Argument (To_String_Type ("filename"), To_String_Type ("Input file name"));
@@ -148,6 +149,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    --  @relation(FUNC-HCAA-001)
    procedure Test_Create_Option_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -158,6 +160,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    --  @relation(FUNC-HCAA-001)
    procedure Test_New_Flag_Returns_Capturable_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.1
       pragma Unreferenced (T);
       Handle : constant Args.Flag_Access :=
         Args.New_Flag
@@ -170,6 +173,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    --  @relation(FUNC-HCAA-002)
    procedure Test_Captured_Argument_Value_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.2
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         String_Args.Create_Argument (To_String_Type ("src"), To_String_Type ("Source path"));
@@ -189,6 +193,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    --  @relation(FUNC-HCAA-002)
    procedure Test_Captured_Option_Value_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.2
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -206,6 +211,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    --  @relation(FUNC-HCAA-003)
    procedure Test_Captured_Flag_Is_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.3
       pragma Unreferenced (T);
       Handle : constant Args.Flag_Access :=
         Args.New_Flag
@@ -223,6 +229,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    --  @relation(FUNC-HCAA-004)
    procedure Test_Handle_Identity_Registration_To_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.4
       pragma Unreferenced (T);
       --  Capture the handle at "registration time"
       Handle : constant Args.Argument_Access :=
@@ -243,6 +250,7 @@ package body Aclida_Handler_Captured_Arg_Access_Tests is
 
    --  @relation(FUNC-HCAA-005)
    procedure Test_Handler_Uses_Captured_Handle_Not_Context_Lookup (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_4_handler_captured_arg_access.5
       pragma Unreferenced (T);
       Engine   : Exe.Execution_Engine := Exe.Create_Engine;
       Exec_Res : Exe.Execution_Result;

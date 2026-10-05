@@ -97,6 +97,7 @@ package body Aclida_Doc_Facts_Tests is
 
    --  @relation(FUNC-DOCF-001) @relation(FUNC-DOCF-002) @relation(FUNC-DOCF-004)
    procedure Test_Info_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_14_doc_facts.1 llr_14_doc_facts.2 llr_14_doc_facts.4
       pragma Unreferenced (T);
       Bare : constant Root.Root_Command_Access := New_App;
       App  : constant Root.Root_Command_Access := New_App;
@@ -145,6 +146,7 @@ package body Aclida_Doc_Facts_Tests is
 
    --  @relation(FUNC-DOCF-003)
    procedure Test_Command_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_14_doc_facts.3
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Sub_Id  : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
@@ -201,6 +203,7 @@ package body Aclida_Doc_Facts_Tests is
 
    --  @relation(FUNC-DOCF-004)
    procedure Test_Builtin_Roles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_14_doc_facts.4
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Text : constant String := Dump_Of (App);
@@ -262,6 +265,7 @@ package body Aclida_Doc_Facts_Tests is
 
    --  @relation(FUNC-DOCF-001) @relation(FUNC-DOCF-003)
    procedure Test_Preconditions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_14_doc_facts.1 llr_14_doc_facts.3
       pragma Unreferenced (T);
    begin
       Pre_App := New_App;
@@ -274,6 +278,7 @@ package body Aclida_Doc_Facts_Tests is
    --  The --help output does not show the documentation facts.
    --  @relation(FUNC-DOCF-003)
    procedure Test_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_14_doc_facts.3
       pragma Unreferenced (T);
       Plain    : constant Root.Root_Command_Access := New_App;
       Declared : constant Root.Root_Command_Access := New_App;
