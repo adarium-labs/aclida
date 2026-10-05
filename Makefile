@@ -1,0 +1,270 @@
+# Aclida — the verification spine (requirements, traceability, report) and the
+# day-to-day build/test entry points, on top of Alire and the engines vendored
+# under engine/ (GNAT Foundry: Intersection, see NOTICE.md).
+#
+# GNU make 4+ is required. macOS ships /usr/bin/make 3.81 (2006): install GNU
+# make (`brew install make`) and run `gmake`, or alias make=gmake.
+SHELL := bash
+.SHELLFLAGS := -eu -o pipefail -c
+.ONESHELL:
+
+MAKE_MAJOR := $(firstword $(subst ., ,$(MAKE_VERSION)))
+ifeq ($(MAKE_MAJOR),3)
+$(error GNU make 4+ required (found $(MAKE_VERSION)); on macOS: brew install make, then run gmake)
+endif
+
+.DEFAULT_GOAL := help
+
+HOST_OS := $(shell uname -s)
+ifeq ($(HOST_OS),Darwin)
+# GNAT's gcc derives -mmacosx-version-min from the kernel (18.0 on macOS 27),
+# which clang rejects; pin the deployment target instead.
+export MACOSX_DEPLOYMENT_TARGET ?= 26.0
+endif
+# Dependency projects (libgpr2's gpr2_shared.gpr) read a stray OS variable as a
+# Windows_NT/UNIX scenario and reject other values.
+unexport OS
+
+ALR := alr -n
+UV  := uv
+
+# --- Engines ----------------------------------------------------------------
+REQS_ENGINE   := $(CURDIR)/engine/requirements
+REPORT_ENGINE := $(CURDIR)/engine/report
+TRACER_DIR    := $(CURDIR)/engine/ada_tracer
+TRACER        := $(TRACER_DIR)/bin/ada_tracer
+# `uv run --project` keeps the working directory (`--directory` would not).
+UVR  := $(UV) run --project "$(REQS_ENGINE)" --locked
+UVRP := $(UV) run --project "$(REPORT_ENGINE)" --locked
+
+# --- Requirements -----------------------------------------------------------
+REQS_DIR     := $(CURDIR)/requirements
+TRACE_CHAIN  := $(REQS_DIR)/trace_chain.yaml
+# Traced corpus plus the audited backlog (validated, not traced; requirements/README.md).
+CORPUS_DIRS  := $(REQS_DIR)/hlr $(REQS_DIR)/llr $(REQS_DIR)/backlog/hlr $(REQS_DIR)/backlog/llr
+# Layers `validate-reqs` traces: the ones that need no Ada toolchain.
+TRACE_LAYERS := CONOPS,HLR,LLR
+MIGRATION_MAP := $(CURDIR)/docs/requirements-migration-map.md
+
+# --- Inventories and reports ------------------------------------------------
+INVENTORY_DIR  := $(CURDIR)/obj/analysis
+# Per-crate tracer runs land here and are merged into the two documents the
+# chain reads; kept apart so a merge never folds a previous merge back in.
+CRATE_INVENTORIES := $(INVENTORY_DIR)/crates
+CODE_INVENTORY := $(INVENTORY_DIR)/code_inventory.json
+TEST_INVENTORY := $(INVENTORY_DIR)/test_inventory.json
+REPORTS      := $(CURDIR)/reports
+TRACE_REPORT := $(REPORTS)/trace/trace_report.json
+REQS_DOC     := $(REPORTS)/requirements
+REPORT_OUT   := $(REPORTS)/report
+
+# --- Crates -----------------------------------------------------------------
+# Every library is loaded from its tests crate, so the generated Alire config
+# of the library keeps the profile the tests build it with (CLAUDE.md: a root
+# `alr build` in libs/cli flips the profile and recompiles the library).
+# <tests crate>:<library project, relative to the tests crate>:<project name>
+CODE_CRATES := \
+  libs/cli/tests:../aclida_cli.gpr:aclida_cli \
+  libs/docgen/tests:../aclida_docgen.gpr:aclida_docgen \
+  libs/style/tests:../aclida_style.gpr:aclida_style \
+  libs/reflow/tests:../aclida_reflow.gpr:aclida_reflow \
+  libs/common/tests:../aclida_common.gpr:aclida_common \
+  libs/aclida_terminal/tests:../aclida_terminal.gpr:aclida_terminal
+# Test crates whose routines enter the TEST layer. A crate with no requirement
+# yet (common, aclida_terminal) stays out until it has some: every routine of
+# a listed crate must carry a `--@covers` tag.
+TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tests
+# Test crates `test` builds and runs.
+ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
+# anystrings backend for `build`, and where `test` looks for a suite binary
+# (standard | wide_string | wide_wide_string | uxstring). Never exported: a crate
+# that pins its backend in alire.toml appends to an inherited value and the
+# result ("standard:wide_wide_string") is illegal for the typed variable.
+STRING_TYPE ?= standard
+
+.PHONY: help doctor build test e2e prove format clean \
+        generate-config build-tracer test-tracer code-inventory test-inventory inventories \
+        validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
+        trace-check-proof trace trace-report requirements-doc \
+        report report-pdf signoff test-reqs-engine test-report-engine check-python
+
+# ----------------------------------------------------------------------------
+##@ General
+# ----------------------------------------------------------------------------
+
+# Sections come from the `##@ <name>` banners, target descriptions from a
+# trailing `## <text>` on the target's own line.
+help: ## List the public targets, by section
+	@awk 'BEGIN { FS = ":[^#]*##" } \
+	     /^##@/ { printf "\n%s\n", substr($$0, 5); next } \
+	     /^[a-zA-Z0-9_.-]+:.*##/ { printf "  %-24s %s\n", $$1, $$2 }' \
+	     $(MAKEFILE_LIST)
+
+doctor: ## Probe the toolchain; non-zero on any missing piece
+	@rc=0
+	for t in alr uv gnatformat deno; do
+	  if command -v $$t >/dev/null 2>&1; then
+	    printf '  %-12s OK       %s\n' "$$t" "$$($$t --version 2>/dev/null | head -1)"
+	  else
+	    printf '  %-12s MISSING\n' "$$t"; rc=1
+	  fi
+	done
+	printf '  %-12s OK       %s\n' "gmake" "$(MAKE_VERSION)"
+	if (cd libs/cli && $(ALR) exec -- gnatprove --version >/dev/null 2>&1); then
+	  printf '  %-12s OK       %s\n' gnatprove "$$(cd libs/cli && $(ALR) exec -- gnatprove --version 2>/dev/null | head -1)"
+	else
+	  printf '  %-12s MISSING  (Alire dependency of libs/cli)\n' gnatprove; rc=1
+	fi
+	for s in anystring functional termicap radix_literals umwi vss_text; do
+	  if [ -e "$(CURDIR)/../$$s" ]; then printf '  %-12s OK       sibling checkout\n' "$$s"
+	  else printf '  %-12s MISSING  sibling checkout ../%s (CLAUDE.md)\n' "$$s" "$$s"; rc=1; fi
+	done
+	if [ $$rc -eq 0 ]; then echo "doctor: all tools present"; fi
+	exit $$rc
+
+clean: ## Remove the inventories and the reports (build products are per crate)
+	rm -rf "$(INVENTORY_DIR)" "$(REPORTS)"
+
+# ----------------------------------------------------------------------------
+##@ Build and test (Alire)
+# ----------------------------------------------------------------------------
+
+build: ## Build the CLI library (libs/cli) on STRING_TYPE
+	cd libs/cli && STRING_TYPE=$(STRING_TYPE) $(ALR) build
+
+# Each suite lands in bin/<STRING_TYPE>/<crate> (or bin/<crate> for a crate
+# that does not select a backend); `alr run` cannot pick between backends.
+test: ## Build and run every library's AUnit suite on STRING_TYPE
+	for crate in $(ALL_TEST_CRATES); do
+	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
+	  echo "== $$crate"
+	  (cd "$$crate" && $(ALR) build)
+	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then "$$crate/bin/$(STRING_TYPE)/$$name"
+	  else "$$crate/bin/$$name"; fi
+	done
+
+e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS, e.g. --all-backends)
+	tools/run_e2e.sh $(E2E_ARGS)
+
+prove: ## SPARK proofs, each crate on its own sources (tools/prove.sh; PROVE_ARGS)
+	tools/prove.sh $(PROVE_ARGS)
+
+format: ## Reformat the Ada sources (tools/format_code.sh)
+	tools/format_code.sh
+
+# ----------------------------------------------------------------------------
+##@ Requirements and traceability (engine/requirements)
+# ----------------------------------------------------------------------------
+
+# Split out because `report` gates on this, not on the trace below.
+validate-reqs-corpus: ## Check the requirement files (schema, EARS) — traced corpus and backlog
+	$(UVR) reqs validate schema --complete $(CORPUS_DIRS)
+	$(UVR) reqs validate ears $(CORPUS_DIRS)
+
+validate-reqs: validate-reqs-corpus migration-check ## Requirement files + requirements-layer trace + migration lineage
+	$(UVR) reqs trace --complete --layers $(TRACE_LAYERS) --chain "$(TRACE_CHAIN)"
+
+migration-check: ## StrictDoc -> EARS lineage (nothing lost, no silent merge/split); renders the map
+	$(UVR) python tools/migration_check.py --map "$(MIGRATION_MAP)"
+
+trace-check: inventories ## The traceability gate CI runs: exit status is the verdict
+	$(UVR) reqs trace --complete --chain "$(TRACE_CHAIN)"
+
+trace-check-code: code-inventory ## Trace gate for the implementation step (CODE + STATIC)
+	$(UVR) reqs trace --complete --layers CONOPS,HLR,LLR,CODE,STATIC \
+	    --allow-unselected test,proof --chain "$(TRACE_CHAIN)"
+
+trace-check-proof: code-inventory ## Trace gate for the proof step (CODE + STATIC + PROOF)
+	$(UVR) reqs trace --complete --layers CONOPS,HLR,LLR,CODE,STATIC,PROOF \
+	    --allow-unselected test --chain "$(TRACE_CHAIN)"
+
+trace: inventories ## Show the traceability tables for development
+	$(UVR) reqs trace --complete --format table --chain "$(TRACE_CHAIN)"
+
+# Machine-readable, not a gate: exits 0 with the gaps in the payload so the
+# report renders what is still open.
+trace-report: inventories ## Write the trace report `report` reads
+	$(UVR) reqs trace --complete --format json --chain "$(TRACE_CHAIN)" --output "$(TRACE_REPORT)"
+
+requirements-doc: inventories ## Render the requirements as a document `report` reads
+	$(UVR) reqs document --chain "$(TRACE_CHAIN)" --out "$(REQS_DOC)" --source-root "$(CURDIR)"
+
+test-reqs-engine: ## Run the requirements engine's own test suite
+	$(UVR) pytest
+
+check-python: ## Lint, type-check and format-check the engines
+	$(UVR) ruff check
+	$(UVR) mypy
+	$(UVR) ruff format --check
+	$(UVRP) ruff check
+	$(UVRP) mypy
+	$(UVRP) ruff format --check
+
+# ----------------------------------------------------------------------------
+##@ Code inventory (engine/ada_tracer)
+# ----------------------------------------------------------------------------
+
+# `alr build` reuses the solution in alire.lock; `alr update` re-solves it so an
+# incomplete first resolution is not permanent. The first build compiles
+# Libadalang (about ten minutes).
+build-tracer: ## Build the Libadalang tracer
+	cd "$(TRACER_DIR)" && $(ALR) update && $(ALR) build
+
+test-tracer: build-tracer ## Run the tracer end-to-end fixture test
+	ADA_TRACER="$(TRACER)" $(UVR) pytest tests/test_ada_tracer.py
+
+# Alire writes each crate's config/ project on a generation-only build; the
+# tracer loads the project like any other tool and needs it.
+generate-config: ## Generate the Alire config/ of every crate the tracer loads
+	for crate in $(ALL_TEST_CRATES); do
+	  (cd "$$crate" && $(ALR) build --stop-after=generation >/dev/null)
+	done
+
+# One run per library, scoped to that library's own project (`-U` would drag
+# the whole Alire closure in), then merged: the CODE layer reads one document.
+code-inventory: build-tracer generate-config ## Generate the CODE-layer inventory
+	mkdir -p "$(CRATE_INVENTORIES)"
+	rm -f "$(CRATE_INVENTORIES)"/code_*.json
+	for spec in $(CODE_CRATES); do
+	  crate=$${spec%%:*}; rest=$${spec#*:}; gpr=$${rest%%:*}; name=$${rest#*:}
+	  (cd "$$crate" && $(ALR) exec -- "$(TRACER)" -P "$$gpr" --subproject "$$name" \
+	      --base-dir "$(CURDIR)" -o "$(CRATE_INVENTORIES)/code_$$name.json")
+	done
+	$(UVR) python tools/merge_inventories.py -o "$(CODE_INVENTORY)" "$(CRATE_INVENTORIES)"/code_*.json
+
+# The test project's own sources only (no -U): the bodies the TEST layer reads.
+test-inventory: build-tracer generate-config ## Generate the TEST-layer inventory
+	mkdir -p "$(CRATE_INVENTORIES)"
+	rm -f "$(CRATE_INVENTORIES)"/test_*.json
+	for crate in $(TEST_CRATES); do
+	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
+	  (cd "$$crate" && $(ALR) exec -P -- "$(TRACER)" --base-dir "$(CURDIR)" \
+	      -o "$(CRATE_INVENTORIES)/test_$$name.json")
+	done
+	$(UVR) python tools/merge_inventories.py -o "$(TEST_INVENTORY)" "$(CRATE_INVENTORIES)"/test_*.json
+
+inventories: code-inventory test-inventory ## Generate both inventories
+
+# ----------------------------------------------------------------------------
+##@ Verification report (engine/report)
+# ----------------------------------------------------------------------------
+
+# The prerequisites regenerate the evidence, so the report never describes
+# stale artifacts; proof and coverage evidence join when Track 3 lands.
+# Not `validate-reqs`: trace gaps are open items in the report, not a stop.
+REPORT_EVIDENCE := validate-reqs-corpus trace-report requirements-doc
+
+report: $(REPORT_EVIDENCE) ## Regenerate the evidence, then the verification report (HTML)
+	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" --code-inventory "$(CODE_INVENTORY)"
+
+report-pdf: $(REPORT_EVIDENCE) ## Same, plus a PDF rendering (rst2pdf)
+	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" --pdf --code-inventory "$(CODE_INVENTORY)"
+
+# HUMAN ONLY: a human runs this having read the item; agents are forbidden to.
+signoff: ## (human) Sign a review item, or list their state (ITEM=<id>, ALL=1, BY=, DATE=, NOTE=)
+	$(UVRP) vreport signoff --root "$(CURDIR)" \
+	    $(if $(ITEM),--item "$(ITEM)") $(if $(ALL),--all) \
+	    $(if $(BY),--by "$(BY)") $(if $(DATE),--date "$(DATE)") $(if $(NOTE),--note "$(NOTE)")
+
+test-report-engine: ## Run the report engine's own test suite
+	$(UVRP) pytest
