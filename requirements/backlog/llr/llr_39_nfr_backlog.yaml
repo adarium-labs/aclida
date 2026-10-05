@@ -1,0 +1,285 @@
+# Approved/draft low-level requirements for the non-functional document
+# docs/requirements/03-non-functional.sdoc — the remainder.
+#
+# Companion of requirements/llr/llr_39_nfr.yaml. Each legacy requirement is an
+# LLR statement; the part whose audited status is approved or draft lives here,
+# outside the trace chain. Each statement carries parent_req (a synthesized
+# umbrella), verification and implemented_by.
+context: |-
+  Quality attributes audited as approved or draft: the performance targets, the
+  portability and embedded reach not exercised by the build, the dependency and
+  quality obligations not mechanically checked today, and the SPARK
+  verification target. Audited against output/traceability-matrix.csv and the
+  sources under libs/.
+meta:
+  legacy_file: docs/requirements/03-non-functional.sdoc
+description:
+  # --- NFR-PERF-001 ---
+  1:
+    text: |-
+      The framework shall keep its overhead low enough that a simple CLI
+      application starts in less than 100 ms.
+    parent_req:
+      - hlr_13_nfr_backlog.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Execution
+    meta:
+      legacy: [NFR-PERF-001]
+      priority: must
+      status: approved
+
+  # --- NFR-PERF-002 ---
+  2:
+    text: |-
+      The framework shall maintain a memory footprint below 5 MB for typical
+      applications.
+    parent_req:
+      - hlr_13_nfr_backlog.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Execution
+    meta:
+      legacy: [NFR-PERF-002]
+      priority: must
+      status: approved
+
+  # --- NFR-PERF-003 ---
+  3:
+    text: |-
+      The framework shall parse arguments at a rate above 100,000 arguments per
+      second.
+    parent_req:
+      - hlr_13_nfr_backlog.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      legacy: [NFR-PERF-003]
+      priority: should
+      status: approved
+
+  # --- NFR-COMPAT-002 ---
+  4:
+    text: |-
+      The framework shall support Ada 2012 as its minimum language version.
+    parent_req:
+      - hlr_13_nfr.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Validation
+    meta:
+      legacy: [NFR-COMPAT-002]
+      priority: must
+      status: approved
+      status_note: >-
+        undetermined: legacy status Approved; the project builds with the
+        -gnat2022 switch (libs/cli/aclida_cli.gpr), so whether the source stays
+        within Ada 2012 is neither enforced nor checked today.
+
+  # --- NFR-COMPAT-003 ---
+  5:
+    text: |-
+      The framework shall function on all major operating systems:
+
+      * Linux
+      * macOS
+      * Windows
+    parent_req:
+      - hlr_13_nfr_backlog.2
+    verification: test
+    implemented_by:
+      - Aclida.Terminal
+      - Aclida.CLI.Environment
+    meta:
+      legacy: [NFR-COMPAT-003]
+      priority: must
+      status: approved
+
+  # --- NFR-COMPAT-004 ---
+  6:
+    text: |-
+      The framework shall be optimized for use in embedded systems with limited
+      resources.
+    parent_req:
+      - hlr_13_nfr_backlog.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.Containers
+    meta:
+      legacy: [NFR-COMPAT-004]
+      priority: should
+      status: approved
+
+  # --- NFR-DEP-002 ---
+  7:
+    text: |-
+      The framework shall use pure Ada packages (``pragma Pure``) when possible
+      to maximize portability.
+    parent_req:
+      - hlr_13_nfr.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI
+      - Aclida.CLI.Commands
+      - Aclida.CLI.Parsing
+    meta:
+      legacy: [NFR-DEP-002]
+      priority: should
+      status: approved
+
+  # --- NFR-DEP-003 ---
+  8:
+    text: |-
+      The framework shall keep support for platform-specific libraries such as
+      readline and ncurses optional and isolated.
+    parent_req:
+      - hlr_13_nfr.2
+    verification: test
+    implemented_by:
+      - Aclida.Terminal
+    meta:
+      legacy: [NFR-DEP-003]
+      priority: could
+      status: approved
+
+  # --- NFR-QUAL-001 ---
+  9:
+    text: |-
+      The framework shall maintain test coverage above 95%.
+    parent_req:
+      - hlr_13_nfr_backlog.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI
+    meta:
+      legacy: [NFR-QUAL-001]
+      priority: must
+      status: approved
+
+  # --- NFR-QUAL-002 ---
+  10:
+    text: |-
+      The framework shall follow semantic versioning, preserving backwards
+      compatibility between minor and patch versions.
+    parent_req:
+      - hlr_13_nfr_backlog.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI
+    meta:
+      legacy: [NFR-QUAL-002]
+      priority: must
+      status: approved
+
+  # --- NFR-QUAL-003 ---
+  11:
+    text: |-
+      The framework shall target zero CVEs in the first year.
+    parent_req:
+      - hlr_13_nfr_backlog.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Validation
+    meta:
+      legacy: [NFR-QUAL-003]
+      priority: must
+      status: approved
+
+  # --- NFR-QUAL-004 ---
+  12:
+    text: |-
+      The framework shall provide exhaustive API documentation with examples
+      for all public interfaces.
+    parent_req:
+      - hlr_13_nfr_backlog.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI
+    meta:
+      legacy: [NFR-QUAL-004]
+      priority: should
+      status: approved
+
+  # --- NFR-SPARK-001 ---
+  13:
+    text: |-
+      The framework shall write its core parsing and validation logic in
+      SPARK-compatible Ada to enable formal verification, targeting the SPARK
+      Gold level.
+    parent_req:
+      - hlr_13_nfr_backlog.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Validation
+    meta:
+      legacy: [NFR-SPARK-001]
+      priority: should
+      status: draft
+
+  # --- NFR-SPARK-002 ---
+  14:
+    text: |-
+      The framework shall have the following properties formally proven:
+
+      * Parser termination
+      * Absence of run-time errors (overflow, constraint violations)
+      * Input validation correctness
+    parent_req:
+      - hlr_13_nfr_backlog.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Validation
+    meta:
+      legacy: [NFR-SPARK-002]
+      priority: could
+      status: draft
+
+  # --- NFR-ARCH-002 ---
+  15:
+    text: |-
+      The framework shall keep parsed data structures immutable during the
+      execution phase to prevent side effects and ensure reliability.
+    parent_req:
+      - hlr_13_nfr.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Context
+    meta:
+      legacy: [NFR-ARCH-002]
+      priority: must
+      status: approved
+
+  # --- NFR-ARCH-003 ---
+  16:
+    text: |-
+      The framework shall offer two implementation approaches:
+
+      * A functional/simple interface for quick scripts and small tools
+      * An object-oriented interface for complex, large-scale applications
+    parent_req:
+      - hlr_13_nfr.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [NFR-ARCH-003]
+      priority: should
+      status: approved

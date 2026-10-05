@@ -1,0 +1,72 @@
+# High-level requirements for the "quality attributes" domain (CONOPS §7).
+# Domain container of docs/requirements/03-non-functional.sdoc.
+#
+# Thin HLR layer: synthesized umbrellas only (origin: synthesized), each phrased
+# as externally observable behavior, traced to CONOPS leaves through source:,
+# and the parent_req of at least one LLR statement in llr_39_nfr.yaml or its
+# backlog companion llr_39_nfr_backlog.yaml. No legacy UID sits on an HLR
+# statement; the legacy requirements themselves are LLR statements.
+#
+# Only the umbrellas whose group has at least one implemented LLR child are
+# traced (this file); the umbrellas whose children are all approved or draft
+# live in backlog/hlr/hlr_13_nfr_backlog.yaml.
+context: |-
+  The quality attributes the framework is held to beyond its observable CLI
+  behavior: compiler and language portability, the dependency surface, the
+  separation and immutability of its internal stages, and the in-memory
+  execution seam that makes the framework testable. The umbrellas state what an
+  embedder or a maintainer observes about those attributes.
+meta:
+  legacy_file: docs/requirements/03-non-functional.sdoc
+description:
+  1:
+    text: |-
+      The framework shall be compiler-independent and language-portable, using
+      no compiler-specific package — in particular no ``GNAT.*`` package — and
+      requiring nothing beyond the declared Ada language baseline.
+    source:
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups NFR-COMPAT-001, NFR-COMPAT-002"
+  2:
+    text: |-
+      The framework shall keep its dependency surface minimal and portable,
+      relying on the Ada standard library and a small set of compiler-neutral
+      crates, using pure packages where possible, and isolating any
+      platform-specific library behind an optional seam.
+    source:
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups NFR-DEP-001, NFR-DEP-002, NFR-DEP-003"
+  3:
+    text: |-
+      The framework shall strictly separate parsing, validation and command
+      execution into distinct mechanisms and keep parsed data structures
+      immutable during the execution phase.
+    source:
+      - CONOPS §7.1
+      - CONOPS §6.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups NFR-ARCH-001, NFR-ARCH-002"
+  4:
+    text: |-
+      The framework shall offer both a simple and an object-oriented interface
+      and support running a program in memory for testing, without spawning a
+      real process.
+    source:
+      - CONOPS §6.1
+      - CONOPS §7.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups NFR-ARCH-003, NFR-ARCH-004"

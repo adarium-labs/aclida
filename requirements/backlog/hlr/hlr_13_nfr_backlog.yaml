@@ -1,0 +1,61 @@
+# Approved/draft high-level requirements for the "quality attributes" domain
+# (CONOPS §7), companion of hlr_13_nfr.yaml.
+#
+# Each umbrella here groups legacy NFR UIDs whose LLR statements are all
+# approved or draft; the umbrellas themselves are therefore approved or draft
+# and live outside the trace chain. Validated like the traced HLRs.
+context: |-
+  Quality attributes that are still targets, not demonstrated behavior: the
+  framework's responsiveness and footprint, its reach across operating systems
+  and embedded targets, its assurance and documentation obligations, and its
+  SPARK verification target.
+meta:
+  legacy_file: docs/requirements/03-non-functional.sdoc
+description:
+  1:
+    text: |-
+      The framework shall keep its overhead small enough for responsive tools
+      and resource-constrained targets: a simple program starts quickly, stays
+      within a few megabytes, and parses arguments at a high rate.
+    source:
+      - CONOPS §7.3
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003"
+  2:
+    text: |-
+      The framework shall run on all major operating systems and be suitable
+      for embedded systems with limited resources.
+    source:
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "umbrella: groups NFR-COMPAT-003, NFR-COMPAT-004"
+  3:
+    text: |-
+      The framework shall sustain its quality obligations — high test coverage,
+      semantic versioning, a security posture, and exhaustive API
+      documentation.
+    source:
+      - CONOPS §7.4
+      - CONOPS §6.1
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: "umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-003, NFR-QUAL-004"
+  4:
+    text: |-
+      The framework shall pursue formal verification of its core parsing and
+      validation logic at the SPARK Gold level.
+    source:
+      - CONOPS §7.1
+    meta:
+      priority: should
+      status: draft
+      origin: synthesized
+      decision: "umbrella: groups NFR-SPARK-001, NFR-SPARK-002"
