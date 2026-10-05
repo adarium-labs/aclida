@@ -86,7 +86,8 @@ STRING_TYPE ?= standard
         generate-config build-tracer test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
-        prove-report report report-pdf signoff test-reqs-engine test-report-engine check-python
+        prove-report report report-pdf signoff test-reqs-engine test-report-engine check-python \
+        coverage-rts coverage-test coverage-report-xml all-coverage
 
 # ----------------------------------------------------------------------------
 ##@ General
@@ -270,10 +271,73 @@ prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (as
 	dir=$$(find "libs/$(PROOF_CRATE)/obj" -type d -name gnatprove -not -path '*/sparklib/*' | head -1); test -n "$$dir"
 	(cd "libs/$(PROOF_CRATE)" && $(ALR) exec -- gnatprove --version) > "$$dir/gnatprove-version.txt"
 
+# ----------------------------------------------------------------------------
+##@ Coverage (gnatcov, `alr install gnatcov`)
+# ----------------------------------------------------------------------------
+
+# Statement and MC/DC coverage of the library units, measured from each
+# crate's AUnit suite run under the gnatcov instrumented runtime. One entry
+# per crate: <tests crate>:<library project whose units are the scope>.
+COVERAGE_CRATES ?= libs/common/tests:aclida_common
+COVERAGE_LEVEL  ?= stmt+mcdc
+GNATCOV          := gnatcov
+GNATCOV_RTS_PREFIX := $(CURDIR)/obj/gnatcov-rts
+GNATCOV_RTS      := $(GNATCOV_RTS_PREFIX)/share/gpr/gnatcov_rts.gpr
+GNATCOV_TRACES   := $(CURDIR)/obj/gnatcov-traces
+COVERAGE_REPORTS := $(REPORTS)/coverage
+COVERAGE_XML     := $(COVERAGE_REPORTS)/xml
+
+coverage-rts: $(GNATCOV_RTS) ## Provision the local gnatcov runtime (once)
+
+# Built under the Alire environment of a tests crate: that is where the
+# compiler the instrumented runtime must match comes from.
+$(GNATCOV_RTS):
+	cd libs/common/tests && $(ALR) exec -- $(GNATCOV) setup --prefix="$(GNATCOV_RTS_PREFIX)"
+
+# Instrument the library units, build the suite against the instrumented
+# sources (-m2: checksums, so the switch between plain and instrumented
+# builds recompiles only what changed) and run it; one trace per crate.
+coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the suites of COVERAGE_CRATES under gnatcov
+	rm -rf "$(GNATCOV_TRACES)"
+	mkdir -p "$(GNATCOV_TRACES)"
+	for spec in $(COVERAGE_CRATES); do
+	  crate=$${spec%%:*}; lib=$${spec#*:}
+	  gpr=$$(basename "$$(ls $$crate/*.gpr | head -1)"); name=$${gpr%.gpr}
+	  echo "== coverage: $$crate (scope $$lib)"
+	  (cd "$$crate" \
+	     && $(ALR) exec -- $(GNATCOV) instrument -P "$$gpr" --level=$(COVERAGE_LEVEL) \
+	          --projects "$$lib" --runtime-project "$(GNATCOV_RTS)" \
+	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)")
+	  exe="$$crate/bin/$(STRING_TYPE)/$$name"; [ -x "$$exe" ] || exe="$$crate/bin/$$name"
+	  GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "$$exe" > "$(GNATCOV_TRACES)/$$name.log" 2>&1 \
+	    || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
+	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
+	done
+
+# One consolidated XML report over every trace: the SID files of all
+# instrumented units are listed explicitly, so crates with distinct projects
+# consolidate into one document. The exact command and the tool version are
+# recorded beside the XML, which `report` reads.
+GNATCOV_SIDS := $(CURDIR)/obj/gnatcov-sids.txt
+coverage-report-xml: ## gnatcov XML report over the traces (what `report` reads)
+	mkdir -p "$(COVERAGE_XML)"
+	find libs -name '*.sid' -not -path '*/tests/*' > "$(GNATCOV_SIDS)"
+	test -s "$(GNATCOV_SIDS)"
+	cmd="$(GNATCOV) coverage --level=$(COVERAGE_LEVEL) --sid=@$(GNATCOV_SIDS) --annotate=xml --output-dir $(COVERAGE_XML) $(GNATCOV_TRACES)/*.srctrace"
+	(cd libs/common/tests && $(ALR) exec -- $$cmd)
+	echo "$$cmd" > "$(COVERAGE_XML)/gnatcov-command.txt"
+	$(GNATCOV) --version > "$(COVERAGE_XML)/gnatcov-version.txt"
+
+all-coverage: coverage-test coverage-report-xml ## Instrument, build, run the suites and write the XML report
+
+# ----------------------------------------------------------------------------
+##@ Verification report (engine/report)
+# ----------------------------------------------------------------------------
+
 # The prerequisites regenerate the evidence, so the report never describes
-# stale artifacts; coverage evidence joins when a coverage tool is available.
-# Not `validate-reqs`: trace gaps are open items in the report, not a stop.
-REPORT_EVIDENCE := validate-reqs-corpus trace-report requirements-doc prove-report
+# stale artifacts. Not `validate-reqs`: trace gaps are open items in the
+# report, not a stop.
+REPORT_EVIDENCE := validate-reqs-corpus trace-report requirements-doc prove-report all-coverage
 
 report: $(REPORT_EVIDENCE) ## Regenerate the evidence, then the verification report (HTML)
 	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" \
