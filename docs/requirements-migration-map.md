@@ -1,0 +1,868 @@
+# Requirements migration map
+
+StrictDoc requirements (`docs/requirements/**/*.sdoc`, UIDs `FUNC-*`, `REQ-*`,
+`NFR-*`, `VIS-*`) migrated to EARS YAML (`requirements/hlr/*.yaml`,
+`requirements/llr/*.yaml`, ids `<stem>.<n>`), checked by the GNAT Foundry
+requirements engine vendored under `engine/requirements`.
+
+This file is **generated** by `tools/migration_check.py --map`; do not edit it
+by hand. The facts live in the corpus: each migrated statement carries
+`meta.legacy` (the legacy UIDs it migrates), `meta.priority` (MoSCoW),
+`meta.status` (audited: `implemented` / `approved` / `draft`), and, whenever
+the mapping is not one-to-one, `meta.decision` (why the merge, split or
+synthesized statement exists). Legacy UIDs that migrate to no statement are
+recorded in `requirements/legacy_dispositions.yaml` with a target and a
+reason. The checker exits non-zero on anything lost, any unexplained merge or
+split, any untracked statement, and any status or priority outside the
+vocabulary.
+
+## Reading the tables
+
+| Disposition | Meaning |
+|---|---|
+| `1:1` | one legacy UID became one statement |
+| `split` | one legacy UID became several statements (independent behaviors or several *shall*s); each target states the decision |
+| `merge` | several legacy UIDs became one statement; the statement states the decision |
+| `absorbed` | vision-level text absorbed into `docs/conops.md`; the target is the leaf |
+| `covered_by` | already stated by another requirement; the target is that statement |
+| `retired` | dropped on purpose; the reason says why |
+
+**Status audit.** The new status is established against the code, not copied
+from the legacy field: `implemented` when the behavior exists in
+`libs/*/src` (the legacy `@relation` tags, the trace matrix and the tests are
+the evidence), `approved` when the requirement is accepted but the behavior
+is absent, `draft` otherwise. A statement whose status could not be
+established keeps the most conservative reading and says so in
+`meta.status_note` (`undetermined: …`); the summary lists them.
+
+**Layering.** Every legacy requirement is an LLR statement (`llr_*`),
+parents of other legacy requirements included (the legacy `RELATIONS:
+Parent` link survives as `meta.legacy_parent`); LLRs carry `verification`
+and `implemented_by` and trace to an HLR through `parent_req`. The HLR layer
+(`hlr_*`) is a thin set of synthesized umbrella statements per domain,
+phrased as observable behavior and traced to the CONOPS; they carry no
+legacy UID (`meta.origin: synthesized`) and appear in their own table.
+
+**CONOPS §7.2 oracle (byte-identical output).** Held by `tools/run_e2e.sh
+--all-backends`: the bbt scenarios under `libs/*/examples/*/tests/*.md` and
+`libs/docgen/tests/e2e/*.md` run against the five anystrings backends with
+the same expected text, so a divergence between backends fails the run; the
+renderer golden tests under `libs/cli/tests/src` pin the bytes on the
+default backend. The in-process layer's expected outputs are the second
+half of the evidence.
+
+**Numbering gap.** The legacy vision document holds VIS-001, VIS-002,
+VIS-003, VIS-010, VIS-011, VIS-012 and VIS-013; VIS-004 to VIS-009 never
+existed. All seven are dispositioned below.
+
+## Summary
+
+```
+legacy in scope: 478  1:1 400  split 71  merged 0  disposed 7  lost 0
+statements: 713 (hlr 118, llr 595)
+status: approved=27, draft=6, implemented=680
+status transitions (legacy -> new): Approved -> approved: 23, Approved -> implemented: 329, Draft -> draft: 4, Draft -> implemented: 124, Implemented -> implemented: 106, Verified -> implemented: 9
+status undetermined (meta.status_note): 2 llr_23_markdown_docs_backlog.1 llr_39_nfr_backlog.4
+violations: 0
+```
+
+## `01-vision.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| VIS-001 | Approved | Must | absorbed | CONOPS §1.1 | — | Framework purpose (clap/cobra/commander/optparse-applicative lineage) is the single-declaration concept of §1.1 and the governing sources of §0; a vision statement, not a verifiable requirement. |
+| VIS-002 | Approved | Must | absorbed | CONOPS §7.1 | — | Target audience (safety-critical Ada teams, maintainers, tool authors) motivates the trust basis of §7.1 and the embedder actor of §1.1; not verifiable as a requirement. |
+| VIS-003 | Approved | Must | absorbed | CONOPS §7.2 | — | Modular mono-repository of independently usable crates is stated in §7.2; the crate list it named (prompts, console, progress) is superseded by the actual crates and the non-goals of §8.1. |
+| VIS-010 | Approved | Must | absorbed | CONOPS §1.1 | — | Ease of use (single declaration, defaults, progressive complexity) is the embedder concept of §1.1; qualitative, not verifiable as written. |
+| VIS-011 | Approved | Must | absorbed | CONOPS §3.1 | — | Safety and reliability: typed values (§3.1), captured handles (§3.4), no run-time errors and SPARK (§7.1); each verifiable part lives in the FUNC-VAL / FUNC-HCAA / NFR-SPARK requirements that trace to those leaves. |
+| VIS-012 | Approved | Must | absorbed | CONOPS §7.3 | — | Performance targets are the guidance leaf §7.3; the measurable figures are the NFR-PERF requirements that trace to it. |
+| VIS-013 | Approved | Must | absorbed | CONOPS §6.1 | — | Extensibility (hooks, plug-in points, stable API) is the lifecycle concept of §6.1; the hook requirements FUNC-HOOK-* trace to it. |
+
+## `02-functional/cli/cmd-prerequisites.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-CMD-016 | Approved | Must | 1:1 | `llr_2_cmd_prerequisites.1` | implemented |  |
+| FUNC-CMD-017 | Approved | Must | 1:1 | `llr_2_cmd_prerequisites.2` | implemented |  |
+| FUNC-CMD-018 | Approved | Should | 1:1 | `llr_2_cmd_prerequisites.3` | implemented |  |
+| FUNC-CMD-019 | Approved | Must | 1:1 | `llr_2_cmd_prerequisites.4` | implemented |  |
+| FUNC-CMD-020 | Approved | Should | 1:1 | `llr_2_cmd_prerequisites.5` | implemented |  |
+| FUNC-CMD-021 | Approved | Could | 1:1 | `llr_2_cmd_prerequisites.6` | implemented |  |
+
+## `02-functional/cli/cmd.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-CMD-001 | Implemented | Must | 1:1 | `llr_1_cmd.1` | implemented |  |
+| FUNC-CMD-002 | Implemented | Should | 1:1 | `llr_1_cmd.2` | implemented |  |
+| FUNC-CMD-008 | Implemented | Should | 1:1 | `llr_1_cmd.8` | implemented |  |
+| FUNC-CMD-003 | Implemented | Should | 1:1 | `llr_1_cmd.3` | implemented |  |
+| FUNC-CMD-004 | Implemented | Must | 1:1 | `llr_1_cmd.4` | implemented |  |
+| FUNC-CMD-005 | Implemented | Should | 1:1 | `llr_1_cmd.5` | implemented |  |
+| FUNC-CMD-006 | Draft | Must | 1:1 | `llr_1_cmd.6` | implemented |  |
+| FUNC-CMD-007 | Implemented | Should | 1:1 | `llr_1_cmd.7` | implemented |  |
+| FUNC-CMD-009 | Implemented | Must | 1:1 | `llr_1_cmd.9` | implemented |  |
+| FUNC-CMD-010 | Implemented | Must | 1:1 | `llr_1_cmd.10` | implemented |  |
+| FUNC-CMD-011 | Implemented | Must | 1:1 | `llr_1_cmd.11` | implemented |  |
+| FUNC-CMD-012 | Implemented | Must | 1:1 | `llr_1_cmd.12` | implemented |  |
+| FUNC-CMD-013 | Implemented | Should | 1:1 | `llr_1_cmd.13` | implemented |  |
+| FUNC-CMD-014 | Implemented | Should | 1:1 | `llr_1_cmd.14` | implemented |  |
+| FUNC-CMD-015 | Implemented | Should | 1:1 | `llr_1_cmd.15` | implemented |  |
+| FUNC-CMD-022 | Approved | Should | 1:1 | `llr_1_cmd.16` | implemented |  |
+
+## `02-functional/cli/command-ir-json-dump.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| REQ-IRJSON-001 | Implemented | Must | split | `llr_21_command_ir_json_dump.1`, `llr_21_command_ir_json_dump.2`, `llr_21_command_ir_json_dump.3` | implemented | split: the package/entry-point and schema-fidelity contract is independent of the dependency policy and the feed mechanism |
+| REQ-IRJSON-002 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.4` | implemented |  |
+| REQ-IRJSON-003 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.5` | implemented |  |
+| REQ-IRJSON-004 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.6` | implemented |  |
+| REQ-IRJSON-005 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.7` | implemented |  |
+| REQ-IRJSON-006 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.8` | implemented |  |
+| REQ-IRJSON-007 | Implemented | Must | split | `llr_21_command_ir_json_dump.9`, `llr_21_command_ir_json_dump.10` | implemented | split: the dialect rule is independent of the coverage-audit process obligation |
+| REQ-IRJSON-008 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.11` | implemented |  |
+| REQ-IRJSON-009 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.12` | implemented |  |
+| REQ-IRJSON-010 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.13` | implemented |  |
+| REQ-IRJSON-011 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.14` | implemented |  |
+| REQ-IRJSON-012 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.15` | implemented |  |
+| REQ-IRJSON-013 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.16` | implemented |  |
+| REQ-IRJSON-014 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.17` | implemented |  |
+| REQ-IRJSON-015 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.18` | implemented |  |
+| REQ-IRJSON-016 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.19` | implemented |  |
+| REQ-IRJSON-017 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.20` | implemented |  |
+| REQ-IRJSON-018 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.21` | implemented |  |
+| REQ-IRJSON-019 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.22` | implemented |  |
+| REQ-IRJSON-020 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.23` | implemented |  |
+| REQ-IRJSON-021 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.24` | implemented |  |
+| REQ-IRJSON-022 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.25` | implemented |  |
+
+## `02-functional/cli/config.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-CONF-001 | Implemented | Must | 1:1 | `llr_19_config.1` | implemented |  |
+| FUNC-CONF-002 | Implemented | Must | 1:1 | `llr_19_config.2` | implemented |  |
+| FUNC-CONF-003 | Implemented | Should | 1:1 | `llr_19_config.3` | implemented |  |
+| FUNC-CONF-010 | Verified | Must | 1:1 | `llr_19_config.4` | implemented |  |
+| FUNC-CONF-013 | Verified | Should | 1:1 | `llr_19_config.5` | implemented |  |
+| FUNC-CONF-011 | Verified | Must | 1:1 | `llr_19_config.6` | implemented |  |
+| FUNC-CONF-012 | Verified | Should | 1:1 | `llr_19_config.7` | implemented |  |
+| FUNC-CONF-020 | Verified | Must | 1:1 | `llr_19_config.8` | implemented |  |
+| FUNC-CONF-021 | Verified | Should | 1:1 | `llr_19_config.9` | implemented |  |
+| FUNC-CONF-030 | Verified | Should | 1:1 | `llr_19_config.10` | implemented |  |
+| FUNC-CONF-040 | Implemented | Must | 1:1 | `llr_19_config.11` | implemented |  |
+| FUNC-CONF-051 | Verified | Should | 1:1 | `llr_19_config.12` | implemented |  |
+| FUNC-CONF-052 | Verified | Could | 1:1 | `llr_19_config.13` | implemented |  |
+
+## `02-functional/cli/constrained-enumerations.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-CE-001 | Approved | Must | split | `llr_11_constrained_enumerations.1`, `llr_11_constrained_enumerations.2`, `llr_11_constrained_enumerations.3`, `llr_11_constrained_enumerations.4` | implemented | split: registration, resolution, pipeline integration and scope are independent behaviors |
+| FUNC-CE-002 | Implemented | Should | split | `llr_11_constrained_enumerations.5`, `llr_11_constrained_enumerations.6`, `llr_11_constrained_enumerations.7`, `llr_11_constrained_enumerations.8` | implemented | split: registration, the no-regression baseline, the help display and the display-only/scope rules are independent behaviors |
+
+## `02-functional/cli/constrained-strings.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-CS-001 | Approved | Must | 1:1 | `llr_10_constrained_strings.1` | implemented |  |
+| FUNC-CS-002 | Approved | Must | 1:1 | `llr_10_constrained_strings.2` | implemented |  |
+| FUNC-CS-003 | Approved | Must | 1:1 | `llr_10_constrained_strings.3` | implemented |  |
+| FUNC-CS-004 | Approved | Must | 1:1 | `llr_10_constrained_strings.4` | implemented |  |
+| FUNC-CS-005 | Approved | Must | 1:1 | `llr_10_constrained_strings.5` | implemented |  |
+| FUNC-CS-006 | Approved | Must | 1:1 | `llr_10_constrained_strings.6` | implemented |  |
+| FUNC-CS-007 | Approved | Must | 1:1 | `llr_10_constrained_strings.7` | implemented |  |
+| FUNC-CS-008 | Approved | Must | 1:1 | `llr_10_constrained_strings.8` | implemented |  |
+| FUNC-CS-009 | Approved | Should | 1:1 | `llr_10_constrained_strings.9` | implemented |  |
+| FUNC-CS-010 | Approved | Must | 1:1 | `llr_10_constrained_strings.10` | implemented |  |
+| FUNC-CS-011 | Approved | Must | 1:1 | `llr_10_constrained_strings.11` | implemented |  |
+| FUNC-CS-012 | Approved | Should | 1:1 | `llr_10_constrained_strings.12` | implemented |  |
+| FUNC-CS-013 | Approved | Should | 1:1 | `llr_10_constrained_strings.13` | implemented |  |
+
+## `02-functional/cli/diagnostics.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-DIAG-001 | Draft | Must | 1:1 | `llr_15_diagnostics.1` | implemented |  |
+| FUNC-DIAG-002 | Draft | Must | 1:1 | `llr_15_diagnostics.2` | implemented |  |
+| FUNC-DIAG-003 | Draft | Must | 1:1 | `llr_15_diagnostics.3` | implemented |  |
+| FUNC-DIAG-004 | Draft | Must | 1:1 | `llr_15_diagnostics.4` | implemented |  |
+| FUNC-DIAG-005 | Draft | Must | 1:1 | `llr_15_diagnostics.5` | implemented |  |
+| FUNC-DIAG-006 | Draft | Must | 1:1 | `llr_15_diagnostics.6` | implemented |  |
+| FUNC-DIAG-007 | Draft | Must | 1:1 | `llr_15_diagnostics.7` | implemented |  |
+| FUNC-DIAG-008 | Draft | Must | 1:1 | `llr_15_diagnostics.8` | implemented |  |
+| FUNC-DIAG-009 | Draft | Must | 1:1 | `llr_15_diagnostics.9` | implemented |  |
+| FUNC-DIAG-010 | Draft | Must | 1:1 | `llr_15_diagnostics.10` | implemented |  |
+| FUNC-DIAG-011 | Draft | Must | 1:1 | `llr_15_diagnostics.11` | implemented |  |
+| FUNC-DIAG-012 | Draft | Must | 1:1 | `llr_15_diagnostics.12` | implemented |  |
+| FUNC-DIAG-013 | Draft | Should | 1:1 | `llr_15_diagnostics.13` | implemented |  |
+
+## `02-functional/cli/doc-facts.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-DOCF-001 | Implemented | Should | 1:1 | `llr_14_doc_facts.1` | implemented |  |
+| FUNC-DOCF-002 | Implemented | Should | 1:1 | `llr_14_doc_facts.2` | implemented |  |
+| FUNC-DOCF-003 | Implemented | Should | 1:1 | `llr_14_doc_facts.3` | implemented |  |
+| FUNC-DOCF-004 | Implemented | Should | 1:1 | `llr_14_doc_facts.4` | implemented |  |
+
+## `02-functional/cli/env-prefix-binding.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| REQ-ENVPREF-001 | Approved | Must | split | `llr_18_env_prefix_binding.1`, `llr_18_env_prefix_binding.2`, `llr_18_env_prefix_binding.3`, `llr_18_env_prefix_binding.4`, `llr_18_env_prefix_binding.5` | implemented | split: the per-value binding semantics delegated to FUNC-SHELL-002 are a distinct behaviour; split: explicit-name precedence and the empty-prefix fall-through are a precedence rule; split: the runtime-effect guarantee and the standalone-entity exclusion are distinct from the resolution mechanics; split: effective-name resolution is a distinct step from the binding behaviour it feeds; split: the existence and position of the environment-binding phase is separate from name resolution, binding semantics and precedence |
+| REQ-ENVPREF-002 | Approved | Must | split | `llr_18_env_prefix_binding.6`, `llr_18_env_prefix_binding.7`, `llr_18_env_prefix_binding.8` | implemented | split: the byte-stability regression guard is a separate verifiable property; split: the single-source-of-truth property is separate from the removal of the parallel derivation and the regression guard; split: eliminating the duplicate derivation is a distinct refactoring obligation |
+
+## `02-functional/cli/env.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-ENV-001 | Approved | Must | 1:1 | `llr_17_env.1` | implemented |  |
+| FUNC-ENV-002 | Approved | Must | 1:1 | `llr_17_env.2` | implemented |  |
+| FUNC-ENV-003 | Approved | Must | 1:1 | `llr_17_env_backlog.1` | approved |  |
+| FUNC-ENV-004 | Draft | Must | split | `llr_17_env.3`, `llr_17_env.4`, `llr_17_env.5`, `llr_17_env.6` | implemented | split: the three-state distinction is independent of the per-state binding responses; split: the Boolean amendment (KI-028 point 3) fixes the reported value source separately from the general Unset/Empty rules; split: the Empty state has its own default and opt-in behaviour; split: default fallback, optional absence and mandatory failure are distinct responses to the Unset state |
+| FUNC-ENV-005 | Approved | Must | split | `llr_17_env.7`, `llr_17_env.8`, `llr_17_env.9` | implemented | split: compound mandatory-if rules are delegated to the validation framework, a separate mechanism from arity enforcement; split: the optional single-value contract is a distinct arity case; split: the mandatory arity contract is independent of the optional and compound-rule parts |
+| FUNC-ENV-006 | Approved | Must | split | `llr_17_env_backlog.2`, `llr_17_env_backlog.3` | approved | split: the reuse of the conversion pipeline is separate from the no-silent-correction rule for validator rejections; split: the prohibition of silent correction is a distinct verifiable constraint |
+| FUNC-ENV-007 | Approved | Must | split | `llr_17_env.10`, `llr_17_env.11`, `llr_17_env.12`, `llr_17_env.13` | implemented | split: value-parsing literals, alias groups and rejection are one parsing mode; presence-based mode is separate; split: mode selection is a separate declaration-time behaviour from the per-mode parsing rules; split: the synthesis-through-the-pipeline mechanism is distinct from the interpretation of presence; split: the Presence_Means interpretation and its Allow_Empty_Env interaction are a distinct behaviour |
+| FUNC-ENV-008 | Draft | Must | split | `llr_17_env.14`, `llr_17_env.15`, `llr_17_env.16` | implemented | split: sensitive masking is an independent security constraint on the message content; split: the non-sensitive content rule is separate from the sensitive masking rule and the option-bound amendment; split: the option-bound amendment (KI-028 point 2) extends the attribution rule beyond standalone entities |
+| FUNC-ENV-009 | Approved | Must | split | `llr_17_env.17`, `llr_17_env.18`, `llr_17_env.19` | implemented | split: the entity-level mandatory/optional mapping is separate from the per-element decoding; split: the delimiter source and the prohibition of shell/CLI separators are a distinct constraint; split: the decoding-and-conversion pipeline is distinct from the delimiter declaration and the entity-level count semantics |
+| FUNC-ENV-010 | Approved | Must | split | `llr_17_env.20`, `llr_17_env.21`, `llr_17_env.22`, `llr_17_env.23`, `llr_17_env.24`, `llr_17_env.25`, `llr_17_env.26` | implemented | split: per-entry column and annotation rendering is independent of grouping and visibility filtering; split: hidden and sensitive filtering is a distinct visibility policy; split: the command-scope listing amendment for FUNC-ENV-014 is a separate scope rule; split: placement and the supplementary info line are layout concerns separate from grouping and entry content; split: section enablement and construction are independent of the section's placement, grouping and entry rendering; split: the standalone-only default and the option-bound opt-in are a content-selection policy; split: category grouping is independent of placement and per-entry content |
+| FUNC-ENV-011 | Approved | Must | split | `llr_17_env.27`, `llr_17_env.28`, `llr_17_env.29` | implemented | split: masking in help output is a separate surface; split: raw-value retention and logging are a distinct protection from message and help masking; split: masking in diagnostics is independent of masking in help and of raw-value retention |
+| FUNC-ENV-012 | Approved | Must | split | `llr_17_env_backlog.4`, `llr_17_env_backlog.5` | approved | split: group-based participation is separate from the typed-rule registration surface; split: the typed-rule surface and its evaluation point are a distinct behaviour from group membership |
+| FUNC-ENV-013 | Approved | Must | split | `llr_17_env.30`, `llr_17_env.31` | implemented | split: the binding-phase resolution sequence is separate from the handler-context availability guarantee; split: handler-context availability is a distinct guarantee about when binding completes |
+| FUNC-ENV-014 | Draft | Must | split | `llr_17_env.32`, `llr_17_env.33`, `llr_17_env.34`, `llr_17_env.35`, `llr_17_env.36`, `llr_17_env.37` | implemented | split: the declaration API is separate from scope, runtime, help and registration-check behaviours; split: the help scope listing is a distinct surface from the run-time binding scope; split: the run-time scope filtering is separate from the declaration and help rules; split: the documentation surfaces (IR, man, Markdown) are a distinct consumer of the declaring-command scope; split: the scope definition is a distinct rule from the declaration API and the run-time consequences; split: the declaration precondition is independent of the scope semantics it protects |
+
+## `02-functional/cli/execution-context-narrow.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-ECN-001 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.1` | implemented |  |
+| FUNC-ECN-002 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.2` | implemented |  |
+| FUNC-ECN-003 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.3` | implemented |  |
+| FUNC-ECN-004 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.4` | implemented |  |
+| FUNC-ECN-005 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.5` | implemented |  |
+| FUNC-ECN-006 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.6` | implemented |  |
+| FUNC-ECN-007 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.7` | implemented |  |
+| FUNC-ECN-008 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.8` | implemented |  |
+| FUNC-ECN-009 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.9` | implemented |  |
+| FUNC-ECN-010 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.10` | implemented |  |
+| FUNC-ECN-011 | Approved | Must | 1:1 | `llr_6_execution_context_narrow.11` | implemented |  |
+
+## `02-functional/cli/exit-codes.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| REQ-EXIT-001 | Approved | Must | 1:1 | `llr_7_exit_codes.1` | implemented |  |
+| REQ-EXIT-002 | Approved | Must | split | `llr_7_exit_codes.2`, `llr_7_exit_codes.3`, `llr_7_exit_codes.4` | implemented | split: the declaration API/storage, the last-write-wins replacement rule and the subcommand declaration path are independent behaviors. |
+| REQ-EXIT-003 | Approved | Must | 1:1 | `llr_7_exit_codes.5` | implemented |  |
+| REQ-EXIT-004 | Draft | Must | split | `llr_7_exit_codes.6`, `llr_7_exit_codes.7` | implemented | split: the style helper and bundle contents are independent of the replacement-ordering rule between explicit declarations and bundles. |
+| REQ-EXIT-005 | Approved | Must | 1:1 | `llr_7_exit_codes.8` | implemented |  |
+| REQ-EXIT-006 | Approved | Must | split | `llr_7_exit_codes.9`, `llr_7_exit_codes.10` | implemented | split: the new section kind and its content model are independent of its ordering and participation in the per-section machinery. |
+| REQ-EXIT-007 | Approved | Must | split | `llr_7_exit_codes.11`, `llr_7_exit_codes.12` | implemented | split: the rendered section format is independent of its cross-backend determinism. |
+| REQ-EXIT-008 | Approved | Must | split | `llr_7_exit_codes.13`, `llr_7_exit_codes.14` | implemented | split: the unchanged runtime contract is independent of the documentation mapping convention. |
+| REQ-EXIT-009 | Approved | Should | 1:1 | `llr_7_exit_codes.15` | implemented |  |
+
+## `02-functional/cli/handler-captured-arg-access.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-HCAA-001 | Approved | Must | 1:1 | `llr_4_handler_captured_arg_access.1` | implemented |  |
+| FUNC-HCAA-002 | Approved | Must | 1:1 | `llr_4_handler_captured_arg_access.2` | implemented |  |
+| FUNC-HCAA-003 | Approved | Must | 1:1 | `llr_4_handler_captured_arg_access.3` | implemented |  |
+| FUNC-HCAA-004 | Approved | Must | 1:1 | `llr_4_handler_captured_arg_access.4` | implemented |  |
+| FUNC-HCAA-005 | Approved | Must | 1:1 | `llr_4_handler_captured_arg_access.5` | implemented |  |
+
+## `02-functional/cli/help-topics.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| REQ-TOPIC-001 | Approved | Must | 1:1 | `llr_13_help_topics.1` | implemented |  |
+| REQ-TOPIC-002 | Approved | Must | 1:1 | `llr_13_help_topics.2` | implemented |  |
+| REQ-TOPIC-003 | Approved | Must | 1:1 | `llr_13_help_topics.3` | implemented |  |
+| REQ-TOPIC-004 | Approved | Must | 1:1 | `llr_13_help_topics.4` | implemented |  |
+| REQ-TOPIC-005 | Approved | Must | 1:1 | `llr_13_help_topics.5` | implemented |  |
+| REQ-TOPIC-006 | Approved | Must | 1:1 | `llr_13_help_topics.6` | implemented |  |
+| REQ-TOPIC-007 | Approved | Should | 1:1 | `llr_13_help_topics.7` | implemented |  |
+| REQ-TOPIC-008 | Approved | Should | 1:1 | `llr_13_help_topics.8` | implemented |  |
+| REQ-TOPIC-009 | Approved | Must | 1:1 | `llr_13_help_topics.9` | implemented |  |
+
+## `02-functional/cli/help.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-HELP-001 | Implemented | Must | 1:1 | `llr_12_help.1` | implemented |  |
+| FUNC-HELP-002 | Implemented | Should | 1:1 | `llr_12_help.2` | implemented |  |
+| FUNC-HELP-003 | Implemented | Should | 1:1 | `llr_12_help.3` | implemented |  |
+| FUNC-HELP-004 | Implemented | Could | 1:1 | `llr_12_help.4` | implemented |  |
+| FUNC-HELP-005 | Draft | Should | 1:1 | `llr_12_help.5` | implemented |  |
+| FUNC-HELP-006 | Implemented | Should | 1:1 | `llr_12_help.6` | implemented |  |
+| FUNC-HELP-007 | Implemented | Should | 1:1 | `llr_12_help.7` | implemented |  |
+| FUNC-HELP-008 | Implemented | Should | 1:1 | `llr_12_help.8` | implemented |  |
+| FUNC-HELP-009 | Implemented | Should | 1:1 | `llr_12_help.9` | implemented |  |
+| FUNC-HELP-010 | Implemented | Should | 1:1 | `llr_12_help.10` | implemented |  |
+| FUNC-HELP-011 | Implemented | Should | 1:1 | `llr_12_help.11` | implemented |  |
+| FUNC-HELP-012 | Implemented | Could | 1:1 | `llr_12_help.12` | implemented |  |
+| FUNC-HELP-013 | Approved | Should | 1:1 | `llr_12_help.13` | implemented |  |
+| FUNC-HELP-014 | Approved | Should | 1:1 | `llr_12_help.14` | implemented |  |
+| FUNC-HELP-015 | Draft | Should | 1:1 | `llr_12_help.15` | implemented |  |
+| FUNC-HELP-016 | Approved | Must | 1:1 | `llr_12_help.16` | implemented |  |
+| FUNC-HELP-017 | Approved | Should | 1:1 | `llr_12_help.17` | implemented |  |
+| FUNC-HELP-018 | Approved | Should | 1:1 | `llr_12_help.18` | implemented |  |
+| FUNC-HELP-019 | Approved | Should | 1:1 | `llr_12_help.19` | implemented |  |
+| FUNC-HELP-020 | Draft | Should | 1:1 | `llr_12_help.20` | implemented |  |
+| FUNC-HELP-021 | Draft | Should | 1:1 | `llr_12_help.21` | implemented |  |
+
+## `02-functional/cli/hooks.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-HOOK-001 | Draft | Should | 1:1 | `llr_3_hooks.1` | implemented |  |
+| FUNC-HOOK-002 | Draft | Should | 1:1 | `llr_3_hooks.2` | implemented |  |
+| FUNC-HOOK-003 | Draft | Must | split | `llr_3_hooks.3`, `llr_3_hooks.4` | implemented | split: the named hook-point set (an enumeration) and its registration and execution behavior are independent observable aspects.; split: registration, priority ordering and introspection of a named point are separate from the definition of the hook-point set. |
+| FUNC-HOOK-004 | Draft | Should | split | `llr_3_hooks.5`, `llr_3_hooks.6`, `llr_3_hooks.7` | implemented | split: the result type, the scope-limited data channel and the backward compatibility guarantee are independent observable behaviors. |
+| FUNC-HOOK-005 | Draft | Could | 1:1 | `llr_3_hooks_backlog.1` | draft |  |
+| FUNC-HOOK-006 | Draft | Must | split | `llr_3_hooks.8`, `llr_3_hooks.9`, `llr_3_hooks.10`, `llr_3_hooks.11` | implemented | split: initialization, finalization, ordering/scope and the Run dispatch amendment are independent observable behaviors. |
+| FUNC-HOOK-007 | Draft | Must | split | `llr_3_hooks.12`, `llr_3_hooks.13`, `llr_3_hooks.14` | implemented | split: deterministic ordering/composition, per-point short-circuit semantics and introspection APIs are independent observable behaviors. |
+
+## `02-functional/cli/i18n.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-I18N-001 | Approved | Could | 1:1 | `llr_16_i18n.1` | implemented |  |
+| FUNC-I18N-002 | Approved | Could | 1:1 | `llr_16_i18n.2` | implemented |  |
+| FUNC-I18N-003 | Approved | Could | 1:1 | `llr_16_i18n.3` | implemented |  |
+| FUNC-I18N-004 | Approved | Could | 1:1 | `llr_16_i18n.4` | implemented |  |
+| FUNC-I18N-005 | Approved | Could | 1:1 | `llr_16_i18n.5` | implemented |  |
+| FUNC-I18N-006 | Approved | Must | 1:1 | `llr_16_i18n.6` | implemented |  |
+
+## `02-functional/cli/parse.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-PARSE-001 | Implemented | Must | 1:1 | `llr_8_parse.1` | implemented |  |
+| FUNC-PARSE-002 | Implemented | Must | 1:1 | `llr_8_parse.2` | implemented |  |
+| FUNC-PARSE-003 | Implemented | Must | 1:1 | `llr_8_parse.3` | implemented |  |
+| FUNC-PARSE-004 | Implemented | Must | split | `llr_8_parse.4`, `llr_8_parse.5` | implemented | split: option kinds and forms are independent of the name-presence precondition |
+| FUNC-PARSE-009 | Implemented | Should | 1:1 | `llr_8_parse.11` | implemented |  |
+| FUNC-PARSE-010 | Draft | Should | 1:1 | `llr_8_parse.12` | implemented |  |
+| FUNC-PARSE-011 | Draft | Should | 1:1 | `llr_8_parse.13` | implemented |  |
+| FUNC-PARSE-012 | Implemented | Should | 1:1 | `llr_8_parse.14` | implemented |  |
+| FUNC-PARSE-013 | Implemented | Should | 1:1 | `llr_8_parse.15` | implemented |  |
+| FUNC-PARSE-014 | Draft | Could | 1:1 | `llr_8_parse.16` | implemented |  |
+| FUNC-PARSE-015 | Draft | Should | split | `llr_8_parse.17`, `llr_8_parse.18` | implemented | split: declaration, and splitting/counting are independent mechanisms |
+| FUNC-PARSE-005 | Implemented | Must | 1:1 | `llr_8_parse.6` | implemented |  |
+| FUNC-PARSE-006 | Implemented | Must | split | `llr_8_parse.7`, `llr_8_parse.8` | implemented | split: sub-command priority and the ``--`` terminator are independent behaviors |
+| FUNC-PARSE-007 | Implemented | Must | 1:1 | `llr_8_parse.9` | implemented |  |
+| FUNC-PARSE-023 | Draft | Must | split | `llr_8_parse.26`, `llr_8_parse.27`, `llr_8_parse.28` | implemented | split: surplus error, unknown-command exception and permissive/collector handling are independent responses |
+| FUNC-PARSE-008 | Implemented | Should | 1:1 | `llr_8_parse.10` | implemented |  |
+| FUNC-PARSE-016 | Implemented | Must | 1:1 | `llr_8_parse.19` | implemented |  |
+| FUNC-PARSE-017 | Implemented | Must | 1:1 | `llr_8_parse.20` | implemented |  |
+| FUNC-PARSE-018 | Implemented | Must | 1:1 | `llr_8_parse.21` | implemented |  |
+| FUNC-PARSE-019 | Implemented | Must | 1:1 | `llr_8_parse.22` | implemented |  |
+| FUNC-PARSE-020 | Implemented | Should | 1:1 | `llr_8_parse.23` | implemented |  |
+| FUNC-PARSE-021 | Implemented | Must | 1:1 | `llr_8_parse.24` | implemented |  |
+| FUNC-PARSE-022 | Implemented | Must | 1:1 | `llr_8_parse.25` | implemented |  |
+| FUNC-PARSE-024 | Draft | Must | split | `llr_8_parse.29`, `llr_8_parse.30`, `llr_8_parse.31`, `llr_8_parse.32` | implemented | split: per-occurrence semantics, the arity type, capture rules and validation are independent behaviors |
+| FUNC-PARSE-025 | Draft | Must | split | `llr_8_parse.33`, `llr_8_parse.34`, `llr_8_parse.35` | implemented | split: declaration/root default, the three policy semantics and the counting rules are independent behaviors |
+| FUNC-PARSE-026 | Draft | Must | split | `llr_8_parse.36`, `llr_8_parse.37`, `llr_8_parse.38` | implemented | split: the declaration precondition, the satisfaction sources, and the diagnostics/derived surfaces are independent behaviors |
+| FUNC-PARSE-027 | Draft | Must | split | `llr_8_parse.39`, `llr_8_parse.40`, `llr_8_parse.41` | implemented | split: lexical binding, out-of-scope handling and precedence/level classification are independent behaviors |
+| FUNC-PARSE-028 | Draft | Must | split | `llr_8_parse.42`, `llr_8_parse.43`, `llr_8_parse.44` | implemented | split: conflicting spellings, declaration capacity and duplicate positionals are three independent registration preconditions |
+| FUNC-PARSE-029 | Draft | Should | split | `llr_8_parse.45`, `llr_8_parse.46`, `llr_8_parse.47` | implemented | split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors |
+| FUNC-PARSE-030 | Draft | Must | split | `llr_8_parse.48`, `llr_8_parse.49` | implemented | split: the empty-value binding and its counting/validity are independent behaviors |
+
+## `02-functional/cli/shell.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-SHELL-001 | Implemented | Should | 1:1 | `llr_20_shell.32` | implemented |  |
+| FUNC-SHELL-004 | Implemented | Should | 1:1 | `llr_20_shell.33` | implemented |  |
+| FUNC-SHELL-005 | Implemented | Should | 1:1 | `llr_20_shell.25` | implemented |  |
+| FUNC-SHELL-006 | Implemented | Should | 1:1 | `llr_20_shell.38` | implemented |  |
+| FUNC-SHELL-007 | Implemented | Should | 1:1 | `llr_20_shell.39` | implemented |  |
+| FUNC-SHELL-008 | Implemented | Should | 1:1 | `llr_20_shell.40` | implemented |  |
+| FUNC-SHELL-009 | Implemented | Could | 1:1 | `llr_20_shell.34` | implemented |  |
+| FUNC-SHELL-010 | Implemented | Should | 1:1 | `llr_20_shell.41` | implemented |  |
+| FUNC-SHELL-002 | Approved | Should | 1:1 | `llr_20_shell.1` | implemented |  |
+| FUNC-SHELL-002-A | Approved | Must | 1:1 | `llr_20_shell.2` | implemented |  |
+| FUNC-SHELL-002-B | Approved | Should | 1:1 | `llr_20_shell.3` | implemented |  |
+| FUNC-SHELL-002-C | Approved | Must | 1:1 | `llr_20_shell.4` | implemented |  |
+| FUNC-SHELL-002-D | Approved | Must | 1:1 | `llr_20_shell.5` | implemented |  |
+| FUNC-SHELL-002-E | Approved | Must | 1:1 | `llr_20_shell.6` | implemented |  |
+| FUNC-SHELL-002-F | Approved | Should | 1:1 | `llr_20_shell.7` | implemented |  |
+| FUNC-SHELL-002-H | Draft | Must | 1:1 | `llr_20_shell.9` | implemented |  |
+| FUNC-SHELL-002-G | Approved | Should | 1:1 | `llr_20_shell.8` | implemented |  |
+| FUNC-SHELL-003 | Approved | Should | 1:1 | `llr_20_shell.10` | implemented |  |
+| FUNC-SHELL-003-A | Approved | Must | 1:1 | `llr_20_shell.11` | implemented |  |
+| FUNC-SHELL-003-B | Approved | Must | 1:1 | `llr_20_shell.12` | implemented |  |
+| FUNC-SHELL-003-C | Approved | Must | 1:1 | `llr_20_shell.13` | implemented |  |
+| FUNC-SHELL-003-D | Approved | Must | 1:1 | `llr_20_shell.14` | implemented |  |
+| FUNC-SHELL-003-E | Approved | Must | 1:1 | `llr_20_shell.15` | implemented |  |
+| FUNC-SHELL-003-F | Draft | Must | 1:1 | `llr_20_shell.16` | implemented |  |
+| FUNC-SHELL-011 | Approved | Should | 1:1 | `llr_20_shell.17` | implemented |  |
+| FUNC-SHELL-011-A | Approved | Should | 1:1 | `llr_20_shell.18` | implemented |  |
+| FUNC-SHELL-011-B | Approved | Should | 1:1 | `llr_20_shell.19` | implemented |  |
+| FUNC-SHELL-011-C | Approved | Should | 1:1 | `llr_20_shell.20` | implemented |  |
+| FUNC-SHELL-011-D | Approved | Should | 1:1 | `llr_20_shell.21` | implemented |  |
+| FUNC-SHELL-011-E | Approved | Should | 1:1 | `llr_20_shell.22` | implemented |  |
+| FUNC-SHELL-011-F | Approved | Should | 1:1 | `llr_20_shell.23` | implemented |  |
+| FUNC-SHELL-011-G | Approved | Should | 1:1 | `llr_20_shell.24` | implemented |  |
+| FUNC-SHELL-012 | Approved | Should | 1:1 | `llr_20_shell.35` | implemented |  |
+| FUNC-SHELL-013 | Approved | Must | 1:1 | `llr_20_shell.36` | implemented |  |
+| FUNC-SHELL-014 | Draft | Should | 1:1 | `llr_20_shell.26` | implemented |  |
+| FUNC-SHELL-015 | Approved | Should | 1:1 | `llr_20_shell.27` | implemented |  |
+| FUNC-SHELL-016 | Approved | Should | 1:1 | `llr_20_shell.37` | implemented |  |
+| FUNC-SHELL-017 | Approved | Should | 1:1 | `llr_20_shell.28` | implemented |  |
+| FUNC-SHELL-018 | Approved | Should | 1:1 | `llr_20_shell.29` | implemented |  |
+| FUNC-SHELL-019 | Approved | Should | 1:1 | `llr_20_shell.30` | implemented |  |
+| FUNC-SHELL-020 | Draft | Should | 1:1 | `llr_20_shell.31` | implemented |  |
+
+## `02-functional/cli/val.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-VAL-001 | Implemented | Must | 1:1 | `llr_9_val.1` | implemented |  |
+| FUNC-VAL-002 | Implemented | Should | 1:1 | `llr_9_val.2` | implemented |  |
+| FUNC-VAL-006 | Implemented | Should | 1:1 | `llr_9_val.7` | implemented |  |
+| FUNC-VAL-007 | Implemented | Should | split | `llr_9_val.8`, `llr_9_val.9` | implemented | split: applying a default and displaying it in help are independent behaviors |
+| FUNC-VAL-003 | Draft | Must | split | `llr_9_val.3`, `llr_9_val.4` | implemented | split: the relationship kinds and the presence semantics are independent behaviors; split: the presence definition and its examples are independent of the relationship-kind list |
+| FUNC-VAL-004 | Draft | Should | 1:1 | `llr_9_val.5` | implemented |  |
+| FUNC-VAL-005 | Implemented | Must | 1:1 | `llr_9_val.6` | implemented |  |
+| FUNC-VAL-008 | Implemented | Must | 1:1 | `llr_9_val.10` | implemented |  |
+| FUNC-VAL-009 | Implemented | Must | 1:1 | `llr_9_val.11` | implemented |  |
+| FUNC-VAL-010 | Implemented | Must | 1:1 | `llr_9_val.12` | implemented |  |
+| FUNC-VAL-011 | Implemented | Must | 1:1 | `llr_9_val.13` | implemented |  |
+| FUNC-VAL-012 | Implemented | Should | 1:1 | `llr_9_val.14` | implemented |  |
+| FUNC-VAL-013 | Implemented | Should | 1:1 | `llr_9_val.15` | implemented |  |
+| FUNC-VAL-014 | Implemented | Should | 1:1 | `llr_9_val.16` | implemented |  |
+| FUNC-VAL-015 | Implemented | Must | 1:1 | `llr_9_val.17` | implemented |  |
+| FUNC-VAL-016 | Draft | Should | split | `llr_9_val.18`, `llr_9_val.19`, `llr_9_val.20`, `llr_9_val.21` | implemented | split: the accepted syntax, the source coverage, the conversion/rejection rule and the decimal rendering surfaces are independent behaviors |
+| FUNC-VAL-017 | Draft | Must | split | `llr_9_val.22`, `llr_9_val.23`, `llr_9_val.24`, `llr_9_val.25`, `llr_9_val.26` | implemented | split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors |
+
+## `02-functional/cli/validation-callback-arg-ref.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-VCAR-001 | Approved | Must | 1:1 | `llr_5_validation_callback_arg_ref.1` | implemented |  |
+| FUNC-VCAR-002 | Approved | Must | 1:1 | `llr_5_validation_callback_arg_ref.2` | implemented |  |
+| FUNC-VCAR-003 | Approved | Must | 1:1 | `llr_5_validation_callback_arg_ref.3` | implemented |  |
+| FUNC-VCAR-004 | Approved | Must | 1:1 | `llr_5_validation_callback_arg_ref.4` | implemented |  |
+| FUNC-VCAR-005 | Approved | Must | 1:1 | `llr_5_validation_callback_arg_ref.5` | implemented |  |
+| FUNC-VCAR-006 | Approved | Must | 1:1 | `llr_5_validation_callback_arg_ref.6` | implemented |  |
+| FUNC-VCAR-007 | Approved | Must | 1:1 | `llr_5_validation_callback_arg_ref.7` | implemented |  |
+
+## `02-functional/reflow/ansi.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-REFLOW-040 | Approved | Must | 1:1 | `llr_36_reflow_ansi.1` | implemented |  |
+| FUNC-REFLOW-041 | Approved | Must | 1:1 | `llr_36_reflow_ansi.2` | implemented |  |
+| FUNC-REFLOW-042 | Approved | Must | 1:1 | `llr_36_reflow_ansi.3` | implemented |  |
+| FUNC-REFLOW-043 | Approved | Must | 1:1 | `llr_36_reflow_ansi.4` | implemented |  |
+| FUNC-REFLOW-044 | Approved | Must | 1:1 | `llr_36_reflow_ansi.5` | implemented |  |
+| FUNC-REFLOW-045 | Approved | Must | 1:1 | `llr_36_reflow_ansi.6` | implemented |  |
+| FUNC-REFLOW-046 | Approved | Must | 1:1 | `llr_36_reflow_ansi.7` | implemented |  |
+
+## `02-functional/reflow/fill.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-REFLOW-020 | Approved | Should | 1:1 | `llr_33_reflow_fill.1` | implemented |  |
+| FUNC-REFLOW-021 | Approved | Should | 1:1 | `llr_33_reflow_fill.2` | implemented |  |
+| FUNC-REFLOW-022 | Approved | Should | 1:1 | `llr_33_reflow_fill.3` | implemented |  |
+| FUNC-REFLOW-023 | Approved | Should | 1:1 | `llr_33_reflow_fill.4` | implemented |  |
+| FUNC-REFLOW-024 | Approved | Should | 1:1 | `llr_33_reflow_fill.5` | implemented |  |
+
+## `02-functional/reflow/indent_dedent.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-REFLOW-025 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent.1` | implemented |  |
+| FUNC-REFLOW-026 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent_backlog.1` | approved |  |
+| FUNC-REFLOW-027 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent.2` | implemented |  |
+| FUNC-REFLOW-028 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent.3` | implemented |  |
+| FUNC-REFLOW-029 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent.4` | implemented |  |
+
+## `02-functional/reflow/options.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-REFLOW-005 | Approved | Must | 1:1 | `llr_31_reflow_options.1` | implemented |  |
+| FUNC-REFLOW-006 | Approved | Must | 1:1 | `llr_31_reflow_options.2` | implemented |  |
+| FUNC-REFLOW-007 | Approved | Must | 1:1 | `llr_31_reflow_options.3` | implemented |  |
+| FUNC-REFLOW-008 | Approved | Must | 1:1 | `llr_31_reflow_options.4` | implemented |  |
+| FUNC-REFLOW-009 | Approved | Should | 1:1 | `llr_31_reflow_options.5` | implemented |  |
+
+## `02-functional/reflow/tabs.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-REFLOW-060 | Approved | Must | 1:1 | `llr_38_reflow_tabs.1` | implemented |  |
+| FUNC-REFLOW-061 | Approved | Must | 1:1 | `llr_38_reflow_tabs.2` | implemented |  |
+| FUNC-REFLOW-062 | Approved | Must | 1:1 | `llr_38_reflow_tabs.3` | implemented |  |
+
+## `02-functional/reflow/truncate.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-REFLOW-030 | Approved | Must | 1:1 | `llr_35_reflow_truncate.1` | implemented |  |
+| FUNC-REFLOW-031 | Approved | Must | 1:1 | `llr_35_reflow_truncate.2` | implemented |  |
+| FUNC-REFLOW-032 | Approved | Must | 1:1 | `llr_35_reflow_truncate.3` | implemented |  |
+| FUNC-REFLOW-033 | Approved | Must | 1:1 | `llr_35_reflow_truncate.4` | implemented |  |
+| FUNC-REFLOW-034 | Approved | Must | 1:1 | `llr_35_reflow_truncate.5` | implemented |  |
+
+## `02-functional/reflow/width.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-REFLOW-050 | Approved | Must | 1:1 | `llr_37_reflow_width.1` | implemented |  |
+| FUNC-REFLOW-051 | Approved | Could | 1:1 | `llr_37_reflow_width.2` | implemented |  |
+| FUNC-REFLOW-052 | Approved | Should | 1:1 | `llr_37_reflow_width.3` | implemented |  |
+| FUNC-REFLOW-053 | Approved | Must | 1:1 | `llr_37_reflow_width.4` | implemented |  |
+| FUNC-REFLOW-054 | Approved | Should | 1:1 | `llr_37_reflow_width.5` | implemented |  |
+
+## `02-functional/reflow/wrap.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-REFLOW-010 | Approved | Must | 1:1 | `llr_32_reflow_wrap.1` | implemented |  |
+| FUNC-REFLOW-011 | Approved | Must | 1:1 | `llr_32_reflow_wrap.2` | implemented |  |
+| FUNC-REFLOW-012 | Approved | Must | 1:1 | `llr_32_reflow_wrap.3` | implemented |  |
+| FUNC-REFLOW-013 | Approved | Must | 1:1 | `llr_32_reflow_wrap.4` | implemented |  |
+| FUNC-REFLOW-014 | Approved | Must | 1:1 | `llr_32_reflow_wrap.5` | implemented |  |
+| FUNC-REFLOW-015 | Approved | Should | 1:1 | `llr_32_reflow_wrap.6` | implemented |  |
+| FUNC-REFLOW-016 | Approved | Must | 1:1 | `llr_32_reflow_wrap.7` | implemented |  |
+| FUNC-REFLOW-017 | Approved | Must | 1:1 | `llr_32_reflow_wrap.8` | implemented |  |
+
+## `02-functional/style/adaptive.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-STYLE-060 | Approved | Must | 1:1 | `llr_30_style_adaptive.1` | implemented |  |
+| FUNC-STYLE-061 | Approved | Must | 1:1 | `llr_30_style_adaptive.2` | implemented |  |
+| FUNC-STYLE-062 | Approved | Must | 1:1 | `llr_30_style_adaptive.3` | implemented |  |
+| FUNC-STYLE-063 | Approved | Should | 1:1 | `llr_30_style_adaptive.4` | implemented |  |
+| FUNC-STYLE-064 | Approved | Must | 1:1 | `llr_30_style_adaptive.5` | implemented |  |
+| FUNC-STYLE-080 | Approved | Must | 1:1 | `llr_30_style_adaptive.6` | implemented |  |
+| FUNC-STYLE-081 | Approved | Must | 1:1 | `llr_30_style_adaptive.7` | implemented |  |
+| FUNC-STYLE-082 | Approved | Must | 1:1 | `llr_30_style_adaptive.8` | implemented |  |
+| FUNC-STYLE-083 | Approved | Must | 1:1 | `llr_30_style_adaptive.9` | implemented |  |
+| FUNC-STYLE-084 | Approved | Must | 1:1 | `llr_30_style_adaptive.10` | implemented |  |
+| FUNC-STYLE-085 | Approved | Must | 1:1 | `llr_30_style_adaptive.11` | implemented |  |
+| FUNC-STYLE-086 | Approved | Must | 1:1 | `llr_30_style_adaptive.12` | implemented |  |
+| FUNC-STYLE-087 | Approved | Must | 1:1 | `llr_30_style_adaptive.13` | implemented |  |
+| FUNC-STYLE-088 | Approved | Must | 1:1 | `llr_30_style_adaptive.14` | implemented |  |
+| FUNC-STYLE-089 | Approved | Must | 1:1 | `llr_30_style_adaptive.15` | implemented |  |
+| FUNC-STYLE-089B | Approved | Must | 1:1 | `llr_30_style_adaptive.16` | implemented |  |
+| FUNC-STYLE-091 | Approved | Must | 1:1 | `llr_30_style_adaptive.17` | implemented |  |
+
+## `02-functional/style/ansi.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-STYLE-040 | Approved | Must | 1:1 | `llr_28_style_ansi.1` | implemented |  |
+| FUNC-STYLE-041 | Approved | Must | 1:1 | `llr_28_style_ansi.2` | implemented |  |
+| FUNC-STYLE-042 | Approved | Must | 1:1 | `llr_28_style_ansi.3` | implemented |  |
+| FUNC-STYLE-043 | Approved | Must | 1:1 | `llr_28_style_ansi.4` | implemented |  |
+| FUNC-STYLE-044 | Approved | Must | 1:1 | `llr_28_style_ansi.5` | implemented |  |
+| FUNC-STYLE-045 | Approved | Must | 1:1 | `llr_28_style_ansi.6` | implemented |  |
+| FUNC-STYLE-046 | Approved | Must | 1:1 | `llr_28_style_ansi.7` | implemented |  |
+
+## `02-functional/style/color.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-STYLE-005 | Approved | Could | 1:1 | `llr_24_style_color.1` | implemented |  |
+| FUNC-STYLE-006 | Approved | Could | 1:1 | `llr_24_style_color.2` | implemented |  |
+| FUNC-STYLE-007 | Approved | Must | 1:1 | `llr_24_style_color.3` | implemented |  |
+| FUNC-STYLE-070 | Approved | Must | 1:1 | `llr_24_style_color.4` | implemented |  |
+| FUNC-STYLE-071 | Approved | Must | 1:1 | `llr_24_style_color.5` | implemented |  |
+| FUNC-STYLE-072 | Approved | Must | 1:1 | `llr_24_style_color.6` | implemented |  |
+| FUNC-STYLE-073 | Approved | Must | 1:1 | `llr_24_style_color.7` | implemented |  |
+| FUNC-STYLE-074 | Approved | Must | 1:1 | `llr_24_style_color.8` | implemented |  |
+| FUNC-STYLE-075 | Approved | Must | 1:1 | `llr_24_style_color.9` | implemented |  |
+| FUNC-STYLE-076 | Approved | Must | 1:1 | `llr_24_style_color.10` | implemented |  |
+| FUNC-STYLE-077 | Approved | Must | 1:1 | `llr_24_style_color.11` | implemented |  |
+| FUNC-STYLE-078 | Approved | Must | 1:1 | `llr_24_style_color.12` | implemented |  |
+| FUNC-STYLE-079 | Approved | Must | 1:1 | `llr_24_style_color.13` | implemented |  |
+
+## `02-functional/style/hyperlink.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-STYLE-030 | Approved | Must | 1:1 | `llr_27_style_hyperlink.1` | implemented |  |
+| FUNC-STYLE-031 | Approved | Must | 1:1 | `llr_27_style_hyperlink.2` | implemented |  |
+| FUNC-STYLE-032 | Approved | Must | 1:1 | `llr_27_style_hyperlink.3` | implemented |  |
+| FUNC-STYLE-033 | Approved | Must | 1:1 | `llr_27_style_hyperlink.4` | implemented |  |
+| FUNC-STYLE-034 | Approved | Must | 1:1 | `llr_27_style_hyperlink.5` | implemented |  |
+| FUNC-STYLE-035 | Approved | Must | 1:1 | `llr_27_style_hyperlink.6` | implemented |  |
+| FUNC-STYLE-036 | Approved | Must | 1:1 | `llr_27_style_hyperlink.7` | implemented |  |
+| FUNC-STYLE-037 | Approved | Should | 1:1 | `llr_27_style_hyperlink.8` | implemented |  |
+
+## `02-functional/style/render.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-STYLE-020 | Approved | Must | 1:1 | `llr_26_style_render.1` | implemented |  |
+| FUNC-STYLE-021 | Approved | Must | 1:1 | `llr_26_style_render.2` | implemented |  |
+| FUNC-STYLE-022 | Approved | Must | 1:1 | `llr_26_style_render.3` | implemented |  |
+| FUNC-STYLE-028 | Approved | Must | 1:1 | `llr_26_style_render.9` | implemented |  |
+| FUNC-STYLE-023 | Approved | Must | 1:1 | `llr_26_style_render.4` | implemented |  |
+| FUNC-STYLE-024 | Approved | Must | 1:1 | `llr_26_style_render.5` | implemented |  |
+| FUNC-STYLE-025 | Approved | Must | 1:1 | `llr_26_style_render.6` | implemented |  |
+| FUNC-STYLE-026 | Approved | Must | 1:1 | `llr_26_style_render.7` | implemented |  |
+| FUNC-STYLE-027 | Approved | Must | 1:1 | `llr_26_style_render.8` | implemented |  |
+
+## `02-functional/style/style.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-STYLE-010 | Approved | Must | 1:1 | `llr_25_style_style.1` | implemented |  |
+| FUNC-STYLE-011 | Approved | Must | 1:1 | `llr_25_style_style.2` | implemented |  |
+| FUNC-STYLE-012 | Approved | Must | 1:1 | `llr_25_style_style.3` | implemented |  |
+| FUNC-STYLE-013 | Approved | Must | 1:1 | `llr_25_style_style.4` | implemented |  |
+| FUNC-STYLE-015 | Approved | Must | 1:1 | `llr_25_style_style.5` | implemented |  |
+| FUNC-STYLE-016 | Approved | Must | 1:1 | `llr_25_style_style.6` | implemented |  |
+
+## `02-functional/style/width.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-STYLE-050 | Approved | Must | 1:1 | `llr_29_style_width.1` | implemented |  |
+| FUNC-STYLE-051 | Approved | Must | 1:1 | `llr_29_style_width.2` | implemented |  |
+| FUNC-STYLE-052 | Approved | Must | 1:1 | `llr_29_style_width.3` | implemented |  |
+
+## `03-non-functional.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| NFR-PERF-001 | Approved | Must | 1:1 | `llr_39_nfr_backlog.1` | approved |  |
+| NFR-PERF-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.2` | approved |  |
+| NFR-PERF-003 | Approved | Should | 1:1 | `llr_39_nfr_backlog.3` | approved |  |
+| NFR-COMPAT-001 | Approved | Must | 1:1 | `llr_39_nfr.1` | implemented |  |
+| NFR-COMPAT-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.4` | approved |  |
+| NFR-COMPAT-003 | Approved | Must | 1:1 | `llr_39_nfr_backlog.5` | approved |  |
+| NFR-COMPAT-004 | Approved | Should | 1:1 | `llr_39_nfr_backlog.6` | approved |  |
+| NFR-DEP-001 | Approved | Must | 1:1 | `llr_39_nfr.2` | implemented |  |
+| NFR-DEP-002 | Approved | Should | 1:1 | `llr_39_nfr_backlog.7` | approved |  |
+| NFR-DEP-003 | Approved | Could | 1:1 | `llr_39_nfr_backlog.8` | approved |  |
+| NFR-QUAL-001 | Approved | Must | 1:1 | `llr_39_nfr_backlog.9` | approved |  |
+| NFR-QUAL-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.10` | approved |  |
+| NFR-QUAL-003 | Approved | Must | 1:1 | `llr_39_nfr_backlog.11` | approved |  |
+| NFR-QUAL-004 | Approved | Should | 1:1 | `llr_39_nfr_backlog.12` | approved |  |
+| NFR-SPARK-001 | Draft | Should | 1:1 | `llr_39_nfr_backlog.13` | draft |  |
+| NFR-SPARK-002 | Draft | Could | 1:1 | `llr_39_nfr_backlog.14` | draft |  |
+| NFR-ARCH-001 | Approved | Must | 1:1 | `llr_39_nfr.3` | implemented |  |
+| NFR-ARCH-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.15` | approved |  |
+| NFR-ARCH-003 | Approved | Should | 1:1 | `llr_39_nfr_backlog.16` | approved |  |
+| NFR-ARCH-004 | Approved | Should | 1:1 | `llr_39_nfr.4` | implemented |  |
+
+## `man-pages.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-MAN-001 | Approved | Must | 1:1 | `llr_22_man_pages.1` | implemented |  |
+| FUNC-MAN-002 | Approved | Must | 1:1 | `llr_22_man_pages.2` | implemented |  |
+| FUNC-MAN-003 | Approved | Must | 1:1 | `llr_22_man_pages.3` | implemented |  |
+| FUNC-MAN-004 | Approved | Must | 1:1 | `llr_22_man_pages.4` | implemented |  |
+| FUNC-MAN-005 | Approved | Must | 1:1 | `llr_22_man_pages.5` | implemented |  |
+| FUNC-MAN-006 | Approved | Must | 1:1 | `llr_22_man_pages.6` | implemented |  |
+| FUNC-MAN-007 | Approved | Must | 1:1 | `llr_22_man_pages.7` | implemented |  |
+| FUNC-MAN-008 | Approved | Must | 1:1 | `llr_22_man_pages.8` | implemented |  |
+| FUNC-MAN-009 | Approved | Must | 1:1 | `llr_22_man_pages.9` | implemented |  |
+| FUNC-MAN-010 | Approved | Must | 1:1 | `llr_22_man_pages.10` | implemented |  |
+| FUNC-MAN-011 | Approved | Must | 1:1 | `llr_22_man_pages.11` | implemented |  |
+| FUNC-MAN-012 | Approved | Must | 1:1 | `llr_22_man_pages.12` | implemented |  |
+| FUNC-MAN-013 | Approved | Must | 1:1 | `llr_22_man_pages.13` | implemented |  |
+| FUNC-MAN-014 | Approved | Must | 1:1 | `llr_22_man_pages.14` | implemented |  |
+| FUNC-MAN-015 | Approved | Must | 1:1 | `llr_22_man_pages.15` | implemented |  |
+| FUNC-MAN-025 | Approved | Must | 1:1 | `llr_22_man_pages.24` | implemented |  |
+| REQ-MAN-001 | Approved | Must | 1:1 | `llr_22_man_pages.26` | implemented |  |
+| REQ-MAN-002 | Approved | Must | 1:1 | `llr_22_man_pages.27` | implemented |  |
+| REQ-MAN-003 | Approved | Must | 1:1 | `llr_22_man_pages.28` | implemented |  |
+| REQ-MAN-004 | Approved | Must | 1:1 | `llr_22_man_pages.29` | implemented |  |
+| REQ-MAN-005 | Approved | Should | 1:1 | `llr_22_man_pages.30` | implemented |  |
+| REQ-MAN-006 | Approved | Must | 1:1 | `llr_22_man_pages.31` | implemented |  |
+| REQ-MAN-007 | Approved | Must | 1:1 | `llr_22_man_pages.32` | implemented |  |
+| REQ-MAN-008 | Approved | Should | 1:1 | `llr_22_man_pages.33` | implemented |  |
+| REQ-MAN-009 | Draft | Must | 1:1 | `llr_22_man_pages.34` | implemented |  |
+| REQ-MAN-010 | Draft | Should | 1:1 | `llr_22_man_pages.35` | implemented |  |
+| REQ-MAN-011 | Draft | Should | 1:1 | `llr_22_man_pages.36` | implemented |  |
+| REQ-MAN-012 | Draft | Should | split | `llr_22_man_pages.37`, `llr_22_man_pages.38`, `llr_22_man_pages.39` | implemented | split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors |
+| REQ-MAN-013 | Draft | Should | split | `llr_22_man_pages.40`, `llr_22_man_pages.41` | implemented | split: strict-reader acceptance of the typed-value facets and their rendering are independent behaviors |
+| REQ-MAN-014 | Draft | Should | split | `llr_22_man_pages.42`, `llr_22_man_pages.43` | implemented | split: positional entry rendering and standalone environment entry rendering are independent behaviors |
+| REQ-MAN-015 | Draft | Should | split | `llr_22_man_pages.44`, `llr_22_man_pages.45` | implemented | split: strict-reader acceptance with value precedence and the root-page sections are independent behaviors |
+| REQ-MAN-016 | Draft | Must | 1:1 | `llr_22_man_pages.46` | implemented |  |
+| REQ-MAN-017 | Implemented | Should | 1:1 | `llr_22_man_pages.47` | implemented |  |
+| FUNC-MAN-016 | Approved | Should | 1:1 | `llr_22_man_pages.16` | implemented |  |
+| FUNC-MAN-017 | Approved | Should | 1:1 | `llr_22_man_pages.17` | implemented |  |
+| FUNC-MAN-018 | Approved | Should | 1:1 | `llr_22_man_pages.18` | implemented |  |
+| FUNC-MAN-019 | Approved | Should | 1:1 | `llr_22_man_pages.19` | implemented |  |
+| FUNC-MAN-020 | Approved | Should | 1:1 | `llr_22_man_pages.20` | implemented |  |
+| FUNC-MAN-026 | Approved | Should | 1:1 | `llr_22_man_pages.25` | implemented |  |
+| FUNC-MAN-021 | Approved | Could | 1:1 | `llr_22_man_pages.21` | implemented |  |
+| FUNC-MAN-022 | Approved | Could | 1:1 | `llr_22_man_pages_backlog.1` | approved |  |
+| FUNC-MAN-023 | Approved | Could | split | `llr_22_man_pages.22`, `llr_22_man_pages_backlog.2` | approved, implemented | split: caller-controlled section suppression is implemented while caller-controlled reordering is deferred |
+| FUNC-MAN-024 | Approved | Could | 1:1 | `llr_22_man_pages.23` | implemented |  |
+| FUNC-MAN-027 | Approved | Could | 1:1 | `llr_22_man_pages_backlog.3` | approved |  |
+
+## `markdown-docs.sdoc`
+
+| Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
+|---|---|---|---|---|---|---|
+| FUNC-MKDN-001 | Approved | Must | split | `llr_23_markdown_docs.1`, `llr_23_markdown_docs.2` | implemented | split: the dump-derived input seam and the no-parallel-metadata rule are independent constraints |
+| FUNC-MKDN-002 | Approved | Must | split | `llr_23_markdown_docs.3`, `llr_23_markdown_docs.4` | implemented | split: the output dialect and its static-site consumability are independent promises |
+| FUNC-MKDN-003 | Approved | Must | split | `llr_23_markdown_docs.5`, `llr_23_markdown_docs.6`, `llr_23_markdown_docs.7` | implemented | split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties |
+| FUNC-MKDN-004 | Approved | Must | split | `llr_23_markdown_docs.8`, `llr_23_markdown_docs.9` | implemented | split: the coverage rule and the hidden-command exclusion are independent behaviors |
+| FUNC-MKDN-005 | Approved | Must | split | `llr_23_markdown_docs.10`, `llr_23_markdown_docs.11` | implemented | split: the header content and the no-fabrication rule are independent behaviors |
+| FUNC-MKDN-006 | Approved | Must | split | `llr_23_markdown_docs.12`, `llr_23_markdown_docs.13` | implemented | split: the mandatory subsection and the composition of the usage line are independent behaviors |
+| FUNC-MKDN-007 | Approved | Must | split | `llr_23_markdown_docs.14`, `llr_23_markdown_docs.15` | implemented | split: the section content and its conditional omission are independent behaviors |
+| FUNC-MKDN-008 | Draft | Must | split | `llr_23_markdown_docs.16`, `llr_23_markdown_docs.17`, `llr_23_markdown_docs.18`, `llr_23_markdown_docs.19` | implemented | split: the section content, the repeatable policy, the other occurrence policies and the negation spelling are independent behaviors |
+| FUNC-MKDN-016 | Approved | Must | split | `llr_23_markdown_docs.31`, `llr_23_markdown_docs.32` | implemented | split: the escaping rules and the no-truncation rule are independent behaviors |
+| FUNC-MKDN-017 | Approved | Must | split | `llr_23_markdown_docs.33`, `llr_23_markdown_docs.34` | implemented | split: the lossless rendering and the dump-escape decoding are independent behaviors |
+| FUNC-MKDN-018 | Approved | Must | split | `llr_23_markdown_docs.35`, `llr_23_markdown_docs.36` | implemented | split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors |
+| FUNC-MKDN-019 | Approved | Must | 1:1 | `llr_23_markdown_docs.37` | implemented |  |
+| FUNC-MKDN-009 | Approved | Should | 1:1 | `llr_23_markdown_docs.20` | implemented |  |
+| FUNC-MKDN-010 | Approved | Should | 1:1 | `llr_23_markdown_docs.21` | implemented |  |
+| FUNC-MKDN-011 | Approved | Should | 1:1 | `llr_23_markdown_docs.22` | implemented |  |
+| FUNC-MKDN-012 | Approved | Should | split | `llr_23_markdown_docs.23`, `llr_23_markdown_docs.24`, `llr_23_markdown_docs.25` | implemented | split: the section presence, the standalone scope selection and the name-fidelity rule are independent behaviors |
+| FUNC-MKDN-013 | Approved | Should | 1:1 | `llr_23_markdown_docs.26` | implemented |  |
+| FUNC-MKDN-014 | Approved | Should | split | `llr_23_markdown_docs.27`, `llr_23_markdown_docs.28` | implemented | split: the generated cross-links and the no-invented-references rule are independent behaviors |
+| FUNC-MKDN-015 | Approved | Should | split | `llr_23_markdown_docs.29`, `llr_23_markdown_docs.30` | implemented | split: the distinct inherited representation and the dump-derived selection are independent behaviors |
+| FUNC-MKDN-020 | Draft | Should | 1:1 | `llr_23_markdown_docs_backlog.1` | draft |  |
+| REQ-MKDN-001 | Approved | Must | split | `llr_23_markdown_docs.38`, `llr_23_markdown_docs.39`, `llr_23_markdown_docs.40` | implemented | split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations |
+| REQ-MKDN-002 | Approved | Must | split | `llr_23_markdown_docs.41`, `llr_23_markdown_docs.42` | implemented | split: the real-producer fixture source and the golden coverage list are independent obligations |
+| REQ-MKDN-003 | Approved | Should | split | `llr_23_markdown_docs.43`, `llr_23_markdown_docs.44` | implemented | split: the lint check and its absence semantics are independent obligations |
+| REQ-MKDN-004 | Approved | Must | 1:1 | `llr_23_markdown_docs.45` | implemented |  |
+| REQ-MKDN-005 | Approved | Must | split | `llr_23_markdown_docs.46`, `llr_23_markdown_docs.47` | implemented | split: the backend-independent golden set and the single-backend build exemption are independent obligations |
+| REQ-MKDN-006 | Approved | Must | split | `llr_23_markdown_docs.48`, `llr_23_markdown_docs.49` | implemented | split: the shared format-selection surface and the additive-format plus unknown-value rejection are independent obligations |
+| REQ-MKDN-007 | Draft | Should | split | `llr_23_markdown_docs.50`, `llr_23_markdown_docs.51`, `llr_23_markdown_docs.52` | implemented | split: the default hint, the optional-value placeholder and the delimiter part are independent facets |
+| REQ-MKDN-008 | Draft | Should | split | `llr_23_markdown_docs.53`, `llr_23_markdown_docs.54`, `llr_23_markdown_docs.55` | implemented | split: the section content, the inline-code references and the conditional omission are independent behaviors |
+| REQ-MKDN-009 | Draft | Should | split | `llr_23_markdown_docs.56`, `llr_23_markdown_docs.57` | implemented | split: the per-entry values list and the case-insensitivity plus no-re-derivation rule are independent behaviors |
+| REQ-MKDN-010 | Draft | Should | split | `llr_23_markdown_docs.58`, `llr_23_markdown_docs.59`, `llr_23_markdown_docs.60` | implemented | split: the Arguments row grammar, the ENVIRONMENT standalone grammar plus grouping, and the multi-valued-default plus hidden-skip rules are independent behaviors |
+| REQ-MKDN-011 | Draft | Should | split | `llr_23_markdown_docs.61`, `llr_23_markdown_docs.62` | implemented | split: the root-page facts and the fixed section order are independent behaviors |
+| REQ-MKDN-012 | Draft | Must | split | `llr_23_markdown_docs.63`, `llr_23_markdown_docs.64` | implemented | split: the non-goal exclusion and the golden-coverage plus format-parity obligations are independent obligations |
+| REQ-MKDN-013 | Implemented | Should | 1:1 | `llr_23_markdown_docs.65` | implemented |  |
+
+## Synthesized statements (no legacy UID)
+
+| Statement | Status | Decision |
+|---|---|---|
+| `hlr_10_docgen_markdown.1` | implemented | umbrella: groups FUNC-MKDN-001, FUNC-MKDN-004 |
+| `hlr_10_docgen_markdown.2` | implemented | umbrella: groups FUNC-MKDN-002 |
+| `hlr_10_docgen_markdown.3` | implemented | umbrella: groups FUNC-MKDN-003, REQ-MKDN-001, REQ-MKDN-006 |
+| `hlr_10_docgen_markdown.4` | implemented | umbrella: groups FUNC-MKDN-005, FUNC-MKDN-006, FUNC-MKDN-007, FUNC-MKDN-009 |
+| `hlr_10_docgen_markdown.5` | implemented | umbrella: groups FUNC-MKDN-008, FUNC-MKDN-015, REQ-MKDN-007, REQ-MKDN-009 |
+| `hlr_10_docgen_markdown.6` | implemented | umbrella: groups FUNC-MKDN-011, FUNC-MKDN-012, FUNC-MKDN-014, REQ-MKDN-008, REQ-MKDN-010 |
+| `hlr_10_docgen_markdown.7` | implemented | umbrella: groups FUNC-MKDN-010, FUNC-MKDN-013, REQ-MKDN-011 |
+| `hlr_10_docgen_markdown.8` | implemented | umbrella: groups REQ-MKDN-013 |
+| `hlr_10_docgen_markdown.9` | implemented | umbrella: groups FUNC-MKDN-016, FUNC-MKDN-017 |
+| `hlr_10_docgen_markdown.10` | implemented | umbrella: groups FUNC-MKDN-018, FUNC-MKDN-019 |
+| `hlr_10_docgen_markdown.11` | implemented | umbrella: groups REQ-MKDN-002, REQ-MKDN-003, REQ-MKDN-004, REQ-MKDN-005, REQ-MKDN-012 |
+| `hlr_11_style.1` | implemented | umbrella: groups FUNC-STYLE-020, FUNC-STYLE-021, FUNC-STYLE-022, FUNC-STYLE-023, FUNC-STYLE-024, FUNC-STYLE-025, FUNC-STYLE-026, FUNC-STYLE-027, FUNC-STYLE-028 |
+| `hlr_11_style.2` | implemented | umbrella: groups FUNC-STYLE-010, FUNC-STYLE-011, FUNC-STYLE-015, FUNC-STYLE-016 |
+| `hlr_11_style.3` | implemented | umbrella: groups FUNC-STYLE-012, FUNC-STYLE-013, FUNC-STYLE-077, FUNC-STYLE-078, FUNC-STYLE-079 |
+| `hlr_11_style.4` | implemented | umbrella: groups FUNC-STYLE-005, FUNC-STYLE-006, FUNC-STYLE-007 |
+| `hlr_11_style.5` | implemented | umbrella: groups FUNC-STYLE-070, FUNC-STYLE-071, FUNC-STYLE-072, FUNC-STYLE-073, FUNC-STYLE-074, FUNC-STYLE-075, FUNC-STYLE-076 |
+| `hlr_11_style.6` | implemented | umbrella: groups FUNC-STYLE-060, FUNC-STYLE-061, FUNC-STYLE-062, FUNC-STYLE-063, FUNC-STYLE-064 |
+| `hlr_11_style.7` | implemented | umbrella: groups FUNC-STYLE-080, FUNC-STYLE-081, FUNC-STYLE-082, FUNC-STYLE-083, FUNC-STYLE-084, FUNC-STYLE-085, FUNC-STYLE-086, FUNC-STYLE-087, FUNC-STYLE-088, FUNC-STYLE-089, FUNC-STYLE-089B, FUNC-STYLE-091 |
+| `hlr_11_style.8` | implemented | umbrella: groups FUNC-STYLE-030, FUNC-STYLE-031, FUNC-STYLE-032, FUNC-STYLE-033, FUNC-STYLE-034, FUNC-STYLE-035, FUNC-STYLE-036, FUNC-STYLE-037 |
+| `hlr_11_style.9` | implemented | umbrella: groups FUNC-STYLE-040, FUNC-STYLE-041, FUNC-STYLE-042, FUNC-STYLE-043, FUNC-STYLE-044, FUNC-STYLE-045, FUNC-STYLE-046 |
+| `hlr_11_style.10` | implemented | umbrella: groups FUNC-STYLE-050, FUNC-STYLE-051, FUNC-STYLE-052 |
+| `hlr_12_reflow.1` | implemented | umbrella: groups FUNC-REFLOW-010, FUNC-REFLOW-011, FUNC-REFLOW-012, FUNC-REFLOW-013, FUNC-REFLOW-014, FUNC-REFLOW-015, FUNC-REFLOW-016, FUNC-REFLOW-017 |
+| `hlr_12_reflow.2` | implemented | umbrella: groups FUNC-REFLOW-009, FUNC-REFLOW-052, FUNC-REFLOW-053, FUNC-REFLOW-054 |
+| `hlr_12_reflow.3` | implemented | umbrella: groups FUNC-REFLOW-020, FUNC-REFLOW-021, FUNC-REFLOW-022, FUNC-REFLOW-023, FUNC-REFLOW-024 |
+| `hlr_12_reflow.4` | implemented | umbrella: groups FUNC-REFLOW-025, FUNC-REFLOW-026 |
+| `hlr_12_reflow.5` | implemented | umbrella: groups FUNC-REFLOW-027, FUNC-REFLOW-028, FUNC-REFLOW-029 |
+| `hlr_12_reflow.6` | implemented | umbrella: groups FUNC-REFLOW-030, FUNC-REFLOW-031, FUNC-REFLOW-032, FUNC-REFLOW-033, FUNC-REFLOW-034 |
+| `hlr_12_reflow.7` | implemented | umbrella: groups FUNC-REFLOW-040, FUNC-REFLOW-041, FUNC-REFLOW-042, FUNC-REFLOW-043, FUNC-REFLOW-044, FUNC-REFLOW-045, FUNC-REFLOW-046 |
+| `hlr_12_reflow.8` | implemented | umbrella: groups FUNC-REFLOW-050, FUNC-REFLOW-051 |
+| `hlr_12_reflow.9` | implemented | umbrella: groups FUNC-REFLOW-060, FUNC-REFLOW-061, FUNC-REFLOW-062 |
+| `hlr_12_reflow.10` | implemented | umbrella: groups FUNC-REFLOW-005, FUNC-REFLOW-006, FUNC-REFLOW-008 |
+| `hlr_12_reflow.11` | implemented | umbrella: groups FUNC-REFLOW-007 |
+| `hlr_13_nfr.1` | implemented | umbrella: groups NFR-COMPAT-001, NFR-COMPAT-002 |
+| `hlr_13_nfr.2` | implemented | umbrella: groups NFR-DEP-001, NFR-DEP-002, NFR-DEP-003 |
+| `hlr_13_nfr.3` | implemented | umbrella: groups NFR-ARCH-001, NFR-ARCH-002 |
+| `hlr_13_nfr.4` | implemented | umbrella: groups NFR-ARCH-003, NFR-ARCH-004 |
+| `hlr_1_cli_commands.1` | implemented | umbrella: groups FUNC-CMD-001, FUNC-CMD-002, FUNC-CMD-003, FUNC-CMD-006, FUNC-CMD-007, FUNC-CMD-008 |
+| `hlr_1_cli_commands.2` | implemented | umbrella: groups FUNC-CMD-010, FUNC-CMD-011, FUNC-CMD-012, FUNC-CMD-013, FUNC-CMD-014, FUNC-CMD-015 |
+| `hlr_1_cli_commands.3` | implemented | umbrella: groups FUNC-CMD-009, FUNC-CMD-022 |
+| `hlr_1_cli_commands.4` | implemented | umbrella: groups FUNC-CMD-004, FUNC-CMD-005, FUNC-HOOK-001, FUNC-HOOK-002, FUNC-HOOK-003, FUNC-HOOK-004, FUNC-HOOK-005, FUNC-HOOK-006, FUNC-HOOK-007 |
+| `hlr_1_cli_commands.5` | implemented | umbrella: groups FUNC-CMD-016, FUNC-CMD-017, FUNC-CMD-018, FUNC-CMD-019, FUNC-CMD-020, FUNC-CMD-021 |
+| `hlr_1_cli_commands.6` | implemented | umbrella: groups FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-003, FUNC-HCAA-004, FUNC-HCAA-005 |
+| `hlr_1_cli_commands.7` | implemented | umbrella: groups FUNC-VCAR-001, FUNC-VCAR-002, FUNC-VCAR-003, FUNC-VCAR-004, FUNC-VCAR-005, FUNC-VCAR-006, FUNC-VCAR-007 |
+| `hlr_1_cli_commands.8` | implemented | umbrella: groups FUNC-ECN-001, FUNC-ECN-002, FUNC-ECN-003, FUNC-ECN-004, FUNC-ECN-005, FUNC-ECN-006, FUNC-ECN-007, FUNC-ECN-008, FUNC-ECN-009, FUNC-ECN-010, FUNC-ECN-011 |
+| `hlr_1_cli_commands.9` | implemented | umbrella: groups REQ-EXIT-001, REQ-EXIT-002, REQ-EXIT-003, REQ-EXIT-004, REQ-EXIT-005, REQ-EXIT-006, REQ-EXIT-007, REQ-EXIT-008, REQ-EXIT-009 |
+| `hlr_2_cli_parsing.1` | implemented | umbrella: groups FUNC-PARSE-001, FUNC-PARSE-017, FUNC-PARSE-018, FUNC-PARSE-019, FUNC-PARSE-021 |
+| `hlr_2_cli_parsing.2` | implemented | umbrella: groups FUNC-PARSE-002, FUNC-PARSE-003, FUNC-PARSE-006, FUNC-PARSE-020 |
+| `hlr_2_cli_parsing.3` | implemented | umbrella: groups FUNC-PARSE-004, FUNC-PARSE-008, FUNC-PARSE-009, FUNC-PARSE-010, FUNC-PARSE-011, FUNC-PARSE-012, FUNC-PARSE-013, FUNC-PARSE-016 |
+| `hlr_2_cli_parsing.4` | implemented | umbrella: groups FUNC-PARSE-006, FUNC-PARSE-022 |
+| `hlr_2_cli_parsing.5` | implemented | umbrella: groups FUNC-PARSE-005, FUNC-PARSE-027 |
+| `hlr_2_cli_parsing.6` | implemented | umbrella: groups FUNC-PARSE-014, FUNC-PARSE-024 |
+| `hlr_2_cli_parsing.7` | implemented | umbrella: groups FUNC-PARSE-025, FUNC-PARSE-026 |
+| `hlr_2_cli_parsing.8` | implemented | umbrella: groups FUNC-PARSE-015, FUNC-PARSE-029, FUNC-PARSE-030 |
+| `hlr_2_cli_parsing.9` | implemented | umbrella: groups FUNC-PARSE-007, FUNC-PARSE-023 |
+| `hlr_2_cli_parsing.10` | implemented | umbrella: groups FUNC-PARSE-028 |
+| `hlr_3_cli_validation.1` | implemented | umbrella: groups FUNC-VAL-001, FUNC-VAL-016 |
+| `hlr_3_cli_validation.2` | implemented | umbrella: groups FUNC-CS-001, FUNC-CS-002, FUNC-CS-003, FUNC-CS-005, FUNC-CS-008, FUNC-CS-009, FUNC-CS-010, FUNC-CS-011, FUNC-CS-012, FUNC-CS-013 |
+| `hlr_3_cli_validation.3` | implemented | umbrella: groups FUNC-CE-001, FUNC-CE-002 |
+| `hlr_3_cli_validation.4` | implemented | umbrella: groups FUNC-VAL-002, FUNC-VAL-006, FUNC-CS-006, FUNC-CS-007 |
+| `hlr_3_cli_validation.5` | implemented | umbrella: groups FUNC-VAL-003, FUNC-VAL-011, FUNC-VAL-017 |
+| `hlr_3_cli_validation.6` | implemented | umbrella: groups FUNC-VAL-010, FUNC-VAL-012, FUNC-VAL-013, FUNC-VAL-014, FUNC-VAL-015 |
+| `hlr_3_cli_validation.7` | implemented | umbrella: groups FUNC-VAL-008, FUNC-VAL-009 |
+| `hlr_3_cli_validation.8` | implemented | umbrella: groups FUNC-VAL-007, FUNC-CS-004 |
+| `hlr_3_cli_validation.9` | implemented | umbrella: groups FUNC-VAL-004, FUNC-VAL-005 |
+| `hlr_4_cli_help.1` | implemented | umbrella: groups FUNC-HELP-001 |
+| `hlr_4_cli_help.2` | implemented | umbrella: groups FUNC-HELP-004 |
+| `hlr_4_cli_help.3` | implemented | umbrella: groups FUNC-HELP-005, FUNC-HELP-006, FUNC-HELP-007, FUNC-HELP-008, FUNC-HELP-017, FUNC-HELP-020, FUNC-HELP-021 |
+| `hlr_4_cli_help.4` | implemented | umbrella: groups FUNC-HELP-013, FUNC-HELP-014, FUNC-HELP-015 |
+| `hlr_4_cli_help.5` | implemented | umbrella: groups FUNC-HELP-003, FUNC-HELP-009, FUNC-HELP-010, FUNC-HELP-011, FUNC-HELP-012, FUNC-HELP-018, FUNC-HELP-019 |
+| `hlr_4_cli_help.6` | implemented | umbrella: groups FUNC-HELP-016 |
+| `hlr_4_cli_help.7` | implemented | umbrella: groups FUNC-HELP-002 |
+| `hlr_4_cli_help.8` | implemented | umbrella: groups REQ-TOPIC-001, REQ-TOPIC-002, REQ-TOPIC-003, REQ-TOPIC-004, REQ-TOPIC-005, REQ-TOPIC-006, REQ-TOPIC-007, REQ-TOPIC-008, REQ-TOPIC-009 |
+| `hlr_4_cli_help.9` | implemented | umbrella: groups FUNC-DOCF-001, FUNC-DOCF-002, FUNC-DOCF-003, FUNC-DOCF-004 |
+| `hlr_5_cli_diagnostics.1` | implemented | umbrella: groups FUNC-DIAG-001, FUNC-DIAG-002, FUNC-DIAG-003, FUNC-DIAG-004, FUNC-DIAG-005 |
+| `hlr_5_cli_diagnostics.2` | implemented | umbrella: groups FUNC-DIAG-006, FUNC-DIAG-007, FUNC-DIAG-008, FUNC-DIAG-009 |
+| `hlr_5_cli_diagnostics.3` | implemented | umbrella: groups FUNC-DIAG-010, FUNC-DIAG-011 |
+| `hlr_5_cli_diagnostics.4` | implemented | umbrella: groups FUNC-DIAG-012, FUNC-DIAG-013 |
+| `hlr_5_cli_diagnostics.5` | implemented | umbrella: groups FUNC-I18N-001, FUNC-I18N-002, FUNC-I18N-003 |
+| `hlr_5_cli_diagnostics.6` | implemented | umbrella: groups FUNC-I18N-004, FUNC-I18N-005, FUNC-I18N-006 |
+| `hlr_6_cli_env_config.1` | implemented | umbrella: groups FUNC-ENV-001, FUNC-ENV-002, FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-005, FUNC-ENV-006, FUNC-ENV-007, FUNC-ENV-008, FUNC-ENV-009, FUNC-ENV-010, FUNC-ENV-011, FUNC-ENV-012, FUNC-ENV-013 and FUNC-ENV-014. |
+| `hlr_6_cli_env_config.2` | implemented | umbrella: groups REQ-ENVPREF-001 and REQ-ENVPREF-002. |
+| `hlr_6_cli_env_config.3` | implemented | umbrella: groups FUNC-CONF-001, FUNC-CONF-002, FUNC-CONF-003, FUNC-CONF-010, FUNC-CONF-011, FUNC-CONF-012, FUNC-CONF-013, FUNC-CONF-020, FUNC-CONF-021, FUNC-CONF-030 and FUNC-CONF-051. |
+| `hlr_6_cli_env_config.4` | implemented | umbrella: groups FUNC-CONF-040. |
+| `hlr_6_cli_env_config.5` | implemented | umbrella: groups FUNC-CONF-052. |
+| `hlr_7_cli_shell.1` | implemented | umbrella: groups FUNC-SHELL-002, FUNC-SHELL-002-A, FUNC-SHELL-002-B, FUNC-SHELL-002-C, FUNC-SHELL-002-D, FUNC-SHELL-002-E, FUNC-SHELL-002-F, FUNC-SHELL-002-G, FUNC-SHELL-002-H. |
+| `hlr_7_cli_shell.2` | implemented | umbrella: groups FUNC-SHELL-003, FUNC-SHELL-003-A, FUNC-SHELL-003-B, FUNC-SHELL-003-C, FUNC-SHELL-003-D, FUNC-SHELL-003-E, FUNC-SHELL-003-F. |
+| `hlr_7_cli_shell.3` | implemented | umbrella: groups FUNC-SHELL-011, FUNC-SHELL-011-A, FUNC-SHELL-011-B, FUNC-SHELL-011-C, FUNC-SHELL-011-D, FUNC-SHELL-011-E, FUNC-SHELL-011-F, FUNC-SHELL-011-G. |
+| `hlr_7_cli_shell.4` | implemented | umbrella: groups FUNC-SHELL-001, FUNC-SHELL-004, FUNC-SHELL-009, FUNC-SHELL-012, FUNC-SHELL-013, FUNC-SHELL-016. |
+| `hlr_7_cli_shell.5` | implemented | umbrella: groups FUNC-SHELL-005, FUNC-SHELL-014, FUNC-SHELL-015, FUNC-SHELL-017, FUNC-SHELL-018, FUNC-SHELL-019, FUNC-SHELL-020. |
+| `hlr_7_cli_shell.6` | implemented | umbrella: groups FUNC-SHELL-006, FUNC-SHELL-007, FUNC-SHELL-008, FUNC-SHELL-010. |
+| `hlr_8_cli_ir_dump.1` | implemented | umbrella: groups REQ-IRJSON-002, REQ-IRJSON-003 |
+| `hlr_8_cli_ir_dump.2` | implemented | umbrella: groups REQ-IRJSON-007 |
+| `hlr_8_cli_ir_dump.3` | implemented | umbrella: groups REQ-IRJSON-008 |
+| `hlr_8_cli_ir_dump.4` | implemented | umbrella: groups REQ-IRJSON-009, REQ-IRJSON-010 |
+| `hlr_8_cli_ir_dump.5` | implemented | umbrella: groups REQ-IRJSON-012, REQ-IRJSON-018, REQ-IRJSON-019 |
+| `hlr_8_cli_ir_dump.6` | implemented | umbrella: groups REQ-IRJSON-006, REQ-IRJSON-013 |
+| `hlr_8_cli_ir_dump.7` | implemented | umbrella: groups REQ-IRJSON-014, REQ-IRJSON-015, REQ-IRJSON-017 |
+| `hlr_8_cli_ir_dump.8` | implemented | umbrella: groups REQ-IRJSON-011, REQ-IRJSON-016 |
+| `hlr_8_cli_ir_dump.9` | implemented | umbrella: groups REQ-IRJSON-020 |
+| `hlr_8_cli_ir_dump.10` | implemented | umbrella: groups REQ-IRJSON-022 |
+| `hlr_8_cli_ir_dump.11` | implemented | umbrella: groups REQ-IRJSON-021 |
+| `hlr_8_cli_ir_dump.12` | implemented | umbrella: groups REQ-IRJSON-004, REQ-IRJSON-005 |
+| `hlr_8_cli_ir_dump.13` | implemented | umbrella: groups REQ-IRJSON-001 |
+| `hlr_9_docgen_man.1` | implemented | umbrella: groups FUNC-MAN-001, FUNC-MAN-003, REQ-MAN-001, REQ-MAN-002, REQ-MAN-003, REQ-MAN-005, REQ-MAN-006 |
+| `hlr_9_docgen_man.2` | implemented | umbrella: groups FUNC-MAN-002, FUNC-MAN-013, FUNC-MAN-014, REQ-MAN-004 |
+| `hlr_9_docgen_man.3` | implemented | umbrella: groups FUNC-MAN-004, FUNC-MAN-010, FUNC-MAN-011, FUNC-MAN-015, FUNC-MAN-021 |
+| `hlr_9_docgen_man.4` | implemented | umbrella: groups FUNC-MAN-005, FUNC-MAN-006, FUNC-MAN-007, FUNC-MAN-008 |
+| `hlr_9_docgen_man.5` | implemented | umbrella: groups FUNC-MAN-009, FUNC-MAN-012 |
+| `hlr_9_docgen_man.6` | implemented | umbrella: groups FUNC-MAN-016, FUNC-MAN-017, FUNC-MAN-018, FUNC-MAN-019, FUNC-MAN-020, FUNC-MAN-025, FUNC-MAN-026, REQ-MAN-007, REQ-MAN-008 |
+| `hlr_9_docgen_man.7` | implemented | umbrella: groups REQ-MAN-009, REQ-MAN-010, REQ-MAN-011, REQ-MAN-012, REQ-MAN-013, REQ-MAN-014, REQ-MAN-015, REQ-MAN-016 |
+| `hlr_9_docgen_man.8` | implemented | umbrella: groups REQ-MAN-017 |
+| `hlr_9_docgen_man.9` | implemented | umbrella: groups FUNC-MAN-023, FUNC-MAN-024 |
+| `hlr_10_docgen_markdown_backlog.1` | draft | umbrella: groups FUNC-MKDN-020 |
+| `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
+| `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003, NFR-COMPAT-004 |
+| `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-003, NFR-QUAL-004 |
+| `hlr_13_nfr_backlog.4` | draft | umbrella: groups NFR-SPARK-001, NFR-SPARK-002 |
+| `hlr_9_docgen_man_backlog.1` | approved | umbrella: groups FUNC-MAN-022, FUNC-MAN-023, FUNC-MAN-027 |

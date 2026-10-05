@@ -1,5 +1,21 @@
-# CONOPS leaves that no HLR realizes, each with its reason. A waiver is a
-# reviewed decision (human sign-off in signoffs.yaml), not a shortcut: a
-# wrongly waived leaf silently drops a real obligation. Filled in at the end
-# of the requirements migration, once the uncovered leaves are known.
-waivers: []
+# CONOPS leaves that no traced HLR realizes, each with its reason. A waiver is
+# a reviewed decision (human sign-off in signoffs.yaml), not a shortcut: a
+# wrongly waived leaf silently drops a real obligation.
+waivers:
+  - leaf: "7.3"
+    reason: >-
+      backlog: realized only by hlr_13_nfr_backlog.1 (NFR-PERF-001, -002,
+      -003, audited approved). Guidance leaf; its oracle, a start-up time
+      benchmark, is defined in the pre-release review campaign and does not
+      exist yet, so nothing in the traced corpus can realize it.
+  - leaf: "7.4"
+    reason: >-
+      Process obligation of the verification spine itself: the schema and
+      EARS checks, the trace chain, the inventories and the report are the
+      build system, CI and the vendored engines, outside the traced software
+      surface; its human half is signoffs.yaml. The coverage target it
+      mentions is hlr_13_nfr_backlog.3 (NFR-QUAL-001), audited approved.
+  - leaf: "8.1"
+    reason: >-
+      Explicit exclusion (non-goals): negative scope that no requirement
+      realizes by construction.
