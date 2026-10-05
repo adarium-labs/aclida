@@ -32,14 +32,18 @@ coverage/
 # Development files
 .als.json
 .apm/
-.claude/
+.claude/*
+!.claude/agents/
+!.claude/commands/
+!.claude/hooks/
 existing/
 .sisyphus/
 CLAUDE.md
 .ai
 docs/LLM_WORKFLOW.md
-docs/tech-specs
-.opencode
+.opencode/*
+!.opencode/agents/
+!.opencode/commands/
 .sisyphus-review
 .kiro
 # Python bytecode (tools/ste_lint)
