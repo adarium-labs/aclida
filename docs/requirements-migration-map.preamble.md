@@ -35,12 +35,13 @@ is absent, `draft` otherwise. A statement whose status could not be
 established keeps the most conservative reading and says so in
 `meta.status_note` (`undetermined: …`); the summary lists them.
 
-**Layering.** Legacy requirements that were parents (`RELATIONS: Parent`) and
-the per-domain umbrella statements are HLR (`hlr_*`), traced to the CONOPS;
-leaf requirements are LLR (`llr_*`), traced to their HLR through `parent_req`
-and carrying `verification` and `implemented_by`. Umbrella statements that
-did not exist in the legacy corpus are `meta.origin: synthesized` and appear
-in their own table.
+**Layering.** Every legacy requirement is an LLR statement (`llr_*`),
+parents of other legacy requirements included (the legacy `RELATIONS:
+Parent` link survives as `meta.legacy_parent`); LLRs carry `verification`
+and `implemented_by` and trace to an HLR through `parent_req`. The HLR layer
+(`hlr_*`) is a thin set of synthesized umbrella statements per domain,
+phrased as observable behavior and traced to the CONOPS; they carry no
+legacy UID (`meta.origin: synthesized`) and appear in their own table.
 
 **CONOPS §7.2 oracle (byte-identical output).** Held by `tools/run_e2e.sh
 --all-backends`: the bbt scenarios under `libs/*/examples/*/tests/*.md` and

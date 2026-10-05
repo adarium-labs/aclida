@@ -56,7 +56,7 @@ keeps the lineage) and the tests cite the new id.
 | `status` | statement | `implemented` / `approved` / `draft` — audited, never copied (see below) |
 | `decision` | statement | why a split, a merge or a synthesized statement exists; mandatory in those three cases |
 | `origin` | statement | `synthesized` for an umbrella statement with no legacy UID |
-| `legacy_parent` | statement | informational: a legacy `RELATIONS: Parent` link between two HLR statements |
+| `legacy_parent` | statement | informational: the legacy `RELATIONS: Parent` UID(s) of the requirement this LLR statement migrates |
 | `status_note` | statement | free text; starts with `undetermined:` when the audit could not settle the status |
 
 `tools/migration_check.py` enforces the vocabulary and the lineage (nothing
@@ -65,14 +65,20 @@ lost, no unexplained merge or split, no untracked statement) and renders
 
 ## Migrating a StrictDoc document
 
-1. **Layer each legacy requirement.** A requirement that is the `Parent` of
-   others (`RELATIONS`) becomes an HLR statement in the domain's HLR
-   container; its children become LLR statements whose `parent_req` is that
-   HLR id. A leaf requirement with no parent becomes an LLR statement under a
-   *synthesized* umbrella HLR for its topic (`origin: synthesized`,
-   `decision:` names the legacy UIDs it groups, `source:` the CONOPS leaves).
-   A parent whose own parent is also a requirement becomes an HLR too; keep
-   the link in `legacy_parent`.
+1. **Layer each legacy requirement.** Every legacy requirement becomes one or
+   more LLR statements — the mechanism and the API, with `verification` and
+   `implemented_by` — parents of other legacy requirements included: a
+   legacy `RELATIONS: Parent` link is kept on the child as
+   `meta.legacy_parent`, never used as a layer boundary (the legacy graph
+   chains several levels deep, and a parent promoted to HLR would lose its
+   tests and often end up with no LLR child). The HLR layer is a thin set of
+   *synthesized* umbrella statements per domain (`origin: synthesized`,
+   `decision: "umbrella: groups <UIDs>"`), each phrased as externally
+   observable behavior, traced to CONOPS leaves through `source:`, and the
+   `parent_req` of at least one LLR statement. Group by capability — a legacy
+   umbrella requirement is a natural basis for one HLR's wording — typically
+   five to fifteen HLR statements per domain. A legacy UID never sits on an
+   HLR statement.
 2. **Rewrite in EARS.** One `shall` per statement (RS.3), lead clause an EARS
    keyword or `The <system>` (ubiquitous / `While` / `When` / `If … then`).
    The system is `the framework` for `libs/cli`, `the documentation tool` for
@@ -99,7 +105,8 @@ lost, no unexplained merge or split, no untracked statement) and renders
    - `draft` — not implemented, legacy status `Draft`.
    A split requirement is audited per resulting statement: the implemented
    part goes to the traced container, the rest to the backlog container.
-   An HLR is `implemented` when at least one of its LLR children is.
+   An HLR is `implemented` when at least one of its LLR children is; an HLR
+   whose children are all backlog goes to `backlog/hlr/` (`_backlog` stem).
 4. **Fill the LLR trace fields.** `implemented_by`: the packages from the
    matrix's `spec_files`/`impl_files` (`aclida-cli-commands-root_command.ads`
    → `Aclida.CLI.Commands.Root_Command`), plus the subprogram when the
