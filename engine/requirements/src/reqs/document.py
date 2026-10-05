@@ -17,6 +17,10 @@ from pydantic_core import PydanticCustomError
 
 NonEmptyStr = Annotated[str, Field(min_length=1)]
 RefList = Annotated[list[NonEmptyStr], Field(min_length=1)]
+# Project-defined annotations: a non-empty map of strings or string lists. The
+# framework fixes the slot, never the vocabulary (as for LLR `visibility`).
+MetaValue = NonEmptyStr | list[NonEmptyStr]
+MetaMap = Annotated[dict[NonEmptyStr, MetaValue], Field(min_length=1)]
 
 # How an LLR statement is verified; machine evidence cites it back via `--@covers`.
 VERIFICATION_METHODS = ("test", "proof", "static_check", "review")
@@ -69,6 +73,9 @@ class _BaseStatement(_Model):
     down_ref_fields: ClassVar[tuple[str, ...]] = ()
 
     text: NonEmptyStr
+    # Project-defined key/value annotations (priority, status, legacy ids, ...);
+    # no check here reads them -- project tooling does.
+    meta: MetaMap | None = None
 
     @property
     @abstractmethod
@@ -192,6 +199,8 @@ class _BaseDocument(_Model):
 
     context: NonEmptyStr | None = None
     rationale: NonEmptyStr | None = None
+    # Container-level project annotations (e.g. the legacy document it came from).
+    meta: MetaMap | None = None
 
     @field_validator("description", mode="after", check_fields=False)
     @classmethod

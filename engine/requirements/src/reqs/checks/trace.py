@@ -148,6 +148,9 @@ class Layer:
     method: str | None = None
     # ada-checks only: the anchor shapes accepted ("pragma", "aspect:Post", ...).
     anchors: list[str] = field(default_factory=list)
+    # ada-tests only: regex a test routine's formal type must fullmatch (default:
+    # GNATtest's `Test`; an AUnit project names `Test_Case'Class` / its fixtures).
+    test_type_pattern: str | None = None
     # Chain-file keys that mean nothing here; E-TRACE-CONFIG, never silence.
     unknown_keys: tuple[str, ...] = ()
 
@@ -166,6 +169,7 @@ _LAYER_KEYS = frozenset(
         "ref_field",
         "method",
         "anchors",
+        "test_type_pattern",
     }
 )
 
@@ -189,6 +193,7 @@ def load_chain(path: str | os.PathLike[str]) -> list[Layer]:
             ref_field=item.get("ref_field"),
             method=item.get("method"),
             anchors=list(item.get("anchors") or []),
+            test_type_pattern=item.get("test_type_pattern"),
             unknown_keys=tuple(sorted(set(item) - _LAYER_KEYS)),
         )
         for item in data.get("layers", [])
@@ -627,7 +632,9 @@ class TraceChecker:
             inventory, load_diags = code_inventory.load(layer.path)
             diags.extend(load_diags)
             if layer.kind == ADA_TESTS:
-                testset, test_diags = TestSet.from_inventory(inventory, layer.path)
+                testset, test_diags = TestSet.from_inventory(
+                    inventory, layer.path, layer.test_type_pattern
+                )
                 diags.extend(test_diags)
                 return _Loaded(layer, testset, waived, layer.waivers)
             if layer.kind == ADA_CHECKS:
@@ -853,6 +860,26 @@ def _ref_field_messages(layers: list[Layer], index: int) -> list[str]:
 _MIN_CHAIN_LAYERS = 2
 
 
+def _test_pattern_messages(layer: Layer) -> list[str]:
+    """E-TRACE-CONFIG messages for a layer's `test_type_pattern`, if it sets one."""
+    if layer.test_type_pattern is None:
+        return []
+    out: list[str] = []
+    if layer.kind != ADA_TESTS:
+        out.append(
+            f"layer {layer.name!r} sets test_type_pattern but is not an ada-tests layer; "
+            f"it would select nothing"
+        )
+    try:
+        re.compile(layer.test_type_pattern)
+    except re.error as exc:
+        out.append(
+            f"layer {layer.name!r} test_type_pattern {layer.test_type_pattern!r} "
+            f"is not a valid regex: {exc}"
+        )
+    return out
+
+
 def _config_diagnostics(layers: list[Layer]) -> list[Diagnostic]:
     """Reject inconsistent layer config, which would silently check less than intended."""
     out: list[Diagnostic] = []
@@ -899,6 +926,8 @@ def _config_diagnostics(layers: list[Layer]) -> list[Diagnostic]:
                 f"layer {layer.name!r} lists anchors but is not an ada-checks layer; "
                 f"they would select nothing",
             )
+        for message in _test_pattern_messages(layer):
+            bad(layer, message)
         if layer.unknown_keys:
             bad(
                 layer,

@@ -39,6 +39,7 @@ Top-level fields observed across the examples:
 | `preconditions` | LLR | Conditions assumed to hold (not re-checked) by the implementation. |
 | `algorithm_aspects` | LLR | Informative notes on the implementation approach. |
 | `rationale` | both | Why the requirement exists / why it is shaped this way. |
+| `meta` | both, and per statement | Project-defined key/value annotations (non-empty strings or string lists). The framework fixes the slot, not the vocabulary; no check here reads it. Aclida carries `legacy`, `priority`, `status`, `decision`, `origin` (see `engine/ACLIDA-CHANGES.md`). |
 
 A *statement* is an object carrying its `text` (the shall-statement itself)
 and upward/downward traces:

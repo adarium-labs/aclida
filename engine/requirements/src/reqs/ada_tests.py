@@ -70,8 +70,13 @@ NONE_RE = re.compile(r"^\s*none\b[\s:\-\u2014]*", re.IGNORECASE)
 
 COVERS_TAG = "covers"
 
-# A test routine's profile: `(<formal> : in out Test)`; the formal's name is free.
-TEST_PROFILE = ("in out", "Test")
+# A test routine's profile: `(<formal> : in out <type>)`. The formal's name is
+# free and the mode is fixed; the type, as written in the source, must match
+# TEST_TYPE_PATTERN (GNATtest's `Test`) unless the chain layer overrides it
+# with `test_type_pattern` -- an AUnit project writes `Test_Case'Class` or a
+# fixture type of its own.
+TEST_MODE = "in out"
+TEST_TYPE_PATTERN = re.compile(r"^Test$")
 
 
 @dataclass
@@ -108,7 +113,7 @@ def _parse_covers(body: str) -> tuple[list[str], bool]:
     return [tok for tok in re.split(r"[,\s]+", body.strip()) if tok], False
 
 
-def _is_test_routine(sub: Subprogram) -> bool:
+def _is_test_routine(sub: Subprogram, type_pattern: re.Pattern[str] = TEST_TYPE_PATTERN) -> bool:
     """Whether an inventory entry is a test routine's body."""
     # Of a routine's three parts (declaration, `renames` alias, body), only the
     # body can host a `--@covers` tag.
@@ -116,7 +121,10 @@ def _is_test_routine(sub: Subprogram) -> bool:
         return False
     if ROUTINE_RE.match(sub.name) is None:
         return False
-    return [(p.mode, p.type) for p in sub.parameters] == [TEST_PROFILE]
+    if len(sub.parameters) != 1:
+        return False
+    formal = sub.parameters[0]
+    return formal.mode == TEST_MODE and type_pattern.fullmatch(formal.type) is not None
 
 
 def _node_of(sub: Subprogram) -> TestNode:
@@ -149,9 +157,14 @@ class TestSet:
         self.nodes = nodes
 
     @classmethod
-    def from_inventory(cls, inventory: Inventory, path: Path) -> tuple[TestSet, list[Diagnostic]]:
+    def from_inventory(
+        cls, inventory: Inventory, path: Path, test_type_pattern: str | None = None
+    ) -> tuple[TestSet, list[Diagnostic]]:
         """
         Turn every requirements-based test routine in `inventory` into a node.
+
+        `test_type_pattern` is the chain layer's regex over a routine's formal
+        type (see TEST_TYPE_PATTERN); the chain config check has validated it.
 
         A routine tagged ``--@covers none`` is not a requirements-based test:
         it verifies code no requirement governs, so it is dropped rather than
@@ -171,8 +184,11 @@ class TestSet:
         """
         nodes: dict[str, TestNode] = {}
         diags: list[Diagnostic] = []
+        type_pattern = (
+            re.compile(test_type_pattern) if test_type_pattern is not None else TEST_TYPE_PATTERN
+        )
         for sub in inventory.all_subprograms():
-            if not _is_test_routine(sub):
+            if not _is_test_routine(sub, type_pattern):
                 continue
             unit = Path(sub.location.file).stem.split("-", 1)[0]
             node_id = f"{unit}.{sub.name}"
