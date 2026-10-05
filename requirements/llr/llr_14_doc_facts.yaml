@@ -1,0 +1,117 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/doc-facts.sdoc
+context: |-
+  Documentation facts: the license, contact, man-page header defaults and
+  per-command documentation sections an application declares on the root
+  command so the machine-readable command description and the rendered
+  documentation pages carry them, while `--help` stays unchanged.
+
+description:
+  1:
+    text: |-
+      The framework shall let an application declare its license and contact on
+      the root command through `Set_License (Root, Name, Identifier := "",
+      Url := "")` and `Set_Contact (Root, Name := "", Url := "", Email := "")`.
+      `Set_License` fails its precondition with an `Assertion_Error` naming the
+      call and the fix when `Name` is empty, and `Set_Contact` fails when the
+      three facts are empty; a second call replaces the first; and without a
+      call nothing is emitted, so no license or contact is invented. The
+      machine-readable description then carries `info.license = {"name": "Apache
+      License 2.0", "identifier": "Apache-2.0"}` for `Set_License (App, "Apache
+      License 2.0", "Apache-2.0")`, and `info.contact = {"email": "a@b.c"}` for
+      `Set_Contact (App, Email => "a@b.c")`.
+    parent_req:
+      - hlr_4_cli_help.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Set_License
+      - Aclida.CLI.Commands.Root_Command.Set_Contact
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DOCF-001]
+      priority: should
+      status: implemented
+      legacy_parent: [REQ-IRJSON-022]
+  2:
+    text: |-
+      The framework shall let an application declare the defaults of the
+      man-page header on the root command through `Set_Man_Section (Root,
+      Section)` with `subtype Man_Section is Positive range 1 .. 9`, and
+      `Set_Man_Title`, `Set_Man_Source` and `Set_Man_Manual` taking a non-empty
+      text. An `aclida-doc` option overrides each declared default, and without a
+      declaration the current derived default applies. `Set_Man_Manual (App,
+      "Showcase")` makes the description carry
+      `info.x-aclida-man = {"manual": "Showcase"}` with declared members only,
+      and `Set_Man_Section (App, 8)` emits `"section": 8` while a value outside
+      1 .. 9 does not compile or fails the subtype check.
+    parent_req:
+      - hlr_4_cli_help.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Set_Man_Section
+      - Aclida.CLI.Commands.Root_Command.Set_Man_Title
+      - Aclida.CLI.Commands.Root_Command.Set_Man_Source
+      - Aclida.CLI.Commands.Root_Command.Set_Man_Manual
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DOCF-002]
+      priority: should
+      status: implemented
+      legacy_parent: [REQ-IRJSON-022]
+  3:
+    text: |-
+      The framework shall let an application declare per-command documentation
+      sections on the root command, addressed by the command's captured
+      `Command_Id`: `Add_See_Also (Root, Command_Id, Name, Section := 0)` with
+      `See_Also_Section` a `Natural range 0 .. 9` where 0 means none;
+      `Add_File (Root, Command_Id, Path, Description := "")` for `FILES`;
+      `Add_Standard (Root, Command_Id, Text)` for `STANDARDS`; `Set_Bugs (Root,
+      Command_Id, Text)` and `Set_History (Root, Command_Id, Text)` for `BUGS`
+      and `HISTORY`, a second call replacing the first; and
+      `Add_Custom_Section (Root, Command_Id, Title, Content)` for a section of
+      its own. Each call fails its precondition, with a message naming the call,
+      when `Command_Id` is not registered or a required text (name, path, text,
+      title or content) is empty. The facts are kept in registration order
+      without bound and belong to the page of their command only, with no
+      inheritance by sub-commands, and the `--help` output is unchanged. A
+      declared fact appears in the machine-readable description as `"x-aclida-see-also":
+      ["aclida(7)", "git"]`, `{"path": "/etc/app.conf", "description":
+      "Configuration"}`, one `x-aclida-bugs` holding the second text, and on the
+      declaring command's node only.
+    parent_req:
+      - hlr_4_cli_help.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Add_See_Also
+      - Aclida.CLI.Commands.Root_Command.Add_File
+      - Aclida.CLI.Commands.Root_Command.Add_Standard
+      - Aclida.CLI.Commands.Root_Command.Set_Bugs
+      - Aclida.CLI.Commands.Root_Command.Set_History
+      - Aclida.CLI.Commands.Root_Command.Add_Custom_Section
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DOCF-003]
+      priority: should
+      status: implemented
+      legacy_parent: [REQ-IRJSON-022]
+  4:
+    text: |-
+      The framework shall derive documentation facts without any new
+      declaration: the machine-readable description's `info.description` is the
+      root's long description when it has one, which also stays on the root node
+      as `x-aclida-long-description`, and each framework-generated command
+      carries `x-aclida-builtin-role` with one of `help`, `version`,
+      `completion` (prints the scripts), `complete` (the runtime `__complete`
+      entry) or `shortcut`, while the shortcut sub-commands carry
+      `x-aclida-builtin` only.
+    parent_req:
+      - hlr_4_cli_help.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.Defaults
+    meta:
+      legacy: [FUNC-DOCF-004]
+      priority: should
+      status: implemented
+      legacy_parent: [REQ-IRJSON-022]

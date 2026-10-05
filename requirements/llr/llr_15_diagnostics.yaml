@@ -1,0 +1,352 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/diagnostics.sdoc
+context: |-
+  Diagnostics: the diagnostic value, its terminal rendering and wording, the
+  construction and reporting API an application uses, and the warnings around
+  deprecation and collected arguments.
+
+description:
+  1:
+    text: |-
+      The framework shall represent every usage error and every warning it
+      reports as a value of the public type
+      `Aclida.CLI.Diagnostics.Diagnostic`, built before it is rendered, that
+      holds as data every piece a renderer shows: the severity, a stable
+      kebab-case diagnostic code, the message as the untranslated msgid with its
+      msgctxt, parameters and translated text, zero or more primary or secondary
+      spans over argv tokens with optional labels, zero or more `help` and
+      `note` lines, the argv tokens the spans index, the names of the resolved
+      command path, and the exit code `Run` returns. The terminal renderer reads
+      only this value, and a structured renderer can be added without a change
+      to the producers.
+    parent_req:
+      - hlr_5_cli_diagnostics.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics
+      - Aclida.CLI.I18n
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.Ast
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      legacy: [FUNC-DIAG-001]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall render a diagnostic on standard error in a
+      rustc/miette-style layout whose first line is the severity word, a colon
+      and the message, followed, when the diagnostic has spans, by a gutter
+      line, the command line prefixed by the gutter and marker lines drawn with
+      `^` for primary spans and `-` for secondary spans, always present with or
+      without color, with the rightmost span's label on the marker line and the
+      other labels hanging below, and with each `help` and `note` line rendered
+      as `  = help: ` or `  = note: ` in that order. Color follows the sink: off
+      for a non-TTY sink, when `NO_COLOR` is set, and for a Capture sink opened
+      with `Never`. The words `error`, `warning`, `help`, `note` and every label
+      are routed through the translation seam, and two diagnostics are separated
+      by one empty line.
+    parent_req:
+      - hlr_5_cli_diagnostics.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics.Rendering
+      - Aclida.CLI.Diagnostics
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-002]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-DIAG-001]
+  3:
+    text: |-
+      The framework shall render the command line shown in a diagnostic as the
+      program name followed by the argv tokens, separated by one space, each
+      token in minimal POSIX shell quoting:
+
+      * a token made only of letters, digits and `-_./:=,+@%^` is shown as is;
+      * an empty token is shown as `''`;
+      * any other token is shown between single quotes, with each single quote
+        written `'\''`;
+      * a control character (code point below 32, or 127) is shown as `\xNN`
+        (two uppercase hexadecimal digits) inside the quoted form.
+
+      A span covers the displayed form of its token or of the displayed form of
+      its character range.
+    parent_req:
+      - hlr_5_cli_diagnostics.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics.Rendering
+    meta:
+      legacy: [FUNC-DIAG-003]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-DIAG-002]
+  4:
+    text: |-
+      The framework shall fit the command line of a diagnostic to the width of
+      the terminal — `Aclida.Defaults.Resolved_Terminal_Width` for a Stdout or
+      Stderr sink and `Termicap.Dimensions.DEFAULT_COLUMNS` for a Capture sink,
+      minus the four columns of the `  | ` prefix. When the line fits it is
+      shown whole; otherwise the renderer keeps the program name, every token
+      that a span covers and one token on each side of each of them, replacing
+      each run of removed tokens with `…` (U+2026). If that line still does not
+      fit, the renderer shows a window of the full line centred on the primary
+      span, with `…` in place of the first and last visible character at each
+      cut, and a secondary span that falls outside the window is not drawn but
+      becomes a `note` line `<label>: <displayed token>`.
+    parent_req:
+      - hlr_5_cli_diagnostics.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics.Rendering
+      - Aclida.Defaults
+    meta:
+      legacy: [FUNC-DIAG-004]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-DIAG-002]
+  5:
+    text: |-
+      The framework shall point a diagnostic about something that is missing
+      from the command line at the place where it is expected: a missing required
+      option gets an insertion span after the last word of the command path,
+      labelled with the option and its value placeholder (`add '--age <n>'
+      here`); a missing positional argument gets an insertion span after the last
+      token; and a missing value of an option at the end of the line gets an
+      insertion span after the option token. A diagnostic about a value that does
+      not come from the command line — an environment variable, a configuration
+      provider or a declared default — has no span, and a `note` line names the
+      source (the variable name, the provider name or `default value`); for a
+      sensitive environment variable the value is not shown.
+    parent_req:
+      - hlr_5_cli_diagnostics.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-005]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-DIAG-001, FUNC-ENV-008]
+  6:
+    text: |-
+      The framework shall report several errors of one run with these rules:
+      parsing (tokens, options, command words) stops at its first error and
+      reports that error only; validation (conversions, arity, required options,
+      validators, constraints, environment and provider values) reports every
+      error it finds, one diagnostic each, sorted by the index of their primary
+      token, with diagnostics without a token last in detection order and with no
+      summary line; a conversion error on an argument is not followed by an arity
+      error on the same argument; and the exit code of the run is the exit code
+      of its first error.
+    parent_req:
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics
+      - Aclida.CLI.Diagnostics.Rendering
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-006]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-DIAG-001]
+  7:
+    text: |-
+      The framework shall give an error of a relationship or typed rule one span
+      per involved argument that has a token:
+
+      * mutual exclusion and conflict: the primary span on the occurrence that
+        comes last on the command line, with a secondary span on each other one
+        labelled `cannot be used with this` or the rule-specific label;
+      * requires, implies and co-occurring: the primary span on the option that
+        requires, with an insertion span and a `help` line for each missing
+        argument;
+      * a forbidden argument: the primary span on it;
+      * a condition on a value (typed comparison or range): a span on the value
+        token of that argument, primary when the value is the fault, as in
+        `--vip` requires `--age >= 18` with `--age 17`;
+      * a rule whose condition reads a value: the built message states the
+        condition first without a presence test that the value test implies
+        (`when '--age' < '18', '-n' ('--nightclub') cannot be used`; `when
+        '--login-method' = 'basic', '--username', '--password' are required`;
+        `when ..., one of ... is required`), the span of the condition value is
+        secondary and, for a missing argument, the insertion span is primary.
+
+      A positional argument is named as an argument (`'<file>'`), never as an
+      option. The message of a rule declared with `With_Message` (or `Rule (...,
+      Message)`) is the message line unchanged while the spans and labels stay,
+      and conditions and effects report the arguments they involve through a
+      primitive with a null default so that application-defined conditions and
+      effects compile unchanged.
+    parent_req:
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Concrete_Conditions
+      - Aclida.CLI.Validation.Concrete_Effects
+      - Aclida.CLI.Validation.Condition_Interface
+      - Aclida.CLI.Validation.Effect_Interface
+      - Aclida.CLI.Validation.Typed_Constraints
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-007]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-VAL-003, FUNC-VAL-015]
+  8:
+    text: |-
+      The framework shall express a did-you-mean suggestion as a `help` line of
+      the diagnostic, as in `help: a similar option exists: '--json'` or, for
+      several candidates, `help: similar options exist: '--all', '--allow'`.
+      Candidates are the names visible at the command level of the faulty token —
+      the options visible at that level with their dashes, the sub-commands of
+      the resolved command, or the allowed values of the argument; a candidate
+      appears once; and a candidate is kept only when its case-insensitive edit
+      distance to the input is at most `max (1, L / 3)`, where `L` is the length
+      of the input without its dashes, and at most 3, with at most 3 candidates,
+      the nearest first and then in name order.
+    parent_req:
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Suggestions
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-DIAG-008]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-VAL-004]
+  9:
+    text: |-
+      The framework shall let a handler and a validator report a diagnostic that
+      points at a captured argument handle, never at a name or an index:
+
+      * `Aclida.CLI.Diagnostics` provides the constructors `Error` and `Warning`,
+        `Point_At (D, Handle, Label)` (primary, or secondary with `Primary =>
+        False`), `Add_Help`, `Add_Note` and `Set_Exit_Code`;
+      * `Aclida.CLI.Context.Report (Ctx, D)` records a diagnostic, and the
+        shortcut `Report_Error (Ctx, Handle, Message)` builds and records an
+        error with one primary span; after the handler returns, the framework
+        renders every recorded diagnostic and returns the exit code of the first
+        error, or the code set by `Set_Exit_Code`;
+      * the framework maps a handle to its tokens — the option word and its value
+        for an option, the value for a positional argument — and a handle without
+        a token (set by the environment, a provider or a default) gives a
+        span-less diagnostic with a `note` naming the source;
+      * the default exit code of an application error is the usage-error code;
+      * a custom validator that fails produces a diagnostic whose primary span is
+        on the validated argument and whose message is the validator's text,
+        without any `Validation failed:` prefix.
+    parent_req:
+      - hlr_5_cli_diagnostics.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics
+      - Aclida.CLI.Context
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-009]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-DIAG-001, FUNC-VAL-002]
+  10:
+    text: |-
+      The framework shall follow `docs/guides/diagnostic-messages.md` for every
+      framework msgid of a diagnostic, help line, note line and label:
+
+      * it starts in lowercase and has no final period;
+      * it holds no `Error:` or `Validation failed:` prefix and no `Use --help`
+        suffix;
+      * option names carry their dashes and are quoted as typed when a token
+        exists (`'--no-verbose'`, `'-s'`), otherwise the primary long form, and a
+        short form is followed by the long name in parentheses (`'-n'
+        ('--number')`);
+      * every value is quoted without escape characters — the rejected value,
+        each item of a list of allowed values (`'man', 'markdown'`) and the value
+        of a rule condition (`'--format' = 'markdown'`) — while the bounds of a
+        range are not quoted (`1 .. 16`);
+      * it uses the fixed terms of the guide (option, argument, command, value).
+
+      `libs/cli/po/aclida_cli.pot` is regenerated with these msgids, and
+      `tools/lint_messages.sh` runs the SimpleEnglish linter on it and reports
+      warnings without failing.
+    parent_req:
+      - hlr_5_cli_diagnostics.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Diagnostics
+    meta:
+      legacy: [FUNC-DIAG-010]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-I18N-006]
+  11:
+    text: |-
+      The framework shall make a usage error (a parse, validation, constraint or
+      application diagnostic without its own code) return `Exit_Usage_Error` (2),
+      or 64 (`EX_USAGE`) when the root uses the `Style_Sysexits` exit-code style,
+      so that the declared table is true, and a warning does not change the exit
+      code.
+    parent_req:
+      - hlr_5_cli_diagnostics.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Diagnostics
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-011]
+      priority: must
+      status: implemented
+      legacy_parent: [REQ-EXIT-004]
+  12:
+    text: |-
+      When the command line uses a deprecated command on the resolved path or a
+      deprecated option occurrence, the framework shall print a warning
+      diagnostic on standard error before the handler runs while the command
+      still runs: the message is `command '{0}' is deprecated` or `option '{0}'
+      is deprecated` using the spelling as typed, with a secondary span on the
+      token, and the deprecation message of the declaration, when set, becomes a
+      `note` line. One warning is printed per deprecated declaration in
+      command-line order, and the exit code is the handler's. The help of a
+      deprecated command says so before its description, as the command lists do:
+      `(DEPRECATED: <message>) <description>`.
+    parent_req:
+      - hlr_5_cli_diagnostics.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [FUNC-DIAG-012]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-DIAG-001]
+  13:
+    text: |-
+      While an application runs in Collector mode and the run collects surplus
+      positional arguments as unknown parameters, the framework shall print one
+      warning diagnostic before the handler runs — `unexpected argument 'x'`, or
+      the plural `unexpected arguments 'x', 'y'`, with a primary span on each
+      collected token and the note `the command collects it as an unknown
+      parameter` — and the run goes on with the exit code unchanged. The warning
+      is on by default; `Set_Collected_Argument_Warning (Root, Enabled)` turns it
+      on or off for the application and `Set_Collected_Argument_Warning (Root,
+      Command_Id, Enabled)` for one command, with the command setting winning.
+    parent_req:
+      - hlr_5_cli_diagnostics.4
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-DIAG-013]
+      priority: should
+      status: implemented
+      legacy_parent: [FUNC-PARSE-023]

@@ -1,0 +1,100 @@
+meta:
+  legacy_file:
+    - docs/requirements/02-functional/cli/diagnostics.sdoc
+    - docs/requirements/02-functional/cli/i18n.sdoc
+context: |-
+  Diagnostics and translation: the externally observable behavior of the
+  framework's error and warning surfaces and its localization seam. Each
+  statement below is a synthesized umbrella over the mechanism-level LLR
+  containers `llr_15_diagnostics` and `llr_16_i18n`.
+
+description:
+  1:
+    text: |-
+      The framework shall represent every reported usage error and warning as
+      structured data and render it on standard error as a severity line, an
+      optional annotated command line with primary and secondary spans, and help
+      and note lines, readable with or without color.
+    source:
+      - CONOPS §4.1
+      - CONOPS §5.1
+      - ADR-0030
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-DIAG-001, FUNC-DIAG-002, FUNC-DIAG-003,
+        FUNC-DIAG-004, FUNC-DIAG-005
+  2:
+    text: |-
+      The framework shall report the errors of a run together with constraint
+      diagnostics, did-you-mean suggestions and diagnostics raised by application
+      code, each naming the offending tokens.
+    source:
+      - CONOPS §4.1
+      - CONOPS §3.2
+      - ADR-0030
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-DIAG-006, FUNC-DIAG-007, FUNC-DIAG-008,
+        FUNC-DIAG-009
+  3:
+    text: |-
+      The framework shall word every diagnostic, help line, note line and label
+      consistently and return the conventional usage-error exit status, or the
+      declared `sysexits(3)` code, for a usage error.
+    source:
+      - CONOPS §4.1
+      - CONOPS §4.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-DIAG-010, FUNC-DIAG-011"
+  4:
+    text: |-
+      The framework shall warn on standard error before the handler runs when the
+      command line uses a deprecated command or option or when the run collects
+      surplus positional arguments, without changing a successful run's exit
+      status.
+    source:
+      - CONOPS §4.1
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-DIAG-012, FUNC-DIAG-013"
+  5:
+    text: |-
+      The framework shall route every user-facing message through an
+      application-installable translation seam whose default identity mapping
+      leaves the output byte-identical, and expose the detected locale as
+      read-only metadata.
+    source:
+      - CONOPS §5.4
+      - ADR-0027
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-I18N-001, FUNC-I18N-002, FUNC-I18N-003
+  6:
+    text: |-
+      The framework shall carry gettext-friendly `msgid`/`msgctxt`/`msgid_plural`
+      metadata and pass message parameters as-is so an external catalog tool can
+      translate the framework's messages without the framework formatting,
+      selecting plural forms or extracting them.
+    source:
+      - CONOPS §5.4
+      - ADR-0027
+    meta:
+      priority: could
+      status: implemented
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-I18N-004, FUNC-I18N-005
