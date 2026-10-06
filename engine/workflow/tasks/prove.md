@@ -52,7 +52,10 @@ proving it would change a contract in a way that alters intended behavior.
 
 ## Paseo dispatch
 
-- **Profile:** `quotidien`.
+- **Profile:** `architecte` — proof scoping and repair is hard-reasoning
+  work; Opus overthinks on one-shot hard tasks while Fable does not run
+  out of room (the flaky-test/concurrency lesson from the model survey).
+  Escalate to `architecte` is the default here, not the exception.
 - **Workspace:** the feature worktree workspace.
 - **Agent:** `title: "[prove] <feature>"`, `notifyOnFinish: true`; the prompt
   names the feature slug, the units in scope and this spec.

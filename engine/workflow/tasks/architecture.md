@@ -67,7 +67,9 @@ SPARK proof boundary at the cost of provability.
 
 ## Paseo dispatch
 
-- **Profile:** `quotidien`.
+- **Profile:** `quotidien` — Opus 5.5 suffices for ordinary feature design.
+  Escalate to `architecte` (Fable 5.1) when the design carries heavy SPARK
+  strategy or contradicts an accepted ADR on provability grounds.
 - **Workspace:** the orchestrator's own workspace (no `workspaceId`); the
   requirements phase ends with a commit of `requirements/` and `docs/` there.
 - **Agent:** `create_agent` with `title: "[architecture] <feature>"`,
