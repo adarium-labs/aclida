@@ -25,14 +25,15 @@
 with Ada.Command_Line;
 with Ada.Environment_Variables;
 with Ada.Strings.Unbounded;
-with Ada.Text_IO;
 
+with Aclida.Terminal;
 with Aclida_Docgen.Json_Reader;
 with Aclida_Docgen.Errors;
 with Aclida_Docgen.Model;
 with Aclida_Docgen.Options;
 with Aclida_Docgen.Renderer;
 with Aclida_Docgen.Writer;
+with String_Types;
 
 procedure Aclida_Docgen_Main is
 
@@ -89,7 +90,13 @@ begin
          end if;
 
          if Tool_Options.Help_Requested then
-            Ada.Text_IO.Put (Aclida_Docgen.Options.Usage_Text);
+            declare
+               Sink : Aclida.Terminal.Terminal :=
+                 Aclida.Terminal.Open (Aclida.Terminal.Stdout);
+            begin
+               Aclida.Terminal.Emit
+                 (Sink, Aclida.Terminal.Plain (String_Types.To_String_Type (Aclida_Docgen.Options.Usage_Text)));
+            end;
             Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Exit_Status'(0));
             return;
          end if;

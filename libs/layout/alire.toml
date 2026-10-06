@@ -13,8 +13,6 @@ functional = "^4.0.0"
 gnatprove = "^15.1.0"
 sparklib = "^15.1.0"
 distance = "~0.1.0"
-vaton = "~0.1.0"
-radix_literals = "~0.1.0"
 termicap = "^1.0.0"
 umwi = "~0.1.0"
 aclida_style = "*"
@@ -25,4 +23,3 @@ functional = { path = "../../../functional" }  # clone of abitofhelp/functional 
 termicap = { path = "../../../termicap" }  # clone of adarium-labs/termicap at 2883ec6
 anystrings = { path = "../../../anystring" }
 aclida_style = { path = "../style" }
-radix_literals = { path = "../../../radix_literals" }
