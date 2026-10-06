@@ -6,12 +6,15 @@ human) → `oracle-passed` / `blocked`.
 
 ## Chain (this track does NOT use the code tasks — it is documentation work)
 
-- [ ] pass-1 — staleness map — **gate** (2026-10-06: two read-only quotidien
-  agents, `pass1-adr.md` + `pass1-reqs.md`, verified by the orchestrator;
-  decision surface `staleness-map.md`; awaiting human answers Q-G1, Q-A1–A9,
-  Q-R0–R10 in `questions.md`)
-- [ ] pass-2 — ADR consolidation — blocked on pass-1 gate
-- [ ] pass-3 — requirements residue — blocked on pass-1 gate
+- [x] pass-1 — staleness map — oracle-passed (2026-10-06: `pass1-adr.md` +
+  `pass1-reqs.md` verified; `staleness-map.md` APPROVED by the human, answers
+  in `questions.md` A1/A2; commit 7658c1e)
+- [ ] pass-2 — ADR consolidation — in-progress (quotidien, applies
+  `staleness-map.md` §1 + A1)
+- [ ] pass-3 — requirements residue — todo (after pass-2; applies §2 + A1;
+  stops at the pass-3 gate)
+- [ ] side task (A2) — code findings X1–X4 — separate worktree/branch,
+  codeur-pi, parallel; does not block Track 1's merge
 - [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — blocked on pass-2/3
 
 ## Baseline (2026-10-06)
