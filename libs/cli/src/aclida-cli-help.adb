@@ -87,8 +87,8 @@ is
    --  information at all.  @relation(FUNC-CE-002)
    function Render_Allowed_Block
      (Details : Args.Allowed_Value_Details; Allowed : String_Type; Opt_Width : Natural) return String_Type
+     with SPARK_Mode => Off
    is
-      pragma SPARK_Mode (Off);
       package AVD renames Args.Allowed_Value_Detail_Vectors;
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Count     : constant Natural := Natural (AVD.Length (Details));
@@ -318,8 +318,8 @@ is
       Cmd_Id    : Cmd.Command_Id;
       Config    : Help_Config;
       Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Text
+     with SPARK_Mode => Off
    is
-      pragma SPARK_Mode (Off);
 
       The_Cmd : constant Cmd.Command := Cmd.Get_Command (Registry, Cmd_Id);
       Result  : String_Type := Empty_String;
@@ -579,8 +579,9 @@ is
    --  identity keeps today's 'Image composition byte-for-byte (leading
    --  space), while the callback receives trimmed decimal params
    --  (documented asymmetry, tech-spec §4.6.D).
-   function Get_Arity_Description (Arity : Ari.Arity) return String_Type is
-      pragma SPARK_Mode (Off);
+   function Get_Arity_Description (Arity : Ari.Arity) return String_Type
+     with SPARK_Mode => Off
+   is
       Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
 
       --  Decimal image without the leading space 'Image adds (the callback
@@ -686,8 +687,9 @@ is
    --  Required cases reuse the positional (required, ...) wordings of
    --  Get_Arity_Description; non-required cases use the per-occurrence
    --  msgids (ctxt "annotation", D4 canonical-template rule).
-   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type is
-      pragma SPARK_Mode (Off);
+   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type
+     with SPARK_Mode => Off
+   is
 
       --  Decimal image without the leading space 'Image adds.
       function Decimal (N : Natural) return String_Type is
@@ -804,8 +806,9 @@ is
       return Result;
    end Get_Env_Modifier_Text;
 
-   function Env_Annotation (Arg : Args.Argument_Access) return String_Type is
-      pragma SPARK_Mode (Off);
+   function Env_Annotation (Arg : Args.Argument_Access) return String_Type
+     with SPARK_Mode => Off
+   is
       Env_Name  : constant String_Type := Args.Get_Env_Name (Arg);
       Modifiers : constant String_Type := Get_Env_Modifier_Text (Arg);
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
@@ -826,8 +829,8 @@ is
 
    function Format_Argument
      (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type
+     with SPARK_Mode => Off
    is
-      pragma SPARK_Mode (Off);
       Caps        : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result      : String_Type := Empty_String;
       Name        : constant String_Type := Args.Get_Name (Arg);
@@ -885,8 +888,8 @@ is
 
    function Format_Option_Or_Flag
      (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type
+     with SPARK_Mode => Off
    is
-      pragma SPARK_Mode (Off);
       Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result       : String_Type := Empty_String;
       NUL_CT       : constant Character_Type := Character_Type'Val (0);
@@ -978,8 +981,8 @@ is
 
    function Format_Flag
      (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type
+     with SPARK_Mode => Off
    is
-      pragma SPARK_Mode (Off);
       Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Result       : String_Type := Empty_String;
       NUL_CT       : constant Character_Type := Character_Type'Val (0);
