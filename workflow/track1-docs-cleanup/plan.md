@@ -6,10 +6,21 @@ human) → `oracle-passed` / `blocked`.
 
 ## Chain (this track does NOT use the code tasks — it is documentation work)
 
-- [ ] pass-1 — staleness map — todo
+- [ ] pass-1 — staleness map — in-progress (2026-10-06: two read-only
+  quotidien agents in parallel, ADR side → `pass1-adr.md`, requirements side
+  → `pass1-reqs.md`; orchestrator verifies both and assembles `staleness-map.md`)
 - [ ] pass-2 — ADR consolidation — blocked on pass-1 gate
 - [ ] pass-3 — requirements residue — blocked on pass-1 gate
 - [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — blocked on pass-2/3
+
+## Baseline (2026-10-06)
+
+Worktree `track1-docs-cleanup` branched off local `main` cf79393
+(= origin/main a6eb16f + this plan + one workflow doc commit; origin/main
+lacked the run state). `gmake validate-reqs` green: 61 files 0 errors,
+migration_check 0 violations (713 statements; backlog 27 approved / 6 draft),
+CONOPS→HLR→LLR trace 0 errors. ADR count is 35 (0001–0035), not the 23 the
+plan text cites.
 
 ## Rules
 
