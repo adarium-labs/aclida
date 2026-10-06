@@ -286,15 +286,12 @@ prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (as
 # library's own AUnit suite run under the gnatcov instrumented runtime. One
 # entry per crate, <tests crate>:<library project name>; the library crate is
 # the parent directory of its tests crate (where the SID files of its
-# instrumented units land). Not libs/cli yet: gnatcov FSF 26.2 inserts its
-# witness declarations ahead of the `pragma SPARK_Mode (Off)` that opens the
-# declarative part of eleven subprogram bodies (aclida-cli-help and three
-# other units), which GNAT rejects as misplaced; `--spark-compat` does not
-# cover it. Rewriting those pragmas as `with SPARK_Mode => Off` aspects would
-# unblock the crate.
+# instrumented units land). gnatcov inserts witness declarations at the start
+# of each declarative part, so a body sets SPARK_Mode Off with the aspect,
+# never with a leading pragma (GNAT rejects the displaced pragma).
 COVERAGE_CRATES ?= libs/common/tests:aclida_common libs/style/tests:aclida_style \
                    libs/reflow/tests:aclida_reflow libs/docgen/tests:aclida_docgen \
-                   libs/aclida_terminal/tests:aclida_terminal
+                   libs/aclida_terminal/tests:aclida_terminal libs/cli/tests:aclida_cli
 COVERAGE_LEVEL  ?= stmt+mcdc
 # `alr install gnatcov` lands in ~/.alire/bin, which `alr exec` does not put on
 # PATH: resolve the binary here and pass its absolute path through.
@@ -337,19 +334,23 @@ coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the s
 	  (cd "$$crate" && GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
 	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
 	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
+	  # Kept beside the trace now: instrumenting a later crate cleans the
+	  # gnatcov artifacts of every project in its closure, this library's
+	  # SIDs included.
+	  mkdir -p "$(GNATCOV_TRACES)/sids/$$name"
+	  find "$$(dirname "$$crate")/obj" -name '*.sid' -exec cp {} "$(GNATCOV_TRACES)/sids/$$name/" \;
+	  test -n "$$(ls "$(GNATCOV_TRACES)/sids/$$name")" || { echo "no SID file for $$lib"; exit 1; }
 	done
 
-# One consolidated XML report over every trace: the SID files of the measured
-# libraries are listed explicitly, so several crates consolidate into one
-# document. The tool version and the exact command are recorded beside the
+# One consolidated XML report over every trace: the SID files kept by
+# coverage-test are listed explicitly, so several crates consolidate into one
+# document (a unit two libraries compile, like the common sources the style
+# library includes, merges the traces of both suites). The tool version and the exact command are recorded beside the
 # XML `report` reads, the command only after a zero exit.
 coverage-report-xml: ## gnatcov XML report over the traces of coverage-test (what `report` reads)
 	rm -rf "$(COVERAGE_XML)"
 	mkdir -p "$(COVERAGE_XML)"
-	: > "$(GNATCOV_SIDS)"
-	for spec in $(COVERAGE_CRATES); do
-	  find "$(CURDIR)/$$(dirname "$${spec%%:*}")/obj" -name '*.sid' >> "$(GNATCOV_SIDS)"
-	done
+	find "$(GNATCOV_TRACES)/sids" -name '*.sid' | sort > "$(GNATCOV_SIDS)"
 	test -s "$(GNATCOV_SIDS)"
 	ls "$(GNATCOV_TRACES)"/*.srctrace >/dev/null
 	cmd="$(GNATCOV) coverage --level=$(COVERAGE_LEVEL) --sid=@$(GNATCOV_SIDS) --annotate=xml --output-dir $(COVERAGE_XML) $(GNATCOV_TRACES)/*.srctrace"
