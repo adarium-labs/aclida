@@ -108,10 +108,10 @@ description:
       The style library shall recognize and remove single-character ESC
       sequences — an ``ESC`` byte (0x1B) followed by a second byte ``F`` in the
       range 0x40–0x5F — for all values of ``F`` in that range other than the
-      four string-introducer bytes already handled by FUNC-STYLE-043 (0x50 for
+      four string-introducer bytes already handled by llr_28_style_ansi.4 (0x50 for
       DCS, 0x58 for SOS, 0x5E for PM and 0x5F for APC), removing the two-byte
       pair entirely for ``F`` in 0x40–0x4F, 0x51–0x57 and 0x59–0x5D, while the
-      CSI introducer is handled by FUNC-STYLE-041.
+      CSI introducer is handled by llr_28_style_ansi.2.
     parent_req:
       - hlr_11_style.9
     verification: test

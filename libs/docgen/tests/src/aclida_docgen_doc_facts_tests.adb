@@ -446,7 +446,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
 
    --  @relation(REQ-MAN-017)
    procedure Test_Page_Reference_Parser (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.47
+      --@covers llr_22_man_pages.42
       pragma Unreferenced (T);
       Name    : Unbounded_String;
       Section : Model.Declared_Man_Section;
@@ -476,7 +476,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
 
    --  @relation(REQ-MAN-017)
    procedure Test_Options_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.47
+      --@covers llr_22_man_pages.42
       pragma Unreferenced (T);
       Plain     : constant Opts.Tool_Options := Must_Parse (Args ("--output-dir", "out"));
       Given     : constant Opts.Tool_Options := Must_Parse (Args ("--output-dir", "out", "--section", "1"));
@@ -514,7 +514,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
 
    --  @relation(REQ-MAN-017)
    procedure Test_Section_Precedence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.47
+      --@covers llr_22_man_pages.42
       pragma Unreferenced (T);
       Facts   : constant String := Fixture (Facts => True);
       No_Man  : constant String := Fixture (Facts => True, Man => False);
@@ -558,7 +558,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
 
    --  @relation(REQ-MAN-017)
    procedure Test_Header_Precedence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.47
+      --@covers llr_22_man_pages.42
       pragma Unreferenced (T);
       Facts     : constant String := Fixture (Facts => True);
       No_Man    : constant String := Fixture (Facts => True, Man => False);
@@ -606,7 +606,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
 
    --  @relation(REQ-MAN-017)
    procedure Test_Man_See_Also_Merge (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.47
+      --@covers llr_22_man_pages.42
       pragma Unreferenced (T);
       Facts   : constant String := Fixture (Facts => True);
       Options : Opts.Tool_Options := Tool_Options;
@@ -658,7 +658,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
 
    --  @relation(REQ-MAN-017)
    procedure Test_Man_Sections (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.47
+      --@covers llr_22_man_pages.42
       pragma Unreferenced (T);
       Pages   : constant Renderer.Page_Vectors.Vector := Man_Pages (Fixture (Facts => True));
       Root    : constant String := Page (Pages, "myapp.8");
@@ -730,7 +730,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
 
    --  @relation(REQ-MAN-017)
    procedure Test_Man_Suppression (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.47
+      --@covers llr_22_man_pages.42
       pragma Unreferenced (T);
       Facts : constant String := Fixture (Facts => True);
 
@@ -768,7 +768,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
 
    --  @relation(REQ-MKDN-013)
    procedure Test_Markdown_Sections (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_23_markdown_docs.65
+      --@covers llr_23_markdown_docs.64
       pragma Unreferenced (T);
       Pages   : constant Renderer.Page_Vectors.Vector := Md_Pages (Fixture (Facts => True));
       Root    : constant String := Page (Pages, "myapp.md");
@@ -821,7 +821,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
    --  @relation(REQ-MAN-017)
    --  @relation(REQ-MKDN-013)
    procedure Test_Absent_Facts_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.47 llr_23_markdown_docs.65
+      --@covers llr_22_man_pages.42 llr_23_markdown_docs.64
       pragma Unreferenced (T);
       Without : constant String := Fixture (Facts => False);
       --  The facts that render nothing: info.description equal to the

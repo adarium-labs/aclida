@@ -17,13 +17,14 @@ description:
         AST construction.
       * A parse-time hook may modify the argument vector (environment-variable
         expansion, config-file injection, alias resolution).
-      * A parse-time hook may short-circuit execution by returning a result that
-        prevents further processing, in which case subsequent hooks, validation
-        and the command handler do not execute.
+      * A parse-time hook may stop the run by returning ``Short_Circuit`` or
+        ``Error``: the run then ends with the usage-error exit code, and no
+        subsequent hook of that point, no validation and no command handler
+        executes (``On_Finalize`` still runs, llr_3_hooks.10).
       * They run in priority order (lower number first) before entering the
         pre-run phase.
 
-      Parse-time hooks are distinct from pre-run hooks (FUNC-CMD-004), which run
+      Parse-time hooks are distinct from pre-run hooks (llr_1_cmd.4), which run
       after parsing and validation are complete.
     parent_req:
       - hlr_1_cli_commands.4
@@ -52,7 +53,7 @@ description:
       * They run in priority order between the validation phase and the pre-run
         phase.
 
-      Validation-time hooks are distinct from pre-run hooks (FUNC-CMD-004) and
+      Validation-time hooks are distinct from pre-run hooks (llr_1_cmd.4) and
       from built-in constraint validation (FUNC-VAL-*).
     parent_req:
       - hlr_1_cli_commands.4
@@ -76,7 +77,7 @@ description:
 
       The existing ``Pre_Run_Hook`` and ``Post_Run_Hook`` registrations map
       internally to ``On_Pre_Handler`` and ``On_Post_Handler`` respectively; the
-      existing registration API (FUNC-CMD-004) is not removed.
+      existing registration API (llr_1_cmd.4) is not removed.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -92,33 +93,16 @@ description:
         and execution behavior are independent observable aspects.
   4:
     text: |-
-      The framework shall allow each named hook point to accept multiple hook
-      registrations with distinct priorities, execute them in ascending priority
-      order (lower number first), and provide a stable enumeration of available
-      hook points for introspection and debugging.
-    parent_req:
-      - hlr_1_cli_commands.4
-    verification: test
-    implemented_by:
-      - Aclida.CLI.Hooks
-      - Aclida.CLI.Commands.Root_Command
-    meta:
-      legacy: [FUNC-HOOK-003]
-      legacy_parent: [VIS-013]
-      priority: must
-      status: implemented
-      decision: >-
-        split: registration, priority ordering and introspection of a named
-        point are separate from the definition of the hook-point set.
-  5:
-    text: |-
       The framework shall support structured result propagation between hooks at
       the same named hook point through a ``Hook_Result`` returned by each hook
       invocation that indicates one of:
 
       * ``Continue`` — proceed to the next hook;
-      * ``Short_Circuit`` — skip the remaining hooks and proceed to the next
-        lifecycle phase;
+      * ``Short_Circuit`` — skip the remaining hooks at that point, with the
+        per-point consequence of llr_3_hooks.12 (at ``On_Pre_Handler`` and
+        ``On_Post_Handler`` the run proceeds to the next phase; at
+        ``On_Pre_Parse``, ``On_Post_Parse`` and ``On_Validation_Success`` the
+        run ends with the usage-error exit code);
       * ``Error`` — abort execution with a diagnostic message.
     parent_req:
       - hlr_1_cli_commands.4
@@ -133,7 +117,7 @@ description:
       decision: >-
         split: the result type, the scope-limited data channel and the backward
         compatibility guarantee are independent observable behaviors.
-  6:
+  5:
     text: |-
       The framework shall provide a typed, scope-limited ``Hook_Context``
       distinct from the execution context that carries data from one hook to the
@@ -155,7 +139,7 @@ description:
       decision: >-
         split: the result type, the scope-limited data channel and the backward
         compatibility guarantee are independent observable behaviors.
-  7:
+  6:
     text: |-
       The framework shall continue to support the existing execution-context
       mutation pattern (``Set_Metadata``, ``Set_Error``) for backward
@@ -173,7 +157,7 @@ description:
       decision: >-
         split: the result type, the scope-limited data channel and the backward
         compatibility guarantee are independent observable behaviors.
-  8:
+  7:
     text: |-
       The framework shall support application-level ``On_Initialize`` hooks that
       execute once per application invocation, independent of whether a command
@@ -181,8 +165,9 @@ description:
       command-specific hooks (before ``On_Pre_Parse``), and even when the command
       line is empty or invalid.
 
-      ``On_Initialize`` is distinct from the pre-run hook (FUNC-CMD-004), which
-      runs before parsing.
+      ``On_Initialize`` is distinct from the pre-run hook (llr_1_cmd.4), which
+      runs after parsing and validation, immediately before the command
+      handler.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -197,12 +182,14 @@ description:
       decision: >-
         split: initialization, finalization, ordering/scope and the Run
         dispatch amendment are independent observable behaviors.
-  9:
+  8:
     text: |-
       The framework shall support application-level ``On_Finalize`` hooks that
       execute after all other hooks and the command handler have completed,
-      including error paths, and are guaranteed to run unless ``On_Initialize``
-      short-circuits the entire execution.
+      including error paths, and are guaranteed to run unless an
+      ``On_Initialize`` hook returns ``Error`` (``Short_Circuit`` at
+      ``On_Initialize`` is treated as ``Continue``, llr_3_hooks.12) or the run
+      ends in the topic dispatch exception of ADR-0022.
 
       ``On_Finalize`` is distinct from the post-run hook in that it runs even on
       error paths.
@@ -220,7 +207,7 @@ description:
       decision: >-
         split: initialization, finalization, ordering/scope and the Run
         dispatch amendment are independent observable behaviors.
-  10:
+  9:
     text: |-
       The framework shall apply the same priority ordering mechanism to
       ``On_Initialize`` and ``On_Finalize`` hooks as to other named hook points
@@ -240,9 +227,9 @@ description:
       decision: >-
         split: initialization, finalization, ordering/scope and the Run
         dispatch amendment are independent observable behaviors.
-  11:
+  10:
     text: |-
-      The framework shall dispatch every named hook point of FUNC-HOOK-003 during
+      The framework shall dispatch every named hook point of llr_3_hooks.3 during
       ``Run`` (amendment KI-025, session S4, 2026-09-30):
 
       * ``On_Pre_Parse``: after ``On_Initialize``, before the early help/version
@@ -261,7 +248,7 @@ description:
         and the help and version exits (topic dispatch keeps its documented
         exception, ADR-0022).
 
-      Rewriting the argument vector from ``On_Pre_Parse`` (FUNC-HOOK-001) is not
+      Rewriting the argument vector from ``On_Pre_Parse`` (llr_3_hooks.1) is not
       part of this amendment.
 
       Examples:
@@ -286,26 +273,31 @@ description:
       decision: >-
         split: initialization, finalization, ordering/scope and the Run
         dispatch amendment are independent observable behaviors.
-  12:
+  11:
     text: |-
-      The framework shall execute multiple hooks registered at the same named
-      hook point in ascending priority order (lower numeric priority first),
-      with equal-priority hooks in registration order and global hooks before
-      per-command hooks at the same priority level.
+      The framework shall let each named hook point accept multiple hook
+      registrations with distinct priorities and execute them in ascending
+      priority order (lower numeric priority first), with equal-priority hooks
+      in registration order and global hooks before per-command hooks at the
+      same priority level.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
     implemented_by:
       - Aclida.CLI.Hooks
     meta:
-      legacy: [FUNC-HOOK-007]
+      legacy: [FUNC-HOOK-007, FUNC-HOOK-003]
       legacy_parent: [VIS-013]
       priority: must
       status: implemented
       decision: >-
         split: deterministic ordering/composition, per-point short-circuit
-        semantics and introspection APIs are independent observable behaviors.
-  13:
+        semantics and introspection APIs are independent observable behaviors;
+        merged (pass-3): the FUNC-HOOK-003 statement on multiple prioritised
+        registrations per point refined by this ordering rule, its stable
+        hook-point enumeration for introspection being the introspection
+        statement of FUNC-HOOK-007.
+  12:
     text: |-
       The framework shall define per-point short-circuit semantics:
 
@@ -332,7 +324,7 @@ description:
       decision: >-
         split: deterministic ordering/composition, per-point short-circuit
         semantics and introspection APIs are independent observable behaviors.
-  14:
+  13:
     text: |-
       The framework shall provide introspection APIs that query the list of all
       defined named hook points, the number and priority order of hooks

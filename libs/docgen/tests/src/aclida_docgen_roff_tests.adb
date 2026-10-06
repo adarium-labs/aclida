@@ -145,7 +145,7 @@ package body Aclida_Docgen_Roff_Tests is
 
    --  @relation(FUNC-MAN-002) @relation(REQ-MAN-012)
    procedure Test_Bullet_And_Break_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.2 llr_22_man_pages.37 llr_22_man_pages.38 llr_22_man_pages.39
+      --@covers llr_22_man_pages.2 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34
       pragma Unreferenced (T);
       B : Aclida_Docgen.Roff.Buffer;
    begin

@@ -28,9 +28,9 @@ description:
       perceived luminance strictly below 128 and ``Light`` means luminance at
       or above 128 (the threshold is inclusive), projecting
       ``Termicap.Color.Dark_Light.Detect.Theme_Result`` into a ``Background_Mode``
-      at the cache boundary per FUNC-STYLE-064 and not re-exporting termicap's
+      at the cache boundary per llr_30_style_adaptive.5 and not re-exporting termicap's
       binary ``Theme_Kind`` type; the type is not a color type and does not
-      violate the no-local-color-model invariant of FUNC-STYLE-007.
+      violate the no-local-color-model invariant of llr_24_style_color.3.
     parent_req:
       - hlr_11_style.6
     verification: test
@@ -51,7 +51,7 @@ description:
       equivalent thread-safe store), calling detection only on the first
       ``Render`` invocation that encounters an ``Adaptive_Color`` and never at
       construction or setter invocation, keyed by a snapshot of stable
-      environment signals taken at that first call per FUNC-STYLE-064, without
+      environment signals taken at that first call per llr_30_style_adaptive.5, without
       modifying ``Terminal_Capabilities`` and without calling any write-side
       termicap entry point.
     parent_req:
@@ -70,7 +70,7 @@ description:
       When the detected background mode is ``Unknown`` (detection failed or was
       not attempted), the style library shall silently resolve any
       ``Adaptive_Color`` using the fallback ``Background_Mode`` stored in the
-      ``Style_Type`` value being rendered (FUNC-STYLE-088, FUNC-STYLE-091),
+      ``Style_Type`` value being rendered (llr_30_style_adaptive.14, llr_30_style_adaptive.17),
       defaulting to ``Light`` and configurable per ``Style_Type`` through
       ``With_Unknown_Background_Fallback``, raising no exception and returning
       no ``Result``, with the unknown-mode path indistinguishable from the
@@ -92,7 +92,7 @@ description:
     text: |-
       The style library shall provide a convenience function
       ``Current_Background_Mode return Background_Mode`` that returns the
-      aclida_style-internal cached background mode (FUNC-STYLE-061), triggering
+      aclida_style-internal cached background mode (llr_30_style_adaptive.2), triggering
       a call to ``Termicap.Color.Dark_Light.Detect.Detect_Theme`` when the cache
       is empty (the same lazy-detection logic as ``Render``), returning ``Dark``
       or ``Light`` on detection success and ``Unknown`` on detection failure or
@@ -140,8 +140,8 @@ description:
       The style library shall define a type ``Adaptive_Color`` that carries
       exactly two ``Color_Profile`` values — ``Light_Profile`` resolved when the
       background mode is ``Light`` and ``Dark_Profile`` resolved when it is
-      ``Dark`` — as an immutable value type whose constructors (FUNC-STYLE-081,
-      FUNC-STYLE-082) return fresh values, which carries no resolved color at
+      ``Dark`` — as an immutable value type whose constructors (llr_30_style_adaptive.7,
+      llr_30_style_adaptive.8) return fresh values, which carries no resolved color at
       construction time, and which is always resolved at ``Render`` time so the
       same value may be rendered against different terminal states.
     parent_req:
@@ -163,7 +163,7 @@ description:
       : Color_Profile) return Adaptive_Color`` that stores ``Common`` as both
       ``Light_Profile`` and ``Dark_Profile``, so that the value resolves to
       ``Common`` regardless of the terminal's ``Background_Mode``, including the
-      unknown-fallback path (FUNC-STYLE-087), which also selects
+      unknown-fallback path (llr_30_style_adaptive.13), which also selects
       ``Light_Profile``.
     parent_req:
       - hlr_11_style.7
@@ -206,8 +206,8 @@ description:
       profile to ``Adaptive_Color_For``, and expose no dedicated
       ``Adaptive_Color_For`` overload accepting bare color types, so the
       canonical construction path is: color value → ``Color_Profile`` (via
-      FUNC-STYLE-072 or FUNC-STYLE-074) → ``Adaptive_Color`` (via FUNC-STYLE-081
-      or FUNC-STYLE-082).
+      llr_24_style_color.6 or llr_24_style_color.8) → ``Adaptive_Color`` (via llr_30_style_adaptive.7
+      or llr_30_style_adaptive.8).
     parent_req:
       - hlr_11_style.7
     verification:
@@ -228,7 +228,7 @@ description:
       taking an ``Adaptive_Color`` argument that coexists with the ``RGB``,
       ``Color_Index_256`` and ``Color_Profile`` overloads without replacing or
       deprecating any of them, stores the ``Adaptive_Color`` for later
-      resolution at ``Render`` time (FUNC-STYLE-086), performs no background-mode
+      resolution at ``Render`` time (llr_30_style_adaptive.12), performs no background-mode
       or color-level resolution at setter invocation, and does not mutate the
       original ``Style_Value``.
     parent_req:
@@ -247,8 +247,8 @@ description:
     text: |-
       The style library shall provide a fourth overload of ``With_Background``
       taking an ``Adaptive_Color`` argument that is structurally identical to
-      FUNC-STYLE-084 but targets the background color channel, coexists with the
-      two FUNC-STYLE-013 overloads and the third FUNC-STYLE-078 overload
+      llr_30_style_adaptive.10 but targets the background color channel, coexists with the
+      two llr_25_style_style.4 overloads and the third llr_24_style_color.12 overload
       without replacing or deprecating any of them, and does not mutate the
       original ``Style_Value``.
     parent_req:
@@ -268,13 +268,13 @@ description:
       When ``Render`` processes a ``Style_Type`` whose foreground or background
       channel holds an ``Adaptive_Color`` value, the style library shall resolve
       that value through two sequential phases entirely inside ``Render`` —
-      Phase 1 reading the background mode from the detection cache (FUNC-STYLE-061),
+      Phase 1 reading the background mode from the detection cache (llr_30_style_adaptive.2),
       selecting ``Dark_Profile`` for ``Dark``, ``Light_Profile`` for ``Light``
-      and the FUNC-STYLE-087 fallback for ``Unknown`` to yield a
-      ``Color_Profile``, and Phase 2 applying the FUNC-STYLE-075 no-upsampling
-      rule and the FUNC-STYLE-076 downsampling fallback against
+      and the llr_30_style_adaptive.13 fallback for ``Unknown`` to yield a
+      ``Color_Profile``, and Phase 2 applying the llr_24_style_color.9 no-upsampling
+      rule and the llr_24_style_color.10 downsampling fallback against
       ``Capabilities.Color`` to yield a ``Downsampled_Color`` emitted per
-      FUNC-STYLE-023 — with no partial resolution at construction time and the
+      llr_26_style_render.4 — with no partial resolution at construction time and the
       contract applying independently to both channels.
     parent_req:
       - hlr_11_style.7
@@ -290,10 +290,10 @@ description:
   # --- FUNC-STYLE-087 ---
   13:
     text: |-
-      When Phase 1 of FUNC-STYLE-086 encounters ``Background_Mode = Unknown``,
+      When Phase 1 of llr_30_style_adaptive.12 encounters ``Background_Mode = Unknown``,
       the style library shall select the ``Color_Profile`` corresponding to the
       fallback mode stored in ``Style_Type.Unknown_Background_Fallback``
-      (FUNC-STYLE-088, FUNC-STYLE-091) — ``Light`` selecting ``Light_Profile``
+      (llr_30_style_adaptive.14, llr_30_style_adaptive.17) — ``Light`` selecting ``Light_Profile``
       and ``Dark`` selecting ``Dark_Profile``, defaulting to ``Light`` — making
       the resulting output a normal ``Render`` result indistinguishable from the
       mode-known path, with no exception, warning or ``Result`` wrapping.
@@ -318,7 +318,7 @@ description:
       ``Background_Adaptive_Color : Adaptive_Color := Empty_Adaptive_Color`` and
       ``Unknown_Background_Fallback : Background_Mode := Light``, expose the
       constant ``Empty_Adaptive_Color`` as the zero value of
-      ``Adaptive_Color``, preserve the v1 literal fields and the FUNC-STYLE-079
+      ``Adaptive_Color``, preserve the v1 literal fields and the llr_24_style_color.13
       ``Color_Profile`` fields, store an ``Adaptive_Color`` argument exactly as
       given without resolving it (resolving it fresh on every ``Render`` call
       against the current detected mode), and apply the FUNC-STYLE-089B
@@ -363,8 +363,8 @@ description:
       When a ``Style_Type`` value has both a literal color (set via
       ``With_Foreground`` or ``With_Background`` with an ``RGB``,
       ``Color_Index_256`` or ``Color_Profile`` argument) and an adaptive color
-      (set via the ``Adaptive_Color`` overload, FUNC-STYLE-084 or
-      FUNC-STYLE-085) on the same channel, the style library shall give the
+      (set via the ``Adaptive_Color`` overload, llr_30_style_adaptive.10 or
+      llr_30_style_adaptive.11) on the same channel, the style library shall give the
       ``Adaptive_Color`` precedence at render time and ignore the literal color
       for that channel, with the precedence order ``Adaptive_Color >
       Color_Profile > literal RGB / Color_Index_256`` applying regardless of
@@ -386,10 +386,10 @@ description:
       ``With_Unknown_Background_Fallback (Style_Value : Style_Type; Mode :
       Background_Mode) return Style_Type`` that stores ``Mode`` in the
       ``Unknown_Background_Fallback`` field consulted by ``Render`` when the
-      detected terminal background mode is ``Unknown`` (FUNC-STYLE-087,
-      FUNC-STYLE-062), accepting ``Unknown`` without error and treating it as
+      detected terminal background mode is ``Unknown`` (llr_30_style_adaptive.13,
+      llr_30_style_adaptive.3), accepting ``Unknown`` without error and treating it as
       ``Light`` (the absolute default) at render time, defaulting a freshly
-      constructed ``Style_Type`` (FUNC-STYLE-011) to ``Light``, and not mutating
+      constructed ``Style_Type`` (llr_25_style_style.2) to ``Light``, and not mutating
       the original ``Style_Value``.
     parent_req:
       - hlr_11_style.7

@@ -70,7 +70,7 @@ description:
       values in the library-internal callback implementations that wire the
       condition-evaluation and effect-evaluation interfaces to the execution
       state through the captured ``Argument_Access`` or ``Flag_Access`` handle,
-      using the typed accessors established by FUNC-HCAA-002 and FUNC-HCAA-003,
+      using the typed accessors established by llr_4_handler_captured_arg_access.2 and llr_4_handler_captured_arg_access.3,
       without calling any execution-context accessor that identifies an argument
       by name or by index.
     parent_req:

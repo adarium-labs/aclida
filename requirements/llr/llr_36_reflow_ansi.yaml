@@ -124,7 +124,7 @@ description:
       When ANSI is not preserved, the reflow library shall omit the end-of-line
       resets and the active-style re-emissions at line starts while still
       emitting ``Ansi_Escape`` tokens byte-for-byte at their position in the
-      token stream and still never breaking inside an escape sequence.
+      token stream.
     parent_req:
       - hlr_12_reflow.7
     verification: test

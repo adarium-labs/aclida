@@ -244,7 +244,7 @@ package body Aclida_Completion_Runtime_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Leaf_After_Parent_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26 llr_20_shell.30 llr_20_shell.31
+      --@covers llr_20_shell.28 llr_20_shell.29
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
@@ -256,7 +256,7 @@ package body Aclida_Completion_Runtime_Tests is
    end Test_Leaf_After_Parent_Option_Value;
 
    procedure Test_Used_Single_Option_Not_Offered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26 llr_20_shell.30 llr_20_shell.31
+      --@covers llr_20_shell.28 llr_20_shell.29
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
@@ -272,7 +272,7 @@ package body Aclida_Completion_Runtime_Tests is
    end Test_Used_Single_Option_Not_Offered;
 
    procedure Test_Allowed_Values_Offered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26 llr_20_shell.30 llr_20_shell.31
+      --@covers llr_20_shell.28 llr_20_shell.29
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
@@ -282,7 +282,7 @@ package body Aclida_Completion_Runtime_Tests is
    end Test_Allowed_Values_Offered;
 
    procedure Test_Positional_Values_Offered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26 llr_20_shell.30 llr_20_shell.31
+      --@covers llr_20_shell.28 llr_20_shell.29
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
@@ -312,7 +312,7 @@ package body Aclida_Completion_Runtime_Tests is
    --  cursor on the `=` word gets `=<value>` candidates.
    --  @relation(FUNC-SHELL-020)
    procedure Test_Bash_Attached_Delimited_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  Arrange
@@ -338,7 +338,7 @@ package body Aclida_Completion_Runtime_Tests is
    --  with the `--tag=` part.
    --  @relation(FUNC-SHELL-020)
    procedure Test_Zsh_Attached_Delimited_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  Arrange
@@ -362,7 +362,7 @@ package body Aclida_Completion_Runtime_Tests is
    --  positional, then the options are offered, never always/never/auto.
    --  @relation(FUNC-SHELL-020)
    procedure Test_Bash_Bare_Optional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  Arrange
@@ -378,7 +378,7 @@ package body Aclida_Completion_Runtime_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Zsh_Bare_Optional_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  Arrange

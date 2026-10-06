@@ -161,7 +161,10 @@ description:
       `Aclida.CLI.Arity` — not through separate read subprograms or a separate
       `Required` flag — enforcing a `Required_Single_Arity` entity's presence
       through the same `Validate` mechanism applied to CLI arguments and
-      forbidding a declared default on such an entity.
+      forbidding a declared default on such an entity. For a variadic entity
+      the mandatory/optional semantics apply to the entity-level element
+      count: a `One_Or_More` entity is mandatory (at least one element
+      required) and a `Zero_Or_More` entity is optional.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
@@ -170,11 +173,11 @@ description:
       - Aclida.CLI.Arguments
       - Aclida.CLI.Commands.Root_Command
     meta:
-      legacy: [FUNC-ENV-005]
+      legacy: [FUNC-ENV-005, FUNC-ENV-009]
       legacy_parent: FUNC-ENV-001
       priority: must
       status: implemented
-      decision: "split: the mandatory arity contract is independent of the optional and compound-rule parts"
+      decision: "merged: the FUNC-ENV-009 statement on the entity-level count (One_Or_More mandatory, Zero_Or_More optional) duplicated this arity contract; split: the mandatory arity contract is independent of the optional and compound-rule parts"
 
   8:
     text: |-
@@ -200,9 +203,8 @@ description:
     text: |-
       The framework shall express compound mandatory-if rules for standalone
       environment-variable entities — for example mandatory only when another
-      variable is also set — through the validation framework via `Group_ID`
-      and `Aclida.CLI.Validation.Typed_Rules`, not through a bespoke arity
-      variant.
+      variable is also set — through `Aclida.CLI.Validation.Typed_Rules` rules
+      declared with `Add_Constraint`, not through a bespoke arity variant.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
@@ -279,18 +281,18 @@ description:
   13:
     text: |-
       While a Boolean environment entity is in presence-based mode, the framework
-      shall synthesise `true` for a present non-empty variable and `false` for an
-      unset variable when `Presence_Means` is True, and the converse when
-      `Presence_Means` is False, treating an empty value as present only when
-      `Has_Allow_Empty_Env` is True; because a value is always synthesised, a
-      mandatory arity cannot fail solely due to absence.
+      shall synthesise the value `Presence_Means` for a present non-empty
+      variable, treating an empty value as present only when
+      `Has_Allow_Empty_Env` is True, and synthesise nothing for an unset
+      variable, which then reports `Value_Source.Unset` or `Value_Source.Default`
+      as llr_17_env.6 states.
 
       * `Presence_Means => True` (FORCE_COLOR-style): present non-empty, or empty
         with `Has_Allow_Empty_Env` True, synthesises `true`; unset synthesises
-        `false`.
+        nothing.
       * `Presence_Means => False` (NO_COLOR-style): present non-empty, or empty
         with `Has_Allow_Empty_Env` True, synthesises `false`; unset synthesises
-        `true`.
+        nothing.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
@@ -327,25 +329,6 @@ description:
 
   15:
     text: |-
-      When the parser binding phase returns an error for a sensitive standalone
-      environment-variable entity, the framework shall name the variable and
-      state the rejection reason without including the raw value in any error
-      message, diagnostic or log entry.
-    parent_req:
-      - hlr_6_cli_env_config.1
-    verification: test
-    implemented_by:
-      - Aclida.CLI.Commands.Root_Command
-      - Aclida.CLI.Commands.Root_Command.Env_Value_Error
-    meta:
-      legacy: [FUNC-ENV-008]
-      legacy_parent: FUNC-ENV-001
-      priority: must
-      status: implemented
-      decision: "split: sensitive masking is an independent security constraint on the message content"
-
-  16:
-    text: |-
       When an invalid value read from an option-bound environment variable is
       reported, the framework shall emit a diagnostic without a span carrying a
       `note` that names the variable, worded through the message catalogue, so
@@ -364,7 +347,7 @@ description:
       status: implemented
       decision: "split: the option-bound amendment (KI-028 point 2) extends the attribution rule beyond standalone entities"
 
-  17:
+  16:
     text: |-
       When a standalone environment-variable entity is declared with a variadic
       arity (`One_Or_More`, `At_Least (N)`, `In_Range (Min, Max)` or
@@ -387,7 +370,7 @@ description:
       status: implemented
       decision: "split: the decoding-and-conversion pipeline is distinct from the delimiter declaration and the entity-level count semantics"
 
-  18:
+  17:
     text: |-
       The framework shall decode a variadic raw value by an explicit delimiter
       declared on the entity through `Aclida.CLI.Arity.Delimiter_Spec` —
@@ -407,25 +390,7 @@ description:
       status: implemented
       decision: "split: the delimiter source and the prohibition of shell/CLI separators are a distinct constraint"
 
-  19:
-    text: |-
-      The framework shall apply the mandatory/optional semantics of `Arity` to
-      the entity-level element count, so that a `One_Or_More` entity is
-      mandatory (at least one element required) and a `Zero_Or_More` entity is
-      optional.
-    parent_req:
-      - hlr_6_cli_env_config.1
-    verification: test
-    implemented_by:
-      - Aclida.CLI.Arity
-    meta:
-      legacy: [FUNC-ENV-009]
-      legacy_parent: FUNC-ENV-001
-      priority: must
-      status: implemented
-      decision: "split: the entity-level mandatory/optional mapping is separate from the per-element decoding"
-
-  20:
+  18:
     text: |-
       The framework shall render registered standalone `Environment_Variable`
       entities in the existing `Section_Environment_Variables` section, enabled
@@ -445,10 +410,10 @@ description:
       status: implemented
       decision: "split: section enablement and construction are independent of the section's placement, grouping and entry rendering"
 
-  21:
+  19:
     text: |-
       The framework shall position `Section_Environment_Variables` immediately
-      before `Section_Epilogue` by default, allow reordering via
+      before `Section_Exit_Codes` by default, allow reordering via
       `Set_Section_Order`, and express an optional free-form additional-info line
       through the `Help_Section.Description` field produced by the builder.
     parent_req:
@@ -464,7 +429,7 @@ description:
       status: implemented
       decision: "split: placement and the supplementary info line are layout concerns separate from grouping and entry content"
 
-  22:
+  20:
     text: |-
       The framework shall group section entries by each entity's `Category`
       using the existing `Section_Group` mechanism (`Title`, `Description`,
@@ -486,14 +451,14 @@ description:
       status: implemented
       decision: "split: category grouping is independent of placement and per-entry content"
 
-  23:
+  21:
     text: |-
       The framework shall render each section `Definition_Entry` with the
       environment variable name followed by its type/value placeholder in the
       left column (`<NAME>` for a required entity, `[TYPE]` for an optional one),
       the description in the right column, and the `Annot_Default_Value`,
       `Annot_Arity` and `Annot_Allowed_Values` annotations, following the
-      formatting conventions of FUNC-HELP-001 and `Aclida.CLI.Help.Renderer`.
+      formatting conventions of llr_12_help.1 and `Aclida.CLI.Help.Renderer`.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
@@ -507,27 +472,7 @@ description:
       status: implemented
       decision: "split: per-entry column and annotation rendering is independent of grouping and visibility filtering"
 
-  24:
-    text: |-
-      The framework shall omit entities with `Is_Hidden` True from the section
-      and, for entities with `Is_Sensitive` True, show only the name,
-      description, type placeholder and required/optional status, never the
-      current environment value, a clear-text default value or any hint that
-      exposes the secret.
-    parent_req:
-      - hlr_6_cli_env_config.1
-    verification: test
-    implemented_by:
-      - Aclida.CLI.Help
-      - Aclida.CLI.Help.Builder
-    meta:
-      legacy: [FUNC-ENV-010]
-      legacy_parent: FUNC-ENV-001
-      priority: must
-      status: implemented
-      decision: "split: hidden and sensitive filtering is a distinct visibility policy"
-
-  25:
+  22:
     text: |-
       The framework shall, by default, list only `Environment_Variable` entities
       in the `Section_Environment_Variables` section while option-bound
@@ -547,64 +492,49 @@ description:
       status: implemented
       decision: "split: the standalone-only default and the option-bound opt-in are a content-selection policy"
 
-  26:
-    text: |-
-      The framework shall list on each command's help the standalone environment
-      entities in scope on that command — the inheritable entities of its
-      ancestors root-first followed by its own entities in declaration order —
-      so that a root entity declared with the default `Inheritable => True`
-      keeps appearing on every command's help.
-    parent_req:
-      - hlr_6_cli_env_config.1
-    verification: test
-    implemented_by:
-      - Aclida.CLI.Help.Builder
-    meta:
-      legacy: [FUNC-ENV-010]
-      legacy_parent: FUNC-ENV-001
-      priority: must
-      status: implemented
-      decision: "split: the command-scope listing amendment for FUNC-ENV-014 is a separate scope rule"
-
-  27:
+  23:
     text: |-
       While an environment-variable entity is marked sensitive via
       `Set_Sensitive`, the framework shall omit its raw value from every error
-      message, diagnostic and log entry while still naming the variable and
-      stating the rejection reason.
+      message, diagnostic and log entry — including the diagnostic of a
+      binding-phase conversion or validation error — while still naming the
+      variable and stating the rejection reason.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
     implemented_by:
       - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Commands.Root_Command.Env_Value_Error
       - Aclida.CLI.Arguments.Set_Sensitive
     meta:
-      legacy: [FUNC-ENV-011]
+      legacy: [FUNC-ENV-011, FUNC-ENV-008]
       legacy_parent: FUNC-ENV-001
       priority: must
       status: implemented
-      decision: "split: masking in diagnostics is independent of masking in help and of raw-value retention"
+      decision: "merged: the FUNC-ENV-008 statement on sensitive binding-phase errors duplicated this masking rule; split: masking in diagnostics is independent of masking in help and of raw-value retention"
 
-  28:
+  24:
     text: |-
       While an environment-variable entity is marked sensitive, the framework
       shall display only the variable name, description, type placeholder and
       required/optional status in the help section, never the current
       environment value, a clear-text default value or an annotation that
-      reveals the secret, though a `[sensitive]` marker may be added.
+      reveals the secret, though a `[sensitive]` marker may be added; an entity
+      with `Is_Hidden` True is omitted from the section altogether.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
     implemented_by:
+      - Aclida.CLI.Help
       - Aclida.CLI.Help.Builder
     meta:
-      legacy: [FUNC-ENV-011]
+      legacy: [FUNC-ENV-011, FUNC-ENV-010]
       legacy_parent: FUNC-ENV-001
       priority: must
       status: implemented
-      decision: "split: masking in help output is a separate surface"
+      decision: "merged: the FUNC-ENV-010 statement on hidden and sensitive filtering duplicated this help masking (its Is_Hidden omission is kept here); split: masking in help output is a separate surface"
 
-  29:
+  25:
     text: |-
       While an environment-variable entity is marked sensitive, the framework
       shall not retain the raw string beyond the type-conversion step and
@@ -621,25 +551,32 @@ description:
       status: implemented
       decision: "split: raw-value retention and logging are a distinct protection from message and help masking"
 
-  30:
+  26:
     text: |-
       While resolving standalone environment-variable entities during the
       parser binding phase, the framework shall resolve each registered
-      `Environment_Variable` entity in scope on the resolved command in
-      declaration order by:
+      `Environment_Variable` entity in scope on the resolved command (the scope
+      rule of llr_17_env.30) in declaration order by:
 
       * invoking `Aclida.CLI.Environment.Read` on the variable name to obtain
         an `Env_Reading` with its `Env_Source` discriminant;
       * applying the `Unset`/`Empty`/`Present` semantics;
-      * selecting the raw string — for value-parsing mode the present value or
-        the declared default, and for Boolean presence-based mode a synthesised
-        canonical `"true"` or `"false"`;
-      * invoking `Add_Value_From_String` to convert the value through the
-        constrained-type pipeline;
+      * selecting the raw string — the present value or the declared default;
+        a Boolean presence-based entity takes the canonical string synthesised
+        under llr_17_env.12 and llr_17_env.13;
+      * invoking `Add_Value_From_String` to convert and validate the value
+        through the same constrained-type pipeline as a CLI-bound value — its
+        range constraints, bounds checks and custom validators — so that the
+        same raw string yields the same typed outcome, with no parallel
+        conversion code path;
       * calling `Set_Value_Source` to record `Environment`, `Default` or
         `Unset`;
-      * enforcing arity through `Validate` and propagating any error result
-        through the binding phase.
+      * enforcing arity through `Validate`;
+      * reporting every conversion, validation or arity failure as a
+        diagnostic in the binding phase, with no silent correction: a
+        malformed value is never silently discarded, and a rejected value is
+        never clamped, truncated or replaced by the nearest valid value, a
+        typed default or a zero-initialised value.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
@@ -649,13 +586,13 @@ description:
       - Aclida.CLI.Arguments.Add_Value_From_String
       - Aclida.CLI.Arguments.Set_Value_Source
     meta:
-      legacy: [FUNC-ENV-013]
+      legacy: [FUNC-ENV-013, FUNC-ENV-003, FUNC-ENV-006]
       legacy_parent: FUNC-ENV-001
       priority: must
       status: implemented
-      decision: "split: the binding-phase resolution sequence is separate from the handler-context availability guarantee"
+      decision: "merged: FUNC-ENV-003 (binding failures reported, never silently discarded or defaulted) and FUNC-ENV-006 (reuse of the constrained conversion pipeline; no silent correction of a rejected value) restated steps of this sequence; the old 'Aclida.Results result chain' wording is met by the binding-phase diagnostic (Q-R2); split: the binding-phase resolution sequence is separate from the handler-context availability guarantee"
 
-  31:
+  27:
     text: |-
       The framework shall complete standalone environment-variable binding
       before the validation phase and before handler invocation, exposing by
@@ -674,7 +611,7 @@ description:
       status: implemented
       decision: "split: handler-context availability is a distinct guarantee about when binding completes"
 
-  32:
+  28:
     text: |-
       The framework shall allow a standalone `Environment_Variable` entity to be
       declared on any command of the tree, not only on the root, through
@@ -693,13 +630,13 @@ description:
       status: implemented
       decision: "split: the declaration API is separate from scope, runtime, help and registration-check behaviours"
 
-  33:
+  29:
     text: |-
       While an entity inheritable is declared on a command, the framework shall
       treat its scope as that command and every descendant, restrict it to the
       declaring command alone when declared with `Inheritable => False`, and
       treat a root entity declared inheritable as global, mirroring the rule of
-      inheritable options (FUNC-PARSE-027).
+      inheritable options (llr_8_parse.39).
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
@@ -712,7 +649,7 @@ description:
       status: implemented
       decision: "split: the scope definition is a distinct rule from the declaration API and the run-time consequences"
 
-  34:
+  30:
     text: |-
       When a run resolves a command, the framework shall consider only the
       environment entities in scope for binding, default application and
@@ -731,25 +668,27 @@ description:
       status: implemented
       decision: "split: the run-time scope filtering is separate from the declaration and help rules"
 
-  35:
+  31:
     text: |-
       The framework shall list on a command's help the environment entities in
       scope on that command — the inheritable entities of each ancestor
       root-first, then the command's own entities (inheritable or not) in
-      declaration order within one command.
+      declaration order within one command — so that a root entity declared
+      with the default `Inheritable => True` keeps appearing on every
+      command's help.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
     implemented_by:
       - Aclida.CLI.Help.Builder
     meta:
-      legacy: [FUNC-ENV-014]
+      legacy: [FUNC-ENV-014, FUNC-ENV-010]
       legacy_parent: [FUNC-ENV-001, FUNC-ENV-002, FUNC-PARSE-027]
       priority: must
       status: implemented
-      decision: "split: the help scope listing is a distinct surface from the run-time binding scope"
+      decision: "merged: the FUNC-ENV-010 command-scope listing amendment duplicated this help scope rule (its Inheritable => True remark is kept here); split: the help scope listing is a distinct surface from the run-time binding scope"
 
-  36:
+  32:
     text: |-
       The framework shall reject a registration whose environment entities read
       the same variable name with overlapping scopes — through
@@ -769,7 +708,7 @@ description:
       status: implemented
       decision: "split: the declaration precondition is independent of the scope semantics it protects"
 
-  37:
+  33:
     text: |-
       The framework shall place each environment entity on the Command IR node
       of its declaring command with its inheritable marker and list on each man

@@ -5,8 +5,7 @@
 # as externally observable behavior, traced to CONOPS leaves through source:,
 # and the parent_req of at least one LLR statement in llr_23_markdown_docs.yaml.
 # No legacy UID sits on an HLR statement; the legacy requirements themselves are
-# LLR statements. The one umbrella whose LLR children are all backlog
-# (FUNC-MKDN-020) lives in backlog/hlr/hlr_10_docgen_markdown_backlog.yaml.
+# LLR statements.
 context: |-
   Given a Command IR JSON dump document produced once by the hidden
   `__dump-registry` subcommand of an Aclida CLI application, and a generic
@@ -165,3 +164,14 @@ description:
       status: implemented
       origin: synthesized
       decision: "umbrella: groups REQ-MKDN-002, REQ-MKDN-003, REQ-MKDN-004, REQ-MKDN-005, REQ-MKDN-012"
+  12:
+    text: |-
+      The documentation tool shall render a command's declared examples as a
+      table of the example command line and its description.
+    source:
+      - CONOPS §5.3
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MKDN-020"

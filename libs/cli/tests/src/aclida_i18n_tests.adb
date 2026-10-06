@@ -1808,7 +1808,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-HELP-021) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    procedure Test_Delimiter_Annotation_Msgid_Through_Seam (T : in out I18n_Test) is
-      --@covers llr_12_help.21 llr_16_i18n.3 llr_16_i18n.4
+      --@covers llr_12_help.20 llr_16_i18n.3 llr_16_i18n.4
       pragma Unreferenced (T);
       Text : constant String := Delimited_Help (",");
       I    : constant Natural := Find_Delim (VALUES_MSGID, "','");
@@ -1832,7 +1832,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-HELP-021) @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    procedure Test_Delimiter_Joining_Msgids_Through_Seam (T : in out I18n_Test) is
-      --@covers llr_12_help.21 llr_16_i18n.3 llr_16_i18n.4
+      --@covers llr_12_help.20 llr_16_i18n.3 llr_16_i18n.4
       pragma Unreferenced (T);
    begin
       --  Two characters: "{0} or {1}" joins the pair.

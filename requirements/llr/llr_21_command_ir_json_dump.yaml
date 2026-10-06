@@ -41,10 +41,10 @@ description:
         OpenCLI 0.1 + Aclida superset schema in the ``aclida-2`` dialect
         (ADR-0033; annex ``existing/spec-cli/schema-delta.md``; authoritative
         worked example ``existing/spec-cli/examples/aclida-showcase.yaml``), as
-        detailed by REQ-IRJSON-002..REQ-IRJSON-022.
+        detailed by llr_21_command_ir_json_dump.4..llr_21_command_ir_json_dump.25.
       * SPARK verification level for this package is NONE: no proof aspects are
         forced; SPARK-Mode/backend portability of the underlying ``String_Type``
-        machinery still applies (REQ-IRJSON-009).
+        machinery still applies (llr_21_command_ir_json_dump.12).
     parent_req:
       - hlr_8_cli_ir_dump.13
     verification:
@@ -133,29 +133,29 @@ description:
             - ``title``   — the root command name;
             - ``summary`` — the root description, omitted when empty;
             - ``description`` — the root long description, omitted when none
-              (REQ-IRJSON-022);
+              (llr_21_command_ir_json_dump.25);
             - ``version`` — the application version, ALWAYS emitted (OpenCLI
               requires it): the empty string ``""`` when none is declared;
             - ``license``, ``contact``, ``x-aclida-man`` — when declared
-              (REQ-IRJSON-022);
+              (llr_21_command_ir_json_dump.25);
             - ``x-aclida-env-prefix`` — the configured environment prefix,
               omitted when empty;
-            - ``x-aclida-authors`` — REQ-IRJSON-011;
-            - the application-wide settings of REQ-IRJSON-020.
+            - ``x-aclida-authors`` — llr_21_command_ir_json_dump.14;
+            - the application-wide settings of llr_21_command_ir_json_dump.23.
         * ``"conventions"`` — the base OpenCLI parsing conventions, fixed in
           Aclida (2026-10-04, annex alignment): ``{"groupOptions": true,
           "optionSeparator": " ", "x-aclida-attached-separator": "="}`` —
           short options group (``-vf``), a value follows its option as the
           next word, or attached after ``=`` (``--output=file``, ``-o=value``).
-        * ``"command"``  — the root command node (REQ-IRJSON-003), derived
+        * ``"command"``  — the root command node (llr_21_command_ir_json_dump.5), derived
           from the command reached via ``Root_Id`` (i.e. the registry's root
           is the document root; the ``Is_Root`` facet is represented by
           position, not by a redundant field).
 
       Identity fields not available in the IR (or the supplemental feed) are
       not fabricated (``contact`` and ``license`` only when the application
-      declares them, FUNC-DOCF-001). Emitted strings are plain strings, not
-      TranslatableText objects (REQ-IRJSON-007).
+      declares them, llr_14_doc_facts.1). Emitted strings are plain strings, not
+      TranslatableText objects (llr_21_command_ir_json_dump.10).
 
       The envelope is emitted for every dump, including a minimal registry
       (root only) and an empty-metadata dump: a structural envelope without
@@ -190,25 +190,25 @@ description:
           ``aclida-1`` ``parsingMode`` and ``x-aclida-topic`` members are
           retired.)
         * ``x-aclida-builtin`` — ``true`` on a framework-generated command
-          (REQ-IRJSON-020).
+          (llr_21_command_ir_json_dump.23).
         * ``options[]``   — the command's options: the registry's parser-level
           ``Option_Def`` list (registration order) merged with the feed by
           normalized long/short name; unmatched entries of either side are
           still emitted (nothing silently dropped). Long form as ``name``, the
           short spelling as the sole entry of ``aliases``. Member shape:
-          REQ-IRJSON-012, -014, -015, -017, -018, -019, -020.
+          llr_21_command_ir_json_dump.15, llr_21_command_ir_json_dump.17, llr_21_command_ir_json_dump.18, llr_21_command_ir_json_dump.20, llr_21_command_ir_json_dump.21, llr_21_command_ir_json_dump.22, llr_21_command_ir_json_dump.23.
         * ``arguments[]`` — the positional arguments of the command, feed
-          registration order (REQ-IRJSON-012, REQ-IRJSON-019).
+          registration order (llr_21_command_ir_json_dump.15, llr_21_command_ir_json_dump.22).
         * ``commands[]``  — child command objects (OpenCLI ``commands``; was
           ``subcommands``), RECURSIVE to arbitrary depth (bounded by the
           registry depth cap), in REGISTRATION ORDER as stored by the registry.
           No re-sorting, no name ordering; omitted when no child is emitted.
-        * ``exitCodes[]`` — REQ-IRJSON-004.
-        * ``x-aclida-examples[]`` — REQ-IRJSON-016.
-        * ``metadata[]`` — root only, REQ-IRJSON-020.
-        * ``x-aclida-category`` — the command's own category, REQ-IRJSON-005.
+        * ``exitCodes[]`` — llr_21_command_ir_json_dump.6.
+        * ``x-aclida-examples[]`` — llr_21_command_ir_json_dump.19.
+        * ``metadata[]`` — root only, llr_21_command_ir_json_dump.23.
+        * ``x-aclida-category`` — the command's own category, llr_21_command_ir_json_dump.7.
         * ``x-aclida-environments[]`` — the standalone environment entities
-          declared on this node, REQ-IRJSON-013.
+          declared on this node, llr_21_command_ir_json_dump.16.
         * ``x-aclida-prerequisites[]`` — one entry per declared prerequisite,
           declaration order: ``{kind, key?, value?, path?, variable?,
           predicate?, message?}``, ``kind`` the lowercase API kind
@@ -223,14 +223,15 @@ description:
           only when the command overrides it.
         * ``x-aclida-collected-argument-warning`` — the per-command override
           (boolean), only when the command overrides it.
-        * ``x-aclida-constraints[]`` — root only, REQ-IRJSON-021.
+        * ``x-aclida-constraints[]`` — on the command that declares them,
+          llr_21_command_ir_json_dump.24.
 
       The retired ``aclida-1`` members ``x-aclida-categories``,
       ``x-aclida-envNames``, ``x-aclida-topic``, ``longDescription``,
       ``parsingMode``, ``deprecated``, ``deprecationMessage`` and ``examples``
       are not emitted. Every registry command reachable from ``Root_Id``
       appears exactly once in the tree, except for the documented exclusion of
-      ``__dump-registry`` itself (REQ-IRJSON-008).
+      ``__dump-registry`` itself (llr_21_command_ir_json_dump.11).
     parent_req:
       - hlr_8_cli_ir_dump.1
     verification: test
@@ -247,7 +248,7 @@ description:
     text: |-
       When a command node declares exit codes, the framework shall carry an
       ``exitCodes[]`` array with one entry per ``Exit_Code_Entry`` recorded on
-      the command (EXIT-CODE-DECLARATION, REQ-EXIT-001/-002):
+      the command (EXIT-CODE-DECLARATION, llr_7_exit_codes.1 and llr_7_exit_codes.2):
 
         * ``code``        — the integer exit code value, negative values
           included (an application may declare a negative exit status).
@@ -280,11 +281,11 @@ description:
         * A command with a category (``Category_Access`` pointing at a
           ``Category_Description{Name, Description}``) carries its OWN category
           as ``"x-aclida-category"``; a consumer grouping command listings
-          (FUNC-MKDN-010) reads this member.
+          (llr_23_markdown_docs.20) reads this member.
         * An option or positional whose feed handle carries a category carries
           ``"x-aclida-category"``; a standalone environment entry carries
           ``"category"`` (camelCase inside the ``x-aclida-*`` value,
-          REQ-IRJSON-013).
+          llr_21_command_ir_json_dump.16).
         * Objects with no category carry no key.
         * No derived roll-up is emitted: the ``aclida-1``
           ``x-aclida-categories[]`` array (which mixed the command's category
@@ -331,7 +332,7 @@ description:
           env-name list from its own options' and positionals'
           ``x-aclida-env``.
         * Standalone documented variables (not tied to an option or positional)
-          are covered by REQ-IRJSON-013.
+          are covered by llr_21_command_ir_json_dump.16.
     parent_req:
       - hlr_8_cli_ir_dump.6
     verification: test
@@ -356,7 +357,7 @@ description:
           ``acceptedValues``, ``group``, ``recursive``, ``exitCodes``
           (``code``, ``description``), ``metadata`` (``name``, ``value``),
           ``interactive``, ``conventions``. The envelope marker ``schema`` is
-          the single exception (REQ-IRJSON-002).
+          the single exception (llr_21_command_ir_json_dump.4).
         * Every other key of an OpenCLI object is ``x-aclida-<kebab-case>``,
           the kebab-case of the annex's camelCase proposal name
           (``longDescription`` -> ``x-aclida-long-description``); never
@@ -369,8 +370,8 @@ description:
           ``mutually-exclusive``, ``length-in-range``), except the typed-value
           ``kind`` images and the prerequisite kinds, which keep their
           underscores (``fixed_point``, ``boolean_presence``, ``file_exists``),
-          and completion hints, which are the lowercase API value-hint names
-          (``file_path``).
+          and completion hints, spelled as llr_21_command_ir_json_dump.15
+          states.
     parent_req:
       - hlr_8_cli_ir_dump.2
     verification: test
@@ -395,7 +396,7 @@ description:
         * Documented gaps in this slice:
             - Hook implementations: handler code is not data. Only each
               registered hook's point, priority and command scope are emitted
-              (``info.x-aclida-hooks``, REQ-IRJSON-020); hooks carry no
+              (``info.x-aclida-hooks``, llr_21_command_ir_json_dump.23); hooks carry no
               description (the API has none).
             - i18n: translatable fields are emitted as PLAIN STRINGS this slice;
               the TranslatableText ``{msgid, default}`` object shape is a
@@ -403,7 +404,7 @@ description:
             - Traceability: StrictDoc ``@relation`` ids are source-code
               annotations, not runtime IR data; not representable in this dump.
             - Custom validators: no identity in the API, only their count
-              (REQ-IRJSON-019).
+              (llr_21_command_ir_json_dump.22).
     parent_req:
       - hlr_8_cli_ir_dump.2
     verification: test
@@ -421,7 +422,7 @@ description:
     text: |-
       The framework shall expose a hidden built-in subcommand
       ``__dump-registry`` on the root command that emits the document
-      (REQ-IRJSON-002..007, REQ-IRJSON-009..022) to standard output:
+      (llr_21_command_ir_json_dump.4 to llr_21_command_ir_json_dump.10, llr_21_command_ir_json_dump.12 to llr_21_command_ir_json_dump.25) to standard output:
 
         * Registration and visibility: ``__dump-registry`` is registered HIDDEN
           (``Set_Hidden``) on the root command, mirroring the existing
@@ -503,7 +504,7 @@ description:
           feed produces BYTE-IDENTICAL output — across repeated invocations in
           the same run, across separate process runs, and across all string
           backends. Command ordering follows registration order
-          (REQ-IRJSON-003) and object member ordering is the fixed order
+          (llr_21_command_ir_json_dump.5) and object member ordering is the fixed order
           documented by the per-object requirements and the emitter's header
           comment; no timestamps, no memory addresses, no hash-iteration or
           locale-dependent content anywhere in the document. Layout: two-space
@@ -543,20 +544,20 @@ description:
           and the reference workbench renderers, which read
           ``doc.info["x-aclida-authors"]`` for the AUTHORS section).
         * Order: author strings appear in registration order (``Get_Authors``
-          order), consistent with REQ-IRJSON-003's registration-order
+          order), consistent with llr_21_command_ir_json_dump.5's registration-order
           discipline.
         * Null/empty policy: with zero registered authors the facet is omitted
           entirely (empty arrays are noise).
         * Encoding: author strings are human-readable text and follow the
-          uniform lowercase-``\uXXXX`` escaping of REQ-IRJSON-009 (pure-ASCII
+          uniform lowercase-``\uXXXX`` escaping of llr_21_command_ir_json_dump.12 (pure-ASCII
           output, surrogate pairs for astral code points).
-        * Determinism: the facet participates in REQ-IRJSON-010's byte-stable
+        * Determinism: the facet participates in llr_21_command_ir_json_dump.13's byte-stable
           golden contract; adding authors to a registry changes only the
           ``info`` block bytes.
 
       Consumers of the facet: the ``aclida-doc`` man-page renderer
-      (FUNC-MAN-020 of ``docs/requirements/man-pages.sdoc`` — the AUTHORS
-      section and .TH attribution) consumes it verbatim.
+      (llr_22_man_pages.19 — the AUTHORS section and .TH attribution) consumes
+      it verbatim.
     parent_req:
       - hlr_8_cli_ir_dump.8
     verification: test
@@ -582,10 +583,10 @@ description:
           display placeholder (long name upper-cased with dashes folded to
           underscores — the help pipeline's <NAME> spelling; the short spelling
           for a short-only option). Holder member order: ``name``,
-          ``required`` (REQ-IRJSON-018), ``arity``, ``acceptedValues``,
-          ``x-aclida-type`` (REQ-IRJSON-019), ``x-aclida-delimiter``,
+          ``required`` (llr_21_command_ir_json_dump.21), ``arity``, ``acceptedValues``,
+          ``x-aclida-type`` (llr_21_command_ir_json_dump.22), ``x-aclida-delimiter``,
           ``x-aclida-delimiter-alternatives``, ``x-aclida-word-capture``,
-          ``x-aclida-implicit-value`` (REQ-IRJSON-018). Per ADR-0033 §10.2,
+          ``x-aclida-implicit-value`` (llr_21_command_ir_json_dump.21). Per ADR-0033 §10.2,
           ``x-aclida-type``, ``acceptedValues`` and ``arity`` sit on the
           holder; every other option facet (default, default hint, allowed
           text, completion hint and provider, env, sensitive, occurrences,
@@ -593,10 +594,10 @@ description:
         * ALLOWED VALUES: an option or positional with a registered value
           constraint carries ``"x-aclida-allowed"``, exactly the help's
           "Allowed:" text (e.g. ``[1 .. 65535]``); a standalone environment
-          entry carries it as ``"allowed"`` (REQ-IRJSON-013). The finite input
+          entry carries it as ``"allowed"`` (llr_21_command_ir_json_dump.16). The finite input
           spellings are the holder's ``acceptedValues`` and the per-value
           details (image, aliases, description) live in
-          ``x-aclida-type.values`` (REQ-IRJSON-019); the ``aclida-1``
+          ``x-aclida-type.values`` (llr_21_command_ir_json_dump.22); the ``aclida-1``
           ``x-aclida-allowed-details`` array is removed.
         * COMPLETION: ``"x-aclida-completion-hint"`` carries the lowercase API
           value-hint name (``file_path``, ``dir_path``, ``hostname``, ...; was
@@ -606,15 +607,14 @@ description:
         * POSITIONAL ENV ANNOTATIONS: positional objects emit
           ``"x-aclida-env"`` (the effective, prefix-resolved variable name) when
           a binding exists, matching the help pipeline's positional rows
-          (REQ-IRJSON-006).
+          (llr_21_command_ir_json_dump.8).
         * ARITY: the arity of a positional and of an option value holder is
-          ``{minimum, maximum?}`` with the DECLARED bounds the parser enforces;
-          ``maximum`` is omitted when unbounded (REQ-IRJSON-019; the 1024
-          sentinel is retired).
+          ``{minimum, maximum?}`` with the DECLARED bounds the parser enforces,
+          emitted as llr_21_command_ir_json_dump.22 states.
         * POSITIONALS ARE NOT OPTIONS: a positional argument registered through
           ``Add_Option`` appears in "arguments" only, never in "options".
         * DETERMINISM: all additions participate in the byte-stable golden
-          contract (REQ-IRJSON-010).
+          contract (llr_21_command_ir_json_dump.13).
     parent_req:
       - hlr_8_cli_ir_dump.5
     verification:
@@ -632,44 +632,44 @@ description:
   16:
     text: |-
       When a command declares standalone environment entities
-      (``Root_Command.Add_Environment_Variable``, FUNC-ENV-002/013/014
-      entities), the framework shall emit them on THAT command's node as
+      (``Root_Command.Add_Environment_Variable``, llr_17_env.2,
+      llr_17_env.26, llr_17_env.27 and llr_17_env.28 to llr_17_env.33 entities), the framework shall emit them on THAT command's node as
       ``"x-aclida-environments"``, an array of entries whose keys are camelCase
-      (inside an ``x-aclida-*`` value, REQ-IRJSON-007), in this member order:
+      (inside an ``x-aclida-*`` value, llr_21_command_ir_json_dump.9), in this member order:
 
         * ``name``        — the variable name;
         * ``description`` — omitted when empty;
         * ``default``     — the declared default: a string for one value, an
-          array of strings for several (REQ-IRJSON-019); or ``defaultHint``,
+          array of strings for several (llr_21_command_ir_json_dump.22); or ``defaultHint``,
           the display-only hint, when no default is declared (never both);
         * ``allowed``     — the help's "Allowed:" text, when constrained;
-        * ``type``        — the typed-value object of REQ-IRJSON-019, when the
+        * ``type``        — the typed-value object of llr_21_command_ir_json_dump.22, when the
           entity is typed; a presence variable is
           ``{"kind": "boolean_presence", "presenceMeans": <bool>}`` (no
           separate presence field);
         * ``sensitive``, ``allowEmpty``, ``required`` (the arity minimum is
           above 0), ``hidden`` — each ``true`` only when set, omitted
           otherwise;
-        * ``category``    — ``{name, description?}`` (REQ-IRJSON-005);
+        * ``category``    — ``{name, description?}`` (llr_21_command_ir_json_dump.7);
         * ``recursive``   — ``true`` when the entity is inheritable (registered
           with ``Inheritable => True``, the default), omitted otherwise
-          (REQ-IRJSON-017).
+          (llr_21_command_ir_json_dump.20).
 
       Owner node: each entity appears once, on the node of its declaring
-      command (the root for the root-level registration, FUNC-ENV-014); a node
+      command (the root for the root-level registration, llr_17_env.28); a node
       that declares none omits the member. The scope of an entity on the
       descendants is derived by consumers from the tree and ``recursive``, as
-      for options (REQ-IRJSON-017). Hidden entities are emitted with
+      for options (llr_21_command_ir_json_dump.20). Hidden entities are emitted with
       ``"hidden": true``; documentation renderers skip them. Registration order
       (declaration order) within one node. Completeness: every declared entity
       is emitted; the caller's feed is unbounded (``Add_Environment_Entity`` /
       ``Set_Environment_Entities`` on an unbounded vector), so no entity is
-      ever dropped for lack of room. Encoding per REQ-IRJSON-009; the facts are
+      ever dropped for lack of room. Encoding per llr_21_command_ir_json_dump.12; the facts are
       read through the public Arguments API from the captured handle of each
       entity. Consumers: the aclida-doc renderers document on each page the
       non-hidden entities in scope on its command (parity: the help pipeline
-      lists the same on that command's help) per REQ-MAN-009 and
-      FUNC-MKDN-012.
+      lists the same on that command's help) per llr_22_man_pages.29 and
+      llr_23_markdown_docs.23.
     parent_req:
       - hlr_8_cli_ir_dump.6
     verification: test
@@ -687,7 +687,7 @@ description:
   17:
     text: |-
       When an option or flag object is emitted, the framework shall carry the
-      effective occurrence policy (FUNC-PARSE-025) of that option or flag as
+      effective occurrence policy (llr_8_parse.33) of that option or flag as
 
           "x-aclida-occurrences": "repeatable" | "last-wins"
 
@@ -696,17 +696,17 @@ description:
           facets): ``Repeatable`` maps to ``"repeatable"``, ``Last_Wins`` to
           ``"last-wins"``; ``Single`` is expressed by omitting the member.
         * "Effective" means after applying the root default policy (the
-          ``Root_Command`` setter of FUNC-PARSE-025) to options and flags
+          ``Root_Command`` setter of llr_8_parse.33) to options and flags
           declared without an explicit policy, registry-only definitions
           included: the consumer need not know the root default to interpret an
           option object.
         * Positional argument objects do not carry the member.
         * The option object carries ``"required": true`` if and only if the
-          option is declared ``Required`` (FUNC-PARSE-026), never on account of
-          its per-occurrence arity (FUNC-PARSE-024); the member is omitted
+          option is declared ``Required`` (llr_8_parse.36), never on account of
+          its per-occurrence arity (llr_8_parse.29); the member is omitted
           otherwise. Flag objects never carry it.
         * DETERMINISM: the addition participates in the byte-stable golden
-          contract (REQ-IRJSON-010).
+          contract (llr_21_command_ir_json_dump.13).
     parent_req:
       - hlr_8_cli_ir_dump.7
     verification: test
@@ -730,17 +730,17 @@ description:
         * A flag's ``"x-aclida-default"``, when emitted, is the string
           ``"true"`` or ``"false"`` (never a hint, never ``x-aclida-type``,
           ADR-0033 §10.10). It is omitted on a flag whose effective occurrence
-          policy is ``Repeatable`` (a counter, FUNC-HELP-017), and on a flag
+          policy is ``Repeatable`` (a counter, llr_12_help.16), and on a flag
           declared ``Hide_Default_Value`` (the help hides it too).
         * The built-in ``--version`` flag (``-V`` unless taken) is emitted on
           the root command, after the built-in ``--help``, as the help lists
           it, with ``"x-aclida-no-negation": true`` and
           ``"x-aclida-builtin": true``, and without ``recursive`` (it is not
-          inheritable, REQ-IRJSON-017).
+          inheritable, llr_21_command_ir_json_dump.20).
         * ``"x-aclida-allowed"`` carries the help pipeline's allowed-values
-          text (FUNC-HELP-017 spellings).
+          text (llr_12_help.16 spellings).
         * DETERMINISM: part of the byte-stable golden contract
-          (REQ-IRJSON-010).
+          (llr_21_command_ir_json_dump.13).
     parent_req:
       - hlr_8_cli_ir_dump.7
     verification: test
@@ -770,7 +770,7 @@ description:
         * the dump input is fed by the caller (``Add_Dump_Example``), like the
           argument feed, so Serialization stays independent of Root_Command;
         * DETERMINISM: part of the byte-stable golden contract
-          (REQ-IRJSON-010).
+          (llr_21_command_ir_json_dump.13).
     parent_req:
       - hlr_8_cli_ir_dump.8
     verification: test
@@ -788,11 +788,11 @@ description:
     text: |-
       When an option or flag is inheritable, the framework shall carry the base
       OpenCLI member ``"recursive": true`` on its object, that is when the
-      parser accepts it at the descendants of its command (FUNC-PARSE-027): a
+      parser accepts it at the descendants of its command (llr_8_parse.39): a
       feed handle declared ``Inheritable`` (the default), or a registry-only
       definition marked ``Inherited``. A standalone environment entry
-      (``x-aclida-environments[]``, REQ-IRJSON-013) carries ``"recursive": true``
-      when the entity is inheritable (FUNC-ENV-014):
+      (``x-aclida-environments[]``, llr_21_command_ir_json_dump.16) carries ``"recursive": true``
+      when the entity is inheritable (llr_17_env.29):
 
         * emitted only when inheritable; an absent member means NOT inherited
           (the OpenCLI default ``false``);
@@ -801,12 +801,12 @@ description:
           — is emitted ONCE, on the root, with ``"recursive": true`` and
           ``"x-aclida-builtin": true`` (ADR-0033 §10.12), and no longer on every
           sub-command; the built-in ``--version`` flag, root only, is not
-          inheritable and carries no ``recursive`` (REQ-IRJSON-015);
+          inheritable and carries no ``recursive`` (llr_21_command_ir_json_dump.18);
         * consumers deriving the inherited options of a sub-command from the
-          dump tree (FUNC-MAN-026, FUNC-MKDN-015) keep the ancestor options that
-          carry it, the selection of the help (FUNC-HELP-018);
+          dump tree (llr_22_man_pages.23, llr_23_markdown_docs.28) keep the ancestor options that
+          carry it, the selection of the help (llr_12_help.17);
         * DETERMINISM: part of the byte-stable golden contract
-          (REQ-IRJSON-010).
+          (llr_21_command_ir_json_dump.13).
     parent_req:
       - hlr_8_cli_ir_dump.7
     verification: test
@@ -824,7 +824,7 @@ description:
       The framework shall carry the option value surface of ADR-0031, so that
       the external renderers document it without registry access:
 
-        * OPTIONAL VALUE (FUNC-PARSE-029): the value holder (``arguments[0]``)
+        * OPTIONAL VALUE (llr_8_parse.45): the value holder (``arguments[0]``)
           of an optional-value option carries the standard OpenCLI member
           ``"required": false``; every other value holder keeps
           ``"required": true``. Its ``arity`` stays the per-occurrence arity
@@ -833,7 +833,7 @@ description:
           string built with the same convention as the display string of
           ``x-aclida-default`` (the display string of the implicit value or
           values). The member appears on no other holder.
-        * DELIMITERS (FUNC-PARSE-015): the value holder of an option with
+        * DELIMITERS (llr_8_parse.17): the value holder of an option with
           declared delimiters carries ``"x-aclida-delimiter"``, a one-character
           string holding the canonical (first) delimiter, and, when more than
           one character is declared, ``"x-aclida-delimiter-alternatives"``, an
@@ -842,22 +842,22 @@ description:
           declared; the alternatives are omitted when there is none. These are
           the keys of the pivot schema (``schema-delta.md``, worked example
           ``--tag``).
-        * WORD CAPTURE (FUNC-PARSE-015): the value holder of a delimited option
+        * WORD CAPTURE (llr_8_parse.17): the value holder of a delimited option
           declared with the ``Variadic`` word capture carries
           ``"x-aclida-word-capture": "variadic"``; the member is omitted for
           the default ``One_Word`` mode and on every holder without delimiters.
-        * DEFAULT HINT (FUNC-HELP-020): a valued option object and a positional
+        * DEFAULT HINT (llr_12_help.19): a valued option object and a positional
           object carry ``"x-aclida-default-hint"``, and a standalone
-          environment entry ``"defaultHint"`` (REQ-IRJSON-013), a string
+          environment entry ``"defaultHint"`` (llr_21_command_ir_json_dump.16), a string
           holding the declared hint verbatim, only when the hint is non-empty
           and no default value is declared. It never appears together with the
           default (``x-aclida-default`` / ``default``) on the same object. A
-          flag never carries a hint (REQ-IRJSON-015).
+          flag never carries a hint (llr_21_command_ir_json_dump.18).
         * Positional argument objects carry none of the holder members above
           (optional value, implicit value, delimiters, word capture); the pivot
           keys stay legal on them for other producers.
         * DETERMINISM: part of the byte-stable golden contract
-          (REQ-IRJSON-010).
+          (llr_21_command_ir_json_dump.13).
 
       Acceptance criteria:
 
@@ -941,19 +941,19 @@ description:
           order, each value rendered as the string the parser re-accepts
           (``Get_Default_Value``); a declared empty value is emitted as the
           explicit empty string ``""``; absent means no default. Without a
-          default, the display-only hint applies (REQ-IRJSON-018).
+          default, the display-only hint applies (llr_21_command_ir_json_dump.21).
         * POSITIONAL VALUE FACETS: a positional object carries, in this member
           order: ``name``, ``required`` (``true`` when its arity minimum is
           above 0), ``description``, ``arity``, ``acceptedValues``,
           ``x-aclida-type``, ``x-aclida-env``, ``x-aclida-env-allow-empty``
-          (REQ-IRJSON-006), ``hidden``, ``group`` (the base display tag, when
+          (llr_21_command_ir_json_dump.8), ``hidden``, ``group`` (the base display tag, when
           set, as on options), ``x-aclida-category``, ``x-aclida-sensitive``,
           ``x-aclida-completion-hint``, ``x-aclida-completion-provider``,
           ``x-aclida-default`` or ``x-aclida-default-hint``,
           ``x-aclida-allowed``, ``x-aclida-deprecated``,
           ``x-aclida-deprecation-message``.
         * DETERMINISM: part of the byte-stable golden contract
-          (REQ-IRJSON-010).
+          (llr_21_command_ir_json_dump.13).
     parent_req:
       - hlr_8_cli_ir_dump.5
     verification: test
@@ -1004,7 +1004,7 @@ description:
               description.
         * PER-COMMAND OVERRIDES: ``x-aclida-unknown-params`` and
           ``x-aclida-collected-argument-warning`` on a command object only when
-          that command overrides the application-wide value (REQ-IRJSON-003).
+          that command overrides the application-wide value (llr_21_command_ir_json_dump.5).
         * ROOT METADATA: the root command object carries the base OpenCLI
           ``"metadata"`` array ``[{name, value}]`` of the ``Set_Metadata``
           entries, in the key order of the root's metadata map, omitted when
@@ -1013,10 +1013,12 @@ description:
           framework-generated commands (``help``, ``version``, ``completion``,
           ``__complete``, ``shortcut`` and its ``add`` / ``remove`` / ``list``
           children) and the built-in options (``--help``, ``--version``);
-          renderers keep their own treatment of them. ``__dump-registry`` is
-          never emitted (REQ-IRJSON-008).
+          the role a built-in command also carries is
+          llr_21_command_ir_json_dump.25; renderers keep their own treatment
+          of them. ``__dump-registry`` is
+          never emitted (llr_21_command_ir_json_dump.11).
         * DETERMINISM: part of the byte-stable golden contract
-          (REQ-IRJSON-010).
+          (llr_21_command_ir_json_dump.13).
     parent_req:
       - hlr_8_cli_ir_dump.9
     verification: test
@@ -1036,7 +1038,7 @@ description:
     text: |-
       The framework shall emit the constraints registered with ``Add_Constraint``
       as ``"x-aclida-constraints"`` on the command object of their declaring
-      command (FUNC-VAL-017: the root for ``Add_Constraint (Root, Rule)``, else
+      command (llr_9_val.22: the root for ``Add_Constraint (Root, Rule)``, else
       the ``Command_Id`` given), in registration order, omitted on a node that
       declares none (ADR-0033 §9, §10.5, §10.6, ADR-0034). Each entry, members
       in this order:
@@ -1056,7 +1058,7 @@ description:
         * ``recursive`` — ``true`` when the constraint is inheritable (in scope
           on the descendants of its declaring command; always for the
           root-level registration), omitted otherwise (base default ``false``,
-          the key of options and environment entries, REQ-IRJSON-017).
+          the key of options and environment entries, llr_21_command_ir_json_dump.20).
 
       ARGUMENT REFERENCES (``members[]``, a node's ``arg`` and ``args[]``) are
       objects ``{name, command?}``: ``name`` is the spelling the help prints
@@ -1107,7 +1109,7 @@ description:
   # --- REQ-IRJSON-022 ---
   25:
     text: |-
-      The framework shall emit the documentation facts of FUNC-DOCF-001..004,
+      The framework shall emit the documentation facts of llr_14_doc_facts.1 to llr_14_doc_facts.4,
       each only when declared (or derivable), never fabricated (ADR-0035):
 
         * ``info``, after ``summary``: ``description`` (base OpenCLI), the
@@ -1125,9 +1127,12 @@ description:
           ``x-aclida-history`` (strings), ``x-aclida-custom-sections``
           (``[{title, content}]``); arrays in registration order, each member
           omitted when the command declares none.
-        * on each framework-generated command, after ``"x-aclida-builtin": true``:
-          ``x-aclida-builtin-role`` = ``help`` | ``version`` | ``completion`` |
-          ``complete`` | ``shortcut``.
+        * on each framework-generated command marked built-in
+          (llr_21_command_ir_json_dump.23), after ``"x-aclida-builtin": true``:
+          ``x-aclida-builtin-role`` = ``help`` | ``version`` | ``completion``
+          (prints the scripts) | ``complete`` (the runtime ``__complete``
+          entry) | ``shortcut``; the ``add`` / ``remove`` / ``list`` children of
+          ``shortcut`` carry ``x-aclida-builtin`` only, no role.
     parent_req:
       - hlr_8_cli_ir_dump.10
     verification: test
@@ -1139,3 +1144,4 @@ description:
       legacy_parent: [REQ-IRJSON-002, REQ-IRJSON-003]
       priority: should
       status: implemented
+      decision: "absorbed: the x-aclida-builtin-role values, their glosses and the shortcut-children rule from llr_14_doc_facts.4 (FUNC-DOCF-004); the info and command IR shapes are stated here only (trimmed from llr_14_doc_facts.1-.4, which keep the declaration API)"

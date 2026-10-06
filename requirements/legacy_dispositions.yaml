@@ -52,3 +52,44 @@ dispositions:
     reason: >-
       Extensibility (hooks, plug-in points, stable API) is the lifecycle
       concept of §6.1; the hook requirements FUNC-HOOK-* trace to it.
+  # Track 1 pass-3 (2026-10-06): backlog statements retired by the human gate
+  # of workflow/track1-docs-cleanup/questions.md (A1); their statements were
+  # deleted from requirements/backlog/llr/.
+  - uid: FUNC-REFLOW-026
+    disposition: retired
+    target: "llr_34_reflow_indent_dedent.1"
+    reason: >-
+      Rejected (Q-R1): the unconditional all-lines Indent policy is dropped in
+      favour of the shipped Python-compatible policy, which prefixes only
+      non-empty lines and leaves empty and whitespace-only lines unprefixed;
+      see llr_34_reflow_indent_dedent.1 and Aclida.Reflow.Indent.
+  - uid: NFR-QUAL-003
+    disposition: retired
+    target: "Q-R8 (workflow/track1-docs-cleanup/questions.md A1)"
+    reason: >-
+      "Zero CVEs in the first year" is not a property of the software and
+      admits no oracle; the security posture rests on the absence of run-time
+      errors of CONOPS §7.1 and the SPARK ladder (ADR-0003).
+  - uid: NFR-COMPAT-004
+    disposition: retired
+    target: "Q-R6 (workflow/track1-docs-cleanup/questions.md A1)"
+    reason: >-
+      "Optimized for embedded systems with limited resources" has no
+      measurable target, no embedded build profile and no oracle. A
+      measurable embedded target (for example a binary-size budget) may
+      reintroduce it after the first public release.
+  - uid: NFR-DEP-003
+    disposition: retired
+    target: "Q-R7 (workflow/track1-docs-cleanup/questions.md A1)"
+    reason: >-
+      Moot: no crate depends on readline or ncurses (no such dependency in
+      any libs/*/alire.toml or libs/*/src), so keeping that support optional
+      and isolated constrains nothing.
+  - uid: NFR-ARCH-003
+    disposition: retired
+    target: "ADR-0002 (retired 2026-10-06)"
+    reason: >-
+      Retired (Q-R10): the functional/simple interface beside the
+      object-oriented one was the ADR-0002 applicative-parser idea, retired
+      on 2026-10-06 and never implemented; the framework offers the one
+      declaration API.

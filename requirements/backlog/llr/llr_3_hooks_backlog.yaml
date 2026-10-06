@@ -18,7 +18,7 @@ description:
       * Individual hook registrations are verifiable without whole-program proof
         — the contract of each hook is expressible through preconditions and
         postconditions on the execution-context parameter.
-      * The middleware chain (FUNC-CMD-005) provides a provable ``Next`` callback
+      * The middleware chain (llr_1_cmd.5) provides a provable ``Next`` callback
         mechanism that does not depend on heap-allocated closures or
         side-effect-ordered dispatch.
       * Existing hook registration and execution semantics (priority ordering,

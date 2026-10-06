@@ -19,7 +19,8 @@ preconditions:
     parser.
 algorithm_aspects: |-
   Constrained types convert and validate values before the handler; typed rules
-  pair condition and effect trees evaluated on the root command after parsing;
+  pair condition and effect trees evaluated after parsing on the resolved
+  command, for the constraints in scope on it (command-scoped, ADR-0034);
   the conversion generics of ``Aclida.Conversion`` supply the radix-literal
   front end.
 meta:
@@ -106,7 +107,7 @@ description:
       and a rule "``--port`` requires ``--use-cache``" is not satisfied by the
       declared default of ``--use-cache`` but is satisfied when the environment
       variable bound to ``--use-cache`` is set. Its errors are rendered by
-      FUNC-DIAG-007.
+      llr_15_diagnostics.7.
     parent_req:
       - hlr_3_cli_validation.5
     verification: test
@@ -128,7 +129,7 @@ description:
       third of its length in code points, at least 1 and at most 3), with
       candidates deduplicated and scoped to the command level, ordered by
       distance and then by name, and rendered as ``help`` lines of the
-      diagnostic (FUNC-DIAG-008).
+      diagnostic (llr_15_diagnostics.8).
     parent_req:
       - hlr_3_cli_validation.9
     verification:
@@ -447,8 +448,8 @@ description:
     text: |-
       The radix-literal rule shall apply to every source that supplies such a
       value: the command line (options and positional arguments), environment
-      variables bound to an option or declared standalone (FUNC-SHELL-002,
-      FUNC-ENV-002) and configuration value providers (FUNC-SHELL-003).
+      variables bound to an option or declared standalone (llr_20_shell.1,
+      llr_17_env.2) and configuration value providers (llr_20_shell.9).
     parent_req:
       - hlr_3_cli_validation.1
     verification: test
@@ -509,14 +510,18 @@ description:
   22:
     text: |-
       The framework shall allow a typed constraint (``Typed_Rule``,
-      FUNC-VAL-003) to be declared on a command, named by the ``Command_Id``
+      llr_9_val.3) to be declared on a command, named by the ``Command_Id``
       the application captured from ``Add_Subcommand`` (or the root's own Id,
       ADR-0015), through
       ``Add_Constraint (Root, Command_Id, Rule, Inheritable => True)``. A
       constraint declared on command C is in scope on C and, when
       ``Inheritable`` (the default), on every descendant of C, while
       ``Inheritable => False`` restricts it to C (the rule of options,
-      FUNC-PARSE-027, and of standalone environment entities, FUNC-ENV-014).
+      llr_8_parse.39, and of standalone environment entities, llr_17_env.29).
+      A standalone environment entity in scope on C is a valid rule member
+      (ADR-0034), so a relationship or value-based rule combines environment
+      entities with options, flags and positionals without distinction and is
+      evaluated at validation time, before the handler runs.
 
       Acceptance criteria (``app { config [--prod --staging] { get }, other }``):
 
@@ -535,7 +540,7 @@ description:
          "the rule names an argument the command cannot see"; on an
          unregistered Id, with "unknown Command_Id".
       6. The Command IR carries each constraint on its declaring node, with
-         ``"recursive": true`` when inheritable (REQ-IRJSON-021).
+         ``"recursive": true`` when inheritable (llr_21_command_ir_json_dump.24).
     parent_req:
       - hlr_3_cli_validation.5
     verification: test
@@ -543,18 +548,18 @@ description:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Commands.Root_Command.Add_Constraint
     meta:
-      legacy: [FUNC-VAL-017]
+      legacy: [FUNC-VAL-017, FUNC-ENV-012]
       legacy_parent: [FUNC-VAL-003]
       priority: must
       status: implemented
-      decision: "split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors"
+      decision: "merged: FUNC-ENV-012 (typed-rule part: environment entities as constraint members) is a refinement of this declaration rule, re-scoped from 'registered on the Root_Command' to command-scoped (ADR-0034); the FUNC-ENV-012 Group_ID part (Set_Group_ID mutual-exclusion groups) is dropped without a disposition because FUNC-ENV-012 lives on here and Group_ID has no enforced semantics (ADR-0033 §11); split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors"
 
   23:
     text: |-
       When parsing completes, the framework shall evaluate only the constraints
       in scope on the resolved command, report nothing for a constraint out of
       scope, and render an evaluated constraint's diagnostic exactly as the
-      same rule registered on the root (FUNC-DIAG-007).
+      same rule registered on the root (llr_15_diagnostics.7).
     parent_req:
       - hlr_3_cli_validation.5
     verification: test

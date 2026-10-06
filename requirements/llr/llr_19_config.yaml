@@ -7,11 +7,16 @@ context: |-
 description:
   1:
     text: |-
-      The framework shall provide a single centralised configuration surface
-      through the `Aclida.Defaults` package that exposes every framework-level
-      default value, layout dimension, formatting constant and error-message
-      template as a named, overridable reference, replacing the scattered magic
-      numbers and magic strings in the library.
+      The framework shall implement the centralised configuration surface as a
+      single `Aclida.Defaults` package — exposing every framework-level default
+      value, layout dimension, formatting constant and error-message template
+      as a named, overridable reference in place of scattered magic numbers and
+      magic strings — declaring a `Defaults_Category` enumeration covering the
+      seven configuration domains — help, errors, completion, parsing,
+      commands, hooks and prerequisites — with every runtime-tunable default in
+      that package and every compile-time SPARK container capacity managed
+      through Alire `[configuration.variables]` and accessed via the generated
+      `Aclida_Cli_Config` package.
     parent_req:
       - hlr_6_cli_env_config.3
     verification:
@@ -20,32 +25,12 @@ description:
     implemented_by:
       - Aclida.Defaults
     meta:
-      legacy: [FUNC-CONF-001]
+      legacy: [FUNC-CONF-002, FUNC-CONF-001]
       priority: must
       status: implemented
+      decision: "merged: FUNC-CONF-001 (one centralised Aclida.Defaults surface replacing magic numbers and strings) was the umbrella of this package rule"
 
   2:
-    text: |-
-      The framework shall implement the centralised configuration surface as a
-      single `Aclida.Defaults` package declaring a `Defaults_Category`
-      enumeration covering the seven configuration domains — help, errors,
-      completion, parsing, commands, hooks and prerequisites — with every
-      runtime-tunable default in that package and every compile-time SPARK
-      container capacity managed through Alire `[configuration.variables]` and
-      accessed via the generated `Aclida_Cli_Config` package.
-    parent_req:
-      - hlr_6_cli_env_config.3
-    verification:
-      - method: review
-        justification: "TEST-GAP: implemented, no automated test found"
-    implemented_by:
-      - Aclida.Defaults
-    meta:
-      legacy: [FUNC-CONF-002]
-      priority: must
-      status: implemented
-
-  3:
     text: |-
       The framework shall expose a mutable package-level
       `Config : Defaults_Configuration` variable in `Aclida.Defaults` that
@@ -64,7 +49,7 @@ description:
       priority: should
       status: implemented
 
-  4:
+  3:
     text: |-
       The framework shall declare the help-layout constants
       `Default_Terminal_Width`, `Default_Indent`, `Default_Option_Width`,
@@ -81,7 +66,7 @@ description:
       priority: must
       status: implemented
 
-  5:
+  4:
     text: |-
       The framework shall declare in `Aclida.Defaults` the discriminated record
       `Terminal_Width_Config` (discriminant `Mode : Terminal_Width_Mode` with
@@ -104,7 +89,7 @@ description:
       priority: should
       status: implemented
 
-  6:
+  5:
     text: |-
       The framework shall declare parameterless expression functions and the
       matching `String_Default_Func` fields for every section title and
@@ -122,7 +107,7 @@ description:
       priority: must
       status: implemented
 
-  7:
+  6:
     text: |-
       The framework shall declare parameterless expression functions and the
       matching `Config` fields for all annotation formatting templates — default,
@@ -139,7 +124,7 @@ description:
       priority: should
       status: implemented
 
-  8:
+  7:
     text: |-
       The framework shall declare parameterless expression functions and the
       matching `Config` fields for every hard-coded error-message template —
@@ -156,7 +141,7 @@ description:
       priority: must
       status: implemented
 
-  9:
+  8:
     text: |-
       The framework shall declare the numeric suggestion and error-buffer
       threshold constants — maximum Levenshtein distance, maximum suggestions,
@@ -173,7 +158,7 @@ description:
       priority: should
       status: implemented
 
-  10:
+  9:
     text: |-
       The framework shall declare `Default_Max_Completion_Items` and expose the
       runtime-tunable `Config.Max_Completion_Items` field, read by the completion
@@ -188,7 +173,7 @@ description:
       priority: should
       status: implemented
 
-  11:
+  10:
     text: |-
       The framework shall declare every SPARK container capacity bound as an
       Alire `[configuration.variables]` entry in `libs/cli/alire.toml` that
@@ -213,7 +198,7 @@ description:
       priority: must
       status: implemented
 
-  12:
+  11:
     text: |-
       The framework shall declare parameterless expression functions and the
       matching `Config` fields for the built-in `--help` and `--version` flag
@@ -229,7 +214,7 @@ description:
       priority: should
       status: implemented
 
-  13:
+  12:
     text: |-
       The framework shall declare `Exit_Success`, `Exit_Failure`,
       `Exit_Usage_Error` and `Exit_Internal` as a canonical `Exit_Code` source

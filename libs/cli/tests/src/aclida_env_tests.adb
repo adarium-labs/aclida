@@ -302,7 +302,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Add_Environment_Variable_Accepted (T : in out Env_Test) is
-      --@covers llr_17_env.30 llr_17_env.31
+      --@covers llr_17_env.26 llr_17_env.27
       pragma Unreferenced (T);
       Root   : constant Root_Cmd.Root_Command_Access :=
         Root_Cmd.New_Root_Command
@@ -320,7 +320,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Over_64_Entities_Registered_Without_Raise (T : in out Env_Test) is
-      --@covers llr_17_env.30 llr_17_env.31
+      --@covers llr_17_env.26 llr_17_env.27
       pragma Unreferenced (T);
       Batch_Count : constant Positive := 80;
       Root        : constant Root_Cmd.Root_Command_Access :=
@@ -342,7 +342,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Entity_Registration_Order_Preserved (T : in out Env_Test) is
-      --@covers llr_17_env.30 llr_17_env.31
+      --@covers llr_17_env.26 llr_17_env.27
       pragma Unreferenced (T);
       Sample_Count : constant Positive := 5;
       Root         : constant Root_Cmd.Root_Command_Access :=

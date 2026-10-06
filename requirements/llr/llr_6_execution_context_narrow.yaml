@@ -117,7 +117,7 @@ description:
     text: |-
       The framework shall migrate all library-internal call sites in
       ``aclida-cli-context.adb`` and ``aclida-cli-commands-root_command.adb``
-      that invoke the accessors listed in FUNC-ECN-001 through FUNC-ECN-005 to
+      that invoke the accessors listed in llr_6_execution_context_narrow.1 through llr_6_execution_context_narrow.5 to
       captured-handle access, yielding zero remaining library-internal usages of
       the deleted symbols, before any of those accessors are removed.
     parent_req:
@@ -141,7 +141,7 @@ description:
   8:
     text: |-
       The framework shall migrate all test call sites that invoke the accessors
-      listed in FUNC-ECN-001 through FUNC-ECN-005 to captured-handle access
+      listed in llr_6_execution_context_narrow.1 through llr_6_execution_context_narrow.5 to captured-handle access
       before or alongside the deletion of those accessors, keeping the test
       suite compiling and passing with no references to the deleted symbols.
     parent_req:
@@ -165,7 +165,7 @@ description:
   9:
     text: |-
       The framework shall migrate all example call sites that invoke the
-      accessors listed in FUNC-ECN-001 through FUNC-ECN-005 to captured-handle
+      accessors listed in llr_6_execution_context_narrow.1 through llr_6_execution_context_narrow.5 to captured-handle
       access before or alongside the deletion of those accessors, keeping all
       example programs compiling and producing correct output.
     parent_req:

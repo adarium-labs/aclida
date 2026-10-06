@@ -58,11 +58,11 @@ existed. All seven are dispositioned below.
 ## Summary
 
 ```
-legacy in scope: 478  1:1 400  split 71  merged 0  disposed 7  lost 0
-statements: 713 (hlr 118, llr 595)
-status: approved=27, draft=6, implemented=680
-status transitions (legacy -> new): Approved -> approved: 23, Approved -> implemented: 329, Draft -> draft: 4, Draft -> implemented: 124, Implemented -> implemented: 106, Verified -> implemented: 9
-status undetermined (meta.status_note): 2 llr_23_markdown_docs_backlog.1 llr_39_nfr_backlog.4
+legacy in scope: 478  1:1 377  split 72  merged 17  disposed 12  lost 0
+statements: 687 (hlr 117, llr 570)
+status: approved=16, draft=4, implemented=667
+status transitions (legacy -> new): Approved -> approved: 11, Approved -> implemented: 337, Draft -> draft: 3, Draft -> implemented: 125, Implemented -> implemented: 106, Verified -> implemented: 9
+status undetermined (meta.status_note): 0
 violations: 0
 ```
 
@@ -135,25 +135,25 @@ violations: 0
 | REQ-IRJSON-019 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.22` | implemented |  |
 | REQ-IRJSON-020 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.23` | implemented |  |
 | REQ-IRJSON-021 | Implemented | Must | 1:1 | `llr_21_command_ir_json_dump.24` | implemented |  |
-| REQ-IRJSON-022 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.25` | implemented |  |
+| REQ-IRJSON-022 | Implemented | Should | 1:1 | `llr_21_command_ir_json_dump.25` | implemented | absorbed: the x-aclida-builtin-role values, their glosses and the shortcut-children rule from llr_14_doc_facts.4 (FUNC-DOCF-004); the info and command IR shapes are stated here only (trimmed from llr_14_doc_facts.1-.4, which keep the declaration API) |
 
 ## `02-functional/cli/config.sdoc`
 
 | Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
 |---|---|---|---|---|---|---|
-| FUNC-CONF-001 | Implemented | Must | 1:1 | `llr_19_config.1` | implemented |  |
-| FUNC-CONF-002 | Implemented | Must | 1:1 | `llr_19_config.2` | implemented |  |
-| FUNC-CONF-003 | Implemented | Should | 1:1 | `llr_19_config.3` | implemented |  |
-| FUNC-CONF-010 | Verified | Must | 1:1 | `llr_19_config.4` | implemented |  |
-| FUNC-CONF-013 | Verified | Should | 1:1 | `llr_19_config.5` | implemented |  |
-| FUNC-CONF-011 | Verified | Must | 1:1 | `llr_19_config.6` | implemented |  |
-| FUNC-CONF-012 | Verified | Should | 1:1 | `llr_19_config.7` | implemented |  |
-| FUNC-CONF-020 | Verified | Must | 1:1 | `llr_19_config.8` | implemented |  |
-| FUNC-CONF-021 | Verified | Should | 1:1 | `llr_19_config.9` | implemented |  |
-| FUNC-CONF-030 | Verified | Should | 1:1 | `llr_19_config.10` | implemented |  |
-| FUNC-CONF-040 | Implemented | Must | 1:1 | `llr_19_config.11` | implemented |  |
-| FUNC-CONF-051 | Verified | Should | 1:1 | `llr_19_config.12` | implemented |  |
-| FUNC-CONF-052 | Verified | Could | 1:1 | `llr_19_config.13` | implemented |  |
+| FUNC-CONF-001 | Implemented | Must | merge | `llr_19_config.1` | implemented | merged: FUNC-CONF-001 (one centralised Aclida.Defaults surface replacing magic numbers and strings) was the umbrella of this package rule |
+| FUNC-CONF-002 | Implemented | Must | merge | `llr_19_config.1` | implemented | merged: FUNC-CONF-001 (one centralised Aclida.Defaults surface replacing magic numbers and strings) was the umbrella of this package rule |
+| FUNC-CONF-003 | Implemented | Should | 1:1 | `llr_19_config.2` | implemented |  |
+| FUNC-CONF-010 | Verified | Must | 1:1 | `llr_19_config.3` | implemented |  |
+| FUNC-CONF-013 | Verified | Should | 1:1 | `llr_19_config.4` | implemented |  |
+| FUNC-CONF-011 | Verified | Must | 1:1 | `llr_19_config.5` | implemented |  |
+| FUNC-CONF-012 | Verified | Should | 1:1 | `llr_19_config.6` | implemented |  |
+| FUNC-CONF-020 | Verified | Must | 1:1 | `llr_19_config.7` | implemented |  |
+| FUNC-CONF-021 | Verified | Should | 1:1 | `llr_19_config.8` | implemented |  |
+| FUNC-CONF-030 | Verified | Should | 1:1 | `llr_19_config.9` | implemented |  |
+| FUNC-CONF-040 | Implemented | Must | 1:1 | `llr_19_config.10` | implemented |  |
+| FUNC-CONF-051 | Verified | Should | 1:1 | `llr_19_config.11` | implemented |  |
+| FUNC-CONF-052 | Verified | Could | 1:1 | `llr_19_config.12` | implemented |  |
 
 ## `02-functional/cli/constrained-enumerations.sdoc`
 
@@ -211,7 +211,7 @@ violations: 0
 
 | Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
 |---|---|---|---|---|---|---|
-| REQ-ENVPREF-001 | Approved | Must | split | `llr_18_env_prefix_binding.1`, `llr_18_env_prefix_binding.2`, `llr_18_env_prefix_binding.3`, `llr_18_env_prefix_binding.4`, `llr_18_env_prefix_binding.5` | implemented | split: the existence and position of the environment-binding phase is separate from name resolution, binding semantics and precedence; split: effective-name resolution is a distinct step from the binding behaviour it feeds; split: the per-value binding semantics delegated to FUNC-SHELL-002 are a distinct behaviour; split: explicit-name precedence and the empty-prefix fall-through are a precedence rule; split: the runtime-effect guarantee and the standalone-entity exclusion are distinct from the resolution mechanics |
+| REQ-ENVPREF-001 | Approved | Must | split | `llr_18_env_prefix_binding.1`, `llr_18_env_prefix_binding.2`, `llr_18_env_prefix_binding.3`, `llr_18_env_prefix_binding.4`, `llr_18_env_prefix_binding.5` | implemented | split: the existence and position of the environment-binding phase is separate from name resolution, binding semantics and precedence; split: effective-name resolution is a distinct step from the binding behaviour it feeds; split: the per-value binding semantics delegated to FUNC-SHELL-002 are a distinct behaviour; merged: FUNC-SHELL-002-B duplicated the opt-in prefix derivation and the explicit-mapping precedence (its derivation rule and APP_FOO_BAR example are kept here); split: explicit-name precedence and the empty-prefix fall-through are a precedence rule; split: the runtime-effect guarantee and the standalone-entity exclusion are distinct from the resolution mechanics |
 | REQ-ENVPREF-002 | Approved | Must | split | `llr_18_env_prefix_binding.6`, `llr_18_env_prefix_binding.7`, `llr_18_env_prefix_binding.8` | implemented | split: the single-source-of-truth property is separate from the removal of the parallel derivation and the regression guard; split: eliminating the duplicate derivation is a distinct refactoring obligation; split: the byte-stability regression guard is a separate verifiable property |
 
 ## `02-functional/cli/env.sdoc`
@@ -220,18 +220,18 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-ENV-001 | Approved | Must | 1:1 | `llr_17_env.1` | implemented |  |
 | FUNC-ENV-002 | Approved | Must | 1:1 | `llr_17_env.2` | implemented |  |
-| FUNC-ENV-003 | Approved | Must | 1:1 | `llr_17_env_backlog.1` | approved |  |
+| FUNC-ENV-003 | Approved | Must | merge | `llr_17_env.26` | implemented | merged: FUNC-ENV-003 (binding failures reported, never silently discarded or defaulted) and FUNC-ENV-006 (reuse of the constrained conversion pipeline; no silent correction of a rejected value) restated steps of this sequence; the old 'Aclida.Results result chain' wording is met by the binding-phase diagnostic (Q-R2); split: the binding-phase resolution sequence is separate from the handler-context availability guarantee |
 | FUNC-ENV-004 | Draft | Must | split | `llr_17_env.3`, `llr_17_env.4`, `llr_17_env.5`, `llr_17_env.6` | implemented | split: the three-state distinction is independent of the per-state binding responses; split: default fallback, optional absence and mandatory failure are distinct responses to the Unset state; split: the Empty state has its own default and opt-in behaviour; split: the Boolean amendment (KI-028 point 3) fixes the reported value source separately from the general Unset/Empty rules |
-| FUNC-ENV-005 | Approved | Must | split | `llr_17_env.7`, `llr_17_env.8`, `llr_17_env.9` | implemented | split: the mandatory arity contract is independent of the optional and compound-rule parts; split: the optional single-value contract is a distinct arity case; split: compound mandatory-if rules are delegated to the validation framework, a separate mechanism from arity enforcement |
-| FUNC-ENV-006 | Approved | Must | split | `llr_17_env_backlog.2`, `llr_17_env_backlog.3` | approved | split: the reuse of the conversion pipeline is separate from the no-silent-correction rule for validator rejections; split: the prohibition of silent correction is a distinct verifiable constraint |
+| FUNC-ENV-005 | Approved | Must | split | `llr_17_env.7`, `llr_17_env.8`, `llr_17_env.9` | implemented | merged: the FUNC-ENV-009 statement on the entity-level count (One_Or_More mandatory, Zero_Or_More optional) duplicated this arity contract; split: the mandatory arity contract is independent of the optional and compound-rule parts; split: the optional single-value contract is a distinct arity case; split: compound mandatory-if rules are delegated to the validation framework, a separate mechanism from arity enforcement |
+| FUNC-ENV-006 | Approved | Must | merge | `llr_17_env.26` | implemented | merged: FUNC-ENV-003 (binding failures reported, never silently discarded or defaulted) and FUNC-ENV-006 (reuse of the constrained conversion pipeline; no silent correction of a rejected value) restated steps of this sequence; the old 'Aclida.Results result chain' wording is met by the binding-phase diagnostic (Q-R2); split: the binding-phase resolution sequence is separate from the handler-context availability guarantee |
 | FUNC-ENV-007 | Approved | Must | split | `llr_17_env.10`, `llr_17_env.11`, `llr_17_env.12`, `llr_17_env.13` | implemented | split: mode selection is a separate declaration-time behaviour from the per-mode parsing rules; split: value-parsing literals, alias groups and rejection are one parsing mode; presence-based mode is separate; split: the synthesis-through-the-pipeline mechanism is distinct from the interpretation of presence; split: the Presence_Means interpretation and its Allow_Empty_Env interaction are a distinct behaviour |
-| FUNC-ENV-008 | Draft | Must | split | `llr_17_env.14`, `llr_17_env.15`, `llr_17_env.16` | implemented | split: the non-sensitive content rule is separate from the sensitive masking rule and the option-bound amendment; split: sensitive masking is an independent security constraint on the message content; split: the option-bound amendment (KI-028 point 2) extends the attribution rule beyond standalone entities |
-| FUNC-ENV-009 | Approved | Must | split | `llr_17_env.17`, `llr_17_env.18`, `llr_17_env.19` | implemented | split: the decoding-and-conversion pipeline is distinct from the delimiter declaration and the entity-level count semantics; split: the delimiter source and the prohibition of shell/CLI separators are a distinct constraint; split: the entity-level mandatory/optional mapping is separate from the per-element decoding |
-| FUNC-ENV-010 | Approved | Must | split | `llr_17_env.20`, `llr_17_env.21`, `llr_17_env.22`, `llr_17_env.23`, `llr_17_env.24`, `llr_17_env.25`, `llr_17_env.26` | implemented | split: section enablement and construction are independent of the section's placement, grouping and entry rendering; split: placement and the supplementary info line are layout concerns separate from grouping and entry content; split: category grouping is independent of placement and per-entry content; split: per-entry column and annotation rendering is independent of grouping and visibility filtering; split: hidden and sensitive filtering is a distinct visibility policy; split: the standalone-only default and the option-bound opt-in are a content-selection policy; split: the command-scope listing amendment for FUNC-ENV-014 is a separate scope rule |
-| FUNC-ENV-011 | Approved | Must | split | `llr_17_env.27`, `llr_17_env.28`, `llr_17_env.29` | implemented | split: masking in diagnostics is independent of masking in help and of raw-value retention; split: masking in help output is a separate surface; split: raw-value retention and logging are a distinct protection from message and help masking |
-| FUNC-ENV-012 | Approved | Must | split | `llr_17_env_backlog.4`, `llr_17_env_backlog.5` | approved | split: group-based participation is separate from the typed-rule registration surface; split: the typed-rule surface and its evaluation point are a distinct behaviour from group membership |
-| FUNC-ENV-013 | Approved | Must | split | `llr_17_env.30`, `llr_17_env.31` | implemented | split: the binding-phase resolution sequence is separate from the handler-context availability guarantee; split: handler-context availability is a distinct guarantee about when binding completes |
-| FUNC-ENV-014 | Draft | Must | split | `llr_17_env.32`, `llr_17_env.33`, `llr_17_env.34`, `llr_17_env.35`, `llr_17_env.36`, `llr_17_env.37` | implemented | split: the declaration API is separate from scope, runtime, help and registration-check behaviours; split: the scope definition is a distinct rule from the declaration API and the run-time consequences; split: the run-time scope filtering is separate from the declaration and help rules; split: the help scope listing is a distinct surface from the run-time binding scope; split: the declaration precondition is independent of the scope semantics it protects; split: the documentation surfaces (IR, man, Markdown) are a distinct consumer of the declaring-command scope |
+| FUNC-ENV-008 | Draft | Must | split | `llr_17_env.14`, `llr_17_env.15`, `llr_17_env.23` | implemented | split: the non-sensitive content rule is separate from the sensitive masking rule and the option-bound amendment; split: the option-bound amendment (KI-028 point 2) extends the attribution rule beyond standalone entities; merged: the FUNC-ENV-008 statement on sensitive binding-phase errors duplicated this masking rule; split: masking in diagnostics is independent of masking in help and of raw-value retention |
+| FUNC-ENV-009 | Approved | Must | split | `llr_17_env.7`, `llr_17_env.16`, `llr_17_env.17` | implemented | merged: the FUNC-ENV-009 statement on the entity-level count (One_Or_More mandatory, Zero_Or_More optional) duplicated this arity contract; split: the mandatory arity contract is independent of the optional and compound-rule parts; split: the decoding-and-conversion pipeline is distinct from the delimiter declaration and the entity-level count semantics; split: the delimiter source and the prohibition of shell/CLI separators are a distinct constraint |
+| FUNC-ENV-010 | Approved | Must | split | `llr_17_env.18`, `llr_17_env.19`, `llr_17_env.20`, `llr_17_env.21`, `llr_17_env.22`, `llr_17_env.24`, `llr_17_env.31` | implemented | split: section enablement and construction are independent of the section's placement, grouping and entry rendering; split: placement and the supplementary info line are layout concerns separate from grouping and entry content; split: category grouping is independent of placement and per-entry content; split: per-entry column and annotation rendering is independent of grouping and visibility filtering; split: the standalone-only default and the option-bound opt-in are a content-selection policy; merged: the FUNC-ENV-010 statement on hidden and sensitive filtering duplicated this help masking (its Is_Hidden omission is kept here); split: masking in help output is a separate surface; merged: the FUNC-ENV-010 command-scope listing amendment duplicated this help scope rule (its Inheritable => True remark is kept here); split: the help scope listing is a distinct surface from the run-time binding scope |
+| FUNC-ENV-011 | Approved | Must | split | `llr_17_env.23`, `llr_17_env.24`, `llr_17_env.25` | implemented | merged: the FUNC-ENV-008 statement on sensitive binding-phase errors duplicated this masking rule; split: masking in diagnostics is independent of masking in help and of raw-value retention; merged: the FUNC-ENV-010 statement on hidden and sensitive filtering duplicated this help masking (its Is_Hidden omission is kept here); split: masking in help output is a separate surface; split: raw-value retention and logging are a distinct protection from message and help masking |
+| FUNC-ENV-012 | Approved | Must | merge | `llr_9_val.22` | implemented | merged: FUNC-ENV-012 (typed-rule part: environment entities as constraint members) is a refinement of this declaration rule, re-scoped from 'registered on the Root_Command' to command-scoped (ADR-0034); the FUNC-ENV-012 Group_ID part (Set_Group_ID mutual-exclusion groups) is dropped without a disposition because FUNC-ENV-012 lives on here and Group_ID has no enforced semantics (ADR-0033 §11); split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors |
+| FUNC-ENV-013 | Approved | Must | split | `llr_17_env.26`, `llr_17_env.27` | implemented | merged: FUNC-ENV-003 (binding failures reported, never silently discarded or defaulted) and FUNC-ENV-006 (reuse of the constrained conversion pipeline; no silent correction of a rejected value) restated steps of this sequence; the old 'Aclida.Results result chain' wording is met by the binding-phase diagnostic (Q-R2); split: the binding-phase resolution sequence is separate from the handler-context availability guarantee; split: handler-context availability is a distinct guarantee about when binding completes |
+| FUNC-ENV-014 | Draft | Must | split | `llr_17_env.28`, `llr_17_env.29`, `llr_17_env.30`, `llr_17_env.31`, `llr_17_env.32`, `llr_17_env.33` | implemented | split: the declaration API is separate from scope, runtime, help and registration-check behaviours; split: the scope definition is a distinct rule from the declaration API and the run-time consequences; split: the run-time scope filtering is separate from the declaration and help rules; merged: the FUNC-ENV-010 command-scope listing amendment duplicated this help scope rule (its Inheritable => True remark is kept here); split: the help scope listing is a distinct surface from the run-time binding scope; split: the declaration precondition is independent of the scope semantics it protects; split: the documentation surfaces (IR, man, Markdown) are a distinct consumer of the declaring-command scope |
 
 ## `02-functional/cli/execution-context-narrow.sdoc`
 
@@ -293,25 +293,25 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-HELP-001 | Implemented | Must | 1:1 | `llr_12_help.1` | implemented |  |
 | FUNC-HELP-002 | Implemented | Should | 1:1 | `llr_12_help.2` | implemented |  |
-| FUNC-HELP-003 | Implemented | Should | 1:1 | `llr_12_help.3` | implemented |  |
-| FUNC-HELP-004 | Implemented | Could | 1:1 | `llr_12_help.4` | implemented |  |
-| FUNC-HELP-005 | Draft | Should | 1:1 | `llr_12_help.5` | implemented |  |
-| FUNC-HELP-006 | Implemented | Should | 1:1 | `llr_12_help.6` | implemented |  |
-| FUNC-HELP-007 | Implemented | Should | 1:1 | `llr_12_help.7` | implemented |  |
-| FUNC-HELP-008 | Implemented | Should | 1:1 | `llr_12_help.8` | implemented |  |
-| FUNC-HELP-009 | Implemented | Should | 1:1 | `llr_12_help.9` | implemented |  |
-| FUNC-HELP-010 | Implemented | Should | 1:1 | `llr_12_help.10` | implemented |  |
-| FUNC-HELP-011 | Implemented | Should | 1:1 | `llr_12_help.11` | implemented |  |
-| FUNC-HELP-012 | Implemented | Could | 1:1 | `llr_12_help.12` | implemented |  |
-| FUNC-HELP-013 | Approved | Should | 1:1 | `llr_12_help.13` | implemented |  |
-| FUNC-HELP-014 | Approved | Should | 1:1 | `llr_12_help.14` | implemented |  |
-| FUNC-HELP-015 | Draft | Should | 1:1 | `llr_12_help.15` | implemented |  |
-| FUNC-HELP-016 | Approved | Must | 1:1 | `llr_12_help.16` | implemented |  |
-| FUNC-HELP-017 | Approved | Should | 1:1 | `llr_12_help.17` | implemented |  |
-| FUNC-HELP-018 | Approved | Should | 1:1 | `llr_12_help.18` | implemented |  |
-| FUNC-HELP-019 | Approved | Should | 1:1 | `llr_12_help.19` | implemented |  |
-| FUNC-HELP-020 | Draft | Should | 1:1 | `llr_12_help.20` | implemented |  |
-| FUNC-HELP-021 | Draft | Should | 1:1 | `llr_12_help.21` | implemented |  |
+| FUNC-HELP-003 | Implemented | Should | merge | `llr_12_help.18` | implemented | merged (pass-3): FUNC-HELP-003 (an application defines usage examples rendered in the help) is the umbrella this statement details |
+| FUNC-HELP-004 | Implemented | Could | 1:1 | `llr_12_help.3` | implemented |  |
+| FUNC-HELP-005 | Draft | Should | 1:1 | `llr_12_help.4` | implemented |  |
+| FUNC-HELP-006 | Implemented | Should | 1:1 | `llr_12_help.5` | implemented |  |
+| FUNC-HELP-007 | Implemented | Should | 1:1 | `llr_12_help.6` | implemented |  |
+| FUNC-HELP-008 | Implemented | Should | 1:1 | `llr_12_help.7` | implemented |  |
+| FUNC-HELP-009 | Implemented | Should | 1:1 | `llr_12_help.8` | implemented |  |
+| FUNC-HELP-010 | Implemented | Should | 1:1 | `llr_12_help.9` | implemented |  |
+| FUNC-HELP-011 | Implemented | Should | 1:1 | `llr_12_help.10` | implemented |  |
+| FUNC-HELP-012 | Implemented | Could | 1:1 | `llr_12_help.11` | implemented |  |
+| FUNC-HELP-013 | Approved | Should | 1:1 | `llr_12_help.12` | implemented |  |
+| FUNC-HELP-014 | Approved | Should | 1:1 | `llr_12_help.13` | implemented |  |
+| FUNC-HELP-015 | Draft | Should | 1:1 | `llr_12_help.14` | implemented |  |
+| FUNC-HELP-016 | Approved | Must | 1:1 | `llr_12_help.15` | implemented |  |
+| FUNC-HELP-017 | Approved | Should | 1:1 | `llr_12_help.16` | implemented |  |
+| FUNC-HELP-018 | Approved | Should | 1:1 | `llr_12_help.17` | implemented |  |
+| FUNC-HELP-019 | Approved | Should | merge | `llr_12_help.18` | implemented | merged (pass-3): FUNC-HELP-003 (an application defines usage examples rendered in the help) is the umbrella this statement details |
+| FUNC-HELP-020 | Draft | Should | 1:1 | `llr_12_help.19` | implemented |  |
+| FUNC-HELP-021 | Draft | Should | 1:1 | `llr_12_help.20` | implemented |  |
 
 ## `02-functional/cli/hooks.sdoc`
 
@@ -319,11 +319,11 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-HOOK-001 | Draft | Should | 1:1 | `llr_3_hooks.1` | implemented |  |
 | FUNC-HOOK-002 | Draft | Should | 1:1 | `llr_3_hooks.2` | implemented |  |
-| FUNC-HOOK-003 | Draft | Must | split | `llr_3_hooks.3`, `llr_3_hooks.4` | implemented | split: the named hook-point set (an enumeration) and its registration and execution behavior are independent observable aspects.; split: registration, priority ordering and introspection of a named point are separate from the definition of the hook-point set. |
-| FUNC-HOOK-004 | Draft | Should | split | `llr_3_hooks.5`, `llr_3_hooks.6`, `llr_3_hooks.7` | implemented | split: the result type, the scope-limited data channel and the backward compatibility guarantee are independent observable behaviors. |
+| FUNC-HOOK-003 | Draft | Must | split | `llr_3_hooks.3`, `llr_3_hooks.11` | implemented | split: the named hook-point set (an enumeration) and its registration and execution behavior are independent observable aspects.; split: deterministic ordering/composition, per-point short-circuit semantics and introspection APIs are independent observable behaviors; merged (pass-3): the FUNC-HOOK-003 statement on multiple prioritised registrations per point refined by this ordering rule, its stable hook-point enumeration for introspection being the introspection statement of FUNC-HOOK-007. |
+| FUNC-HOOK-004 | Draft | Should | split | `llr_3_hooks.4`, `llr_3_hooks.5`, `llr_3_hooks.6` | implemented | split: the result type, the scope-limited data channel and the backward compatibility guarantee are independent observable behaviors. |
 | FUNC-HOOK-005 | Draft | Could | 1:1 | `llr_3_hooks_backlog.1` | draft |  |
-| FUNC-HOOK-006 | Draft | Must | split | `llr_3_hooks.8`, `llr_3_hooks.9`, `llr_3_hooks.10`, `llr_3_hooks.11` | implemented | split: initialization, finalization, ordering/scope and the Run dispatch amendment are independent observable behaviors. |
-| FUNC-HOOK-007 | Draft | Must | split | `llr_3_hooks.12`, `llr_3_hooks.13`, `llr_3_hooks.14` | implemented | split: deterministic ordering/composition, per-point short-circuit semantics and introspection APIs are independent observable behaviors. |
+| FUNC-HOOK-006 | Draft | Must | split | `llr_3_hooks.7`, `llr_3_hooks.8`, `llr_3_hooks.9`, `llr_3_hooks.10` | implemented | split: initialization, finalization, ordering/scope and the Run dispatch amendment are independent observable behaviors. |
+| FUNC-HOOK-007 | Draft | Must | split | `llr_3_hooks.11`, `llr_3_hooks.12`, `llr_3_hooks.13` | implemented | split: deterministic ordering/composition, per-point short-circuit semantics and introspection APIs are independent observable behaviors; merged (pass-3): the FUNC-HOOK-003 statement on multiple prioritised registrations per point refined by this ordering rule, its stable hook-point enumeration for introspection being the introspection statement of FUNC-HOOK-007.; split: deterministic ordering/composition, per-point short-circuit semantics and introspection APIs are independent observable behaviors. |
 
 ## `02-functional/cli/i18n.sdoc`
 
@@ -375,47 +375,47 @@ violations: 0
 
 | Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
 |---|---|---|---|---|---|---|
-| FUNC-SHELL-001 | Implemented | Should | 1:1 | `llr_20_shell.32` | implemented |  |
-| FUNC-SHELL-004 | Implemented | Should | 1:1 | `llr_20_shell.33` | implemented |  |
-| FUNC-SHELL-005 | Implemented | Should | 1:1 | `llr_20_shell.25` | implemented |  |
-| FUNC-SHELL-006 | Implemented | Should | 1:1 | `llr_20_shell.38` | implemented |  |
-| FUNC-SHELL-007 | Implemented | Should | 1:1 | `llr_20_shell.39` | implemented |  |
-| FUNC-SHELL-008 | Implemented | Should | 1:1 | `llr_20_shell.40` | implemented |  |
-| FUNC-SHELL-009 | Implemented | Could | 1:1 | `llr_20_shell.34` | implemented |  |
-| FUNC-SHELL-010 | Implemented | Should | 1:1 | `llr_20_shell.41` | implemented |  |
+| FUNC-SHELL-001 | Implemented | Should | 1:1 | `llr_20_shell.30` | implemented |  |
+| FUNC-SHELL-004 | Implemented | Should | 1:1 | `llr_20_shell.31` | implemented |  |
+| FUNC-SHELL-005 | Implemented | Should | 1:1 | `llr_20_shell.24` | implemented |  |
+| FUNC-SHELL-006 | Implemented | Should | 1:1 | `llr_20_shell.35` | implemented |  |
+| FUNC-SHELL-007 | Implemented | Should | 1:1 | `llr_20_shell.36` | implemented |  |
+| FUNC-SHELL-008 | Implemented | Should | 1:1 | `llr_20_shell.37` | implemented |  |
+| FUNC-SHELL-009 | Implemented | Could | 1:1 | `llr_20_shell.32` | implemented |  |
+| FUNC-SHELL-010 | Implemented | Should | 1:1 | `llr_20_shell.38` | implemented |  |
 | FUNC-SHELL-002 | Approved | Should | 1:1 | `llr_20_shell.1` | implemented |  |
 | FUNC-SHELL-002-A | Approved | Must | 1:1 | `llr_20_shell.2` | implemented |  |
-| FUNC-SHELL-002-B | Approved | Should | 1:1 | `llr_20_shell.3` | implemented |  |
-| FUNC-SHELL-002-C | Approved | Must | 1:1 | `llr_20_shell.4` | implemented |  |
-| FUNC-SHELL-002-D | Approved | Must | 1:1 | `llr_20_shell.5` | implemented |  |
-| FUNC-SHELL-002-E | Approved | Must | 1:1 | `llr_20_shell.6` | implemented |  |
-| FUNC-SHELL-002-F | Approved | Should | 1:1 | `llr_20_shell.7` | implemented |  |
-| FUNC-SHELL-002-H | Draft | Must | 1:1 | `llr_20_shell.9` | implemented |  |
-| FUNC-SHELL-002-G | Approved | Should | 1:1 | `llr_20_shell.8` | implemented |  |
-| FUNC-SHELL-003 | Approved | Should | 1:1 | `llr_20_shell.10` | implemented |  |
-| FUNC-SHELL-003-A | Approved | Must | 1:1 | `llr_20_shell.11` | implemented |  |
-| FUNC-SHELL-003-B | Approved | Must | 1:1 | `llr_20_shell.12` | implemented |  |
-| FUNC-SHELL-003-C | Approved | Must | 1:1 | `llr_20_shell.13` | implemented |  |
-| FUNC-SHELL-003-D | Approved | Must | 1:1 | `llr_20_shell.14` | implemented |  |
-| FUNC-SHELL-003-E | Approved | Must | 1:1 | `llr_20_shell.15` | implemented |  |
-| FUNC-SHELL-003-F | Draft | Must | 1:1 | `llr_20_shell.16` | implemented |  |
-| FUNC-SHELL-011 | Approved | Should | 1:1 | `llr_20_shell.17` | implemented |  |
-| FUNC-SHELL-011-A | Approved | Should | 1:1 | `llr_20_shell.18` | implemented |  |
-| FUNC-SHELL-011-B | Approved | Should | 1:1 | `llr_20_shell.19` | implemented |  |
-| FUNC-SHELL-011-C | Approved | Should | 1:1 | `llr_20_shell.20` | implemented |  |
-| FUNC-SHELL-011-D | Approved | Should | 1:1 | `llr_20_shell.21` | implemented |  |
-| FUNC-SHELL-011-E | Approved | Should | 1:1 | `llr_20_shell.22` | implemented |  |
-| FUNC-SHELL-011-F | Approved | Should | 1:1 | `llr_20_shell.23` | implemented |  |
-| FUNC-SHELL-011-G | Approved | Should | 1:1 | `llr_20_shell.24` | implemented |  |
-| FUNC-SHELL-012 | Approved | Should | 1:1 | `llr_20_shell.35` | implemented |  |
-| FUNC-SHELL-013 | Approved | Must | 1:1 | `llr_20_shell.36` | implemented |  |
-| FUNC-SHELL-014 | Draft | Should | 1:1 | `llr_20_shell.26` | implemented |  |
-| FUNC-SHELL-015 | Approved | Should | 1:1 | `llr_20_shell.27` | implemented |  |
-| FUNC-SHELL-016 | Approved | Should | 1:1 | `llr_20_shell.37` | implemented |  |
-| FUNC-SHELL-017 | Approved | Should | 1:1 | `llr_20_shell.28` | implemented |  |
-| FUNC-SHELL-018 | Approved | Should | 1:1 | `llr_20_shell.29` | implemented |  |
-| FUNC-SHELL-019 | Approved | Should | 1:1 | `llr_20_shell.30` | implemented |  |
-| FUNC-SHELL-020 | Draft | Should | 1:1 | `llr_20_shell.31` | implemented |  |
+| FUNC-SHELL-002-B | Approved | Should | merge | `llr_18_env_prefix_binding.4` | implemented | merged: FUNC-SHELL-002-B duplicated the opt-in prefix derivation and the explicit-mapping precedence (its derivation rule and APP_FOO_BAR example are kept here); split: explicit-name precedence and the empty-prefix fall-through are a precedence rule |
+| FUNC-SHELL-002-C | Approved | Must | 1:1 | `llr_20_shell.3` | implemented |  |
+| FUNC-SHELL-002-D | Approved | Must | 1:1 | `llr_20_shell.4` | implemented |  |
+| FUNC-SHELL-002-E | Approved | Must | 1:1 | `llr_20_shell.5` | implemented |  |
+| FUNC-SHELL-002-F | Approved | Should | 1:1 | `llr_20_shell.6` | implemented |  |
+| FUNC-SHELL-002-H | Draft | Must | 1:1 | `llr_20_shell.8` | implemented |  |
+| FUNC-SHELL-002-G | Approved | Should | 1:1 | `llr_20_shell.7` | implemented |  |
+| FUNC-SHELL-003 | Approved | Should | 1:1 | `llr_20_shell.9` | implemented |  |
+| FUNC-SHELL-003-A | Approved | Must | 1:1 | `llr_20_shell.10` | implemented |  |
+| FUNC-SHELL-003-B | Approved | Must | 1:1 | `llr_20_shell.11` | implemented |  |
+| FUNC-SHELL-003-C | Approved | Must | 1:1 | `llr_20_shell.12` | implemented |  |
+| FUNC-SHELL-003-D | Approved | Must | 1:1 | `llr_20_shell.13` | implemented |  |
+| FUNC-SHELL-003-E | Approved | Must | 1:1 | `llr_20_shell.14` | implemented |  |
+| FUNC-SHELL-003-F | Draft | Must | 1:1 | `llr_20_shell.15` | implemented |  |
+| FUNC-SHELL-011 | Approved | Should | 1:1 | `llr_20_shell.16` | implemented |  |
+| FUNC-SHELL-011-A | Approved | Should | 1:1 | `llr_20_shell.17` | implemented |  |
+| FUNC-SHELL-011-B | Approved | Should | 1:1 | `llr_20_shell.18` | implemented |  |
+| FUNC-SHELL-011-C | Approved | Should | 1:1 | `llr_20_shell.19` | implemented |  |
+| FUNC-SHELL-011-D | Approved | Should | 1:1 | `llr_20_shell.20` | implemented |  |
+| FUNC-SHELL-011-E | Approved | Should | 1:1 | `llr_20_shell.21` | implemented |  |
+| FUNC-SHELL-011-F | Approved | Should | 1:1 | `llr_20_shell.22` | implemented |  |
+| FUNC-SHELL-011-G | Approved | Should | 1:1 | `llr_20_shell.23` | implemented |  |
+| FUNC-SHELL-012 | Approved | Should | merge | `llr_20_shell.33` | implemented | merged: FUNC-SHELL-013 (Fish candidate format and its golden test) is one acceptance case of the per-backend golden-output rule; priority raised to must to keep FUNC-SHELL-013's |
+| FUNC-SHELL-013 | Approved | Must | merge | `llr_20_shell.33` | implemented | merged: FUNC-SHELL-013 (Fish candidate format and its golden test) is one acceptance case of the per-backend golden-output rule; priority raised to must to keep FUNC-SHELL-013's |
+| FUNC-SHELL-014 | Draft | Should | merge | `llr_20_shell.28` | implemented | merged: FUNC-SHELL-014 defined the same already-used-option exclusion (its occurrence-policy and inherited-option rules are kept here) |
+| FUNC-SHELL-015 | Approved | Should | 1:1 | `llr_20_shell.25` | implemented |  |
+| FUNC-SHELL-016 | Approved | Should | 1:1 | `llr_20_shell.34` | implemented |  |
+| FUNC-SHELL-017 | Approved | Should | 1:1 | `llr_20_shell.26` | implemented |  |
+| FUNC-SHELL-018 | Approved | Should | 1:1 | `llr_20_shell.27` | implemented |  |
+| FUNC-SHELL-019 | Approved | Should | merge | `llr_20_shell.28` | implemented | merged: FUNC-SHELL-014 defined the same already-used-option exclusion (its occurrence-policy and inherited-option rules are kept here) |
+| FUNC-SHELL-020 | Draft | Should | 1:1 | `llr_20_shell.29` | implemented |  |
 
 ## `02-functional/cli/val.sdoc`
 
@@ -437,7 +437,7 @@ violations: 0
 | FUNC-VAL-014 | Implemented | Should | 1:1 | `llr_9_val.16` | implemented |  |
 | FUNC-VAL-015 | Implemented | Must | 1:1 | `llr_9_val.17` | implemented |  |
 | FUNC-VAL-016 | Draft | Should | split | `llr_9_val.18`, `llr_9_val.19`, `llr_9_val.20`, `llr_9_val.21` | implemented | split: the accepted syntax, the source coverage, the conversion/rejection rule and the decimal rendering surfaces are independent behaviors |
-| FUNC-VAL-017 | Draft | Must | split | `llr_9_val.22`, `llr_9_val.23`, `llr_9_val.24`, `llr_9_val.25`, `llr_9_val.26` | implemented | split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors |
+| FUNC-VAL-017 | Draft | Must | split | `llr_9_val.22`, `llr_9_val.23`, `llr_9_val.24`, `llr_9_val.25`, `llr_9_val.26` | implemented | merged: FUNC-ENV-012 (typed-rule part: environment entities as constraint members) is a refinement of this declaration rule, re-scoped from 'registered on the Root_Command' to command-scoped (ADR-0034); the FUNC-ENV-012 Group_ID part (Set_Group_ID mutual-exclusion groups) is dropped without a disposition because FUNC-ENV-012 lives on here and Group_ID has no enforced semantics (ADR-0033 §11); split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors; split: scope/declaration, evaluation, the unchanged root call, the declaration precondition and the read-only queries are independent behaviors |
 
 ## `02-functional/cli/validation-callback-arg-ref.sdoc`
 
@@ -478,7 +478,7 @@ violations: 0
 | Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
 |---|---|---|---|---|---|---|
 | FUNC-REFLOW-025 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent.1` | implemented |  |
-| FUNC-REFLOW-026 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent_backlog.1` | approved |  |
+| FUNC-REFLOW-026 | Approved | Must | retired | llr_34_reflow_indent_dedent.1 | — | Rejected (Q-R1): the unconditional all-lines Indent policy is dropped in favour of the shipped Python-compatible policy, which prefixes only non-empty lines and leaves empty and whitespace-only lines unprefixed; see llr_34_reflow_indent_dedent.1 and Aclida.Reflow.Indent. |
 | FUNC-REFLOW-027 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent.2` | implemented |  |
 | FUNC-REFLOW-028 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent.3` | implemented |  |
 | FUNC-REFLOW-029 | Approved | Must | 1:1 | `llr_34_reflow_indent_dedent.4` | implemented |  |
@@ -640,21 +640,21 @@ violations: 0
 | NFR-PERF-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.2` | approved |  |
 | NFR-PERF-003 | Approved | Should | 1:1 | `llr_39_nfr_backlog.3` | approved |  |
 | NFR-COMPAT-001 | Approved | Must | 1:1 | `llr_39_nfr.1` | implemented |  |
-| NFR-COMPAT-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.4` | approved |  |
-| NFR-COMPAT-003 | Approved | Must | 1:1 | `llr_39_nfr_backlog.5` | approved |  |
-| NFR-COMPAT-004 | Approved | Should | 1:1 | `llr_39_nfr_backlog.6` | approved |  |
+| NFR-COMPAT-002 | Approved | Must | 1:1 | `llr_39_nfr.5` | implemented | amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0) |
+| NFR-COMPAT-003 | Approved | Must | 1:1 | `llr_39_nfr_backlog.4` | approved |  |
+| NFR-COMPAT-004 | Approved | Should | retired | Q-R6 (workflow/track1-docs-cleanup/questions.md A1) | — | "Optimized for embedded systems with limited resources" has no measurable target, no embedded build profile and no oracle. A measurable embedded target (for example a binary-size budget) may reintroduce it after the first public release. |
 | NFR-DEP-001 | Approved | Must | 1:1 | `llr_39_nfr.2` | implemented |  |
-| NFR-DEP-002 | Approved | Should | 1:1 | `llr_39_nfr_backlog.7` | approved |  |
-| NFR-DEP-003 | Approved | Could | 1:1 | `llr_39_nfr_backlog.8` | approved |  |
-| NFR-QUAL-001 | Approved | Must | 1:1 | `llr_39_nfr_backlog.9` | approved |  |
-| NFR-QUAL-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.10` | approved |  |
-| NFR-QUAL-003 | Approved | Must | 1:1 | `llr_39_nfr_backlog.11` | approved |  |
-| NFR-QUAL-004 | Approved | Should | 1:1 | `llr_39_nfr_backlog.12` | approved |  |
-| NFR-SPARK-001 | Draft | Should | 1:1 | `llr_39_nfr_backlog.13` | draft |  |
-| NFR-SPARK-002 | Draft | Could | 1:1 | `llr_39_nfr_backlog.14` | draft |  |
+| NFR-DEP-002 | Approved | Should | 1:1 | `llr_39_nfr.6` | implemented |  |
+| NFR-DEP-003 | Approved | Could | retired | Q-R7 (workflow/track1-docs-cleanup/questions.md A1) | — | Moot: no crate depends on readline or ncurses (no such dependency in any libs/*/alire.toml or libs/*/src), so keeping that support optional and isolated constrains nothing. |
+| NFR-QUAL-001 | Approved | Must | 1:1 | `llr_39_nfr_backlog.5` | approved |  |
+| NFR-QUAL-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.6` | approved |  |
+| NFR-QUAL-003 | Approved | Must | retired | Q-R8 (workflow/track1-docs-cleanup/questions.md A1) | — | "Zero CVEs in the first year" is not a property of the software and admits no oracle; the security posture rests on the absence of run-time errors of CONOPS §7.1 and the SPARK ladder (ADR-0003). |
+| NFR-QUAL-004 | Approved | Should | 1:1 | `llr_39_nfr_backlog.7` | approved |  |
+| NFR-SPARK-001 | Draft | Should | 1:1 | `llr_39_nfr_backlog.8` | draft |  |
+| NFR-SPARK-002 | Draft | Could | 1:1 | `llr_39_nfr_backlog.9` | draft |  |
 | NFR-ARCH-001 | Approved | Must | 1:1 | `llr_39_nfr.3` | implemented |  |
-| NFR-ARCH-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.15` | approved |  |
-| NFR-ARCH-003 | Approved | Should | 1:1 | `llr_39_nfr_backlog.16` | approved |  |
+| NFR-ARCH-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.10` | approved |  |
+| NFR-ARCH-003 | Approved | Should | retired | ADR-0002 (retired 2026-10-06) | — | Retired (Q-R10): the functional/simple interface beside the object-oriented one was the ADR-0002 applicative-parser idea, retired on 2026-10-06 and never implemented; the framework offers the one declaration API. |
 | NFR-ARCH-004 | Approved | Should | 1:1 | `llr_39_nfr.4` | implemented |  |
 
 ## `man-pages.sdoc`
@@ -663,7 +663,7 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-MAN-001 | Approved | Must | 1:1 | `llr_22_man_pages.1` | implemented |  |
 | FUNC-MAN-002 | Approved | Must | 1:1 | `llr_22_man_pages.2` | implemented |  |
-| FUNC-MAN-003 | Approved | Must | 1:1 | `llr_22_man_pages.3` | implemented |  |
+| FUNC-MAN-003 | Approved | Must | merge | `llr_22_man_pages.3` | implemented | merged: the FUNC-MKDN-003 no-runtime-exposure statement duplicated the no-runtime-flag and no-entry-point rule for Markdown; FUNC-MKDN-003 split: its distribution shape and one-binary selector stay in the Markdown document |
 | FUNC-MAN-004 | Approved | Must | 1:1 | `llr_22_man_pages.4` | implemented |  |
 | FUNC-MAN-005 | Approved | Must | 1:1 | `llr_22_man_pages.5` | implemented |  |
 | FUNC-MAN-006 | Approved | Must | 1:1 | `llr_22_man_pages.6` | implemented |  |
@@ -671,39 +671,39 @@ violations: 0
 | FUNC-MAN-008 | Approved | Must | 1:1 | `llr_22_man_pages.8` | implemented |  |
 | FUNC-MAN-009 | Approved | Must | 1:1 | `llr_22_man_pages.9` | implemented |  |
 | FUNC-MAN-010 | Approved | Must | 1:1 | `llr_22_man_pages.10` | implemented |  |
-| FUNC-MAN-011 | Approved | Must | 1:1 | `llr_22_man_pages.11` | implemented |  |
+| FUNC-MAN-011 | Approved | Must | merge | `llr_22_man_pages.11` | implemented | merged: FUNC-MAN-021 duplicated the configurable filename separator with its hyphen default |
 | FUNC-MAN-012 | Approved | Must | 1:1 | `llr_22_man_pages.12` | implemented |  |
 | FUNC-MAN-013 | Approved | Must | 1:1 | `llr_22_man_pages.13` | implemented |  |
 | FUNC-MAN-014 | Approved | Must | 1:1 | `llr_22_man_pages.14` | implemented |  |
-| FUNC-MAN-015 | Approved | Must | 1:1 | `llr_22_man_pages.15` | implemented |  |
-| FUNC-MAN-025 | Approved | Must | 1:1 | `llr_22_man_pages.24` | implemented |  |
-| REQ-MAN-001 | Approved | Must | 1:1 | `llr_22_man_pages.26` | implemented |  |
-| REQ-MAN-002 | Approved | Must | 1:1 | `llr_22_man_pages.27` | implemented |  |
-| REQ-MAN-003 | Approved | Must | 1:1 | `llr_22_man_pages.28` | implemented |  |
-| REQ-MAN-004 | Approved | Must | 1:1 | `llr_22_man_pages.29` | implemented |  |
-| REQ-MAN-005 | Approved | Should | 1:1 | `llr_22_man_pages.30` | implemented |  |
-| REQ-MAN-006 | Approved | Must | 1:1 | `llr_22_man_pages.31` | implemented |  |
-| REQ-MAN-007 | Approved | Must | 1:1 | `llr_22_man_pages.32` | implemented |  |
-| REQ-MAN-008 | Approved | Should | 1:1 | `llr_22_man_pages.33` | implemented |  |
-| REQ-MAN-009 | Draft | Must | 1:1 | `llr_22_man_pages.34` | implemented |  |
-| REQ-MAN-010 | Draft | Should | 1:1 | `llr_22_man_pages.35` | implemented |  |
-| REQ-MAN-011 | Draft | Should | 1:1 | `llr_22_man_pages.36` | implemented |  |
-| REQ-MAN-012 | Draft | Should | split | `llr_22_man_pages.37`, `llr_22_man_pages.38`, `llr_22_man_pages.39` | implemented | split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors |
-| REQ-MAN-013 | Draft | Should | split | `llr_22_man_pages.40`, `llr_22_man_pages.41` | implemented | split: strict-reader acceptance of the typed-value facets and their rendering are independent behaviors |
-| REQ-MAN-014 | Draft | Should | split | `llr_22_man_pages.42`, `llr_22_man_pages.43` | implemented | split: positional entry rendering and standalone environment entry rendering are independent behaviors |
-| REQ-MAN-015 | Draft | Should | split | `llr_22_man_pages.44`, `llr_22_man_pages.45` | implemented | split: strict-reader acceptance with value precedence and the root-page sections are independent behaviors |
-| REQ-MAN-016 | Draft | Must | 1:1 | `llr_22_man_pages.46` | implemented |  |
-| REQ-MAN-017 | Implemented | Should | 1:1 | `llr_22_man_pages.47` | implemented |  |
-| FUNC-MAN-016 | Approved | Should | 1:1 | `llr_22_man_pages.16` | implemented |  |
-| FUNC-MAN-017 | Approved | Should | 1:1 | `llr_22_man_pages.17` | implemented |  |
-| FUNC-MAN-018 | Approved | Should | 1:1 | `llr_22_man_pages.18` | implemented |  |
-| FUNC-MAN-019 | Approved | Should | 1:1 | `llr_22_man_pages.19` | implemented |  |
-| FUNC-MAN-020 | Approved | Should | 1:1 | `llr_22_man_pages.20` | implemented |  |
-| FUNC-MAN-026 | Approved | Should | 1:1 | `llr_22_man_pages.25` | implemented |  |
-| FUNC-MAN-021 | Approved | Could | 1:1 | `llr_22_man_pages.21` | implemented |  |
+| FUNC-MAN-015 | Approved | Must | merge | `llr_23_markdown_docs.34` | implemented | merged: FUNC-MAN-015 duplicated the byte-identical output contract for manual pages; split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors |
+| FUNC-MAN-025 | Approved | Must | 1:1 | `llr_22_man_pages.22` | implemented |  |
+| REQ-MAN-001 | Approved | Must | 1:1 | `llr_22_man_pages.24` | implemented |  |
+| REQ-MAN-002 | Approved | Must | merge | `llr_23_markdown_docs.39` | implemented | merged: REQ-MAN-002 duplicated the Aclida.CLI-free data path with a CLI-authored command-line surface; split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations |
+| REQ-MAN-003 | Approved | Must | 1:1 | `llr_22_man_pages.25` | implemented |  |
+| REQ-MAN-004 | Approved | Must | split | `llr_22_man_pages.26`, `llr_23_markdown_docs.45` | implemented | split: REQ-MAN-004's pure-ASCII ROFF encoding stays here, its single backend-independent golden set is stated format-neutrally with REQ-MKDN-005; split: REQ-MAN-004's single backend-independent golden set is stated format-neutrally here, its pure-ASCII ROFF encoding stays in the manual-page document; split: the backend-independent golden set and the single-backend build exemption are independent obligations |
+| REQ-MAN-005 | Approved | Should | split | `llr_23_markdown_docs.42`, `llr_23_markdown_docs.43` | implemented | merged: REQ-MAN-005 duplicated the checker-when-available rule for manual pages (its groff check lands here, its absence semantics in the absence statement); split: the lint check and its absence semantics are independent obligations; merged: REQ-MAN-005 duplicated the checker-when-available rule for manual pages (its absence semantics land here, its groff check in the check statement); split: the lint check and its absence semantics are independent obligations |
+| REQ-MAN-006 | Approved | Must | split | `llr_23_markdown_docs.40`, `llr_23_markdown_docs.41` | implemented | merged: REQ-MAN-006 duplicated the real-producer fixture rule and the golden coverage list for manual pages (its fixture rule lands here, its golden list with the escaping and determinism tests in the golden statement); split: the real-producer fixture source and the golden coverage list are independent obligations; merged: REQ-MAN-006 duplicated the real-producer fixture rule and the golden coverage list for manual pages (its golden list with the escaping and determinism tests lands here, its fixture rule in the fixture statement); split: the real-producer fixture source and the golden coverage list are independent obligations |
+| REQ-MAN-007 | Approved | Must | 1:1 | `llr_22_man_pages.27` | implemented |  |
+| REQ-MAN-008 | Approved | Should | 1:1 | `llr_22_man_pages.28` | implemented |  |
+| REQ-MAN-009 | Draft | Must | 1:1 | `llr_22_man_pages.29` | implemented |  |
+| REQ-MAN-010 | Draft | Should | 1:1 | `llr_22_man_pages.30` | implemented |  |
+| REQ-MAN-011 | Draft | Should | 1:1 | `llr_22_man_pages.31` | implemented |  |
+| REQ-MAN-012 | Draft | Should | split | `llr_22_man_pages.32`, `llr_22_man_pages.33`, `llr_22_man_pages.34` | implemented | split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors |
+| REQ-MAN-013 | Draft | Should | split | `llr_22_man_pages.35`, `llr_22_man_pages.36` | implemented | split: strict-reader acceptance of the typed-value facets and their rendering are independent behaviors |
+| REQ-MAN-014 | Draft | Should | split | `llr_22_man_pages.37`, `llr_22_man_pages.38` | implemented | split: positional entry rendering and standalone environment entry rendering are independent behaviors |
+| REQ-MAN-015 | Draft | Should | split | `llr_22_man_pages.39`, `llr_22_man_pages.40` | implemented | split: strict-reader acceptance with value precedence and the root-page sections are independent behaviors |
+| REQ-MAN-016 | Draft | Must | 1:1 | `llr_22_man_pages.41` | implemented |  |
+| REQ-MAN-017 | Implemented | Should | 1:1 | `llr_22_man_pages.42` | implemented |  |
+| FUNC-MAN-016 | Approved | Should | 1:1 | `llr_22_man_pages.15` | implemented |  |
+| FUNC-MAN-017 | Approved | Should | 1:1 | `llr_22_man_pages.16` | implemented |  |
+| FUNC-MAN-018 | Approved | Should | 1:1 | `llr_22_man_pages.17` | implemented |  |
+| FUNC-MAN-019 | Approved | Should | 1:1 | `llr_22_man_pages.18` | implemented |  |
+| FUNC-MAN-020 | Approved | Should | 1:1 | `llr_22_man_pages.19` | implemented |  |
+| FUNC-MAN-026 | Approved | Should | 1:1 | `llr_22_man_pages.23` | implemented |  |
+| FUNC-MAN-021 | Approved | Could | merge | `llr_22_man_pages.11` | implemented | merged: FUNC-MAN-021 duplicated the configurable filename separator with its hyphen default |
 | FUNC-MAN-022 | Approved | Could | 1:1 | `llr_22_man_pages_backlog.1` | approved |  |
-| FUNC-MAN-023 | Approved | Could | split | `llr_22_man_pages.22`, `llr_22_man_pages_backlog.2` | approved, implemented | split: caller-controlled section suppression is implemented while caller-controlled reordering is deferred |
-| FUNC-MAN-024 | Approved | Could | 1:1 | `llr_22_man_pages.23` | implemented |  |
+| FUNC-MAN-023 | Approved | Could | split | `llr_22_man_pages.20`, `llr_22_man_pages_backlog.2` | approved, implemented | split: caller-controlled section suppression is implemented while caller-controlled reordering is deferred |
+| FUNC-MAN-024 | Approved | Could | 1:1 | `llr_22_man_pages.21` | implemented |  |
 | FUNC-MAN-027 | Approved | Could | 1:1 | `llr_22_man_pages_backlog.3` | approved |  |
 
 ## `markdown-docs.sdoc`
@@ -712,37 +712,37 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-MKDN-001 | Approved | Must | split | `llr_23_markdown_docs.1`, `llr_23_markdown_docs.2` | implemented | split: the dump-derived input seam and the no-parallel-metadata rule are independent constraints |
 | FUNC-MKDN-002 | Approved | Must | split | `llr_23_markdown_docs.3`, `llr_23_markdown_docs.4` | implemented | split: the output dialect and its static-site consumability are independent promises |
-| FUNC-MKDN-003 | Approved | Must | split | `llr_23_markdown_docs.5`, `llr_23_markdown_docs.6`, `llr_23_markdown_docs.7` | implemented | split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties |
-| FUNC-MKDN-004 | Approved | Must | split | `llr_23_markdown_docs.8`, `llr_23_markdown_docs.9` | implemented | split: the coverage rule and the hidden-command exclusion are independent behaviors |
-| FUNC-MKDN-005 | Approved | Must | split | `llr_23_markdown_docs.10`, `llr_23_markdown_docs.11` | implemented | split: the header content and the no-fabrication rule are independent behaviors |
-| FUNC-MKDN-006 | Approved | Must | split | `llr_23_markdown_docs.12`, `llr_23_markdown_docs.13` | implemented | split: the mandatory subsection and the composition of the usage line are independent behaviors |
-| FUNC-MKDN-007 | Approved | Must | split | `llr_23_markdown_docs.14`, `llr_23_markdown_docs.15` | implemented | split: the section content and its conditional omission are independent behaviors |
-| FUNC-MKDN-008 | Draft | Must | split | `llr_23_markdown_docs.16`, `llr_23_markdown_docs.17`, `llr_23_markdown_docs.18`, `llr_23_markdown_docs.19` | implemented | split: the section content, the repeatable policy, the other occurrence policies and the negation spelling are independent behaviors |
-| FUNC-MKDN-016 | Approved | Must | split | `llr_23_markdown_docs.31`, `llr_23_markdown_docs.32` | implemented | split: the escaping rules and the no-truncation rule are independent behaviors |
-| FUNC-MKDN-017 | Approved | Must | split | `llr_23_markdown_docs.33`, `llr_23_markdown_docs.34` | implemented | split: the lossless rendering and the dump-escape decoding are independent behaviors |
-| FUNC-MKDN-018 | Approved | Must | split | `llr_23_markdown_docs.35`, `llr_23_markdown_docs.36` | implemented | split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors |
-| FUNC-MKDN-019 | Approved | Must | 1:1 | `llr_23_markdown_docs.37` | implemented |  |
-| FUNC-MKDN-009 | Approved | Should | 1:1 | `llr_23_markdown_docs.20` | implemented |  |
-| FUNC-MKDN-010 | Approved | Should | 1:1 | `llr_23_markdown_docs.21` | implemented |  |
-| FUNC-MKDN-011 | Approved | Should | 1:1 | `llr_23_markdown_docs.22` | implemented |  |
-| FUNC-MKDN-012 | Approved | Should | split | `llr_23_markdown_docs.23`, `llr_23_markdown_docs.24`, `llr_23_markdown_docs.25` | implemented | split: the section presence, the standalone scope selection and the name-fidelity rule are independent behaviors |
-| FUNC-MKDN-013 | Approved | Should | 1:1 | `llr_23_markdown_docs.26` | implemented |  |
-| FUNC-MKDN-014 | Approved | Should | split | `llr_23_markdown_docs.27`, `llr_23_markdown_docs.28` | implemented | split: the generated cross-links and the no-invented-references rule are independent behaviors |
-| FUNC-MKDN-015 | Approved | Should | split | `llr_23_markdown_docs.29`, `llr_23_markdown_docs.30` | implemented | split: the distinct inherited representation and the dump-derived selection are independent behaviors |
-| FUNC-MKDN-020 | Draft | Should | 1:1 | `llr_23_markdown_docs_backlog.1` | draft |  |
-| REQ-MKDN-001 | Approved | Must | split | `llr_23_markdown_docs.38`, `llr_23_markdown_docs.39`, `llr_23_markdown_docs.40` | implemented | split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations |
-| REQ-MKDN-002 | Approved | Must | split | `llr_23_markdown_docs.41`, `llr_23_markdown_docs.42` | implemented | split: the real-producer fixture source and the golden coverage list are independent obligations |
-| REQ-MKDN-003 | Approved | Should | split | `llr_23_markdown_docs.43`, `llr_23_markdown_docs.44` | implemented | split: the lint check and its absence semantics are independent obligations |
-| REQ-MKDN-004 | Approved | Must | 1:1 | `llr_23_markdown_docs.45` | implemented |  |
-| REQ-MKDN-005 | Approved | Must | split | `llr_23_markdown_docs.46`, `llr_23_markdown_docs.47` | implemented | split: the backend-independent golden set and the single-backend build exemption are independent obligations |
-| REQ-MKDN-006 | Approved | Must | split | `llr_23_markdown_docs.48`, `llr_23_markdown_docs.49` | implemented | split: the shared format-selection surface and the additive-format plus unknown-value rejection are independent obligations |
-| REQ-MKDN-007 | Draft | Should | split | `llr_23_markdown_docs.50`, `llr_23_markdown_docs.51`, `llr_23_markdown_docs.52` | implemented | split: the default hint, the optional-value placeholder and the delimiter part are independent facets |
-| REQ-MKDN-008 | Draft | Should | split | `llr_23_markdown_docs.53`, `llr_23_markdown_docs.54`, `llr_23_markdown_docs.55` | implemented | split: the section content, the inline-code references and the conditional omission are independent behaviors |
-| REQ-MKDN-009 | Draft | Should | split | `llr_23_markdown_docs.56`, `llr_23_markdown_docs.57` | implemented | split: the per-entry values list and the case-insensitivity plus no-re-derivation rule are independent behaviors |
-| REQ-MKDN-010 | Draft | Should | split | `llr_23_markdown_docs.58`, `llr_23_markdown_docs.59`, `llr_23_markdown_docs.60` | implemented | split: the Arguments row grammar, the ENVIRONMENT standalone grammar plus grouping, and the multi-valued-default plus hidden-skip rules are independent behaviors |
-| REQ-MKDN-011 | Draft | Should | split | `llr_23_markdown_docs.61`, `llr_23_markdown_docs.62` | implemented | split: the root-page facts and the fixed section order are independent behaviors |
-| REQ-MKDN-012 | Draft | Must | split | `llr_23_markdown_docs.63`, `llr_23_markdown_docs.64` | implemented | split: the non-goal exclusion and the golden-coverage plus format-parity obligations are independent obligations |
-| REQ-MKDN-013 | Implemented | Should | 1:1 | `llr_23_markdown_docs.65` | implemented |  |
+| FUNC-MKDN-003 | Approved | Must | split | `llr_22_man_pages.3`, `llr_23_markdown_docs.5`, `llr_23_markdown_docs.6` | implemented | merged: the FUNC-MKDN-003 no-runtime-exposure statement duplicated the no-runtime-flag and no-entry-point rule for Markdown; FUNC-MKDN-003 split: its distribution shape and one-binary selector stay in the Markdown document; split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties |
+| FUNC-MKDN-004 | Approved | Must | split | `llr_23_markdown_docs.7`, `llr_23_markdown_docs.8` | implemented | split: the coverage rule and the hidden-command exclusion are independent behaviors |
+| FUNC-MKDN-005 | Approved | Must | split | `llr_23_markdown_docs.9`, `llr_23_markdown_docs.10` | implemented | split: the header content and the no-fabrication rule are independent behaviors |
+| FUNC-MKDN-006 | Approved | Must | split | `llr_23_markdown_docs.11`, `llr_23_markdown_docs.12` | implemented | split: the mandatory subsection and the composition of the usage line are independent behaviors |
+| FUNC-MKDN-007 | Approved | Must | split | `llr_23_markdown_docs.13`, `llr_23_markdown_docs.14` | implemented | split: the section content and its conditional omission are independent behaviors |
+| FUNC-MKDN-008 | Draft | Must | split | `llr_23_markdown_docs.15`, `llr_23_markdown_docs.16`, `llr_23_markdown_docs.17`, `llr_23_markdown_docs.18` | implemented | split: the section content, the repeatable policy, the other occurrence policies and the negation spelling are independent behaviors |
+| FUNC-MKDN-016 | Approved | Must | split | `llr_23_markdown_docs.30`, `llr_23_markdown_docs.31` | implemented | split: the escaping rules and the no-truncation rule are independent behaviors |
+| FUNC-MKDN-017 | Approved | Must | split | `llr_23_markdown_docs.32`, `llr_23_markdown_docs.33` | implemented | split: the lossless rendering and the dump-escape decoding are independent behaviors |
+| FUNC-MKDN-018 | Approved | Must | split | `llr_23_markdown_docs.34`, `llr_23_markdown_docs.35` | implemented | merged: FUNC-MAN-015 duplicated the byte-identical output contract for manual pages; split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors; split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors |
+| FUNC-MKDN-019 | Approved | Must | 1:1 | `llr_23_markdown_docs.36` | implemented |  |
+| FUNC-MKDN-009 | Approved | Should | 1:1 | `llr_23_markdown_docs.19` | implemented |  |
+| FUNC-MKDN-010 | Approved | Should | 1:1 | `llr_23_markdown_docs.20` | implemented |  |
+| FUNC-MKDN-011 | Approved | Should | 1:1 | `llr_23_markdown_docs.21` | implemented |  |
+| FUNC-MKDN-012 | Approved | Should | split | `llr_23_markdown_docs.22`, `llr_23_markdown_docs.23`, `llr_23_markdown_docs.24` | implemented | split: the section presence, the standalone scope selection and the name-fidelity rule are independent behaviors |
+| FUNC-MKDN-013 | Approved | Should | 1:1 | `llr_23_markdown_docs.25` | implemented |  |
+| FUNC-MKDN-014 | Approved | Should | split | `llr_23_markdown_docs.26`, `llr_23_markdown_docs.27` | implemented | split: the generated cross-links and the no-invented-references rule are independent behaviors |
+| FUNC-MKDN-015 | Approved | Should | split | `llr_23_markdown_docs.28`, `llr_23_markdown_docs.29` | implemented | split: the distinct inherited representation and the dump-derived selection are independent behaviors |
+| FUNC-MKDN-020 | Draft | Should | 1:1 | `llr_23_markdown_docs.65` | implemented |  |
+| REQ-MKDN-001 | Approved | Must | split | `llr_23_markdown_docs.37`, `llr_23_markdown_docs.38`, `llr_23_markdown_docs.39` | implemented | split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations; merged: REQ-MAN-002 duplicated the Aclida.CLI-free data path with a CLI-authored command-line surface; split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations |
+| REQ-MKDN-002 | Approved | Must | split | `llr_23_markdown_docs.40`, `llr_23_markdown_docs.41` | implemented | merged: REQ-MAN-006 duplicated the real-producer fixture rule and the golden coverage list for manual pages (its fixture rule lands here, its golden list with the escaping and determinism tests in the golden statement); split: the real-producer fixture source and the golden coverage list are independent obligations; merged: REQ-MAN-006 duplicated the real-producer fixture rule and the golden coverage list for manual pages (its golden list with the escaping and determinism tests lands here, its fixture rule in the fixture statement); split: the real-producer fixture source and the golden coverage list are independent obligations |
+| REQ-MKDN-003 | Approved | Should | split | `llr_23_markdown_docs.42`, `llr_23_markdown_docs.43` | implemented | merged: REQ-MAN-005 duplicated the checker-when-available rule for manual pages (its groff check lands here, its absence semantics in the absence statement); split: the lint check and its absence semantics are independent obligations; merged: REQ-MAN-005 duplicated the checker-when-available rule for manual pages (its absence semantics land here, its groff check in the check statement); split: the lint check and its absence semantics are independent obligations |
+| REQ-MKDN-004 | Approved | Must | 1:1 | `llr_23_markdown_docs.44` | implemented |  |
+| REQ-MKDN-005 | Approved | Must | split | `llr_23_markdown_docs.45`, `llr_23_markdown_docs.46` | implemented | split: REQ-MAN-004's single backend-independent golden set is stated format-neutrally here, its pure-ASCII ROFF encoding stays in the manual-page document; split: the backend-independent golden set and the single-backend build exemption are independent obligations; split: the backend-independent golden set and the single-backend build exemption are independent obligations |
+| REQ-MKDN-006 | Approved | Must | split | `llr_23_markdown_docs.47`, `llr_23_markdown_docs.48` | implemented | split: the shared format-selection surface and the additive-format plus unknown-value rejection are independent obligations |
+| REQ-MKDN-007 | Draft | Should | split | `llr_23_markdown_docs.49`, `llr_23_markdown_docs.50`, `llr_23_markdown_docs.51` | implemented | split: the default hint, the optional-value placeholder and the delimiter part are independent facets |
+| REQ-MKDN-008 | Draft | Should | split | `llr_23_markdown_docs.52`, `llr_23_markdown_docs.53`, `llr_23_markdown_docs.54` | implemented | split: the section content, the inline-code references and the conditional omission are independent behaviors |
+| REQ-MKDN-009 | Draft | Should | split | `llr_23_markdown_docs.55`, `llr_23_markdown_docs.56` | implemented | split: the per-entry values list and the case-insensitivity plus no-re-derivation rule are independent behaviors |
+| REQ-MKDN-010 | Draft | Should | split | `llr_23_markdown_docs.57`, `llr_23_markdown_docs.58`, `llr_23_markdown_docs.59` | implemented | split: the Arguments row grammar, the ENVIRONMENT standalone grammar plus grouping, and the multi-valued-default plus hidden-skip rules are independent behaviors |
+| REQ-MKDN-011 | Draft | Should | split | `llr_23_markdown_docs.60`, `llr_23_markdown_docs.61` | implemented | split: the root-page facts and the fixed section order are independent behaviors |
+| REQ-MKDN-012 | Draft | Must | split | `llr_23_markdown_docs.62`, `llr_23_markdown_docs.63` | implemented | split: the non-goal exclusion and the golden-coverage plus format-parity obligations are independent obligations |
+| REQ-MKDN-013 | Implemented | Should | 1:1 | `llr_23_markdown_docs.64` | implemented |  |
 
 ## Synthesized statements (no legacy UID)
 
@@ -759,6 +759,7 @@ violations: 0
 | `hlr_10_docgen_markdown.9` | implemented | umbrella: groups FUNC-MKDN-016, FUNC-MKDN-017 |
 | `hlr_10_docgen_markdown.10` | implemented | umbrella: groups FUNC-MKDN-018, FUNC-MKDN-019 |
 | `hlr_10_docgen_markdown.11` | implemented | umbrella: groups REQ-MKDN-002, REQ-MKDN-003, REQ-MKDN-004, REQ-MKDN-005, REQ-MKDN-012 |
+| `hlr_10_docgen_markdown.12` | implemented | umbrella: groups FUNC-MKDN-020 |
 | `hlr_11_style.1` | implemented | umbrella: groups FUNC-STYLE-020, FUNC-STYLE-021, FUNC-STYLE-022, FUNC-STYLE-023, FUNC-STYLE-024, FUNC-STYLE-025, FUNC-STYLE-026, FUNC-STYLE-027, FUNC-STYLE-028 |
 | `hlr_11_style.2` | implemented | umbrella: groups FUNC-STYLE-010, FUNC-STYLE-011, FUNC-STYLE-015, FUNC-STYLE-016 |
 | `hlr_11_style.3` | implemented | umbrella: groups FUNC-STYLE-012, FUNC-STYLE-013, FUNC-STYLE-077, FUNC-STYLE-078, FUNC-STYLE-079 |
@@ -781,9 +782,9 @@ violations: 0
 | `hlr_12_reflow.10` | implemented | umbrella: groups FUNC-REFLOW-005, FUNC-REFLOW-006, FUNC-REFLOW-008 |
 | `hlr_12_reflow.11` | implemented | umbrella: groups FUNC-REFLOW-007 |
 | `hlr_13_nfr.1` | implemented | umbrella: groups NFR-COMPAT-001, NFR-COMPAT-002 |
-| `hlr_13_nfr.2` | implemented | umbrella: groups NFR-DEP-001, NFR-DEP-002, NFR-DEP-003 |
+| `hlr_13_nfr.2` | implemented | umbrella: groups NFR-DEP-001, NFR-DEP-002 (NFR-DEP-003 retired in pass-3: readline/ncurses moot, see legacy_dispositions.yaml) |
 | `hlr_13_nfr.3` | implemented | umbrella: groups NFR-ARCH-001, NFR-ARCH-002 |
-| `hlr_13_nfr.4` | implemented | umbrella: groups NFR-ARCH-003, NFR-ARCH-004 |
+| `hlr_13_nfr.4` | implemented | umbrella: groups NFR-ARCH-004 (NFR-ARCH-003 retired in pass-3: the functional/simple interface was the ADR-0002 applicative idea, see legacy_dispositions.yaml) |
 | `hlr_1_cli_commands.1` | implemented | umbrella: groups FUNC-CMD-001, FUNC-CMD-002, FUNC-CMD-003, FUNC-CMD-006, FUNC-CMD-007, FUNC-CMD-008 |
 | `hlr_1_cli_commands.2` | implemented | umbrella: groups FUNC-CMD-010, FUNC-CMD-011, FUNC-CMD-012, FUNC-CMD-013, FUNC-CMD-014, FUNC-CMD-015 |
 | `hlr_1_cli_commands.3` | implemented | umbrella: groups FUNC-CMD-009, FUNC-CMD-022 |
@@ -828,16 +829,15 @@ violations: 0
 | `hlr_5_cli_diagnostics.5` | implemented | umbrella: groups FUNC-I18N-001, FUNC-I18N-002, FUNC-I18N-003 |
 | `hlr_5_cli_diagnostics.6` | implemented | umbrella: groups FUNC-I18N-004, FUNC-I18N-005, FUNC-I18N-006 |
 | `hlr_6_cli_env_config.1` | implemented | umbrella: groups FUNC-ENV-001, FUNC-ENV-002, FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-005, FUNC-ENV-006, FUNC-ENV-007, FUNC-ENV-008, FUNC-ENV-009, FUNC-ENV-010, FUNC-ENV-011, FUNC-ENV-012, FUNC-ENV-013 and FUNC-ENV-014. |
-| `hlr_6_cli_env_config.2` | implemented | umbrella: groups REQ-ENVPREF-001 and REQ-ENVPREF-002. |
+| `hlr_6_cli_env_config.2` | implemented | umbrella: groups REQ-ENVPREF-001 and REQ-ENVPREF-002, and the option-bound environment binding FUNC-SHELL-002, FUNC-SHELL-002-A, FUNC-SHELL-002-B, FUNC-SHELL-002-C, FUNC-SHELL-002-D, FUNC-SHELL-002-E, FUNC-SHELL-002-F, FUNC-SHELL-002-G and FUNC-SHELL-002-H, absorbed from the shell HLR whose umbrella duplicated this one (Q-R5). |
 | `hlr_6_cli_env_config.3` | implemented | umbrella: groups FUNC-CONF-001, FUNC-CONF-002, FUNC-CONF-003, FUNC-CONF-010, FUNC-CONF-011, FUNC-CONF-012, FUNC-CONF-013, FUNC-CONF-020, FUNC-CONF-021, FUNC-CONF-030 and FUNC-CONF-051. |
 | `hlr_6_cli_env_config.4` | implemented | umbrella: groups FUNC-CONF-040. |
 | `hlr_6_cli_env_config.5` | implemented | umbrella: groups FUNC-CONF-052. |
-| `hlr_7_cli_shell.1` | implemented | umbrella: groups FUNC-SHELL-002, FUNC-SHELL-002-A, FUNC-SHELL-002-B, FUNC-SHELL-002-C, FUNC-SHELL-002-D, FUNC-SHELL-002-E, FUNC-SHELL-002-F, FUNC-SHELL-002-G, FUNC-SHELL-002-H. |
-| `hlr_7_cli_shell.2` | implemented | umbrella: groups FUNC-SHELL-003, FUNC-SHELL-003-A, FUNC-SHELL-003-B, FUNC-SHELL-003-C, FUNC-SHELL-003-D, FUNC-SHELL-003-E, FUNC-SHELL-003-F. |
-| `hlr_7_cli_shell.3` | implemented | umbrella: groups FUNC-SHELL-011, FUNC-SHELL-011-A, FUNC-SHELL-011-B, FUNC-SHELL-011-C, FUNC-SHELL-011-D, FUNC-SHELL-011-E, FUNC-SHELL-011-F, FUNC-SHELL-011-G. |
-| `hlr_7_cli_shell.4` | implemented | umbrella: groups FUNC-SHELL-001, FUNC-SHELL-004, FUNC-SHELL-009, FUNC-SHELL-012, FUNC-SHELL-013, FUNC-SHELL-016. |
-| `hlr_7_cli_shell.5` | implemented | umbrella: groups FUNC-SHELL-005, FUNC-SHELL-014, FUNC-SHELL-015, FUNC-SHELL-017, FUNC-SHELL-018, FUNC-SHELL-019, FUNC-SHELL-020. |
-| `hlr_7_cli_shell.6` | implemented | umbrella: groups FUNC-SHELL-006, FUNC-SHELL-007, FUNC-SHELL-008, FUNC-SHELL-010. |
+| `hlr_7_cli_shell.1` | implemented | umbrella: groups FUNC-SHELL-003, FUNC-SHELL-003-A, FUNC-SHELL-003-B, FUNC-SHELL-003-C, FUNC-SHELL-003-D, FUNC-SHELL-003-E, FUNC-SHELL-003-F. |
+| `hlr_7_cli_shell.2` | implemented | umbrella: groups FUNC-SHELL-011, FUNC-SHELL-011-A, FUNC-SHELL-011-B, FUNC-SHELL-011-C, FUNC-SHELL-011-D, FUNC-SHELL-011-E, FUNC-SHELL-011-F, FUNC-SHELL-011-G. |
+| `hlr_7_cli_shell.3` | implemented | umbrella: groups FUNC-SHELL-001, FUNC-SHELL-004, FUNC-SHELL-009, FUNC-SHELL-012, FUNC-SHELL-013, FUNC-SHELL-016. |
+| `hlr_7_cli_shell.4` | implemented | umbrella: groups FUNC-SHELL-005, FUNC-SHELL-014, FUNC-SHELL-015, FUNC-SHELL-017, FUNC-SHELL-018, FUNC-SHELL-019, FUNC-SHELL-020. |
+| `hlr_7_cli_shell.5` | implemented | umbrella: groups FUNC-SHELL-006, FUNC-SHELL-007, FUNC-SHELL-008, FUNC-SHELL-010. |
 | `hlr_8_cli_ir_dump.1` | implemented | umbrella: groups REQ-IRJSON-002, REQ-IRJSON-003 |
 | `hlr_8_cli_ir_dump.2` | implemented | umbrella: groups REQ-IRJSON-007 |
 | `hlr_8_cli_ir_dump.3` | implemented | umbrella: groups REQ-IRJSON-008 |
@@ -860,9 +860,9 @@ violations: 0
 | `hlr_9_docgen_man.7` | implemented | umbrella: groups REQ-MAN-009, REQ-MAN-010, REQ-MAN-011, REQ-MAN-012, REQ-MAN-013, REQ-MAN-014, REQ-MAN-015, REQ-MAN-016 |
 | `hlr_9_docgen_man.8` | implemented | umbrella: groups REQ-MAN-017 |
 | `hlr_9_docgen_man.9` | implemented | umbrella: groups FUNC-MAN-023, FUNC-MAN-024 |
-| `hlr_10_docgen_markdown_backlog.1` | draft | umbrella: groups FUNC-MKDN-020 |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
-| `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003, NFR-COMPAT-004 |
-| `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-003, NFR-QUAL-004 |
+| `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
+| `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.4` | draft | umbrella: groups NFR-SPARK-001, NFR-SPARK-002 |
 | `hlr_9_docgen_man_backlog.1` | approved | umbrella: groups FUNC-MAN-022, FUNC-MAN-023, FUNC-MAN-027 |
+| `llr_36_reflow_ansi_backlog.1` | approved | synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4 |

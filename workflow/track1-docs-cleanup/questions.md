@@ -49,3 +49,24 @@ A2 (human, 2026-10-06) — X1–X4 go to a separate immediate code task
 in the five crates, plus the other code findings), run in parallel with
 pass-2/3. A green CI is a precondition for the Track 2 campaign; it does not
 block Track 1's merge.
+
+## Pass-3 gate (orchestrator, 2026-10-06) — OPEN
+
+Q3 — Approve pass-3 as applied (`pass3-report.md`)? Points that need your
+eye:
+- (a) Renumbering: the engine rejects gaps in description keys (E-DESCKEY),
+  so the orchestrator ruled that removals shift the tail of their own
+  container; 194 ids moved in 9 files and 555 `--@covers` lines followed.
+  Accept, or prefer another scheme?
+- (b) K4 (hooks) was resolved toward the code: at the parse/validation hook
+  points `Short_Circuit`/`Error` end the run with the usage-error code; at
+  the handler hook points `Short_Circuit` only skips the remaining hooks.
+  Is ending with the usage-error code on a deliberate `Short_Circuit`
+  intended (else it is a code defect for Track 2)?
+- (c) New contradiction found: `llr_3_hooks.1` says a parse-time hook can
+  rewrite the argument vector, `llr_3_hooks.10` excludes it. Which holds?
+  (pass-4 applies the answer.)
+- (d) `hlr_7_cli_shell.1` was deleted rather than narrowed (no child left
+  after the Q-R5 reparent).
+- (e) NFR-COMPAT-002 keeps Draft A's "no compiler-specific package" clause,
+  which overlaps `llr_39_nfr.1`. Keep or drop?

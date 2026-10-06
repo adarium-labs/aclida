@@ -41,7 +41,11 @@ description:
       status: implemented
       origin: synthesized
       decision: >-
-        umbrella: groups REQ-ENVPREF-001 and REQ-ENVPREF-002.
+        umbrella: groups REQ-ENVPREF-001 and REQ-ENVPREF-002, and the
+        option-bound environment binding FUNC-SHELL-002, FUNC-SHELL-002-A,
+        FUNC-SHELL-002-B, FUNC-SHELL-002-C, FUNC-SHELL-002-D, FUNC-SHELL-002-E,
+        FUNC-SHELL-002-F, FUNC-SHELL-002-G and FUNC-SHELL-002-H, absorbed from
+        the shell HLR whose umbrella duplicated this one (Q-R5).
 
   3:
     text: |-

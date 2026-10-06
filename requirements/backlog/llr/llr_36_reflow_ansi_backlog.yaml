@@ -1,0 +1,37 @@
+# Approved remainder of the ansi document
+# docs/requirements/02-functional/reflow/ansi.sdoc.
+#
+# Companion of requirements/llr/llr_36_reflow_ansi.yaml. Pass-1 contradiction
+# K12 (workflow/track1-docs-cleanup/pass1-reqs.md): llr_36_reflow_ansi.1
+# recognises only CSI and two-byte Fe sequences, so an OSC 8 hyperlink built by
+# the style library (llr_28_style_ansi.3/.4) is mis-measured by reflow. The
+# human gate chose to add a backlog statement (A1, Q-R3 (b)); it is synthesized,
+# no legacy requirement states it.
+visibility: api
+context: |-
+  ANSI string sequences in reflowed text: the escape-string families the style
+  library already recognises (OSC, DCS, SOS, PM, APC) and that the reflow
+  tokeniser does not handle yet.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/ansi.sdoc
+description:
+  1:
+    text: |-
+      The reflow library shall treat each ANSI string sequence — OSC (introducer
+      ``ESC ]``), DCS (``ESC P``), SOS (``ESC X``), PM (``ESC ^``) or APC
+      (``ESC _``), terminated by the String Terminator ``ESC \`` or, for OSC
+      only, by ``BEL`` (0x07) — as one ``Ansi_Escape`` token of zero visible
+      width that is never broken across lines and is never pushed onto the
+      active-style stack.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Tokenise
+      - Aclida.Reflow.Wrap
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: "synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4"
+      status_note: "implementation pending on branch fix/ci-green-code-findings; promote after merge"

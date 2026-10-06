@@ -194,7 +194,7 @@ description:
       ``Termicap.Downsampling.Downsample`` — never re-implementing the
       downsampling algorithm — and then inspect the ``Level``
       discriminant of the returned ``Downsampled_Color`` to emit the matching
-      SGR form (FUNC-STYLE-023).
+      SGR form (llr_26_style_render.4).
     parent_req:
       - hlr_11_style.1
     verification: test

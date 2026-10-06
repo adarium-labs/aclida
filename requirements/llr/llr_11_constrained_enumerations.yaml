@@ -106,8 +106,8 @@ description:
     text: |-
       The alias mechanism shall be available for all consumers of the
       constrained-enumerations package — CLI arguments and options, standalone
-      typed environment variables (FUNC-ENV-002), and Boolean environment
-      variables implemented as enumerations instantiations (FUNC-ENV-007) — and
+      typed environment variables (llr_17_env.2), and Boolean environment
+      variables implemented as enumerations instantiations (llr_17_env.10 to llr_17_env.13) — and
       is not limited to the environment-variable feature.
     parent_req:
       - hlr_3_cli_validation.3
@@ -206,13 +206,13 @@ description:
       The framework shall treat value descriptions as display-only, never
       affecting parsing, string-to-enum conversion, validation, alias
       resolution or representation resolution in any way; the description facet
-      composes independently with FUNC-CE-001 (aliases) and with the
+      composes independently with llr_11_constrained_enumerations.1 to llr_11_constrained_enumerations.4 (aliases) and with the
       ``Set_Value_Representation`` / ``Representation_Of`` configuration,
       configuring one facet without altering the others; and the capability is
       available for all consumers of the constrained-enumerations package (CLI
       arguments, CLI options, standalone typed environment variables per
-      FUNC-ENV-002), not limited to any single feature. The single-line
-      allowed-values display of FUNC-HELP-006 remains the mandated fallback when
+      llr_17_env.2), not limited to any single feature. The single-line
+      allowed-values display of llr_12_help.5 remains the mandated fallback when
       no descriptions are registered.
     parent_req:
       - hlr_3_cli_validation.3

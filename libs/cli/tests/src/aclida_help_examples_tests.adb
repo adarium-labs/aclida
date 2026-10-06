@@ -91,7 +91,7 @@ package body Aclida_Help_Examples_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Help_Shows_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_12_help.3 llr_21_command_ir_json_dump.19
+      --@covers llr_12_help.18 llr_21_command_ir_json_dump.19
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root_Block  : constant String :=
@@ -115,7 +115,7 @@ package body Aclida_Help_Examples_Tests is
    end Test_Help_Shows_Examples;
 
    procedure Test_Get_Examples_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_12_help.3 llr_21_command_ir_json_dump.19
+      --@covers llr_12_help.18 llr_21_command_ir_json_dump.19
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
@@ -129,7 +129,7 @@ package body Aclida_Help_Examples_Tests is
    end Test_Get_Examples_In_Order;
 
    procedure Test_Builtin_Completion_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_12_help.3 llr_21_command_ir_json_dump.19
+      --@covers llr_12_help.18 llr_21_command_ir_json_dump.19
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Captured_Run := Run_Captured (New_App, "completion --help");
@@ -156,7 +156,7 @@ package body Aclida_Help_Examples_Tests is
    end Test_Builtin_Completion_Help;
 
    procedure Test_Builtin_Help_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_12_help.3 llr_21_command_ir_json_dump.19
+      --@covers llr_12_help.18 llr_21_command_ir_json_dump.19
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Captured_Run := Run_Captured (New_App, "help --help");
@@ -167,7 +167,7 @@ package body Aclida_Help_Examples_Tests is
    end Test_Builtin_Help_Help;
 
    procedure Test_Dump_Carries_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.19 llr_12_help.3 llr_21_command_ir_json_dump.19
+      --@covers llr_12_help.18 llr_21_command_ir_json_dump.19
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Captured_Run := Run_Captured (New_App, "__dump-registry");

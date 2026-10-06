@@ -147,7 +147,7 @@ package body Aclida_Help_Tests is
    end Register_Tests;
 
    procedure Test_Generate_Help_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -157,7 +157,7 @@ package body Aclida_Help_Tests is
    end Test_Generate_Help_Default;
 
    procedure Test_Generate_Help_Not_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -168,7 +168,7 @@ package body Aclida_Help_Tests is
    end Test_Generate_Help_Not_Empty;
 
    procedure Test_Help_Contains_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -180,7 +180,7 @@ package body Aclida_Help_Tests is
    end Test_Help_Contains_Name;
 
    procedure Test_Help_Contains_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -194,7 +194,7 @@ package body Aclida_Help_Tests is
    end Test_Help_Contains_Options;
 
    procedure Test_Help_Contains_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -243,7 +243,7 @@ package body Aclida_Help_Tests is
    end Register_Tests;
 
    procedure Test_Terminal_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -255,7 +255,7 @@ package body Aclida_Help_Tests is
    end Test_Terminal_Format;
 
    procedure Test_Terminal_Color_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -268,7 +268,7 @@ package body Aclida_Help_Tests is
    end Test_Terminal_Color_Format;
 
    procedure Test_Man_Page_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -282,7 +282,7 @@ package body Aclida_Help_Tests is
    end Test_Man_Page_Format;
 
    procedure Test_Markdown_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -294,7 +294,7 @@ package body Aclida_Help_Tests is
    end Test_Markdown_Format;
 
    procedure Test_Markdown_Tables_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -339,7 +339,7 @@ package body Aclida_Help_Tests is
    end Register_Tests;
 
    procedure Test_Add_Example (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Data : Command_Help_Data := Empty_Help_Data;
@@ -350,7 +350,7 @@ package body Aclida_Help_Tests is
    end Test_Add_Example;
 
    procedure Test_Examples_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -370,7 +370,7 @@ package body Aclida_Help_Tests is
    end Test_Examples_In_Help;
 
    procedure Test_Multiple_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Data : Command_Help_Data := Empty_Help_Data;
@@ -382,7 +382,7 @@ package body Aclida_Help_Tests is
    end Test_Multiple_Examples;
 
    procedure Test_See_Also_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -433,7 +433,7 @@ package body Aclida_Help_Tests is
    end Register_Tests;
 
    procedure Test_Default_Template (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Template : constant Help_Template := Default_Template;
@@ -449,7 +449,7 @@ package body Aclida_Help_Tests is
    end Test_Default_Template;
 
    procedure Test_Minimal_Template (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Template : constant Help_Template := Minimal_Template;
@@ -462,7 +462,7 @@ package body Aclida_Help_Tests is
    end Test_Minimal_Template;
 
    procedure Test_Custom_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Config : constant Help_Config := Make_Config (Format_Terminal, 120);
@@ -472,7 +472,7 @@ package body Aclida_Help_Tests is
    end Test_Custom_Width;
 
    procedure Test_Section_Visibility (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -547,7 +547,7 @@ package body Aclida_Help_Tests is
    end Register_Tests;
 
    procedure Test_Subcommand_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -560,7 +560,7 @@ package body Aclida_Help_Tests is
    end Test_Subcommand_Help;
 
    procedure Test_Subcommand_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : constant Command_Registry := Create_Test_Registry;
@@ -618,7 +618,7 @@ package body Aclida_Help_Tests is
    end Register_Tests;
 
    procedure Test_Arity_Description_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.5
+      --@covers llr_12_help.4
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Optional_Arity : constant Ari.Arity := (Kind => Ari.Zero_Or_One);
@@ -628,7 +628,7 @@ package body Aclida_Help_Tests is
    end Test_Arity_Description_Optional;
 
    procedure Test_Arity_Description_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.5
+      --@covers llr_12_help.4
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Required_Arity : constant Ari.Arity := Ari.Exactly (1);
@@ -638,7 +638,7 @@ package body Aclida_Help_Tests is
    end Test_Arity_Description_Required;
 
    procedure Test_Arity_Description_Variadic (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.5
+      --@covers llr_12_help.4
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Variadic_Arity : constant Ari.Arity := (Kind => Ari.One_Or_More);
@@ -649,7 +649,7 @@ package body Aclida_Help_Tests is
    end Test_Arity_Description_Variadic;
 
    procedure Test_Format_Positional_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.5
+      --@covers llr_12_help.4
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Test_Arg  : constant Arg.Argument_Access :=
@@ -665,7 +665,7 @@ package body Aclida_Help_Tests is
    end Test_Format_Positional_Argument;
 
    procedure Test_Format_Negatable_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.5
+      --@covers llr_12_help.4
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Create a negatable flag (No_Negation = False is default)
@@ -682,7 +682,7 @@ package body Aclida_Help_Tests is
    end Test_Format_Negatable_Flag;
 
    procedure Test_Format_Deprecated_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.5
+      --@covers llr_12_help.4
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Deprecated_Arg : constant Arg.Argument_Access :=
@@ -699,7 +699,7 @@ package body Aclida_Help_Tests is
    end Test_Format_Deprecated_Argument;
 
    procedure Test_Format_Flag_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.5
+      --@covers llr_12_help.4
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Create a flag with hidden default
@@ -768,7 +768,7 @@ package body Aclida_Help_Tests is
    end Register_Tests;
 
    procedure Test_Option_Allowed_Values_Display (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
+      --@covers llr_12_help.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Test that options display arity and description in help
@@ -793,7 +793,7 @@ package body Aclida_Help_Tests is
    end Test_Option_Allowed_Values_Display;
 
    procedure Test_Deprecated_Option_Display (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
+      --@covers llr_12_help.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Test deprecated argument formatting
@@ -811,7 +811,7 @@ package body Aclida_Help_Tests is
    end Test_Deprecated_Option_Display;
 
    procedure Test_Deprecated_Flag_Display (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
+      --@covers llr_12_help.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Create a deprecated flag
@@ -829,7 +829,7 @@ package body Aclida_Help_Tests is
    end Test_Deprecated_Flag_Display;
 
    procedure Test_Deprecated_Command_Display (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
+      --@covers llr_12_help.5
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Create a registry with a deprecated subcommand
@@ -898,7 +898,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-HELP-009)
    procedure Test_Help_Option_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.9
+      --@covers llr_12_help.8
       pragma Unreferenced (T);
       --  Create options and assign categories via Set_Category
       Conn_Opt : constant Arg.Argument_Access :=
@@ -939,7 +939,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-HELP-009)
    procedure Test_Help_Uncategorized_Options_Default_Header (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.9
+      --@covers llr_12_help.8
       pragma Unreferenced (T);
       --  Create a mix of categorized and uncategorized options
       Categorized_Opt   : constant Arg.Argument_Access :=
@@ -981,7 +981,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-HELP-009)
    procedure Test_Help_Category_Reassignment (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.9
+      --@covers llr_12_help.8
       pragma Unreferenced (T);
       Opt_1 : constant Arg.Argument_Access :=
         String_Args.Create_Option
@@ -1078,7 +1078,7 @@ package body Aclida_Help_Tests is
    end Test_Default_Value_In_Help;
 
    procedure Test_Enum_Representations_Appear_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Enum_Arg : constant Arg.Argument_Access :=
@@ -1108,7 +1108,7 @@ package body Aclida_Help_Tests is
    --  no default part (AC6).
    --  @relation(FUNC-HELP-020)
    procedure Test_Legacy_Format_Reads_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.20
+      --@covers llr_12_help.19
       pragma Unreferenced (T);
       Hinted_Opt : constant Arg.Argument_Access :=
         String_Args.Create_Option
@@ -1144,7 +1144,7 @@ package body Aclida_Help_Tests is
    --  and positionals); a single default keeps its one-value text.
    --  @relation(FUNC-HELP-007)
    procedure Test_Multi_Value_Default_Display (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       pragma Unreferenced (T);
       Two      : String_Args.Value_Vector;
       One      : String_Args.Value_Vector;
@@ -1251,7 +1251,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-SHELL-002-E)
    procedure Test_Explicit_Env_Name_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
@@ -1276,7 +1276,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-SHELL-002-E)
    procedure Test_Derived_Env_Name_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_20_shell.5
       pragma Unreferenced (T);
       App        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
@@ -1300,7 +1300,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-SHELL-002-E) @relation(FUNC-SHELL-002-G)
    procedure Test_Sensitive_Env_Name_No_Value_In_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6 llr_20_shell.8
+      --@covers llr_20_shell.5 llr_20_shell.7
       pragma Unreferenced (T);
       Env_Var_Name  : constant String := "APP_SECRET_TOKEN";
       Env_Var_Value : constant String := "super-secret-value-12345";
@@ -1334,7 +1334,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
    procedure Test_Env_Section_Disabled_By_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.10 llr_20_shell.6
+      --@covers llr_12_help.9 llr_20_shell.5
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
@@ -1356,7 +1356,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
    procedure Test_Env_Section_Enabled_Renders_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.10 llr_20_shell.6
+      --@covers llr_12_help.9 llr_20_shell.5
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));

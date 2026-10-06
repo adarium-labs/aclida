@@ -7,8 +7,9 @@
 # umbrella in hlr_13_nfr.yaml), verification and implemented_by.
 visibility: api
 context: |-
-  The quality attributes the framework realizes in code: compiler neutrality,
-  a minimal dependency surface, the separation of parsing, validation and
+  The quality attributes the framework realizes in code: compiler neutrality
+  and the Ada 2022 language baseline, a minimal dependency surface with pure
+  packages where possible, the separation of parsing, validation and
   execution, and the in-memory execution seam. Audited against the trace matrix
   (output/traceability-matrix.csv) and the sources under libs/.
 meta:
@@ -92,5 +93,45 @@ description:
       - Aclida.Terminal
     meta:
       legacy: [NFR-ARCH-004]
+      priority: should
+      status: implemented
+
+  # --- NFR-COMPAT-002 ---
+  5:
+    text: |-
+      The framework shall build its library crates in Ada 2022 mode, as its
+      minimum language version, with a GNAT toolchain no older than the one
+      matching the crates' pinned SPARK prover (GNAT 15, as implied by
+      ``gnatprove ^15.1.0``), and with no compiler-specific package.
+    parent_req:
+      - hlr_13_nfr.1
+    verification:
+      - method: review
+        justification: "every libs/*/*.gpr passes -gnat2022; every libs/*/alire.toml that pins the prover pins gnatprove ^15.1.0 (and sparklib ^15.1.0); the toolchain Alire resolves today is GNAT 16.1.0, which satisfies the GNAT 15 floor"
+    implemented_by:
+      - Aclida.CLI
+      - Aclida
+    meta:
+      legacy: [NFR-COMPAT-002]
+      priority: must
+      status: implemented
+      decision: "amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0)"
+
+  # --- NFR-DEP-002 ---
+  6:
+    text: |-
+      The framework shall use pure Ada packages (``pragma Pure``) when possible
+      to maximize portability.
+    parent_req:
+      - hlr_13_nfr.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found; verified by inspecting the implemented_by units, each declaring pragma Pure (libs/cli/src/aclida-cli.ads:29, aclida-cli-commands.ads:20, aclida-cli-parsing.ads:31)"
+    implemented_by:
+      - Aclida.CLI
+      - Aclida.CLI.Commands
+      - Aclida.CLI.Parsing
+    meta:
+      legacy: [NFR-DEP-002]
       priority: should
       status: implemented

@@ -9,15 +9,11 @@ description:
   1:
     text: |-
       The framework shall allow an application to declare non-executable,
-      help-only entries ("topics") that are registered like subcommands, listed
-      separately from runnable subcommands in the help output, and whose
-      free-form long description text is emitted when the topic is dispatched,
-      without a usage line, an options table or a handler. A topic is declared
-      explicitly and is never inferred from a missing handler; dispatching a
-      topic emits its long description and returns success; topics are surfaced
-      through a dedicated help section, built-in help routing and shell
-      completion; and a resolved command with no handler and a mode other than
-      the topic mode is a runtime diagnostic error.
+      help-only entries ("topics") that are registered like subcommands and
+      declared explicitly, never inferred from a missing handler; their dispatch
+      is llr_13_help_topics.4, their help section llr_13_help_topics.5 and
+      llr_13_help_topics.6, their completion llr_13_help_topics.8, and the
+      diagnostic for a handler-less non-topic command llr_13_help_topics.9.
     parent_req:
       - hlr_4_cli_help.8
     verification:
@@ -99,7 +95,10 @@ description:
       `Get_Mode` is `Mode_Topic`, the framework shall bypass normal execution
       entirely, emitting the topic's `Long_Description` as raw text to the
       standard output stream and returning `Exit_Success`, without invoking any
-      handler, hook or middleware stage of subcommand execution. The bypass
+      handler or middleware stage and without running the ``On_Post_Parse`` and
+      later hooks nor ``On_Finalize`` (ADR-0022); the ``On_Initialize`` and
+      ``On_Pre_Parse`` hooks, which run before command resolution, still run.
+      The bypass
       happens at the dispatch level of `Run` itself and does not re-enter the
       help rendering path: a topic gets no usage line, no options table and no
       `Help_Document`, and the emitted output is the long description and nothing

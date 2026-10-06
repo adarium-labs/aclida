@@ -35,19 +35,18 @@ description:
     text: |-
       The framework shall keep its dependency surface minimal and portable,
       relying on the Ada standard library and a small set of compiler-neutral
-      crates, using pure packages where possible, and isolating any
-      platform-specific library behind an optional seam.
+      crates and using pure packages where possible.
     source:
       - CONOPS §7.2
     meta:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups NFR-DEP-001, NFR-DEP-002, NFR-DEP-003"
+      decision: "umbrella: groups NFR-DEP-001, NFR-DEP-002 (NFR-DEP-003 retired in pass-3: readline/ncurses moot, see legacy_dispositions.yaml)"
   3:
     text: |-
       The framework shall strictly separate parsing, validation and command
-      execution into distinct mechanisms and keep parsed data structures
+      execution into distinct mechanisms and keep the parsed command model
       immutable during the execution phase.
     source:
       - CONOPS §7.1
@@ -59,9 +58,8 @@ description:
       decision: "umbrella: groups NFR-ARCH-001, NFR-ARCH-002"
   4:
     text: |-
-      The framework shall offer both a simple and an object-oriented interface
-      and support running a program in memory for testing, without spawning a
-      real process.
+      The framework shall support running a program in memory for testing,
+      without spawning a real process.
     source:
       - CONOPS §6.1
       - CONOPS §7.1
@@ -69,4 +67,4 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups NFR-ARCH-003, NFR-ARCH-004"
+      decision: "umbrella: groups NFR-ARCH-004 (NFR-ARCH-003 retired in pass-3: the functional/simple interface was the ADR-0002 applicative idea, see legacy_dispositions.yaml)"

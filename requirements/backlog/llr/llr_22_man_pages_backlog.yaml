@@ -34,7 +34,8 @@ description:
   2:
     text: |-
       The documentation tool shall let the caller reorder the optional sections
-      (ENVIRONMENT, EXAMPLES, EXIT STATUS, SEE ALSO, AUTHORS, CONSTRAINTS,
+      (ENVIRONMENT, FILES, EXAMPLES, EXIT STATUS, STANDARDS, HISTORY, BUGS,
+      the custom sections, SEE ALSO, AUTHORS, COPYRIGHT, CONSTRAINTS,
       SHORTCUTS, NOTES and METADATA) analogously to the help pipeline's
       section-customization capability, while the mandatory NAME, SYNOPSIS,
       DESCRIPTION and OPTIONS sections stay fixed.

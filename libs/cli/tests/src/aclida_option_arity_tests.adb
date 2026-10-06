@@ -792,7 +792,7 @@ package body Aclida_Option_Arity_Tests is
    --  occurrence for a Single option.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H)
    procedure Test_AC10_Source_List_Is_One_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.9 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.8 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_PAIR", "a");
@@ -847,7 +847,7 @@ package body Aclida_Option_Arity_Tests is
    --  Repeatable option.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H)
    procedure Test_AC11_Repeatable_Source_Values_Each_One_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.9 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.8 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_TAG", "a:b:c");
@@ -884,7 +884,7 @@ package body Aclida_Option_Arity_Tests is
    --  FUNC-SHELL-002-H AC3: Single arity-1 option: no decoding.
    --  @relation(FUNC-SHELL-002-H)
    procedure Test_Shell_002H_AC3_Single_Value_Not_Decoded (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.9
+      --@covers llr_20_shell.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Name : constant Args.Argument_Access := New_Opt ("name", Policy => Occ.Single);
@@ -1109,7 +1109,7 @@ package body Aclida_Option_Arity_Tests is
    --  values in the one occurrence, arity violation.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-SHELL-002-H) @relation(FUNC-PARSE-015)
    procedure Test_AC14_Env_Delimited_Elements (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.9 llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.8 llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_TAGS", "a,b:c");
@@ -1278,7 +1278,7 @@ package body Aclida_Option_Arity_Tests is
    --  unchanged: treated as unset unless Allow_Empty_Env.
    --  @relation(FUNC-PARSE-030) @relation(FUNC-SHELL-002-F)
    procedure Test_030_AC7_Empty_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.7 llr_8_parse.48 llr_8_parse.49
+      --@covers llr_20_shell.6 llr_8_parse.48 llr_8_parse.49
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_NAME", "");
@@ -1325,7 +1325,7 @@ package body Aclida_Option_Arity_Tests is
    --  Default_Hint together, is a compile-time rejection: not testable here.)
    --  @relation(FUNC-HELP-020)
    procedure Test_Help_020_AC4_Required_With_Hint_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.20
+      --@covers llr_12_help.19
       pragma Unreferenced (T);
       Accepted : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"y", Required => True, Default_Hint => "");
@@ -1339,7 +1339,7 @@ package body Aclida_Option_Arity_Tests is
    --  nothing: no value, value source Unset; it does not satisfy Required.
    --  @relation(FUNC-HELP-020)
    procedure Test_Help_020_AC2_Hint_Binds_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.20
+      --@covers llr_12_help.19
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Source : constant Args.Argument_Access :=

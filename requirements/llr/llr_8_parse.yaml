@@ -64,7 +64,7 @@ description:
     text: |-
       The framework shall implement variadic positional arguments whose declared
       arity is an exact count, a minimum count, a maximum count or a range
-      count, honoring the ``++`` separator (FUNC-PARSE-020) when collecting
+      count, honoring the ``++`` separator (llr_8_parse.23) when collecting
       their values.
     parent_req:
       - hlr_2_cli_parsing.2
@@ -232,7 +232,7 @@ description:
       The framework shall support negatable boolean flags with automatic
       ``--no-<flag>`` counterparts, a mark for negatable or non-negatable, and
       occurrence counting for flags whose occurrence policy is ``Repeatable``
-      (FUNC-PARSE-025).
+      (llr_8_parse.33).
     parent_req:
       - hlr_2_cli_parsing.3
     verification: test
@@ -247,10 +247,10 @@ description:
   13:
     text: |-
       The framework shall support options that accept multiple values through
-      repeated specification for a ``Repeatable`` option (FUNC-PARSE-025),
+      repeated specification for a ``Repeatable`` option (llr_8_parse.34),
       several values in one occurrence when the per-occurrence arity maximum is
-      greater than 1 (FUNC-PARSE-024), and delimiter-separated values
-      (FUNC-PARSE-015), accumulating all values and making them accessible to
+      greater than 1 (llr_8_parse.29), and delimiter-separated values
+      (llr_8_parse.18), accumulating all values and making them accessible to
       the handler.
     parent_req:
       - hlr_2_cli_parsing.3
@@ -302,7 +302,7 @@ description:
       options and positional arguments — fixed, range, optional (positional
       arguments only) and unbounded — validated before handler invocation and
       displayed in help output, the number of option occurrences being governed
-      separately by the occurrence policy (FUNC-PARSE-025).
+      separately by the occurrence policy (llr_8_parse.33).
     parent_req:
       - hlr_2_cli_parsing.6
     verification: test
@@ -339,7 +339,7 @@ description:
       The framework shall split every value word of a delimited option on every
       declared character, attached (``--tag=a,b``, ``-ta,b``) or separate
       (``--tag a,b``), keep empty fields as empty values, count the values
-      obtained after splitting toward the per-occurrence arity (FUNC-PARSE-024),
+      obtained after splitting toward the per-occurrence arity (llr_8_parse.29),
       and decode environment and configuration-provider values before splitting.
     parent_req:
       - hlr_2_cli_parsing.8
@@ -548,7 +548,7 @@ description:
       When an option occurs on the command line, the framework shall treat its
       declared arity as the number of values carried by that one occurrence,
       the number of occurrences being governed separately by the occurrence
-      policy (FUNC-PARSE-025), and the default arity of every option factory
+      policy (llr_8_parse.33), and the default arity of every option factory
       being exactly one value per occurrence.
     parent_req:
       - hlr_2_cli_parsing.6
@@ -775,7 +775,7 @@ description:
     text: |-
       When no visible declaration exists for an occurrence on its level or on
       any ancestor, the framework shall treat it as an unknown option under the
-      unknown-parameter mode (FUNC-PARSE-007), consuming the values attached to
+      unknown-parameter mode (llr_8_parse.9), consuming the values attached to
       it, in Strict mode with the unknown-option diagnostic and the usage-error
       exit code, in Permissive mode ignoring it, and in Collector mode
       collecting it.
@@ -960,7 +960,7 @@ description:
       occurrence or a positional argument (splitting ``""`` into one empty value
       for a delimited option) and decide its acceptability through the
       argument's conversion and validators, leaving environment empty-value
-      handling to FUNC-SHELL-002-F.
+      handling to llr_20_shell.6.
     parent_req:
       - hlr_2_cli_parsing.8
     verification: test

@@ -14,10 +14,20 @@ human) → `oracle-passed` / `blocked`.
   header link reciprocal, no broken relative link; 0002 tombstone, 0003
   ladder, 0019 exception classes + enforcement sentence aligned with the code
   task's script by the orchestrator, 0021 corrected vaton rule)
-- [ ] pass-3 — requirements residue — in-progress (applies §2 + A1 + pass-2
-  handoffs; stops at the pass-3 gate)
-- [ ] side task (A2) — code findings X1–X4 — separate worktree/branch,
-  codeur-pi, parallel; does not block Track 1's merge
+- [ ] pass-3 — requirements residue — **gate** (2026-10-06: quotidien;
+  `pass3-report.md`; orchestrator re-ran `gmake validate-reqs` (0 errors,
+  lost 0, violations 0; 713 → 687 statements) and `gmake trace-check`
+  (0 errors), and checked the test diff: 1144 changed lines in 34 files under
+  `libs/*/tests/src`, all `--@covers` comments. Ruling during the pass:
+  the engine requires contiguous description keys (E-DESCKEY), so removals
+  shift the tail of their own container (194 ids in 9 files, id map in the
+  report). Awaiting the human (questions.md Q3))
+- [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — blocked on the
+  pass-3 gate
+- [x] side task (A2) — code findings X1–X4 + Q-R4 — done on branch
+  `fix/ci-green-code-findings` (3b3e1b8, b7703c6, 16a53e1, 6e4c3b9, 7e272fc;
+  report `workflow/ci-green-code-findings/report.md` there); verified by the
+  orchestrator; not merged
 - [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — blocked on pass-2/3
 
 ## Baseline (2026-10-06)
