@@ -1,0 +1,5 @@
+# E-EARS-NOSHALL: the statement states no obligation ("shall").
+description:
+  1:
+    text: The system beeps when the button is pressed.
+    derived: true

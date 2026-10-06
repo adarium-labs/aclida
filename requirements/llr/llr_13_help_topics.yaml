@@ -1,0 +1,262 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/help-topics.sdoc
+context: |-
+  Help topics: non-executable, help-only command entries with free-form long
+  descriptions, declared explicitly through the command mode and rendered in
+  the help, in built-in help routing and in shell completion.
+
+description:
+  1:
+    text: |-
+      The framework shall allow an application to declare non-executable,
+      help-only entries ("topics") that are registered like subcommands, listed
+      separately from runnable subcommands in the help output, and whose
+      free-form long description text is emitted when the topic is dispatched,
+      without a usage line, an options table or a handler. A topic is declared
+      explicitly and is never inferred from a missing handler; dispatching a
+      topic emits its long description and returns success; topics are surfaced
+      through a dedicated help section, built-in help routing and shell
+      completion; and a resolved command with no handler and a mode other than
+      the topic mode is a runtime diagnostic error.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Completion.Engine
+    meta:
+      legacy: [REQ-TOPIC-001]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall add a `Mode_Topic` literal to the `Command_Mode`
+      enumeration of `Aclida.CLI.Command` (`aclida-cli-command.ads`), alongside
+      the existing `Mode_Normal`, `Mode_Direct` and `Mode_Hybrid` literals.
+      `Mode_Topic` means a non-executable, help-only entry: no handler may be
+      attached and dispatch emits the command's long description. A predicate
+      `Is_Topic_Mode` exists mirroring `Is_Direct_Mode` and `Is_Hybrid_Mode`;
+      existing dispatchers treat `Mode_Topic` as a reachable value so that no
+      `case` silently ignores a topic on a path where that yields wrong
+      behaviour; and adding the literal does not change the behaviour of any
+      command that does not opt in — every existing command keeps its mode and
+      all existing help, parse and execution outputs remain byte-identical.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command
+    meta:
+      legacy: [REQ-TOPIC-002]
+      priority: must
+      status: implemented
+      legacy_parent: [REQ-TOPIC-001]
+  3:
+    text: |-
+      The framework shall expose a topic factory `Make_Topic` in
+      `Aclida.CLI.Command` mirroring the existing mode factories, with the
+      signature and postcondition:
+
+      ```ada
+      function Make_Topic (Name : String_Type;
+                           Description      : String_Type := Empty_String;
+                           Long_Description : String_Type := Empty_String) return Command
+      with Post => Get_Mode (Make_Topic'Result) = Mode_Topic
+                   and then Get_Name (Make_Topic'Result) = Name
+                   and then Get_Long_Description (Make_Topic'Result) = Long_Description;
+      ```
+
+      The parameter order mirrors the existing factory family, `Description` is
+      the short listing text and `Long_Description` the free-form dispatch text.
+      `Make_Topic` takes no handler parameter and provides no handler slot, so
+      any attempt to attach a handler to a topic is rejected as a framework
+      assertion or impossible by construction — no executable topic can exist.
+      Topics are registered through the existing root subcommand registration API
+      exactly like any subcommand, with no separate registration path, no
+      separate namespace, and normal alias, category and hidden-state handling.
+      The public API uses `String_Type` (anystrings) exclusively.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Make_Topic
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-TOPIC-003]
+      priority: must
+      status: implemented
+      legacy_parent: [REQ-TOPIC-001]
+  4:
+    text: |-
+      When `Run` on `Aclida.CLI.Commands.Root_Command` resolves a command whose
+      `Get_Mode` is `Mode_Topic`, the framework shall bypass normal execution
+      entirely, emitting the topic's `Long_Description` as raw text to the
+      standard output stream and returning `Exit_Success`, without invoking any
+      handler, hook or middleware stage of subcommand execution. The bypass
+      happens at the dispatch level of `Run` itself and does not re-enter the
+      help rendering path: a topic gets no usage line, no options table and no
+      `Help_Document`, and the emitted output is the long description and nothing
+      else. Emission is deterministic and identical on all string backends, with
+      no word-wrapping or reflow of the author-supplied text, and the
+      Result/error pipeline does not engage for a successfully resolved topic,
+      whose only failure mode is resolution failure handled by the existing
+      parse/dispatch error machinery.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-TOPIC-004]
+      priority: must
+      status: implemented
+      legacy_parent: [REQ-TOPIC-001]
+  5:
+    text: |-
+      The framework shall add a new section kind `Section_Topics` to the
+      `Section_Kind` enumeration of `Aclida.CLI.Help`, following the pattern
+      used for `Section_Exit_Codes`: its content kind is
+      `Content_Definition_List` with one definition entry per declared topic,
+      the name field carrying the topic name and the description field the topic's
+      short description. The help builder populates the section only when at
+      least one topic is registered as a direct child of the command being
+      rendered, so a command with no topics gains no section and existing help
+      outputs remain byte-identical unless the application opts in. Topic
+      ordering in the section is deterministic in registration order among the
+      siblings, matching the subcommand listing, and the section participates in
+      the per-section machinery: default ordering places it immediately after
+      `Section_Subcommands`, and `Set_Section_Order`, `Hide_Section`/`Show_Section`
+      and `Set_Section_Renderer` accept it like any other section, with IR
+      equality and copy operations treating it uniformly.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [REQ-TOPIC-005]
+      priority: must
+      status: implemented
+      legacy_parent: [REQ-TOPIC-001]
+  6:
+    text: |-
+      The terminal help renderer shall emit the topics section with heading
+      `Topics:` followed by one line per topic in the deterministic order
+      delivered by the builder:
+
+      ```text
+      Topics:
+        concepts  Background reading on the domain model
+        recipes   Step-by-step task walkthroughs
+      ```
+
+      The layout aligns topic names with their short descriptions in the same
+      definition-list style used by the `Commands:` section, sharing its column
+      alignment and indentation and honouring the configured terminal width
+      through the existing reflow and description-wrapping machinery. The
+      renderer adds no extra decoration to disambiguate topics from subcommands —
+      no `[topic]` markers in the terminal listing, the separate heading being the
+      disambiguation. Hidden topics are excluded from the section, matching
+      subcommand behaviour, and the output is deterministic on all string
+      backends with the same ordering and wrapping.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.Defaults
+    meta:
+      legacy: [REQ-TOPIC-006]
+      priority: must
+      status: implemented
+      legacy_parent: [REQ-TOPIC-001]
+  7:
+    text: |-
+      When a user invokes `app help <topic>` or `app <parent> help <topic>`, the
+      framework shall display the topic's `Long_Description` text through the same
+      dispatch bypass as direct topic invocation: the help command resolves the
+      topic name against its parent's subcommands and, on a `Mode_Topic` match,
+      emits the long description raw text and returns success without going
+      through the usage renderer. Resolving a non-topic name via `app help
+      <name>` produces the existing help output (usage and sections) for that
+      command unchanged, resolving an unknown name produces the existing
+      unknown-command diagnostic unchanged, and `app help` with no arguments
+      lists topics under the `Topics:` heading when the rendered command has any.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-TOPIC-007]
+      priority: should
+      status: implemented
+      legacy_parent: [REQ-TOPIC-001]
+  8:
+    text: |-
+      The framework shall make topics valid TAB completion targets:
+      `Completion.Engine`'s `Get_Subcommand_Completions` includes candidate
+      subcommands whose mode is `Mode_Topic` alongside normal runnable
+      subcommands, and each completion entry for a topic annotates the
+      descriptive text with the marker `(topic)` so shells and users can
+      distinguish non-executable entries from runnable commands. Filtering
+      (prefix matching and quote handling) and ordering are identical to those
+      applied to regular subcommands, existing completion output remains
+      unchanged for applications that register no topics, and machine-readable
+      completion formats carry the annotation in a format-appropriate way.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Engine.Get_Subcommand_Completions
+      - Aclida.CLI.Completion.Engine
+    meta:
+      legacy: [REQ-TOPIC-008]
+      priority: should
+      status: implemented
+      legacy_parent: [REQ-TOPIC-001]
+  9:
+    text: |-
+      When `Run` dispatches to a resolved command that is an execution leaf —
+      mode other than `Mode_Topic`, no handler attached through `Set_Handler`,
+      `Attach_Handler` or handler-taking registration, and no registered
+      subcommands — the framework shall produce a Result-style error diagnostic
+      that clearly distinguishes the forgotten-handler case from the intentional
+      topic case:
+
+      * the diagnostic identifies the command by its resolved path and states
+        that no handler is attached, making clear that the command looks
+        executable but cannot run;
+      * the diagnostic is distinct from the unknown-command error;
+      * a topic (mode `Mode_Topic`) with no handler is not an error and never
+        triggers this diagnostic, because the only mechanism that makes a
+        no-handler command valid is the explicit `Mode_Topic` declaration and the
+        framework never infers topic status from a missing handler;
+      * the diagnostic path returns a failure exit code through the existing
+        Result/error machinery, without new exceptions;
+      * a resolved command with no handler that has subcommands (a bare group
+        invocation such as `app remote`) is outside the scope of this
+        diagnostic: it keeps its existing behaviour of showing that command's
+        help and exiting successfully, so the group-command idiom is preserved
+        and all existing outputs remain byte-identical.
+    parent_req:
+      - hlr_4_cli_help.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [REQ-TOPIC-009]
+      priority: must
+      status: implemented
+      legacy_parent: [REQ-TOPIC-001]

@@ -264,6 +264,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-020)
    procedure Test_Render_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.1
       pragma Unreferenced (T);
       --  Arrange
       S      : constant Style.Style_Type := Style.New_Style;
@@ -278,6 +279,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-020)
    procedure Test_Render_Plain_Style_Passthrough (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.1
       pragma Unreferenced (T);
       Text   : constant String_Type := To_String_Type ("plain");
       Output : constant String_Type := Style.Render (Style.Default_Style, Text, Make_True_Color_Caps);
@@ -287,6 +289,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-021)
    procedure Test_Render_Respects_Caps_Color_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.2
       pragma Unreferenced (T);
       --  Same style, same text; different color caps → different output
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
@@ -302,6 +305,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-028)
    procedure Test_Render_RGB_Produces_Output_On_True_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.9
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (10, 20, 30));
       Text   : constant String_Type := To_String_Type ("tc");
@@ -312,6 +316,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-028)
    procedure Test_Render_RGB_Produces_Output_On_256 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.9
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (10, 20, 30));
       Text   : constant String_Type := To_String_Type ("256");
@@ -322,6 +327,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-028)
    procedure Test_Render_RGB_Produces_Output_On_Basic16 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.9
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (200, 0, 0));
       Text   : constant String_Type := To_String_Type ("16");
@@ -332,6 +338,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-022)
    procedure Test_Render_Index16_Preserved_On_True_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.3
       pragma Unreferenced (T);
       --  Color_Index_16 foreground on a True_Color terminal.
       --  The rendered output on True_Color must equal the output on Basic_16,
@@ -347,6 +354,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-022)
    procedure Test_Render_Index16_Preserved_On_256 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.3
       pragma Unreferenced (T);
       S       : constant Style.Style_Type := Style.New_Style.With_Foreground (Style.Blue);  --  index 4
       Text    : constant String_Type := To_String_Type ("blue16");
@@ -358,6 +366,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-023)
    procedure Test_Render_None_Color_Returns_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.4
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (100, 150, 200));
       Text   : constant String_Type := To_String_Type ("no-color");
@@ -368,6 +377,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-023)
    procedure Test_Render_No_Style_None_Color_Returns_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.4
       pragma Unreferenced (T);
       Text   : constant String_Type := To_String_Type ("bare");
       Output : constant String_Type := Style.Render (Style.New_Style, Text, Make_None_Caps);
@@ -377,6 +387,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-024)
    procedure Test_Render_Bold_And_Foreground_Single_SGR (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.5
       pragma Unreferenced (T);
       --  A style with bold + foreground on a True_Color terminal.
       --  FUNC-STYLE-024 mandates a single combined ESC[ sequence.
@@ -396,6 +407,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-025)
    procedure Test_Render_Output_Contains_SGR_Reset (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.6
       pragma Unreferenced (T);
       --  FUNC-STYLE-025: every styled span ends with ESC[0m.
       S        : constant Style.Style_Type := Style.New_Style.With_Bold;
@@ -410,6 +422,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-026)
    procedure Test_Render_No_Color_Passthrough_With_Bold (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.7
       pragma Unreferenced (T);
       --  Bold is a text attribute — but Color=None implies no SGR at all
       S      : constant Style.Style_Type := Style.New_Style.With_Bold;
@@ -421,6 +434,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-026)
    procedure Test_Render_No_Color_Passthrough_With_Foreground (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.7
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (0, 128, 255));
       Text   : constant String_Type := To_String_Type ("fg-none");
@@ -431,6 +445,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-027)
    procedure Test_Render_Strip_Round_Trip_True_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.8
       pragma Unreferenced (T);
       S      : constant Style.Style_Type :=
         Style.New_Style.With_Bold.With_Foreground (Make_RGB (200, 100, 50)).With_Background (Make_RGB (10, 10, 10));
@@ -442,6 +457,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-027)
    procedure Test_Render_Strip_Round_Trip_None_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.8
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Foreground (Make_RGB (255, 0, 0));
       Text   : constant String_Type := To_String_Type ("round-trip-none");
@@ -452,6 +468,7 @@ package body Aclida_Style_Render_Tests is
 
    --  @relation(FUNC-STYLE-027)
    procedure Test_Render_Strip_Round_Trip_Bold (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_26_style_render.8
       pragma Unreferenced (T);
       S      : constant Style.Style_Type := Style.New_Style.With_Bold.With_Italic;
       Text   : constant String_Type := To_String_Type ("bold-italic");

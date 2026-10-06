@@ -141,6 +141,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_Six_Digit_Lowercase (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: a valid lowercase 6-digit hex string "#ff8000"
       Input  : constant String_Type := To_String_Type ("#ff8000");
@@ -160,6 +161,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_Six_Digit_Uppercase (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: a valid uppercase 6-digit hex string "#FF8000"
       Input  : constant String_Type := To_String_Type ("#FF8000");
@@ -179,6 +181,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_Three_Digit_Expansion (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: 3-digit "#abc" should expand to "#aabbcc"
       Input  : constant String_Type := To_String_Type ("#abc");
@@ -198,6 +201,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_Three_Digit_Example_F80 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: spec example "#f80" => "#ff8800"
       Input  : constant String_Type := To_String_Type ("#f80");
@@ -217,6 +221,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_Missing_Hash_Prefix_Returns_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: missing '#' prefix
       Input  : constant String_Type := To_String_Type ("ff8000");
@@ -229,6 +234,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_Wrong_Length_Returns_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: wrong length (5 chars)
       Input  : constant String_Type := To_String_Type ("#ff800");
@@ -241,6 +247,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_Invalid_Digit_Returns_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       --  Arrange: invalid hex digit 'G'
       Input  : constant String_Type := To_String_Type ("#ffG000");
@@ -253,6 +260,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_Black (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       Input  : constant String_Type := To_String_Type ("#000000");
       Result : constant Style.Hex_Result := Style.Hex (Input);
@@ -267,6 +275,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-005)
    procedure Test_Hex_White (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.1
       pragma Unreferenced (T);
       Input  : constant String_Type := To_String_Type ("#ffffff");
       Result : constant Style.Hex_Result := Style.Hex (Input);
@@ -287,6 +296,7 @@ package body Aclida_Style_Color_Tests is
 
    --  @relation(FUNC-STYLE-006)
    procedure Test_Named_Colors_Are_Color_Index_16_Subtype (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.2
       pragma Unreferenced (T);
       --  Color_Index_16 is 0..15; all named colors must be in that range
       Black_Val  : constant Termicap.Downsampling.Color_Index_16 := Style.Black;

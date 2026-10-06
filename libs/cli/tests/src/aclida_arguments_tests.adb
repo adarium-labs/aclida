@@ -99,6 +99,8 @@ package body Aclida_Arguments_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Group_Support (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.19
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("test"), Group_ID => To_String_Type ("mygroup"));
@@ -110,6 +112,8 @@ package body Aclida_Arguments_Tests is
    end Test_Group_Support;
 
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.19
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Arg : Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
@@ -133,6 +137,8 @@ package body Aclida_Arguments_Tests is
    end Test_Get_Values;
 
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.19
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
    begin
@@ -151,6 +157,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-VAL-007)
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.8 llr_9_val.9
       pragma Unreferenced (T);
       Flag_False : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("flag1"), Default_Value => False);
@@ -162,6 +169,8 @@ package body Aclida_Arguments_Tests is
    end Test_Get_Default_Value;
 
    procedure Test_Set_Flag_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.19
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("test"), Default_Value => False);
    begin
@@ -178,6 +187,8 @@ package body Aclida_Arguments_Tests is
    end Test_Set_Flag_Value;
 
    procedure Test_Is_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.19
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Arg  : Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("test"));
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
@@ -194,6 +205,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-VAL-007)
    procedure Test_Default_Value_As_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.8 llr_9_val.9
       pragma Unreferenced (T);
       --  Flag with default False
       Flag_False : constant Args.Flag_Access :=
@@ -228,6 +240,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-PARSE-010)
    procedure Test_Flag_Occurrence_Counting (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.12
       pragma Unreferenced (T);
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v');
    begin
@@ -260,6 +273,8 @@ package body Aclida_Arguments_Tests is
    --  @relation(FUNC-PARSE-016)
 
    procedure Test_Polymorphic_Argument_Storage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.19
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
 
       --  Create different argument types.
@@ -300,6 +315,8 @@ package body Aclida_Arguments_Tests is
    end Test_Polymorphic_Argument_Storage;
 
    procedure Test_Argument_Kind_Identification (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.19
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
 
       Positional  : constant Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("file"));
@@ -327,6 +344,8 @@ package body Aclida_Arguments_Tests is
    end Test_Argument_Kind_Identification;
 
    procedure Test_Uniform_Handling (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.19
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
 
       --  Test uniform handling with constrained string positional arguments

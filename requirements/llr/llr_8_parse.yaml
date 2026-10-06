@@ -1,0 +1,975 @@
+# Low-level requirements for the parsing document
+# docs/requirements/02-functional/cli/parse.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement —
+# parents of other legacy requirements included — is an LLR statement; the
+# legacy ``RELATIONS: Parent`` links are kept as meta.legacy_parent on the
+# child. Each statement carries parent_req (a synthesized umbrella in
+# hlr_2_cli_parsing.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  The token and binding mechanisms of the framework: lexing short and long
+  option tokens, resolving sub-commands and operands, binding occurrences to
+  declarations, and the arity/occurrence machinery that bounds them.
+preconditions:
+  - The command tree is declared before parsing, and the command line is
+    available as decoded argv elements.
+algorithm_aspects: |-
+  The lexer classifies tokens; the parser produces a flat parse tree carrying
+  occurrence boundaries and token ranges; the root command resolves the
+  command path and binds the parse tree to the declared handles.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/parse.sdoc
+description:
+  # --- FUNC-PARSE-001 ---
+  1:
+    text: |-
+      The framework shall tokenize command-line words into short-option tokens
+      (a single dash followed by one or more characters) and long-option tokens
+      (a double dash followed by a name and an optional attached value) in
+      ``Aclida.CLI.Parsing.Lexer``.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+    meta:
+      legacy: [FUNC-PARSE-001]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-002 ---
+  2:
+    text: |-
+      The framework shall support positional arguments, with required or
+      optional status, type validation and declared default values, bound in
+      command-line order.
+    parent_req:
+      - hlr_2_cli_parsing.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-002]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-003 ---
+  3:
+    text: |-
+      The framework shall implement variadic positional arguments whose declared
+      arity is an exact count, a minimum count, a maximum count or a range
+      count, honoring the ``++`` separator (FUNC-PARSE-020) when collecting
+      their values.
+    parent_req:
+      - hlr_2_cli_parsing.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Arity
+      - Aclida.CLI.Command.Options
+      - Aclida.CLI.Parsing.Lexer
+    meta:
+      legacy: [FUNC-PARSE-003]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-004 (split) ---
+  4:
+    text: |-
+      The framework shall support boolean flags (toggles such as
+      ``--verbose``), value options (key-value such as ``--output=file.txt``),
+      declared default values for options, short and long forms for the same
+      option (``-o``/``--output``), short-only options and flags (``-v``), and
+      long-only options and flags (``--config-file``).
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-004]
+      priority: must
+      status: implemented
+      decision: "split: option kinds and forms are independent of the name-presence precondition"
+  5:
+    text: |-
+      The framework shall require at least one of a short name or a long name
+      for every option and every flag.
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-004]
+      priority: must
+      status: implemented
+      decision: "split: option kinds and forms are independent of the name-presence precondition"
+
+  # --- FUNC-PARSE-005 ---
+  6:
+    text: |-
+      The framework shall resolve option conflicts with local priority by
+      default, where a sub-command option overrides a parent or global option
+      of the same name, through an API that selects local priority, global
+      priority, a merge strategy or a strict error mode.
+    parent_req:
+      - hlr_2_cli_parsing.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-PARSE-005]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-006 (split) ---
+  7:
+    text: |-
+      The framework shall prioritize sub-commands over positional arguments by
+      default.
+    parent_req:
+      - hlr_2_cli_parsing.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-006]
+      priority: must
+      status: implemented
+      decision: "split: sub-command priority and the ``--`` terminator are independent behaviors"
+  8:
+    text: |-
+      The framework shall treat the standard ``--`` delimiter as terminating
+      both option processing and command processing, so that every token after
+      the first ``--`` is an operand and never an option, a flag or a
+      sub-command name, in command, hybrid and direct modes.
+    parent_req:
+      - hlr_2_cli_parsing.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-006]
+      priority: must
+      status: implemented
+      decision: "split: sub-command priority and the ``--`` terminator are independent behaviors"
+
+  # --- FUNC-PARSE-007 ---
+  9:
+    text: |-
+      The framework shall adopt strict mode by default for unknown parameters,
+      configurable to permissive mode (ignore unknown) or collector mode (store
+      unknown for later processing), applying the same three modes to an option
+      declared elsewhere but out of scope at its level.
+    parent_req:
+      - hlr_2_cli_parsing.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Context
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      legacy: [FUNC-PARSE-007]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-008 ---
+  10:
+    text: |-
+      The framework shall expose an option's value at the effective level
+      (searching up the hierarchy), at the current level only, from the
+      immediate parent, from the root command, and as the list of all values in
+      the inheritance chain, in ``Aclida.CLI.Command.Options``.
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command.Options
+    meta:
+      legacy: [FUNC-PARSE-008]
+      priority: should
+      status: implemented
+
+  # --- FUNC-PARSE-009 ---
+  11:
+    text: |-
+      The framework shall store multiple short-form and long-form aliases for
+      one option and resolve the option by any of them, in
+      ``Aclida.CLI.Command.Options``.
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command.Options
+    meta:
+      legacy: [FUNC-PARSE-009]
+      priority: should
+      status: implemented
+
+  # --- FUNC-PARSE-010 ---
+  12:
+    text: |-
+      The framework shall support negatable boolean flags with automatic
+      ``--no-<flag>`` counterparts, a mark for negatable or non-negatable, and
+      occurrence counting for flags whose occurrence policy is ``Repeatable``
+      (FUNC-PARSE-025).
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-010]
+      priority: should
+      status: implemented
+
+  # --- FUNC-PARSE-011 ---
+  13:
+    text: |-
+      The framework shall support options that accept multiple values through
+      repeated specification for a ``Repeatable`` option (FUNC-PARSE-025),
+      several values in one occurrence when the per-occurrence arity maximum is
+      greater than 1 (FUNC-PARSE-024), and delimiter-separated values
+      (FUNC-PARSE-015), accumulating all values and making them accessible to
+      the handler.
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Options
+    meta:
+      legacy: [FUNC-PARSE-011]
+      priority: should
+      status: implemented
+
+  # --- FUNC-PARSE-012 ---
+  14:
+    text: |-
+      The framework shall record an option's visibility (visible, hidden,
+      deprecated or internal) and exclude hidden and internal options from help
+      output while keeping them functional, in ``Aclida.CLI.Command.Options``.
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Options
+    meta:
+      legacy: [FUNC-PARSE-012]
+      priority: should
+      status: implemented
+
+  # --- FUNC-PARSE-013 ---
+  15:
+    text: |-
+      The framework shall support global flags defined at the root command
+      level, propagated to all sub-commands and placeable before or after the
+      sub-command word, with the built-in ``--help`` and ``--version`` flags
+      global by default.
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Command.Options
+    meta:
+      legacy: [FUNC-PARSE-013]
+      priority: should
+      status: implemented
+
+  # --- FUNC-PARSE-014 ---
+  16:
+    text: |-
+      The framework shall support a declared arity (number of values) for
+      options and positional arguments — fixed, range, optional (positional
+      arguments only) and unbounded — validated before handler invocation and
+      displayed in help output, the number of option occurrences being governed
+      separately by the occurrence policy (FUNC-PARSE-025).
+    parent_req:
+      - hlr_2_cli_parsing.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arity
+    meta:
+      legacy: [FUNC-PARSE-014]
+      priority: could
+      status: implemented
+
+  # --- FUNC-PARSE-015 (split) ---
+  17:
+    text: |-
+      The framework shall let an option declare a set of delimiter characters
+      (empty by default, the first being canonical and the others accepted
+      alternatives) and a word-capture mode (``One_Word`` by default or
+      ``Variadic``), rejecting at declaration a non-empty delimiter set with an
+      arity maximum of 1 and a ``Variadic`` mode without delimiters.
+    parent_req:
+      - hlr_2_cli_parsing.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Arity
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      legacy: [FUNC-PARSE-015]
+      priority: should
+      status: implemented
+      decision: "split: declaration, and splitting/counting are independent mechanisms"
+  18:
+    text: |-
+      The framework shall split every value word of a delimited option on every
+      declared character, attached (``--tag=a,b``, ``-ta,b``) or separate
+      (``--tag a,b``), keep empty fields as empty values, count the values
+      obtained after splitting toward the per-occurrence arity (FUNC-PARSE-024),
+      and decode environment and configuration-provider values before splitting.
+    parent_req:
+      - hlr_2_cli_parsing.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arity
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-015]
+      priority: should
+      status: implemented
+      decision: "split: declaration, and splitting/counting are independent mechanisms"
+
+  # --- FUNC-PARSE-016 ---
+  19:
+    text: |-
+      The framework shall define a polymorphic argument type hierarchy — an
+      abstract base plus string-backed positionals, value options and boolean
+      flags — in ``Aclida.CLI.Arguments``, with a precondition that at least
+      one of a short name or a long name is provided for options and flags.
+    parent_req:
+      - hlr_2_cli_parsing.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-016]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-017 ---
+  20:
+    text: |-
+      The framework shall support POSIX Utility Syntax Guideline 5 short
+      options with attached values (``-ovalue``, ``-p1234``), the option
+      character immediately followed by its value without a space, enabling
+      compact command-line syntax.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+    meta:
+      legacy: [FUNC-PARSE-017]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-018 ---
+  21:
+    text: |-
+      The framework shall tokenize a combined short-option cluster by resolving
+      each character from the declarations visible at its level, treating all
+      but the last as flags and allowing the last to carry an attached value
+      (``-vp1234``, ``-abcovalue``), in ``Aclida.CLI.Parsing.Lexer``.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+    meta:
+      legacy: [FUNC-PARSE-018]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-019 ---
+  22:
+    text: |-
+      The framework shall validate short-option characters against the set of
+      visible ASCII characters (33-126) excluding ``-``, ``:`` and ``;``, in
+      ``Aclida.CLI.Parsing.Lexer``.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+    meta:
+      legacy: [FUNC-PARSE-019]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-020 ---
+  23:
+    text: |-
+      The framework shall recognize the ``++`` token as a variadic separator
+      that terminates value collection, in ``Aclida.CLI.Parsing.Lexer`` and
+      ``Aclida.CLI.Parsing.Tokens``.
+    parent_req:
+      - hlr_2_cli_parsing.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Tokens
+    meta:
+      legacy: [FUNC-PARSE-020]
+      priority: should
+      status: implemented
+
+  # --- FUNC-PARSE-021 ---
+  24:
+    text: |-
+      The framework shall support space-separated option values (``--port
+      3000``, ``-p 3000``) in addition to attached values (``-p3000``) and the
+      ``=`` form (``--output=file.txt``), the attached and space-separated
+      forms being equivalent.
+    parent_req:
+      - hlr_2_cli_parsing.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      legacy: [FUNC-PARSE-021]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-022 ---
+  25:
+    text: |-
+      The framework shall support resolution of nested sub-commands to
+      arbitrary depth, building the command path incrementally level by level
+      and binding the remaining arguments as positional arguments
+      (``app remote add origin``).
+    parent_req:
+      - hlr_2_cli_parsing.4
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      legacy: [FUNC-PARSE-022]
+      priority: must
+      status: implemented
+
+  # --- FUNC-PARSE-023 (split) ---
+  26:
+    text: |-
+      When the unknown-parameter mode in effect is Strict, the framework shall
+      report a usage error for the first positional token that no declared
+      positional argument of the resolved command can accept, whether it
+      appears before or after the ``--`` delimiter and in command, hybrid and
+      direct modes.
+    parent_req:
+      - hlr_2_cli_parsing.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.AST
+    meta:
+      legacy: [FUNC-PARSE-023]
+      legacy_parent: [FUNC-PARSE-002, FUNC-PARSE-006, FUNC-PARSE-007]
+      priority: must
+      status: implemented
+      decision: "split: surplus error, unknown-command exception and permissive/collector handling are independent responses"
+  27:
+    text: |-
+      When the resolved command declares at least one sub-command and the first
+      positional token before ``--`` is not a sub-command name, the framework
+      shall report the unknown-command diagnostic with suggestions instead of
+      the surplus-positional error — always in command mode, in hybrid mode
+      only when the command declares no positional argument, and never in
+      direct mode or after ``--``.
+    parent_req:
+      - hlr_2_cli_parsing.9
+      - hlr_2_cli_parsing.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-023]
+      legacy_parent: [FUNC-PARSE-002, FUNC-PARSE-006, FUNC-PARSE-007]
+      priority: must
+      status: implemented
+      decision: "split: surplus error, unknown-command exception and permissive/collector handling are independent responses"
+  28:
+    text: |-
+      When the unknown-parameter mode is Permissive or Collector, the framework
+      shall ignore surplus positional tokens without binding them or reporting
+      an error, Collector mode collecting them with the unknown parameters and
+      Permissive mode leaving them out entirely.
+    parent_req:
+      - hlr_2_cli_parsing.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-023]
+      legacy_parent: [FUNC-PARSE-002, FUNC-PARSE-006, FUNC-PARSE-007]
+      priority: must
+      status: implemented
+      decision: "split: surplus error, unknown-command exception and permissive/collector handling are independent responses"
+
+  # --- FUNC-PARSE-024 (split) ---
+  29:
+    text: |-
+      When an option occurs on the command line, the framework shall treat its
+      declared arity as the number of values carried by that one occurrence,
+      the number of occurrences being governed separately by the occurrence
+      policy (FUNC-PARSE-025), and the default arity of every option factory
+      being exactly one value per occurrence.
+    parent_req:
+      - hlr_2_cli_parsing.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Parsing.AST
+    meta:
+      legacy: [FUNC-PARSE-024]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-011, FUNC-PARSE-014, FUNC-PARSE-015]
+      priority: must
+      status: implemented
+      decision: "split: per-occurrence semantics, the arity type, capture rules and validation are independent behaviors"
+  30:
+    text: |-
+      The framework shall express option arity through a distinct
+      ``Option_Arity`` type derived from the positional ``Arity`` type whose
+      minimum is at least 1, rejecting the positional-only constructors
+      ``Optional``, ``Any_Count`` and ``At_Most`` at compile time and any other
+      arity whose minimum is 0 by its type predicate.
+    parent_req:
+      - hlr_2_cli_parsing.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arity
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-024]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-011, FUNC-PARSE-014, FUNC-PARSE-015]
+      priority: must
+      status: implemented
+      decision: "split: per-occurrence semantics, the arity type, capture rules and validation are independent behaviors"
+  31:
+    text: |-
+      The framework shall make an option's arity bound only its per-occurrence
+      values — never making the option mandatory and never marking it required
+      in help or the Command IR dump — with a variadic option consuming
+      following bare tokens greedily up to its maximum, except that an attached
+      value carries exactly one word, a ``One_Word`` delimited option consumes
+      exactly one word, and an optional-value option never consumes a following
+      word.
+    parent_req:
+      - hlr_2_cli_parsing.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-024]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-011, FUNC-PARSE-014, FUNC-PARSE-015]
+      priority: must
+      status: implemented
+      decision: "split: per-occurrence semantics, the arity type, capture rules and validation are independent behaviors"
+  32:
+    text: |-
+      The framework shall validate the per-occurrence arity of every option
+      occurrence before the handler runs (except an occurrence replaced under
+      ``Last_Wins``, whose values are discarded but still converted and
+      validated), reporting a violation under the ``Validation failed:`` header
+      with the usage-error exit code, and treating environment and
+      configuration-provider values as one occurrence under ``Single`` and
+      ``Last_Wins`` and as one occurrence per value under ``Repeatable``.
+    parent_req:
+      - hlr_2_cli_parsing.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-024]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-011, FUNC-PARSE-014, FUNC-PARSE-015]
+      priority: must
+      status: implemented
+      decision: "split: per-occurrence semantics, the arity type, capture rules and validation are independent behaviors"
+
+  # --- FUNC-PARSE-025 (split) ---
+  33:
+    text: |-
+      The framework shall let every option and every flag declare an occurrence
+      policy with the values ``Single``, ``Repeatable`` and ``Last_Wins``,
+      defaulting to ``Single`` at the root through a ``Root_Command`` setter
+      that applies to every option and flag without an explicit policy.
+    parent_req:
+      - hlr_2_cli_parsing.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Occurrences
+    meta:
+      legacy: [FUNC-PARSE-025]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-010, FUNC-PARSE-011, FUNC-PARSE-013, FUNC-PARSE-023, FUNC-I18N-003, FUNC-I18N-004, FUNC-PARSE-027]
+      priority: must
+      status: implemented
+      decision: "split: declaration/root default, the three policy semantics and the counting rules are independent behaviors"
+  34:
+    text: |-
+      The framework shall reject a second occurrence under ``Single`` with a
+      usage error (reported after the surplus-positional check, no handler
+      running), append each occurrence's own values in command-line order under
+      ``Repeatable``, and under ``Last_Wins`` replace all values of earlier
+      occurrences while still converting and validating the replaced values.
+    parent_req:
+      - hlr_2_cli_parsing.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Occurrences
+      - Aclida.CLI.Parsing.AST
+    meta:
+      legacy: [FUNC-PARSE-025]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-010, FUNC-PARSE-011, FUNC-PARSE-013, FUNC-PARSE-023, FUNC-I18N-003, FUNC-I18N-004, FUNC-PARSE-027]
+      priority: must
+      status: implemented
+      decision: "split: declaration/root default, the three policy semantics and the counting rules are independent behaviors"
+  35:
+    text: |-
+      The framework shall count occurrences per bound declaration, treat an
+      inherited option given at two levels as two occurrences of the same
+      declaration, exclude environment values from occurrence counting, and
+      compute a flag's occurrence count as its effective positive occurrences
+      under the policy (``Repeatable`` increments and a negated spelling resets
+      to zero; ``Last_Wins`` is 1 or 0 from the last spelling; ``Single`` is 1
+      or 0 from the lone spelling).
+    parent_req:
+      - hlr_2_cli_parsing.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Occurrences
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-025]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-010, FUNC-PARSE-011, FUNC-PARSE-013, FUNC-PARSE-023, FUNC-I18N-003, FUNC-I18N-004, FUNC-PARSE-027]
+      priority: must
+      status: implemented
+      decision: "split: declaration/root default, the three policy semantics and the counting rules are independent behaviors"
+
+  # --- FUNC-PARSE-026 (split) ---
+  36:
+    text: |-
+      The framework shall let an option be declared required through a
+      declaration-time ``Required`` parameter of the option factories
+      (defaulting to not required), offer no such parameter on flags, and reject
+      at declaration, by factory precondition, a required option combined with a
+      declared default value.
+    parent_req:
+      - hlr_2_cli_parsing.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Command.Options
+    meta:
+      legacy: [FUNC-PARSE-026]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-024, FUNC-SHELL-003, FUNC-I18N-003, FUNC-I18N-004]
+      priority: must
+      status: implemented
+      decision: "split: the declaration precondition, the satisfaction sources, and the diagnostics/derived surfaces are independent behaviors"
+  37:
+    text: |-
+      The framework shall satisfy a required option only by a value from the
+      command line, from its environment variable or from a configuration value
+      provider — never by its declared default — enforcing the required options
+      of every command on the resolved command path from the root to the
+      executed leaf.
+    parent_req:
+      - hlr_2_cli_parsing.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-026]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-024, FUNC-SHELL-003, FUNC-I18N-003, FUNC-I18N-004]
+      priority: must
+      status: implemented
+      decision: "split: the declaration precondition, the satisfaction sources, and the diagnostics/derived surfaces are independent behaviors"
+  38:
+    text: |-
+      The framework shall report an unsatisfied required option as a validation
+      error under the ``Validation failed:`` header with the fragment
+      ``required option is missing`` (routed through the translation seam, the
+      option spelling left out of the msgid), terminate with the usage-error
+      exit code, and annotate the option ``(required)`` in help and
+      ``"required": true`` in the Command IR dump.
+    parent_req:
+      - hlr_2_cli_parsing.7
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-PARSE-026]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-024, FUNC-SHELL-003, FUNC-I18N-003, FUNC-I18N-004]
+      priority: must
+      status: implemented
+      decision: "split: the declaration precondition, the satisfaction sources, and the diagnostics/derived surfaces are independent behaviors"
+
+  # --- FUNC-PARSE-027 (split) ---
+  39:
+    text: |-
+      The framework shall bind every option and flag occurrence to exactly one
+      declaration chosen by the command level at which it appears, walking from
+      that level up to the root and selecting the nearest visible declaration
+      of the same spelling, an ancestor declaration being visible only when it
+      is inheritable.
+    parent_req:
+      - hlr_2_cli_parsing.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.AST
+    meta:
+      legacy: [FUNC-PARSE-027]
+      legacy_parent: [FUNC-PARSE-005, FUNC-PARSE-022, FUNC-PARSE-013]
+      priority: must
+      status: implemented
+      decision: "split: lexical binding, out-of-scope handling and precedence/level classification are independent behaviors"
+  40:
+    text: |-
+      When no visible declaration exists for an occurrence on its level or on
+      any ancestor, the framework shall treat it as an unknown option under the
+      unknown-parameter mode (FUNC-PARSE-007), consuming the values attached to
+      it, in Strict mode with the unknown-option diagnostic and the usage-error
+      exit code, in Permissive mode ignoring it, and in Collector mode
+      collecting it.
+    parent_req:
+      - hlr_2_cli_parsing.5
+      - hlr_2_cli_parsing.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      legacy: [FUNC-PARSE-027]
+      legacy_parent: [FUNC-PARSE-005, FUNC-PARSE-022, FUNC-PARSE-013]
+      priority: must
+      status: implemented
+      decision: "split: lexical binding, out-of-scope handling and precedence/level classification are independent behaviors"
+  41:
+    text: |-
+      The framework shall report an out-of-scope occurrence with the precedence
+      of a genuinely unknown option (after command resolution and before the
+      in-run help and version dispatch, topic dispatch, unknown-command
+      detection, the surplus-positional check and the repeated-occurrence
+      check), keep the built-in ``--help``/``-h`` and ``--version``/``-V``
+      flags in scope at every level, and classify each command-line element
+      with the declarations visible at its level so that the nearest visible
+      declaration decides the token shape.
+    parent_req:
+      - hlr_2_cli_parsing.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Parsing.Parser
+    meta:
+      legacy: [FUNC-PARSE-027]
+      legacy_parent: [FUNC-PARSE-005, FUNC-PARSE-022, FUNC-PARSE-013]
+      priority: must
+      status: implemented
+      decision: "split: lexical binding, out-of-scope handling and precedence/level classification are independent behaviors"
+
+  # --- FUNC-PARSE-028 (split) ---
+  42:
+    text: |-
+      The framework shall reject, through the ``Has_Conflicting_Declaration
+      (Root, Arg)`` precondition, a second option or flag of the same long name
+      or short name on the same command whatever its shape, while accepting
+      declarations of one spelling on different commands.
+    parent_req:
+      - hlr_2_cli_parsing.10
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-028]
+      legacy_parent: [FUNC-PARSE-027, FUNC-PARSE-024]
+      priority: must
+      status: implemented
+      decision: "split: conflicting spellings, declaration capacity and duplicate positionals are three independent registration preconditions"
+  43:
+    text: |-
+      The framework shall reject, through the ``Has_Declaration_Capacity
+      (Root)`` precondition, any option, flag or positional declaration beyond
+      ``MAX_DECLARATIONS`` (64) over the whole tree, reserving room for the
+      framework's own built-in declarations.
+    parent_req:
+      - hlr_2_cli_parsing.10
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-028]
+      legacy_parent: [FUNC-PARSE-027, FUNC-PARSE-024]
+      priority: must
+      status: implemented
+      decision: "split: conflicting spellings, declaration capacity and duplicate positionals are three independent registration preconditions"
+  44:
+    text: |-
+      The framework shall reject, through the ``Has_Duplicate_Argument
+      (Root, Command_Id, Arg)`` precondition, a second positional argument of
+      the same name on the same command, while accepting positionals of the
+      same name on different commands.
+    parent_req:
+      - hlr_2_cli_parsing.10
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-028]
+      legacy_parent: [FUNC-PARSE-027, FUNC-PARSE-024]
+      priority: must
+      status: implemented
+      decision: "split: conflicting spellings, declaration capacity and duplicate positionals are three independent registration preconditions"
+
+  # --- FUNC-PARSE-029 (split) ---
+  45:
+    text: |-
+      The framework shall let an option be declared with an optional value
+      through a dedicated declaration (``Create_Optional_Value_Option``)
+      distinct from ``Create_Option`` and available in every typed option
+      generic, requiring exactly one implicit typed value or a non-empty list of
+      them, and taking only the attached form (``--color=never``, ``-cnever``,
+      ``-c=never``, ``-c=``).
+    parent_req:
+      - hlr_2_cli_parsing.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Types.Constrained.Strings
+    meta:
+      legacy: [FUNC-PARSE-029]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-017, FUNC-PARSE-024, FUNC-PARSE-025]
+      priority: should
+      status: implemented
+      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors"
+  46:
+    text: |-
+      The framework shall bind the implicit values on a bare optional-value
+      occurrence with the command line as their value source, never consume the
+      following word whatever the arity, and split the attached word on the
+      option's declared delimiters before counting the values toward the
+      per-occurrence arity, rejecting at declaration an arity maximum greater
+      than 1 without delimiters.
+    parent_req:
+      - hlr_2_cli_parsing.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Arity
+    meta:
+      legacy: [FUNC-PARSE-029]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-017, FUNC-PARSE-024, FUNC-PARSE-025]
+      priority: should
+      status: implemented
+      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors"
+  47:
+    text: |-
+      The framework shall keep a declared default independent of the implicit
+      values (the default applying only when the option is absent from every
+      source, the implicit values only to a bare command-line occurrence),
+      treat environment and configuration-provider values always as values and
+      never as bare occurrences, and apply the occurrence policy, the
+      ``Required`` declaration, inheritance, level binding and environment
+      binding as for any other option.
+    parent_req:
+      - hlr_2_cli_parsing.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-029]
+      legacy_parent: [FUNC-PARSE-004, FUNC-PARSE-017, FUNC-PARSE-024, FUNC-PARSE-025]
+      priority: should
+      status: implemented
+      decision: "split: declaration/attached form, bare occurrence/splitting, and default/env/occurrence interaction are independent behaviors"
+
+  # --- FUNC-PARSE-030 (split) ---
+  48:
+    text: |-
+      The framework shall treat an empty command-line element (``""``) as one
+      value token wherever a value is expected or a positional argument accepts
+      one, before and after ``--``, binding it as an empty value with a recorded
+      value source of the command line.
+    parent_req:
+      - hlr_2_cli_parsing.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.AST
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-PARSE-030]
+      legacy_parent: [FUNC-PARSE-002, FUNC-PARSE-021, FUNC-PARSE-024]
+      priority: must
+      status: implemented
+      decision: "split: the empty-value binding and its counting/validity are independent behaviors"
+  49:
+    text: |-
+      The framework shall count an empty value toward the arity of an option
+      occurrence or a positional argument (splitting ``""`` into one empty value
+      for a delimited option) and decide its acceptability through the
+      argument's conversion and validators, leaving environment empty-value
+      handling to FUNC-SHELL-002-F.
+    parent_req:
+      - hlr_2_cli_parsing.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arity
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-PARSE-030]
+      legacy_parent: [FUNC-PARSE-002, FUNC-PARSE-021, FUNC-PARSE-024]
+      priority: must
+      status: implemented
+      decision: "split: the empty-value binding and its counting/validity are independent behaviors"

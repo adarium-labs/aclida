@@ -66,8 +66,6 @@
 --  SPARK Status: Not Applicable (SPARK_Mode Off — verification level
 --  NONE per REQ-IRJSON-001; no proof obligations).
 
-pragma SPARK_Mode (Off);
-
 with Ada.Characters.Handling;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
@@ -76,7 +74,9 @@ with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Value_Source;
 
-package body Aclida.CLI.Command.Serialization is
+package body Aclida.CLI.Command.Serialization
+  with SPARK_Mode => Off
+is
 
    package Args renames Aclida.CLI.Arguments;
    package Arit renames Aclida.CLI.Arity;

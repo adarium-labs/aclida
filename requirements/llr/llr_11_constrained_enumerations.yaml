@@ -1,0 +1,228 @@
+# Low-level requirements for the constrained-enumerations document
+# docs/requirements/02-functional/cli/constrained-enumerations.sdoc.
+#
+# One container per legacy StrictDoc document. Every statement, legacy parents
+# included, is an LLR statement; the legacy RELATIONS: Parent link is kept on
+# the child as meta.legacy_parent. parent_req names the synthesized umbrella in
+# hlr_3_cli_validation.yaml that the statement refines.
+visibility: api
+context: |-
+  The enumeration value-alias and value-description capabilities of the
+  ``Aclida.CLI.Types.Constrained.Enumerations`` generic package (ADR-0009):
+  alternative string representations resolved to their canonical Ada
+  enumeration value during string-to-enum conversion, and a display-only
+  human-readable description per value surfaced in generated help. Both are
+  general type-system facets available to every consumer of the package.
+  Source files: ``libs/cli/src/aclida-cli-types-constrained-enumerations.ads``,
+  ``aclida-cli-types-constrained-enumerations.adb``, and (for the help half)
+  ``libs/cli/src/aclida-cli-help.adb``.
+preconditions:
+  - The enumeration type is an instantiation of the constrained-enumerations
+    package, and the string-to-enum conversion pipeline uses
+    ``Add_Value_From_String`` / ``Parse_Results``.
+algorithm_aspects: |-
+  Aliases and descriptions are stored per package instantiation and shared
+  across the entity types created from it, parallel to the per-value
+  representation facet (``Set_Value_Representation`` / ``Representation_Of``).
+  Alias resolution happens inside the conversion step; descriptions never
+  affect conversion.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/constrained-enumerations.sdoc
+description:
+  # --- FUNC-CE-001 split ---
+  1:
+    text: |-
+      The ``Aclida.CLI.Types.Constrained.Enumerations`` generic package
+      (ADR-0009) shall support registering one or more string aliases per
+      enumeration value through an operation of the form
+      ``procedure Add_Alias_For (Instance : in out Enum_Argument_Or_Option;
+      Value : Enum_Type; Alias : String_Type)``: multiple aliases may be
+      registered for the same enumeration value; a given alias string is never
+      registered for more than one value within the same instantiation, with a
+      conflicting registration producing an error Result or a precondition
+      violation (implementation-defined); and alias strings are matched
+      case-insensitively, so two aliases that differ only in case are treated as
+      duplicates.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      legacy: [FUNC-CE-001]
+      legacy_parent: [FUNC-VAL-001]
+      priority: must
+      status: implemented
+      decision: "split: registration, resolution, pipeline integration and scope are independent behaviors"
+
+  # --- FUNC-CE-001 resolution ---
+  2:
+    text: |-
+      When converting a string to an enumeration value, the framework shall
+      first attempt to match the raw string against the canonical Ada
+      enumeration image
+      (case-insensitively), consistent with the existing
+      ``Add_Value_From_String`` / ``Parse_Results`` pipeline; if no canonical
+      image matches, search the registered aliases of the current instantiation
+      (case-insensitively); return the associated enumeration value as a success
+      Result on a match; and return an error Result when neither a canonical
+      image nor any registered alias matches. The lookup order between canonical
+      images and aliases is implementation-defined, provided the result is
+      deterministic and consistent for a given instantiation.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      legacy: [FUNC-CE-001]
+      legacy_parent: [FUNC-VAL-001]
+      priority: must
+      status: implemented
+      decision: "split: registration, resolution, pipeline integration and scope are independent behaviors"
+
+  # --- FUNC-CE-001 pipeline integration ---
+  3:
+    text: |-
+      The framework shall perform alias resolution as part of the
+      ``Add_Value_From_String`` / ``Parse_Results`` conversion step, so that
+      registered validators and range constraints receive the resolved typed
+      value and not the raw alias string, composing aliases correctly with the
+      rest of the ADR-0009 validation pipeline.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      legacy: [FUNC-CE-001]
+      legacy_parent: [FUNC-VAL-001]
+      priority: must
+      status: implemented
+      decision: "split: registration, resolution, pipeline integration and scope are independent behaviors"
+
+  # --- FUNC-CE-001 scope ---
+  4:
+    text: |-
+      The alias mechanism shall be available for all consumers of the
+      constrained-enumerations package — CLI arguments and options, standalone
+      typed environment variables (FUNC-ENV-002), and Boolean environment
+      variables implemented as enumerations instantiations (FUNC-ENV-007) — and
+      is not limited to the environment-variable feature.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      legacy: [FUNC-CE-001]
+      legacy_parent: [FUNC-VAL-001]
+      priority: must
+      status: implemented
+      decision: "split: registration, resolution, pipeline integration and scope are independent behaviors"
+
+  # --- FUNC-CE-002 split ---
+  5:
+    text: |-
+      The ``Aclida.CLI.Types.Constrained.Enumerations`` generic package
+      (ADR-0009) shall support attaching an optional human-readable description
+      to each enumeration value through
+      ``procedure Set_Value_Description (Value : T; Description : String_Type)``,
+      ``procedure Clear_Value_Description (Value : T)`` and
+      ``function Description_Of (Value : T) return String_Type``: a later
+      ``Set_Value_Description`` for the same value replaces the previous
+      description, ``Clear_Value_Description`` removes any description
+      registered for the value, ``Description_Of`` returns the registered
+      description or the empty string (``Empty_String``) when none is
+      registered, and description storage is per-package-instantiation and
+      shared across all entity types (``Enum_Argument``, ``Enum_Option``,
+      ``Enumeration_Environment_Variable``) created from the same
+      instantiation, mirroring the scoping of the representation and alias
+      facets.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      legacy: [FUNC-CE-002]
+      legacy_parent: [FUNC-VAL-001]
+      priority: should
+      status: implemented
+      decision: "split: registration, the no-regression baseline, the help display and the display-only/scope rules are independent behaviors"
+
+  # --- FUNC-CE-002 no-regression baseline ---
+  6:
+    text: |-
+      The framework shall leave an enumeration value with no registered
+      description behaving exactly as it does today, applying no effect from
+      description registration to any value for which a description was not
+      set.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations
+    meta:
+      legacy: [FUNC-CE-002]
+      legacy_parent: [FUNC-VAL-001]
+      priority: should
+      status: implemented
+      decision: "split: registration, the no-regression baseline, the help display and the display-only/scope rules are independent behaviors"
+
+  # --- FUNC-CE-002 help display ---
+  7:
+    text: |-
+      The framework shall surface value descriptions in generated ``--help``
+      output next to their corresponding allowed values: when at least one
+      value of a given enum entity has a non-empty registered description,
+      rendering each allowed value together with its description as a per-value
+      list (one entry per allowed value), listing values without a description
+      with an empty description column; when no value of the entity has a
+      registered description, falling back to the existing single-line
+      ``Allowed: a, b, c`` behaviour with no change. The exact list layout
+      (indentation, separators, column alignment) is implementation-defined,
+      but the rendering is aligned and readable, and the label shown for each
+      value is that value's user-facing representation as returned by
+      ``Representation_Of``, never the raw Ada image when a representation or
+      explicit alias-facing label differs.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-CE-002]
+      legacy_parent: [FUNC-VAL-001]
+      priority: should
+      status: implemented
+      decision: "split: registration, the no-regression baseline, the help display and the display-only/scope rules are independent behaviors"
+
+  # --- FUNC-CE-002 display-only / independence / scope ---
+  8:
+    text: |-
+      The framework shall treat value descriptions as display-only, never
+      affecting parsing, string-to-enum conversion, validation, alias
+      resolution or representation resolution in any way; the description facet
+      composes independently with FUNC-CE-001 (aliases) and with the
+      ``Set_Value_Representation`` / ``Representation_Of`` configuration,
+      configuring one facet without altering the others; and the capability is
+      available for all consumers of the constrained-enumerations package (CLI
+      arguments, CLI options, standalone typed environment variables per
+      FUNC-ENV-002), not limited to any single feature. The single-line
+      allowed-values display of FUNC-HELP-006 remains the mandated fallback when
+      no descriptions are registered.
+    parent_req:
+      - hlr_3_cli_validation.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Enumerations
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-CE-002]
+      legacy_parent: [FUNC-VAL-001]
+      priority: should
+      status: implemented
+      decision: "split: registration, the no-regression baseline, the help display and the display-only/scope rules are independent behaviors"

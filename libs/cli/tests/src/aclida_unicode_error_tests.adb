@@ -131,6 +131,7 @@ package body Aclida_Unicode_Error_Tests is
    end Register_Tests;
 
    procedure Test_Plain_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Output : constant String := As_UTF_8 (Format_Error (Make_Unicode_Error));
    begin
@@ -143,6 +144,7 @@ package body Aclida_Unicode_Error_Tests is
    end Test_Plain_Format_Survives;
 
    procedure Test_Color_Format_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Output : constant String := As_UTF_8 (Format_Error_Color (Make_Unicode_Error));
    begin
@@ -155,6 +157,7 @@ package body Aclida_Unicode_Error_Tests is
    end Test_Color_Format_Survives;
 
    procedure Test_Color_Format_Has_ANSI (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Output : constant String := As_UTF_8 (Format_Error_Color (Make_Unicode_Error));
       ESC    : constant Character := Character'Val (16#1B#);

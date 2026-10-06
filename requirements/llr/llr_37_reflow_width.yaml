@@ -1,0 +1,120 @@
+# Low-level requirements for the width document
+# docs/requirements/02-functional/reflow/width.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; each carries parent_req (a synthesized umbrella in
+# hlr_12_reflow.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  The Umwi width boundary: all visible-width measurement is delegated to the
+  project's Unicode width engine, the ambiguous-width flag is threaded to it,
+  and the line-break opportunities for Latin, CJK and mixed-script text.
+preconditions:
+  - Widths are measured through the project's Unicode width engine, not by the
+    reflow library itself.
+algorithm_aspects: |-
+  Every measurement site builds a Umwi.Configuration whose Context is Wide or
+  Narrow from the caller's Ambiguous_Wide flag; wide grapheme clusters are
+  emitted as standalone word tokens so adjacent clusters are breakable.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/width.sdoc
+description:
+  # --- FUNC-REFLOW-050 ---
+  1:
+    text: |-
+      The reflow library shall compute every visible-width measurement it
+      performs — for word tokens, whitespace runs, indent prefixes and any other
+      string fragment — by calling the project's Unicode width engine
+      (``Umwi.Count (Umwi.UTF8_String (raw_bytes), config).Width``) with a
+      ``Umwi.Configuration`` record constructed for the current call context,
+      implementing no Unicode width table or column-counting logic of its own.
+    parent_req:
+      - hlr_12_reflow.8
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Visible_Width
+    meta:
+      legacy: [FUNC-REFLOW-050]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-051 ---
+  2:
+    text: |-
+      The reflow library shall thread the ``Ambiguous_Wide`` flag of its options
+      through the ``Umwi.Configuration`` used for all width measurements within
+      a single call to ``Wrap`` or ``Fill``, mapping it to the configuration's
+      context field as
+      ``Context := (if Ambiguous_Wide then Umwi.Wide else Umwi.Narrow)``, so
+      that two calls differing only in that flag produce different output when
+      the input contains characters whose ambiguous East_Asian_Width
+      interpretation changes the line-break points.
+    parent_req:
+      - hlr_12_reflow.8
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap_Options
+      - Aclida.Reflow.Visible_Width
+    meta:
+      legacy: [FUNC-REFLOW-051]
+      priority: could
+      status: implemented
+
+  # --- FUNC-REFLOW-052 ---
+  3:
+    text: |-
+      When processing a ``Word`` token that consists of consecutive grapheme
+      clusters each of visible width 2 (CJK ideographic or full-width
+      characters), the reflow library shall treat every boundary between two
+      adjacent such clusters as a line-break opportunity in addition to
+      whitespace-based breaks, inserting a break between any two adjacent
+      width-2 grapheme clusters within the same word token when doing so lets
+      the current line fit within the configured width.
+    parent_req:
+      - hlr_12_reflow.2
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Tokenise
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-052]
+      priority: should
+      status: implemented
+
+  # --- FUNC-REFLOW-053 ---
+  4:
+    text: |-
+      The reflow library shall, for Latin and European text, use whitespace
+      (``Whitespace_Run`` token boundaries) as the primary line-break
+      opportunity and intra-word hyphens governed by ``Break_On_Hyphens``
+      (FUNC-REFLOW-009) as the secondary opportunity, defining no other break
+      opportunities such as soft-hyphen, zero-width-space or word-joiner
+      handling.
+    parent_req:
+      - hlr_12_reflow.2
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+    meta:
+      legacy: [FUNC-REFLOW-053]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-054 ---
+  5:
+    text: |-
+      The reflow library shall, for mixed-script text (Latin words adjacent to
+      CJK clusters, or other combinations), apply whitespace-based breaking for
+      Latin content and adjacent-wide-cluster breaking for wide-character
+      content within the same token stream, never crashing or producing
+      malformed output.
+    parent_req:
+      - hlr_12_reflow.2
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+      - Aclida.Reflow.Tokenise
+    meta:
+      legacy: [FUNC-REFLOW-054]
+      priority: should
+      status: implemented

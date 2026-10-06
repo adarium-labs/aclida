@@ -1,0 +1,5 @@
+# E-EARS-CASE: the EARS keyword must be capitalized.
+description:
+  1:
+    text: when the button is pressed, the system shall beep.
+    derived: true

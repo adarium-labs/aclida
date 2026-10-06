@@ -141,6 +141,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-005)
    procedure Test_Long_Word_Mode_Overflow_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.1
       pragma Unreferenced (T);
    begin
       Assert (Reflow.Long_Word_Mode'First = Reflow.Overflow, "Long_Word_Mode first literal must be Overflow");
@@ -148,6 +149,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-005)
    procedure Test_Long_Word_Mode_Break_Anywhere_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.1
       pragma Unreferenced (T);
    begin
       Assert (Reflow.Long_Word_Mode'Last = Reflow.Break_Anywhere, "Long_Word_Mode last literal must be Break_Anywhere");
@@ -155,6 +157,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-006)
    procedure Test_Default_Width_Is_80 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.2
       pragma Unreferenced (T);
    begin
       Assert (Reflow.Default_Wrap_Options.Width = 80, "Default_Wrap_Options.Width must be 80");
@@ -162,6 +165,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-006)
    procedure Test_Default_Initial_Indent_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.2
       pragma Unreferenced (T);
    begin
       Assert
@@ -171,6 +175,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-007)
    procedure Test_Default_Subsequent_Indent_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.3
       pragma Unreferenced (T);
    begin
       Assert
@@ -180,6 +185,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-008)
    procedure Test_Default_Tab_Width_Is_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.4
       pragma Unreferenced (T);
    begin
       Assert (Reflow.Default_Wrap_Options.Tab_Width = 8, "Default_Wrap_Options.Tab_Width must be 8");
@@ -187,6 +193,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-009)
    procedure Test_Default_Break_On_Hyphens_Is_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.5
       pragma Unreferenced (T);
    begin
       Assert (Reflow.Default_Wrap_Options.Break_On_Hyphens, "Default_Wrap_Options.Break_On_Hyphens must be True");
@@ -194,6 +201,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-009)
    procedure Test_Default_Preserve_Ansi_Is_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.5
       pragma Unreferenced (T);
    begin
       Assert (Reflow.Default_Wrap_Options.Preserve_Ansi, "Default_Wrap_Options.Preserve_Ansi must be True");
@@ -201,6 +209,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-009)
    procedure Test_Default_Ambiguous_Wide_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.5
       pragma Unreferenced (T);
    begin
       Assert (not Reflow.Default_Wrap_Options.Ambiguous_Wide, "Default_Wrap_Options.Ambiguous_Wide must be False");
@@ -208,6 +217,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-005)
    procedure Test_Default_Long_Word_Policy_Is_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.1
       pragma Unreferenced (T);
    begin
       Assert
@@ -217,6 +227,7 @@ package body Aclida_Reflow_Options_Tests is
 
    --  @relation(FUNC-REFLOW-005)
    procedure Test_Default_Wrap_Options_Constant_Matches_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_31_reflow_options.1
       pragma Unreferenced (T);
       --  Construct an options record with explicit defaults; compare field-by-field.
       Opts : constant Reflow.Wrap_Options := (others => <>);

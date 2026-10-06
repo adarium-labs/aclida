@@ -1,0 +1,175 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/i18n.sdoc
+context: |-
+  Translation seam: locale detection metadata, the application-installable
+  callback, the parameter contract, and the gettext-friendly metadata carried by
+  the help and command IR.
+
+description:
+  1:
+    text: |-
+      The framework shall provide a localization extension point for
+      user-visible messages that is gettext-friendly and adds no i18n framework
+      dependency, identifying a translatable message by a `msgid` (the canonical
+      en-US source string, never an invented key) with an optional `msgctxt`
+      disambiguator and, for plural-capable messages, a `msgid_plural` and a
+      count `n`. The extension point covers help text (section titles including
+      the implicit titles chosen by the renderer, descriptions and annotation
+      text), framework error messages including suggestion phrasing and hints,
+      and future interactive prompts through the same seam; the framework itself
+      embeds no translations, catalogs, locale formatting rules or translation
+      engine.
+    parent_req:
+      - hlr_5_cli_diagnostics.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.I18n
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-I18N-001]
+      priority: could
+      status: implemented
+  2:
+    text: |-
+      The framework shall resolve the active locale from the process environment
+      with precedence `LC_ALL` > `LC_MESSAGES` > `LANG`, normalizing the detected
+      value to its primary language subtag (`fr_FR.UTF-8` -> `fr`; `C` and
+      `POSIX` -> the empty string) and resolving to the empty string when none of
+      the three variables is set. An application can override the resolved locale
+      explicitly with `Set_Locale` and read the effective locale at any time with
+      `Get_Locale`; an explicit `Set_Locale` takes precedence over environment
+      detection, and setting an empty locale restores environment-based
+      detection. The translation callback does not receive the locale as a
+      parameter, and the resolved locale has no effect on framework behaviour
+      beyond being readable — with the identity mapping in effect, rendering and
+      error output do not vary with the locale.
+    parent_req:
+      - hlr_5_cli_diagnostics.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.I18n
+      - Aclida.CLI.Commands.Root_Command.Set_Locale
+      - Aclida.CLI.Commands.Root_Command.Get_Locale
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-I18N-002]
+      priority: could
+      status: implemented
+      legacy_parent: [FUNC-I18N-001]
+  3:
+    text: |-
+      The framework shall provide an application-installable translation
+      callback on the root command, following the established builder pattern
+      (`Set_*`): when a callback is installed, every framework-rendered
+      translatable message — help text and error messages alike — is produced by
+      invoking the callback and rendering its result verbatim. By default, with
+      no callback installed, the framework behaves exactly as before the feature:
+      output is byte-identical to the current implementation, so for static
+      messages the identity mapping returns the `msgid` source string and
+      parameterized messages keep their current en-US composition, and the
+      existing help golden tests remain green without modification. Per-surface
+      callbacks (help versus errors) may be supported, a single root-level
+      callback suffices for this iteration, and the seam is shaped so a future
+      interactive-prompt API routes through the same callback without a second
+      mechanism.
+    parent_req:
+      - hlr_5_cli_diagnostics.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.I18n.Activate
+      - Aclida.CLI.I18n.Translate
+      - Aclida.CLI.I18n.Call_Sites
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-I18N-003]
+      priority: could
+      status: implemented
+      legacy_parent: [FUNC-I18N-001]
+  4:
+    text: |-
+      When a translation callback is installed, the framework shall pass message
+      parameters (values, counters and names) to the callback as-is —
+      unformatted and unlocalized — in a fixed order documented per `msgid`, and
+      render the callback's return value verbatim. The framework does not format,
+      interpolate or localize message text itself and does not expand placeholder
+      tokens (`%s`, `%1`-style, `{0}`-style, ...) in any rendered message:
+      substitution and plural-form selection are the host i18n framework's
+      responsibility. For plural-capable messages the callback receives the tuple
+      (`msgid`, `msgid_plural`, `n`) with the count `n` as-is, and the framework
+      does not pre-select a plural form. The fixed per-msgid parameter order is
+      part of the framework's published message inventory, so a host catalog can
+      be authored without reading framework sources.
+    parent_req:
+      - hlr_5_cli_diagnostics.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.I18n.Translation_Request
+      - Aclida.CLI.I18n.Call_Sites.Tr
+      - Aclida.CLI.I18n.Call_Sites.Tr_Plural
+      - Aclida.CLI.I18n.Call_Sites
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-I18N-004]
+      priority: could
+      status: implemented
+      legacy_parent: [FUNC-I18N-001]
+  5:
+    text: |-
+      The framework shall carry gettext-friendly localization metadata on every
+      translatable node of the Help IR and the Command IR: a `msgid` (the
+      canonical source string), an optional `msgctxt` disambiguator and, for
+      plural-capable messages, a `msgid_plural`. Because the `msgid` is the
+      source string itself, the translatable-message inventory is enumerable by
+      an external tool from the `__dump-registry` Command IR dump without reading
+      framework sources or re-deriving context, and wherever a bare source string
+      would be ambiguous the node's `msgctxt` is available to the dump so
+      external tools can emit a disambiguated entry. The framework provides no
+      `.pot`/`.po` extractor, catalog loader or any translation-file format
+      support: extraction and translation remain external concerns.
+    parent_req:
+      - hlr_5_cli_diagnostics.6
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.I18n.Translated_Text
+      - Aclida.CLI.I18n
+    meta:
+      legacy: [FUNC-I18N-005]
+      priority: could
+      status: implemented
+      legacy_parent: [FUNC-I18N-001]
+  6:
+    text: |-
+      The framework shall make every framework msgid routed through the
+      translation seam statically extractable, so a source extractor can
+      enumerate the call sites without running the program: call sites pass a
+      literal, or a literal composed from static literals, at the call.
+      Messages ordered by a count are routed through a dedicated seam
+      consultation helper carrying the full ngettext tuple (`msgctxt`, `msgid`,
+      `msgid_plural`, `N`, ordered parameters); with no translation callback
+      installed the helper returns the call site's historical composition
+      byte-identically, with a callback it forwards a `Message_Plural` request
+      and renders the result verbatim, and the framework embeds no per-language
+      plural-rule tables, plural selection remaining the host's responsibility.
+      An external extractor (its own Alire crate, `Libadalang`-based, outside
+      `libs/cli`) enumerates the framework call sites (plain and plural, reached
+      through local renames) from the framework sources and emits a versioned
+      gettext catalog skeleton (`msgctxt`, `msgid`, `msgid_plural`, `#:
+      file:line` references), and a regeneration script re-emits the skeleton
+      and fails when it differs from the committed file.
+    parent_req:
+      - hlr_5_cli_diagnostics.6
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.I18n.Call_Sites.Tr_Plural
+      - Aclida.CLI.I18n.Call_Sites.Tr_Text_Plural
+      - Aclida.CLI.I18n.Call_Sites
+      - Aclida.CLI.I18n
+    meta:
+      legacy: [FUNC-I18N-006]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-I18N-004]

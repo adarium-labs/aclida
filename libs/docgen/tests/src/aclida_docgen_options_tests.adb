@@ -221,6 +221,7 @@ package body Aclida_Docgen_Options_Tests is
    end Register_Tests;
 
    procedure Test_Missing_Output_Directory_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage (Args ("--verbose", "--section", "3"), "an argv without --output-dir");
@@ -228,6 +229,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Missing_Output_Directory_Is_Usage;
 
    procedure Test_Parse_Document_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "man/"));
    begin
@@ -247,6 +249,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Parse_Document_Defaults;
 
    procedure Test_Unknown_Flag_And_Positional_Are_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage
@@ -256,6 +259,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Unknown_Flag_And_Positional_Are_Usage;
 
    procedure Test_Help_Branch_Always_Wins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       R1 : constant Options_Results.Result := Parse (Args ("--help"));
       R2 : constant Options_Results.Result := Parse (Args ("--bogus", "--help"));
@@ -273,6 +277,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Help_Branch_Always_Wins;
 
    procedure Test_Usage_Text_Lists_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       U : constant String := Usage_Text;
    begin
@@ -287,6 +292,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Usage_Text_Lists_Surface;
 
    procedure Test_Input_Path_And_Verbose (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "man/", "--input", "dump.json", "--verbose"));
    begin
@@ -295,6 +301,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Input_Path_And_Verbose;
 
    procedure Test_Framework_Early_Exit_Is_Not_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       R : constant Options_Results.Result := Parse (Args ("--version"));
    begin
@@ -308,6 +315,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Framework_Early_Exit_Is_Not_Help;
 
    procedure Test_Repeated_Single_Option_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       --  Every option but --see-also / --no-section keeps the framework's
@@ -326,6 +334,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Repeated_Single_Option_Is_Usage;
 
    procedure Test_Repeatable_Options_Take_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage
@@ -337,6 +346,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Repeatable_Options_Take_One_Value;
 
    procedure Test_Long_Argv_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Extras : constant := 12;
       Argv   : Argument_Array (1 .. 2 + 2 * Extras);
@@ -358,6 +368,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Long_Argv_Parses;
 
    procedure Test_Utf_8_Arguments_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       --  "é" as raw UTF-8 bytes, exactly as the OS hands argv over.
       E_Acute : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
@@ -375,6 +386,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Utf_8_Arguments_Round_Trip;
 
    procedure Test_Usage_Text_Descriptions_Carry_Meaning_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       U : constant String := Usage_Text;
    begin
@@ -426,6 +438,7 @@ package body Aclida_Docgen_Options_Tests is
    end Register_Tests;
 
    procedure Test_Section_Accepts_1_To_9 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--section", "8"));
    begin
@@ -438,6 +451,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Section_Accepts_1_To_9;
 
    procedure Test_Section_Rejects_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage (Args ("--output-dir", "out", "--section", "0"), "section 0 is below the 1..9 domain");
@@ -491,6 +505,7 @@ package body Aclida_Docgen_Options_Tests is
    end Register_Tests;
 
    procedure Test_Separator_Accepts_Method_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--separator", "_"));
    begin
@@ -504,6 +519,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Separator_Accepts_Method_Values;
 
    procedure Test_Separator_Rejects_Reserved_Charset (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage (Args ("--output-dir", "out", "--separator", "/"), "path separators are reserved");
@@ -515,6 +531,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Separator_Rejects_Reserved_Charset;
 
    procedure Test_Separator_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Is_Well_Formed_Separator ("-" & ""), "the default separator is well-formed");
@@ -582,6 +599,7 @@ package body Aclida_Docgen_Options_Tests is
    end Register_Tests;
 
    procedure Test_Th_Overrides_Carried (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options :=
         Must_Parse
@@ -593,6 +611,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Th_Overrides_Carried;
 
    procedure Test_Explicit_Date_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"));
    begin
@@ -600,6 +619,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Explicit_Date_Used;
 
    procedure Test_Bad_Date_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage
@@ -611,6 +631,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Bad_Date_Is_Usage;
 
    procedure Test_Date_Predicate_Direct (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Is_Well_Formed_Date ("2026-09-24"), "a calendar-fine date is well-formed");
@@ -625,6 +646,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Date_Predicate_Direct;
 
    procedure Test_Th_Fields_Computed_When_Hinted_Options_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"));
    begin
@@ -668,6 +690,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Th_Fields_Computed_When_Hinted_Options_Absent;
 
    procedure Test_Section_Default_Is_Not_A_Man_Only_Use (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Man_Run      : constant Tool_Options := Must_Parse (Args ("--output-dir", "out"));
       Markdown_Run : constant Tool_Options := Must_Parse (Args ("--output-dir", "docs", "--format", "markdown"));
@@ -723,6 +746,7 @@ package body Aclida_Docgen_Options_Tests is
    end Register_Tests;
 
    procedure Test_Epoch_Converted_To_Utc_Date (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out"), Epoch => "1727136000");
    begin
@@ -732,12 +756,14 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Epoch_Converted_To_Utc_Date;
 
    procedure Test_Epoch_Invalid_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage (Args ("--output-dir", "out"), "a non-integer SOURCE_DATE_EPOCH", Epoch => "reproducible?");
    end Test_Epoch_Invalid_Is_Usage;
 
    procedure Test_Explicit_Date_Beats_Epoch (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "out", "--date", "2026-09-24"), Epoch => "1727136000");
@@ -794,6 +820,7 @@ package body Aclida_Docgen_Options_Tests is
    end Register_Tests;
 
    procedure Test_See_Also_Repeats_Kept_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "out", "--see-also", "git(1)", "--see-also", "ssh(8)"));
@@ -808,6 +835,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_See_Also_Repeats_Kept_In_Order;
 
    procedure Test_See_Also_Dedupe_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "out", "--see-also", "git(1)", "--see-also", "git(1)"));
@@ -820,6 +848,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_See_Also_Dedupe_At_Parse_Time;
 
    procedure Test_See_Also_Binds_To_Final_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "out", "--see-also", "man-pages", "--section", "7"));
@@ -829,6 +858,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_See_Also_Binds_To_Final_Section;
 
    procedure Test_See_Also_Rejects_Bad_Forms (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage (Args ("--output-dir", "out", "--see-also", "git()"), "an empty section in the parens is malformed");
@@ -911,6 +941,7 @@ package body Aclida_Docgen_Options_Tests is
          "Every field of a delimited value is validated; ';' is not a delimiter (REQ-MAN-011)");
    end Register_Tests;
    procedure Test_No_Section_New_Names (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V        : constant Tool_Options :=
         Must_Parse
@@ -922,6 +953,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_No_Section_New_Names;
 
    procedure Test_No_Section_Suppresses_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--no-section", "ENVIRONMENT"));
    begin
@@ -934,6 +966,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_No_Section_Suppresses_Optional;
 
    procedure Test_No_Section_Comma_Repeat (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "out", "--no-section", "ENVIRONMENT,EXAMPLES", "--no-section", "SEE_ALSO"));
@@ -947,6 +980,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_No_Section_Comma_Repeat;
 
    procedure Test_No_Section_Rejects_Mandatory (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage (Args ("--output-dir", "out", "--no-section", "NAME"), "NAME can never be suppressed");
@@ -956,6 +990,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_No_Section_Rejects_Mandatory;
 
    procedure Test_No_Section_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage
@@ -963,6 +998,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_No_Section_Rejects_Unknown;
 
    procedure Test_No_Section_Split_By_Framework (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Expected  : constant Section_Suppressions := [Sec_Examples | Sec_Authors => True, others => False];
       Delimited : constant Tool_Options :=
@@ -987,6 +1023,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_No_Section_Split_By_Framework;
 
    procedure Test_No_Section_Space_Separated_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       --  One_Word capture: the delimited value is ONE argv word; AUTHORS is
@@ -998,6 +1035,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_No_Section_Space_Separated_Is_Usage;
 
    procedure Test_No_Section_Each_Field_Validated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage
@@ -1068,6 +1106,7 @@ package body Aclida_Docgen_Options_Tests is
    end Register_Tests;
 
    procedure Test_Format_Explicit_Man (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--format", "man"));
    begin
@@ -1075,6 +1114,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Format_Explicit_Man;
 
    procedure Test_Format_Markdown_Selected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options := Must_Parse (Args ("--output-dir", "out", "--format", "markdown"));
    begin
@@ -1082,6 +1122,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Format_Markdown_Selected;
 
    procedure Test_Unknown_Format_Is_Usage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage
@@ -1098,6 +1139,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Unknown_Format_Is_Usage;
 
    procedure Test_Man_Only_Flags_Rejected_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Usage
@@ -1121,6 +1163,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Man_Only_Flags_Rejected_Under_Markdown;
 
    procedure Test_Date_Accepted_No_Op_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "docs", "--format", "markdown", "--date", "2026-09-24"));
@@ -1132,6 +1175,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Date_Accepted_No_Op_Under_Markdown;
 
    procedure Test_Separator_Shared_Under_Markdown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       V : constant Tool_Options :=
         Must_Parse (Args ("--output-dir", "docs", "--format", "markdown", "--separator", "_"));
@@ -1141,6 +1185,7 @@ package body Aclida_Docgen_Options_Tests is
    end Test_Separator_Shared_Under_Markdown;
 
    procedure Test_Format_Image_Spellings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Format_Image (Format_Man) = "man", "the man value spelling");

@@ -1,0 +1,51 @@
+visibility: compiler
+
+context:
+  Given `Int` the `Unsigned` or `Long_Long_Unsigned` type.
+
+description:
+  1:
+    text: |-
+      The RTL shall implement the generic `Exponu` function with the following
+      specification:
+
+      ```ada
+      generic
+        type Int is mod <>;
+
+      function System.Exponu (Left : Int; Right : Natural) return Int;
+      -- Left: The base of the exponentiation of type Int
+      -- Right: The exponent of type Natural
+      -- Exponu'Result: the exponentiation of Left by Right
+      ```
+    parent_req:
+      - hlr_Exponentiation_Int_1.1
+    verification: test
+    implemented_by:
+      - System.Exp_Uns
+      - System.Exp_LLU
+
+  2:
+    text: |-
+      When `Right` is strictly positive, the `Exponu` function shall return the
+      result of the multiplication of `Left` by itself `Right - 1` times.
+    parent_req:
+      - hlr_Exponentiation_Int_1.2
+    verification: test
+    implemented_by:
+      - System.Exp_Uns
+      - System.Exp_LLU
+
+  3:
+    text: |-
+      When `Right` is equal to 0, the `Exponu` function shall return 1.
+    parent_req:
+      - hlr_Exponentiation_Int_1.3
+    verification: test
+    implemented_by:
+      - System.Exp_Uns
+      - System.Exp_LLU
+
+rationale: |-
+  Because `Unsigned` and `Long_Long_Unsigned` are modular types, there is no
+  need for separate implementation with and without overflow checks.

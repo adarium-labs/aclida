@@ -239,16 +239,22 @@ package body Aclida_Docgen_Golden_Tests is
    end Register_Tests;
 
    procedure Test_Golden_Showcase_App (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.1
+      --  (covers inherited from the suite banner above; review)
    begin
       Golden_Producer (T, "showcase_app");
    end Test_Golden_Showcase_App;
 
    procedure Test_Golden_Doc_Producer_Demo (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.1
+      --  (covers inherited from the suite banner above; review)
    begin
       Golden_Producer (T, "doc_producer_demo");
    end Test_Golden_Doc_Producer_Demo;
 
    procedure Test_Golden_Hello_World (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.1
+      --  (covers inherited from the suite banner above; review)
    begin
       Golden_Producer (T, "hello_world");
    end Test_Golden_Hello_World;

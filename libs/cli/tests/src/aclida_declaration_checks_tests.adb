@@ -177,6 +177,7 @@ package body Aclida_Declaration_Checks_Tests is
    --  is accepted, even with two shapes (classification by level).
    --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
    procedure Test_AC1_Conflicting_Declaration_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41 llr_8_parse.42 llr_8_parse.43 llr_8_parse.44
       pragma Unreferenced (T);
    begin
       --  Flag on the root, then a value-taking option on the root
@@ -211,6 +212,7 @@ package body Aclida_Declaration_Checks_Tests is
    --  AC2: same-named declarations on two commands are accepted.
    --  @relation(FUNC-PARSE-028) @relation(FUNC-PARSE-027)
    procedure Test_AC2_Same_Shape_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.39 llr_8_parse.40 llr_8_parse.41 llr_8_parse.42 llr_8_parse.43 llr_8_parse.44
       pragma Unreferenced (T);
    begin
       New_Fixture;
@@ -232,6 +234,7 @@ package body Aclida_Declaration_Checks_Tests is
    --  AC3: MAX_DECLARATIONS registrations succeed; one more fails.
    --  @relation(FUNC-PARSE-028)
    procedure Test_AC3_Capacity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.42 llr_8_parse.43 llr_8_parse.44
       pragma Unreferenced (T);
    begin
       New_Fixture;
@@ -247,6 +250,7 @@ package body Aclida_Declaration_Checks_Tests is
    --  Add_Argument precondition; the same name on two commands is accepted.
    --  @relation(FUNC-PARSE-028)
    procedure Test_AC5_Duplicate_Positional_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.42 llr_8_parse.43 llr_8_parse.44
       pragma Unreferenced (T);
    begin
       New_Fixture;
@@ -264,6 +268,7 @@ package body Aclida_Declaration_Checks_Tests is
    --  AC4: a full root still gets its built-in declarations at Run.
    --  @relation(FUNC-PARSE-028)
    procedure Test_AC4_Builtins_Fit_A_Full_Root (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.42 llr_8_parse.43 llr_8_parse.44
       pragma Unreferenced (T);
    begin
       New_Fixture;

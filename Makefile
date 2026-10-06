@@ -1,0 +1,396 @@
+# Aclida — the verification spine (requirements, traceability, report) and the
+# day-to-day build/test entry points, on top of Alire and the engines vendored
+# under engine/ (GNAT Foundry: Intersection, see NOTICE.md).
+#
+# GNU make 4+ is required. macOS ships /usr/bin/make 3.81 (2006): install GNU
+# make (`brew install make`) and run `gmake`, or alias make=gmake.
+SHELL := bash
+.SHELLFLAGS := -eu -o pipefail -c
+.ONESHELL:
+
+MAKE_MAJOR := $(firstword $(subst ., ,$(MAKE_VERSION)))
+ifeq ($(MAKE_MAJOR),3)
+$(error GNU make 4+ required (found $(MAKE_VERSION)); on macOS: brew install make, then run gmake)
+endif
+
+.DEFAULT_GOAL := help
+
+HOST_OS := $(shell uname -s)
+ifeq ($(HOST_OS),Darwin)
+# GNAT's gcc derives -mmacosx-version-min from the kernel (18.0 on macOS 27),
+# which clang rejects; pin the deployment target instead.
+export MACOSX_DEPLOYMENT_TARGET ?= 26.0
+endif
+# Dependency projects (libgpr2's gpr2_shared.gpr) read a stray OS variable as a
+# Windows_NT/UNIX scenario and reject other values.
+unexport OS
+
+ALR := alr -n
+UV  := uv
+
+# --- Engines ----------------------------------------------------------------
+REQS_ENGINE   := $(CURDIR)/engine/requirements
+REPORT_ENGINE := $(CURDIR)/engine/report
+TRACER_DIR    := $(CURDIR)/engine/ada_tracer
+TRACER        := $(TRACER_DIR)/bin/ada_tracer
+# `uv run --project` keeps the working directory (`--directory` would not).
+UVR  := $(UV) run --project "$(REQS_ENGINE)" --locked
+UVRP := $(UV) run --project "$(REPORT_ENGINE)" --locked
+
+# --- Requirements -----------------------------------------------------------
+REQS_DIR     := $(CURDIR)/requirements
+TRACE_CHAIN  := $(REQS_DIR)/trace_chain.yaml
+# Traced corpus plus the audited backlog (validated, not traced; requirements/README.md).
+CORPUS_DIRS  := $(REQS_DIR)/hlr $(REQS_DIR)/llr $(REQS_DIR)/backlog/hlr $(REQS_DIR)/backlog/llr
+# Layers `validate-reqs` traces: the ones that need no Ada toolchain.
+TRACE_LAYERS := CONOPS,HLR,LLR
+MIGRATION_MAP := $(CURDIR)/docs/requirements-migration-map.md
+
+# --- Inventories and reports ------------------------------------------------
+INVENTORY_DIR  := $(CURDIR)/obj/analysis
+# Per-crate tracer runs land here and are merged into the two documents the
+# chain reads; kept apart so a merge never folds a previous merge back in.
+CRATE_INVENTORIES := $(INVENTORY_DIR)/crates
+CODE_INVENTORY := $(INVENTORY_DIR)/code_inventory.json
+TEST_INVENTORY := $(INVENTORY_DIR)/test_inventory.json
+REPORTS      := $(CURDIR)/reports
+TRACE_REPORT := $(REPORTS)/trace/trace_report.json
+REQS_DOC     := $(REPORTS)/requirements
+REPORT_OUT   := $(REPORTS)/report
+
+# --- Crates -----------------------------------------------------------------
+# Every library is loaded from its tests crate, so the generated Alire config
+# of the library keeps the profile the tests build it with (CLAUDE.md: a root
+# `alr build` in libs/cli flips the profile and recompiles the library).
+# <tests crate>:<library project, relative to the tests crate>:<project name>
+CODE_CRATES := \
+  libs/cli/tests:../aclida_cli.gpr:aclida_cli \
+  libs/docgen/tests:../aclida_docgen.gpr:aclida_docgen \
+  libs/style/tests:../aclida_style.gpr:aclida_style \
+  libs/reflow/tests:../aclida_reflow.gpr:aclida_reflow \
+  libs/common/tests:../aclida_common.gpr:aclida_common \
+  libs/aclida_terminal/tests:../aclida_terminal.gpr:aclida_terminal
+# Test crates whose routines enter the TEST layer. A crate with no requirement
+# yet (common, aclida_terminal) stays out until it has some: every routine of
+# a listed crate must carry a `--@covers` tag.
+TEST_CRATES := libs/cli/tests libs/docgen/tests libs/style/tests libs/reflow/tests
+# Test crates `test` builds and runs.
+ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
+# anystrings backend for `build`, and where `test` looks for a suite binary
+# (standard | wide_string | wide_wide_string | uxstring). Never exported: a crate
+# that pins its backend in alire.toml appends to an inherited value and the
+# result ("standard:wide_wide_string") is illegal for the typed variable.
+STRING_TYPE ?= standard
+
+.PHONY: help doctor build test e2e prove format clean check-workflow \
+        generate-config build-tracer test-tracer code-inventory test-inventory inventories \
+        validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
+        trace-check-proof trace trace-report requirements-doc \
+        prove-report report report-pdf signoff test-reqs-engine test-report-engine check-python \
+        coverage-rts coverage-test coverage-report-xml all-coverage check-coverage
+
+# ----------------------------------------------------------------------------
+##@ General
+# ----------------------------------------------------------------------------
+
+# Sections come from the `##@ <name>` banners, target descriptions from a
+# trailing `## <text>` on the target's own line.
+help: ## List the public targets, by section
+	@awk 'BEGIN { FS = ":[^#]*##" } \
+	     /^##@/ { printf "\n%s\n", substr($$0, 5); next } \
+	     /^[a-zA-Z0-9_.-]+:.*##/ { printf "  %-24s %s\n", $$1, $$2 }' \
+	     $(MAKEFILE_LIST)
+
+doctor: ## Probe the toolchain; non-zero on any missing piece
+	@rc=0
+	for t in alr uv gnatformat deno; do
+	  if command -v $$t >/dev/null 2>&1; then
+	    printf '  %-12s OK       %s\n' "$$t" "$$($$t --version 2>/dev/null | head -1)"
+	  else
+	    printf '  %-12s MISSING\n' "$$t"; rc=1
+	  fi
+	done
+	printf '  %-12s OK       %s\n' "gmake" "$(MAKE_VERSION)"
+	if (cd libs/cli && $(ALR) exec -- gnatprove --version >/dev/null 2>&1); then
+	  printf '  %-12s OK       %s\n' gnatprove "$$(cd libs/cli && $(ALR) exec -- gnatprove --version 2>/dev/null | head -1)"
+	else
+	  printf '  %-12s MISSING  (Alire dependency of libs/cli)\n' gnatprove; rc=1
+	fi
+	if [ -x "$(GNATCOV)" ]; then
+	  printf '  %-12s OK       %s\n' gnatcov "$$("$(GNATCOV)" --version 2>/dev/null | head -1)"
+	else
+	  printf '  %-12s MISSING  (alr install gnatcov; ~/.alire/bin)\n' gnatcov; rc=1
+	fi
+	for s in anystring functional termicap radix_literals umwi vss_text; do
+	  if [ -e "$(CURDIR)/../$$s" ]; then printf '  %-12s OK       sibling checkout\n' "$$s"
+	  else printf '  %-12s MISSING  sibling checkout ../%s (CLAUDE.md)\n' "$$s" "$$s"; rc=1; fi
+	done
+	if [ $$rc -eq 0 ]; then echo "doctor: all tools present"; fi
+	exit $$rc
+
+clean: ## Remove the inventories, the reports and the coverage traces (build products are per crate)
+	rm -rf "$(INVENTORY_DIR)" "$(REPORTS)" "$(GNATCOV_TRACES)" "$(GNATCOV_SIDS)"
+
+check-workflow: ## Check the feature-workflow surface (task specs, thin agents, /dev twins)
+	bash tools/check_workflow.sh
+
+# ----------------------------------------------------------------------------
+##@ Build and test (Alire)
+# ----------------------------------------------------------------------------
+
+build: ## Build the CLI library (libs/cli) on STRING_TYPE
+	cd libs/cli && STRING_TYPE=$(STRING_TYPE) $(ALR) build
+
+# Each suite lands in bin/<STRING_TYPE>/<crate> (or bin/<crate> for a crate
+# that does not select a backend); `alr run` cannot pick between backends. A
+# suite runs from its own crate: the docgen golden fixtures are resolved
+# relative to the working directory.
+test: ## Build and run every library's AUnit suite on STRING_TYPE
+	for crate in $(ALL_TEST_CRATES); do
+	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
+	  echo "== $$crate"
+	  (cd "$$crate" && $(ALR) build)
+	  if [ -x "$$crate/bin/$(STRING_TYPE)/$$name" ]; then (cd "$$crate" && "bin/$(STRING_TYPE)/$$name")
+	  else (cd "$$crate" && "bin/$$name"); fi
+	done
+
+e2e: ## Run the bbt end-to-end scenarios (tools/run_e2e.sh; E2E_ARGS, e.g. --all-backends)
+	tools/run_e2e.sh $(E2E_ARGS)
+
+prove: ## SPARK proofs, each crate on its own sources (tools/prove.sh; PROVE_ARGS)
+	tools/prove.sh $(PROVE_ARGS)
+
+format: ## Reformat the Ada sources (tools/format_code.sh)
+	tools/format_code.sh
+
+# ----------------------------------------------------------------------------
+##@ Requirements and traceability (engine/requirements)
+# ----------------------------------------------------------------------------
+
+# Split out because `report` gates on this, not on the trace below.
+validate-reqs-corpus: ## Check the requirement files (schema, EARS) — traced corpus and backlog
+	$(UVR) reqs validate schema --complete $(CORPUS_DIRS)
+	$(UVR) reqs validate ears $(CORPUS_DIRS)
+
+validate-reqs: validate-reqs-corpus migration-check ## Requirement files + requirements-layer trace + migration lineage
+	$(UVR) reqs trace --complete --layers $(TRACE_LAYERS) --chain "$(TRACE_CHAIN)"
+
+migration-check: ## StrictDoc -> EARS lineage (nothing lost, no silent merge/split); renders the map
+	$(UVR) python tools/migration_check.py --map "$(MIGRATION_MAP)"
+
+trace-check: inventories ## The traceability gate CI runs: exit status is the verdict
+	$(UVR) reqs trace --complete --chain "$(TRACE_CHAIN)"
+
+trace-check-code: code-inventory ## Trace gate for the implementation step (CODE + STATIC)
+	$(UVR) reqs trace --complete --layers CONOPS,HLR,LLR,CODE,STATIC \
+	    --allow-unselected test,proof --chain "$(TRACE_CHAIN)"
+
+trace-check-proof: code-inventory ## Trace gate for the proof step (CODE + STATIC + PROOF)
+	$(UVR) reqs trace --complete --layers CONOPS,HLR,LLR,CODE,STATIC,PROOF \
+	    --allow-unselected test --chain "$(TRACE_CHAIN)"
+
+trace: inventories ## Show the traceability tables for development
+	$(UVR) reqs trace --complete --format table --chain "$(TRACE_CHAIN)"
+
+# Machine-readable, not a gate: exits 0 with the gaps in the payload so the
+# report renders what is still open.
+trace-report: inventories ## Write the trace report `report` reads
+	$(UVR) reqs trace --complete --format json --chain "$(TRACE_CHAIN)" --output "$(TRACE_REPORT)"
+
+requirements-doc: inventories ## Render the requirements as a document `report` reads
+	$(UVR) reqs document --chain "$(TRACE_CHAIN)" --out "$(REQS_DOC)" --source-root "$(CURDIR)"
+
+test-reqs-engine: ## Run the requirements engine's own test suite
+	$(UVR) pytest
+
+check-python: ## Lint, type-check and format-check the engines
+	$(UVR) ruff check
+	$(UVR) mypy
+	$(UVR) ruff format --check
+	$(UVRP) ruff check
+	$(UVRP) mypy
+	$(UVRP) ruff format --check
+
+# ----------------------------------------------------------------------------
+##@ Code inventory (engine/ada_tracer)
+# ----------------------------------------------------------------------------
+
+# `alr build` reuses the solution in alire.lock; `alr update` re-solves it so an
+# incomplete first resolution is not permanent. The first build compiles
+# Libadalang (about ten minutes).
+build-tracer: ## Build the Libadalang tracer
+	cd "$(TRACER_DIR)" && $(ALR) update && $(ALR) build
+
+test-tracer: build-tracer ## Run the tracer end-to-end fixture test
+	ADA_TRACER="$(TRACER)" $(UVR) pytest tests/test_ada_tracer.py
+
+# Alire writes each crate's config/ project on a generation-only build; the
+# tracer loads the project like any other tool and needs it.
+generate-config: ## Generate the Alire config/ of every crate the tracer loads
+	for crate in $(ALL_TEST_CRATES); do
+	  (cd "$$crate" && $(ALR) build --stop-after=generation >/dev/null)
+	done
+
+# One run per library, scoped to that library's own project (`-U` would drag
+# the whole Alire closure in), then merged: the CODE layer reads one document.
+code-inventory: build-tracer generate-config ## Generate the CODE-layer inventory
+	mkdir -p "$(CRATE_INVENTORIES)"
+	rm -f "$(CRATE_INVENTORIES)"/code_*.json
+	for spec in $(CODE_CRATES); do
+	  crate=$${spec%%:*}; rest=$${spec#*:}; gpr=$${rest%%:*}; name=$${rest#*:}
+	  (cd "$$crate" && $(ALR) exec -- "$(TRACER)" -P "$$gpr" --subproject "$$name" \
+	      --base-dir "$(CURDIR)" -o "$(CRATE_INVENTORIES)/code_$$name.json")
+	done
+	$(UVR) python tools/merge_inventories.py -o "$(CODE_INVENTORY)" "$(CRATE_INVENTORIES)"/code_*.json
+
+# The test project's own sources only (no -U): the bodies the TEST layer reads.
+test-inventory: build-tracer generate-config ## Generate the TEST-layer inventory
+	mkdir -p "$(CRATE_INVENTORIES)"
+	rm -f "$(CRATE_INVENTORIES)"/test_*.json
+	for crate in $(TEST_CRATES); do
+	  name=$$(basename "$$(ls $$crate/*.gpr | head -1)" .gpr)
+	  (cd "$$crate" && $(ALR) exec -P -- "$(TRACER)" --base-dir "$(CURDIR)" \
+	      -o "$(CRATE_INVENTORIES)/test_$$name.json")
+	done
+	$(UVR) python tools/merge_inventories.py -o "$(TEST_INVENTORY)" "$(CRATE_INVENTORIES)"/test_*.json
+
+inventories: code-inventory test-inventory ## Generate both inventories
+
+# ----------------------------------------------------------------------------
+##@ Proof evidence (gnatprove)
+# ----------------------------------------------------------------------------
+
+# The report reads one clean, forced gnatprove run. tools/prove.sh proves each
+# crate on its own sources (KI-039: the closure is not SPARK-legal), so the
+# report's proof scope is one crate per run, PROOF_CRATE (default: common).
+# Widening it to several crates needs an aggregate proof root (Track 3).
+PROOF_CRATE ?= common
+# The crate's own proof directory, not the one of the sparklib dependency
+# that shares its obj/ tree.
+PROOF_DIR = $(shell find "$(CURDIR)/libs/$(PROOF_CRATE)/obj" -type d -name gnatprove -not -path '*/sparklib/*' 2>/dev/null | head -1)
+
+prove-report: ## Clean, forced gnatprove run of PROOF_CRATE feeding `report` (assumptions, output header)
+	# tools/prove.sh runs a plain `alr exec`: resolve the crate non-interactively
+	# first, or an unresolved crate waits on Alire's prompt forever.
+	(cd "libs/$(PROOF_CRATE)" && $(ALR) build --stop-after=generation >/dev/null)
+	tools/prove.sh $(PROOF_CRATE) -- --clean >/dev/null 2>&1 || true
+	tools/prove.sh $(PROOF_CRATE) -- -f --level=2 --report=statistics --assumptions --output-header
+	dir=$$(find "libs/$(PROOF_CRATE)/obj" -type d -name gnatprove -not -path '*/sparklib/*' | head -1); test -n "$$dir"
+	(cd "libs/$(PROOF_CRATE)" && $(ALR) exec -- gnatprove --version) > "$$dir/gnatprove-version.txt"
+
+# ----------------------------------------------------------------------------
+##@ Coverage (gnatcov)
+# ----------------------------------------------------------------------------
+
+# Statement and MC/DC coverage of the library units, measured from each
+# library's own AUnit suite run under the gnatcov instrumented runtime. One
+# entry per crate, <tests crate>:<library project name>; the library crate is
+# the parent directory of its tests crate (where the SID files of its
+# instrumented units land). gnatcov inserts witness declarations at the start
+# of each declarative part, so a body sets SPARK_Mode Off with the aspect,
+# never with a leading pragma (GNAT rejects the displaced pragma).
+COVERAGE_CRATES ?= libs/common/tests:aclida_common libs/style/tests:aclida_style \
+                   libs/reflow/tests:aclida_reflow libs/docgen/tests:aclida_docgen \
+                   libs/aclida_terminal/tests:aclida_terminal libs/cli/tests:aclida_cli
+COVERAGE_LEVEL  ?= stmt+mcdc
+# `alr install gnatcov` lands in ~/.alire/bin, which `alr exec` does not put on
+# PATH: resolve the binary here and pass its absolute path through.
+GNATCOV ?= $(or $(shell command -v gnatcov 2>/dev/null),$(HOME)/.alire/bin/gnatcov)
+GNATCOV_RTS_PREFIX := $(CURDIR)/obj/gnatcov-rts
+GNATCOV_RTS        := $(GNATCOV_RTS_PREFIX)/share/gpr/gnatcov_rts.gpr
+GNATCOV_TRACES     := $(CURDIR)/obj/gnatcov-traces
+GNATCOV_SIDS       := $(CURDIR)/obj/gnatcov-sids.txt
+COVERAGE_XML       := $(REPORTS)/coverage/xml
+# The crate whose Alire environment gnatcov runs in: the first measured one.
+COVERAGE_ENV_CRATE := $(firstword $(subst :, ,$(firstword $(COVERAGE_CRATES))))
+
+coverage-rts: $(GNATCOV_RTS) ## Provision the local gnatcov runtime (once, obj/gnatcov-rts)
+
+# Built in the Alire environment of a tests crate, so the instrumented runtime
+# matches the compiler the suites build with.
+$(GNATCOV_RTS):
+	cd "$(COVERAGE_ENV_CRATE)" && $(ALR) exec -- "$(GNATCOV)" setup --prefix="$(GNATCOV_RTS_PREFIX)"
+
+# Per crate: drop the SIDs of any earlier instrumentation (another backend's
+# would otherwise consolidate as stale units), instrument the library units
+# (`--no-subprojects`: `--projects` alone also instruments every project the
+# library imports, dependencies and sibling checkouts included), build the
+# suite against the instrumented sources (-m2: checksums, so the switch between
+# plain and instrumented builds recompiles only what changed) and run it; one
+# trace per crate.
+coverage-test: $(GNATCOV_RTS) generate-config ## Instrument, build and run the suites of COVERAGE_CRATES under gnatcov
+	rm -rf "$(GNATCOV_TRACES)"
+	mkdir -p "$(GNATCOV_TRACES)"
+	for spec in $(COVERAGE_CRATES); do
+	  crate=$${spec%%:*}; lib=$${spec#*:}
+	  gpr=$$(basename "$$(ls $$crate/*.gpr | head -1)"); name=$${gpr%.gpr}
+	  echo "== coverage: $$crate (scope $$lib)"
+	  find "$$(dirname "$$crate")/obj" -name '*.sid' -delete 2>/dev/null || true
+	  (cd "$$crate" \
+	     && $(ALR) exec -- "$(GNATCOV)" instrument -P "$$gpr" --level=$(COVERAGE_LEVEL) \
+	          --projects "$$lib" --no-subprojects --runtime-project "$(GNATCOV_RTS)" \
+	     && $(ALR) build -- -g -O0 -m2 --src-subdirs=gnatcov-instr --implicit-with="$(GNATCOV_RTS)")
+	  exe="bin/$(STRING_TYPE)/$$name"; [ -x "$$crate/$$exe" ] || exe="bin/$$name"
+	  (cd "$$crate" && GNATCOV_TRACE_FILE="$(GNATCOV_TRACES)/$$name.srctrace" "./$$exe") \
+	    > "$(GNATCOV_TRACES)/$$name.log" 2>&1 || { tail -5 "$(GNATCOV_TRACES)/$$name.log"; exit 1; }
+	  tail -3 "$(GNATCOV_TRACES)/$$name.log"
+	  # Kept beside the trace now: instrumenting a later crate cleans the
+	  # gnatcov artifacts of every project in its closure, this library's
+	  # SIDs included.
+	  mkdir -p "$(GNATCOV_TRACES)/sids/$$name"
+	  find "$$(dirname "$$crate")/obj" -name '*.sid' -exec cp {} "$(GNATCOV_TRACES)/sids/$$name/" \;
+	  test -n "$$(ls "$(GNATCOV_TRACES)/sids/$$name")" || { echo "no SID file for $$lib"; exit 1; }
+	done
+
+# One consolidated XML report over every trace: the SID files kept by
+# coverage-test are listed explicitly, so several crates consolidate into one
+# document (a unit two libraries compile, like the common sources the style
+# library includes, merges the traces of both suites). The tool version and the exact command are recorded beside the
+# XML `report` reads, the command only after a zero exit.
+coverage-report-xml: ## gnatcov XML report over the traces of coverage-test (what `report` reads)
+	rm -rf "$(COVERAGE_XML)"
+	mkdir -p "$(COVERAGE_XML)"
+	find "$(GNATCOV_TRACES)/sids" -name '*.sid' | sort > "$(GNATCOV_SIDS)"
+	test -s "$(GNATCOV_SIDS)"
+	ls "$(GNATCOV_TRACES)"/*.srctrace >/dev/null
+	cmd="$(GNATCOV) coverage --level=$(COVERAGE_LEVEL) --sid=@$(GNATCOV_SIDS) --annotate=xml --output-dir $(COVERAGE_XML) $(GNATCOV_TRACES)/*.srctrace"
+	(cd "$(COVERAGE_ENV_CRATE)" && $(ALR) exec -- $$cmd)
+	echo "$$cmd" > "$(COVERAGE_XML)/gnatcov-command.txt"
+	"$(GNATCOV)" --version > "$(COVERAGE_XML)/gnatcov-version.txt"
+
+# The report step runs after the traces exist whatever the job count.
+all-coverage: coverage-test ## Instrument, build and run the suites, then write the XML report
+	$(MAKE) coverage-report-xml
+
+# The gate of the `coverage` workflow task, over the XML of the last
+# all-coverage run. The repository-wide count is not one feature's to close:
+# COVERAGE_FILES (source base names) narrows the gate to the feature's files.
+COVERAGE_FILES ?=
+check-coverage: ## Fail on non-exempted coverage violations (COVERAGE_FILES=<base names> narrows the scope)
+	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" $(if $(COVERAGE_FILES),--files $(COVERAGE_FILES))
+
+# ----------------------------------------------------------------------------
+##@ Verification report (engine/report)
+# ----------------------------------------------------------------------------
+
+# The prerequisites regenerate the evidence, so the report never describes
+# stale artifacts. Not `validate-reqs`: trace gaps are open items in the
+# report, not a stop.
+REPORT_EVIDENCE := validate-reqs-corpus trace-report requirements-doc prove-report all-coverage
+
+report: $(REPORT_EVIDENCE) ## Regenerate the evidence, then the verification report (HTML)
+	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" \
+	    --code-inventory "$(CODE_INVENTORY)" --proof-dir "$(PROOF_DIR)"
+
+report-pdf: $(REPORT_EVIDENCE) ## Same, plus a PDF rendering (rst2pdf)
+	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" --pdf \
+	    --code-inventory "$(CODE_INVENTORY)" --proof-dir "$(PROOF_DIR)"
+
+# HUMAN ONLY: a human runs this having read the item; agents are forbidden to.
+signoff: ## (human) Sign a review item, or list their state (ITEM=<id>, ALL=1, BY=, DATE=, NOTE=)
+	$(UVRP) vreport signoff --root "$(CURDIR)" \
+	    $(if $(ITEM),--item "$(ITEM)") $(if $(ALL),--all) \
+	    $(if $(BY),--by "$(BY)") $(if $(DATE),--date "$(DATE)") $(if $(NOTE),--note "$(NOTE)")
+
+test-report-engine: ## Run the report engine's own test suite
+	$(UVRP) pytest

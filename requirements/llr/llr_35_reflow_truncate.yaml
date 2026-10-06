@@ -1,0 +1,118 @@
+# Low-level requirements for the truncate document
+# docs/requirements/02-functional/reflow/truncate.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; each carries parent_req (a synthesized umbrella in
+# hlr_12_reflow.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  Cluster-walk truncation to a column budget with a styled ellipsis, its
+  no-op guarantee when the text already fits, and its ANSI preservation rule.
+preconditions:
+  - The input is a portable string carrying optional ANSI escape sequences and
+    a positive column budget.
+algorithm_aspects: |-
+  Truncate scans the input once, interleaving an ANSI tokeniser with the umwi
+  grapheme-cluster iterator, accumulating visible width until the ellipsis
+  budget is exhausted, and appends a reset when a style is still active.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/truncate.sdoc
+description:
+  # --- FUNC-REFLOW-030 ---
+  1:
+    text: |-
+      The reflow library shall provide the function
+
+      ``function Truncate (Text : String_Types.String_Type; Width : Positive; Ellipsis : String_Types.String_Type := To_String_Type ("…")) return String_Types.String_Type``
+
+      and return the input ``Text`` unchanged when its visible width, measured
+      through the project's Unicode width engine with a default configuration,
+      is already less than or equal to ``Width``, all string parameters using
+      the portable string type.
+    parent_req:
+      - hlr_12_reflow.6
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Truncate
+    meta:
+      legacy: [FUNC-REFLOW-030]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-031 ---
+  2:
+    text: |-
+      When the visible width of ``Text`` exceeds ``Width``, the reflow library
+      shall compute the budget as ``Width - Visible_Width(Ellipsis)``, return
+      only ``Ellipsis`` when that budget is not positive, and otherwise walk the
+      grapheme-cluster sequence of ``Text`` from left to right accumulating
+      visible width, stop at the last grapheme cluster whose cumulative visible
+      width does not exceed the budget, and return the retained prefix
+      concatenated with ``Ellipsis``, the retained prefix ending on a
+      grapheme-cluster boundary and never splitting a multi-byte UTF-8 code
+      point or a grapheme cluster.
+    parent_req:
+      - hlr_12_reflow.6
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Truncate
+    meta:
+      legacy: [FUNC-REFLOW-031]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-032 ---
+  3:
+    text: |-
+      When the visible width of ``Text`` is less than or equal to ``Width``, the
+      reflow library shall return ``Text`` byte-for-byte unchanged, appending no
+      ellipsis, adding no padding and making no other modification.
+    parent_req:
+      - hlr_12_reflow.6
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Truncate
+    meta:
+      legacy: [FUNC-REFLOW-032]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-033 ---
+  4:
+    text: |-
+      When ``Text`` contains ANSI escape sequences and truncation occurs, the
+      reflow library shall preserve every escape sequence that appears entirely
+      within the retained prefix, never break inside an escape sequence, and
+      append an ``ESC [ 0 m`` reset after the ellipsis when a style opened
+      within the retained prefix has not been closed, while passing the
+      sequences of a text that is not truncated through unchanged.
+    parent_req:
+      - hlr_12_reflow.6
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Truncate
+      - Aclida.Reflow.Is_Sgr_Reset
+    meta:
+      legacy: [FUNC-REFLOW-033]
+      priority: must
+      status: implemented
+
+  # --- FUNC-REFLOW-034 ---
+  5:
+    text: |-
+      The reflow library shall perform every visible-width measurement within
+      ``Truncate`` — for the input ``Text``, for the ``Ellipsis`` and for
+      individual grapheme clusters during the prefix walk — through the
+      project's Unicode width engine with a configuration constructed from its
+      default value, ANSI escape sequences within ``Text`` contributing zero to
+      the measurements.
+    parent_req:
+      - hlr_12_reflow.6
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Truncate
+      - Aclida.Reflow.Visible_Width
+    meta:
+      legacy: [FUNC-REFLOW-034]
+      priority: must
+      status: implemented

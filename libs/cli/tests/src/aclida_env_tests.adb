@@ -78,6 +78,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Integer_Env_Factory_Returns_Handle (T : in out Env_Test) is
+      --@covers llr_17_env.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable (Name => To_String_Type ("INT_VAR"));
@@ -87,6 +88,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Float_Env_Factory_Returns_Handle (T : in out Env_Test) is
+      --@covers llr_17_env.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Float_Envs.Create_Environment_Variable (Name => To_String_Type ("FLOAT_VAR"));
@@ -96,6 +98,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Fixed_Point_Env_Factory_Returns_Handle (T : in out Env_Test) is
+      --@covers llr_17_env.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Fixed_Envs.Create_Environment_Variable (Name => To_String_Type ("FIXED_VAR"));
@@ -105,6 +108,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Modular_Env_Factory_Returns_Handle (T : in out Env_Test) is
+      --@covers llr_17_env.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Mod_Envs.Create_Environment_Variable (Name => To_String_Type ("MOD_VAR"));
@@ -114,6 +118,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Enumeration_Env_Factory_Returns_Handle (T : in out Env_Test) is
+      --@covers llr_17_env.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_VAR"));
@@ -123,6 +128,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_String_Env_Factory_Returns_Handle (T : in out Env_Test) is
+      --@covers llr_17_env.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable (Name => To_String_Type ("STR_VAR"));
@@ -132,6 +138,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Boolean_Value_Mode_Factory_Returns_Handle (T : in out Env_Test) is
+      --@covers llr_17_env.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => To_String_Type ("BOOL_VAR"));
    begin
@@ -140,6 +147,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Boolean_Presence_Mode_Factory_Returns_Handle (T : in out Env_Test) is
+      --@covers llr_17_env.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Bools.Create_Presence_Environment_Variable (Name => To_String_Type ("FORCE_COLOR"), Presence_Means => True);
@@ -153,6 +161,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-002)
    procedure Test_Integer_Env_Var_Class_Membership (T : in out Env_Test) is
+      --@covers llr_17_env.2
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable (Name => To_String_Type ("CLASS_TEST_VAR"));
@@ -164,6 +173,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-002)
    procedure Test_String_Env_Var_Get_Env_Name (T : in out Env_Test) is
+      --@covers llr_17_env.2
       pragma Unreferenced (T);
       Registered_Name : constant String_Type := To_String_Type ("MY_STRING_VAR");
       Handle          : constant Args.Argument_Access := Str_Envs.Create_Environment_Variable (Name => Registered_Name);
@@ -176,6 +186,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-002)
    procedure Test_Env_Var_Factory_Sets_Env_Explicit (T : in out Env_Test) is
+      --@covers llr_17_env.2
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable (Name => To_String_Type ("EXPLICIT_VAR"));
@@ -192,6 +203,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Required_Single_Arity_Registration (T : in out Env_Test) is
+      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable
@@ -205,6 +217,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Optional_Single_Arity_Registration (T : in out Env_Test) is
+      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -218,6 +231,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_One_Or_More_Arity_Registration (T : in out Env_Test) is
+      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -230,6 +244,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Zero_Or_More_Arity_Registration (T : in out Env_Test) is
+      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -242,6 +257,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_In_Range_Arity_Registration (T : in out Env_Test) is
+      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -255,6 +271,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Mandatory_With_Default_Violates_Precondition (T : in out Env_Test) is
+      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
       pragma Unreferenced (T);
       --  Pre on the Integer Create_Environment_Variable overload that accepts Default:
       --    Pre => Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0
@@ -285,6 +302,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Add_Environment_Variable_Accepted (T : in out Env_Test) is
+      --@covers llr_17_env.30 llr_17_env.31
       pragma Unreferenced (T);
       Root   : constant Root_Cmd.Root_Command_Access :=
         Root_Cmd.New_Root_Command
@@ -302,6 +320,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Over_64_Entities_Registered_Without_Raise (T : in out Env_Test) is
+      --@covers llr_17_env.30 llr_17_env.31
       pragma Unreferenced (T);
       Batch_Count : constant Positive := 80;
       Root        : constant Root_Cmd.Root_Command_Access :=
@@ -323,6 +342,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Entity_Registration_Order_Preserved (T : in out Env_Test) is
+      --@covers llr_17_env.30 llr_17_env.31
       pragma Unreferenced (T);
       Sample_Count : constant Positive := 5;
       Root         : constant Root_Cmd.Root_Command_Access :=
@@ -353,6 +373,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-CE-001)
    procedure Test_Alias_Registration_Accepted (T : in out Env_Test) is
+      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV"));
@@ -365,6 +386,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-CE-001)
    procedure Test_Case_Differing_Alias_Same_Value_Is_No_Op (T : in out Env_Test) is
+      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV2"));
@@ -378,6 +400,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-CE-001)
    procedure Test_Alias_Conflict_Different_Value_Violates_Pre (T : in out Env_Test) is
+      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
       pragma Unreferenced (T);
       --  Per FUNC-CE-001 spec: "An alias that would bind to a DIFFERENT value
       --  than an existing registration violates the precondition."

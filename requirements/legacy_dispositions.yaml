@@ -1,0 +1,54 @@
+# Legacy StrictDoc UIDs that migrate to no EARS statement. Each is a listed
+# decision (tools/migration_check.py refuses an undisposed UID as LOST):
+#   absorbed    -> the text became a CONOPS leaf (target: the leaf)
+#   covered_by  -> another statement already says it (target: that statement)
+#   retired     -> dropped on purpose (target: the reason's reference)
+# The vision document holds VIS-001, -002, -003, -010, -011, -012, -013;
+# VIS-004 to VIS-009 never existed (numbering gap).
+dispositions:
+  - uid: VIS-001
+    disposition: absorbed
+    target: "CONOPS §1.1"
+    reason: >-
+      Framework purpose (clap/cobra/commander/optparse-applicative lineage) is
+      the single-declaration concept of §1.1 and the governing sources of §0;
+      a vision statement, not a verifiable requirement.
+  - uid: VIS-002
+    disposition: absorbed
+    target: "CONOPS §7.1"
+    reason: >-
+      Target audience (safety-critical Ada teams, maintainers, tool authors)
+      motivates the trust basis of §7.1 and the embedder actor of §1.1; not
+      verifiable as a requirement.
+  - uid: VIS-003
+    disposition: absorbed
+    target: "CONOPS §7.2"
+    reason: >-
+      Modular mono-repository of independently usable crates is stated in
+      §7.2; the crate list it named (prompts, console, progress) is
+      superseded by the actual crates and the non-goals of §8.1.
+  - uid: VIS-010
+    disposition: absorbed
+    target: "CONOPS §1.1"
+    reason: >-
+      Ease of use (single declaration, defaults, progressive complexity) is
+      the embedder concept of §1.1; qualitative, not verifiable as written.
+  - uid: VIS-011
+    disposition: absorbed
+    target: "CONOPS §3.1"
+    reason: >-
+      Safety and reliability: typed values (§3.1), captured handles (§3.4),
+      no run-time errors and SPARK (§7.1); each verifiable part lives in the
+      FUNC-VAL / FUNC-HCAA / NFR-SPARK requirements that trace to those leaves.
+  - uid: VIS-012
+    disposition: absorbed
+    target: "CONOPS §7.3"
+    reason: >-
+      Performance targets are the guidance leaf §7.3; the measurable figures
+      are the NFR-PERF requirements that trace to it.
+  - uid: VIS-013
+    disposition: absorbed
+    target: "CONOPS §6.1"
+    reason: >-
+      Extensibility (hooks, plug-in points, stable API) is the lifecycle
+      concept of §6.1; the hook requirements FUNC-HOOK-* trace to it.

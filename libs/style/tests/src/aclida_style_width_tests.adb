@@ -129,6 +129,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-050)
    procedure Test_Width_ASCII_Plain (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.1
       pragma Unreferenced (T);
       Input : constant String_Type := S ("Hello");
       Width : constant Natural := Style.Visible_Width (Input);
@@ -138,6 +139,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-050)
    procedure Test_Width_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.1
       pragma Unreferenced (T);
       Input : constant String_Type := S ("");
       Width : constant Natural := Style.Visible_Width (Input);
@@ -147,6 +149,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-050)
    procedure Test_Width_Ignores_SGR (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.1
       pragma Unreferenced (T);
       --  "Hi" wrapped in SGR Bold / Reset — visible width is still 2.
       Input : constant String_Type := S (ESC & "[1mHi" & ESC & "[0m");
@@ -157,6 +160,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-050)
    procedure Test_Width_Ignores_OSC (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.1
       pragma Unreferenced (T);
       --  OSC 8 hyperlink wrapping "ok" — visible width is 2.
       BEL   : constant Character := Character'Val (16#07#);
@@ -168,6 +172,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-050)
    procedure Test_Width_Wide_Chars (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.1
       pragma Unreferenced (T);
       --  U+4E2D (中) and U+6587 (文) are CJK wide characters — 2 columns each.
       --  UTF-8: 中 = E4 B8 AD, 文 = E6 96 87
@@ -186,6 +191,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-050)
    procedure Test_Width_Default_Config_Param (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.1
       pragma Unreferenced (T);
       Input    : constant String_Type := S ("ABC");
       Default  : constant Natural := Style.Visible_Width (Input);
@@ -196,6 +202,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-051)
    procedure Test_Width_Accepts_Umwi_Config (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.2
       pragma Unreferenced (T);
       --  Structural test: Umwi.Configuration is accepted as Width_Config parameter.
       --  Use the Wide context configuration from umwi.Defaults.
@@ -208,6 +215,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-052)
    procedure Test_Render_Width_Equals_Plain_Width_Bold (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.3
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
       St       : constant Style.Style_Type := Style.New_Style.With_Bold;
@@ -221,6 +229,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-052)
    procedure Test_Render_Width_Equals_Plain_Width_Colored (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.3
       pragma Unreferenced (T);
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Make_True_Color_Caps;
       St       : constant Style.Style_Type := Style.New_Style.With_Foreground (Style.Red).With_Bold.With_Italic;
@@ -234,6 +243,7 @@ package body Aclida_Style_Width_Tests is
 
    --  @relation(FUNC-STYLE-052)
    procedure Test_Render_Width_Equals_Plain_Width_No_Caps (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_29_style_width.3
       pragma Unreferenced (T);
       --  Color=None caps — Render returns plain text (no SGR). Invariant trivially holds.
       No_Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=

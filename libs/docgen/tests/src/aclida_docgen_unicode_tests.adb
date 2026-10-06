@@ -68,6 +68,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Register_Tests;
 
    procedure Test_Scalar_Accepts_Valid_Domain (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Is_Scalar (0), "U+0000 is a scalar");
@@ -80,6 +81,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Test_Scalar_Accepts_Valid_Domain;
 
    procedure Test_Scalar_Rejects_Surrogates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (not Is_Scalar (16#D800#), "the surrogate low edge is rejected");
@@ -123,6 +125,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Register_Tests;
 
    procedure Test_Encode_Ascii_And_Two_Byte (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Encode (16#41#) = "A", "ASCII A encodes to one byte");
@@ -135,6 +138,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Test_Encode_Ascii_And_Two_Byte;
 
    procedure Test_Encode_Bmp_And_Astral (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Encode (16#4E2D#) = CJK, "U+4E2D encodes to E4 B8 AD");
@@ -180,6 +184,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Register_Tests;
 
    procedure Test_Decode_Round_Trips (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       procedure Check (Scalar : Code_Point; Context : String) is
          Encoded : constant String := Encode (Scalar);
@@ -201,6 +206,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Test_Decode_Round_Trips;
 
    procedure Test_Decode_Malformed_Is_Not_Ok (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       procedure Reject (Bytes : String; Context : String) is
          Index : Positive := 1;
@@ -256,6 +262,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Register_Tests;
 
    procedure Test_Valid_UTF8_Accepts_Well_Formed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Is_Valid_UTF8 (""), "the empty string is valid UTF-8");
@@ -267,6 +274,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Test_Valid_UTF8_Accepts_Well_Formed;
 
    procedure Test_Valid_UTF8_Rejects_Malformed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (not Is_Valid_UTF8 ([1 => Character'Val (16#C3#)]), "a truncated 2-byte sequence is invalid");
@@ -319,6 +327,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Register_Tests;
 
    procedure Test_Roff_Image_Bmp_Zero_Padded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Roff_Image (16#00E9#) = "\[u00e9]", "the golden form pins zero-padded lowercase hex (caf\[u00e9])");
@@ -331,6 +340,7 @@ package body Aclida_Docgen_Unicode_Tests is
    end Test_Roff_Image_Bmp_Zero_Padded;
 
    procedure Test_Roff_Image_Astral_Minimal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Roff_Image (16#1F600#) = "\[u1f600]", "U+1F600 renders with minimal-width hex (the golden \[u1f600])");

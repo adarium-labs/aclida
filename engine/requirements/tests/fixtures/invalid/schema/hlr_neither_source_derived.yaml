@@ -1,0 +1,4 @@
+# E-SCHEMA: an HLR statement must declare exactly one of source / derived (oneOf).
+description:
+  1:
+    text: The widget shall do the thing.

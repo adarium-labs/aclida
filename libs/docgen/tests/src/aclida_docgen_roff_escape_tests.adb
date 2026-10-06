@@ -85,6 +85,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Register_Tests;
 
    procedure Test_Protect_Printable_Pass_Through (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Protect_Output_Line ("hello world 123") = "hello world 123", "plain printable text is untouched");
@@ -96,6 +97,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Protect_Printable_Pass_Through;
 
    procedure Test_Protect_Backslash_Doubled (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -105,6 +107,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Protect_Backslash_Doubled;
 
    procedure Test_Protect_Hyphen_Universal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Protect_Output_Line ("-v") = "\-v", "a leading hyphen is escaped");
@@ -115,6 +118,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Protect_Hyphen_Universal;
 
    procedure Test_Protect_Inline_Has_No_Line_Start_Guard (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Protect_Inline (".x") = ".x", "a leading period is not guarded inside an assembled line");
@@ -124,6 +128,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Protect_Inline_Has_No_Line_Start_Guard;
 
    procedure Test_Protect_No_Re_Scan (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       --  Model text never carries roff escapes (decode-to-UTF-8 core), but
@@ -182,6 +187,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Register_Tests;
 
    procedure Test_Protect_Control_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -191,6 +197,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Protect_Control_Escaped;
 
    procedure Test_Protect_Bmp_Zero_Padded (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -202,6 +209,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Protect_Bmp_Zero_Padded;
 
    procedure Test_Protect_Astral_Minimal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Protect_Output_Line (GRINNING) = "\[u1f600]", "U+1F600 renders as \[u1f600] (minimal-width)");
@@ -212,6 +220,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Protect_Astral_Minimal;
 
    procedure Test_Protect_Result_Is_Pure_Ascii (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert
@@ -259,6 +268,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Register_Tests;
 
    procedure Test_Guard_Dot_And_Quote_Starts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Guard_Line_Start (".foo") = "\&.foo", "a leading period is guarded");
@@ -267,6 +277,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Guard_Dot_And_Quote_Starts;
 
    procedure Test_Guard_Skips_Non_Control_Starts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Guard_Line_Start ("hello") = "hello", "a letter start needs no guard");
@@ -278,6 +289,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Guard_Skips_Non_Control_Starts;
 
    procedure Test_Composed_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Protect_Output_Line (".foo") = "\&.foo", "Protect_Output_Line applies the line-start guard");
@@ -323,6 +335,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Register_Tests;
 
    procedure Test_Pure_ASCII_Accept_Printables_LF_HT (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (Is_Pure_ASCII (""), "the empty string is pure");
@@ -333,6 +346,7 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    end Test_Pure_ASCII_Accept_Printables_LF_HT;
 
    procedure Test_Pure_ASCII_Rejects_Controls_And_High_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert (not Is_Pure_ASCII ("a" & Character'Val (16#07#) & "b"), "any 0x00..0x1F byte other than LF/HT is impure");

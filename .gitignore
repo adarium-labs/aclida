@@ -28,20 +28,36 @@ coverage/
 *.gcov
 *.gcda
 *.gcno
+*.srctrace
 
 # Development files
 .als.json
 .apm/
-.claude/
+.claude/*
+!.claude/agents/
+!.claude/commands/
+!.claude/hooks/
 existing/
 .sisyphus/
 CLAUDE.md
 .ai
 docs/LLM_WORKFLOW.md
-docs/tech-specs
-.opencode
+.opencode/*
+!.opencode/agents/
+!.opencode/commands/
 .sisyphus-review
 .kiro
 # Python bytecode (tools/ste_lint)
 __pycache__/
 *.pyc
+
+# Vendored verification engines (engine/*) and their oracle outputs
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+reports/
+coverage.log

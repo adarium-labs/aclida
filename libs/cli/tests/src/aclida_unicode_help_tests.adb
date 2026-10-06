@@ -127,6 +127,7 @@ package body Aclida_Unicode_Help_Tests is
    end Register_Tests;
 
    procedure Test_Ellipsis_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Output  : constant String_Type := Render_Unicode_Help;
       Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
@@ -135,6 +136,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Ellipsis_Survives;
 
    procedure Test_Emoji_ZWJ_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Output  : constant String_Type := Render_Unicode_Help;
       Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
@@ -143,6 +145,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Emoji_ZWJ_Survives;
 
    procedure Test_Renderer_Does_Not_Crash (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Output : constant String_Type := Render_Unicode_Help;
    begin

@@ -51,12 +51,12 @@ aclida/
 | Add example app | `libs/cli/examples/` | Copy hello_world scaffold |
 | Hooks (lifecycle seams) | `libs/cli/src/aclida-cli-hooks.ads` | 10 named points; example: `examples/hook_points/`, `showcase_app` |
 | Design decision | `docs/adr/` | MADR format, 23 existing |
-| Requirement | `docs/requirements/` | StrictDoc format |
+| Requirement | `requirements/` | EARS YAML, CONOPS → HLR → LLR; rules in `requirements/README.md` |
 | Build config | `libs/cli/aclida_cli.gpr` | GPRbuild project file |
 | Package manifest | `libs/cli/alire.toml` | Alire crate config |
 | Roadmap state | `existing/frameworks-analysis/roadmap.json` | Canonical machine-readable roadmap (outside git by policy; snapshot in `existing/spec-cli/snapshots/`) |
 | Roadmap tooling | `tools/roadmap.ts` | Canonical non-interactive interface for roadmap queries and updates |
-| Dev workflow | `.opencode/commands/dev.md` | 7-phase orchestration (/spec-write → /tech-spec → … → /validate) |
+| Dev workflow | `engine/workflow/README.md` | Task chain hlr → llr → architecture → plan → ads → test-generation → example → implementation → [prove] → [coverage] → validate → review, driven by `/dev`; run state in `workflow/<feature>/` |
 | Pivot & docs pipeline | `existing/spec-cli/workbench/` | OpenCLI superset validation, man/mdoc/help/markdown/completions/.pot renderers (Deno) |
 | Reference impl | `existing/frameworks/{clap,cobra,click,picocli,optparse-applicative,…}` | Compare patterns |
 | Coding standards | `existing/CODING_STYLE.md` + `.opencode/ada-style-guide.md` | Ada naming/doc rules |
@@ -118,6 +118,86 @@ aclida/
 - Do NOT add dependencies without ADR justification
 - Do NOT resolve arguments by name/index at runtime — captured handles only
 
+## Commands
+
+The verification spine runs through the root `Makefile`. It needs GNU make 4+:
+macOS ships `/usr/bin/make` 3.81, so install GNU make (`brew install make`) and
+run `gmake` (or alias `make=gmake`). `gmake help` lists every public target.
+
+```bash
+gmake build            # Build the CLI library (libs/cli) on STRING_TYPE
+gmake test             # Build and run every library's AUnit suite on STRING_TYPE
+gmake e2e              # bbt end-to-end scenarios (E2E_ARGS=--all-backends)
+gmake prove            # SPARK proofs, crate by crate
+gmake format           # Reformat the Ada sources
+
+gmake validate-reqs    # Requirement files + requirements-layer trace + migration lineage
+gmake trace-check      # The traceability gate CI runs (needs the Ada inventories)
+gmake trace-check-code # Trace gate for the implementation step (CODE + STATIC)
+gmake trace-check-proof # Trace gate for the proof step (CODE + STATIC + PROOF)
+gmake trace            # Traceability tables for development
+
+gmake all-coverage     # stmt+mcdc coverage of COVERAGE_CRATES under gnatcov (reports/coverage/xml/)
+gmake check-coverage   # Fail on coverage violations (COVERAGE_FILES=<base names> narrows the scope)
+gmake report           # Regenerate the evidence, then the verification report (reports/report/)
+gmake check-workflow   # Check the feature-workflow surface
+```
+
+`gmake signoff` and `requirements/signoffs.yaml` are **human only**: they record
+that a person read what no tool can check (the trace waivers, the derived
+requirements, the CONOPS). Agents never run `gmake signoff` and never write
+`signoffs.yaml`.
+
+## Feature workflow
+
+Add a feature as a succession of **tasks**, each delegated to a purpose-built
+sub-agent and gated by a **mechanical oracle** (commands that must pass). The
+task specs and their oracles are defined once, tool-agnostically, in
+[`engine/workflow/`](engine/workflow/README.md) — read it before orchestrating.
+`/dev` (`.opencode/commands/dev.md`, `.claude/commands/dev.md`) drives the chain;
+`/<task>` runs one task.
+
+| Task | Sub-agent (`.claude/agents/`, `.codex/agents/`, `.opencode/agents/`) | Paseo profile |
+|------|------|------|
+| hlr | `hlr` | `quotidien` |
+| llr | `llr` | `quotidien` |
+| architecture | `architecture` | `quotidien` |
+| plan | `plan` | `quotidien` |
+| ads | `ads` | `codeur-pi` |
+| test-generation | `test-generation` | `codeur-pi` |
+| example | `example` | `codeur-pi` |
+| implementation | `implementation` | `codeur-pi` |
+| prove (optional) | `prove` | `quotidien` |
+| coverage (optional) | `coverage` | `codeur-pi` |
+| validate | `validate` | `codeur-pi` |
+| review | `review` | `reviewer-pi` |
+
+Default order: hlr → llr → architecture → plan → ads → test-generation →
+example → implementation → [prove] → [coverage] → validate → review. Tests are derived from
+the LLRs and the `.ads` contracts before any body exists. **A feature uses only
+the subset it needs.**
+
+As the orchestrating (main) session:
+
+1. Slugify the feature and create `workflow/<feature>/` (formats:
+   `workflow/README.md`).
+2. Write `workflow/<feature>/plan.md`: the selected chain, one status line per
+   task (`todo` / `in-progress` / `oracle-passed` / `blocked`).
+3. For each task in order, dispatch its sub-agent with the feature slug.
+   **Advance only when the task's oracle passes — re-run it yourself, never take
+   the sub-agent's word.**
+4. After each sub-agent returns, check `workflow/<feature>/questions.md`; relay
+   an unanswered `Q` to the human, write the `A` back, re-dispatch.
+5. Update `plan.md`; stop at every human gate (llr review, design approval,
+   interface and API checkpoints, merge decision).
+6. When every task is `oracle-passed`, present the `gmake report` summary.
+
+Sub-agents cannot prompt the human: `workflow/<feature>/questions.md`
+(append-only) is the only escalation channel. The `hlr` task never invents a
+CONOPS leaf: when none covers the behavior it proposes one there and blocks
+until a human extends `requirements/conops.md`. Running `gmake signoff` and
+writing `requirements/signoffs.yaml` are forbidden to every agent.
+
 ## COMMANDS
 ```bash
 # Build library
@@ -141,3 +221,4 @@ cd libs/cli && alr exec -- gnatprove -P aclida_cli.gpr   # or: alr gnatprove
 - `meta/aclida/` is a virtual meta-package, not built directly
 - Licensed: Apache-2.0 WITH LLVM-exception
 - When roadmap work is involved, update roadmap entries through `tools/roadmap.ts` and validate with the script's `deps` command
+- `/dev` with no argument picks the roadmap's `next` feature and runs it through the task chain of `engine/workflow/` (see § Feature workflow); per-feature run state lives in `workflow/<feature>/`, `.ai/.dev-state.json` is the orchestrator's untracked mirror

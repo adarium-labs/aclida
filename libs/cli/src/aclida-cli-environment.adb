@@ -12,11 +12,11 @@
 --  Ada.Environment_Variables directly, so all env names and values stay
 --  in `String_Type` throughout the resolution pipeline.
 
-pragma SPARK_Mode (Off);
-
 with String_Types.Environment;
 
-package body Aclida.CLI.Environment is
+package body Aclida.CLI.Environment
+  with SPARK_Mode => Off
+is
 
    ---------------------------------------------------------------------------
    --  Derive_Env_Name

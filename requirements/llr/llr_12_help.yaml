@@ -1,0 +1,525 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/help.sdoc
+context: |-
+  Help generation: the terminal help pipeline, its sections and annotations, and
+  the customization surface. The `man(7)` and Markdown formats are produced
+  outside the application process from the machine-readable command description.
+
+description:
+  1:
+    text: |-
+      The framework shall automatically generate the help text of a command from
+      its declared structure and descriptions. This includes an ordered usage
+      line derived from the command path and its registered parameters, a
+      dedicated `Arguments:` section for positional arguments when the command
+      supports them, the omission of positional arguments from the `Options:`
+      section, and a default help ordering that places `Arguments:` before
+      `Options:` when positional arguments are present.
+    parent_req:
+      - hlr_4_cli_help.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-001]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall support exporting the generated help in the terminal
+      text format from the in-memory Help IR. The `man(7)` (ROFF) and Markdown
+      formats are produced outside the application process by schema-only tools
+      that consume the machine-readable command description.
+    parent_req:
+      - hlr_4_cli_help.7
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Help.Formatters
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-002]
+      priority: should
+      status: implemented
+  3:
+    text: |-
+      The framework shall allow an application to define usage examples that are
+      rendered in the help output.
+    parent_req:
+      - hlr_4_cli_help.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-003]
+      priority: should
+      status: implemented
+  4:
+    text: |-
+      The framework shall let an application customize the structure of the
+      generated help by reordering the predefined sections, hiding individual
+      sections, and overriding the rendering of any single section with a custom
+      renderer; raw whole-help template strings are not exposed as the
+      customization surface.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-004]
+      priority: could
+      status: implemented
+  5:
+    text: |-
+      The framework shall display argument arity information in the help output
+      as annotations — `(required)`, `(optional)`, `(1 or more values)` and
+      `(at most N values)` — so that users understand argument requirements. For
+      an option, the arity counts values per occurrence, and the option carries
+      one combined annotation chosen from the `Required` declaration and the
+      per-occurrence arity; an option is annotated as required if and only if it
+      is declared `Required`, never on account of its arity:
+
+      * Required, exactly 1 value (`Exactly (1)`, or range 1 to 1): `(required)`.
+      * Required, exactly N > 1 values: `(required, exactly {0} values)`.
+      * Required, 1 or more values (`One_Or_More`, or at least 1):
+        `(required, 1 or more values)`.
+      * Required, at least N > 1 values: `(required, at least {0} values)`.
+      * Required, range M to N other than 1 to 1:
+        `(required, {0} to {1} values)`.
+      * Not required, exactly 1 value: no arity annotation (options no longer
+        show `(optional)`).
+      * Not required, exactly N > 1 values: `(exactly {0} values)`.
+      * Not required, 1 or more values: `(1 or more values)`.
+      * Not required, at least N > 1 values: `(at least {0} values)`.
+      * Not required, range M to N other than 1 to 1: `({0} to {1} values)`.
+
+      The `Required` variants reuse the existing msgids; the four
+      not-required msgids are new framework-owned msgids whose placeholders take
+      the same parameters, in the same order, as their `Required` counterparts.
+      The `(repeatable)` annotation is a separate annotation placed after the
+      arity annotation, and the annotations of positional arguments are
+      unchanged.
+    parent_req:
+      - hlr_4_cli_help.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-005]
+      priority: should
+      status: implemented
+  6:
+    text: |-
+      The framework shall display the allowed values of an argument in the help
+      output when its declared type or constraints make them applicable:
+      enumeration types show all valid choices, such as `[json|xml|text]`;
+      range-constrained types show their bounds, such as `[1..100]`; and generic
+      types show a type placeholder, such as `<integer>` or `<string>`.
+    parent_req:
+      - hlr_4_cli_help.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-006]
+      priority: should
+      status: implemented
+  7:
+    text: |-
+      The framework shall display the declared default values of an entity in
+      the help output. An entity with several declared defaults — a
+      multi-valued option, positional argument or environment variable — shows
+      all of them, in declaration order, joined by `, ` inside one annotation
+      (`[default: a, b]`); a flag can hide the default display through its
+      `Hide_Default_Value` option.
+    parent_req:
+      - hlr_4_cli_help.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help
+      - Aclida.CLI.Arguments
+    meta:
+      legacy: [FUNC-HELP-007]
+      priority: should
+      status: implemented
+  8:
+    text: |-
+      The framework shall mark deprecated items in the help output: deprecated
+      commands show a `(DEPRECATED)` marker; deprecated options and flags show a
+      deprecation indicator at the beginning of the right column before the
+      description in the default help output; an optional deprecation message
+      provides migration guidance; and deprecated items remain functional but
+      discouraged.
+    parent_req:
+      - hlr_4_cli_help.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-008]
+      priority: should
+      status: implemented
+  9:
+    text: |-
+      The framework shall support categorizing options for organized help output:
+      an option can be assigned a category string such as `Connection Options:`;
+      options with the same category are grouped together; uncategorized options
+      appear under the default `Options:` header; and positional arguments are
+      not included in the `Options:` section but render in a dedicated
+      `Arguments:` section and appear in usage in registration order.
+    parent_req:
+      - hlr_4_cli_help.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-009]
+      priority: should
+      status: implemented
+  10:
+    text: |-
+      The framework shall support epilogue text at the bottom of the help output
+      that appears after all other sections, preserves the line breaks of
+      multi-line text, and is set through `Set_Epilogue` on `Root_Command`.
+    parent_req:
+      - hlr_4_cli_help.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-010]
+      priority: should
+      status: implemented
+  11:
+    text: |-
+      The framework shall support both short and long descriptions for commands:
+      the short description is the brief text shown in command listings, and the
+      long description is the extended multi-line text with preserved formatting
+      shown in the command's own help, set through `Set_Long_Description` on
+      `Command` or `Root_Command`.
+    parent_req:
+      - hlr_4_cli_help.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [FUNC-HELP-011]
+      priority: should
+      status: implemented
+  12:
+    text: |-
+      The framework shall support optional descriptions for command categories
+      and option categories in the help output: each category may have an
+      associated description string; a short description is displayed on the
+      same line after the category header; a long or multi-line description is
+      displayed on the line below the category header, indented by the framework,
+      which manages the indentation and line wrapping of the plain user text;
+      and a category without a description displays as a simple header.
+
+      ```text
+      Package Commands: manage your installed packages
+        install    Install a package and its dependencies
+        remove     Remove an installed package
+      ```
+    parent_req:
+      - hlr_4_cli_help.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-HELP-012]
+      priority: could
+      status: implemented
+  13:
+    text: |-
+      The framework shall render a variadic positional argument with an ellipsis
+      suffix in the usage line of the generated help output, using the Unicode
+      ellipsis character (U+2026) or the ASCII sequence `...` when the output
+      target does not support Unicode. A non-variadic positional argument
+      continues to be rendered as `<name>` without any ellipsis, and the
+      ellipsis indicator is applied consistently regardless of whether the
+      argument has a minimum, maximum or unbounded arity.
+    parent_req:
+      - hlr_4_cli_help.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [FUNC-HELP-013]
+      priority: should
+      status: implemented
+  14:
+    text: |-
+      The framework shall render a variadic positional argument with an ellipsis
+      suffix in the name column of the `Arguments:` table of the generated help
+      output, using `<name…>` or the ASCII fallback `<name...>`. A non-variadic
+      positional argument continues to be displayed as `<name>` without any
+      ellipsis, and the ellipsis indicator appears only in the name column; the
+      description and arity annotation columns are unaffected.
+    parent_req:
+      - hlr_4_cli_help.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [FUNC-HELP-014]
+      priority: should
+      status: implemented
+  15:
+    text: |-
+      The framework shall indicate in the generated help output which options
+      can receive several values and which options and flags may be repeated.
+      Every option whose values can be multiple shows the ellipsis inside its
+      value placeholder in the left-hand column; every option and flag whose
+      effective occurrence policy is `Repeatable` carries the annotation
+      `(repeatable)` in its description column, routed through the translation
+      seam in context `annotation`; a flag shows no ellipsis; and an option or
+      flag whose effective policy is `Last_Wins` or `Single` carries no repeat
+      indicator.
+    parent_req:
+      - hlr_4_cli_help.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help.Renderer
+    meta:
+      legacy: [FUNC-HELP-015]
+      priority: should
+      status: implemented
+      legacy_parent: [FUNC-HELP-013, FUNC-HELP-014, FUNC-PARSE-025]
+  16:
+    text: |-
+      The generated terminal help shall fit the resolved help width
+      (FUNC-CONF-010) and keep its columns aligned:
+
+      * Display columns: every width used to lay out the help (left-column
+        width, padding, wrapping) is measured in terminal display columns, never
+        in bytes or code points, so that ANSI escape sequences count 0 and wide
+        characters count 2, and a left column containing `…` (U+2026) is padded
+        as one column wide on every string backend.
+      * Hanging indent: in a two-column row (options, inherited options,
+        positional arguments, sub-commands, environment variables), a description
+        or annotation line that does not fit is wrapped at word boundaries, and
+        every continuation line starts at the description column, never at
+        column 0.
+      * Annotations: the annotations of a row follow the description on the same
+        line when the whole row fits, otherwise start on a new line at the
+        description column, and wrap like the description.
+      * Free text: the header (about and version lines), the long description and
+        the epilogue are wrapped to the help width, each source line
+        independently — a line that fits is emitted verbatim with its spaces and
+        indentation preserved, a longer line is wrapped at word boundaries with
+        continuation lines indented like the line itself, and blank lines are
+        kept.
+      * A single word wider than the available width is emitted unbroken on its
+        own line.
+    parent_req:
+      - hlr_4_cli_help.6
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help.Renderer
+    meta:
+      legacy: [FUNC-HELP-016]
+      priority: must
+      status: implemented
+      legacy_parent: [FUNC-HELP-001, FUNC-STYLE-050]
+  17:
+    text: |-
+      The framework shall state each annotation and built-in row of the generated
+      help once and consistently with the runtime:
+
+      * Constrained strings: the allowed-values text of a constrained string
+        does not repeat the `Allowed:` label and uses the bracketed spellings of
+        the numeric ranges — a value list renders `['quick', 'slow', 'debug']`;
+        length bounds render `length 3 .. 32`, `length >= 3` or `length <= 32`
+        without a stray space inside the bounds; and several constraints are
+        joined by `; ` inside one pair of brackets, as in
+        `Allowed: [non-empty; length 3 .. 32]`. The runtime validation message
+        `is not in allowed values: 'a', 'b'` is not affected.
+      * Counters: a flag whose effective occurrence policy is `Repeatable` does
+        not show a default value.
+      * Built-in flags: the built-in help and version rows use the
+        conflict-resolved spellings the parser accepts — `-?` when a user option
+        takes `-h`, and a long-only `--version` when a user option takes `-V`;
+        the conflict check covers every command of the tree.
+    parent_req:
+      - hlr_4_cli_help.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HELP-017]
+      priority: should
+      status: implemented
+      legacy_parent: [FUNC-HELP-006, FUNC-HELP-007, FUNC-HELP-015]
+  18:
+    text: |-
+      While `Show_Inherited_Options` is true (the default), the framework shall
+      list in a sub-command's help, in a section titled `Inherited Options:`
+      placed right after its `Options:` section, the options and flags it accepts
+      from its ancestors:
+
+      * every non-hidden option and flag declared `Inheritable` on an ancestor of
+        the sub-command, nearest ancestor first, in registration order within one
+        ancestor;
+      * an entry whose long name the sub-command itself declares, or that a nearer
+        ancestor already contributed, is left out, so the nearer declaration wins
+        as in parsing;
+      * positional arguments, non-inheritable options and the built-in help and
+        version flags are never listed;
+      * entries render like the `Options:` rows, and the left columns of both
+        sections share one width so their descriptions start at the same column;
+      * the section is omitted for the root command, when the list is empty, and
+        when `Show_Inherited_Options` is false.
+    parent_req:
+      - hlr_4_cli_help.5
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Renderer
+    meta:
+      legacy: [FUNC-HELP-018]
+      priority: should
+      status: implemented
+      legacy_parent: [FUNC-HELP-001, FUNC-PARSE-027]
+  19:
+    text: |-
+      The framework shall declare the usage examples per command with the
+      examples API of `Aclida.CLI.Help` and render them through the help
+      pipeline:
+
+      * `Root_Command.Add_Example` records an `Example_Entry`
+        (`Help.Make_Example (Description, Command)`) on the root or on a given
+        command, in declaration order, at most `Max_Examples` per command, and
+        `Get_Examples` returns them;
+      * the help of a command with examples shows an `Examples:` section with one
+        row per example, the command line in the left column verbatim and its
+        translatable description in the right column, laid out like the other
+        two-column sections;
+      * the built-in `help` and `completion` commands declare their examples with
+        this API, spelling the command lines with the program's own name, and
+        their long descriptions carry prose only;
+      * the examples are part of the machine-readable command description so the
+        external renderers document them.
+    parent_req:
+      - hlr_4_cli_help.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [FUNC-HELP-019]
+      priority: should
+      status: implemented
+      legacy_parent: [FUNC-HELP-003]
+  20:
+    text: |-
+      The framework shall let a declaration state a display-only default text (a
+      "default hint") for a default that is computed at run time and cannot be
+      declared as a value:
+
+      * Declaration: a `Default_Hint` text parameter, empty by default, is
+        offered by the factory overloads that take no declared default; the
+        overloads that take `Default` or `Defaults` do not offer it, so the
+        exclusion is enforced at compile time.
+      * Display only: a default hint binds no value — when no source supplies a
+        value, the option stays absent for the handler exactly as if no hint were
+        declared, does not satisfy `Required`, and does not make the option
+        present for relationship conditions.
+      * Required: declaring `Required => True` together with a non-empty
+        `Default_Hint` is rejected at declaration by the factory precondition.
+      * Rendering: a non-empty hint renders exactly like a declared default, at
+        the same place in the annotation order and with the same spelling
+        (`[default: <hint>]`) in the help, in the help section of standalone
+        environment variables, and through the machine-readable command
+        description in the man and Markdown pages; the text is application text
+        rendered verbatim, never passed through the framework's own message
+        catalogue.
+      * An empty hint renders nothing.
+    parent_req:
+      - hlr_4_cli_help.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [FUNC-HELP-020]
+      priority: should
+      status: implemented
+      legacy_parent: [FUNC-HELP-007, FUNC-PARSE-026]
+  21:
+    text: |-
+      The framework shall show in the options table how an option takes an
+      optional value and which delimiters it accepts:
+
+      * Optional value: the value placeholder is bracketed after an equals sign,
+        attached to the long name or, when there is no long name, to the short
+        name, as in `-c, --color[=<WHEN>]` or `-c[=<WHEN>]`; an option whose
+        values can be multiple keeps the inside-placeholder ellipsis, as in
+        `--tags[=<TAGS…>]`; and the implicit value is not printed.
+      * Delimiters: the placeholder of an option with declared delimiters is
+        unchanged, and its row carries the annotation
+        `(values separated by {0})`, routed through the translation seam as the
+        new framework-owned msgid `values separated by {0}` in context
+        `annotation`; `{0}` holds the declared characters, each in single quotes,
+        in declaration order, as in `','` or `',' or ';'`, and any connecting
+        word is translatable too.
+      * Options without these declarations render as before, and the usage line
+        is not affected because options are summarised there by `[OPTIONS]`.
+    parent_req:
+      - hlr_4_cli_help.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help.Renderer
+    meta:
+      legacy: [FUNC-HELP-021]
+      priority: should
+      status: implemented
+      legacy_parent: [FUNC-HELP-015, FUNC-PARSE-015, FUNC-PARSE-029]

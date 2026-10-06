@@ -184,6 +184,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-050)
    procedure Test_Width_Via_Umwi_Ascii_Column_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.1
       pragma Unreferenced (T);
       --  5 ASCII chars = 5 columns; Width=5 => fits on one line (no LF).
       Input    : constant String_Type := Make_String ("Hello");
@@ -203,6 +204,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-051)
    procedure Test_Ambiguous_Wide_False_One_Column (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.2
       pragma Unreferenced (T);
       --  U+00A1 (Ambiguous) + 4 ASCII = 5 cols when Ambiguous_Wide=False (narrow=1).
       --  Width=5 => fits on one line.
@@ -222,6 +224,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-051)
    procedure Test_Ambiguous_Wide_True_Two_Columns (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.2
       pragma Unreferenced (T);
       --  U+00A1 (Ambiguous) + 4 ASCII = 6 cols when Ambiguous_Wide=True (wide=2).
       --  Width=5 => does NOT fit; a line break must appear.
@@ -241,6 +244,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-051)
    procedure Test_Ambiguous_Wide_Flag_Affects_Break_Points (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.2
       pragma Unreferenced (T);
       --  Same input; different Ambiguous_Wide flag must produce DIFFERENT output.
       Input         : constant String_Type := Ambiguous_Char & Make_String ("ABCD");
@@ -256,6 +260,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-052)
    procedure Test_Cjk_Adjacent_Wide_Cluster_Break (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.3
       pragma Unreferenced (T);
       --  Three CJK chars = 6 display cols, Width=4.
       --  v1 CJK break rule: break between adjacent wide clusters when needed.
@@ -276,6 +281,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-052)
    procedure Test_Cjk_Fits_Without_Break (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.3
       pragma Unreferenced (T);
       --  Two CJK chars = 4 display cols, Width=4 => fits exactly on one line.
       Input    : constant String_Type := Cjk_Char & Cjk_Char_2;
@@ -294,6 +300,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-053)
    procedure Test_Latin_Breaks_At_Whitespace_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.4
       pragma Unreferenced (T);
       --  "Hello World" at Width=7.
       --  "Hello" (5) fits line 1; "World" (5) goes to line 2.
@@ -308,6 +315,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-053)
    procedure Test_Latin_No_Mid_Word_Break_Without_Hyphen (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.4
       pragma Unreferenced (T);
       --  "Supercalifragilistic" (20 chars) at Width=10, Long_Word_Policy=Overflow.
       --  A single long word must overflow its line rather than split mid-word.
@@ -328,6 +336,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-054)
    procedure Test_Mixed_Script_Does_Not_Crash (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.5
       pragma Unreferenced (T);
       --  "Hello " + CJK_Char + " World" — Latin adjacent to CJK.
       Input  : constant String_Type := Make_String ("Hello ") & Cjk_Char & Make_String (" World");
@@ -341,6 +350,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-054)
    procedure Test_Mixed_Script_Output_Is_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.5
       pragma Unreferenced (T);
       --  Mixed input must produce non-empty output (no loss of all content).
       Input  : constant String_Type := Make_String ("Hello ") & Cjk_Char & Make_String (" World");
@@ -352,6 +362,7 @@ package body Aclida_Reflow_Width_Tests is
 
    --  @relation(FUNC-REFLOW-052)
    procedure Test_Cjk_Paragraph_Cluster_Driven_Wrap (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_37_reflow_width.3
       pragma Unreferenced (T);
       --  Phase D8: exercise the cluster-driven width path across many wide
       --  clusters in a row.  Each CJK character tokenises as its own Tk_Word

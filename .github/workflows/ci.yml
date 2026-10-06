@@ -17,6 +17,23 @@ jobs:
       - name: Restrict String_Types.Text_IO to Aclida.Terminal body
         run: bash scripts/check-string-types-text-io.sh
 
+  # The requirements corpus and the vendored engines: no Ada toolchain needed.
+  # `make` is GNU make 4 on the runner (macOS developers run `gmake`).
+  requirements:
+    runs-on: ubuntu-latest
+    name: requirements (schema, EARS, trace, lineage) + engines
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Engine self-tests
+        run: make test-reqs-engine test-report-engine
+      - name: Engine lint and types
+        run: make check-python
+      - name: Requirement files, requirements-layer trace, migration lineage
+        run: make validate-reqs
+      - name: Keep the rendered migration map in step with the corpus
+        run: git diff --exit-code -- docs/requirements-migration-map.md
+
   build-and-test:
     runs-on: ubuntu-latest
     needs: ada-text-io-ban
@@ -41,3 +58,48 @@ jobs:
           cd libs/cli/tests
           alr -n build
           alr -n run
+
+  # The full traceability gate: builds the Libadalang tracer (about ten
+  # minutes, cached under ~/.local/share/alire) and reads the code and test
+  # inventories of every crate. Like build-and-test it needs the six path-pinned
+  # sibling checkouts next to the repository (CLAUDE.md § Sibling checkouts);
+  # enable it once they are cloned in a prior step.
+  trace-check:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    needs: requirements
+    name: traceability gate (CONOPS -> HLR -> LLR -> code/tests)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('engine/ada_tracer/alire.toml') }}
+      - name: Libadalang needs libgmp
+        run: sudo apt-get update && sudo apt-get install -y libgmp-dev
+      - name: Build the tracer
+        run: make build-tracer
+      - name: Traceability gate
+        run: make trace-check
+
+  # Structural coverage (stmt+mcdc) of the library units under gnatcov: the
+  # evidence `make report` reads. Same sibling-checkout prerequisite as
+  # trace-check; enable the two together.
+  coverage:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    name: coverage (gnatcov stmt+mcdc over COVERAGE_CRATES)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: gnatcov (alr install, lands in ~/.alire/bin)
+        run: alr -n install gnatcov
+      - name: Instrument, run the suites, write the XML report
+        run: make all-coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: reports/coverage/xml

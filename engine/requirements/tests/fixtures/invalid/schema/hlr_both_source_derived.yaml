@@ -1,0 +1,7 @@
+# E-SCHEMA: a statement's source and derived are mutually exclusive (oneOf).
+description:
+  1:
+    text: The widget shall do the thing.
+    source:
+      - SPEC 1(1)
+    derived: true

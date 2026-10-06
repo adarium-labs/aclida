@@ -1,0 +1,150 @@
+# High-level requirements for the "lexing and parsing" domain (CONOPS §2).
+# Domain container of docs/requirements/02-functional/cli/parse.sdoc.
+#
+# Thin HLR layer: synthesized umbrellas only (origin: synthesized), each phrased
+# as externally observable behavior, traced to CONOPS leaves through source:,
+# and the parent_req of at least one LLR statement in llr_8_parse.yaml. No
+# legacy UID sits on an HLR statement; the legacy requirements themselves are
+# LLR statements.
+context: |-
+  Given a command line made of option and operand tokens and a command tree
+  declared once by the embedder. The umbrellas state what an end-user observes:
+  which spellings are accepted, what `--` does, how sub-commands and operands
+  are resolved, how option values are bound and bounded, and how errors are
+  reported.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/parse.sdoc
+description:
+  1:
+    text: |-
+      The framework shall accept POSIX short options and GNU long options in
+      every conventional spelling — ``-f``, combined clusters such as ``-abc``,
+      attached values such as ``-ovalue``, long names such as ``--flag``, and
+      space-separated or ``=``-attached values such as ``--name v`` and
+      ``--name=v``.
+    source:
+      - CONOPS §2.1
+      - CONOPS §2.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-001, FUNC-PARSE-017, FUNC-PARSE-018, FUNC-PARSE-019, FUNC-PARSE-021"
+  2:
+    text: |-
+      The framework shall bind non-option words as values of the declared
+      positional arguments and treat the first ``--`` on the command line
+      as ending both option recognition and sub-command recognition, every
+      later word being an operand.
+    source:
+      - CONOPS §2.1
+      - CONOPS §2.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-002, FUNC-PARSE-003, FUNC-PARSE-006, FUNC-PARSE-020"
+  3:
+    text: |-
+      The framework shall let the embedder declare boolean flags, value options,
+      default values, short, long, short-only and long-only spellings, aliases,
+      visibility levels and global flags, and expose the resulting option
+      values at the effective level, the current level, the parent level and the
+      root.
+    source:
+      - CONOPS §2.2
+      - CONOPS §3.4
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-004, FUNC-PARSE-008, FUNC-PARSE-009, FUNC-PARSE-010, FUNC-PARSE-011, FUNC-PARSE-012, FUNC-PARSE-013, FUNC-PARSE-016"
+  4:
+    text: |-
+      The framework shall resolve nested sub-commands to arbitrary depth and
+      prioritize a sub-command word over a positional argument when both
+      could match.
+    source:
+      - CONOPS §2.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-006, FUNC-PARSE-022"
+  5:
+    text: |-
+      The framework shall bind every option and flag occurrence to the
+      declaration visible at its command level and resolve a same-name
+      conflict between levels through the configured strategy, local priority by
+      default.
+    source:
+      - CONOPS §2.2
+      - CONOPS §2.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-005, FUNC-PARSE-027"
+  6:
+    text: |-
+      The framework shall enforce the declared arity of positional arguments and
+      of each option occurrence before any handler runs.
+    source:
+      - CONOPS §2.1
+      - CONOPS §3.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-014, FUNC-PARSE-024"
+  7:
+    text: |-
+      The framework shall govern how many times an option or flag may appear on
+      the command line (``Single``, ``Repeatable`` or ``Last_Wins``) and enforce
+      a declared required option from the command line, the environment
+      or a configuration provider.
+    source:
+      - CONOPS §2.2
+      - CONOPS §3.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-025, FUNC-PARSE-026"
+  8:
+    text: |-
+      The framework shall let an option split one value word into several on
+      declared delimiters, accept a value attached to the option spelling as
+      optional, and treat an explicitly empty element as a value.
+    source:
+      - CONOPS §2.1
+      - CONOPS §3.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-015, FUNC-PARSE-029, FUNC-PARSE-030"
+  9:
+    text: |-
+      The framework shall report, ignore or collect an unknown parameter or a
+      surplus operand according to the configured unknown-parameter mode, strict
+      by default.
+    source:
+      - CONOPS §4.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-007, FUNC-PARSE-023"
+  10:
+    text: |-
+      The framework shall reject an invalid command-tree declaration at
+      declaration time rather than at run time.
+    source:
+      - CONOPS §2.2
+      - CONOPS §7.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-PARSE-028"

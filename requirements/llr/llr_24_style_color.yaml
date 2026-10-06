@@ -1,0 +1,347 @@
+# Low-level requirements for the color-value-space document
+# docs/requirements/02-functional/style/color.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement —
+# parents of other legacy requirements included — is an LLR statement; the
+# legacy ``RELATIONS: Parent`` links are kept as meta.legacy_parent on the
+# child. Each statement carries parent_req (a synthesized umbrella in
+# hlr_11_style.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  The color value space of the style library: hex and named 16-color
+  constructors over termicap types, the no-local-color-model invariant, and
+  the Color_Profile value type with its optional per-level slots and
+  resolution rules.
+preconditions:
+  - The termicap crate is available and exposes its public Downsampling types.
+algorithm_aspects: |-
+  Color_Profile stores three independently optional slots as Boolean
+  discriminants; resolution walks the highest defined slot at or below the
+  target level, falling back to downsampling the lowest defined slot.
+meta:
+  legacy_file: docs/requirements/02-functional/style/color.sdoc
+description:
+  # --- FUNC-STYLE-005 ---
+  1:
+    text: |-
+      The style library shall provide a ``Hex`` convenience function that
+      accepts a ``String_Types.String_Type`` value in either the
+      case-insensitive ``"#RRGGBB"`` form (each pair ``RR``, ``GG``, ``BB`` an
+      8-bit component) or the ``"#RGB"`` form (each digit duplicated, so
+      ``"#f80"`` equals ``"#ff8800"``) and returns a
+      ``Termicap.Downsampling.RGB`` value, reporting a malformed input through
+      the ``Aclida.Results`` Result pattern rather than raising an exception.
+
+      The result instantiation is ``Hex_Result``, instantiated as
+      ``Aclida.Results (Ok_Type => Termicap.Downsampling.RGB,
+      Error_Type => Aclida.Errors.String_Error)``. The ``#`` prefix is
+      mandatory; there is no whitespace tolerance, no ``0x`` prefix variant and
+      no alpha channel.
+
+      ```ada
+      function Hex (Hex_String : String_Type) return Hex_Result;
+      ```
+    parent_req:
+      - hlr_11_style.4
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Hex
+    meta:
+      legacy: [FUNC-STYLE-005]
+      priority: could
+      status: implemented
+
+  # --- FUNC-STYLE-006 ---
+  2:
+    text: |-
+      The style library shall provide the named convenience constants
+      ``Black``, ``Red``, ``Green``, ``Yellow``, ``Blue``, ``Magenta``,
+      ``Cyan``, ``White`` (indices 0–7) and ``Bright_Black``, ``Bright_Red``,
+      ``Bright_Green``, ``Bright_Yellow``, ``Bright_Blue``, ``Bright_Magenta``,
+      ``Bright_Cyan``, ``Bright_White`` (indices 8–15), each a
+      ``Termicap.Downsampling.Color_Index_16`` value with the corresponding
+      ANSI palette index, without introducing a local color type.
+    parent_req:
+      - hlr_11_style.4
+    verification: test
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-006]
+      priority: could
+      status: implemented
+
+  # --- FUNC-STYLE-007 ---
+  3:
+    text: |-
+      The style library shall not define a local ``Color_Kind`` enumeration, a
+      discriminated ``Color`` record or any parallel color-level enumeration,
+      and accept and store only the public types exported by
+      ``Termicap.Downsampling``: ``RGB`` (24-bit truecolor components),
+      ``Color_Index_256`` (8-bit palette index 0–255), ``Color_Index_16`` (a
+      constrained subtype ``subtype Color_Index_16 is Color_Index_256 range
+      0 .. 15``) and ``Downsampled_Color`` (the unified discriminated record
+      returned by ``Termicap.Downsampling.Downsample`` and used internally when
+      projecting a stored color onto a target level). No separate
+      ``With_Foreground`` / ``With_Background`` overload exists for
+      ``Color_Index_16``; callers pass such a value to the
+      ``Color_Index_256`` overload directly.
+    parent_req:
+      - hlr_11_style.4
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-007]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-070 ---
+  4:
+    text: |-
+      The style library shall define a type ``Color_Profile`` representing an
+      explicit per-capability-level color choice with three independently
+      optional slots — a true-color slot holding a
+      ``Termicap.Downsampling.RGB``, a 256-color slot holding a
+      ``Termicap.Downsampling.Color_Index_256`` and a 16-color slot holding a
+      ``Termicap.Downsampling.Color_Index_16`` (range 0..15) — as an immutable
+      value type whose builder functions return fresh values and whose slots
+      hold only public ``Termicap.Downsampling`` types.
+
+      A ``Color_Profile`` with all three slots absent is representable; when
+      resolved at render time it produces a ``Downsampled_Color`` with
+      ``Level => None``, causing no color SGR to be emitted.
+    parent_req:
+      - hlr_11_style.5
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-070]
+      legacy_parent: [FUNC-STYLE-007]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-071 ---
+  5:
+    text: |-
+      The style library shall expose a constant ``Empty_Color_Profile``
+      representing a ``Color_Profile`` with all three slots absent, serving as
+      the canonical starting value for the ``Color_Profile`` builder chain and
+      resolving at render time to ``Level => None`` so that no color SGR is
+      emitted.
+    parent_req:
+      - hlr_11_style.5
+    verification: test
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-071]
+      legacy_parent: [FUNC-STYLE-070]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-072 ---
+  6:
+    text: |-
+      The style library shall provide two builders that set the true-color slot
+      of a ``Color_Profile`` — ``With_True_Color`` taking a
+      ``Termicap.Downsampling.RGB`` value and ``With_True_Color`` taking three
+      ``Termicap.Downsampling.Color_Component`` values and assembling
+      ``RGB'(Red => R, Green => G, Blue => B)`` — each pure and total, each
+      returning a new ``Color_Profile`` with all other slots unchanged and
+      leaving the original ``Profile`` unmutated.
+
+      ```ada
+      function With_True_Color
+        (Profile : Color_Profile; Color_Value : Termicap.Downsampling.RGB)
+         return Color_Profile;
+
+      function With_True_Color
+        (Profile : Color_Profile;
+         R : Termicap.Downsampling.Color_Component;
+         G : Termicap.Downsampling.Color_Component;
+         B : Termicap.Downsampling.Color_Component) return Color_Profile;
+      ```
+    parent_req:
+      - hlr_11_style.5
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.With_True_Color
+    meta:
+      legacy: [FUNC-STYLE-072]
+      legacy_parent: [FUNC-STYLE-070]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-073 ---
+  7:
+    text: |-
+      The style library shall define a ``Result`` instantiation
+      ``Color_Profile_Results`` (``Success_Type => Color_Profile``,
+      ``Error_Type => Aclida.Errors.String_Error``), the subtype
+      ``Color_Profile_Result``, and a builder ``With_True_Color
+      (Profile : Color_Profile; Hex_String : String_Types.String_Type)`` that
+      delegates hex parsing to the existing ``Hex`` function (FUNC-STYLE-005),
+      sets the true-color slot of ``Profile`` to the parsed ``RGB`` and returns
+      ``Color_Profile_Results.Ok`` on success, propagates the ``String_Error``
+      and returns ``Color_Profile_Results.Err`` on failure, and raises no
+      exception on any path.
+
+      The builder reuses the ``#RRGGBB`` / ``#RGB`` parsing of FUNC-STYLE-005
+      rather than re-implementing it.
+    parent_req:
+      - hlr_11_style.5
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.With_True_Color
+    meta:
+      legacy: [FUNC-STYLE-073]
+      legacy_parent: [FUNC-STYLE-070]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-074 ---
+  8:
+    text: |-
+      The style library shall provide a builder ``With_Color_256`` that sets
+      the 256-color slot of a ``Color_Profile`` from a
+      ``Termicap.Downsampling.Color_Index_256`` value and provide no separate ``With_Color_16`` overload, so that a caller passes a
+      ``Color_Index_16`` value to ``With_Color_256`` directly; a value in
+      ``0 .. 15`` is then stored in the 16-color slot and emitted as Basic_16
+      at render time without upsampling, and both builders return a new
+      ``Color_Profile`` with all other slots unchanged, leaving the original
+      ``Profile`` unmutated.
+    parent_req:
+      - hlr_11_style.5
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.With_Color_256
+    meta:
+      legacy: [FUNC-STYLE-074]
+      legacy_parent: [FUNC-STYLE-070]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-075 ---
+  9:
+    text: |-
+      When resolving a ``Color_Profile`` against a terminal color level, the
+      style library shall select the highest-fidelity defined slot whose
+      capability level is at or below the terminal's level, emitting RGB
+      directly for the true-color slot (no downsampling), the
+      ``Color_Index_256`` directly for the 256-color slot, and the
+      ``Color_Index_16`` as-is Basic_16 for the 16-color slot, and never
+      upsample to a higher level than the caller defined.
+    parent_req:
+      - hlr_11_style.5
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-075]
+      legacy_parent: [FUNC-STYLE-070]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-076 ---
+  10:
+    text: |-
+      When no defined slot of a ``Color_Profile`` is at or below the terminal's
+      color level, the style library shall take the lowest-fidelity defined
+      slot — the one with the smallest color-level index — and call
+      ``Termicap.Downsampling.Downsample`` with ``Target => Capabilities.Color``
+      to produce a ``Downsampled_Color`` at or below the terminal level,
+      preserving the FUNC-STYLE-028 downsampling contract and raising no
+      exception and returning no ``Result`` on that path.
+    parent_req:
+      - hlr_11_style.5
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-076]
+      legacy_parent: [FUNC-STYLE-070]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-077 ---
+  11:
+    text: |-
+      The style library shall provide a third overload of ``With_Foreground``
+      taking a ``Color_Profile`` argument that coexists with the ``RGB`` and
+      ``Color_Index_256`` overloads of FUNC-STYLE-012 without replacing or
+      deprecating either, stores the ``Color_Profile`` for later resolution at
+      ``Render`` time, performs no color-level resolution at setter invocation,
+      sets ``Has_Foreground`` to ``True``, and does not mutate the original
+      ``Style_Value``.
+
+      ```ada
+      function With_Foreground
+        (Style_Value : Style_Type; Color_Value : Color_Profile) return Style_Type;
+      ```
+    parent_req:
+      - hlr_11_style.3
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.With_Foreground
+    meta:
+      legacy: [FUNC-STYLE-077]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-078 ---
+  12:
+    text: |-
+      The style library shall provide a third overload of ``With_Background``
+      taking a ``Color_Profile`` argument that is structurally identical to
+      FUNC-STYLE-077 but targets the background channel, coexists with the two
+      overloads defined in FUNC-STYLE-013 without replacing or deprecating
+      either, sets ``Has_Background`` to ``True``, and does not mutate the
+      original ``Style_Value``.
+    parent_req:
+      - hlr_11_style.3
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.With_Background
+    meta:
+      legacy: [FUNC-STYLE-078]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-079 ---
+  13:
+    text: |-
+      The style library shall let the ``Style_Type`` private record store a
+      ``Color_Profile`` value for each of the foreground and background
+      channels when set through FUNC-STYLE-077 or FUNC-STYLE-078, preserving
+      exactly the behavior of the literal ``RGB`` and ``Color_Index_256``
+      overloads (FUNC-STYLE-012, FUNC-STYLE-013) and continuing to apply the
+      ``Merge`` child-override semantics (FUNC-STYLE-016) through the
+      ``Has_Foreground`` / ``Has_Background`` flags.
+    parent_req:
+      - hlr_11_style.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-079]
+      legacy_parent: [FUNC-STYLE-010, FUNC-STYLE-070]
+      priority: must
+      status: implemented

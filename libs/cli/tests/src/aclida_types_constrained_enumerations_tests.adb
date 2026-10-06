@@ -119,6 +119,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt : Log_Args.Argument_Access :=
         Log_Args.Create_Option
@@ -133,6 +134,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt : Log_Args.Argument_Access :=
         Log_Args.Create_Option
@@ -147,6 +149,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
@@ -156,6 +159,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Parse_Valid_Enum;
 
    procedure Test_Parse_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
@@ -173,6 +177,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Parse_Case_Insensitive;
 
    procedure Test_Parse_Invalid_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt      : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
       Parse_Failed : Boolean := False;
@@ -187,6 +192,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Parse_Invalid_Enum;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
@@ -201,6 +207,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Multiple_Values;
 
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt : Log_Args.Argument_Access :=
         Log_Args.Create_Option
@@ -242,6 +249,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Defaults : constant Log_Args.Value_Vector := Make_Log_Vector (Debug, Info);
       Log_Arg  : Log_Args.Argument_Access :=
@@ -254,6 +262,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Defaults : constant Log_Args.Value_Vector := Make_Log_Vector (Debug, Info);
       Log_Opt  : Log_Args.Argument_Access :=
@@ -266,6 +275,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Create_Option_Default_Collection;
 
    procedure Test_Default_Collection_Preserves_Representations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Defaults : constant Comp_Args.Value_Vector := Make_Compression_Vector (Gzip, Bzip2);
       Comp_Opt : Comp_Args.Argument_Access :=
@@ -318,6 +328,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Validate_Production_Safe;
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
@@ -328,6 +339,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt           : Log_Args.Argument_Access :=
         Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
@@ -381,6 +393,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Register_Tests;
 
    procedure Test_Valid_Values_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Desc : constant String_Type := Format_Args.Valid_Values_Description;
    begin
@@ -388,6 +401,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Valid_Values_Description;
 
    procedure Test_Underscore_Enum (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Format_Opt : Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
    begin
@@ -404,6 +418,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    package Protocol_Args is new Aclida.CLI.Types.Constrained.Enumerations (T => Protocol_Type);
 
    procedure Test_Prefix_And_Suffix_Are_Removed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Protocol_Opt : Protocol_Args.Argument_Access :=
         Protocol_Args.Create_Option (Long_Name => To_String_Type ("protocol"));
@@ -423,6 +438,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Prefix_And_Suffix_Are_Removed;
 
    procedure Test_Separator_Is_Configurable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Format_Opt : Format_Args.Argument_Access := Format_Args.Create_Option (Long_Name => To_String_Type ("format"));
    begin
@@ -440,6 +456,7 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    end Test_Separator_Is_Configurable;
 
    procedure Test_Explicit_Value_Representation_Is_Used (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Comp_Opt : Comp_Args.Argument_Access :=
         Comp_Args.Create_Option (Long_Name => To_String_Type ("compression"), Default => Gzip);

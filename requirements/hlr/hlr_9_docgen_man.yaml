@@ -1,0 +1,143 @@
+# High-level requirements for the "manual pages" domain (CONOPS §5).
+# Domain container of docs/requirements/man-pages.sdoc.
+#
+# Thin HLR layer: synthesized umbrellas only (origin: synthesized), each phrased
+# as externally observable behavior, traced to CONOPS leaves through source:,
+# and the parent_req of at least one LLR statement in llr_22_man_pages.yaml or
+# backlog/llr/llr_22_man_pages_backlog.yaml. No legacy UID sits on an HLR
+# statement; the legacy requirements themselves are LLR statements.
+context: |-
+  Given a command tree declared once by the embedder and exported as a
+  machine-readable command description. The umbrellas state what an end-user
+  and a package builder observe: standalone manual-page generation from that
+  description, the ROFF pages produced, their sections and facts, and the
+  fidelity of the documented entries with the help pipeline.
+meta:
+  legacy_file: docs/requirements/man-pages.sdoc
+description:
+  1:
+    text: |-
+      The documentation tool shall generate manual pages from the
+      machine-readable command description alone, as a standalone tool that a
+      package build invokes on the description artifact, so that a shipped
+      application gains no manual-page code and no run-time flag.
+    source:
+      - CONOPS §5.3
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MAN-001, FUNC-MAN-003, REQ-MAN-001, REQ-MAN-002, REQ-MAN-003, REQ-MAN-005, REQ-MAN-006"
+  2:
+    text: |-
+      The documentation tool shall emit every page as ``man(7)`` ROFF source
+      that ``groff(1)`` and ``man(1)`` consume directly, with special
+      characters escaped and the full text preserved without truncation or
+      replacement, independently of the producing application's string backend.
+    source:
+      - CONOPS §5.3
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MAN-002, FUNC-MAN-013, FUNC-MAN-014, REQ-MAN-004"
+  3:
+    text: |-
+      The documentation tool shall produce one page per non-hidden command,
+      name the files by the command path and section, cross-reference the
+      pages of the tree, and reproduce byte-identical output for identical
+      input and metadata.
+    source:
+      - CONOPS §5.3
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MAN-004, FUNC-MAN-010, FUNC-MAN-011, FUNC-MAN-015, FUNC-MAN-021"
+  4:
+    text: |-
+      The documentation tool shall generate every page with a NAME, SYNOPSIS,
+      DESCRIPTION and OPTIONS section, in that order, rendering the command's
+      operands, options and descriptions in the conventional ``man(7)``
+      typography.
+    source:
+      - CONOPS §5.3
+      - CONOPS §2.4
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MAN-005, FUNC-MAN-006, FUNC-MAN-007, FUNC-MAN-008"
+  5:
+    text: |-
+      The documentation tool shall let the caller choose the manual section
+      number and the ``.TH`` header fields within their standard shapes and
+      ranges, defaulting to section 1 and derived header values, and reflect
+      that choice in the header and the cross-references.
+    source:
+      - CONOPS §5.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MAN-009, FUNC-MAN-012"
+  6:
+    text: |-
+      The documentation tool shall document on a page the environment
+      variables, usage examples, exit statuses, authors, inherited options and
+      cross-references carried by the command description, omitting each
+      section whose facts are absent and never inventing an entry the
+      description does not carry.
+    source:
+      - CONOPS §4.2
+      - CONOPS §5.3
+      - CONOPS §2.4
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MAN-016, FUNC-MAN-017, FUNC-MAN-018, FUNC-MAN-019, FUNC-MAN-020, FUNC-MAN-025, FUNC-MAN-026, REQ-MAN-007, REQ-MAN-008"
+  7:
+    text: |-
+      The documentation tool shall describe options, positionals, environment
+      variables and their relationships exactly as the declaration carries
+      them — the same annotations, typed-value details, constraints and
+      application facts that the help pipeline shows, never a bound stated
+      twice and never a fact silently dropped.
+    source:
+      - CONOPS §5.3
+      - CONOPS §3.2
+      - CONOPS §2.4
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-MAN-009, REQ-MAN-010, REQ-MAN-011, REQ-MAN-012, REQ-MAN-013, REQ-MAN-014, REQ-MAN-015, REQ-MAN-016"
+  8:
+    text: |-
+      The documentation tool shall document the declaration's closing facts —
+      files, standards, history, bugs, custom sections, license, contact and
+      external references — in the conventional ``man(7)`` section order and
+      omit them byte-identically when the declaration carries none.
+    source:
+      - CONOPS §5.3
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-MAN-017"
+  9:
+    text: |-
+      The documentation tool shall let the caller suppress individual optional
+      sections while mandatory sections stay present, and keep its headings
+      and boilerplate open to future localization.
+    source:
+      - CONOPS §5.3
+    meta:
+      priority: could
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups FUNC-MAN-023, FUNC-MAN-024"

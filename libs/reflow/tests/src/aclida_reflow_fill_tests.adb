@@ -111,6 +111,7 @@ package body Aclida_Reflow_Fill_Tests is
 
    --  @relation(FUNC-REFLOW-024)
    procedure Test_Fill_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.5
       pragma Unreferenced (T);
       Result : constant String_Type := Reflow.Fill (Empty_String);
    begin
@@ -119,6 +120,7 @@ package body Aclida_Reflow_Fill_Tests is
 
    --  @relation(FUNC-REFLOW-020)
    procedure Test_Fill_Single_Paragraph_Equals_Wrap (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.1
       pragma Unreferenced (T);
       --  A single paragraph (no blank lines) must produce the same output as Wrap.
       Opts        : constant Reflow.Wrap_Options := (Width => 10, others => <>);
@@ -131,6 +133,7 @@ package body Aclida_Reflow_Fill_Tests is
 
    --  @relation(FUNC-REFLOW-021)
    procedure Test_Fill_Two_Paragraphs_One_Blank_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.2
       pragma Unreferenced (T);
       --  Two paragraphs separated by exactly one blank line.
       --  Input:  "Para one" LF LF "Para two"
@@ -145,6 +148,7 @@ package body Aclida_Reflow_Fill_Tests is
 
    --  @relation(FUNC-REFLOW-021)
    procedure Test_Fill_Three_Paragraphs_Varying_Blank_Runs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.2
       pragma Unreferenced (T);
       --  Three paragraphs: P1 and P2 separated by 1 blank line, P2 and P3 by 2.
       --  Input:  "P1" LF LF "P2" LF LF LF "P3"
@@ -160,6 +164,7 @@ package body Aclida_Reflow_Fill_Tests is
 
    --  @relation(FUNC-REFLOW-022)
    procedure Test_Fill_Initial_Indent_First_Paragraph_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.3
       pragma Unreferenced (T);
       --  Initial_Indent applies only to first paragraph's first line.
       --  Subsequent paragraphs use Subsequent_Indent for their first line.
@@ -175,6 +180,7 @@ package body Aclida_Reflow_Fill_Tests is
 
    --  @relation(FUNC-REFLOW-023)
    procedure Test_Fill_Embedded_Newlines_Within_Paragraph_Normalised (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_33_reflow_fill.4
       pragma Unreferenced (T);
       --  A paragraph with internal LF (not a blank line) must have its LF
       --  collapsed as in Wrap step 1.

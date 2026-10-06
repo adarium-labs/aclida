@@ -112,6 +112,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt : Hash_Args.Argument_Access :=
         Hash_Args.Create_Option
@@ -126,6 +127,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt : Hash_Args.Argument_Access :=
         Hash_Args.Create_Option
@@ -140,6 +142,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Hash (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
@@ -149,6 +152,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Parse_Valid_Hash;
 
    procedure Test_Parse_Large_Hash (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
@@ -158,6 +162,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Parse_Large_Hash;
 
    procedure Test_Parse_Invalid_Hash_Negative (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt     : Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
       Parse_Failed : Boolean := False;
@@ -172,6 +177,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Parse_Invalid_Hash_Negative;
 
    procedure Test_Parse_Invalid_Hash_Too_Large (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt     : Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
       Parse_Failed : Boolean := False;
@@ -187,6 +193,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Parse_Invalid_Hash_Too_Large;
 
    procedure Test_Parse_Invalid_Hash_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt     : Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
       Parse_Failed : Boolean := False;
@@ -201,6 +208,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Parse_Invalid_Hash_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt : Hash_Args.Argument_Access := Hash_Args.Create_Option (Long_Name => To_String_Type ("hash"));
    begin
@@ -215,6 +223,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Multiple_Values;
 
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Hash_Opt : Hash_Args.Argument_Access :=
         Hash_Args.Create_Option
@@ -257,6 +266,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Defaults : constant Hash_Args.Value_Vector := Make_Hash_Vector (100, 200);
       Hash_Arg : Hash_Args.Argument_Access :=
@@ -269,6 +279,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Defaults : constant Hash_Args.Value_Vector := Make_Hash_Vector (100, 200);
       Hash_Opt : Hash_Args.Argument_Access :=
@@ -318,6 +329,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Validate_Not_Reserved;
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Byte_Opt : Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
    begin
@@ -328,6 +340,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Byte_Opt          : Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
       Validation_Failed : Boolean := False;
@@ -370,6 +383,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Register_Tests;
 
    procedure Test_Byte_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Byte_Opt     : Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
       Parse_Failed : Boolean;
@@ -403,6 +417,7 @@ package body Aclida_Types_Constrained_Modular_Tests is
    end Test_Byte_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Desc : constant String_Type := Byte_Args.Range_Description;
    begin

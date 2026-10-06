@@ -1,0 +1,194 @@
+# High-level requirements for the "command IR export" domain (CONOPS §5.3).
+# Domain container of docs/requirements/02-functional/cli/command-ir-json-dump.sdoc.
+#
+# Thin HLR layer: synthesized umbrellas only (origin: synthesized), each phrased
+# as externally observable behavior, traced to CONOPS leaves through source:,
+# and the parent_req of at least one LLR statement in
+# llr_21_command_ir_json_dump.yaml. No legacy UID sits on an HLR statement; the
+# legacy requirements themselves are LLR statements.
+context: |-
+  Given a command tree declared once by the embedder and a hidden
+  ``__dump-registry`` subcommand. The umbrellas state what an external consumer
+  observes in the emitted document: its envelope, dialect, command tree, value
+  and environment facts, settings, constraints, documentation facts and its
+  deterministic, backend-portable bytes.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/command-ir-json-dump.sdoc
+description:
+  1:
+    text: |-
+      The framework shall emit, from a single declaration, one lossless
+      machine-readable JSON description of the whole command tree — every
+      command, option, positional argument, exit code and documented facet — in
+      the OpenCLI 0.1 plus Aclida superset schema.
+    source:
+      - CONOPS §5.3
+      - CONOPS §1.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-002, REQ-IRJSON-003"
+  2:
+    text: |-
+      The framework shall write every Aclida-only field of the description in
+      the ``x-aclida-*`` namespace of the ``aclida-2`` dialect, leaving a key
+      unprefixed only where OpenCLI 0.1 defines it with the same meaning, and
+      represent every facet of the declared interface in it, so no declared
+      behavior is silently absent from the document.
+    source:
+      - CONOPS §5.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-007"
+  3:
+    text: |-
+      When the hidden ``__dump-registry`` subcommand is invoked, the framework
+      shall print the description document to standard output and terminate
+      successfully, without listing the dump command itself in the document.
+    source:
+      - CONOPS §5.3
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-008"
+  4:
+    text: |-
+      The framework shall produce a structurally valid description whose bytes
+      are identical across repeated runs and across every supported string
+      backend, with non-ASCII content escaped so the output stays pure ASCII.
+    source:
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-009, REQ-IRJSON-010"
+  5:
+    text: |-
+      The framework shall carry in the description the value facts of every
+      option, positional argument and typed entity — kind and bounds, accepted
+      and allowed values, arity, declared defaults and display hints, implicit
+      values, delimiters and completion hints — so external renderers document
+      values without re-implementing the declaration.
+    source:
+      - CONOPS §3.1
+      - CONOPS §5.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-012, REQ-IRJSON-018, REQ-IRJSON-019"
+  6:
+    text: |-
+      The framework shall carry in the description every environment-variable
+      binding in effect and every standalone documented environment entity,
+      using the effective resolved variable names so external readers need not
+      reproduce the resolution.
+    source:
+      - CONOPS §3.3
+      - CONOPS §5.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-006, REQ-IRJSON-013"
+  7:
+    text: |-
+      The framework shall carry in the description the inheritance scope of
+      options, flags and environment entities, the occurrence policy of every
+      option and flag, and the flag facts the parser honours, including
+      negation and counter defaults.
+    source:
+      - CONOPS §2.2
+      - CONOPS §3.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-014, REQ-IRJSON-015, REQ-IRJSON-017"
+  8:
+    text: |-
+      The framework shall carry in the description the declared authors and the
+      usage examples of each command, in declaration order, for external
+      documentation renderers.
+    source:
+      - CONOPS §5.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-011, REQ-IRJSON-016"
+  9:
+    text: |-
+      The framework shall carry in the description the application-wide parser
+      settings, the root metadata and the framework's built-in markers, so an
+      external tool can reproduce the parsing behaviour and distinguish the
+      built-ins from application declarations.
+    source:
+      - CONOPS §5.3
+      - CONOPS §7.2
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-020"
+  10:
+    text: |-
+      The framework shall carry in the description the documentation facts
+      declared by the application — license, contact, manual defaults, and
+      per-command cross-references, files, standards, bugs, history and custom
+      sections — only when declared and never fabricated.
+    source:
+      - CONOPS §5.3
+      - CONOPS §1.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-022"
+  11:
+    text: |-
+      The framework shall carry in the description every declared constraint on
+      the command that declares it, with its relationship kind, severity,
+      message, argument references and condition/effect structure, and its
+      inheritance scope.
+    source:
+      - CONOPS §3.2
+      - CONOPS §5.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-021"
+  12:
+    text: |-
+      The framework shall carry in the description each command's own declared
+      exit codes and category, in declaration order and without derived
+      roll-ups.
+    source:
+      - CONOPS §4.2
+      - CONOPS §5.3
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-004, REQ-IRJSON-005"
+  13:
+    text: |-
+      The framework shall export the command description through a dedicated
+      serialization facility that accepts a caller-built supplemental feed of
+      declaration facts, frames it in the OpenCLI plus Aclida superset document,
+      and walks the registry through captured handles only.
+    source:
+      - CONOPS §5.3
+      - CONOPS §1.1
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: "umbrella: groups REQ-IRJSON-001"

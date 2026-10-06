@@ -430,6 +430,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Register_Tests;
 
    procedure Test_Read_Minimal_Valid_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Minimal_Document);
@@ -452,6 +453,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Minimal_Valid_Document;
 
    procedure Test_Read_Nominal_Envelope_And_Info (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Nominal_Document);
@@ -468,6 +470,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Nominal_Envelope_And_Info;
 
    procedure Test_Read_Nominal_Tree_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
@@ -507,6 +510,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Nominal_Tree_Registration_Order;
 
    procedure Test_Read_Nominal_Facets_Env_Exit_Codes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
@@ -566,6 +570,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Nominal_Facets_Env_Exit_Codes;
 
    procedure Test_Read_Nominal_Authors_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
@@ -585,6 +590,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  examples[]: {command, description} objects and plain OpenCLI 0.1
    --  strings, declaration order (REQ-IRJSON-016).
    procedure Test_Read_Examples_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Ada.Containers.Count_Type;
       Doc : constant String :=
@@ -622,6 +628,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Examples_Facet;
 
    procedure Test_Read_Inheritable_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -659,6 +666,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Inheritable_Facet;
 
    procedure Test_Read_Optional_Value_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         Value_Surface_Document
@@ -703,6 +711,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Optional_Value_Holder_Members;
 
    procedure Test_Read_Delimiter_Holder_Members (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         Value_Surface_Document
@@ -765,6 +774,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Delimiter_Holder_Members;
 
    procedure Test_Read_Value_Surface_Absent_Leaves_Defaults (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         Value_Surface_Document
@@ -801,6 +811,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Value_Surface_Absent_Leaves_Defaults;
 
    procedure Test_Read_Default_Hint_On_Option_Flag_And_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         Value_Surface_Document
@@ -844,6 +855,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Default_Hint_On_Option_Flag_And_Environment;
 
    procedure Test_Read_Aclida2_Value_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{ ""opencli"": ""0.1"", ""schema"": ""aclida-2"", ""info"": { ""title"": ""x"", ""version"": """" },"
@@ -974,6 +986,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Register_Tests;
 
    procedure Test_Unknown_X_Member_Silently_Tolerated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
@@ -1003,6 +1016,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Unknown_X_Member_Silently_Tolerated;
 
    procedure Test_Unknown_Non_X_Member_Tolerated_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
@@ -1034,6 +1048,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Unknown_Non_X_Member_Tolerated_With_Warning;
 
    procedure Test_Duplicate_Key_Last_Wins_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       use type Ada.Containers.Count_Type;
@@ -1082,6 +1097,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
        & NL);
 
    procedure Test_Occurrences_Facet_Parsed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Model.Occurrence_Policy;
       Doc : constant String :=
@@ -1115,6 +1131,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Occurrences_Facet_Parsed;
 
    procedure Test_Unknown_Occurrences_Value_Tolerated_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Model.Occurrence_Policy;
       Doc : constant String :=
@@ -1142,6 +1159,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Unknown_Occurrences_Value_Tolerated_With_Warning;
 
    procedure Test_Occurrences_Wrong_Type_Is_Invalid_Dump (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Invalid_Dump
@@ -1194,6 +1212,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Register_Tests;
 
    procedure Test_Read_Short_Escapes_Normalised (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       Doc      : constant String :=
@@ -1222,6 +1241,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Short_Escapes_Normalised;
 
    procedure Test_Read_Escaped_Backslash_And_Printables (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       Doc : constant String :=
@@ -1251,6 +1271,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Read_Escaped_Backslash_And_Printables;
 
    procedure Test_Read_Unicode_Decoded_UTF8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       --  Expected decoded UTF-8 bytes: U+00E9 (C3 A9) and U+1F600 (F0 9F 98 80).
@@ -1379,6 +1400,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Register_Tests;
 
    procedure Test_Malformed_Truncated_At_Top_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       E : Aclida_Docgen.Errors.Error_Record;
    begin
@@ -1387,6 +1409,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Truncated_At_Top_Level;
 
    procedure Test_Malformed_Not_An_Object (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       Assert_Invalid_Dump ("[1, 2]", "$", "root must be the envelope object");
@@ -1395,6 +1418,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Not_An_Object;
 
    procedure Test_Malformed_Unknown_Member_Nested_Too_Deeply (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       use Ada.Strings.Fixed;
 
@@ -1433,6 +1457,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Unknown_Member_Nested_Too_Deeply;
 
    procedure Test_Malformed_Missing_Schema_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -1450,6 +1475,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Missing_Schema_Marker;
 
    procedure Test_Malformed_Wrong_Marker_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Wrong_Opencli : constant String :=
         "{"
@@ -1502,6 +1528,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Wrong_Marker_Values;
 
    procedure Test_Malformed_Options_Wrong_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -1521,6 +1548,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Options_Wrong_Type;
 
    procedure Test_Malformed_Exit_Code_Wrong_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -1540,6 +1568,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Exit_Code_Wrong_Type;
 
    procedure Test_Malformed_Deep_Option_Wrong_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       First : constant String :=
         "{"
@@ -1566,6 +1595,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Deep_Option_Wrong_Type;
 
    procedure Test_Malformed_Escape_Missing_Hex (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -1585,6 +1615,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Escape_Missing_Hex;
 
    procedure Test_Malformed_Lone_High_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -1605,6 +1636,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Lone_High_Surrogate;
 
    procedure Test_Malformed_Leading_Low_Surrogate (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -1625,6 +1657,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Leading_Low_Surrogate;
 
    procedure Test_Malformed_Trailing_Garbage (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -1646,6 +1679,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Trailing_Garbage;
 
    procedure Test_Malformed_Raw_Control_Byte_In_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Doc : constant String :=
         "{"
@@ -1671,6 +1705,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
    end Test_Malformed_Raw_Control_Byte_In_String;
 
    procedure Test_Malformed_Delimiter_Alternative_Not_One_Character (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
 
       function Doc (Alternatives : String) return String

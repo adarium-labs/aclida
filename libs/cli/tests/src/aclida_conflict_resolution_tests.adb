@@ -108,6 +108,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Default_Strategy_Is_Local_Priority (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_App;
    begin
@@ -117,6 +118,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Set_Strategy_Global_Priority (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_App;
    begin
@@ -128,6 +130,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Set_Strategy_Strict_Error (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_App;
    begin
@@ -138,6 +141,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Set_Strategy_Merge_Values (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Make_Test_App;
    begin
@@ -152,6 +156,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Flag_To_Subcommand (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -170,6 +175,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Option_To_Subcommand (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -184,6 +190,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Typed_Option_To_Subcommand (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -206,6 +213,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Extended_Option_Default_Origin (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       Ext : constant Opt.Extended_Option :=
         Opt.Make_Flag (Short => 'v', Long => To_String_Type ("verbose"), Description => To_String_Type ("Verbose"));
@@ -215,6 +223,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Extended_Option_Set_Origin (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       Ext : Opt.Extended_Option :=
         Opt.Make_Flag (Short => 'v', Long => To_String_Type ("verbose"), Description => To_String_Type ("Verbose"));
@@ -229,6 +238,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Local_Option (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -263,6 +273,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Root_Option (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -296,6 +307,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Parent_Option (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -330,6 +342,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Option_Chain (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -366,6 +379,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Local_Priority_Returns_Leaf (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -397,6 +411,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Global_Priority_Returns_Root (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -427,6 +442,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Strict_Error_Single_Level_OK (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -457,6 +473,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Merge_Values_Combines (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -493,6 +510,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Root_Only_Flag_Still_Works (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Make_Test_App;
       Verbose : constant Args.Flag_Access :=
@@ -508,6 +526,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Root_Only_Option_Still_Works (T : in out Conflict_Test) is
+      --@covers llr_8_parse.6
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Make_Test_App;
       Output : constant Args.Argument_Access :=

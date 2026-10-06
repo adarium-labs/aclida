@@ -1,0 +1,1110 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/shell.sdoc
+
+context: |-
+  Shell integration at the mechanism level: the environment-backed value
+  source, the pluggable value-provider interface, command shortcuts, and the
+  shell-completion engine, its backends and their candidate formats.
+
+description:
+  1:
+    text: |-
+      The framework shall allow options and arguments to be backed by
+      environment variables, so that values can be provided through the
+      process environment in addition to explicit command-line input.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Environment
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-SHELL-002]
+      priority: should
+      status: implemented
+
+  2:
+    text: |-
+      The framework shall provide an API that associates any option or
+      argument with a specific, explicitly named environment variable at
+      definition time, for example::
+
+        Long ("token")
+          .Env ("APP_TOKEN")
+
+      When the option is not supplied on the command line, the value of the
+      named variable is used as if it had been supplied as a command-line
+      argument. If no explicit name is given, automatic naming may apply.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Arguments.Set_Env_Name
+      - Aclida.CLI.Environment.Resolve_Effective_Name
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-SHELL-002-A]
+      legacy_parent: [llr_20_shell.1]
+      priority: must
+      status: implemented
+
+  3:
+    text: |-
+      The framework shall support an optional application-level environment
+      variable prefix that enables automatic name derivation when no explicit
+      mapping is provided, deriving the variable name from the option's long
+      name by converting it to upper-case, replacing every `-` (hyphen) with
+      `_` (underscore), and prepending the configured prefix followed by `_`
+      (prefix `APP`, option `--foo-bar` yields `APP_FOO_BAR`). The prefix is
+      configurable per root command, is not applied when an explicit mapping
+      is already present, and automatic naming is opt-in with no automatic
+      mapping by default.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Environment.Derive_Env_Name
+      - Aclida.CLI.Environment.Resolve_Effective_Name
+      - Aclida.CLI.Commands.Root_Command.Set_Env_Prefix
+    meta:
+      legacy: [FUNC-SHELL-002-B]
+      legacy_parent: [llr_20_shell.1]
+      priority: should
+      status: implemented
+
+  4:
+    text: |-
+      The framework shall resolve the value of an option or argument in the
+      precedence order explicit command-line value, then environment variable,
+      then configuration provider, then declared default: a command-line value
+      causes the mapped environment variable to be ignored even if it is set;
+      an environment variable is consulted only when the option was not
+      supplied on the command line; a registered `Value_Provider` is consulted
+      only when neither CLI nor environment supplies the value; and the
+      declared static default is used when no higher source provides a value.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Value_Source
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-SHELL-002-C]
+      legacy_parent: [llr_20_shell.1]
+      priority: must
+      status: implemented
+
+  5:
+    text: |-
+      The framework shall apply the same type-parsing and validation pipeline
+      to an environment variable value as it applies to a value supplied on
+      the command line for the same option or argument — type coercion,
+      constraint checking (allowed values, numeric ranges, pattern matches)
+      and any custom validators — and report a parse or validation failure
+      through the `Aclida.Results` Result pattern, without raising an
+      exception and without silently discarding the malformed value, with an
+      error message that identifies the environment variable name as the
+      value source (for example
+      `Invalid value for option '--port': environment variable PORT="abc" is not a valid integer`).
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Env_Value_Error
+      - Aclida.CLI.Commands.Root_Command.Bind_Env_Entities
+    meta:
+      legacy: [FUNC-SHELL-002-D]
+      legacy_parent: [llr_20_shell.1]
+      priority: must
+      status: implemented
+
+  6:
+    text: |-
+      When an option or argument has an environment variable mapping, the
+      framework shall include the environment variable name in the help text
+      generated for that option as a standardised annotation adjacent to the
+      option description, for example::
+
+        --token <value>   Authentication token  [env: APP_TOKEN]
+
+      The annotation is present whether the mapping was declared explicitly
+      or derived automatically; for an option marked sensitive the annotation
+      displays the variable name but never displays or hints at its current
+      value.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help
+    meta:
+      legacy: [FUNC-SHELL-002-E]
+      legacy_parent: [llr_20_shell.1]
+      priority: must
+      status: implemented
+
+  7:
+    text: |-
+      When an option is declared as required, the framework shall treat a
+      present environment variable binding as satisfying the requirement only
+      when its value is non-empty (or the option explicitly accepts empty as
+      a valid value) and parses and validates successfully, and otherwise
+      report a missing-required error through the `Aclida.Results` pattern
+      whose message informs the user of the associated environment variable
+      name. An unset variable is treated as not provided; an empty string does
+      not satisfy the requirement except for options that explicitly accept
+      empty strings, and is otherwise treated as if the variable were unset.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Environment.Read
+      - Aclida.CLI.Arguments.Has_Allow_Empty_Env
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-SHELL-002-F]
+      legacy_parent: [llr_20_shell.1]
+      priority: should
+      status: implemented
+
+  8:
+    text: |-
+      When an option is marked as sensitive (for example a password, token or
+      secret key), the framework shall apply the following protections to
+      values sourced from the associated environment variable: error messages,
+      diagnostics and log entries never contain the raw value (though they may
+      indicate that the value was present but invalid); help output may display
+      the variable name but never its current value, even when that value is
+      readable at help-render time; and shell completion never suggests or
+      exposes the current value as a candidate. The mechanism for marking an
+      option sensitive is part of the option/argument definition API (for
+      example a `.Sensitive` or `.Secret` builder flag).
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments.Set_Sensitive
+      - Aclida.CLI.Commands.Root_Command.Env_Value_Error
+    meta:
+      legacy: [FUNC-SHELL-002-G]
+      legacy_parent: [llr_20_shell.1]
+      priority: should
+      status: implemented
+
+  9:
+    text: |-
+      When an option or argument associated with an environment variable accepts
+      multiple values, the framework shall treat the environment variable as a
+      single raw string source that is decoded into one or more logical values
+      before normal parsing and validation. An option accepts multiple values
+      when its occurrence policy is `Repeatable` or its per-occurrence arity
+      maximum is greater than 1; a positional accepts multiple values when its
+      arity maximum is greater than 1. Decoding splits the raw string on `:`
+      (the occurrence
+      separator of every multi-value environment variable, whatever the option
+      declares), preserves source order, applies the option's declared
+      delimiters to each decoded element with empty fields kept, treats each
+      decoded value under `Repeatable` as one occurrence carrying that single
+      value with no list-level arity check and the whole decoded list under
+      `Single` or `Last_Wins` as ONE occurrence checked against the option's
+      arity, never applies shell-style whitespace splitting, and never
+      interprets CLI-only separators such as `++` inside environment contents.
+      A `Single` or `Last_Wins` option whose arity maximum is 1 takes the
+      environment value as one single value without delimiter decoding; an
+      environment value is never itself a command-line occurrence; optional
+      implicit values never apply to it; and a decoding, conversion or arity
+      failure is reported as a validation error labelled `Env <NAME>: …` that
+      identifies the environment variable as the value source. Acceptance
+      criteria for options:
+
+      * `APP_PAIR=a` on a `Single` option of arity exactly 2: validation error;
+        `APP_PAIR=a:b`: the handler sees `a, b`.
+      * `APP_TAG=a:b:c` on a `Repeatable` option of arity exactly 1: the
+        handler sees `a, b, c`, no arity error.
+      * `APP_NAME=a:b` on a `Single` option of arity exactly 1: one value
+        `a:b` (no decoding).
+      * `APP_TAGS=a,b:c` on a `Repeatable` option with delimiter `,` and arity
+        1 or more: occurrences `[a, b]` and `[c]`; the handler sees `a, b, c`.
+      * `APP_TAGS=a;b` on an option declaring the delimiters `,;`: two values
+        `a`, `b`; `APP_TAGS=a,,b`: three values `a`, `""`, `b`.
+      * `APP_PAIR=a,b:c` on a `Single` option with delimiter `,` and arity
+        exactly 2: three values in one occurrence, arity violation.
+      * `APP_COLOR=never` on an optional-value option `--color` (implicit value
+        `always`): the handler sees `never`; the implicit value is never bound
+        from the environment.
+    parent_req:
+      - hlr_7_cli_shell.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Environment.Decode_Multi_Value
+      - Aclida.CLI.Commands.Root_Command.Bind_Env_Entities
+      - Aclida.CLI.Commands.Root_Command.Bind_Source_Elements
+      - Aclida.CLI.Commands.Root_Command.Validate_Source_Arity
+    meta:
+      legacy: [FUNC-SHELL-002-H]
+      legacy_parent: [llr_20_shell.1, llr_8_parse.33, llr_8_parse.34, llr_8_parse.35]
+      priority: must
+      status: implemented
+
+  10:
+    text: |-
+      The framework shall provide an abstract, pluggable value-provider
+      mechanism through which argument and option values can be sourced from
+      any external backend, as one slot in the value-source precedence chain,
+      without bundling, embedding or depending on any configuration-file
+      format parser.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Value_Providers
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-SHELL-003]
+      priority: should
+      status: implemented
+
+  11:
+    text: |-
+      The framework shall define `Value_Provider` as an abstract tagged type
+      exposing two dispatching primitive operations: `Lookup`, which resolves
+      exactly one argument or option per call and identifies the target by its
+      long name together with the command path under which the argument was
+      declared (the empty path for a root-level entity, and the declaring
+      command scope — not the runtime-resolved invocation path — for an
+      inherited option), and `Name`, which returns a `String_Type` identifying
+      the provider for diagnostics (for example `"TOML provider"`).
+      `Lookup` returns a result whose outcome is one of four states:
+
+      * **Found** — the provider resolved a value, carrying the raw
+        `String_Type` value or values together with a `Sensitive` boolean.
+      * **Absent** — the provider has no value and raises no error; resolution
+        continues with the next provider.
+      * **Skipped** — the provider deliberately declined to participate for
+        this argument or command path, without being an error and without
+        claiming absence.
+      * **Failed** — the provider attempted resolution and encountered an
+        error, carrying an `Aclida.Results.Result_Type` describing the failure.
+
+      Multi-valued results are `String_Type` values that flow through the
+      existing decoding and arity pipeline, and provider implementations never
+      propagate exceptions across the package boundary.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Value_Providers.Value_Provider
+      - Aclida.CLI.Value_Providers.Lookup
+      - Aclida.CLI.Value_Providers.Name
+      - Aclida.CLI.Commands.Root_Command.Build_Declared_Path
+    meta:
+      legacy: [FUNC-SHELL-003-A]
+      legacy_parent: [llr_20_shell.10]
+      priority: must
+      status: implemented
+
+  12:
+    text: |-
+      The framework shall provide an API to register one or more
+      `Value_Provider` implementations on the `Root_Command`, consulting them
+      in registration order (first registered, first consulted, stably and
+      deterministically), and holding only non-owning references to
+      registered providers so that the user retains ownership and lifetime
+      responsibility.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Register_Value_Provider
+      - Aclida.CLI.Value_Providers
+    meta:
+      legacy: [FUNC-SHELL-003-B]
+      legacy_parent: [llr_20_shell.10]
+      priority: must
+      status: implemented
+
+  13:
+    text: |-
+      The framework shall populate the **Configuration_Provider** slot
+      (position 3) of the value-source precedence chain with registered
+      `Value_Provider` implementations, consulting providers only for
+      arguments that remain unresolved after the CLI and environment phases,
+      never issuing a `Lookup` for an already-satisfied argument, taking the
+      first provider in registration order that returns **Found** and
+      consulting no further provider for that argument, and never merging,
+      concatenating or otherwise combining values across providers.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Value_Source
+    meta:
+      legacy: [FUNC-SHELL-003-C]
+      legacy_parent: [llr_20_shell.10]
+      priority: must
+      status: implemented
+
+  14:
+    text: |-
+      When a provider returns the **Failed** state for an argument, the
+      framework shall not abort the parse or resolution process but append the
+      provider's `Aclida.Results.Result_Type` error to the aggregate
+      validation result and continue consulting the next registered provider
+      for that argument, with the aggregated error identifying the failing
+      provider by its `Name` and the affected argument's long name (subject to
+      redaction), surfacing these errors exclusively through the
+      `Aclida.Results` pattern without raising an exception.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Value_Providers
+    meta:
+      legacy: [FUNC-SHELL-003-D]
+      legacy_parent: [llr_20_shell.10]
+      priority: must
+      status: implemented
+
+  15:
+    text: |-
+      When a `Lookup` returns a **Found** result marked `Sensitive` (or the
+      target argument is itself marked sensitive), the framework shall suppress
+      the raw value in every message it emits — error messages, diagnostics,
+      log entries and help output — allowing only the argument long name with
+      a fixed redacted placeholder (for example `[redacted]`), never printing,
+      logging or hinting at the resolved `String_Type` value, and likewise
+      suppressing any portion of a sensitive **Failed** provider payload
+      that references or embeds the raw value; this redaction duty rests with
+      the framework, not the provider.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Value_Providers
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-SHELL-003-E]
+      legacy_parent: [llr_20_shell.10]
+      priority: must
+      status: implemented
+
+  16:
+    text: |-
+      The framework shall pass the raw `String_Type` values returned by a
+      `Value_Provider` in the **Found** state through the same type-coercion
+      and constraint-validation pipeline used for command-line and
+      environment-variable values — type coercion, constraint checking and any
+      custom validators — with multi-valued provider results subject to the
+      same delimiter decoding and arity rules, where each value element is
+      split on the option's declared delimiters exactly like an element of a
+      decoded environment value (empty fields kept; under `Repeatable` each
+      element is one occurrence carrying the values it yields, checked against
+      the per-occurrence arity; under `Single` or `Last_Wins` the values of all
+      elements, in order, form the ONE occurrence), and where a provider value
+      is always a value so the implicit values of an optional-value option
+      never apply to it. If coercion or validation fails, the framework
+      reports the error through the `Aclida.Results` pattern and aggregates it,
+      without raising an exception and without silently discarding the
+      malformed value, identifying the value source by the provider's `Name`
+      and the affected argument's long name (for example
+      `error for field 'port' provided by the TOML provider`). Acceptance
+      criteria:
+
+      * A provider returning the elements `a,b` and `c` for a `Repeatable`
+        option with delimiter `,` and arity 1 or more: two occurrences `[a, b]`
+        and `[c]`; the handler sees `a, b, c`.
+      * A provider returning `a,b,c` for a `Single` option with delimiter `,`
+        and arity exactly 2: arity violation, reported with the provider as
+        source.
+      * A provider returning `a,b` for an option without delimiters: one value
+        `a,b`.
+    parent_req:
+      - hlr_7_cli_shell.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Value_Providers
+      - Aclida.CLI.Commands.Root_Command.Bind_Source_Elements
+    meta:
+      legacy: [FUNC-SHELL-003-F]
+      legacy_parent: [llr_20_shell.10]
+      priority: must
+      status: implemented
+
+  17:
+    text: |-
+      The framework shall support command shortcuts: a single-token argv
+      expansion applied before argument parsing that substitutes one input
+      token with an ordered sequence of replacement tokens.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Shortcuts
+      - Aclida.CLI.Commands.Root_Command.Enable_Shortcuts
+    meta:
+      legacy: [FUNC-SHELL-011]
+      priority: should
+      status: implemented
+
+  18:
+    text: |-
+      The framework shall provide an `Enable_Shortcuts` primitive on
+      `Root_Command` that activates shortcut expansion for that application;
+      expansion is disabled by default with zero runtime overhead (no argv
+      scan, no provider consultation, no shortcut-related allocation during a
+      normal invocation), and when enabled is performed as the first step of
+      command-line processing, before token classification, argument parsing
+      or command routing.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Enable_Shortcuts
+      - Aclida.CLI.Shortcuts
+    meta:
+      legacy: [FUNC-SHELL-011-A]
+      legacy_parent: [llr_20_shell.17]
+      priority: should
+      status: implemented
+
+  19:
+    text: |-
+      The framework shall define `Shortcut_Provider` in package
+      `Aclida.CLI.Shortcuts` as an abstract limited tagged type exposing the
+      dispatching primitives `Name` (a `String_Type` identifying the provider
+      for diagnostics, for example `"file:.myapp/shortcuts.toml"`, included in
+      every shortcut-related error message), `Lookup (Token : String_Type)`
+      returning a three-state `Lookup_Result` — **Found** carrying the ordered
+      expansion as a vector of `String_Type` tokens, **Absent**, or **Failed**
+      carrying an `Aclida.Results.Result_Type` payload — and `List`, which
+      enumerates all `(token, expansion)` pairs for collision detection at
+      registration time and for populating `shortcut list` output. Provider
+      implementations never propagate exceptions across the package boundary.
+      `Lookup_Result` is an independent type in `Aclida.CLI.Shortcuts` whose
+      three-state shape mirrors
+      `Aclida.CLI.Value_Providers.Lookup_Result` but shares no code or
+      inheritance with it.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Shortcuts.Shortcut_Provider
+      - Aclida.CLI.Shortcuts.Lookup
+      - Aclida.CLI.Shortcuts.List
+      - Aclida.CLI.Shortcuts.Name
+    meta:
+      legacy: [FUNC-SHELL-011-B]
+      legacy_parent: [llr_20_shell.17]
+      priority: should
+      status: implemented
+
+  20:
+    text: |-
+      The framework shall provide a `Register_Shortcut_Provider` primitive on
+      `Root_Command` that registers `Shortcut_Provider` instances, consulting
+      multiple providers in registration order (first registered, first
+      consulted), taking the first provider that returns **Found** for a token
+      and consulting no further provider for that token once Found is obtained,
+      recording a **Failed** provider's error in the aggregate diagnostic
+      result while continuing with the next provider for the same token, and
+      holding only a non-owning reference to each provider so that ownership
+      and lifetime remain with the caller; provider instances reside at library
+      level or are heap-allocated.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Register_Shortcut_Provider
+      - Aclida.CLI.Shortcuts
+    meta:
+      legacy: [FUNC-SHELL-011-C]
+      legacy_parent: [llr_20_shell.17]
+      priority: should
+      status: implemented
+
+  21:
+    text: |-
+      The framework shall provide `Static_Shortcut_Provider` as a concrete
+      `Shortcut_Provider` backed by in-memory storage, suitable for shortcuts
+      defined at application start-up, exposing `Add (Provider; Token;
+      Expansion : String_Type)` which registers a shortcut mapping `Token` to
+      the whitespace-delimited token sequence in `Expansion` (replacing any
+      previous expansion and returning a failure result when the token
+      collides with an existing subcommand name), `Remove (Provider; Token)`
+      which removes the mapping and returns a failure result if `Token` is not
+      registered, and `Clear (Provider)` which removes all mappings
+      unconditionally.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Shortcuts.Static_Shortcut_Provider
+    meta:
+      legacy: [FUNC-SHELL-011-D]
+      legacy_parent: [llr_20_shell.17]
+      priority: should
+      status: implemented
+
+  22:
+    text: |-
+      The framework shall provide `File_Shortcut_Provider` as a concrete
+      `Shortcut_Provider` that delegates all file I/O and format parsing to a
+      developer-supplied serializer callback exposing a **Load** operation
+      (given a file path, returning an ordered sequence of
+      `(Token, Expansion)` pairs or a failure `Result_Type`) and a **Save**
+      operation (given a file path and an ordered sequence of pairs,
+      returning a `Result_Type`), without bundling, embedding or depending on
+      any configuration-file format parser — the format is entirely the
+      developer's responsibility — and exposing the same `Add`, `Remove` and
+      `Clear` subprograms as `Static_Shortcut_Provider`, invoking the Save
+      callback after each mutation to keep the backing file consistent with
+      the in-memory state.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Shortcuts.File_Shortcut_Provider
+    meta:
+      legacy: [FUNC-SHELL-011-E]
+      legacy_parent: [llr_20_shell.17]
+      priority: should
+      status: implemented
+
+  23:
+    text: |-
+      The framework shall provide a `Register_Builtin_Shortcut_Command`
+      primitive that, when called by the developer, attaches a built-in
+      `shortcut` subcommand to the root command with the sub-operations
+      `shortcut add <token> <expansion…>` (via the supplied provider's `Add`),
+      `shortcut remove <token>` (via its `Remove`) and `shortcut list`
+      (enumerating all `(token, expansion)` pairs across every provider
+      registered on the root command via each provider's `List` and writing
+      the result to stdout), accepting a mutable `Shortcut_Provider` access
+      parameter that selects which concrete provider `add` and `remove`
+      target. The subcommand is not auto-registered; it is opt-in, analogous
+      to the built-in `completion` and `help` subcommands.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command.Register_Builtin_Shortcut_Command
+      - Aclida.CLI.Shortcuts
+    meta:
+      legacy: [FUNC-SHELL-011-F]
+      legacy_parent: [llr_20_shell.17]
+      priority: should
+      status: implemented
+
+  24:
+    text: |-
+      The framework shall apply the following rules when performing shortcut
+      expansion:
+
+      * **Expansion target and v1 scope** — only the first positional token of
+        the argument vector (the token that would otherwise select the
+        subcommand) is inspected as the shortcut candidate; expansion is
+        global and applies at root command level only in v1, with
+        per-subcommand scoped shortcuts deferred to a future version.
+      * **Trailing token passthrough** — all argv tokens following the matched
+        shortcut token are appended, in their original order, after the
+        expansion token sequence (shortcut `radd → remote add` with
+        `app radd origin https://example.com` presents the parser
+        `app remote add origin https://example.com`).
+      * **Single-pass expansion** — expansion is applied exactly once; an
+        expansion token that itself matches a registered shortcut is not
+        re-expanded, eliminating cycle detection and producing deterministic
+        results; chained expansions require a single shortcut covering the
+        full sequence.
+      * **Name collision policy** — a shortcut token identical to an existing
+        subcommand name of the root command is rejected at registration time;
+        `Add` and `Register_Shortcut_Provider` return a failure `Result_Type`
+        identifying the colliding name, the real command always takes
+        precedence, and silent shadowing is not permitted.
+      * **Diagnostic traceability** — when argument parsing fails on an
+        expanded argv, the diagnostic output includes the phrase
+        `expanded from shortcut '<token>'` (the original user-supplied token)
+        together with the provider name, so the user can identify the source
+        and reproduce the failure by typing the expanded form directly.
+      * **Sensitive-value consideration** — shortcut expansion tokens are not
+        secrets; sensitive-value handling does not apply to them and no
+        redaction mechanism is defined for shortcut content.
+    parent_req:
+      - hlr_7_cli_shell.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Shortcuts
+    meta:
+      legacy: [FUNC-SHELL-011-G]
+      legacy_parent: [llr_20_shell.17]
+      priority: should
+      status: implemented
+
+  25:
+    text: |-
+      The framework shall support a runtime callback architecture for
+      completions in which the generated shell completion scripts call back
+      into the application binary with special internal arguments to obtain
+      context-sensitive completion candidates, accepting the current
+      command-line words and cursor position, parsing the partial command line
+      to determine completion context, returning completion candidates with
+      optional descriptions in a machine-readable format of one candidate per
+      line, and supporting a directive system to control shell behaviour; the
+      internal completion arguments are hidden from help output and do not
+      conflict with user-defined arguments.
+    parent_req:
+      - hlr_7_cli_shell.5
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Completion.Engine.Generate_Completions
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-SHELL-005]
+      priority: should
+      status: implemented
+
+  26:
+    text: |-
+      When the completion engine computes option/flag candidate suggestions
+      for a command (`Get_Option_Completions`), the framework shall exclude the
+      long option and flag names already matched on the current command line
+      from the suggested candidates unless the option or flag is declared as
+      Repeatable — an option or flag being suggested again iff a further
+      occurrence is legal, that is its effective occurrence policy is
+      `Repeatable` or `Last_Wins`, while an option or flag whose effective
+      policy is `Single` is not suggested again once used, whatever its arity.
+      An inherited option used at a parent level counts as an occurrence of the
+      same option, and the behaviour for positional arguments and value hints
+      is unchanged.
+    parent_req:
+      - hlr_7_cli_shell.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Engine.Get_Option_Completions
+      - Aclida.CLI.Arguments.Is_Repeatable
+    meta:
+      legacy: [FUNC-SHELL-014]
+      legacy_parent: [llr_8_parse.33, llr_8_parse.34, llr_8_parse.35]
+      priority: should
+      status: implemented
+
+  27:
+    text: |-
+      The framework shall correctly resolve the completion context for a
+      command chain that nests one or more subcommands, so that an option
+      completion at the end of the chain offers options inherited from ancestor
+      commands along the path in addition to the deepest command's own options:
+      for a chain such as `app cmd1 cmd2 --<TAB>` the effective completion
+      target is `cmd2` while options declared on ancestor `cmd1` (and,
+      transitively, any options inherited along the path) are also considered
+      as option/flag candidates, and the already-invoked options along the
+      chain are retained for the already-used filtering.
+    parent_req:
+      - hlr_7_cli_shell.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Engine.Get_Option_Completions
+      - Aclida.CLI.Completion.Engine.Analyze_Context
+    meta:
+      legacy: [FUNC-SHELL-015]
+      priority: should
+      status: implemented
+
+  28:
+    text: |-
+      The framework shall expose the completion context type so that it can be
+      constructed directly from unit tests, independent of `Analyze_Context`:
+      the completion context — the value describing what the cursor position
+      expects, namely the completion state, the resolved command, the current
+      option and the consumed positional count — is constructible and
+      inspectable without invoking the full context-analysis pipeline,
+      enabling focused unit tests of each candidate generator in isolation.
+    parent_req:
+      - hlr_7_cli_shell.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Engine.Completion_Context
+    meta:
+      legacy: [FUNC-SHELL-017]
+      priority: should
+      status: implemented
+
+  29:
+    text: |-
+      The framework shall provide an `Is_Empty` predicate on the
+      completion-result type that reports whether a completion result carries
+      no candidates, returning True exactly when the completion result contains
+      no candidate entries, regardless of any directives or other
+      non-candidate fields present in the result.
+    parent_req:
+      - hlr_7_cli_shell.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Is_Empty
+    meta:
+      legacy: [FUNC-SHELL-018]
+      priority: should
+      status: implemented
+
+  30:
+    text: |-
+      The framework shall make the runtime completion callback read the words
+      before the cursor as the parser does and offer the candidates the parser
+      would accept at the cursor: the word following a value-taking option
+      (`--opt value` or `-o value`, declared on the command or inherited from
+      an ancestor) is that option's value and is never read as a sub-command
+      name or a positional, with sub-command resolution continuing after it;
+      the already-used-option exclusion applies to every list of option
+      candidates, including the one offered for an empty cursor word and to
+      options used in their short form; after a value-taking option, or for an
+      expected positional, that has neither a completion provider nor a value
+      hint, the values declared with `Allow_Values` are the candidates,
+      filtered by the prefix typed at the cursor; and when the cursor expects
+      a positional the candidates of that positional (provider, hint or allowed
+      values) are offered, together with the command's option candidates when
+      options are not terminated by `--`.
+    parent_req:
+      - hlr_7_cli_shell.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Engine.Generate_Completions
+      - Aclida.CLI.Completion.Engine.Analyze_Context
+      - Aclida.CLI.Completion.Engine.Positional_Lookup_Access
+    meta:
+      legacy: [FUNC-SHELL-019]
+      legacy_parent: [llr_20_shell.25, llr_20_shell.26, llr_20_shell.27]
+      priority: should
+      status: implemented
+
+  31:
+    text: |-
+      The framework shall complete the values of options with declared
+      delimiters and of optional-value options as the parser reads them:
+      when the cursor word is a value of an option that declares delimiters,
+      the part of the word up to and including its LAST declared delimiter
+      character is kept as a prefix, the value candidates of the option
+      (provider, value hint or allowed values) are filtered on the remainder
+      and emitted with the prefix prepended, and the separate form
+      (`--tag a,b<TAB>`) and the attached form (`--tag=a,b<TAB>`) give the
+      same candidate values; a cursor word of the form `--opt=<partial>` for a
+      value-taking option visible at the cursor's level is completed with the
+      option's value candidates filtered on `<partial>` (delimiter rule
+      included); a bare optional-value option is a complete occurrence, so the
+      word following it is completed as if the option took no value
+      (sub-commands, positionals, options) and its values are offered only
+      after `--opt=`; and options without delimiters and value-requiring
+      options keep the preceding behaviour. Acceptance criteria (with `--tag`
+      declaring the delimiters `,;` and the allowed values `quick`, `slow`,
+      `debug`, and `--color` an optional-value enumeration option
+      `(always, never, auto)`):
+
+      * `--tag q<TAB>` offers `quick`; `--tag quick,s<TAB>` offers
+        `quick,slow`; `--tag 'slow;'<TAB>` offers `slow;quick`, `slow;slow`,
+        `slow;debug`.
+      * `--tag=quick,d<TAB>` offers the value `quick,debug` (spelled with the
+        `--tag=` part as the shell backend requires).
+      * `--color <TAB>` offers the sub-commands, positional candidates and
+        options of the command, never `always` / `never` / `auto`.
+      * `--color=<TAB>` offers `always`, `never`, `auto`; `--color=n<TAB>`
+        offers `never`.
+      * An option without delimiters: `--name a,b<TAB>` filters the candidates
+        on `a,b` as a whole.
+    parent_req:
+      - hlr_7_cli_shell.5
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Engine.Generate_Completions
+      - Aclida.CLI.Completion.Engine.Analyze_Context
+    meta:
+      legacy: [FUNC-SHELL-020]
+      legacy_parent: [llr_20_shell.30, llr_8_parse.17, llr_8_parse.18, llr_8_parse.45, llr_8_parse.46, llr_8_parse.47]
+      priority: should
+      status: implemented
+
+  32:
+    text: |-
+      The framework shall generate auto-completion scripts for the major
+      shells — Bash (4.4+), Zsh (5.0+), Fish (3.0+) and PowerShell (5.1+).
+      The scripts are generated from the command model at runtime by invoking
+      the application with a built-in completion subcommand, and once sourced
+      by the user provide TAB-completion for commands, subcommands, options,
+      flags and positional arguments.
+    parent_req:
+      - hlr_7_cli_shell.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Generate_Script
+      - Aclida.CLI.Completion.Shells.Bash_Backend
+      - Aclida.CLI.Completion.Shells.Zsh_Backend
+      - Aclida.CLI.Completion.Shells.Fish_Backend
+      - Aclida.CLI.Completion.Shells.Powershell_Backend
+    meta:
+      legacy: [FUNC-SHELL-001]
+      priority: should
+      status: implemented
+
+  33:
+    text: |-
+      The framework shall provide a built-in `completion` subcommand on the
+      root command that generates shell completion scripts, where
+      `app completion bash`, `app completion zsh`, `app completion fish` and
+      `app completion powershell` output the corresponding script to stdout,
+      the target shell is a required positional argument, and invocation
+      without an argument displays usage instructions with installation
+      examples for each shell::
+
+        # Bash
+        source <(app completion bash)
+        # or persist:
+        app completion bash > ~/.local/share/bash-completion/completions/app
+
+        # Zsh
+        app completion zsh > "${fpath[1]}/_app"
+
+        # Fish
+        app completion fish > ~/.config/fish/completions/app.fish
+
+        # PowerShell
+        app completion powershell >> $PROFILE
+    parent_req:
+      - hlr_7_cli_shell.4
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Arguments
+      - Aclida.CLI.Completion.Shells
+    meta:
+      legacy: [FUNC-SHELL-004]
+      priority: should
+      status: implemented
+
+  34:
+    text: |-
+      The framework shall provide an extensible shell backend architecture
+      allowing developers to add support for additional shells beyond the four
+      built-in ones, where a shell backend interface defines the contract for
+      script generation, each backend generates and formats its shell-specific
+      completion script and output, new shells can be registered at
+      application setup time, and the `completion` subcommand dynamically
+      lists all registered shells; this enables community-contributed support
+      for shells such as Elvish, Nushell or custom shell environments.
+    parent_req:
+      - hlr_7_cli_shell.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells
+      - Aclida.CLI.Completion.Shells.Arguments
+    meta:
+      legacy: [FUNC-SHELL-009]
+      priority: could
+      status: implemented
+
+  35:
+    text: |-
+      The framework shall provide deterministic, pinnable golden-output tests
+      for each of the four built-in shell backends (Bash, Zsh, Fish and
+      PowerShell) that verify the backend's `Format_Output` and
+      `Generate_Script` outputs byte-for-byte, so that generating a completion
+      script or formatting a completion-output payload for a given shell and a
+      given fixed command-line context is reproducible — repeated invocations
+      produce identical bytes with no time-, order- or environment-dependent
+      variation, such as no timestamp, no unstable sort and no
+      locale-dependent formatting — and the test suite pins the rendered
+      script and formatted-candidate output for a representative reference
+      application on each backend.
+    parent_req:
+      - hlr_7_cli_shell.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Format_Output
+      - Aclida.CLI.Completion.Shells.Generate_Script
+    meta:
+      legacy: [FUNC-SHELL-012]
+      priority: should
+      status: implemented
+
+  36:
+    text: |-
+      The Fish shell backend's `Format_Output` shall emit each completion
+      candidate as a value optionally followed by a tab and a description,
+      according to the canonical Fish completion contract
+      `<value>\t<description>` — the candidate value, then a single tab
+      character (U+0009), then an optional descriptive string — emitting a
+      description-less candidate as the bare value with no trailing tab, and
+      the framework pins this exact format with a golden test verifying both
+      the described and the description-less form.
+    parent_req:
+      - hlr_7_cli_shell.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Shells.Fish_Backend.Format_Output
+    meta:
+      legacy: [FUNC-SHELL-013]
+      priority: must
+      status: implemented
+
+  37:
+    text: |-
+      The framework shall provide per-shell installation guidance that uses
+      the modern XDG Base Directory Specification compliant paths for the
+      shells that use them, plus the platform-appropriate path for shells that
+      do not — Bash `${XDG_DATA_HOME:-~/.local/share}/bash-completion/completions`,
+      Zsh a user function directory on `fpath` (for example `${fpath[1]}`),
+      Fish `${XDG_CONFIG_HOME:-~/.config}/fish/completions`, PowerShell the
+      user `$PROFILE` — giving per shell both a session (source/pipe) install
+      form and a persistent install form, for example
+      `source <(app completion bash)` and
+      `app completion bash > ${XDG_DATA_HOME:-~/.local/share}/bash-completion/completions/app`.
+      The shell backend is selected by a single positional argument on the
+      `completion` subcommand (`app completion bash`) with no second,
+      redundant shell-selection mechanism; the subcommand additionally accepts
+      an `--install` mode that resolves the target path for the given shell
+      (creating parent directories as needed), writes the generated script to
+      that path, and reports the written location together with any required
+      reload or `compinit`/`exec` follow-up action, reporting a clear error and
+      a non-zero exit when the path cannot be determined.
+    parent_req:
+      - hlr_7_cli_shell.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Completion.Install
+      - Aclida.CLI.Completion.Shells.Detect
+    meta:
+      legacy: [FUNC-SHELL-016]
+      priority: should
+      status: implemented
+
+  38:
+    text: |-
+      The framework shall allow developers to attach custom completion logic
+      to arguments and options via completion provider callbacks, where
+      completion providers receive the current partial input and context,
+      return a list of candidates each having a value and an optional
+      description, can perform dynamic logic (for example query the
+      filesystem, list database entries or call external APIs), and override
+      the default completion behaviour for the argument or option they are
+      attached to.
+    parent_req:
+      - hlr_7_cli_shell.6
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.Completion.Completion_Provider_Access
+      - Aclida.CLI.Completion.Engine
+    meta:
+      legacy: [FUNC-SHELL-006]
+      priority: should
+      status: implemented
+
+  39:
+    text: |-
+      The framework shall support value hints that provide semantic type
+      information to the completion system for arguments and options —
+      `File_Path` for file paths, `Dir_Path` for directory paths, `Username`
+      for system usernames (where supported), `Hostname` for known hostnames
+      (where supported), `Url` for which there is no shell-native completion
+      but the hint is available to custom providers, and `None` to explicitly
+      disable file completion. Value hints are used by the generated shell
+      scripts to invoke shell-native completion functions (for example
+      `compgen -f` for files in Bash, `_files` in Zsh and
+      `__fish_complete_path` in Fish), are optional, and when no hint is
+      specified the default behaviour depends on the argument type: options
+      with choices complete from the choice list and others default to no
+      completion.
+    parent_req:
+      - hlr_7_cli_shell.6
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.Completion.Value_Hint_Kind
+      - Aclida.CLI.Completion.Apply_Value_Hint
+    meta:
+      legacy: [FUNC-SHELL-007]
+      priority: should
+      status: implemented
+
+  40:
+    text: |-
+      The framework shall support completion directives that control how the
+      shell processes completion results — `No_Space` (do not append a space
+      after the completed value), `No_File_Completion` (do not fall back to
+      file completion when no candidates are returned),
+      `Filter_File_Extension` (filter file completion by extension, for
+      example only show `.json` files) and `Keep_Order` (preserve the order of
+      candidates as returned, without sorting alphabetically). Directives are
+      combinable (for example `No_Space` + `No_File_Completion`), and custom
+      completion providers can return directives alongside their candidates.
+    parent_req:
+      - hlr_7_cli_shell.6
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.Completion.Completion_Directive
+    meta:
+      legacy: [FUNC-SHELL-008]
+      priority: should
+      status: implemented
+
+  41:
+    text: |-
+      The framework shall support completion candidates with descriptions for
+      the shells that display them — Zsh displays descriptions alongside
+      candidates via `_describe`, Fish via the `-d` flag, PowerShell via the
+      `ToolTip` property, and Bash omits descriptions because it does not
+      natively support them — with descriptions sourced from command and
+      subcommand descriptions, option and flag help text, enumeration value
+      descriptions (when available) and custom completion provider
+      descriptions.
+    parent_req:
+      - hlr_7_cli_shell.6
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found"
+    implemented_by:
+      - Aclida.CLI.Completion.Completion_Item
+      - Aclida.CLI.Completion.Shells.Fish_Backend.Format_Output
+      - Aclida.CLI.Completion.Shells.Zsh_Backend.Format_Output
+      - Aclida.CLI.Completion.Shells.Powershell_Backend.Format_Output
+    meta:
+      legacy: [FUNC-SHELL-010]
+      priority: should
+      status: implemented

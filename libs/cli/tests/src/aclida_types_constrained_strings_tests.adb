@@ -103,6 +103,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-001)
    procedure Test_Package_Is_Full_Constrained_Package (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.1
       pragma Unreferenced (T);
       --  Create an argument and option to verify first-class allocation
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("filename"));
@@ -118,6 +119,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-002)
    procedure Test_Derived_Argument_Type_Exists (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.2
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("source"));
    begin
@@ -127,6 +129,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-002)
    procedure Test_Derived_Option_Type_Exists (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.2
       pragma Unreferenced (T);
       Opt : String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => To_String_Type ("format"), Short_Name => 'f');
@@ -137,6 +140,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-001)
    procedure Test_Multiple_Instantiations_Are_Independent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.1
       pragma Unreferenced (T);
       Arg1 : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("first"));
       Arg2 : String_Args2.Argument_Access := String_Args2.Create_Argument (Name => To_String_Type ("second"));
@@ -189,6 +193,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-003)
    procedure Test_Create_Argument_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.3
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("path"));
    begin
@@ -200,6 +205,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-003)
    procedure Test_Create_Argument_With_Metadata (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.3
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access :=
         String_Args.Create_Argument
@@ -223,6 +229,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-003)
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.3
       pragma Unreferenced (T);
       Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("output"));
    begin
@@ -233,6 +240,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-003)
    procedure Test_Create_Option_With_Short_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.3
       pragma Unreferenced (T);
       Opt : String_Args.Argument_Access :=
         String_Args.Create_Option
@@ -244,6 +252,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-003)
    procedure Test_Create_Option_Short_Name_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.3
       pragma Unreferenced (T);
       Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => Empty_String, Short_Name => 'x');
    begin
@@ -254,6 +263,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-003)
    procedure Test_Create_Option_With_Metadata (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.3
       pragma Unreferenced (T);
       Opt : String_Args.Argument_Access :=
         String_Args.Create_Option
@@ -336,6 +346,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Create_Argument_Single_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("env"), Default => To_String_Type ("production"));
@@ -347,6 +358,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Defaults : String_Args.Value_Vector := Make_Vector (To_String_Type ("debug"), To_String_Type ("info"));
       Arg      : String_Args.Argument_Access :=
@@ -360,6 +372,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Create_Option_Single_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Opt : String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => To_String_Type ("format"), Default => To_String_Type ("json"));
@@ -370,6 +383,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Defaults : String_Args.Value_Vector :=
         Make_Vector_3 (To_String_Type ("json"), To_String_Type ("yaml"), To_String_Type ("toml"));
@@ -382,6 +396,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Value_Count_With_Single_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Opt : String_Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => To_String_Type ("mode"), Default => To_String_Type ("normal"));
@@ -391,6 +406,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Get_Value_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("region"), Default => To_String_Type ("us-east-1"));
@@ -401,6 +417,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Get_Values_Returns_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("item"));
    begin
@@ -423,6 +440,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Get_Value_At_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("tags"));
    begin
@@ -437,6 +455,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Multi_Value_Storage_After_Parse (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("files"));
    begin
@@ -449,6 +468,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-004)
    procedure Test_Reset_Clears_Typed_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.4
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("env"), Default => To_String_Type ("staging"));
@@ -652,6 +672,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Length_At_Least_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("username"));
    begin
@@ -662,6 +683,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Length_At_Least_Rejects_Short (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("username"));
    begin
@@ -672,6 +694,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Length_At_Most_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("tag"));
    begin
@@ -682,6 +705,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Length_At_Most_Rejects_Long (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("tag"));
    begin
@@ -692,6 +716,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Length_In_Range_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("password"));
    begin
@@ -702,6 +727,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Length_In_Range_Rejects_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("password"));
    begin
@@ -712,6 +738,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Non_Empty_Rejects_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("name"));
    begin
@@ -722,6 +749,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Values_Accepts_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg     : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
       Allowed : String_Args.Value_Vector :=
@@ -734,6 +762,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Values_Rejects_Non_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg     : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
       Allowed : String_Args.Value_Vector :=
@@ -746,6 +775,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Forbid_Values_Accepts_Non_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg       : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("env"));
       Forbidden : String_Args.Value_Vector := Make_Vector (To_String_Type ("prod"), To_String_Type ("production"));
@@ -757,6 +787,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Forbid_Values_Rejects_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg       : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("env"));
       Forbidden : String_Args.Value_Vector := Make_Vector (To_String_Type ("prod"), To_String_Type ("production"));
@@ -768,6 +799,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Only_Characters_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("slug"));
    begin
@@ -778,6 +810,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Only_Characters_Rejects_Invalid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("slug"));
    begin
@@ -788,6 +821,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Alphabetic_Helper_Default_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Allowed : constant String := To_Latin_1 (String_Args.Alphabetic_Characters);
    begin
@@ -800,6 +834,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Alphanumeric_Helper_Case_Sensitive_Is_Lowercase_Plus_Digits
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Allowed : constant String :=
         To_Latin_1 (String_Args.Alphanumeric_Characters (Case_Sensitive => String_Args.Lowercase));
@@ -811,6 +846,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Forbid_Characters_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("token"));
    begin
@@ -821,6 +857,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Forbid_Characters_Rejects_Forbidden (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("token"));
    begin
@@ -831,6 +868,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Values_Error_Displays_Allowed_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg     : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
       Allowed : String_Args.Value_Vector :=
@@ -851,6 +889,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Only_Characters_Error_Displays_Allowed_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("slug"));
    begin
@@ -870,6 +909,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("identifier"));
    begin
@@ -891,6 +931,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Allow_Only_Characters_Error_Uses_Semantic_Set_Name_With_Extras
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("identifier"));
    begin
@@ -909,6 +950,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Forbid_Characters_Error_Displays_Forbidden_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("token"));
    begin
@@ -925,6 +967,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Prefix_Accepts_Correct (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("service-name"));
    begin
@@ -935,6 +978,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Prefix_Rejects_Wrong (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("service-name"));
    begin
@@ -945,6 +989,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Suffix_Accepts_Correct (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("filename"));
    begin
@@ -955,6 +1000,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Suffix_Rejects_Wrong (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("filename"));
    begin
@@ -965,6 +1011,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Substring_Accepts_Containing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("url"));
    begin
@@ -975,6 +1022,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-005)
    procedure Test_Require_Substring_Rejects_Missing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.5
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("url"));
    begin
@@ -1025,6 +1073,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  exercise the test structurally by calling Add_Validator with a
    --  function that internally simulates a pattern check.
    procedure Test_No_Builtin_Regex_Function (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.6
       pragma Unreferenced (T);
    begin
       --  The absence of a Matches_Regex subprogram in String_Args is a
@@ -1046,6 +1095,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-006)
    procedure Test_Regex_Via_Custom_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.6
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("url"));
    begin
@@ -1140,6 +1190,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-007)
    procedure Test_Instance_Validator_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("username"));
    begin
@@ -1150,6 +1201,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-007)
    procedure Test_Instance_Validator_Rejects_Invalid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("username"));
    begin
@@ -1160,6 +1212,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-007)
    procedure Test_Multiple_Instance_Validators_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("username"));
    begin
@@ -1183,6 +1236,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-007)
    procedure Test_Type_Validator_Accepts_Valid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("slug"));
    begin
@@ -1193,6 +1247,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-007)
    procedure Test_Type_Validator_Rejects_Invalid (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("slug"));
    begin
@@ -1206,6 +1261,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  Validation order (§7.3): built-in constraints → type-level → instance.
    --  Test: built-in Length_At_Least(3) rejects "ab" before type validator sees it.
    procedure Test_Validation_Order_Builtin_Then_Type_Then_Instance (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.7
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("label"));
    begin
@@ -1299,6 +1355,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-008)
    procedure Test_Constraints_Returns_Builder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.8
       pragma Unreferenced (T);
       Opt     : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
       Builder : constant String_Args.Constraint_Builder := String_Args.Constraints (Opt);
@@ -1309,6 +1366,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-008)
    procedure Test_Builder_Equals_Compiles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.8
       pragma Unreferenced (T);
       use Aclida.CLI.Validation.Condition_Interface;
       Opt  : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
@@ -1320,6 +1378,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-008)
    procedure Test_Builder_Not_Equals_Compiles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.8
       pragma Unreferenced (T);
       use Aclida.CLI.Validation.Condition_Interface;
       Opt  : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("mode"));
@@ -1331,6 +1390,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-008)
    procedure Test_Builder_One_Of_Compiles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.8
       pragma Unreferenced (T);
       use Aclida.CLI.Validation.Condition_Interface;
       Opt      : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
@@ -1344,6 +1404,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-008)
    procedure Test_Builder_Length_Conditions_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.8
       pragma Unreferenced (T);
       use Aclida.CLI.Validation.Condition_Interface;
       Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("name"));
@@ -1359,6 +1420,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-008)
    procedure Test_Builder_Prefix_Suffix_Contains_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.8
       pragma Unreferenced (T);
       use Aclida.CLI.Validation.Condition_Interface;
       Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("path"));
@@ -1372,6 +1434,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-008)
    procedure Test_Builder_Character_Conditions_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.8
       pragma Unreferenced (T);
       use Aclida.CLI.Validation.Condition_Interface;
       Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("slug"));
@@ -1386,6 +1449,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  @relation(FUNC-CS-006)
    --  @relation(FUNC-CS-008)
    procedure Test_Builder_Has_No_Regex_Operation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.6 llr_10_constrained_strings.8
       pragma Unreferenced (T);
    begin
       --  The Constraint_Builder must NOT expose a Matches / Matches_Regex
@@ -1453,6 +1517,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    --  @relation(FUNC-CS-009)
    --  @relation(FUNC-CS-010)
    procedure Test_When_Value_Requires_Compiles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.10 llr_10_constrained_strings.9
       pragma Unreferenced (T);
       Format_Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
       Output_Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("output"));
@@ -1467,6 +1532,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-009)
    procedure Test_When_Value_Forbids_Compiles (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
       Mode_Opt   : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("mode"));
       Output_Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("output"));
@@ -1481,6 +1547,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-009)
    procedure Test_When_Not_Value_Helpers_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
       Fmt     : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("fmt"));
       Other   : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("other"));
@@ -1498,6 +1565,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-009)
    procedure Test_When_One_Of_Helpers_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
       Fmt        : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("format"));
       Other      : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("compress"));
@@ -1514,6 +1582,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-009)
    procedure Test_When_Length_Helpers_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
       Name_Opt : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("name"));
       Other    : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("other"));
@@ -1536,6 +1605,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-009)
    procedure Test_When_Starts_With_Helpers_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
       Svc     : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("service"));
       Other   : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("ns"));
@@ -1551,6 +1621,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-009)
    procedure Test_When_Ends_With_Helpers_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
       File    : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("file"));
       Other   : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("compress"));
@@ -1566,6 +1637,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-009)
    procedure Test_When_Contains_Helpers_Compile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
       Url     : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("url"));
       Other   : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("tls"));
@@ -1613,6 +1685,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-010)
    procedure Test_Value_Access_Through_Captured_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.10
       pragma Unreferenced (T);
       --  Registration site: capture handle
       Arg : String_Args.Argument_Access :=
@@ -1627,6 +1700,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-010)
    procedure Test_Has_Typed_Value_Reflects_Typed_Store (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.10
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("item"));
    begin
@@ -1690,6 +1764,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-011)
    procedure Test_Allowed_Values_Description_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
       Arg     : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("format"));
       Allowed : String_Args.Value_Vector :=
@@ -1709,6 +1784,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-011)
    procedure Test_Allowed_Values_Description_Contains_Bounds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("name"));
    begin
@@ -1725,6 +1801,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-011)
    procedure Test_Allowed_Character_Description_Uses_Semantic_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("identifier"));
    begin
@@ -1744,6 +1821,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_Allowed_Character_Description_Uses_Semantic_Name_With_Extras
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
+      --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Option (Long_Name => To_String_Type ("identifier"));
    begin
@@ -1760,6 +1838,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-011)
    procedure Test_Default_Value_As_String_Returns_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("env"), Default => To_String_Type ("production"));
@@ -1774,6 +1853,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
    --  @relation(FUNC-CS-011)
    procedure Test_Default_Value_As_String_Empty_Without_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_10_constrained_strings.11
       pragma Unreferenced (T);
       Arg : String_Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("target"));
    begin

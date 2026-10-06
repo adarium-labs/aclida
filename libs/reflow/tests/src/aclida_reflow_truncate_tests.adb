@@ -162,6 +162,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-030)
    procedure Test_Truncate_Text_Fits_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.1
       pragma Unreferenced (T);
       Input  : constant String_Type := Make_String ("Hello");
       Result : constant String_Type := Reflow.Truncate (Input, 80);
@@ -171,6 +172,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-030)
    procedure Test_Truncate_Exact_Width_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.1
       pragma Unreferenced (T);
       --  "Hello" is 5 visible columns; Width => 5 => returned unchanged.
       Input  : constant String_Type := Make_String ("Hello");
@@ -181,6 +183,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-033)
    procedure Test_Truncate_Default_Ellipsis (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.4
       pragma Unreferenced (T);
       --  "Hello" (5 cols) truncated to Width => 4: keep "Hel" + U+2026 (1 col) = 4.
       --  U+2026 encoded as UTF-8: 0xE2 0x80 0xA6.
@@ -193,6 +196,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-033)
    procedure Test_Truncate_Custom_Ellipsis (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.4
       pragma Unreferenced (T);
       --  "Hello" (5 cols) truncated to Width => 4 with "..." (3 cols) => "H..."
       Input    : constant String_Type := Make_String ("Hello");
@@ -205,6 +209,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-032)
    procedure Test_Truncate_Ellipsis_Larger_Than_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.3
       pragma Unreferenced (T);
       --  Width => 2, Ellipsis = "..." (3 cols) — ellipsis does not fit.
       --  Per spec: return longest visible-width prefix of ellipsis that fits = ".."
@@ -219,6 +224,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-034)
    procedure Test_Truncate_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.5
       pragma Unreferenced (T);
       Result : constant String_Type := Reflow.Truncate (Empty_String, 80);
    begin
@@ -227,6 +233,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-030)
    procedure Test_Truncate_Width_One_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.1
       pragma Unreferenced (T);
       Input  : constant String_Type := Make_String ("Hi");
       Result : constant String_Type := Reflow.Truncate (Input, 1);
@@ -237,6 +244,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-031)
    procedure Test_Truncate_Cut_Inside_Styled_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.2
       pragma Unreferenced (T);
       --  Per tech-spec §11.11: "\x1b[31mABCDEFGHIJ\x1b[0m" truncated to Width=5
       --  with default ellipsis produces "\x1b[31mABCD…\x1b[0m".
@@ -253,6 +261,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-030)
    procedure Test_Truncate_Emoji_At_Cut_Point_Dropped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.1
       pragma Unreferenced (T);
       --  Phase D8: cluster atomicity at the cut point.
       --  "ab🌍c" = width 1+1+2+1 = 5; Width=4, default ellipsis (1 col).
@@ -269,6 +278,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-030)
    procedure Test_Truncate_Emoji_Kept_Whole_When_Fits (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.1
       pragma Unreferenced (T);
       --  Phase D8: the converse of the previous test.
       --  "ab🌍cd" = width 1+1+2+1+1 = 6; Width=5, default ellipsis (1 col).
@@ -283,6 +293,7 @@ package body Aclida_Reflow_Truncate_Tests is
 
    --  @relation(FUNC-REFLOW-031)
    procedure Test_Truncate_Styled_Emoji_Roundtrip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_35_reflow_truncate.2
       pragma Unreferenced (T);
       --  Phase D8: styled cluster atomicity round-trip.
       --  ESC[31m + "ab🌍cd" + ESC[0m, Width=5, default ellipsis.

@@ -136,6 +136,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-025)
    procedure Test_Indent_Empty_Lines_Pass_Through (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.1
       pragma Unreferenced (T);
       --  A line with content, followed by an empty line, followed by a line with content.
       --  The empty line must pass through without the prefix applied.
@@ -149,6 +150,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-025)
    procedure Test_Indent_Prefix_Applied_To_Non_Empty_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.1
       pragma Unreferenced (T);
       Input    : constant String_Type := Make_String ("line1") & LF & Make_String ("line2");
       Prefix   : constant String_Type := Make_String ("> ");
@@ -160,6 +162,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-025)
    procedure Test_Indent_Composition_Idempotent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.1
       pragma Unreferenced (T);
       --  Indent(Indent(T, P), P) must equal Indent(T, P & P)
       Input    : constant String_Type := Make_String ("line");
@@ -174,6 +177,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-025)
    procedure Test_Indent_Empty_Prefix_Returns_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.1
       pragma Unreferenced (T);
       Input  : constant String_Type := Make_String ("Hello") & LF & Make_String ("World");
       Result : constant String_Type := Reflow.Indent (Input, Empty_String);
@@ -183,6 +187,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-026)
    procedure Test_Dedent_Common_Prefix_Stripped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: BACKLOG, verifies FUNC-REFLOW-026 migrated to llr_34_reflow_indent_dedent_backlog.1
       pragma Unreferenced (T);
       --  Both lines share two leading spaces.
       Input    : constant String_Type := Make_String ("  line1") & LF & Make_String ("  line2");
@@ -194,6 +199,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-027)
    procedure Test_Dedent_Empty_Lines_Ignored_For_Common_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.2
       pragma Unreferenced (T);
       --  Non-empty lines share "  " prefix; the blank line in between is ignored
       --  for prefix computation and passes through unchanged.
@@ -207,6 +213,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-028)
    procedure Test_Dedent_No_Common_Prefix_Returns_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.3
       pragma Unreferenced (T);
       --  Lines have no shared whitespace prefix.
       Input  : constant String_Type := Make_String ("line1") & LF & Make_String ("  line2");
@@ -217,6 +224,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-028)
    procedure Test_Dedent_Idempotent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.3
       pragma Unreferenced (T);
       Input : constant String_Type := Make_String ("  line1") & LF & Make_String ("  line2");
       Once  : constant String_Type := Reflow.Dedent (Input);
@@ -227,6 +235,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-029)
    procedure Test_Indent_Ansi_Pass_Through (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.4
       pragma Unreferenced (T);
       --  Line content contains ESC [ 3 1 m ... ESC [ 0 m — pass through as-is.
       Sgr_Red  : constant String_Type := ESC & Make_String ("[31m") & Make_String ("red") & RESET_SEQ;
@@ -240,6 +249,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-029)
    procedure Test_Dedent_Ansi_Pass_Through (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_34_reflow_indent_dedent.4
       pragma Unreferenced (T);
       --  Lines with leading spaces AND ANSI content: Dedent strips only spaces.
       Sgr_Red  : constant String_Type := ESC & Make_String ("[31m") & Make_String ("text") & RESET_SEQ;

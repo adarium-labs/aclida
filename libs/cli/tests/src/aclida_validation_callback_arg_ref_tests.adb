@@ -179,6 +179,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Register_Tests;
 
    procedure Test_Present_Function_Accepts_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.1
       --  @relation(FUNC-VCAR-001)
       --  Verify: Argument_Present_Function type accepts not null Argument_Access.
       --  This is a compile-time structural test: if the type did not accept
@@ -192,6 +193,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Present_Function_Accepts_Argument_Access;
 
    procedure Test_Value_Function_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.1
       --  @relation(FUNC-VCAR-001)
       --  Verify: Argument_Value_Function returns String_Type (not plain String).
       pragma Unreferenced (T);
@@ -204,6 +206,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Value_Function_Returns_String_Type;
 
    procedure Test_Flag_Access_Dispatches_Via_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.2
       --  @relation(FUNC-VCAR-002)
       --  Flags are created via New_Flag; the resulting Argument_Access value
       --  can be passed directly to an Argument_Present_Function, satisfying
@@ -223,6 +226,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Flag_Access_Dispatches_Via_Argument_Access;
 
    procedure Test_Present_Callback_Returns_True_For_Present_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.1
       --  @relation(FUNC-VCAR-001)
       pragma Unreferenced (T);
       Cond_Ref : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
@@ -233,6 +237,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Present_Callback_Returns_True_For_Present_Argument;
 
    procedure Test_Present_Callback_Returns_False_For_Absent_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.1
       --  @relation(FUNC-VCAR-001)
       pragma Unreferenced (T);
       Cond_Ref : constant Cond_If.Condition_Interface_Ref := Cond.Present (Absent_Arg);
@@ -319,6 +324,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Register_Tests;
 
    procedure Test_Must_Have_Effect_Stores_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.3
       --  @relation(FUNC-VCAR-003)
       --  Must_Have is constructed with Argument_Access handles. Evaluation
       --  invokes Is_Present with those handles, not a name string.
@@ -333,6 +339,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Must_Have_Effect_Stores_Argument_Access;
 
    procedure Test_Must_Have_One_Effect_Stores_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.3
       --  @relation(FUNC-VCAR-003)
       pragma Unreferenced (T);
       Options : constant Eff.Argument_Access_Array := [Absent_Arg, Present_Arg];
@@ -345,6 +352,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Must_Have_One_Effect_Stores_Argument_Access;
 
    procedure Test_Must_Not_Have_Effect_Stores_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.3
       --  @relation(FUNC-VCAR-003)
       pragma Unreferenced (T);
       Forbidden : constant Eff.Argument_Access_Array := [Absent_Arg, Absent_Arg_2];
@@ -357,6 +365,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Must_Not_Have_Effect_Stores_Argument_Access;
 
    procedure Test_Get_Referenced_Arguments_Returns_String_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.3
       --  @relation(FUNC-VCAR-003)
       --  Get_Referenced_Arguments returns String_Type display labels (the
       --  "labelling/display concern" per FUNC-VCAR-003 comment), not
@@ -380,6 +389,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Get_Referenced_Arguments_Returns_String_Labels;
 
    procedure Test_Present_Condition_Constructed_With_Target_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       --  Present_Condition record uses `Target : not null Argument_Access`
       --  (renamed from `Option_Name : String_Type` in the old API).
@@ -396,6 +406,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Present_Condition_Constructed_With_Target_Field;
 
    procedure Test_Absent_Condition_Constructed_With_Target_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Cond_Ref : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Absent_Arg);
@@ -408,6 +419,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Absent_Condition_Constructed_With_Target_Field;
 
    procedure Test_Effects_Use_Argument_Access_Array_Field (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       --  Effect constructors accept Argument_Access_Array (field renamed from
       --  `Arguments : String_Type_Array` to `Arguments : Argument_Access_Array`).
@@ -481,6 +493,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Register_Tests;
 
    procedure Test_End_To_End_Handle_Based_Evaluation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.4 llr_5_validation_callback_arg_ref.5
       --  @relation(FUNC-VCAR-004)
       --  @relation(FUNC-VCAR-005)
       --  Wire Present_Condition → Must_Have_Effect through Typed_Rules.Evaluate.
@@ -499,6 +512,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_End_To_End_Handle_Based_Evaluation;
 
    procedure Test_No_String_Based_Validation_API_Needed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.5
       --  @relation(FUNC-VCAR-005)
       --  The entire Evaluate call chain compiles and runs using only
       --  Argument_Access-based callbacks. No String_Type-name callback is
@@ -519,6 +533,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_No_String_Based_Validation_API_Needed;
 
    procedure Test_Condition_Uses_Handle_Not_Name_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.4
       --  @relation(FUNC-VCAR-004)
       --  Two arguments with different captured handles (same logical mock state:
       --  present-arg is present, absent-arg is absent). The condition discriminates
@@ -537,6 +552,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Condition_Uses_Handle_Not_Name_String;
 
    procedure Test_Effect_Uses_Handle_Not_Name_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.4
       --  @relation(FUNC-VCAR-004)
       pragma Unreferenced (T);
       Present_Eff : constant Eff_If.Effect_Interface_Ref :=
@@ -638,6 +654,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Register_Tests;
 
    procedure Test_Must_Have_Passing_Rule_Still_Passes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
@@ -651,6 +668,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Must_Have_Passing_Rule_Still_Passes;
 
    procedure Test_Must_Have_Failing_Rule_Still_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
@@ -663,6 +681,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Must_Have_Failing_Rule_Still_Fails;
 
    procedure Test_Must_Not_Have_Passing_Rule_Still_Passes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
@@ -676,6 +695,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Must_Not_Have_Passing_Rule_Still_Passes;
 
    procedure Test_Must_Not_Have_Failing_Rule_Still_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
@@ -689,6 +709,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Must_Not_Have_Failing_Rule_Still_Fails;
 
    procedure Test_Must_Have_One_Passing_Rule_Still_Passes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
@@ -702,6 +723,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Must_Have_One_Passing_Rule_Still_Passes;
 
    procedure Test_Condition_False_Skips_Effect_Evaluation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       --  When condition is false, effect is not triggered => rule passes.
       pragma Unreferenced (T);
@@ -715,6 +737,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Condition_False_Skips_Effect_Evaluation;
 
    procedure Test_Fail_Effect_Always_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Condition : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
@@ -727,6 +750,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Fail_Effect_Always_Fails;
 
    procedure Test_Logical_And_Condition_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Left     : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
@@ -744,6 +768,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Logical_And_Condition_Preserved;
 
    procedure Test_Logical_Or_Effect_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.6
       --  @relation(FUNC-VCAR-006)
       pragma Unreferenced (T);
       Left        : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Absent_Arg]);
@@ -805,6 +830,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Register_Tests;
 
    procedure Test_Condition_Interface_Has_Only_Handle_Callbacks (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.7
       --  @relation(FUNC-VCAR-007)
       --  Structural test: Argument_Present_Function and Argument_Value_Function
       --  in Condition_Interface accept `not null Argument_Access`. This file
@@ -821,6 +847,7 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    end Test_Condition_Interface_Has_Only_Handle_Callbacks;
 
    procedure Test_Effect_Interface_Has_Only_Handle_Callbacks (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_5_validation_callback_arg_ref.7
       --  @relation(FUNC-VCAR-007)
       pragma Unreferenced (T);
       Present_Fn : constant Eff_If.Argument_Present_Function := Mock_Is_Present'Access;

@@ -1,0 +1,353 @@
+context: |-
+  The named hook-point lifecycle of `Aclida.CLI.Hooks`, driven by
+  `Aclida.CLI.Commands.Root_Command` and registered on `Aclida.CLI.Context`.
+  Each statement refines the synthesized hooks-and-middleware umbrella; the
+  approved/draft remainder (FUNC-HOOK-005) lives in the backlog container.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/hooks.sdoc
+
+description:
+  1:
+    text: |-
+      The framework shall support parse-time hooks that execute before the lexer
+      processes the first command-line token and before command resolution
+      begins.
+
+      * They receive the raw argument vector before any tokenisation, parsing or
+        AST construction.
+      * A parse-time hook may modify the argument vector (environment-variable
+        expansion, config-file injection, alias resolution).
+      * A parse-time hook may short-circuit execution by returning a result that
+        prevents further processing, in which case subsequent hooks, validation
+        and the command handler do not execute.
+      * They run in priority order (lower number first) before entering the
+        pre-run phase.
+
+      Parse-time hooks are distinct from pre-run hooks (FUNC-CMD-004), which run
+      after parsing and validation are complete.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HOOK-001]
+      legacy_parent: [VIS-013]
+      priority: should
+      status: implemented
+  2:
+    text: |-
+      The framework shall support validation-time hooks that execute after
+      built-in validation (type checking, arity enforcement, constraint
+      evaluation) completes successfully and before pre-run hooks execute.
+
+      * They receive an execution context with fully populated, type-validated
+        argument values.
+      * A validation-time hook may reject the validated input by setting error
+        state, skipping the command handler and pre-run hooks.
+      * A validation-time hook may enrich the context with computed values
+        (derived fields, cross-argument consistency checks, database lookups)
+        available to subsequent pre-run hooks and the command handler.
+      * They run in priority order between the validation phase and the pre-run
+        phase.
+
+      Validation-time hooks are distinct from pre-run hooks (FUNC-CMD-004) and
+      from built-in constraint validation (FUNC-VAL-*).
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HOOK-002]
+      legacy_parent: [VIS-013, VIS-011]
+      priority: should
+      status: implemented
+  3:
+    text: |-
+      The framework shall define a set of named, discoverable hook points that
+      correspond to specific lifecycle events and error conditions:
+      ``On_Initialize``, ``On_Pre_Parse``, ``On_Post_Parse``,
+      ``On_Validation_Success``, ``On_Validation_Failure``,
+      ``On_Command_Not_Found``, ``On_Parse_Error``, ``On_Pre_Handler``,
+      ``On_Post_Handler`` and ``On_Finalize``.
+
+      The existing ``Pre_Run_Hook`` and ``Post_Run_Hook`` registrations map
+      internally to ``On_Pre_Handler`` and ``On_Post_Handler`` respectively; the
+      existing registration API (FUNC-CMD-004) is not removed.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      legacy: [FUNC-HOOK-003]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: the named hook-point set (an enumeration) and its registration
+        and execution behavior are independent observable aspects.
+  4:
+    text: |-
+      The framework shall allow each named hook point to accept multiple hook
+      registrations with distinct priorities, execute them in ascending priority
+      order (lower number first), and provide a stable enumeration of available
+      hook points for introspection and debugging.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HOOK-003]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: registration, priority ordering and introspection of a named
+        point are separate from the definition of the hook-point set.
+  5:
+    text: |-
+      The framework shall support structured result propagation between hooks at
+      the same named hook point through a ``Hook_Result`` returned by each hook
+      invocation that indicates one of:
+
+      * ``Continue`` — proceed to the next hook;
+      * ``Short_Circuit`` — skip the remaining hooks and proceed to the next
+        lifecycle phase;
+      * ``Error`` — abort execution with a diagnostic message.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      legacy: [FUNC-HOOK-004]
+      legacy_parent: [VIS-013, VIS-011]
+      priority: should
+      status: implemented
+      decision: >-
+        split: the result type, the scope-limited data channel and the backward
+        compatibility guarantee are independent observable behaviors.
+  6:
+    text: |-
+      The framework shall provide a typed, scope-limited ``Hook_Context``
+      distinct from the execution context that carries data from one hook to the
+      next within the same hook point and is discarded after all hooks at that
+      named point have completed.
+
+      Data that must survive into subsequent phases is stored in execution
+      context metadata explicitly.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      legacy: [FUNC-HOOK-004]
+      legacy_parent: [VIS-013, VIS-011]
+      priority: should
+      status: implemented
+      decision: >-
+        split: the result type, the scope-limited data channel and the backward
+        compatibility guarantee are independent observable behaviors.
+  7:
+    text: |-
+      The framework shall continue to support the existing execution-context
+      mutation pattern (``Set_Metadata``, ``Set_Error``) for backward
+      compatibility alongside structured hook results.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-HOOK-004]
+      legacy_parent: [VIS-013, VIS-011]
+      priority: should
+      status: implemented
+      decision: >-
+        split: the result type, the scope-limited data channel and the backward
+        compatibility guarantee are independent observable behaviors.
+  8:
+    text: |-
+      The framework shall support application-level ``On_Initialize`` hooks that
+      execute once per application invocation, independent of whether a command
+      is successfully resolved, before any parsing, validation or
+      command-specific hooks (before ``On_Pre_Parse``), and even when the command
+      line is empty or invalid.
+
+      ``On_Initialize`` is distinct from the pre-run hook (FUNC-CMD-004), which
+      runs before parsing.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HOOK-006]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: initialization, finalization, ordering/scope and the Run
+        dispatch amendment are independent observable behaviors.
+  9:
+    text: |-
+      The framework shall support application-level ``On_Finalize`` hooks that
+      execute after all other hooks and the command handler have completed,
+      including error paths, and are guaranteed to run unless ``On_Initialize``
+      short-circuits the entire execution.
+
+      ``On_Finalize`` is distinct from the post-run hook in that it runs even on
+      error paths.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-HOOK-006]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: initialization, finalization, ordering/scope and the Run
+        dispatch amendment are independent observable behaviors.
+  10:
+    text: |-
+      The framework shall apply the same priority ordering mechanism to
+      ``On_Initialize`` and ``On_Finalize`` hooks as to other named hook points
+      and execute an ``On_Initialize`` hook registered on a subcommand only when
+      that subcommand is resolved, while an ``On_Initialize`` hook registered on
+      the root command runs for every invocation.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      legacy: [FUNC-HOOK-006]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: initialization, finalization, ordering/scope and the Run
+        dispatch amendment are independent observable behaviors.
+  11:
+    text: |-
+      The framework shall dispatch every named hook point of FUNC-HOOK-003 during
+      ``Run`` (amendment KI-025, session S4, 2026-09-30):
+
+      * ``On_Pre_Parse``: after ``On_Initialize``, before the early help/version
+        exit and before tokenisation (global hooks; the context names the root
+        command); an abort ends the run with the usage-error code.
+      * ``On_Parse_Error``: when parsing fails (unknown option, missing value,
+        out-of-scope option, unexpected argument, repeated option), before the
+        diagnostic is printed.
+      * ``On_Command_Not_Found``: when the diagnostic is ``unknown command``,
+        instead of ``On_Parse_Error``.
+      * ``On_Post_Parse``: after the command line, the environment, the providers
+        and the defaults are bound, before validation (global hooks and the hooks
+        of the resolved command).
+      * ``On_Finalize``: after every path that follows ``On_Initialize`` —
+        success, handler error, parse error, validation error, unknown command,
+        and the help and version exits (topic dispatch keeps its documented
+        exception, ADR-0022).
+
+      Rewriting the argument vector from ``On_Pre_Parse`` (FUNC-HOOK-001) is not
+      part of this amendment.
+
+      Examples:
+
+      1. ``hook_points_example --bogus`` runs the ``On_Parse_Error`` and
+         ``On_Finalize`` hooks.
+      2. ``telemetry_hook_example bogus`` runs ``On_Command_Not_Found`` and
+         ``On_Finalize``.
+      3. ``showcase_app install ada --tag a,b`` runs the ``On_Post_Parse`` hook
+         of ``install``.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Hooks
+    meta:
+      legacy: [FUNC-HOOK-006]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: initialization, finalization, ordering/scope and the Run
+        dispatch amendment are independent observable behaviors.
+  12:
+    text: |-
+      The framework shall execute multiple hooks registered at the same named
+      hook point in ascending priority order (lower numeric priority first),
+      with equal-priority hooks in registration order and global hooks before
+      per-command hooks at the same priority level.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      legacy: [FUNC-HOOK-007]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: deterministic ordering/composition, per-point short-circuit
+        semantics and introspection APIs are independent observable behaviors.
+  13:
+    text: |-
+      The framework shall define per-point short-circuit semantics:
+
+      * lifecycle hook points (``On_Pre_Parse``, ``On_Post_Parse``,
+        ``On_Validation_Success``, ``On_Pre_Handler``, ``On_Post_Handler``) stop
+        executing remaining hooks when any hook returns ``Error`` or
+        ``Short_Circuit``;
+      * event hook points (``On_Parse_Error``, ``On_Validation_Failure``,
+        ``On_Command_Not_Found``) invoke all registered hooks regardless of
+        individual results;
+      * ``On_Initialize`` and ``On_Finalize`` stop executing remaining hooks
+        only on ``Error``; ``Short_Circuit`` at these points is treated as
+        ``Continue``.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      legacy: [FUNC-HOOK-007]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: deterministic ordering/composition, per-point short-circuit
+        semantics and introspection APIs are independent observable behaviors.
+  14:
+    text: |-
+      The framework shall provide introspection APIs that query the list of all
+      defined named hook points, the number and priority order of hooks
+      registered at a given point, and whether a specific hook is registered as
+      global or per-command.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      legacy: [FUNC-HOOK-007]
+      legacy_parent: [VIS-013]
+      priority: must
+      status: implemented
+      decision: >-
+        split: deterministic ordering/composition, per-point short-circuit
+        semantics and introspection APIs are independent observable behaviors.

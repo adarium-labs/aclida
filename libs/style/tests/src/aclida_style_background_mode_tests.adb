@@ -171,6 +171,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-060)
    procedure Test_Background_Mode_Has_Unknown_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.1
       pragma Unreferenced (T);
       --  Structural check: the literal exists and is usable.
       Mode : constant Style.Background_Mode := Style.Unknown;
@@ -180,6 +181,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-060)
    procedure Test_Background_Mode_Has_Dark_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.1
       pragma Unreferenced (T);
       Mode : constant Style.Background_Mode := Style.Dark;
    begin
@@ -188,6 +190,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-060)
    procedure Test_Background_Mode_Has_Light_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.1
       pragma Unreferenced (T);
       Mode : constant Style.Background_Mode := Style.Light;
    begin
@@ -196,6 +199,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-060)
    procedure Test_Background_Mode_Unknown_Is_First_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.1
       pragma Unreferenced (T);
    begin
       --  Per tech-spec §3.1: enum order places Unknown first so that a
@@ -208,6 +212,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-060)
    procedure Test_Background_Mode_Literals_Are_Distinct (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.1
       pragma Unreferenced (T);
    begin
       Assert (Style.Unknown /= Style.Dark, "Background_Mode: Unknown and Dark must be distinct literals");
@@ -217,6 +222,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-060)
    procedure Test_Background_Mode_Succ_Unknown_Is_Dark (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.1
       pragma Unreferenced (T);
    begin
       Assert
@@ -226,6 +232,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-060)
    procedure Test_Background_Mode_Succ_Dark_Is_Light (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.1
       pragma Unreferenced (T);
    begin
       Assert
@@ -239,6 +246,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-063)
    procedure Test_Current_Background_Mode_Returns_Background_Mode (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.4
       pragma Unreferenced (T);
       --  Structural check: the function is callable and its return value is
       --  one of the three valid literals.
@@ -251,6 +259,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-063)
    procedure Test_Current_Background_Mode_Is_Unknown_Without_Tty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.4
       pragma Unreferenced (T);
       --  The test environment is not attached to a real TTY.  Detect_Theme
       --  is expected to fail (Success => False) → projected to Unknown.
@@ -268,6 +277,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-061)
    procedure Test_Refresh_Background_Cache_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.2
       pragma Unreferenced (T);
    begin
       --  Calling Refresh_Background_Cache must not raise any exception.
@@ -277,6 +287,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-061)
    procedure Test_Current_Background_Mode_After_Refresh_Is_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.2
       pragma Unreferenced (T);
    begin
       --  After an unconditional cache clear, the next probe in a non-TTY
@@ -293,6 +304,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-061)
    procedure Test_Set_Strategy_To_Cached_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.2
       pragma Unreferenced (T);
    begin
       Style.Set_Background_Detection_Strategy (Style.Cached_With_Auto_Invalidation);
@@ -304,6 +316,7 @@ package body Aclida_Style_Background_Mode_Tests is
 
    --  @relation(FUNC-STYLE-061)
    procedure Test_Set_Strategy_To_Always_Check_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.2
       pragma Unreferenced (T);
    begin
       Style.Set_Background_Detection_Strategy (Style.Always_Check);

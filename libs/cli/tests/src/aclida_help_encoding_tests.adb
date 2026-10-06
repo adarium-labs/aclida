@@ -69,6 +69,7 @@ package body Aclida_Help_Encoding_Tests is
    --  ls_like: direct-mode root, optional variadic positional, a flag.
    --  @relation(FUNC-HELP-013) @relation(FUNC-HELP-014)
    procedure Test_Direct_Root_Optional_Variadic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.13 llr_12_help.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"ls_like", Description => +"An ls-like command in Ada");
@@ -104,6 +105,7 @@ package body Aclida_Help_Encoding_Tests is
    --  positional_args_demo: required variadic positional of a sub-command.
    --  @relation(FUNC-HELP-013) @relation(FUNC-HELP-014)
    procedure Test_Subcommand_Required_Variadic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.13 llr_12_help.14
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"converter");
       Archive : Cmd.Command := Cmd.Make_Command (+"archive", +"Create an archive");
@@ -123,6 +125,7 @@ package body Aclida_Help_Encoding_Tests is
    --  -gnatW8 on the main gives stdout): KI-021, fixed in anystrings.
    --  @relation(FUNC-HELP-013) @relation(FUNC-HELP-014)
    procedure Test_Written_Help_Under_WCEM_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.13 llr_12_help.14
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"ls_like");
       Path : constant String := "/tmp/aclida_help_wcem8.txt";

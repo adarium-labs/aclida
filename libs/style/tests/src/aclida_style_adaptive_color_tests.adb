@@ -213,6 +213,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-088)
    procedure Test_Empty_Adaptive_Color_Equal_To_Itself (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.14
       pragma Unreferenced (T);
    begin
       Assert
@@ -222,6 +223,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-088)
    procedure Test_Empty_Adaptive_Color_Equals_Common_Empty_Profile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.14
       pragma Unreferenced (T);
       --  Adaptive_Color_For (Common => Empty_Color_Profile) must equal the
       --  constant Empty_Adaptive_Color because both Light and Dark profiles
@@ -235,6 +237,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-088)
    procedure Test_Empty_Adaptive_Color_Equals_Light_Dark_Both_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.14
       pragma Unreferenced (T);
       From_Light_Dark : constant Style.Adaptive_Color :=
         Style.Adaptive_Color_For (Light => Style.Empty_Color_Profile, Dark => Style.Empty_Color_Profile);
@@ -250,6 +253,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-081)
    procedure Test_Adaptive_Color_For_Common_Reflexivity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.7
       pragma Unreferenced (T);
       Profile : constant Style.Color_Profile := Make_Profile (100, 150, 200);
       A1      : constant Style.Adaptive_Color := Style.Adaptive_Color_For (Common => Profile);
@@ -261,6 +265,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
    --  @relation(FUNC-STYLE-081)
    procedure Test_Adaptive_Color_For_Common_Equals_Light_Dark_Same_Profile (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
+      --@covers llr_30_style_adaptive.7
       pragma Unreferenced (T);
       Profile     : constant Style.Color_Profile := Make_Profile (255, 128, 0);
       From_Common : constant Style.Adaptive_Color := Style.Adaptive_Color_For (Common => Profile);
@@ -274,6 +279,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-081)
    procedure Test_Adaptive_Color_For_Common_Differs_From_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.7
       pragma Unreferenced (T);
       Profile     : constant Style.Color_Profile := Make_Profile (0, 200, 50);
       From_Common : constant Style.Adaptive_Color := Style.Adaptive_Color_For (Common => Profile);
@@ -289,6 +295,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-082)
    procedure Test_Adaptive_Color_For_Light_Dark_Reflexivity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.8
       pragma Unreferenced (T);
       Light_Profile : constant Style.Color_Profile := Make_Profile (10, 10, 10);
       Dark_Profile  : constant Style.Color_Profile := Make_Profile (220, 220, 220);
@@ -302,6 +309,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-082)
    procedure Test_Adaptive_Color_For_Light_Dark_Differs_From_Common (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.8
       pragma Unreferenced (T);
       Light_Profile   : constant Style.Color_Profile := Make_Profile (10, 10, 10);
       Dark_Profile    : constant Style.Color_Profile := Make_Profile (220, 220, 220);
@@ -318,6 +326,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-082)
    procedure Test_Adaptive_Color_For_Light_Dark_Swap_Yields_Unequal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.8
       pragma Unreferenced (T);
       Light_Profile : constant Style.Color_Profile := Make_Profile (10, 10, 10);
       Dark_Profile  : constant Style.Color_Profile := Make_Profile (220, 220, 220);
@@ -339,6 +348,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-088)
    procedure Test_Structural_Equality_Same_Builders_Equal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.14
       pragma Unreferenced (T);
       Light_Profile : constant Style.Color_Profile := Make_Profile (50, 100, 150);
       Dark_Profile  : constant Style.Color_Profile := Make_Profile (200, 150, 100);
@@ -352,6 +362,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-088)
    procedure Test_Structural_Equality_Different_Profiles_Unequal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.14
       pragma Unreferenced (T);
       Profile_A : constant Style.Color_Profile := Make_Profile (255, 0, 0);
       Profile_B : constant Style.Color_Profile := Make_Profile (0, 255, 0);
@@ -363,6 +374,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-088)
    procedure Test_Structural_Equality_Symmetry (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.14
       pragma Unreferenced (T);
       Profile    : constant Style.Color_Profile := Make_Profile (128, 64, 32);
       A          : constant Style.Adaptive_Color := Style.Adaptive_Color_For (Common => Profile);
@@ -385,6 +397,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-086) @relation(FUNC-STYLE-087)
    procedure Test_Pure_Render_Picks_Profile_From_Background (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.12 llr_30_style_adaptive.13
       pragma Unreferenced (T);
       Caps       : constant Termicap.Capabilities.Terminal_Capabilities := Aclida_Style_Test_Support.Make_Caps;
       Text       : constant String_Type := To_String_Type ("x");
@@ -412,6 +425,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-086)
    procedure Test_Needs_Background_Mode (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.12
       pragma Unreferenced (T);
       Color_Caps : constant Termicap.Capabilities.Terminal_Capabilities := Aclida_Style_Test_Support.Make_Caps;
       Plain_Caps : constant Termicap.Capabilities.Terminal_Capabilities :=
@@ -425,6 +439,7 @@ package body Aclida_Style_Adaptive_Color_Tests is
 
    --  @relation(FUNC-STYLE-086)
    procedure Test_Resolve_Background_Mode_Unknown_When_Not_Needed (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_30_style_adaptive.12
       use type Style.Background_Mode;
       pragma Unreferenced (T);
       Literal : constant Style.Style_Type := Style.With_Foreground (Style.New_Style, Make_RGB (1, 2, 3));

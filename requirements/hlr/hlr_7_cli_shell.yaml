@@ -1,0 +1,106 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/shell.sdoc
+
+context: |-
+  Shell integration: the end-user reaches the program only through its command
+  line and its environment, and the framework derives shell completion, value
+  sourcing and command shortcuts from the single Ada declaration.
+
+description:
+  1:
+    text: |-
+      The framework shall let a program obtain option and argument values from
+      environment variables as an alternative to explicit command-line input
+      and declared defaults, with the environment binding visible in the help
+      text.
+    source:
+      - CONOPS §3.3
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-SHELL-002, FUNC-SHELL-002-A, FUNC-SHELL-002-B,
+        FUNC-SHELL-002-C, FUNC-SHELL-002-D, FUNC-SHELL-002-E, FUNC-SHELL-002-F,
+        FUNC-SHELL-002-G, FUNC-SHELL-002-H.
+      priority: should
+      status: implemented
+
+  2:
+    text: |-
+      The framework shall let a program source option and argument values from
+      embedder-supplied external backends through a pluggable provider
+      interface, consulted below the command line and the environment and
+      above declared defaults, without the framework parsing any configuration
+      format itself.
+    source:
+      - CONOPS §3.3
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-SHELL-003, FUNC-SHELL-003-A, FUNC-SHELL-003-B,
+        FUNC-SHELL-003-C, FUNC-SHELL-003-D, FUNC-SHELL-003-E, FUNC-SHELL-003-F.
+      priority: should
+      status: implemented
+
+  3:
+    text: |-
+      The framework shall expand a registered command shortcut token into its
+      configured sequence of argv tokens before parsing, so that a program can
+      accept a short spelling of a command or command sequence.
+    source:
+      - CONOPS §1.2
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-SHELL-011, FUNC-SHELL-011-A, FUNC-SHELL-011-B,
+        FUNC-SHELL-011-C, FUNC-SHELL-011-D, FUNC-SHELL-011-E, FUNC-SHELL-011-F,
+        FUNC-SHELL-011-G.
+      priority: should
+      status: implemented
+
+  4:
+    text: |-
+      The framework shall generate a shell completion script for each
+      supported shell from the command declaration, through a built-in
+      `completion` subcommand that emits and installs the script and that
+      remains extensible to further shells.
+    source:
+      - CONOPS §5.3
+      - CONOPS §1.3
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-SHELL-001, FUNC-SHELL-004, FUNC-SHELL-009,
+        FUNC-SHELL-012, FUNC-SHELL-013, FUNC-SHELL-016.
+      priority: should
+      status: implemented
+
+  5:
+    text: |-
+      The framework shall complete commands, options and values at the cursor
+      from the partial command line through a runtime callback, offering the
+      candidates the parser would accept, for every shell backend.
+    source:
+      - CONOPS §5.3
+      - CONOPS §1.2
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-SHELL-005, FUNC-SHELL-014, FUNC-SHELL-015,
+        FUNC-SHELL-017, FUNC-SHELL-018, FUNC-SHELL-019, FUNC-SHELL-020.
+      priority: should
+      status: implemented
+
+  6:
+    text: |-
+      The framework shall let embedders attach custom completion providers,
+      value hints and completion directives to arguments and options, and
+      render candidate descriptions for the shells that display them.
+    source:
+      - CONOPS §5.3
+    meta:
+      origin: synthesized
+      decision: >-
+        umbrella: groups FUNC-SHELL-006, FUNC-SHELL-007, FUNC-SHELL-008,
+        FUNC-SHELL-010.
+      priority: should
+      status: implemented

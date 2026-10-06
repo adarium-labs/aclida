@@ -197,6 +197,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  info: the application-wide settings (ADR-0033 §7).
    --  @relation(REQ-IRJSON-020)
    procedure Test_Info_Settings (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.23
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"infoapp", +"Info fixture");
       Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
@@ -263,6 +264,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  the parsing conventions.
    --  @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-006) @relation(REQ-IRJSON-002)
    procedure Test_Alignment_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.23 llr_21_command_ir_json_dump.4 llr_21_command_ir_json_dump.8
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"alignapp", +"Alignment fixture");
       Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
@@ -323,6 +325,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  Root metadata, built-in markers, --help once (ADR-0033 §3, §4, §10.12).
    --  @relation(REQ-IRJSON-020) @relation(REQ-IRJSON-017)
    procedure Test_Metadata_And_Builtins (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.20 llr_21_command_ir_json_dump.23
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"metaapp", +"Metadata fixture");
       Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
@@ -370,6 +373,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  options carry none (ADR-0033 §5, §10.3, §10.10).
    --  @relation(REQ-IRJSON-019)
    procedure Test_Typed_Kinds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"typeapp", +"Type fixture");
       Port   : constant Args.Argument_Access := Ports.Create_Option (Long_Name => +"port", Description => +"Port");
@@ -481,6 +485,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  positional value facets (ADR-0033 §4, §6, §8).
    --  @relation(REQ-IRJSON-019)
    procedure Test_Defaults_Arity_Positionals (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"defapp", +"Default fixture");
       Tags   : constant Args.Argument_Access :=
@@ -550,6 +555,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  The x-aclida-environments entry shape (ADR-0033 §6).
    --  @relation(REQ-IRJSON-013) @relation(REQ-IRJSON-017)
    procedure Test_Environment_Entry_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.16 llr_21_command_ir_json_dump.20
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Root.New_Root_Command (+"envshape", +"Env fixture");
       Net    : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
@@ -607,6 +613,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  §10.5, §10.6).
    --  @relation(REQ-IRJSON-021)
    procedure Test_Constraints (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.24
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"ruleapp", +"Constraint fixture");
       Net     : Cmd.Command := Cmd.Make_Command (+"net", +"Network");
@@ -725,6 +732,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    --  Per-command parser setting overrides (ADR-0033 §3).
    --  @relation(REQ-IRJSON-020)
    procedure Test_Command_Overrides (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.23
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Root.New_Root_Command (+"ovrapp", +"Override fixture");
       Loose    : Cmd.Command := Cmd.Make_Command (+"loose", +"Loose");

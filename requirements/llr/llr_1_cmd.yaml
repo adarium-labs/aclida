@@ -1,0 +1,316 @@
+context: |-
+  The command tree and root-command surface of `Aclida.CLI.Command`,
+  `Aclida.CLI.Command.Options` and `Aclida.CLI.Commands.Root_Command`, migrated
+  from the legacy command-structure document. Each statement refines one of
+  the synthesized command-tree, root-command or dispatch umbrellas.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/cmd.sdoc
+
+description:
+  1:
+    text: |-
+      The framework shall support a hierarchical model of commands and
+      sub-commands with unlimited nesting depth (for example ``app command
+      subcommand subsubcommand``).
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command
+    meta:
+      legacy: [FUNC-CMD-001]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall allow defining multiple aliases for a single command
+      (for example ``ls`` as an alias for ``list``), resolving a command by its
+      primary name or any alias with case-insensitive matching.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Command.Options
+    meta:
+      legacy: [FUNC-CMD-002]
+      priority: should
+      status: implemented
+  3:
+    text: |-
+      The framework shall support categorizing commands for organized help
+      output, where a command carries a category string, commands with the same
+      category are grouped together, and uncategorized commands appear under a
+      default ``Commands:`` header.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-003]
+      priority: should
+      status: implemented
+  4:
+    text: |-
+      The framework shall support pre-run and post-run hooks for every command
+      so that cross-cutting concerns such as logging and authentication can be
+      applied around handler execution.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-CMD-004]
+      priority: must
+      status: implemented
+  5:
+    text: |-
+      The framework shall support global middleware for cross-cutting concerns
+      such as logging, authentication and telemetry that can intercept
+      execution at any stage.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-CMD-005]
+      priority: should
+      status: implemented
+  6:
+    text: |-
+      The framework shall support applications without explicit sub-commands
+      (direct mode), allowing arguments, options and flags to be processed at
+      the root command level.
+
+      Amendment (KI-026, session S4, 2026-09-30):
+
+      * a direct-mode command may have sub-commands;
+      * before its positional arguments are bound, its first positional word
+        before ``--`` that names a visible sub-command (built-ins included) is
+        a command word (FUNC-PARSE-027, amended);
+      * ``--`` passes the word as a value.
+
+      Examples:
+
+      1. ``hello_world help`` runs the built-in ``help`` command;
+         ``hello_world -- help`` greets ``help``.
+      2. ``hook_points_example rollback production`` runs ``rollback`` with
+         ``production``.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-006]
+      priority: must
+      status: implemented
+  7:
+    text: |-
+      The framework shall support combining direct mode with sub-commands
+      (hybrid mode), allowing root-level arguments and sub-commands in the same
+      application.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-007]
+      priority: should
+      status: implemented
+  8:
+    text: |-
+      The framework shall allow defining aliases for subcommands so that the
+      same subcommand can be invoked under alternative names (for example
+      ``app remove`` as an alias for ``app delete``), using the same alias
+      mechanism as top-level commands.
+    parent_req:
+      - hlr_1_cli_commands.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command
+    meta:
+      legacy: [FUNC-CMD-008]
+      priority: should
+      status: implemented
+  9:
+    text: |-
+      The framework shall support command callbacks (handlers) that execute when
+      a command is invoked, receiving parsed arguments, options and flags.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-CMD-009]
+      priority: must
+      status: implemented
+  10:
+    text: |-
+      The framework shall support a built-in ``--version`` (or ``-V``) flag that
+      displays the application version information and exits.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Command.Options
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-010]
+      priority: must
+      status: implemented
+  11:
+    text: |-
+      The framework shall provide a root command type that serves as the main
+      entry point for CLI applications, with automatic built-in
+      ``--help``/``-h`` and ``--version``/``-V`` flags, a unified ``Run``
+      function that handles the complete execution lifecycle, version, author
+      and extensible metadata support, and epilogue text for additional help
+      information.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-011]
+      priority: must
+      status: implemented
+  12:
+    text: |-
+      The framework shall automatically add built-in flags to the root command:
+      ``--help``/``-h`` to display help text and exit and ``--version``/``-V``
+      to display version information and exit, using ``No_Negation`` and
+      ``Hide_Default_Value`` options for clean help output without
+      ``--no-help`` or ``(default: False)`` displays.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-012]
+      priority: must
+      status: implemented
+  13:
+    text: |-
+      The framework shall support a built-in ``help`` subcommand that displays
+      contextual help for commands in the hierarchy: ``app help`` for root help,
+      ``app help command`` for a named command, and ``app help command
+      subcommand`` for nested subcommands.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-013]
+      priority: should
+      status: implemented
+  14:
+    text: |-
+      The framework shall support a built-in ``version`` subcommand that
+      displays the application version information as an alternative to the
+      ``--version`` flag.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-014]
+      priority: should
+      status: implemented
+  15:
+    text: |-
+      The framework shall use deferred flag registration to resolve conflicts
+      between built-in flags and user-defined flags: a user-defined ``-h`` makes
+      built-in help use ``-?`` as fallback, a user-defined ``-V`` leaves built-in
+      version long-form only, conflict detection occurs during command tree
+      initialization, and user-defined flags take precedence over built-in short
+      forms.
+    parent_req:
+      - hlr_1_cli_commands.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-015]
+      priority: should
+      status: implemented
+  16:
+    text: |-
+      The framework shall provide a ``Run`` overload that takes, besides the root
+      command and an explicit argument vector, two terminal sinks — one for
+      standard output and one for standard error — such that for the duration of
+      that call everything the framework writes goes to the matching sink and
+      nothing goes to the process streams, byte for byte the same text the
+      parameterless ``Run`` writes.
+
+      * The injection is scoped to that one call: when it returns, normally or by
+        propagating an exception, the previous sinks are in effect again; other
+        ``Run`` overloads keep writing to the process streams.
+      * A ``Capture`` sink allows a test to read the exact output of each channel
+        and to compare it with the returned exit code.
+      * Output that application handlers write themselves is not redirected.
+
+      Acceptance criteria:
+
+      1. A missing required option ``--output`` with two ``Capture`` sinks
+         returns ``Exit_Usage_Error``; the stderr sink holds ``Validation
+         failed:`` then ``--output: required option is missing``; the stdout sink
+         is empty.
+      2. ``app --help`` with two ``Capture`` sinks leaves the root help text in
+         the stdout sink, an empty stderr sink and ``Exit_Success``.
+      3. ``app --bogus`` in Strict mode leaves ``Error: Unknown option
+         'bogus'.`` in the stderr sink and ``Exit_Usage_Error``.
+      4. After a call with injected sinks, a run through the ``Run (Root,
+         Argv)`` overload does not write into the previous capture sinks.
+      5. ``app completion --install bash`` with ``HOME`` (and ``XDG_*``)
+         pointing to a scratch directory writes the script below that directory,
+         sends the confirmation to the stdout sink and returns ``Exit_Success``;
+         ``app completion --install`` without a shell is not an unknown option.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-CMD-022]
+      legacy_parent: [FUNC-CMD-011]
+      priority: should
+      status: implemented

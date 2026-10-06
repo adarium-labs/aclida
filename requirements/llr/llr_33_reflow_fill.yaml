@@ -1,0 +1,113 @@
+# Low-level requirements for the fill document
+# docs/requirements/02-functional/reflow/fill.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; each carries parent_req (a synthesized umbrella in
+# hlr_12_reflow.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  Multi-paragraph filling: the Fill function's contract, paragraph detection
+  from blank lines, intra-paragraph newline normalisation, option inheritance
+  across paragraphs and the degenerate single-paragraph cases.
+preconditions:
+  - The input is a portable string whose paragraphs are separated by blank
+    lines.
+algorithm_aspects: |-
+  Fill splits the input into blank-line runs and paragraph regions, applies
+  Wrap to each paragraph with the first-paragraph flag, and rejoins them
+  preserving the blank-line run counts.
+meta:
+  legacy_file: docs/requirements/02-functional/reflow/fill.sdoc
+description:
+  # --- FUNC-REFLOW-020 ---
+  1:
+    text: |-
+      The reflow library shall provide the function
+
+      ``function Fill (Text : String_Types.String_Type; Options : Wrap_Options) return String_Types.String_Type``
+
+      which treats sequences of one or more consecutive blank lines (lines
+      containing only whitespace, or empty lines) as paragraph separators, wraps
+      each paragraph independently with the same algorithm as ``Wrap``
+      (FUNC-REFLOW-010 through FUNC-REFLOW-017) using the supplied options, and
+      preserves paragraph-separating blank lines so that for every run of N
+      blank lines in the input that separates two paragraphs exactly N blank
+      lines appear between the corresponding wrapped paragraphs in the output.
+    parent_req:
+      - hlr_12_reflow.3
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Fill
+    meta:
+      legacy: [FUNC-REFLOW-020]
+      priority: should
+      status: implemented
+
+  # --- FUNC-REFLOW-021 ---
+  2:
+    text: |-
+      The reflow library shall normalise every non-blank newline within a
+      paragraph detected by ``Fill`` to a single space before the paragraph is
+      passed to the wrapping algorithm, identically to the newline normalisation
+      applied by ``Wrap`` (FUNC-REFLOW-010).
+    parent_req:
+      - hlr_12_reflow.3
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Fill
+    meta:
+      legacy: [FUNC-REFLOW-021]
+      priority: should
+      status: implemented
+
+  # --- FUNC-REFLOW-022 ---
+  3:
+    text: |-
+      The reflow library shall apply ``Initial_Indent`` to the first line of the
+      first paragraph only and ``Subsequent_Indent`` to the first line of every
+      later paragraph and to all subsequent lines within every paragraph, so
+      that ``Initial_Indent`` is a one-shot prefix for the very first line of
+      the entire ``Fill`` output.
+    parent_req:
+      - hlr_12_reflow.3
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Fill
+    meta:
+      legacy: [FUNC-REFLOW-022]
+      priority: should
+      status: implemented
+
+  # --- FUNC-REFLOW-023 ---
+  4:
+    text: |-
+      The reflow library shall detect paragraph boundaries solely from blank
+      lines (lines consisting entirely of whitespace characters), implementing
+      no markdown-aware paragraph detection such as treating a line ending in
+      two spaces as a hard break or recognising ATX-style headers.
+    parent_req:
+      - hlr_12_reflow.3
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Fill
+    meta:
+      legacy: [FUNC-REFLOW-023]
+      priority: should
+      status: implemented
+
+  # --- FUNC-REFLOW-024 ---
+  5:
+    text: |-
+      When ``Text`` contains no blank lines, the reflow library shall make
+      ``Fill`` behave identically to ``Wrap`` for that single paragraph, and
+      when ``Text`` is empty or contains only whitespace it returns an empty
+      portable string.
+    parent_req:
+      - hlr_12_reflow.3
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Fill
+    meta:
+      legacy: [FUNC-REFLOW-024]
+      priority: should
+      status: implemented

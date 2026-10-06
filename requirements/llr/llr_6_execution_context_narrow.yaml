@@ -1,0 +1,224 @@
+context: |-
+  Completion of the captured-handle migration: the removal of every name- and
+  index-based argument lookup accessor from the execution context
+  (`Aclida.CLI.Context`) plus the call-site migration in the library, the test
+  suite and the examples. Each statement refines the synthesized
+  execution-context-narrowing umbrella.
+meta:
+  legacy_file: docs/requirements/02-functional/cli/execution-context-narrow.sdoc
+
+description:
+  1:
+    text: |-
+      The framework shall remove the public execution-context accessor
+      ``Get_Argument (Ctx : Execution_Context; Index : Positive)`` from
+      ``aclida-cli-context.ads`` and its implementation from
+      ``aclida-cli-context.adb``, without retaining a deprecated alias.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-001]
+      legacy_parent: [FUNC-HCAA-005]
+      priority: must
+      status: implemented
+  2:
+    text: |-
+      The framework shall remove the public execution-context accessor
+      ``Get_Argument (Ctx : Execution_Context; Name : String_Type)`` from
+      ``aclida-cli-context.ads`` and its implementation from
+      ``aclida-cli-context.adb``, without retaining a deprecated alias.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-002]
+      legacy_parent: [FUNC-HCAA-005]
+      priority: must
+      status: implemented
+  3:
+    text: |-
+      The framework shall remove the public execution-context accessor
+      ``Get_Argument_Ref (Ctx : Execution_Context; Name : String_Type)`` from
+      ``aclida-cli-context.ads`` and its implementation from
+      ``aclida-cli-context.adb``, without retaining a deprecated alias.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-003]
+      legacy_parent: [FUNC-HCAA-005]
+      priority: must
+      status: implemented
+  4:
+    text: |-
+      The framework shall remove the public execution-context accessor
+      ``Get_Option (Ctx : Execution_Context; Name : String_Type)`` from
+      ``aclida-cli-context.ads`` and its implementation from
+      ``aclida-cli-context.adb``, without retaining a deprecated alias.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-004]
+      legacy_parent: [FUNC-HCAA-005]
+      priority: must
+      status: implemented
+  5:
+    text: |-
+      The framework shall remove the public execution-context accessor
+      ``Get_Flag (Ctx : Execution_Context; Name : String_Type)`` from
+      ``aclida-cli-context.ads`` and its implementation from
+      ``aclida-cli-context.adb``, without retaining a deprecated alias.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-005]
+      legacy_parent: [FUNC-HCAA-005]
+      priority: must
+      status: implemented
+  6:
+    text: |-
+      The framework shall remove the ``Arguments`` and ``Options`` collection-view
+      accessors on the execution context, without retaining deprecated aliases,
+      so that call sites cannot reconstruct name- or index-based resolution
+      through iteration.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-006]
+      priority: must
+      status: implemented
+  7:
+    text: |-
+      The framework shall migrate all library-internal call sites in
+      ``aclida-cli-context.adb`` and ``aclida-cli-commands-root_command.adb``
+      that invoke the accessors listed in FUNC-ECN-001 through FUNC-ECN-005 to
+      captured-handle access, yielding zero remaining library-internal usages of
+      the deleted symbols, before any of those accessors are removed.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      legacy: [FUNC-ECN-007]
+      legacy_parent:
+        - FUNC-ECN-001
+        - FUNC-ECN-002
+        - FUNC-ECN-003
+        - FUNC-ECN-004
+        - FUNC-ECN-005
+      priority: must
+      status: implemented
+  8:
+    text: |-
+      The framework shall migrate all test call sites that invoke the accessors
+      listed in FUNC-ECN-001 through FUNC-ECN-005 to captured-handle access
+      before or alongside the deletion of those accessors, keeping the test
+      suite compiling and passing with no references to the deleted symbols.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-008]
+      legacy_parent:
+        - FUNC-ECN-001
+        - FUNC-ECN-002
+        - FUNC-ECN-003
+        - FUNC-ECN-004
+        - FUNC-ECN-005
+      priority: must
+      status: implemented
+  9:
+    text: |-
+      The framework shall migrate all example call sites that invoke the
+      accessors listed in FUNC-ECN-001 through FUNC-ECN-005 to captured-handle
+      access before or alongside the deletion of those accessors, keeping all
+      example programs compiling and producing correct output.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Arguments
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-009]
+      legacy_parent:
+        - FUNC-ECN-001
+        - FUNC-ECN-002
+        - FUNC-ECN-003
+        - FUNC-ECN-004
+        - FUNC-ECN-005
+      priority: must
+      status: implemented
+  10:
+    text: |-
+      The execution-context type shall not gain any new public accessor that
+      identifies a registered argument, option or flag by name or by integer
+      index; future public additions operate exclusively through captured
+      ``Argument_Access`` or ``Flag_Access`` handles, or through
+      non-identity-resolution mechanisms such as command metadata or help-text
+      introspection.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification:
+      - method: review
+        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    implemented_by:
+      - Aclida.CLI.Context
+    meta:
+      legacy: [FUNC-ECN-010]
+      priority: must
+      status: implemented
+  11:
+    text: |-
+      The framework shall keep the observable runtime behaviour of every
+      migrated command handler and example program equivalent to its
+      pre-migration behaviour, after all call-site migrations and API deletions,
+      with the same argument values, option values and flag states for any given
+      set of command-line inputs.
+    parent_req:
+      - hlr_1_cli_commands.8
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Context
+      - Aclida.CLI.Execution
+    meta:
+      legacy: [FUNC-ECN-011]
+      priority: must
+      status: implemented

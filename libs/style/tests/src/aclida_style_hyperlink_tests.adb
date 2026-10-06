@@ -245,6 +245,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-030)
    procedure Test_Fallback_Plain_Text_Exists (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.1
       pragma Unreferenced (T);
       --  Compile-time structural test: Plain_Text is a valid Hyperlink_Fallback value.
       Policy : constant Style.Hyperlink_Fallback := Style.Plain_Text;
@@ -254,6 +255,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-030)
    procedure Test_Fallback_Text_Then_URL_Exists (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.1
       pragma Unreferenced (T);
       Policy : constant Style.Hyperlink_Fallback := Style.Text_Then_URL;
    begin
@@ -263,6 +265,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-031)
    procedure Test_Hyperlink_Returns_String_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.2
       pragma Unreferenced (T);
       URL    : constant String_Type := To_String_Type ("https://example.com");
       Label  : constant String_Type := To_String_Type ("example");
@@ -274,6 +277,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-032)
    procedure Test_Hyperlink_Supported_Emits_OSC_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       URL    : constant String_Type := To_String_Type ("https://example.com");
       Label  : constant String_Type := To_String_Type ("click me");
@@ -284,6 +288,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-032)
    procedure Test_Hyperlink_Likely_Supported_Emits_OSC_8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       URL    : constant String_Type := To_String_Type ("https://example.com");
       Label  : constant String_Type := To_String_Type ("click");
@@ -294,6 +299,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-032)
    procedure Test_Hyperlink_Unknown_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       --  FUNC-STYLE-032(c): Unknown is conservative — treated as Unsupported.
       URL    : constant String_Type := To_String_Type ("https://example.com");
@@ -305,6 +311,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-032)
    procedure Test_Hyperlink_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       URL    : constant String_Type := To_String_Type ("https://example.com");
       Label  : constant String_Type := To_String_Type ("label");
@@ -315,6 +322,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-033)
    procedure Test_Hyperlink_OSC_8_Contains_URL (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.4
       pragma Unreferenced (T);
       URL    : constant String_Type := To_String_Type ("https://ada-lang.io");
       Label  : constant String_Type := To_String_Type ("Ada");
@@ -325,6 +333,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-033)
    procedure Test_Hyperlink_OSC_8_Contains_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.4
       pragma Unreferenced (T);
       URL    : constant String_Type := To_String_Type ("https://ada-lang.io");
       Label  : constant String_Type := To_String_Type ("Ada Language");
@@ -337,6 +346,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-034)
    procedure Test_Fallback_Plain_Text_Returns_Label (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.5
       pragma Unreferenced (T);
       URL    : constant String_Type := To_String_Type ("https://example.com");
       Label  : constant String_Type := To_String_Type ("just the label");
@@ -347,6 +357,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-035)
    procedure Test_Fallback_Text_Then_URL_Format (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.6
       pragma Unreferenced (T);
       URL      : constant String_Type := To_String_Type ("https://example.com");
       Label    : constant String_Type := To_String_Type ("visit here");
@@ -358,6 +369,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-036)
    procedure Test_Hyperlink_Valid_URL_No_Controls (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.7
       pragma Unreferenced (T);
       --  A URL with only printable characters must succeed on Supported caps.
       URL    : constant String_Type := To_String_Type ("https://example.com/path?q=1&r=2");
@@ -369,6 +381,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-036)
    procedure Test_Hyperlink_URL_With_Control_Char_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.7
       pragma Unreferenced (T);
       --  Inject a NUL byte (C0 control) into the URL — must trigger fallback.
       NUL     : constant Character := Character'Val (0);
@@ -383,6 +396,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-036)
    procedure Test_Hyperlink_URL_With_ESC_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.7
       pragma Unreferenced (T);
       --  ESC (0x1B) is itself a C0 control character, so it also triggers the
       --  validation rule (a) and falls back.
@@ -397,6 +411,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-037)
    procedure Test_Try_Hyperlink_Valid_URL_Is_Ok (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.8
       pragma Unreferenced (T);
       URL    : constant String_Type := To_String_Type ("https://example.com");
       Label  : constant String_Type := To_String_Type ("example");
@@ -412,6 +427,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-037)
    procedure Test_Try_Hyperlink_Control_Char_Returns_Err (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.8
       pragma Unreferenced (T);
       BEL     : constant Character := Character'Val (16#07#);
       Bad_URL : constant String_Type := To_String_Type ("https://ex" & BEL & "ample.com");
@@ -423,6 +439,7 @@ package body Aclida_Style_Hyperlink_Tests is
 
    --  @relation(FUNC-STYLE-037)
    procedure Test_Try_Hyperlink_Unsupported_Is_Ok_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.8
       pragma Unreferenced (T);
       --  FUNC-STYLE-037(c): Unsupported is not an error — returns Ok(fallback).
       URL    : constant String_Type := To_String_Type ("https://example.com");

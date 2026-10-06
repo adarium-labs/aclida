@@ -1,8 +1,8 @@
-pragma SPARK_Mode (Off);
-
 with Aclida.CLI.I18n.Call_Sites;
 
-package body Aclida.CLI.Types.Constrained.Booleans is
+package body Aclida.CLI.Types.Constrained.Booleans
+  with SPARK_Mode => Off
+is
 
    --  I18N-LOCALIZATION (§4.6.X, ctxt "error", D4): the boolean env-var
    --  conversion-failure message is routed through the seam BEFORE the

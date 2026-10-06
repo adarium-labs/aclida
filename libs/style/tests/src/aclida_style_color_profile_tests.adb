@@ -300,6 +300,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-071)
    procedure Test_Empty_Color_Profile_Equal_To_Itself (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -309,6 +310,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-071)
    procedure Test_Empty_Color_Profile_Differs_From_Nonempty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.5
       pragma Unreferenced (T);
       Nonempty : constant Style.Color_Profile :=
         Style.With_True_Color (Style.Empty_Color_Profile, Make_RGB (10, 20, 30));
@@ -324,6 +326,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072)
    procedure Test_With_True_Color_RGB_Returns_Nonempty_Profile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile := Style.With_True_Color (Style.Empty_Color_Profile, Make_RGB (255, 0, 0));
    begin
@@ -334,6 +337,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072)
    procedure Test_With_True_Color_RGB_Reflexivity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6
       pragma Unreferenced (T);
       RGB : constant Termicap.Downsampling.RGB := Make_RGB (100, 150, 200);
       P1  : constant Style.Color_Profile := Style.With_True_Color (Style.Empty_Color_Profile, RGB);
@@ -344,6 +348,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072)
    procedure Test_With_True_Color_RGB_Different_Values_Unequal (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6
       pragma Unreferenced (T);
       P1 : constant Style.Color_Profile := Style.With_True_Color (Style.Empty_Color_Profile, Make_RGB (255, 0, 0));
       P2 : constant Style.Color_Profile := Style.With_True_Color (Style.Empty_Color_Profile, Make_RGB (0, 255, 0));
@@ -353,6 +358,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072)
    procedure Test_With_True_Color_Replaces_Existing_True_Color_Slot (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6
       pragma Unreferenced (T);
       Rgb1      : constant Termicap.Downsampling.RGB := Make_RGB (255, 0, 0);
       Rgb2      : constant Termicap.Downsampling.RGB := Make_RGB (0, 0, 255);
@@ -372,6 +378,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072)
    procedure Test_With_True_Color_Component_Overload_Matches_RGB (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6
       pragma Unreferenced (T);
       R_Val  : constant Termicap.Downsampling.Color_Component := 128;
       G_Val  : constant Termicap.Downsampling.Color_Component := 64;
@@ -389,6 +396,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-073)
    procedure Test_Hex_Builder_Ok_For_Valid_RRGGBB (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.7
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile_Result :=
         Style.With_True_Color (Style.Empty_Color_Profile, To_String_Type ("#FF0000"));
@@ -398,6 +406,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-073)
    procedure Test_Hex_Builder_Ok_For_Valid_Short_RGB (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.7
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile_Result :=
         Style.With_True_Color (Style.Empty_Color_Profile, To_String_Type ("#F00"));
@@ -407,6 +416,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-073)
    procedure Test_Hex_Builder_Err_For_Invalid_Hex_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.7
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile_Result :=
         Style.With_True_Color (Style.Empty_Color_Profile, To_String_Type ("not-a-hex-color"));
@@ -416,6 +426,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-073)
    procedure Test_Hex_Builder_Err_For_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.7
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile_Result :=
         Style.With_True_Color (Style.Empty_Color_Profile, To_String_Type (""));
@@ -425,6 +436,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-073)
    procedure Test_Hex_Builder_Ok_Profile_Matches_RGB_Profile (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.7
       pragma Unreferenced (T);
       --  "#FF0000" parses to RGB (255, 0, 0).
       Hex_Result  : constant Style.Color_Profile_Result :=
@@ -443,6 +455,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_With_Color_256_Above_15_Returns_Nonempty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile := Style.With_Color_256 (Style.Empty_Color_Profile, 200);
    begin
@@ -453,6 +466,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_With_Color_256_In_16_Range_Returns_Nonempty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile := Style.With_Color_256 (Style.Empty_Color_Profile, 5);
    begin
@@ -463,6 +477,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_With_Color_256_Above_15_Differs_From_In_16_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       P_256_Slot : constant Style.Color_Profile :=
         Style.With_Color_256 (Style.Empty_Color_Profile, 200);  --  >15 → Color_256 slot
@@ -476,6 +491,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_With_Color_256_Reflexivity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       P1 : constant Style.Color_Profile := Style.With_Color_256 (Style.Empty_Color_Profile, 100);
       P2 : constant Style.Color_Profile := Style.With_Color_256 (Style.Empty_Color_Profile, 100);
@@ -489,6 +505,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072)
    procedure Test_Transition_No_Slots_Add_True_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile :=
         Style.With_True_Color (Style.Empty_Color_Profile, Make_RGB (255, 128, 0));
@@ -502,6 +519,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_Transition_No_Slots_Add_Color_256 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile := Style.With_Color_256 (Style.Empty_Color_Profile, 200);
    begin
@@ -517,6 +535,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_Transition_No_Slots_Add_Color_16 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       Result : constant Style.Color_Profile :=
         Style.With_Color_256 (Style.Empty_Color_Profile, 3);  --  <=15 → Color_16 slot
@@ -537,6 +556,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072)
    procedure Test_Transition_True_Color_Only_Replace_True_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6
       pragma Unreferenced (T);
       Rgb1      : constant Termicap.Downsampling.RGB := Make_RGB (255, 0, 0);
       Rgb2      : constant Termicap.Downsampling.RGB := Make_RGB (0, 0, 255);
@@ -551,6 +571,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_Transition_True_Color_Only_Add_Color_256 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       P_TC     : constant Style.Color_Profile :=
         Style.With_True_Color (Style.Empty_Color_Profile, Make_RGB (255, 0, 0));
@@ -565,6 +586,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_Transition_True_Color_Only_Add_Color_16 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       P_TC    : constant Style.Color_Profile := Style.With_True_Color (Style.Empty_Color_Profile, Make_RGB (255, 0, 0));
       P_TC_16 : constant Style.Color_Profile := Style.With_Color_256 (P_TC, 7);  --  <=15 → Color_16 slot
@@ -582,6 +604,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072)
    procedure Test_Transition_Color_256_Only_Add_True_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6
       pragma Unreferenced (T);
       P_256    : constant Style.Color_Profile := Style.With_Color_256 (Style.Empty_Color_Profile, 200);
       P_TC_256 : constant Style.Color_Profile := Style.With_True_Color (P_256, Make_RGB (255, 0, 0));
@@ -595,6 +618,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-074)
    procedure Test_Transition_Color_256_Only_Replace_Color_256 (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.8
       pragma Unreferenced (T);
       P_256_A   : constant Style.Color_Profile := Style.With_Color_256 (Style.Empty_Color_Profile, 100);
       P_256_B   : constant Style.Color_Profile := Style.With_Color_256 (Style.Empty_Color_Profile, 200);
@@ -611,6 +635,7 @@ package body Aclida_Style_Color_Profile_Tests is
 
    --  @relation(FUNC-STYLE-072) @relation(FUNC-STYLE-074)
    procedure Test_Add_True_Color_And_Color_256_Commutes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_24_style_color.6 llr_24_style_color.8
       pragma Unreferenced (T);
       Rgb_Val     : constant Termicap.Downsampling.RGB := Make_RGB (255, 100, 0);
       Idx_Val     : constant Termicap.Downsampling.Color_Index_256 := 160;

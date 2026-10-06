@@ -54,6 +54,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Register_Tests;
 
    procedure Test_Buffer_Starts_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -62,6 +63,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Buffer_Starts_Empty;
 
    procedure Test_Banner_Exact_Payload (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -71,6 +73,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Banner_Exact_Payload;
 
    procedure Test_Heading_Levels (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       declare
@@ -153,6 +156,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Register_Tests;
 
    procedure Test_Blank_And_Text_Lines (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -165,6 +169,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Blank_And_Text_Lines;
 
    procedure Test_Paragraphs_Plain_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -173,6 +178,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Paragraphs_Plain_Split;
 
    procedure Test_Paragraphs_Indented_Fenced_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -183,6 +189,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Paragraphs_Indented_Fenced_Block;
 
    procedure Test_Paragraphs_Blank_Run_Collapses (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -191,6 +198,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Paragraphs_Blank_Run_Collapses;
 
    procedure Test_Paragraph_Lines_Escaped (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -201,6 +209,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Paragraph_Lines_Escaped;
 
    procedure Test_Paragraphs_Empty_Text_Appends_Nothing (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -254,6 +263,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Register_Tests;
 
    procedure Test_Table_Header_And_Row (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -268,6 +278,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Table_Header_And_Row;
 
    procedure Test_Fence_Begin_End (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
       declare
@@ -291,6 +302,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_Fence_Begin_End;
 
    procedure Test_List_Item (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin
@@ -299,6 +311,7 @@ package body Aclida_Docgen_Markdown_Tests is
    end Test_List_Item;
 
    procedure Test_Image_Ends_With_Single_LF (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       B : Buffer;
    begin

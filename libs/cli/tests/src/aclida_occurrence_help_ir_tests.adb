@@ -237,6 +237,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  AC1..AC3: Required options.
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-026)
    procedure Test_Required_Option_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.5 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
       pragma Unreferenced (T);
    begin
       Assert (Has (Describe (Ari.Exactly (1), True), "(required)"), "AC1: Required exactly 1 -> (required)");
@@ -262,6 +263,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  AC4..AC5: non-required options.
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-024)
    procedure Test_Non_Required_Option_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.5 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
       pragma Unreferenced (T);
    begin
       Assert (Describe (Ari.Exactly (1), False) = "", "AC4: not required, exactly 1 -> no annotation");
@@ -286,6 +288,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  AC8 (unit): the positional wording is unchanged.
    --  @relation(FUNC-HELP-005)
    procedure Test_Positional_Arity_Description_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.5
       pragma Unreferenced (T);
    begin
       Assert
@@ -299,6 +302,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  numeric parameters in order.
    --  @relation(FUNC-HELP-005)
    procedure Test_New_Msgids_Routed_Through_Callback (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.5
       pragma Unreferenced (T);
       Dummy : String_Type;
       I     : Natural;
@@ -340,6 +344,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  026-AC8, 005-AC1/AC4/AC5, 024-AC3 (help part).
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
    procedure Test_Help_Required_Follows_Declaration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.5 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -366,6 +371,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  005-AC6: (repeatable) is a separate annotation after the arity one.
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-015)
    procedure Test_Help_Repeatable_Annotation_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15 llr_12_help.5
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -399,6 +405,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  no indicator for Single / Last_Wins single-value options.
    --  @relation(FUNC-HELP-015)
    procedure Test_Help_Ellipsis_For_Multi_Value_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -439,6 +446,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  shows (repeatable) only.
    --  @relation(FUNC-HELP-015)
    procedure Test_Help_Flag_Indicators (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -466,6 +474,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  the translation seam with ctxt "annotation".
    --  @relation(FUNC-HELP-015)
    procedure Test_Help_Root_Default_And_Usage_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -497,6 +506,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
 
    --  @relation(REQ-IRJSON-014)
    procedure Test_IR_Occurrences_Facet_On_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.17
       pragma Unreferenced (T);
    begin
       Assert (Has (Dump_One (Opt_With (Occ.Repeatable)), OCC_REPEATABLE), "Repeatable option -> ""repeatable""");
@@ -516,6 +526,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
 
    --  @relation(REQ-IRJSON-014)
    procedure Test_IR_Occurrences_Facet_On_Flags_And_Positionals (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.17
       pragma Unreferenced (T);
    begin
       Assert (Has (Dump_One (Flag_With (Occ.Repeatable)), OCC_REPEATABLE), "Repeatable flag -> ""repeatable""");
@@ -532,6 +543,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  Registry-only definitions (no captured handle) follow the root default.
    --  @relation(REQ-IRJSON-014)
    procedure Test_IR_Occurrences_Facet_On_Registry_Only_Defs (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.17
       pragma Unreferenced (T);
 
       function Dump_Registry (Policy : Occ.Occurrence_Policy) return String is
@@ -554,6 +566,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  026-AC9, 024-AC3 (IR part), REQ-IRJSON-014 "required" bullet.
    --  @relation(REQ-IRJSON-014) @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
    procedure Test_IR_Required_Follows_Declaration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.17 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
       pragma Unreferenced (T);
       Required_Doc : constant String :=
         Dump_One (String_Args.Create_Option (Long_Name => +"output", Description => +"Output", Required => True));
@@ -571,6 +584,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
    --  REQ-IRJSON-014 determinism (REQ-IRJSON-010).
    --  @relation(REQ-IRJSON-014)
    procedure Test_IR_Occurrences_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.17
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access := Opt_With (Occ.Repeatable);
    begin

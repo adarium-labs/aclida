@@ -123,6 +123,8 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Continuation_At_Description_Column (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -145,6 +147,8 @@ package body Aclida_Help_Layout_Tests is
    end Test_Continuation_At_Description_Column;
 
    procedure Test_Annotations_Wrap_At_Description_Column (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Format  : constant Args.Argument_Access :=
@@ -176,6 +180,8 @@ package body Aclida_Help_Layout_Tests is
    end Test_Annotations_Wrap_At_Description_Column;
 
    procedure Test_Epilogue_Wrapped_Line_By_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -213,6 +219,8 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Ellipsis_Counts_One_Column (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -241,6 +249,8 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Constrained_String_Allowed_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
 
       function Text (Arg : Args.Argument_Access) return String
@@ -270,6 +280,8 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Counter_Shows_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -291,6 +303,8 @@ package body Aclida_Help_Layout_Tests is
    end Test_Counter_Shows_No_Default;
 
    procedure Test_Builtin_Rows_Follow_Conflicts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Sub : Cmd.Command := Cmd.Make_Command (+"run", +"Run it");
@@ -343,6 +357,8 @@ package body Aclida_Help_Layout_Tests is
    is (Dump_Root (Root_C, Args.To_Argument_Access (Args.New_Flag (Long_Name => +"unused")), With_Arg => False));
 
    procedure Test_IR_Builtin_Help_Has_No_Negation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root_C : Cmd.Command := Cmd.Make_Root_Command (+"irapp", +"IR fixture");
    begin
@@ -355,6 +371,8 @@ package body Aclida_Help_Layout_Tests is
    end Test_IR_Builtin_Help_Has_No_Negation;
 
    procedure Test_IR_Counter_Has_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.16 llr_12_help.17 llr_21_command_ir_json_dump.18
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Counter : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => +"debug", Description => +"Debug", Occurrences => Args.Repeatable);

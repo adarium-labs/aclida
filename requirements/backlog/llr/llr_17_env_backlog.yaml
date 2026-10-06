@@ -1,0 +1,109 @@
+meta:
+  legacy_file: docs/requirements/02-functional/cli/env.sdoc
+context: |-
+  Standalone typed environment variables audited as approved: the Result-pattern
+  error contract, the constrained-pipeline reuse and cross-entity constraint
+  participation have no implementation evidence yet.
+description:
+  1:
+    text: |-
+      When a type-conversion or constraint-validation failure occurs while binding
+      a standalone environment-variable entity during the parser binding phase,
+      the framework shall report it through the `Aclida.Results` result chain —
+      without raising an exception for a failed environment lookup, a
+      conversion error or a validation failure, without silently discarding a
+      malformed environment value, and without substituting a typed default or a
+      zero-initialised value.
+    parent_req:
+      - hlr_6_cli_env_config.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Results
+    meta:
+      legacy: [FUNC-ENV-003]
+      legacy_parent: FUNC-ENV-001
+      priority: must
+      status: approved
+
+  2:
+    text: |-
+      When resolving a standalone environment-variable entity, the framework
+      shall reuse the `Aclida.CLI.Types.Constrained.*` type-conversion and
+      validation pipeline — invoking the same `Add_Value_From_String` /
+      `Parse_Results` mechanism used for CLI-bound values and applying the
+      registered range constraints, bounds checks and custom validators — so
+      that the same raw string yields the same typed outcome as a CLI-bound
+      value, with no parallel conversion code path.
+    parent_req:
+      - hlr_6_cli_env_config.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Types.Constrained.Strings
+      - Aclida.CLI.Arguments.Add_Value_From_String
+    meta:
+      legacy: [FUNC-ENV-006]
+      legacy_parent: FUNC-ENV-001
+      priority: must
+      status: approved
+      decision: "split: the reuse of the conversion pipeline is separate from the no-silent-correction rule for validator rejections"
+
+  3:
+    text: |-
+      When a validator rejects a converted standalone environment value, the
+      framework shall propagate an error result rather than silently truncating,
+      clamping or substituting the nearest valid value.
+    parent_req:
+      - hlr_6_cli_env_config.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Types.Constrained.Integers
+      - Aclida.CLI.Arguments.Validate
+    meta:
+      legacy: [FUNC-ENV-006]
+      legacy_parent: FUNC-ENV-001
+      priority: must
+      status: approved
+      decision: "split: the prohibition of silent correction is a distinct verifiable constraint"
+
+  4:
+    text: |-
+      The framework shall let a standalone environment-variable entity
+      participate in the framework's validation and constraint system through
+      the existing `Set_Group_ID` mechanism, enabling mutual-exclusion and
+      co-occurrence constraints between environment variables and between
+      environment variables and CLI options or flags within a group.
+    parent_req:
+      - hlr_6_cli_env_config.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Arguments.Set_Group_ID
+      - Aclida.CLI.Validation.Typed_Rules
+    meta:
+      legacy: [FUNC-ENV-012]
+      legacy_parent: FUNC-ENV-001
+      priority: must
+      status: approved
+      decision: "split: group-based participation is separate from the typed-rule registration surface"
+
+  5:
+    text: |-
+      The framework shall allow constraints involving standalone
+      environment-variable entities to be expressed as
+      `Aclida.CLI.Validation.Typed_Rules.Typed_Rule` instances registered on the
+      `Root_Command` via `Add_Constraint`, covering relationship and value-based
+      categories, applying to environment/CLI combinations without distinction,
+      and evaluated at validation time before handler invocation.
+    parent_req:
+      - hlr_6_cli_env_config.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Validation.Typed_Rules
+      - Aclida.CLI.Commands.Root_Command.Add_Constraint
+    meta:
+      legacy: [FUNC-ENV-012]
+      legacy_parent: FUNC-ENV-001
+      priority: must
+      status: approved
+      decision: "split: the typed-rule surface and its evaluation point are a distinct behaviour from group membership"

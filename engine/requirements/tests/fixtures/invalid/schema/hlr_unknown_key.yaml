@@ -1,0 +1,10 @@
+# E-SCHEMA: unknown top-level key (additionalProperties:false). `test_cases`
+# is deliberately rejected rather than allowed.
+test_cases:
+  - tc_1
+
+description:
+  1:
+    text: The widget shall do the thing.
+    source:
+      - SPEC 1(1)

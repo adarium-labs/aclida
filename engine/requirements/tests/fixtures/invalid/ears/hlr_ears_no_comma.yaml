@@ -1,0 +1,5 @@
+# E-EARS-COMMA: the When clause is not terminated by a comma.
+description:
+  1:
+    text: When the button is pressed the system shall beep.
+    derived: true

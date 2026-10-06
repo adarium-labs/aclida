@@ -143,6 +143,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
    procedure Test_Required_Missing_Exact_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -159,6 +160,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
    procedure Test_Required_Missing_Without_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -173,6 +175,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
    procedure Test_Required_Missing_Short_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -190,6 +193,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-026)
    procedure Test_Required_On_Parent_Of_Sub (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
@@ -218,6 +222,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022)
    procedure Test_Help_Goes_To_Stdout (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       R   : constant Captured_Run := Run_Captured (App, "--help");
@@ -229,6 +234,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-027)
    procedure Test_Unknown_Option_Goes_To_Stderr (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       R   : constant Captured_Run := Run_Captured (App, "--bogus");
@@ -249,6 +255,7 @@ package body Aclida_Captured_Run_Tests is
    --  "error: unknown option '--sink-scope-probe'" and its command line.
    --  @relation(FUNC-CMD-022)
    procedure Test_Injection_Scoped_To_One_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
@@ -308,6 +315,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-027) @relation(FUNC-SHELL-016)
    procedure Test_Install_Bash_Into_Scratch_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_20_shell.37 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
       pragma Unreferenced (T);
    begin
       Check_Install ("bash", ".local/share/bash-completion/completions/app");
@@ -315,6 +323,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-SHELL-016)
    procedure Test_Install_Zsh_Into_Scratch_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_20_shell.37
       pragma Unreferenced (T);
    begin
       Check_Install ("zsh", ".zfunc/_app");
@@ -322,6 +331,7 @@ package body Aclida_Captured_Run_Tests is
 
    --  @relation(FUNC-CMD-022) @relation(FUNC-SHELL-016)
    procedure Test_Install_Fish_Into_Scratch_XDG (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_20_shell.37
       pragma Unreferenced (T);
    begin
       Check_Install ("fish", "cfg/fish/completions/app.fish", Use_XDG_Config => True);
@@ -332,6 +342,7 @@ package body Aclida_Captured_Run_Tests is
    --  shell. Nothing is written below the scratch HOME.
    --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-027) @relation(FUNC-SHELL-016)
    procedure Test_Install_Without_Shell (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.16 llr_20_shell.37 llr_8_parse.39 llr_8_parse.40 llr_8_parse.41
       pragma Unreferenced (T);
       Dir : constant String := Make_Scratch_Dir;
       App : constant Root.Root_Command_Access := New_App;

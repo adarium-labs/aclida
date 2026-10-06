@@ -1,0 +1,207 @@
+# Low-level requirements for the hyperlink document
+# docs/requirements/02-functional/style/hyperlink.sdoc.
+#
+# One container per legacy StrictDoc document. Every legacy requirement —
+# parents of other legacy requirements included — is an LLR statement. Each
+# statement carries parent_req (a synthesized umbrella in hlr_11_style.yaml),
+# verification and implemented_by.
+visibility: api
+context: |-
+  OSC 8 hyperlink rendering: the fallback policy type, the four-state support
+  classification, the sequence encoding, and the minimal URL validation shared
+  by the total and diagnostic entry points.
+preconditions:
+  - The caller supplies a pre-resolved Termicap terminal-capability record.
+algorithm_aspects: |-
+  Hyperlink classifies hyperlink support, validates the URL, then either builds
+  the OSC 8 open/content/close sequence or applies the configured fallback;
+  Try_Hyperlink wraps the same routine in a Result.
+meta:
+  legacy_file: docs/requirements/02-functional/style/hyperlink.sdoc
+description:
+  # --- FUNC-STYLE-030 ---
+  1:
+    text: |-
+      The style library shall define a ``Hyperlink_Fallback`` enumeration with
+      the values ``Plain_Text`` — returning only the label text unchanged when
+      OSC 8 is not emitted, without appending the URL — and ``Text_Then_URL`` —
+      returning a string of the form ``"<Label_Text> (<Url_Text>)"`` — with
+      ``Plain_Text`` the default fallback policy.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style
+    meta:
+      legacy: [FUNC-STYLE-030]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-031 ---
+  2:
+    text: |-
+      The style library shall provide a ``Hyperlink`` function that takes the
+      URL, the human-visible label, a pre-resolved
+      ``Termicap.Capabilities.Terminal_Capabilities`` value and a
+      ``Fallback_Policy`` defaulting to ``Plain_Text``, returns
+      ``String_Types.String_Type``, performs no capability detection of its
+      own, and uses ``Fallback_Policy`` to control rendering when hyperlinks
+      are not emitted.
+
+      ```ada
+      function Hyperlink
+        (Url_Text : String_Types.String_Type;
+         Label_Text : String_Types.String_Type;
+         Capabilities : Termicap.Capabilities.Terminal_Capabilities;
+         Fallback_Policy : Hyperlink_Fallback := Plain_Text)
+         return String_Types.String_Type;
+      ```
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Hyperlink
+    meta:
+      legacy: [FUNC-STYLE-031]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-032 ---
+  3:
+    text: |-
+      The style library shall consult ``Capabilities.Hyperlinks`` as a
+      ``Termicap.Hyperlinks.Hyperlinks_Result`` and branch on its ``Support``
+      field (a ``Hyperlinks_Support``) according to an exhaustive four-state
+      policy: ``Supported`` and ``Likely_Supported`` emit the OSC 8 sequence,
+      while ``Unknown`` is treated as ``Unsupported`` (no OSC 8 emitted, the
+      configured ``Fallback_Policy`` applied) and ``Unsupported`` likewise
+      applies the fallback; no other support values exist.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Hyperlink
+    meta:
+      legacy: [FUNC-STYLE-032]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-033 ---
+  4:
+    text: |-
+      When the ``Hyperlink`` function emits an OSC 8 sequence, the style
+      library shall use ``ESC \`` (bytes 0x1B 0x5C) as the String Terminator
+      and not use ``BEL`` (0x07) unless the ``Hyperlinks_Result`` record
+      explicitly indicates a BEL-only terminal, emitting the byte structure
+      Open ``ESC ] 8 ; ; <Url_Text bytes> ESC \``, Content ``<Label_Text
+      bytes>`` and Close ``ESC ] 8 ; ; ESC \``, with both values converted to
+      their UTF-8 byte representation before embedding.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Hyperlink
+    meta:
+      legacy: [FUNC-STYLE-033]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-034 ---
+  5:
+    text: |-
+      When the ``Hyperlink`` function does not emit OSC 8 sequences and
+      ``Fallback_Policy = Plain_Text``, the style library shall return
+      ``Label_Text`` unchanged as a ``String_Types.String_Type``, without any
+      URL suffix or escape sequences.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Hyperlink
+    meta:
+      legacy: [FUNC-STYLE-034]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-035 ---
+  6:
+    text: |-
+      When the ``Hyperlink`` function does not emit OSC 8 sequences and
+      ``Fallback_Policy = Text_Then_URL``, the style library shall return a
+      ``String_Types.String_Type`` of the form ``"<Label_Text> (<Url_Text>)"``.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Hyperlink
+    meta:
+      legacy: [FUNC-STYLE-035]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-036 ---
+  7:
+    text: |-
+      The style library shall validate ``Url_Text`` in the ``Hyperlink`` and
+      ``Try_Hyperlink`` functions, before constructing and emitting an OSC 8
+      sequence, against exactly two rules — no decoded code point in the range
+      ``U+0000 .. U+001F`` (C0
+      controls, subsuming BEL ``U+0007``) and no decoded code point equal to
+      ``U+007F`` (DEL), and no two-byte sequence ``0x1B 0x5C`` (``ESC \``, the
+      OSC String Terminator) in the underlying byte stream — applying no other
+      validation, no scheme requirement, no length cap and no C1-control check.
+
+      On a violation, ``Hyperlink`` falls back silently to the configured
+      ``Fallback_Policy`` regardless of the support classification (preserving
+      the total signature contract of FUNC-STYLE-031), while ``Try_Hyperlink``
+      returns a ``Hyperlink_Results.Err`` carrying a ``Hyperlink_Error_Record``
+      whose ``Kind`` identifies the violated rule
+      (``Url_Contains_Control_Char`` for the first, ``Url_Contains_ST_Sequence``
+      for the second) and whose ``Offending_Index`` gives the 1-based byte
+      index of the first violation in ``Url_Text``, or ``0`` when no meaningful
+      index can be reported. Both functions share a single underlying
+      validation routine.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Hyperlink
+      - Aclida.Style.Try_Hyperlink
+    meta:
+      legacy: [FUNC-STYLE-036]
+      priority: must
+      status: implemented
+
+  # --- FUNC-STYLE-037 ---
+  8:
+    text: |-
+      The style library shall provide a ``Try_Hyperlink`` function alongside
+      the total ``Hyperlink`` that returns a ``Hyperlink_Result`` — an
+      instantiation of ``Aclida.Results`` with ``Ok_Type =>
+      String_Types.String_Type`` and ``Error_Type => Hyperlink_Error_Record``,
+      where ``Hyperlink_Error_Record`` has ``Kind : Hyperlink_Error_Kind``
+      (``Url_Contains_Control_Char`` or ``Url_Contains_ST_Sequence``) and
+      ``Offending_Index : Natural`` — sharing the URL validation routine of
+      FUNC-STYLE-036 and returning ``Ok (Output)`` byte-equal to the OSC 8
+      sequence when validation passes and support is ``Supported`` or
+      ``Likely_Supported``, ``Ok (Fallback_Output)`` with the same fallback
+      string when support is ``Unknown`` or ``Unsupported`` (a missing
+      capability is not a URL fault), and ``Err`` with the structured record
+      only when validation fails, while the total ``Hyperlink`` remains
+      unchanged in signature and silent-degradation semantics.
+    parent_req:
+      - hlr_11_style.8
+    verification: test
+    implemented_by:
+      - Aclida.Style
+      - Aclida.Style.Try_Hyperlink
+    meta:
+      legacy: [FUNC-STYLE-037]
+      priority: should
+      status: implemented

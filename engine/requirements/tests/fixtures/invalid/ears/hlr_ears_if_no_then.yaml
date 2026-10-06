@@ -1,0 +1,5 @@
+# E-EARS-IFTHEN: an If statement must use "If <trigger>, then ... shall ...".
+description:
+  1:
+    text: If the input is invalid, the system shall reject it.
+    derived: true

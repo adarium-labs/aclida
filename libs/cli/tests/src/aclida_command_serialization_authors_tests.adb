@@ -302,6 +302,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  "x-aclida-authors" with both names, in registration order, at the
    --  pinned byte layout.  @relation(REQ-IRJSON-011)
    procedure Test_Authors_Present_Info_Order_Shape (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
       Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Input  : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
@@ -340,6 +341,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  pre-facet pinned golden document.  @relation(REQ-IRJSON-011)
    --  @relation(REQ-IRJSON-010)
    procedure Test_Authors_Absent_Facet_Omitted (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.13 llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
       Reg     : constant Cmd.Command_Registry := Make_Two_Command_Reg;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
@@ -374,6 +376,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  \uXXXX policy, byte-identically to To_Json_String of the same string.
    --  @relation(REQ-IRJSON-011) @relation(REQ-IRJSON-009)
    procedure Test_Author_Strings_Escaped_Uniformly (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.12 llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
       Accent : constant String_Type :=
         String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#89#)));
@@ -426,6 +429,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  (inside info) and never inside a subcommand node.
    --  @relation(REQ-IRJSON-011)
    procedure Test_Authors_Facet_Root_Only_Once (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
       Reg    : constant Cmd.Command_Registry := Make_Two_Command_Reg;
       Input  : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
@@ -454,6 +458,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  element-by-element.  Names are deliberately non-alphabetical so a
    --  name sort would fail.  @relation(REQ-IRJSON-011)
    procedure Test_Authors_Emit_In_Get_Authors_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"authapp", Description => +"Author ordering app");
@@ -494,6 +499,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  whole command subtree are byte-identical before and after.
    --  @relation(REQ-IRJSON-011) @relation(REQ-IRJSON-010)
    procedure Test_Adding_Authors_Changes_Only_Info_Bytes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.13 llr_21_command_ir_json_dump.14
       pragma Unreferenced (T);
       Reg     : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);

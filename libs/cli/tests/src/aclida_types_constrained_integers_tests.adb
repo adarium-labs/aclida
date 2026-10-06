@@ -110,6 +110,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access :=
         Port_Args.Create_Option
@@ -124,6 +125,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access :=
         Port_Args.Create_Option
@@ -138,6 +140,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Port (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
@@ -147,6 +150,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Parse_Valid_Port;
 
    procedure Test_Parse_Invalid_Port_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt     : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Parse_Failed : Boolean := False;
@@ -161,6 +165,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Parse_Invalid_Port_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Port_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt     : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Parse_Failed : Boolean := False;
@@ -175,6 +180,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Parse_Invalid_Port_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
@@ -189,6 +195,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Multiple_Values;
 
    procedure Test_Reset_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Default => 8080);
@@ -200,6 +207,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Reset_Values;
 
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access :=
         Port_Args.Create_Option
@@ -241,6 +249,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Defaults : constant Port_Args.Value_Vector := Make_Port_Vector (8080, 8443);
       Port_Arg : Port_Args.Argument_Access :=
@@ -253,6 +262,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Defaults : constant Port_Args.Value_Vector := Make_Port_Vector (8080, 8443);
       Port_Opt : Port_Args.Argument_Access :=
@@ -316,6 +326,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Validate_Not_Dev_Port;
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
@@ -326,6 +337,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Validation_Failed : Boolean := False;
@@ -342,6 +354,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Custom_Validator_Failure;
 
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Validation_Failed : Boolean;
@@ -387,6 +400,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Multiple_Validators;
 
    procedure Test_Type_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
       Validation_Failed : Boolean;
@@ -446,6 +460,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Register_Tests;
 
    procedure Test_Negative_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Temp_Opt     : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -474,6 +489,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Test_Negative_Values;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Desc     : constant String_Type := Temp_Args.Range_Description;
       Desc_Str : constant String := To_Latin_1 (Desc);
@@ -510,6 +526,7 @@ package body Aclida_Types_Constrained_Integers_Tests is
    end Register_Tests;
 
    procedure Test_Create_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Pct_Arg : Percent_Args.Argument_Access :=
         Percent_Args.Create_Argument

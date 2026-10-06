@@ -1,0 +1,96 @@
+# Low-level requirements for the non-functional document
+# docs/requirements/03-non-functional.sdoc — the implemented part.
+#
+# One container per legacy StrictDoc document. Every legacy requirement is an
+# LLR statement; the approved/draft remainder lives in the backlog companion
+# llr_39_nfr_backlog.yaml. Each statement carries parent_req (a synthesized
+# umbrella in hlr_13_nfr.yaml), verification and implemented_by.
+visibility: api
+context: |-
+  The quality attributes the framework realizes in code: compiler neutrality,
+  a minimal dependency surface, the separation of parsing, validation and
+  execution, and the in-memory execution seam. Audited against the trace matrix
+  (output/traceability-matrix.csv) and the sources under libs/.
+meta:
+  legacy_file: docs/requirements/03-non-functional.sdoc
+description:
+  # --- NFR-COMPAT-001 ---
+  1:
+    text: |-
+      The framework shall be compiler-independent, containing no
+      compiler-specific package — in particular no ``GNAT.*`` package — in its
+      source and using only standard Ada and compiler-neutral crates.
+    parent_req:
+      - hlr_13_nfr.1
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found; verified by inspecting libs/*/src for GNAT.* imports"
+    implemented_by:
+      - Aclida.CLI.Parsing.Lexer
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Validation
+    meta:
+      legacy: [NFR-COMPAT-001]
+      priority: must
+      status: implemented
+
+  # --- NFR-DEP-001 ---
+  2:
+    text: |-
+      The framework shall minimize external dependencies, relying on the Ada
+      standard library where possible and admitting a third-party crate only
+      when a recorded architecture decision requires it.
+    parent_req:
+      - hlr_13_nfr.2
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found; verified by inspecting the per-crate Alire manifests and the in-tree shared utilities"
+    implemented_by:
+      - Aclida.Results
+      - Aclida.Containers
+      - Aclida.Conversion
+    meta:
+      legacy: [NFR-DEP-001]
+      priority: must
+      status: implemented
+
+  # --- NFR-ARCH-001 ---
+  3:
+    text: |-
+      The framework shall strictly separate the following concerns:
+
+      * Parsing logic
+      * Validation logic
+      * Command execution logic
+    parent_req:
+      - hlr_13_nfr.3
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test found; verified by the distinct Aclida.CLI.Parsing, Aclida.CLI.Validation and Aclida.CLI.Execution package hierarchies"
+    implemented_by:
+      - Aclida.CLI.Parsing.Parser
+      - Aclida.CLI.Validation
+      - Aclida.CLI.Execution
+    meta:
+      legacy: [NFR-ARCH-001]
+      priority: must
+      status: implemented
+
+  # --- NFR-ARCH-004 ---
+  4:
+    text: |-
+      The framework shall support in-memory execution for testing, allowing a
+      caller to pass a string array and capture standard output and standard
+      error in memory buffers without spawning a real process.
+    parent_req:
+      - hlr_13_nfr.4
+    verification:
+      - method: review
+        justification: "TEST-GAP: implemented, no automated test cites this statement; the behavior is exercised by the FUNC-CMD-022 tests of the Run overloads and the Terminal Capture sink"
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.Terminal
+    meta:
+      legacy: [NFR-ARCH-004]
+      priority: should
+      status: implemented
