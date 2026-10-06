@@ -22,14 +22,14 @@ twins carry the same body, every cited `gmake` target exists.
 ## Task types and default order
 
 ```
-hlr ─▶ llr ─▶ architecture ─▶ plan ─▶ ads ─▶ test-generation ─▶ example ─▶ implementation ─▶ [prove] ─▶ validate ─▶ review
+hlr ─▶ llr ─▶ architecture ─▶ plan ─▶ ads ─▶ test-generation ─▶ example ─▶ implementation ─▶ [prove] ─▶ [coverage] ─▶ validate ─▶ review
 ```
 
 Unlike the upstream foundry chain, tests are derived from the LLRs and the
 `.ads` contracts **before any body exists** (`test-generation` precedes
 `implementation`; its run is expected red). A feature uses **only the subset it
 needs** — a requirements clarification may run `hlr` + `llr` alone, a proof
-strengthening `prove` + `validate`.
+strengthening `prove` + `validate`, a coverage closure `coverage` + `validate`.
 
 | # | Task | Spec | Oracle | Human gate |
 |---|------|------|--------|------------|
@@ -42,11 +42,15 @@ strengthening `prove` + `validate`.
 | 7 | example | [`tasks/example.md`](tasks/example.md) | examples compile, link failure expected | checkpoint: API usability |
 | 8 | implementation | [`tasks/implementation.md`](tasks/implementation.md) | `gmake test` (+ `run-all-backends.sh uxstring wide_wide_string` when string handling changed) and `gmake trace-check-code` | — |
 | 9 | prove (optional) | [`tasks/prove.md`](tasks/prove.md) | `gmake prove` and `gmake trace-check-proof`, no escape hatch | — |
-| 10 | validate | [`tasks/validate.md`](tasks/validate.md) | `gmake format` leaves the tree clean, `gmake build`, `gmake test`, `gmake e2e`, `gmake trace-check`, `gmake report` | merge decision |
-| 11 | review | [`tasks/review.md`](tasks/review.md) | fresh-context verdict `SHIPS`, findings P0–P3 in JSON v1 | merge decision |
+| 10 | coverage (optional) | [`tasks/coverage.md`](tasks/coverage.md) | `gmake all-coverage`, `gmake check-coverage COVERAGE_FILES="<feature files>"` and `gmake trace-check` | — |
+| 11 | validate | [`tasks/validate.md`](tasks/validate.md) | `gmake format` leaves the tree clean, `gmake build`, `gmake test`, `gmake e2e`, `gmake trace-check`, `gmake report` | merge decision |
+| 12 | review | [`tasks/review.md`](tasks/review.md) | fresh-context verdict `SHIPS`, findings P0–P3 in JSON v1 | merge decision |
 
-There is no coverage task: the community toolchain has no GNATcoverage.
-`libs/cli/scripts/run_coverage.sh` remains a manual gcov tool.
+The coverage task measures with GNATcoverage (`gmake all-coverage`, stmt+mcdc
+over `COVERAGE_CRATES`) and gates on the feature's own files
+(`gmake check-coverage COVERAGE_FILES=…`): the repository-wide violation count
+is not one feature's to close. `libs/cli/scripts/run_coverage.sh` remains a
+manual gcov tool outside the workflow.
 
 ## Orchestration
 
@@ -86,7 +90,7 @@ The workflow is driven by a **main (orchestrating) session**, human-in-the-loop
   orchestrator conversation.
 - Profiles (`list_profiles`, read each profile's notes): `quotidien` for hlr,
   llr, architecture, plan, prove; `codeur-pi` for ads, test-generation, example,
-  implementation, validate (`codeur-omp` as the fallback for fine-grained edit
+  implementation, coverage, validate (`codeur-omp` as the fallback for fine-grained edit
   trouble); `reviewer-pi` for review. An unavailable profile: announce the
   fallback chosen through `list_providers` / `list_models` — never silently
   pick a frontier model.

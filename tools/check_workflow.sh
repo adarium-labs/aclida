@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 status=0
 fail() { echo "FAIL: $*" >&2; status=1; }
 
-TASKS=(hlr llr architecture plan ads test-generation example implementation prove validate review)
+TASKS=(hlr llr architecture plan ads test-generation example implementation prove coverage validate review)
 SECTIONS=("## Purpose" "## Inputs" "## Outputs" "## Procedure" "## Oracle" "## Escalation" "## Paseo dispatch")
 
 for t in "${TASKS[@]}"; do
@@ -33,7 +33,6 @@ for t in "${TASKS[@]}"; do
   done
 done
 
-[ -f engine/workflow/tasks/coverage.md ] && fail "engine/workflow/tasks/coverage.md must be removed (no gnatcov in the toolchain)"
 for old in spec-write tech-spec spec-to-ads spec-to-test example-update ada-implement; do
   [ -f ".opencode/agents/$old.md" ] && fail ".opencode/agents/$old.md is a retired phase agent"
 done

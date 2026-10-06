@@ -87,7 +87,7 @@ STRING_TYPE ?= standard
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
         prove-report report report-pdf signoff test-reqs-engine test-report-engine check-python \
-        coverage-rts coverage-test coverage-report-xml all-coverage
+        coverage-rts coverage-test coverage-report-xml all-coverage check-coverage
 
 # ----------------------------------------------------------------------------
 ##@ General
@@ -360,6 +360,13 @@ coverage-report-xml: ## gnatcov XML report over the traces of coverage-test (wha
 # The report step runs after the traces exist whatever the job count.
 all-coverage: coverage-test ## Instrument, build and run the suites, then write the XML report
 	$(MAKE) coverage-report-xml
+
+# The gate of the `coverage` workflow task, over the XML of the last
+# all-coverage run. The repository-wide count is not one feature's to close:
+# COVERAGE_FILES (source base names) narrows the gate to the feature's files.
+COVERAGE_FILES ?=
+check-coverage: ## Fail on non-exempted coverage violations (COVERAGE_FILES=<base names> narrows the scope)
+	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" $(if $(COVERAGE_FILES),--files $(COVERAGE_FILES))
 
 # ----------------------------------------------------------------------------
 ##@ Verification report (engine/report)

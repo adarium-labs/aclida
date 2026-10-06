@@ -64,9 +64,15 @@ targets; `@relation` gives way to `--@covers` and `implemented_by`.
    `tasks/prove.md`.
 2. **Added** — `tasks/ads.md`, `tasks/example.md`, `tasks/validate.md`,
    `tasks/review.md` (the former phases 3, 5 and 7, and the pre-merge review).
-3. **Deleted** — `tasks/coverage.md`: the community toolchain has no
-   GNATcoverage. `libs/cli/scripts/run_coverage.sh` stays a manual gcov tool,
-   outside the workflow.
+3. **Reinstated (2026-10-06)** — `tasks/coverage.md`, first deleted because the
+   community toolchain had no GNATcoverage. gnatcov FSF 26.2 is now wired
+   (`gmake all-coverage`, stmt+mcdc), so the task returns, adapted: tests live
+   in each crate's `tests/src/` (no `tests/reqs/` harness), the oracle is
+   `gmake all-coverage`, `gmake check-coverage COVERAGE_FILES=…` (the
+   feature's files; `tools/check_coverage.py` reads the XML through
+   `vreport.gnatcov`) and `gmake trace-check`, and it runs after `[prove]`.
+   `libs/cli/scripts/run_coverage.sh` stays a manual gcov tool, outside the
+   workflow.
 
 Outside `engine/`, the thin wrappers follow the upstream shape:
 `.claude/agents/<task>.md`, `.codex/agents/<task>.toml`,

@@ -56,7 +56,7 @@ aclida/
 | Package manifest | `libs/cli/alire.toml` | Alire crate config |
 | Roadmap state | `existing/frameworks-analysis/roadmap.json` | Canonical machine-readable roadmap (outside git by policy; snapshot in `existing/spec-cli/snapshots/`) |
 | Roadmap tooling | `tools/roadmap.ts` | Canonical non-interactive interface for roadmap queries and updates |
-| Dev workflow | `engine/workflow/README.md` | Task chain hlr → llr → architecture → plan → ads → test-generation → example → implementation → [prove] → validate → review, driven by `/dev`; run state in `workflow/<feature>/` |
+| Dev workflow | `engine/workflow/README.md` | Task chain hlr → llr → architecture → plan → ads → test-generation → example → implementation → [prove] → [coverage] → validate → review, driven by `/dev`; run state in `workflow/<feature>/` |
 | Pivot & docs pipeline | `existing/spec-cli/workbench/` | OpenCLI superset validation, man/mdoc/help/markdown/completions/.pot renderers (Deno) |
 | Reference impl | `existing/frameworks/{clap,cobra,click,picocli,optparse-applicative,…}` | Compare patterns |
 | Coding standards | `existing/CODING_STYLE.md` + `.opencode/ada-style-guide.md` | Ada naming/doc rules |
@@ -138,6 +138,7 @@ gmake trace-check-proof # Trace gate for the proof step (CODE + STATIC + PROOF)
 gmake trace            # Traceability tables for development
 
 gmake all-coverage     # stmt+mcdc coverage of COVERAGE_CRATES under gnatcov (reports/coverage/xml/)
+gmake check-coverage   # Fail on coverage violations (COVERAGE_FILES=<base names> narrows the scope)
 gmake report           # Regenerate the evidence, then the verification report (reports/report/)
 gmake check-workflow   # Check the feature-workflow surface
 ```
@@ -167,11 +168,12 @@ task specs and their oracles are defined once, tool-agnostically, in
 | example | `example` | `codeur-pi` |
 | implementation | `implementation` | `codeur-pi` |
 | prove (optional) | `prove` | `quotidien` |
+| coverage (optional) | `coverage` | `codeur-pi` |
 | validate | `validate` | `codeur-pi` |
 | review | `review` | `reviewer-pi` |
 
 Default order: hlr → llr → architecture → plan → ads → test-generation →
-example → implementation → [prove] → validate → review. Tests are derived from
+example → implementation → [prove] → [coverage] → validate → review. Tests are derived from
 the LLRs and the `.ads` contracts before any body exists. **A feature uses only
 the subset it needs.**
 

@@ -121,6 +121,7 @@ Default order — a feature uses the subset it needs; write the selected chain i
 | `example` | examples compile, link failure expected | checkpoint: API usability |
 | `implementation` | `gmake test` (+ `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` when string handling changed) and `gmake trace-check-code` | none |
 | `prove` (optional) | `gmake prove` and `gmake trace-check-proof`, no escape hatch | none |
+| `coverage` (optional) | `gmake all-coverage`, `gmake check-coverage COVERAGE_FILES="<feature files>"` and `gmake trace-check` | none |
 | `validate` | `gmake format` leaves the tree clean, `gmake build`, `gmake test`, `gmake e2e`, `gmake trace-check`, `gmake report` | merge decision |
 | `review` | fresh-context verdict `SHIPS`, P0–P3 findings in JSON v1 | merge decision |
 
@@ -220,7 +221,7 @@ When Paseo tools are enabled (`create_agent`, `send_agent_prompt`,
 1. Call `list_profiles` and read every profile's `notes`.
 2. Pick the profile the spec names: `quotidien` for `hlr`, `llr`,
    `architecture`, `plan`, `prove`; `codeur-pi` for `ads`, `test-generation`,
-   `example`, `implementation`, `validate`; `reviewer-pi` for `review`.
+   `example`, `implementation`, `coverage`, `validate`; `reviewer-pi` for `review`.
 3. Write the prompt: the feature slug, the roadmap id, the statement ids and
    file paths from the run state, and the instruction to read and follow
    `engine/workflow/tasks/<task>.md`. Do NOT paste this conversation — agents
