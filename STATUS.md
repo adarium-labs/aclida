@@ -1,6 +1,35 @@
 # Project Status
 
-> Last updated: 2025-01-07
+> Last updated: 2026-10-06
+
+## Track 0 Complete — Foundry verification spine merged (ec434a0)
+
+Track 0 of `docs/plans/2026-10-05-pre-release-verification.md` is merged to
+main and pushed. The verification spine now matches GNAT Foundry:
+Intersection (vendored engines, Apache-2.0 OR CC-BY-4.0, NOTICE.md):
+
+- **CONOPS** (`requirements/conops.md`, 23 traced leaves) — signed by Q.
+  DAUPRAT, with waivers 7.3/7.4/8.1 signed
+- **Requirements**: 478 legacy StrictDoc REQs migrated to EARS
+  (`requirements/hlr|llr|backlog/`), lineage 400 one-to-one + 71 split, 0
+  lost; status audit: 680 implemented, 33 in backlog, 2 undetermined
+  (FUNC-MKDN-020, NFR-COMPAT-002 → Track 1). Frozen `.sdoc` baseline kept
+  for the lineage check; map: `docs/requirements-migration-map.md`
+- **Workflow**: foundry task/oracle model in `engine/workflow/` (12 tasks,
+  thin agents for claude/codex/opencode), `/dev` rewritten on the same
+  specs, run state in `workflow/<feature>/`
+- **Oracles** (gmake): `validate-reqs`, `trace-check`,
+  `check-workflow`, `all-coverage` (6 crates, stmt+MC/DC via gnatcov:
+  85.5% stmt / 55.9% MC/DC, 4,029 violations → Track 2),
+  `prove-report` (`common`: 396/440 checks proved, 44 unproved → Track 3),
+  `report` (Sphinx/MyST HTML, green end-to-end)
+- **CI**: requirements job enabled; trace-check and coverage jobs staged,
+  disabled pending sibling-checkout cloning on the runner
+
+Next: Tracks 1 (docs/ADR cleanup), 2 (multi-agent review campaign), 3
+(SPARK prep) per the plan.
+
+---
 
 ## Current Phase: Phase 7.7 Complete - Ready for Phase 8
 
