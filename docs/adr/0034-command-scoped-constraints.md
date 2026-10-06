@@ -3,7 +3,7 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-10-04
-* Amends: ADR-0033 §9 (constraints no longer sit on the root only)
+* Amends: ADR-0033 (§9: constraints no longer sit on the root only)
 
 ## Context and Problem Statement
 
@@ -164,7 +164,7 @@ hidden-entity omission is unchanged.
 
 ## Links
 
-* FUNC-VAL-017 (`docs/requirements/02-functional/cli/val.sdoc`)
+* FUNC-VAL-017 (lineage: `docs/requirements/02-functional/cli/val.sdoc` (live: `requirements/llr/llr_9_val.yaml`))
 * REQ-IRJSON-021, REQ-MAN-012, REQ-MKDN-008
 * ADR-0015 (captured handles), ADR-0032 (scoped environment variables),
   ADR-0033 (IR dialect `aclida-2`)

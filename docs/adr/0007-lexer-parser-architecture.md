@@ -2,7 +2,9 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-12-24
+* Date: 2025-12-24; amended 2026-10-06 (per-level classification, ADR-0002 link)
+* Supersedes: ADR-0002 (parsing)
+* Amended by: ADR-0030 (per-level argv classification, token argv spans)
 
 ## Context and Problem Statement
 
@@ -13,7 +15,6 @@ CLI argument parsing involves two conceptually distinct phases: breaking the inp
 * SPARK verification benefits from small, focused units with clear contracts
 * Separation of concerns improves testability and maintainability
 * Clap (Rust) successfully uses clap_lex as a separate lexer crate
-* optparse-applicative (Haskell) uses parser-as-data for static analysis
 * Related requirements: FUNC-PARSE-001 (POSIX/GNU syntax), FUNC-PARSE-006 (ambiguity resolution)
 
 ## Considered Options
@@ -24,7 +25,7 @@ CLI argument parsing involves two conceptually distinct phases: breaking the inp
 
 ## Decision Outcome
 
-Chosen option: "Separate lexer and parser (two-phase)", because it enables focused SPARK verification for each component, improves maintainability, and follows proven patterns from Clap's clap_lex and optparse-applicative's architecture.
+Chosen option: "Separate lexer and parser (two-phase)", because it enables focused SPARK verification for each component, improves maintainability, and follows the proven pattern of Clap's clap_lex.
 
 ### Positive Consequences
 
@@ -55,7 +56,7 @@ Chosen option: "Separate lexer and parser (two-phase)", because it enables focus
 ### Separate Lexer and Parser
 
 * Good, because focused verification targets
-* Good, because proven pattern (Clap, optparse-applicative)
+* Good, because proven pattern (Clap's clap_lex)
 * Good, because better error messages
 * Good, because reusable lexer component
 * Bad, because two-phase processing
@@ -76,6 +77,15 @@ Chosen option: "Separate lexer and parser (two-phase)", because it enables focus
 - Handle: combined short flags (-abc), -- delimiter, quoted strings
 - Produce: Token stream with source location
 
+Amended by ADR-0030 (§ Classification per command level): the lexer reads
+each argv element with the option definitions visible at the command level of
+that element (`Tokenize_Args_Leveled` in
+`libs/cli/src/aclida-cli-parsing-lexer.ads`, which takes a
+`Leveled_Option_Def_Array` and a `Level_Array`). Every token records its argv
+element and code-point range (`Loc`) and its command level (`Level`) (`Token`
+in `libs/cli/src/aclida-cli-parsing-tokens.ads`); the parser binds each token
+to the options of its level.
+
 ### Parser Responsibilities
 - Consume token stream
 - Match tokens against command/option definitions
@@ -89,6 +99,5 @@ Chosen option: "Separate lexer and parser (two-phase)", because it enables focus
 ## Links
 
 * Inspired by: [clap_lex](https://docs.rs/clap_lex/) (Rust)
-* Inspired by: [optparse-applicative](https://hackage.haskell.org/package/optparse-applicative) (Haskell)
 * Related to: FUNC-PARSE-001, FUNC-PARSE-006, FUNC-PARSE-007
-* Depends on: ADR-0002 (Applicative Pattern)
+* Related to: ADR-0030 (per-level classification, token spans)

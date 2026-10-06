@@ -3,6 +3,10 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-10-02
+* Supersedes: ADR-0023 (point 1, 1024 arity, `aclida-1` envelope, topic encoding), ADR-0024 (`aclida-1` schema marker)
+* Amends: ADR-0032 (IR inheritance key)
+* Amended by: ADR-0034 (§9)
+* Extended by: ADR-0035 (documentation facts)
 
 ## Context and Problem Statement
 
@@ -302,7 +306,17 @@ rendering, not interface.
 
 ## Related
 
-* Supersedes ADR-0023 point 1 (field-name list) and its 1024 convention.
+* Supersedes [ADR-0023](0023-pivot-first-command-ir-export.md) point 1
+  (field-name list), its 1024 convention, the `aclida-1` envelope and the
+  `parsingMode` / `x-aclida-topic` topic encoding (§2, §3, §8).
+* Supersedes the `aclida-1` schema marker of
+  [ADR-0024](0024-renderers-as-external-schema-only-tools.md) (§2).
+* Amends [ADR-0032](0032-command-scoped-environment-variables.md): the IR
+  inheritance key `x-aclida-inheritable` is replaced by `recursive` (§4, §6).
+* Amended by [ADR-0034](0034-command-scoped-constraints.md) (§9: constraints
+  on any command).
+* Extended by [ADR-0035](0035-documentation-facts-in-the-ir.md)
+  (documentation facts).
 * ADR-0029 (occurrences), ADR-0031 (value surface), ADR-0032 (command-scoped
   environment variables).
 * Found alongside: `Exactly_One` always failed at run time (its pair

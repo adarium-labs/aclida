@@ -3,15 +3,8 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-09-27
-* Note (2026-09-28): point 5 "Accepted surface deltas" amended for the
-  option occurrence policy of
-  [ADR-0029](0029-option-occurrence-policy.md) (repeats of single options
-  are usage errors; `--see-also` / `--no-section` repeatable). The decision
-  itself is unchanged.
-* Note (2026-10-02): point 5 amended for the option value surface of
-  [ADR-0031](0031-option-arity-surface.md) (KI-012): option descriptions
-  carry only their meaning, and `--no-section` is a delimited option. The
-  decision itself is unchanged.
+* Supersedes: ADR-0024 (rule 2, for the argv surface), ADR-0025 (rule 3)
+* Amended by: ADR-0029 (point 5, 2026-09-28), ADR-0030 (point 5, 2026-10-01), ADR-0031 (point 5, 2026-10-02)
 
 ## Context and Problem Statement
 
@@ -105,7 +98,7 @@ parser.
    are unaffected.
 5. **Accepted surface deltas.** Parse-time diagnostics are the
    framework's own (ADR-0030 format: `error: …`, the command line with
-   markers, `help:` / `note:` lines). Amended 2026-10-01: the tool's own
+   markers, `help:` / `note:` lines). Amended 2026-10-01 by ADR-0030: the tool's own
    checks use that format too — `--output-dir` is a required option, the
    value checks of `--date`, `--separator`, `--see-also` and
    `--no-section` are type validators, the man-only options with
@@ -175,6 +168,21 @@ parser.
   with it — a real move, still not a port, because the dependency is
   declared in the manifest.
 
+## Amendments
+
+* 2026-09-28, by [ADR-0029](0029-option-occurrence-policy.md): point 5
+  "Accepted surface deltas" amended for the option occurrence policy
+  (repeats of single options are usage errors; `--see-also` /
+  `--no-section` repeatable). The decision itself is unchanged.
+* 2026-10-01, by [ADR-0030](0030-diagnostic-value-and-rendering.md): point 5
+  amended so the tool's own checks use the framework diagnostic format
+  (`Aclida.CLI.Diagnostics.Rendering.Emit_On_Stderr`; ADR-0030 "Outside a
+  run"). The decision itself is unchanged.
+* 2026-10-02, by [ADR-0031](0031-option-arity-surface.md) (KI-012): point 5
+  amended for the option value surface: option descriptions carry only
+  their meaning, and `--no-section` is a delimited option. The decision
+  itself is unchanged.
+
 ## Links
 
 * [ADR-0024](0024-renderers-as-external-schema-only-tools.md) — external
@@ -183,11 +191,18 @@ parser.
   crate whose `Options`/exit-code surface is preserved here.
 * [ADR-0029](0029-option-occurrence-policy.md) — option occurrence
   policy that amends point 5 (2026-09-28).
+* [ADR-0030](0030-diagnostic-value-and-rendering.md) — diagnostic format
+  that amends point 5 (2026-10-01).
+* [ADR-0031](0031-option-arity-surface.md) — option value surface that
+  amends point 5 (2026-10-02).
 * [ADR-0023](0023-pivot-first-command-ir-export.md) — the dump artifact
   whose schema-only consumption is *not* affected by this decision.
 * picocli (`existing/frameworks/`) — `picocli-codegen` depends on
   `picocli`; precedent for tooling depending on its own library.
 * Roadmap: MARKDOWN-DOC-GEN realization; DOC-PIVOT extraction trigger
   unaffected (one-way edge preserved).
-* `docs/requirements/man-pages.sdoc` (REQ-MAN-002),
-  `docs/requirements/markdown-docs.sdoc` (REQ-MKDN-001, REQ-MKDN-005).
+* lineage: `docs/requirements/man-pages.sdoc` (live:
+  `requirements/llr/llr_22_man_pages.yaml`) (REQ-MAN-002),
+  lineage: `docs/requirements/markdown-docs.sdoc` (live:
+  `requirements/llr/llr_23_markdown_docs.yaml`) (REQ-MKDN-001,
+  REQ-MKDN-005).

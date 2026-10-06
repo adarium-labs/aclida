@@ -2,7 +2,10 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-09-30
+* Date: 2026-09-30; amended 2026-10-01 (highlights, names and values, condition-first constraint text)
+* Supersedes: ADR-0029 (§2 error-message wording)
+* Amends: ADR-0007 (per-level argv classification, token spans), ADR-0012 (per-level tokenization mode), ADR-0028 (point 5)
+* Extends: ADR-0027 (`Tr_Text`, severity and label msgctxt)
 
 ## Context and Problem Statement
 
@@ -212,6 +215,10 @@ help` runs the `help` command, and `hello_world -- help` passes the word.
   (FUNC-PARSE-027 AC8, amended).
 * The early `--help` / `--version` exit reads only the root-level elements.
 
+This amends ADR-0007 (the lexer classifies argv per command level and its
+tokens carry spans) and ADR-0012 (a third, per-level tokenization,
+`Tokenize_Args_Leveled` in `libs/cli/src/aclida-cli-parsing-lexer.ads`).
+
 ### Positive Consequences
 
 * KI-019 needs a renderer only: the value already holds every displayed
@@ -267,6 +274,14 @@ help` runs the `help` command, and `hello_world -- help` passes the word.
 * Decisions: KI-005, KI-006, KI-007, KI-019 (future consumer), KI-023,
   KI-024, KI-026, KI-029, KI-033, KI-034, KI-035 (`docs/improvement-backlog.md`)
 * Style guide: `docs/guides/diagnostic-messages.md`
+* Amends [ADR-0007](0007-lexer-parser-architecture.md) (per-level argv
+  classification, token spans), [ADR-0012](0012-posix-short-option-compliance.md)
+  (per-level tokenization mode) and
+  [ADR-0028](0028-docgen-dogfooding-cli-dependency.md) (point 5)
+* Supersedes [ADR-0029](0029-option-occurrence-policy.md) §2 (error-message
+  wording)
+* Extends [ADR-0027](0027-i18n-framework-agnostic-translation-seam.md)
+  (`Tr_Text`, severity and label msgctxt)
 * [ADR-0015](0015-ban-name-and-index-lookups-in-handlers.md) — captured handles
 * [ADR-0016](0016-discriminated-terminal-width-configuration.md) — terminal width
 * [ADR-0019](0019-terminal-output-abstraction.md) — `Aclida.Terminal`

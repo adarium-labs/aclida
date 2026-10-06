@@ -55,47 +55,54 @@ Chosen option: "Mono-repo with separate libraries", because:
 ```
 aclida/
 ├── libs/
-│   ├── cli/              # Core CLI parsing
+│   ├── cli/              # aclida_cli — core CLI parsing
 │   │   ├── alire.toml
 │   │   ├── src/
-│   │   └── tests/
-│   ├── prompts/          # Interactive prompts (future)
-│   ├── style/            # Terminal styling (future)
-│   ├── reflow/           # Text reflow (future)
-│   ├── layout/           # Terminal layout (future)
-│   └── progress/         # Progress bars (future)
+│   │   ├── tests/
+│   │   └── examples/     # example apps, each with its own alire.toml
+│   ├── common/           # aclida_common — shared utilities (Results, Conversion, containers)
+│   ├── style/            # aclida_style — terminal styling
+│   ├── reflow/           # aclida_reflow — text reflow
+│   ├── layout/           # aclida_layout — terminal layout
+│   ├── aclida_terminal/  # aclida_terminal — styled-buffer terminal output
+│   └── docgen/           # aclida_docgen — schema-only doc renderer over the Command IR dump
 ├── meta/
-│   └── aclida/           # Meta-package combining all
+│   └── aclida/           # Meta-package
 │       └── alire.toml
 ├── docs/                 # Shared documentation
-├── examples/             # Cross-library examples
+├── requirements/         # Requirements corpus
 └── tools/                # Development tools
 ```
 
+Interactive prompts and progress indicators have no crate yet. There is no
+root `examples/` directory: examples live under `libs/cli/examples/`.
+
 ## Alire Integration
 
-Each library will have its own `alire.toml`:
+Each library has its own `alire.toml` (for example `libs/cli/alire.toml`,
+crate `aclida_cli`). The meta-package manifest, `meta/aclida/alire.toml`,
+depends on `aclida_cli` only today:
 
 ```toml
-# libs/cli/alire.toml
-name = "aclida_cli"
-version = "0.1.0"
-description = "CLI argument parsing for Ada"
-
-# meta/aclida/alire.toml
+[crate]
 name = "aclida"
-version = "0.1.0"
-description = "Complete CLI framework for Ada"
-[[depends]]
+version = "0.1.0-dev"
+description = "Complete CLI framework for Ada - meta-package"
+# (authors, maintainers, licenses, website, tags omitted)
+
+# Meta-package depends on all Aclida libraries
+[[depends-on]]
 aclida_cli = "^0.1.0"
-aclida_prompts = "^0.1.0"
-aclida_style = "^0.1.0"
-aclida_reflow = "^0.1.0"
-aclida_layout = "^0.1.0"
-aclida_progress = "^0.1.0"
+# Future:
+# aclida_prompts = "^0.1.0"
+# aclida_style = "^0.1.0"
+# aclida_reflow = "^0.1.0"
+# aclida_layout = "^0.1.0"
+# aclida_progress = "^0.1.0"
 ```
 
-Future terminal companion crates may themselves depend on external libraries such as `termicap` and `umwi`, but those are not Aclida mono-repo libraries.
+Terminal crates depend on external libraries such as `termicap` and `umwi`
+(see `libs/style/alire.toml`); those are not Aclida mono-repo libraries.
 
 ## Links
 

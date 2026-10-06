@@ -3,6 +3,7 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-09-26
+* Extended by: ADR-0030 (`Tr_Text`, severity and label msgctxt)
 
 ## Context and Problem Statement
 
@@ -145,7 +146,8 @@ what call sites already know structurally are needed.
   which must be kept in sync manually.
 * The duplicate suggestion-phrasing implementations (`Aclida.CLI.Errors`
   and `Root_Command.Format_Suggestions`) must be unified, or the inventory
-  would publish near-duplicate msgids.
+  would publish near-duplicate msgids. *(Resolved: `Format_Suggestions` is
+  now declared only in `libs/cli/src/aclida-cli-errors.ads`.)*
 
 ## Pros and Cons of the Options
 
@@ -192,7 +194,11 @@ no IR fields; extraction external.
 ## Links
 
 * Implements: FUNC-I18N-001 .. FUNC-I18N-005
-  (`docs/requirements/02-functional/cli/i18n.sdoc`).
+  (lineage: `docs/requirements/02-functional/cli/i18n.sdoc` (live:
+  `requirements/llr/llr_16_i18n.yaml`)).
+* Extended by: ADR-0030 (`Aclida.CLI.I18n.Call_Sites.Tr_Text`, declared in
+  `libs/cli/src/aclida-cli-i18n-call_sites.ads`; severity and label
+  msgctxt).
 * Tech-spec: `docs/tech-specs/i18n.md` (type design, call-site integration,
   published message inventory, SPARK strategy).
 * [ADR-0006](0006-generic-string-abstraction.md) — `String_Type`-only

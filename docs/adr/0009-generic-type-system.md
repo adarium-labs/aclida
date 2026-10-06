@@ -25,7 +25,7 @@ Aclida must support various Ada types for option and argument values: integers, 
 
 ## Decision Outcome
 
-Chosen option: "Generic packages per type family", generalizing the Constrained.Integers pattern to Floats, Fixed_Point, Enumerations, and Modular types. This provides type-safe, SPARK-verifiable handling for each type category while allowing user extension.
+Chosen option: "Generic packages per type family", generalizing the Constrained.Integers pattern to Floats, Fixed_Point, Enumerations, and Modular types; the Booleans and Strings families follow the same layout (see Type Family Packages). This provides type-safe, SPARK-verifiable handling for each type category while allowing user extension.
 
 ### Positive Consequences
 
@@ -76,33 +76,52 @@ Chosen option: "Generic packages per type family", generalizing the Constrained.
 
 ## Type Family Packages
 
-### Constrained_Integers
-- Generic over base integer type and range
-- Parses string to integer with bounds checking
-- SPARK-proven overflow prevention
-- Example: `type Port is new Integer range 1 .. 65535;`
+The families are child packages of `Aclida.CLI.Types.Constrained`
+(`libs/cli/src/aclida-cli-types-constrained-*.ads`). Each numeric and
+enumeration family is generic over one formal `T` and provides derived
+argument and option types, typed value storage, and type-level and
+instance-level validators. The numeric families convert text through
+`Aclida.Conversion` (ADR-0008, ADR-0021), so decimal, `0x`/`0o`/`0b` and Ada
+based literals are accepted.
 
-### Constrained_Floats
-- Generic over base float type and range
+### Aclida.CLI.Types.Constrained.Integers
+- Generic formal: `type T is range <>`
+- Validates parsed values against the range of `T`
+- Example: `type Port is range 1 .. 65_535;`
+
+### Aclida.CLI.Types.Constrained.Floats
+- Generic formal: `type T is digits <>`
 - Handles decimal and scientific notation
-- Precision constraints
 - Example: `type Probability is digits 6 range 0.0 .. 1.0;`
 
-### Constrained_Fixed_Point
-- Generic over fixed-point type
+### Aclida.CLI.Types.Constrained.Fixed_Point
+- Generic formal: `type T is delta <>` (ordinary fixed point; a decimal
+  fixed-point type does not match this formal)
 - Delta and range constraints
-- Example: `type Currency is delta 0.01 digits 10;`
+- Example: `type Currency is delta 0.01 range 0.00 .. 999_999.99;`
 
-### Constrained_Enumerations
-- Generic over enumeration type
-- String-to-enum conversion (case-insensitive option)
+### Aclida.CLI.Types.Constrained.Enumerations
+- Generic formal: `type T is (<>)`
+- Case-insensitive string-to-enum conversion, with aliases
 - Help text generation from enumeration values
 - Example: `type Log_Level is (Debug, Info, Warn, Error);`
 
-### Constrained_Modular
-- Generic over modular type
-- Hexadecimal and octal input support
+### Aclida.CLI.Types.Constrained.Modular
+- Generic formal: `type T is mod <>`
+- Validates parsed values against the modulus of `T`
 - Example: `type Byte is mod 256;`
+
+### Aclida.CLI.Types.Constrained.Booleans
+- Not generic: instantiates `Enumerations` with `Standard.Boolean`
+- Boolean environment variables, in value-parsing mode (`true`/`false` plus
+  numeric, yes/no and on/off alias groups) or presence mode
+  (`FORCE_COLOR`/`NO_COLOR` style)
+
+### Aclida.CLI.Types.Constrained.Strings
+- Generic with an empty formal list, for consistency with the other families
+- `String_Type` arguments, options and environment variables with built-in
+  constraints (length, character policy, allowed and forbidden values,
+  prefix, suffix, substring), a constraint builder and relationship helpers
 
 ## User Custom Types
 

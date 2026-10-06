@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-12-24
+* Date: 2025-12-24; amended 2026-10-06 (outcome rewritten around anystrings)
 
 ## Context and Problem Statement
 
@@ -22,25 +22,60 @@ Aclida needs to handle string data throughout the CLI parsing process. Ada has m
 * Use Ada.Strings.Unbounded everywhere
 * Generic signature package (Generic_Strings pattern)
 * Abstract tagged type hierarchy
+* String interface crate with a build-time backend (`anystrings`)
 
 ## Decision Outcome
 
-Chosen option: "Generic signature package (Generic_Strings pattern)", because it allows users to instantiate Aclida with their preferred string type while keeping the core framework SPARK-compatible with Standard.String UTF-8 as the default.
+Chosen option: program against a string **interface, not an implementation**,
+provided by the `anystrings` crate, with the backend chosen at build time.
+
+Every Aclida unit that handles strings `with`s the anystrings package
+`String_Types` and uses its `String_Type` and `Character_Type` (for example
+`libs/common/src/aclida-containers-string_vectors.ads`). The backend behind
+`String_Types` is selected by the `STRING_TYPE` scenario variable
+(`libs/cli/aclida_cli.gpr`, `String_Type_Choice`):
+
+| `STRING_TYPE` | `String_Type` |
+|---|---|
+| `standard` (default) | `Ada.Strings.Unbounded.Unbounded_String`, `Character_Type` = `Character` |
+| `wide_string` | `Unbounded_Wide_String` |
+| `wide_wide_string` | `Unbounded_Wide_Wide_String` |
+| `uxstring` | `UXStrings.UXString` |
+| `vss` | `VSS.Strings.Virtual_String` |
+| `custom` | user-supplied sources (`STRING_PATH`) |
+
+The default is therefore `Unbounded_String`, not a UTF-8 `Standard.String`.
+`String_Type` is the only string type allowed in public APIs, and code must
+build and behave identically on every backend (AGENTS.md § Backend
+portability).
+
+An earlier version of this ADR chose a generic signature package
+(`Generic_Strings`), instantiated by the user with a preferred string type.
+That design was not built. A build-time backend gives the same choice of
+string type without threading a generic formal string type through every
+unit of every crate: units name `String_Types.String_Type` directly, and no
+Aclida package is generic over the string type. The cost is that the choice
+is made once per build, not per instantiation.
 
 ### Positive Consequences
 
-* Users can plug in VSS, UXStrings, or custom string types
-* Core framework remains SPARK-verifiable with Standard.String
-* No runtime overhead for users who use the default
+* Users can build on VSS, UXStrings, the wide backends, or a custom string
+  package
+* Aclida code depends on one interface (`String_Types`), not on a concrete
+  string representation
+* No generic instantiation for users: the backend is a build switch
 * Clear abstraction boundary for string operations
-* Supports future Unicode/UTF-8 enhancements without breaking changes
+* New backends can be added in `anystrings` without changing Aclida code
 
 ### Negative Consequences
 
-* Additional complexity in generic instantiation
-* Users must understand the generic package pattern
-* String conversion may be needed at boundaries
-* Documentation must explain instantiation clearly
+* One backend per build: two backends cannot coexist in one program
+* The default `standard` backend hides most portability bugs; string-handling
+  changes must be checked on a wide backend and on `uxstring` too
+* String conversion may be needed at boundaries (for example the UTF-8 byte
+  view `As_UTF_8` used by `libs/common/src/aclida-conversion.adb`)
+* Build artefacts are partitioned per backend (`lib/<STRING_TYPE>`,
+  `bin/<STRING_TYPE>/` for tests)
 
 ## Pros and Cons of the Options
 
@@ -58,7 +93,7 @@ Chosen option: "Generic signature package (Generic_Strings pattern)", because it
 * Bad, because not SPARK-compatible
 * Bad, because heap allocation overhead
 
-### Generic Signature Package
+### Generic Signature Package (earlier choice, not built)
 
 * Good, because maximum flexibility
 * Good, because SPARK-compatible when instantiated with Standard.String
@@ -72,18 +107,28 @@ Chosen option: "Generic signature package (Generic_Strings pattern)", because it
 * Bad, because runtime overhead
 * Bad, because more complex implementation
 
+### String Interface Crate with Build-Time Backend (chosen)
+
+* Good, because Aclida code names one interface (`String_Types`) on every backend
+* Good, because no generic formal string type is threaded through every unit
+* Good, because users choose the backend without instantiating anything
+* Bad, because the backend is fixed per build
+* Bad, because portability bugs only show on the non-default backends
+
 ## Implementation Notes
 
-The Generic_Strings signature package will define:
-- String type
-- Character type
-- Basic operations (Length, Element, Slice)
-- Comparison operations
-- Conversion functions
-
-Default instantiation will use Standard.String with UTF-8 encoding assumption.
+* The crate is `anystrings` (`libs/cli/alire.toml`, `libs/common/alire.toml`),
+  consumed through a filesystem pin until it is published.
+* Its package `String_Types` defines `String_Type`, `Character_Type`,
+  `Empty_String`, the basic operations (length, element access, slicing,
+  comparison) and the conversions, including the UTF-8 byte view.
+* The backend is chosen with the `STRING_TYPE` environment variable at build
+  time (default `standard`), declared in each crate's project file
+  (`libs/cli/aclida_cli.gpr`, `libs/style/aclida_style.gpr`, …). The wide
+  backends also read `ANYSTRING_WIDE_ENV_ENCODING` (default `utf_8`).
+* Local validation on another backend: AGENTS.md § Backend portability.
 
 ## Links
 
 * Related to: FUNC-VAL-001, FUNC-VAL-006, FUNC-PARSE-002
-* Enables: Future VSS/UXStrings integration
+* Related: ADR-0018 (user-value getters return `String_Type`)

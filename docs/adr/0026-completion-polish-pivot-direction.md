@@ -3,6 +3,7 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-09-26
+* Extends: ADR-0014 (completion engine polish)
 
 ## Context and Problem Statement
 
@@ -118,7 +119,7 @@ DOC-PIVOT-OPENCLI converging.
 
 ## Links
 
-* Implements: FUNC-SHELL-012 .. FUNC-SHELL-018 (`docs/requirements/02-functional/cli/shell.sdoc`).
+* Implements: FUNC-SHELL-012 .. FUNC-SHELL-018 (lineage: `docs/requirements/02-functional/cli/shell.sdoc` (live: `requirements/llr/llr_20_shell.yaml`)).
 * [ADR-0023](0023-pivot-first-command-ir-export.md) — the `__dump-registry` superset JSON an external consumer would read.
 * [ADR-0024](0024-renderers-as-external-schema-only-tools.md) — the "external schema-only tool" philosophy the future consumer follows.
 * [ADR-0014](0014-shell-completion-architecture.md) — the runtime-callback completion architecture being polished.

@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-07-03
+* Date: 2026-07-03; amended 2026-10-06 (point 10 composition example)
 
 ## Context and Problem Statement
 
@@ -56,7 +56,9 @@ coupling that would be actively harmful?
   every primitive to be an abstract `interface` primitive with no bodies.
   Providers routinely need shared private state (`Aclida.CLI.Shortcuts.
   Static_Shortcut_Provider`'s in-memory map; a future config provider's
-  parsed-tree cache), and interface primitives cannot carry it.
+  parsed-tree cache), and interface primitives cannot carry it. (The
+  provider roots are therefore tagged types, not interfaces; composition
+  across domains is by containment, see point 10.)
 * Each provider domain has slightly different needs: `Value_Provider.Lookup`
   takes a `Command_Path` parameter (the declared scope of the argument being
   resolved); `Shortcut_Provider.Lookup` does not (shortcuts are root-scoped in
@@ -152,7 +154,8 @@ via code review.
    ```
 
    Two-shape overload for parity with the in-out `Root_Command` form is
-   permitted (see `aclida-cli-commands-root_command.ads:289,304`). Additional
+   permitted (see the two `Register_Value_Provider` overloads in
+   `libs/cli/src/aclida-cli-commands-root_command.ads`). Additional
    `Result : out Aclida.Results.Result_Type` output permitted when
    registration can fail (e.g. `Register_Shortcut_Provider` fails on
    subcommand-name collisions).
@@ -170,8 +173,8 @@ via code review.
    `SPARK.Containers.Formal.Unbounded_Vectors` of a
    `<Domain>_Provider_Handle` wrapper record. The wrapper is required
    because access-to-classwide types lack a visible `"="` for the generic
-   vector's matching (same rationale as `Env_Entity_Handle` at
-   `aclida-cli-commands-root_command.ads:1145`).
+   vector's matching (same rationale as `Env_Entity_Handle` in
+   `libs/cli/src/aclida-cli-commands-root_command.ads`).
 
 7. **First-Found-Wins precedence.** Providers are consulted in registration
    order. For a given query, the first provider returning `Found` wins;
@@ -197,17 +200,34 @@ via code review.
    framework internals. This is the operational payoff of the `Name`
    primitive.
 
-10. **Orthogonal interfaces.** A downstream author needing more than one
-    provider concern on a single type composes via Ada multi-interface
-    inheritance:
+10. **Orthogonal providers, composed by containment.** Every provider root
+    is an `abstract tagged limited private` type, not an `interface`
+    (`Value_Provider` in `libs/cli/src/aclida-cli-value_providers.ads`,
+    `Shortcut_Provider` in `libs/cli/src/aclida-cli-shortcuts.ads`), so a
+    single Ada type cannot derive from two of them. A downstream author
+    needing more than one provider concern over the same data writes one
+    small provider type per domain, each referring to the shared state:
 
     ```ada
-    type My_Provider
-      is new Value_Provider and Shortcut_Provider with private;
+    --  State owned once (parsed file, cache, ...)
+    type My_Config is limited record ... end record;
+
+    type My_Value_Provider (Config : not null access My_Config) is
+      new Aclida.CLI.Value_Providers.Value_Provider with null record;
+    --  overrides Name and Lookup (Long_Name, Path), reading Config
+
+    type My_Shortcut_Provider (Config : not null access My_Config) is
+      new Aclida.CLI.Shortcuts.Shortcut_Provider with null record;
+    --  overrides Name, Lookup (Token) and List, reading Config
     ```
 
-    Because there is no shared root, this diamond is well-formed and each
-    inherited primitive keeps its natural body.
+    Each instance is registered with its own `Register_<Domain>_Provider`
+    (point 5). Because there is no shared root, the two provider families
+    stay independent and each primitive keeps its natural body.
+
+    *Amended 2026-10-06:* the original text showed
+    `type My_Provider is new Value_Provider and Shortcut_Provider with private;`,
+    which is illegal Ada because neither parent is an interface.
 
 ### Positive Consequences
 
@@ -306,10 +326,11 @@ Before opening a PR that introduces `<Domain>_Provider`:
 
 ## References
 
-* FUNC-SHELL-003 and children (`docs/requirements/02-functional/cli/shell.sdoc`) —
-  `Value_Provider` requirements.
+* FUNC-SHELL-003 and children (lineage: `docs/requirements/02-functional/cli/shell.sdoc`;
+  live: `requirements/llr/llr_20_shell.yaml`) — `Value_Provider` requirements.
 * FUNC-SHELL-011 and children FUNC-SHELL-011-A..-G
-  (`docs/requirements/02-functional/cli/shell.sdoc`) — `Shortcut_Provider`
+  (lineage: `docs/requirements/02-functional/cli/shell.sdoc`; live:
+  `requirements/llr/llr_20_shell.yaml`) — `Shortcut_Provider`
   requirements; explicitly references this ADR in its COMMENT block.
 * Tech-spec: `docs/tech-specs/pluggable-value-providers.md`
 * Tech-spec: `docs/tech-specs/command-shortcuts.md`

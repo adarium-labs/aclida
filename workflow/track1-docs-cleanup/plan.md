@@ -9,10 +9,13 @@ human) → `oracle-passed` / `blocked`.
 - [x] pass-1 — staleness map — oracle-passed (2026-10-06: `pass1-adr.md` +
   `pass1-reqs.md` verified; `staleness-map.md` APPROVED by the human, answers
   in `questions.md` A1/A2; commit 7658c1e)
-- [ ] pass-2 — ADR consolidation — in-progress (quotidien, applies
-  `staleness-map.md` §1 + A1)
-- [ ] pass-3 — requirements residue — todo (after pass-2; applies §2 + A1;
-  stops at the pass-3 gate)
+- [x] pass-2 — ADR consolidation — oracle-passed (2026-10-06: quotidien;
+  `pass2-report.md`; orchestrator gate script: 35 statuses = index, every
+  header link reciprocal, no broken relative link; 0002 tombstone, 0003
+  ladder, 0019 exception classes + enforcement sentence aligned with the code
+  task's script by the orchestrator, 0021 corrected vaton rule)
+- [ ] pass-3 — requirements residue — in-progress (applies §2 + A1 + pass-2
+  handoffs; stops at the pass-3 gate)
 - [ ] side task (A2) — code findings X1–X4 — separate worktree/branch,
   codeur-pi, parallel; does not block Track 1's merge
 - [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — blocked on pass-2/3

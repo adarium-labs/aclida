@@ -1,75 +1,21 @@
 # Use Applicative Pattern for Parser Composition
 
-* Status: accepted
+* Status: superseded
 * Deciders: Project maintainers
-* Date: 2025-12-03
+* Date: 2025-12-03; retired 2026-10-06
+* Superseded by: ADR-0007 (parsing), ADR-0013 (command definition)
 
-## Context and Problem Statement
+## Tombstone
 
-How should we design the parser composition mechanism in Aclida? We need a pattern that:
-- Allows combining parsers for different arguments
-- Supports static analysis of the parser structure (for help generation)
-- Is compatible with SPARK formal verification
-- Provides good developer ergonomics
+This decision chose an optparse-applicative style parser: parsers as composable
+data, traversed statically to produce help. It was never implemented.
 
-## Decision Drivers
+What was built instead:
 
-* SPARK compatibility requires no side effects in parser definition
-* Need to generate help text from parser structure before execution
-* Ada's type system should be leveraged for safety
-* Inspiration from optparse-applicative (Haskell) which solves similar problems
-
-## Considered Options
-
-* Monadic parser (like Cobra/Commander.js)
-* Applicative parser (like optparse-applicative)
-* Builder pattern only
-
-## Decision Outcome
-
-Chosen option: "Applicative parser pattern", because:
-- The parser can be statically analyzed without execution
-- Help generation works by traversing the parser structure
-- No side effects in parser definition (SPARK compatible)
-- Combines well with Ada's generic packages
-
-### Positive Consequences
-
-* Parser structure known at compile time
-* Help text can be generated without running the parser
-* Easier to formally verify
-* Clean separation between definition and execution
-
-### Negative Consequences
-
-* More complex implementation
-* Less familiar pattern for most Ada developers
-* Cannot have parser choices that depend on previous parsing results
-
-## Pros and Cons of the Options
-
-### Monadic Parser
-
-* Good, because flexible and expressive
-* Good, because familiar from other CLI frameworks
-* Bad, because cannot inspect structure before execution
-* Bad, because harder to verify formally
-
-### Applicative Parser
-
-* Good, because structure is statically known
-* Good, because no side effects in definition
-* Good, because ideal for help generation
-* Bad, because less flexible than monadic
-
-### Builder Pattern Only
-
-* Good, because simple and familiar
-* Good, because works well in Ada
-* Bad, because doesn't address composition needs
-* Bad, because can be combined with applicative
-
-## Links
-
-* [optparse-applicative](https://hackage.haskell.org/package/optparse-applicative) - Haskell CLI library
-* Related to: FUNC-PARSE-001 (parsing requirements)
+* Parsing is a two-phase lexer and parser that consumes tokens in sequence
+  (`libs/cli/src/aclida-cli-parsing-parser.ads`, "Consume tokens sequentially
+  from lexer output") — see [ADR-0007](0007-lexer-parser-architecture.md).
+* Commands are declared through the `Root_Command` builder and the typed
+  argument factories (`New_Root_Command` in
+  `libs/cli/src/aclida-cli-commands-root_command.ads`); help is rendered from
+  that registered command model — see [ADR-0013](0013-root-command-entry-point.md).
