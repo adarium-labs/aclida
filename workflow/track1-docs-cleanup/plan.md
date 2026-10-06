@@ -6,9 +6,10 @@ human) → `oracle-passed` / `blocked`.
 
 ## Chain (this track does NOT use the code tasks — it is documentation work)
 
-- [ ] pass-1 — staleness map — in-progress (2026-10-06: two read-only
-  quotidien agents in parallel, ADR side → `pass1-adr.md`, requirements side
-  → `pass1-reqs.md`; orchestrator verifies both and assembles `staleness-map.md`)
+- [ ] pass-1 — staleness map — **gate** (2026-10-06: two read-only quotidien
+  agents, `pass1-adr.md` + `pass1-reqs.md`, verified by the orchestrator;
+  decision surface `staleness-map.md`; awaiting human answers Q-G1, Q-A1–A9,
+  Q-R0–R10 in `questions.md`)
 - [ ] pass-2 — ADR consolidation — blocked on pass-1 gate
 - [ ] pass-3 — requirements residue — blocked on pass-1 gate
 - [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — blocked on pass-2/3
