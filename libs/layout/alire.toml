@@ -9,17 +9,11 @@ tags = ["cli", "command-line", "spark", "framework"]
 
 [[depends-on]]
 anystrings = "~0.1.0"
-functional = "^4.0.0"
 gnatprove = "^15.1.0"
 sparklib = "^15.1.0"
-distance = "~0.1.0"
-termicap = "^1.0.0"
-umwi = "~0.1.0"
 aclida_style = "*"
 
 [[pins]]
 
-functional = { path = "../../../functional" }  # clone of abitofhelp/functional at 9795914
-termicap = { path = "../../../termicap" }  # clone of adarium-labs/termicap at 2883ec6
 anystrings = { path = "../../../anystring" }
 aclida_style = { path = "../style" }
