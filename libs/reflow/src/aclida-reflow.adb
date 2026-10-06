@@ -284,6 +284,45 @@ package body Aclida.Reflow is
                         I := I + 1;
                      end if;
                   end;
+               elsif I < Raw'Last and then Raw (I + 1) in ']' | 'P' | 'X' | '^' | '_' then
+                  --  String sequence: OSC (ESC ]), DCS (ESC P), SOS (ESC X),
+                  --  PM (ESC ^) or APC (ESC _).  The sequence ends at ST
+                  --  (ESC \) and, for OSC only, also at BEL.  The whole
+                  --  sequence is one opaque zero-width ANSI token.
+                  declare
+                     Is_Osc     : constant Boolean := Raw (I + 1) = ']';
+                     Seq_Start  : constant Positive := B_Last + 1;
+                     J          : Positive := I + 2;
+                     Term_Found : Boolean := False;
+                  begin
+                     Emit_Char (ESC_CHAR);
+                     Emit_Char (Raw (I + 1));
+                     while J <= Raw'Last loop
+                        if Raw (J) = ESC_CHAR and then J < Raw'Last and then Raw (J + 1) = '\' then
+                           Emit_Char (ESC_CHAR);
+                           Emit_Char ('\');
+                           J := J + 2;
+                           Term_Found := True;
+                           exit;
+                        elsif Is_Osc and then Raw (J) = Character'Val (7) then
+                           Emit_Char (Character'Val (7));
+                           J := J + 1;
+                           Term_Found := True;
+                           exit;
+                        else
+                           Emit_Char (Raw (J));
+                           J := J + 1;
+                        end if;
+                     end loop;
+                     if Term_Found then
+                        Push (Tk_Ansi, Seq_Start, B_Last);
+                        I := J;
+                     else
+                        --  Unterminated string sequence -- roll back and drop ESC.
+                        B_Last := Seq_Start - 1;
+                        I := I + 1;
+                     end if;
+                  end;
                elsif I < Raw'Last
                  and then Character'Pos (Raw (I + 1)) >= 16#40#
                  and then Character'Pos (Raw (I + 1)) <= 16#5F#
@@ -1232,6 +1271,41 @@ package body Aclida.Reflow is
                                  Prefix_End := J - 1;
                                  II := J;
                               else
+                                 II := II + 1;
+                              end if;
+                           end;
+                        elsif II < Raw_Text'Last
+                          and then Raw_Text (II + 1) in ']' | 'P' | 'X' | '^' | '_'
+                        then
+                           --  String sequence (OSC/DCS/SOS/PM/APC): one opaque
+                           --  zero-width token ending at ST (ESC \) or, for
+                           --  OSC only, BEL.  Never pushed on the style stack.
+                           declare
+                              Is_Osc     : constant Boolean := Raw_Text (II + 1) = ']';
+                              J          : Positive := II + 2;
+                              Term_Found : Boolean := False;
+                           begin
+                              while J <= Raw_Text'Last loop
+                                 if Raw_Text (J) = ESC_CHAR
+                                   and then J < Raw_Text'Last
+                                   and then Raw_Text (J + 1) = '\'
+                                 then
+                                    J := J + 2;
+                                    Term_Found := True;
+                                    exit;
+                                 elsif Is_Osc and then Raw_Text (J) = Character'Val (7) then
+                                    J := J + 1;
+                                    Term_Found := True;
+                                    exit;
+                                 else
+                                    J := J + 1;
+                                 end if;
+                              end loop;
+                              if Term_Found then
+                                 Prefix_End := J - 1;
+                                 II := J;
+                              else
+                                 --  Unterminated string sequence -- drop ESC.
                                  II := II + 1;
                               end if;
                            end;

@@ -64,6 +64,96 @@ package body Aclida_Reflow_Ansi_Tests is
    end Sgr_Combo_Reset;
 
    ---------------------------------------------------------------------------
+   --  ANSI string-sequence fixtures — OSC 8 hyperlinks, DCS, and helpers
+   --  used by the string-sequence regression tests.  All control bytes are
+   --  built from Character'Val so the fixtures are backend-agnostic.
+   ---------------------------------------------------------------------------
+
+   Esc_Byte : constant Character := Character'Val (27);
+   Bel_Byte : constant Character := Character'Val (7);
+   Lf_Byte  : constant Character := Character'Val (16#0A#);
+
+   --  OSC 8 hyperlink around a label, ST-terminated: ESC ] 8 ; ; URL ESC \
+   Osc_Open_St  : constant String := Esc_Byte & "]8;;https://x.org" & Esc_Byte & '\';
+   Osc_Close_St : constant String := Esc_Byte & "]8;;" & Esc_Byte & '\';
+
+   --  OSC 8 hyperlink around a label, BEL-terminated: ESC ] 8 ; ; URL BEL
+   Osc_Open_Bel  : constant String := Esc_Byte & "]8;;https://x.org" & Bel_Byte;
+   Osc_Close_Bel : constant String := Esc_Byte & "]8;;" & Bel_Byte;
+
+   --  DCS sequence: ESC P q ESC \
+   Dcs_Seq : constant String := Esc_Byte & "Pq" & Esc_Byte & '\';
+
+   --  Return True when Needle occurs as a contiguous substring of Haystack.
+   function Contains (Haystack : String; Needle : String) return Boolean is
+   begin
+      if Needle'Length = 0 or else Haystack'Length < Needle'Length then
+         return False;
+      end if;
+      for I in Haystack'First .. Haystack'Last - Needle'Length + 1 loop
+         if Haystack (I .. I + Needle'Length - 1) = Needle then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Contains;
+
+   --  Measure the visible width of Input as seen through the reflow Wrap API:
+   --  the smallest column budget at which Wrap emits a single line (no LF).
+   --  This deliberately exercises the reflow scanners, unlike a standalone
+   --  width helper, so an unrecognised OSC/DCS would inflate the result.
+   function Measured_Width (Input : String_Type) return Natural is
+   begin
+      for Candidate in 1 .. 256 loop
+         declare
+            Raw    : constant String := To_Latin_1 (Reflow.Wrap (Input, (Width => Candidate, others => <>)));
+            Has_Lf : Boolean := False;
+         begin
+            for Ch of Raw loop
+               if Ch = Lf_Byte then
+                  Has_Lf := True;
+                  exit;
+               end if;
+            end loop;
+            if not Has_Lf then
+               return Candidate;
+            end if;
+         end;
+      end loop;
+      return 0;
+   end Measured_Width;
+
+   --  Assert that Line carries every OSC introducer (ESC ]) together with a
+   --  terminator (ST = ESC \ or BEL) on the same line, i.e. no partial OSC.
+   procedure Assert_Osc_Terminated (Line : String; Message : String) is
+      I : Positive := Line'First;
+   begin
+      while I <= Line'Last loop
+         if Line (I) = Esc_Byte and then I < Line'Last and then Line (I + 1) = ']' then
+            declare
+               J     : Positive := I + 2;
+               Found : Boolean := False;
+            begin
+               while J <= Line'Last loop
+                  if Line (J) = Esc_Byte and then J < Line'Last and then Line (J + 1) = '\' then
+                     Found := True;
+                     exit;
+                  elsif Line (J) = Bel_Byte then
+                     Found := True;
+                     exit;
+                  end if;
+                  J := J + 1;
+               end loop;
+               Assert (Found, Message);
+               I := J + 1;
+            end;
+         else
+            I := I + 1;
+         end if;
+      end loop;
+   end Assert_Osc_Terminated;
+
+   ---------------------------------------------------------------------------
    --  Test Procedure Declarations
    ---------------------------------------------------------------------------
 
@@ -94,6 +184,13 @@ package body Aclida_Reflow_Ansi_Tests is
    --  @relation(FUNC-REFLOW-042)
    --  @relation(FUNC-REFLOW-043)
    procedure Test_Ansi_Golden_Round_Trip (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   --  String-sequence regression tests (OSC/DCS); no legacy requirement yet.
+   procedure Test_Ansi_Osc_St_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Osc_Bel_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Osc_Wrap_Not_Split (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Dcs_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Ansi_Osc_Unterminated_Drops_Esc (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -151,6 +248,27 @@ package body Aclida_Reflow_Ansi_Tests is
         (T,
          (Test_Ansi_Golden_Round_Trip'Access,
           AUnit.Format ("Ansi-042+043: golden round-trip fixture canonical spec s6.4")));
+
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ansi_Osc_St_Zero_Width'Access,
+          AUnit.Format ("Ansi-osc-st: OSC 8 hyperlink (ST) is zero-width in Wrap")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ansi_Osc_Bel_Zero_Width'Access,
+          AUnit.Format ("Ansi-osc-bel: OSC 8 hyperlink (BEL) is zero-width in Wrap")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ansi_Osc_Wrap_Not_Split'Access,
+          AUnit.Format ("Ansi-osc-wrap: OSC tokens are never split across wrapped lines")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ansi_Dcs_Zero_Width'Access,
+          AUnit.Format ("Ansi-dcs: DCS sequence ESC P q ESC backslash is zero-width in Wrap")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Ansi_Osc_Unterminated_Drops_Esc'Access,
+          AUnit.Format ("Ansi-osc-unterminated: unterminated OSC drops only ESC, like a CSI")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -414,6 +532,82 @@ package body Aclida_Reflow_Ansi_Tests is
    begin
       Assert_Equal (Result, Expected, "Ansi golden s6.4 fixture must match byte-for-byte");
    end Test_Ansi_Golden_Round_Trip;
+
+   --  String-sequence regression tests (OSC/DCS): every scanner must treat
+   --  ESC ] / ESC P / ESC X / ESC ^ / ESC _ ... ST|BEL as one opaque token.
+
+   procedure Test_Ansi_Osc_St_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      pragma Unreferenced (T);
+      Input : constant String_Type := Make_String ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
+      Width : constant Natural := Measured_Width (Input);
+   begin
+      Assert
+        (Width = 12,
+         "Ansi-osc-st: ST-terminated OSC 8 hyperlink must measure as ""see link now"" = 12 columns");
+   end Test_Ansi_Osc_St_Zero_Width;
+
+   procedure Test_Ansi_Osc_Bel_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      pragma Unreferenced (T);
+      Input : constant String_Type := Make_String ("see " & Osc_Open_Bel & "link" & Osc_Close_Bel & " now");
+      Width : constant Natural := Measured_Width (Input);
+   begin
+      Assert
+        (Width = 12,
+         "Ansi-osc-bel: BEL-terminated OSC 8 hyperlink must measure as ""see link now"" = 12 columns");
+   end Test_Ansi_Osc_Bel_Zero_Width;
+
+   procedure Test_Ansi_Osc_Wrap_Not_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      pragma Unreferenced (T);
+      Input      : constant String_Type := Make_String ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
+      Raw        : constant String := To_Latin_1 (Reflow.Wrap (Input, (Width => 6, others => <>)));
+      Line_Start : Positive := Raw'First;
+      Has_Lf     : Boolean := False;
+   begin
+      Assert (Contains (Raw, Osc_Open_St), "Ansi-osc-wrap: OSC open bytes must survive wrapping unchanged");
+      Assert (Contains (Raw, Osc_Close_St), "Ansi-osc-wrap: OSC close bytes must survive wrapping unchanged");
+      for I in Raw'Range loop
+         if Raw (I) = Lf_Byte then
+            Has_Lf := True;
+            if I > Line_Start then
+               Assert_Osc_Terminated
+                 (Raw (Line_Start .. I - 1), "Ansi-osc-wrap: no line may hold a partial OSC sequence");
+            end if;
+            Line_Start := I + 1;
+         end if;
+      end loop;
+      Assert (Has_Lf, "Ansi-osc-wrap: Width=6 must force a break so the no-split property is exercised");
+      if Line_Start <= Raw'Last then
+         Assert_Osc_Terminated
+           (Raw (Line_Start .. Raw'Last), "Ansi-osc-wrap: no line may hold a partial OSC sequence");
+      end if;
+   end Test_Ansi_Osc_Wrap_Not_Split;
+
+   procedure Test_Ansi_Dcs_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      pragma Unreferenced (T);
+      Input : constant String_Type := Make_String ("ab" & Dcs_Seq & "cd");
+      Width : constant Natural := Measured_Width (Input);
+   begin
+      Assert
+        (Width = 4, "Ansi-dcs: DCS sequence ESC P q ESC backslash must be zero-width, visible ""abcd"" = 4");
+   end Test_Ansi_Dcs_Zero_Width;
+
+   procedure Test_Ansi_Osc_Unterminated_Drops_Esc (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      pragma Unreferenced (T);
+      --  An unterminated OSC at end of text is handled exactly like an
+      --  unterminated CSI: roll back the partial sequence, drop the ESC and
+      --  rescan the following bytes as ordinary text.
+      Input : constant String_Type := Make_String ("ab" & Esc_Byte & "]8;;url");
+      Raw   : constant String := To_Latin_1 (Reflow.Wrap (Input, (Width => 80, others => <>)));
+   begin
+      Assert
+        (Raw = "ab]8;;url",
+         "Ansi-osc-unterminated: ESC must be dropped and the remaining bytes kept, like an unterminated CSI");
+   end Test_Ansi_Osc_Unterminated_Drops_Esc;
 
    ---------------------------------------------------------------------------
    --  Suite Function
