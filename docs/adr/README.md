@@ -19,18 +19,27 @@ ADRs are numbered sequentially:
 
 ## Status
 
-Each ADR has a status:
+Each ADR has a status (the `* Status:` header line holds exactly one of these values):
 - **proposed**: Under discussion
 - **accepted**: Decision has been made
-- **deprecated**: Decision has been superseded
-- **superseded**: Replaced by another ADR
+- **accepted, partially superseded**: Decision holds, except for the points a later ADR replaced (listed in its `* Superseded by:` line and annotated in place)
+- **deprecated**: Decision is no longer recommended, with no replacement
+- **superseded**: Replaced by another ADR (the file stays as a tombstone)
+
+## Links between ADRs
+
+Relations are declared in the header, right after `* Date:`, with only these terms:
+`* Supersedes:`, `* Superseded by:`, `* Amends:`, `* Amended by:`, `* Extends:`, `* Extended by:`.
+Each target names the point or section concerned, e.g. `* Amended by: ADR-0034 (§9)`.
+Every link is reciprocal: if ADR A says `Amends: B`, ADR B says `Amended by: A`.
+An ADR amended in place records the date in its `* Date:` line (`2026-09-28; amended 2026-09-29 (…)`).
 
 ## Index
 
 | ID | Title | Status |
 |----|-------|--------|
 | [0001](0001-record-architecture-decisions.md) | Record Architecture Decisions | accepted |
-| [0002](0002-use-applicative-pattern.md) | Use Applicative Pattern for Parser Composition | accepted |
+| [0002](0002-use-applicative-pattern.md) | Use Applicative Pattern for Parser Composition | superseded |
 | [0003](0003-spark-gold-target.md) | Target SPARK Gold Level for Core | accepted |
 | [0004](0004-local-priority-conflict-resolution.md) | Local Priority for Conflict Resolution | accepted |
 | [0005](0005-mono-repo-structure.md) | Mono-repo Structure with Separate Libraries | accepted |
@@ -42,22 +51,22 @@ Each ADR has a status:
 | [0011](0011-polymorphic-argument-hierarchy.md) | Polymorphic Argument Type Hierarchy | accepted |
 | [0012](0012-posix-short-option-compliance.md) | POSIX Short Option Syntax Compliance | accepted |
 | [0013](0013-root-command-entry-point.md) | Root Command Entry Point Pattern | accepted |
-| [0014](0014-shell-completion-architecture.md) | Shell Completion Architecture | proposed |
-| [0015](0015-ban-name-and-index-lookups-in-handlers.md) | Ban Name and Index Lookups in Handlers | proposed |
+| [0014](0014-shell-completion-architecture.md) | Shell Completion Architecture | accepted |
+| [0015](0015-ban-name-and-index-lookups-in-handlers.md) | Ban Name and Index Lookups in Handlers | accepted |
 | [0016](0016-discriminated-terminal-width-configuration.md) | Discriminated Terminal Width Configuration with Auto-Detection | accepted |
 | [0017](0017-pluggable-value-providers-instead-of-bundled-config-parsers.md) | Pluggable Value Providers Instead of Bundled Config Parsers | accepted |
 | [0018](0018-string-type-for-user-value-getters.md) | String_Type Return for User-Value Getters | accepted |
-| [0019](0019-terminal-output-abstraction.md) | Terminal Output Abstraction with Deferred-Style Buffer | implemented |
+| [0019](0019-terminal-output-abstraction.md) | Terminal Output Abstraction with Deferred-Style Buffer | accepted |
 | [0020](0020-provider-pattern-conventions.md) | Provider Pattern Conventions | accepted |
 | [0021](0021-radix-literals-front-end.md) | Radix_Literals as Multi-Radix Front-End to Vaton | accepted |
 | [0022](0022-explicit-topic-declaration-vs-handler-inference.md) | Explicit Topic Declaration vs. Inference from a Missing Handler | accepted |
-| [0023](0023-pivot-first-command-ir-export.md) | Pivot-First Command IR Export: Single Lossless JSON Artifact, x-aclida-* Namespace | accepted |
-| [0024](0024-renderers-as-external-schema-only-tools.md) | Man-Page and Markdown Renderers as External Schema-Only Tools | accepted |
-| [0025](0025-multi-format-doc-tool-crate.md) | Multi-Format External Documentation Tool Crate (One Crate, Format Selector) | accepted |
+| [0023](0023-pivot-first-command-ir-export.md) | Pivot-First Command IR Export: Single Lossless JSON Artifact, x-aclida-* Namespace | accepted, partially superseded |
+| [0024](0024-renderers-as-external-schema-only-tools.md) | Man-Page and Markdown Renderers as External Schema-Only Tools | accepted, partially superseded |
+| [0025](0025-multi-format-doc-tool-crate.md) | Multi-Format External Documentation Tool Crate (One Crate, Format Selector) | accepted, partially superseded |
 | [0026](0026-completion-polish-pivot-direction.md) | Completion Engine Polish with Deferred Pivot-Format Consumer | accepted |
 | [0027](0027-i18n-framework-agnostic-translation-seam.md) | Framework-Agnostic Translation Seam for User-Visible Messages | accepted |
 | [0028](0028-docgen-dogfooding-cli-dependency.md) | Docgen Dogfooding: `aclida-doc` Authored with the Aclida CLI Library | accepted |
-| [0029](0029-option-occurrence-policy.md) | Option Occurrence Policy: Arity per Occurrence, Single by Default | accepted |
+| [0029](0029-option-occurrence-policy.md) | Option Occurrence Policy: Arity per Occurrence, Single by Default | accepted, partially superseded |
 | [0030](0030-diagnostic-value-and-rendering.md) | Diagnostic Value Separate from Rendering, Spans on the Command Line | accepted |
 | [0031](0031-option-arity-surface.md) | Option Value Surface: Option_Arity, Optional Values, Delimiters, Default Hints | accepted |
 | [0032](0032-command-scoped-environment-variables.md) | Command-Scoped Standalone Environment Variables | accepted |

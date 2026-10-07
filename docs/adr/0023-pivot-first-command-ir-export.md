@@ -1,9 +1,9 @@
 # Pivot-First Command IR Export: Single Lossless JSON Artifact, `x-aclida-*` Namespace
 
-* Status: accepted, partially superseded by [ADR-0033](0033-ir-dialect-alignment-aclida-2.md)
-  (point 1 field-name list and the 1024 arity convention; dialect `aclida-2`)
+* Status: accepted, partially superseded
 * Deciders: Project maintainers
 * Date: 2026-09-24
+* Superseded by: ADR-0033 (point 1 field-name list, 1024 arity convention, `aclida-1` envelope, `parsingMode`/`x-aclida-topic` topic encoding)
 
 ## Context and Problem Statement
 
@@ -65,12 +65,16 @@ architectural commitments.
    (`name`, `description`, `longDescription`, `aliases`, `hidden`,
    `deprecated`, `deprecationMessage`, `parsingMode`, `options`,
    `arguments`, `subcommands`, `exitCodes`, `info`, `examples`).
+
+   > Superseded by ADR-0033 §1 and §3: only keys OpenCLI 0.1 defines stay unprefixed (`subcommands` became `commands`; `longDescription`, `deprecated`, `deprecationMessage`, `parsingMode` and `examples` became `x-aclida-*` keys; `x-aclida-topic` is removed).
 2. **JSON is the canonical syntax.** YAML is deferred (a valid YAML data
    model is cross-convertible later by consumers; the emitter stays
    single-syntax, hand-rolled, and dependency-free — no JSON/YAML library
    enters the dependency graph). Envelope markers: `"opencli": "0.1"`
    (matching the worked example the 84/84 conformance chain is maintained
    against) and `"schema": "aclida-1"` (the superset annex marker).
+
+   > Superseded by ADR-0033 §2: the marker is `"schema": "aclida-2"` (`libs/cli/src/aclida-cli-command-serialization.ads:201`), and `aclida-doc` rejects `aclida-1` (`libs/docgen/src/aclida_docgen-json_reader.adb:2648-2653`).
 3. **The engagement outcome governs upstream vs. dialect, not the emitter.**
    If OpenCLI accepts a contribution, downstream migration for consumers is
    a mechanical prefix-strip (`x-aclida-topic` → `topic`); the dump needs no
@@ -116,3 +120,8 @@ architectural commitments.
   exclusion Ids; the walker never resolves by name.
 * ADR-0022 (explicit topic declaration) — topics surface in the dump as
   `parsingMode: "topic"` + `x-aclida-topic: true`.
+
+  > Superseded by ADR-0033 §3: topics surface as `"x-aclida-parsing-mode": "topic"` (`libs/cli/src/aclida-cli-command-serialization.adb:1612`); `x-aclida-topic` is not emitted.
+* [ADR-0033](0033-ir-dialect-alignment-aclida-2.md) (IR dialect `aclida-2`) —
+  supersedes point 1, the 1024 arity convention, the `aclida-1` envelope and
+  the topic encoding.

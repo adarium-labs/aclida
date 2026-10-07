@@ -242,7 +242,7 @@ uv run --project engine/requirements --locked python tools/migration_check.py \
 
 A migration or authoring task that hits a decision only a human can make —
 no CONOPS leaf fits, two legacy requirements contradict each other, a status
-cannot be established — appends a question to `.ai/track0/questions.md`
-(`## Q<n> [<batch>] — <question>` then an empty `A<n>:` line) and continues
+cannot be established — appends a question to `workflow/<feature>/questions.md`
+(append-only; format in `workflow/README.md` § `questions.md`) and continues
 with the rest; it never invents a leaf, a behavior or a status to close the
 gap.

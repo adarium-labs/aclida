@@ -2,7 +2,9 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-10-01
+* Date: 2026-10-01; amended 2026-10-02 (ergonomics)
+* Supersedes: ADR-0029 (§1 optional values and minimum-0 arity, no declarable delimiter)
+* Amends: ADR-0028 (point 5)
 
 ## Context and Problem Statement
 
@@ -504,7 +506,9 @@ A follow-up after the first users of the surface:
 * Fixes KI-008, KI-012, KI-015 and the empty-value point of KI-036
   (`docs/improvement-backlog.md`).
 * Builds on [ADR-0029](0029-option-occurrence-policy.md) (per-occurrence
-  arity, split values counted).
+  arity, split values counted) and supersedes its §1 on optional values,
+  the minimum-0 arity precondition and the absence of a declarable
+  delimiter (§1–3 here).
 * Amends [ADR-0028](0028-docgen-dogfooding-cli-dependency.md) (point 5,
   "Accepted surface deltas").
 * Pivot keys: [ADR-0023](0023-pivot-first-command-ir-export.md)

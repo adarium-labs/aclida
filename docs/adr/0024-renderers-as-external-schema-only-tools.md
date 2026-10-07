@@ -1,8 +1,10 @@
 # Man-Page and Markdown Renderers as External Schema-Only Tools
 
-* Status: accepted
+* Status: accepted, partially superseded
 * Deciders: Project maintainers
 * Date: 2026-09-24
+* Superseded by: ADR-0025 (`aclida-man` binary name and packaging), ADR-0028 (rule 2, for the argv surface), ADR-0033 (`aclida-1` schema marker)
+* Extended by: ADR-0035 (documentation facts read from the IR)
 
 ## Context and Problem Statement
 
@@ -11,6 +13,8 @@ subcommand emits, from day one, a single lossless document in the OpenCLI +
 Aclida superset schema (`"schema": "aclida-1"`), with Aclida-only facets
 under `x-aclida-*` keys. MAN-PAGE-GEN (now `status=next` in the roadmap)
 and MARKDOWN-DOC-GEN are the next two consumers in the T3 doc band.
+
+> Superseded by ADR-0033 §2: the dump carries `"schema": "aclida-2"` (`libs/cli/src/aclida-cli-command-serialization.ads:201`).
 
 During the ENV-PREFIX-RUNTIME-BINDING wrap-up (2026-09-24), the maintainer
 raised the question of *where* the man-page renderer should live:
@@ -85,6 +89,8 @@ zero code impact*.
    `myapp __dump-registry | aclida-man > myapp.1`. Aclida's own in-framework
    help/markdown rendering keeps using the in-memory Help IR (ADR-0023);
    these tools serve *external* consumers and package builds.
+
+   > Superseded by ADR-0025 §1 and §5: one multi-format tool, crate `libs/docgen`, binary `aclida-doc` (`libs/docgen/aclida_docgen.gpr:20`), format chosen with `--format man|markdown`.
 2. **Schema-only implementation — no UI-library coupling.** The renderer
    parses the published document and nothing else: `"opencli": "0.1"`,
    `"schema": "aclida-1"`, the superset fields, and `x-aclida-*` extension
@@ -93,6 +99,10 @@ zero code impact*.
    utilities crate (`libs/common`) is permitted. The hand-rolled JSON
    reader is a strict, purpose-built reader of this known schema,
    consistent with the emitter's no-JSON-dependency decision (ADR-0023).
+
+   > Superseded by ADR-0033 §2: the schema marker is `aclida-2`; `aclida-doc` rejects `aclida-1` (`libs/docgen/src/aclida_docgen-json_reader.adb:2648-2653`).
+
+   > Superseded by ADR-0028 §1 and §6: the tool's command-line surface (`aclida_docgen-command`, `-command_handlers`, `-options`) is built with `Aclida.CLI.*` (`libs/docgen/src/aclida_docgen-command.ads:43-46`); only the dump data path stays schema-only.
 3. **In-repo today, extraction is a move, not a port.** The tool ships as a
    tool crate in the mono-repo while Aclida is pre-release with a moving
    schema (single CI, no cross-repo sync). Because of rule 2, extraction —
@@ -136,6 +146,10 @@ zero code impact*.
 ## Links
 
 * [ADR-0023](0023-pivot-first-command-ir-export.md) — pivot-first dump; the artifact these tools consume.
+* [ADR-0025](0025-multi-format-doc-tool-crate.md) — supersedes the `aclida-man` binary name and per-format packaging (one crate, one `aclida-doc` binary, `--format`).
+* [ADR-0028](0028-docgen-dogfooding-cli-dependency.md) — supersedes rule 2 for the tool's argv surface (docgen depends on `aclida_cli`).
+* [ADR-0033](0033-ir-dialect-alignment-aclida-2.md) — supersedes the `aclida-1` schema marker (`aclida-2`).
+* [ADR-0035](0035-documentation-facts-in-the-ir.md) — extends this decision: documentation facts are read from the IR.
 * [ADR-0006](0006-generic-string-abstraction.md) — String abstraction for the core libs; the schema-only tool is not bound to `Aclida.CLI` APIs (see rule 2).
 * Roadmap: MAN-PAGE-GEN (next), MARKDOWN-DOC-GEN, DOC-PIVOT (owns spec publication and the extraction trigger).
 * `existing/spec-cli/` (separate repo, read-only reference) — superset schema annex, worked example, workbench renderers and goldens.

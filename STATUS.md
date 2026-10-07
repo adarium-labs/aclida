@@ -1,218 +1,102 @@
 # Project Status
 
-> Last updated: 2026-10-06
+> Last updated: 2026-10-07
 
-## Track 0 Complete — Foundry verification spine merged (ec434a0)
+## What Aclida is
 
-Track 0 of `docs/plans/2026-10-05-pre-release-verification.md` is merged to
-main and pushed. The verification spine now matches GNAT Foundry:
-Intersection (vendored engines, Apache-2.0 OR CC-BY-4.0, NOTICE.md):
+Aclida is a CLI framework for Ada 2022 and SPARK, in the spirit of clap, cobra
+and click. It is a mono-repo of Alire crates under `libs/`: the CLI library
+(`cli`), shared utilities (`common`), terminal styling (`style`), text reflow
+(`reflow`), layout (`layout`), the terminal abstraction (`aclida_terminal`) and
+the external documentation tool (`docgen`). It is pre-release: no published
+version and no external users yet, so breaking changes are free (`AGENTS.md`).
 
-- **CONOPS** (`requirements/conops.md`, 23 traced leaves) — signed by Q.
-  DAUPRAT, with waivers 7.3/7.4/8.1 signed
-- **Requirements**: 478 legacy StrictDoc REQs migrated to EARS
-  (`requirements/hlr|llr|backlog/`), lineage 400 one-to-one + 71 split, 0
-  lost; status audit: 680 implemented, 33 in backlog, 2 undetermined
-  (FUNC-MKDN-020, NFR-COMPAT-002 → Track 1). Frozen `.sdoc` baseline kept
-  for the lineage check; map: `docs/requirements-migration-map.md`
-- **Workflow**: foundry task/oracle model in `engine/workflow/` (12 tasks,
-  thin agents for claude/codex/opencode), `/dev` rewritten on the same
-  specs, run state in `workflow/<feature>/`
-- **Oracles** (gmake): `validate-reqs`, `trace-check`,
-  `check-workflow`, `all-coverage` (6 crates, stmt+MC/DC via gnatcov:
-  85.5% stmt / 55.9% MC/DC, 4,029 violations → Track 2),
-  `prove-report` (`common`: 396/440 checks proved, 44 unproved → Track 3),
-  `report` (Sphinx/MyST HTML, green end-to-end)
-- **CI**: requirements job enabled; trace-check and coverage jobs staged,
-  disabled pending sibling-checkout cloning on the runner
+## Verification spine (Track 0, merged ec434a0)
 
-Next: Tracks 1 (docs/ADR cleanup), 2 (multi-agent review campaign), 3
-(SPARK prep) per the plan.
+Requirements are EARS YAML under `requirements/` (CONOPS → HLR → LLR, plus a
+backlog), traced to tests by `--@covers` tags. The gates run through the root
+`Makefile` (`gmake validate-reqs`, `trace-check`, `test`, `prove`,
+`all-coverage`, `report`). The task chain of `engine/workflow/` drives
+feature work. The legacy StrictDoc `.sdoc` files are kept for lineage only
+(`docs/requirements-migration-map.md`).
 
----
+## Pre-release campaign
 
-## Current Phase: Phase 7.7 Complete - Ready for Phase 8
+Plan: `docs/plans/2026-10-05-pre-release-verification.md`.
 
-Phase 7.7 (POSIX Compliance & Type Safety) is complete. The framework now has comprehensive CLI parsing capabilities with POSIX compliance, type-safe handlers, and organized help output.
+| Track | Scope | State |
+|-------|-------|-------|
+| 0 | Workflow merge (foundry spine) | Merged (ec434a0) |
+| 1 | Docs / ADR / requirements cleanup | At its final gate on branch `track1-docs-cleanup` (passes 1–4; run state in `workflow/track1-docs-cleanup/`) |
+| — | Code findings that make CI green (X1–X4) | Done on branch `fix/ci-green-code-findings`, verified, **not merged** |
+| 2 | Multi-agent code review campaign | Not started |
+| 3 | SPARK prep (surgical scoping) | Not started |
 
-## Overview
+Queued for Track 2 (`workflow/track1-docs-cleanup/plan.md` § Queued for
+Track 2):
 
-| Area | Status | Progress | Notes |
-|------|--------|----------|-------|
-| CLI Library | **Implemented** | 95% | Core features complete, 590+ tests |
-| Documentation | In Progress | 70% | Technical docs updated, user docs pending |
-| Requirements | Implemented | 85% | 53 functional requirements, 31 implemented |
-| Architecture | Complete | 100% | arc42 sections current |
-| ADRs | Complete | 100% | 13 ADRs documented |
-| SPARK Verification | Partial | 60% | 77 lexer proofs, more targeted for Phase 8 |
-| Prompts Library | Not Started | 0% | Future |
-| Console Library | Not Started | 0% | Future |
-| Progress Library | Not Started | 0% | Future |
+- A distinct declared exit status for hook rejections. Today the usage-error
+  code is returned. The target is `requirements/backlog/llr/llr_3_hooks_backlog.yaml`
+  statement 2.
+- The exception error channel (X3), proposal on `fix/ci-green-code-findings`.
+- `aclida_style` as the only provider of the root `Aclida` package.
+- Broad `--@covers` re-tagging (TAG-GAP lines).
 
-## Test & Coverage Status
+After both branches merge: re-run `gmake trace-check`, promote
+`llr_36_reflow_ansi_backlog.1`, and retag the five pending reflow tests.
 
-| Metric | Value |
-|--------|-------|
-| Total Tests | 590+ |
-| Tests Passing | 100% |
-| Code Coverage | ~80% |
-| SPARK Proofs (Lexer) | 77 verified |
+## Roadmap
 
-## Implemented Features
+The roadmap is `existing/frameworks-analysis/roadmap.json` (local, git-ignored),
+read through `tools/roadmap.ts`.
 
-### Phase 7.5 - API Refactoring (Complete)
-- [x] Polymorphic argument hierarchy (Abstract_Argument, Argument, Option, Flag)
-- [x] Root_Command with Run() entry point
-- [x] Command handlers with Execution_Context
-- [x] Variadic separator (++)
-- [x] Enhanced help generation (arity, allowed values, defaults)
-- [x] Type-safe handler values
+- 81 features: 67 done, 11 pending, 3 skipped. No feature has status `next`.
+- Pending, tier 3: DOC-PIVOT-OPENCLI.
+- Pending, tier 4: INTERACTIVE-PROMPTS, PASSWORD-PROMPTS, CONFIRM-PROMPTS,
+  CHOICE-PROMPTS, TERM-WIDTH-DETECT, UNICODE-SUPPORT, PROGRESS-BARS, SPINNERS,
+  MULTI-PROGRESS, TERMINAL-LAYOUT.
 
-### Phase 7.6 - Critical Fixes (Complete)
-- [x] Space-separated option values (--port 3000)
-- [x] Short flag resolution (-d → debug)
-- [x] Nested subcommand support (remote add)
+## Tests and proof
 
-### Phase 7.7 - POSIX Compliance & Type Safety (Complete)
-- [x] POSIX short option syntax (-p1234, -vp1234)
-- [x] POSIX character set for short options
-- [x] Type-safe handler value access (auto-conversion)
-- [x] Validation before handler invocation
-- [x] Long_Description for commands
-- [x] Built-in help and version subcommands
-- [x] Deferred help/version flag conflict resolution
-- [x] Allowed values and deprecation display in help
-- [x] Command categories for organized help
-- [x] Option categories for organized help
-- [x] Epilogue field for help output
+AUnit tests on the `standard` back end, branch `track1-docs-cleanup`:
 
-### Earlier Phases (Complete)
-- [x] Foundation layer (Results, Containers, String operations)
-- [x] Lexer/Parser architecture (ADR-0007)
-- [x] Type system with constrained types (ADR-0009)
-- [x] Validation framework with chains
-- [x] Command structure and subcommand hierarchy
-- [x] Help generation system
-- [x] Error formatting with typo suggestions
-- [x] Unit and integration test suites
+| Crate | Tests |
+|-------|-------|
+| cli | 1938 |
+| docgen | 310 |
+| style | 172 |
+| reflow | 82 (87 on `fix/ci-green-code-findings`) |
+| common | 78 |
+| aclida_terminal | 28 |
 
-## Phase Breakdown
+- **Proof** (`tools/prove.sh`, crate by crate). `reflow` and `layout` prove.
+  `libs/cli` fails SPARK legality before any proof (KI-039,
+  `docs/known-issues.md`). The script header states that the other crates
+  pass; this was not re-run for this page.
+- **Target**: the verification ladder of ADR-0003.
 
-### Phases 1-7.7: Complete
+## Requirements and ADRs
 
-All foundation, parsing, type system, CLI features, and POSIX compliance work is complete.
+- **Corpus**: 688 statements (HLR 117, LLR 571) — 667 implemented,
+  17 approved, 4 draft.
+- **Lineage**: 478 legacy UIDs, 0 lost.
+- **Checks**: `gmake validate-reqs`; rules in `requirements/README.md`.
+- **ADRs**: 35, indexed in `docs/adr/README.md`.
 
-### Phase 8: Documentation & Polish (Next)
+## Known blockers
 
-| Task | Status | Notes |
-|------|--------|-------|
-| Task 8.1: Synchronize technical docs | **Current Task** | This task |
-| Task 8.2: User documentation | Not Started | Tutorials, guides |
-| Task 8.3: API documentation | Not Started | Package-level docs |
-| Task 8.4: Example applications | Partial | Several examples exist |
-| Task 8.5: Performance optimization | Not Started | - |
+- **CI**: the first job (`scripts/check-no-ada-text-io.sh`) fails on `main`
+  and on this branch, and passes on `fix/ci-green-code-findings`. It stays
+  red until that branch merges.
+- **KI-039**: `libs/cli` does not pass GNATprove (`docs/known-issues.md`).
 
-### Future Phases
+## Authoritative sources
 
-| Phase | Description | Status |
-|-------|-------------|--------|
-| Phase 9 | Shell completion generation | Planned |
-| Phase 10 | Environment variable mapping | Planned |
-| Phase 11 | Configuration file support | Planned |
-| Phase 12 | Interactive prompts library | Planned |
-
-## Requirements Status
-
-Summary from StrictDoc requirements:
-
-| Category | Total | Draft | Implemented |
-|----------|-------|-------|-------------|
-| Vision (VIS) | 6 | 0 | 6 |
-| Functional (FUNC) | 53 | 22 | 31 |
-| Non-Functional (NFR) | 18 | 12 | 6 |
-| **Total** | **77** | **34** | **43** |
-
-### Functional Requirements by Area
-
-| Area | Implemented | Total | Coverage |
-|------|-------------|-------|----------|
-| Command Structure (FUNC-CMD-*) | 12 | 16 | 75% |
-| Argument Parsing (FUNC-PARSE-*) | 12 | 22 | 55% |
-| Validation (FUNC-VAL-*) | 7 | 9 | 78% |
-| Help Generation (FUNC-HELP-*) | 8 | 11 | 73% |
-
-## Architecture Decision Records
-
-ADRs documented in `/docs/adr/`:
-
-| ADR | Title | Status |
-|-----|-------|--------|
-| ADR-0001 | Record Architecture Decisions | Accepted |
-| ADR-0002 | Applicative Pattern for Parser Composition | Accepted |
-| ADR-0003 | SPARK Gold Target for Core | Accepted |
-| ADR-0004 | Local Priority for Conflict Resolution | Accepted |
-| ADR-0005 | Mono-repo Structure | Accepted |
-| ADR-0006 | Generic String Abstraction | Accepted |
-| ADR-0007 | Lexer+Parser Architecture | Accepted |
-| ADR-0008 | Vaton Library Integration | Accepted |
-| ADR-0009 | Generic Type System Approach | Accepted |
-| ADR-0010 | Functional Library for Result Types | Accepted |
-| ADR-0011 | Polymorphic Argument Type Hierarchy | Accepted |
-| ADR-0012 | POSIX Short Option Syntax Compliance | Accepted |
-| ADR-0013 | Root Command Entry Point Pattern | Accepted |
-
-## Package Structure
-
-```
-libs/
-├── common/           # Shared utilities (Results, Containers, Strings)
-│   ├── src/
-│   └── tests/        # Common library tests
-│
-└── cli/              # Core CLI library
-    ├── src/          # Implementation
-    │   └── aclida-cli-*.ads/adb
-    ├── tests/        # CLI library tests (590+ tests)
-    └── examples/     # Example applications
-        ├── flags_demo/
-        ├── options_demo/
-        ├── validation_app/
-        ├── git_like_app/
-        ├── package_manager_app/
-        └── subcommands_app/
-```
-
-## Blockers & Risks
-
-| Risk | Impact | Mitigation | Status |
-|------|--------|------------|--------|
-| SPARK compatibility | Medium | Core packages verified | Addressed |
-| External dependencies | Low | Vaton, distance lib integrated | Done |
-| User adoption | High | Quality docs needed | In Progress |
-| API stability | Medium | Comprehensive test suite | Mitigated |
-
-## How to Contribute
-
-1. Review requirements in `/docs/requirements/`
-2. Comment on ADRs in `/docs/adr/`
-3. Review architecture in `/docs/architecture/`
-4. Run tests: `alr build && ./bin/aclida_cli_tests`
-5. Suggest improvements via GitHub Issues
-
-## Milestones
-
-| Milestone | Description | Status |
-|-----------|-------------|--------|
-| Foundation Layer | Strings, Results, Containers | **Complete** |
-| Core Parsing | Lexer, Parser, Type System | **Complete** |
-| MVP Features | Commands, Options, Help, Validation | **Complete** |
-| POSIX Compliance | Guideline 5, short option syntax | **Complete** |
-| Type-Safe Handlers | Execution_Context, typed access | **Complete** |
-| Technical Documentation | Requirements, ADRs, arc42 | **In Progress** |
-| User Documentation | Tutorials, guides, examples | Not Started |
-| SPARK Verification | Gold/Silver proofs complete | Partial |
-| Stable Release | v1.0.0 with full documentation | Not Started |
-
----
-
-*This file is manually updated. For detailed requirements status, see the StrictDoc output in `/docs/requirements/`.*
+| Topic | File |
+|-------|------|
+| Plan and tracks | `docs/plans/2026-10-05-pre-release-verification.md` |
+| Track 1 run state | `workflow/track1-docs-cleanup/plan.md` |
+| Requirements | `requirements/`, `requirements/README.md` |
+| Decisions | `docs/adr/README.md` |
+| Known issues | `docs/known-issues.md` |
+| Roadmap | `tools/roadmap.ts` |

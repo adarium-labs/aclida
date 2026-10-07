@@ -7,38 +7,38 @@ Explanation documentation is **understanding-oriented** and provides background,
 - **[Design Philosophy](design-philosophy.md)**
   Why Aclida exists and its guiding principles
 
-- **[API Design Choices](api-design.md)**
+- **API Design Choices** (planned)
   Why the API looks the way it does
 
-- **[Comparison with Other Frameworks](comparison.md)**
+- **Comparison with Other Frameworks** (planned)
   How Aclida differs from Clap, Cobra, etc.
 
 ## Architecture
 
-- **[Parsing Algorithm](parsing.md)**
+- **Parsing Algorithm** (planned)
   How argument parsing works internally
 
-- **[Command Tree](command-tree.md)**
+- **Command Tree** (planned)
   How commands and sub-commands are organized
 
-- **[Context Propagation](context.md)**
+- **Context Propagation** (planned)
   How values flow through the command hierarchy
 
 ## SPARK & Verification
 
-- **[SPARK Integration](spark.md)**
+- **SPARK Integration** (planned)
   Why and how we use SPARK for verification
 
-- **[Proven Properties](proofs.md)**
+- **Proven Properties** (planned)
   What properties are formally verified
 
 ## Patterns & Practices
 
-- **[Applicative Pattern](applicative.md)**
-  The functional programming pattern used for composition
+- **Why Not an Applicative Parser** (planned)
+  The optparse-applicative style was considered and never built (ADR-0002, superseded by ADR-0007 and ADR-0013)
 
-- **[Builder Pattern](builder.md)**
-  How the fluent API is implemented
+- **Root Command Registration** (planned)
+  How `New_Root_Command` and the captured-handle factories declare a command (ADR-0013, ADR-0015)
 
-- **[Error Handling Strategy](errors.md)**
+- **Error Handling Strategy** (planned)
   How errors are detected, reported, and recovered

@@ -187,7 +187,7 @@ package body Aclida_Reflow_Indent_Dedent_Tests is
 
    --  @relation(FUNC-REFLOW-026)
    procedure Test_Dedent_Common_Prefix_Stripped (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: BACKLOG, verifies FUNC-REFLOW-026 migrated to llr_34_reflow_indent_dedent_backlog.1
+      --@covers llr_34_reflow_indent_dedent.2
       pragma Unreferenced (T);
       --  Both lines share two leading spaces.
       Input    : constant String_Type := Make_String ("  line1") & LF & Make_String ("  line2");

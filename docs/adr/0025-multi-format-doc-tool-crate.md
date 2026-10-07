@@ -1,8 +1,10 @@
 # Multi-Format External Documentation Tool Crate (One Crate, Format Selector)
 
-* Status: accepted
+* Status: accepted, partially superseded
 * Deciders: Project maintainers
 * Date: 2026-09-25
+* Supersedes: ADR-0024 (`aclida-man` binary name and packaging)
+* Superseded by: ADR-0028 (rule 3)
 
 ## Context and Problem Statement
 
@@ -41,6 +43,8 @@ with a format selector?
   `Aclida.CLI.*` imports, dump-only input — is orthogonal to how many
   formats one binary offers. This ADR refines packaging, not the seam.
 
+  > Superseded by ADR-0028: the "no `Aclida.CLI.*` imports" part no longer holds for the tool's argv surface (see rule 3 below).
+
 ## Considered Options
 
 * **Option A — per-format tool crates over a shared core crate.**
@@ -63,6 +67,8 @@ C placement decision remains the governing one).
    `aclida-man` name and binary are superseded). It exposes **one binary**
    with a format selector (e.g. `--format man|markdown`; exact spelling is a
    technical-specification decision).
+   Resolved: the crate is `libs/docgen` and its binary is `aclida-doc`
+   (`libs/docgen/aclida_docgen.gpr:20`); the selector is `--format`.
 2. **Renderers are siblings over a shared schema core.** The strict
    `Json_Reader`, `Model`, `Writer`, `Options`/exit-code surface, and
    `Errors` are shared; each format is a renderer module (e.g.
@@ -72,6 +78,8 @@ C placement decision remains the governing one).
 3. **Schema-only rule unchanged (ADR-0024 rule 2).** No `Aclida.CLI.*`
    import; only `libs/common` permitted; hand-rolled strict reader; the
    existing no-coupling check covers every renderer's closure.
+
+   > Superseded by ADR-0028 §1 and §6: docgen depends on `aclida_cli` for its command-line surface (`libs/docgen/src/aclida_docgen-command.ads:43-46`); `libs/docgen/scripts/check_no_coupling.sh` now checks that the dump data path stays schema-only and that cli never depends on docgen.
 4. **Golden and gate discipline unchanged.** One `test-data/` root holds the
    pinned producer dumps and per-format golden trees; real-producer fixtures,
    explicit reviewed regeneration, best-effort parse/lint gates with visible
@@ -108,5 +116,6 @@ C placement decision remains the governing one).
 
 * [ADR-0023](0023-pivot-first-command-ir-export.md) — the dump artifact this tool consumes.
 * [ADR-0024](0024-renderers-as-external-schema-only-tools.md) — external, schema-only placement (Option C); refined here from per-format to multi-format.
+* [ADR-0028](0028-docgen-dogfooding-cli-dependency.md) — supersedes rule 3: the tool's argv surface is built with `aclida_cli`.
 * Roadmap: MARKDOWN-DOC-GEN (the feature that triggers this refactor), MAN-PAGE-GEN (reconciled), DOC-PIVOT (extraction trigger).
-* `docs/requirements/markdown-docs.sdoc` — REQ-MKDN-001/003/006 realize this decision.
+* lineage: `docs/requirements/markdown-docs.sdoc` (live: `requirements/llr/llr_23_markdown_docs.yaml`) — REQ-MKDN-001/003/006 realize this decision.

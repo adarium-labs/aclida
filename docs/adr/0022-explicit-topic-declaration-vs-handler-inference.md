@@ -132,11 +132,12 @@ make a no-handler command valid for direct invocation.
 
 ## Links
 
-* Implements: REQ-TOPIC-001..009 (`docs/requirements/02-functional/cli/help-topics.sdoc`)
+* Implements: REQ-TOPIC-001..009 (lineage: `docs/requirements/02-functional/cli/help-topics.sdoc`;
+  live: `requirements/llr/llr_13_help_topics.yaml`)
 * Technical design: `docs/tech-specs/help-topics.md`
 * Follows the structural pattern of: ADR-0011 (polymorphic argument
   hierarchy — declared, compiler-checked command metadata)
-* Related to: ADR-0013 (root command entry point), ADR-0015 (band on
+* Related to: ADR-0013 (root command entry point), ADR-0015 (ban on
   name/index lookups — the bypass uses the resolved command value, not
   name lookups)
 * Roadmap: HELP-TOPICS (tier T3)

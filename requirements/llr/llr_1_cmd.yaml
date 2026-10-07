@@ -99,7 +99,7 @@ description:
       * a direct-mode command may have sub-commands;
       * before its positional arguments are bound, its first positional word
         before ``--`` that names a visible sub-command (built-ins included) is
-        a command word (FUNC-PARSE-027, amended);
+        a command word (llr_8_parse.39, amended);
       * ``--`` passes the word as a value.
 
       Examples:
@@ -291,13 +291,14 @@ description:
       Acceptance criteria:
 
       1. A missing required option ``--output`` with two ``Capture`` sinks
-         returns ``Exit_Usage_Error``; the stderr sink holds ``Validation
-         failed:`` then ``--output: required option is missing``; the stdout sink
-         is empty.
+         returns ``Exit_Usage_Error``; the stderr sink holds the ADR-0030
+         diagnostic ``error: the option '--output' is required`` with its
+         command-line excerpt; the stdout sink is empty.
       2. ``app --help`` with two ``Capture`` sinks leaves the root help text in
          the stdout sink, an empty stderr sink and ``Exit_Success``.
-      3. ``app --bogus`` in Strict mode leaves ``Error: Unknown option
-         'bogus'.`` in the stderr sink and ``Exit_Usage_Error``.
+      3. ``app --bogus`` in Strict mode leaves the ADR-0030 diagnostic
+         ``error: unknown option '--bogus'`` with its command-line excerpt in
+         the stderr sink and returns ``Exit_Usage_Error``.
       4. After a call with injected sinks, a run through the ``Run (Root,
          Argv)`` overload does not write into the previous capture sinks.
       5. ``app completion --install bash`` with ``HOME`` (and ``XDG_*``)

@@ -1,8 +1,8 @@
 # Terminal Output Abstraction with Deferred-Style Buffer
 
-* Status: implemented (commits 91b54c5, c932fdb, 742e22f, 8559f06, 799a0fc, 517aaf4)
+* Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-06-20 (proposed); accepted 2026-06-25; implemented 2026-06-26 (T8 Phase 2a + T8b + T8c + T8d)
+* Date: 2026-06-20 (proposed); accepted 2026-06-25; implemented 2026-06-26 (T8 Phase 2a + T8b + T8c + T8d, commits 91b54c5, c932fdb, 742e22f, 8559f06, 799a0fc, 517aaf4); amended 2026-10-06 (Text_IO exceptions, Style.Render)
 
 ## Context and Problem Statement
 
@@ -17,18 +17,18 @@ Five files are affected (Bucket F): `aclida-cli-help-formatters.adb` (716 LOC, l
 
 How should the framework expose a terminal-output abstraction so that the help renderer, error formatter, and shell-completion generators can stay encoding-aware (carrying `String_Type` content) end-to-end, while still emitting valid ANSI-styled output at the very last moment, through the anystrings backend's own I/O entry point?
 
-This ADR specifies the abstraction. **Implementation is deferred to track T8.** This track produces only the public spec stub `libs/aclida_terminal/src/aclida-terminal.ads` (compiles, raises `Program_Error` from every body), the migration plan for the five Bucket F files, and the design rationale below.
+This ADR specifies the abstraction, the migration plan for the five Bucket F files, and the design rationale below. Track T8 implemented it: `libs/aclida_terminal/src/aclida-terminal.ads` and its body `libs/aclida_terminal/src/aclida-terminal.adb` are complete, and the Bucket F ports are listed in "Implementation Notes".
 
 ## Decision Drivers
 
-* **Backend portability**: code under the new package must compile and behave identically on all four anystrings backends (`standard`, `wide_string`, `wide_wide_string`, `uxstring`). Writing through `String_Types.Text_IO` rather than `Ada.Text_IO` is the only way to honour the backend's encoding semantics at the I/O boundary.
+* **Backend portability**: code under the new package must compile and behave identically on every anystrings backend the build accepts (`standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`; `libs/cli/aclida_cli.gpr:13-14`). Writing through `String_Types.Text_IO` rather than `Ada.Text_IO` is the only way to honour the backend's encoding semantics at the I/O boundary.
 * **No interleaved ANSI in user-composed `String_Type`**: the structural cause of the bug class must be eliminated, not patched per-site.
 * **SPARK Gold posture** (ADR-0003): the styled-content value type and width measurement should be `SPARK_Mode => On`; only I/O may be `Off`.
 * **Reuse existing internal primitives**: `Aclida.Style` (capability-aware styling), `Termicap.Capabilities` (TTY + color + size detection), `String_Types.Text_IO` (backend-agnostic I/O), and `Aclida.Defaults.Resolved_Terminal_Width` (single width authority per ADR-0016) must not be duplicated.
 * **One API for two shapes**: build-then-print help texts (multi-KB) and one-shot error messages (tens of bytes) must share one representation, with no ceremony for the small case.
 * **Reusability across crates**: the abstraction will be consumed by `aclida_cli` first, but also by future `aclida_prompts` and `aclida_progress` crates. It must therefore live as a sibling crate, not nested inside `aclida_cli`.
 * **Testability**: rendered output must be inspectable without a TTY (a capture sink) and without global state.
-* **Pre-1.0 freedom**: no backwards-compatibility shims, no deprecation cycles. The legacy `Aclida.Style.Render` is deleted when its last caller migrates.
+* **Pre-1.0 freedom**: no backwards-compatibility shims, no deprecation cycles. The legacy `Aclida.Style.Render` is deleted when its last caller migrates. *(Amended 2026-10-06: `Render` was not deleted; see "Amendment 2026-10-06" below.)*
 * **No new ANSI library**: capability detection stays in `Termicap`, ANSI byte production stays in `Aclida.Style` (with a small refactor — see Consequences).
 
 ## Considered Options
@@ -54,7 +54,7 @@ Chosen option: **Option A — Deferred-style buffer, hosted in sibling crate `li
 * The sibling-crate placement frees future consumers (`aclida_prompts`, `aclida_progress`, downstream user apps) to depend on `aclida_terminal` without dragging `aclida_cli`.
 * Prior art validates the shape: picocli's `Help.Ansi.Text` and Python `rich`'s `Text` + `Segment` are deferred-style buffers; both ship at far greater scale than Aclida targets. Ratatui's `Span` is the same idea at finer granularity.
 
-The package gains the API surface sketched in `libs/aclida_terminal/src/aclida-terminal.ads` (this track's deliverable). The body raises `Program_Error` from every subprogram; T8 implements it.
+The package exposes the API surface declared in `libs/aclida_terminal/src/aclida-terminal.ads`; T8 implemented the body in `libs/aclida_terminal/src/aclida-terminal.adb` (commit c932fdb).
 
 ### Refined Structural Invariant
 
@@ -68,16 +68,16 @@ The pure-ASCII ANSI escape subsequences returned by `Aclida.Style.Prefix_For` / 
 * `Buffer_To_ST` (the `Decode_UTF_8 + To_String_Type` fallback in `help-renderer.adb`, lines 50–51) and the `As_UTF_8` accumulator pattern are deleted: `String_Type` flows end-to-end inside `Terminal_Buffer.Text`.
 * `Display_Width` is the single width abstraction consumed by T7 (`help-layout` redesign). The future UAX-11 width upgrade (likely via `umwi`) is internal to this package and never touches T7's call sites.
 * The `Capture` sink gives AUnit a deterministic, TTY-independent way to test styled output via `Captured (T)` or the test-only `Render_To_String_Type`.
-* All I/O goes through `String_Types.Text_IO`, so the OS-level encoding is whatever the backend defines for the current `STRING_TYPE` build configuration. The terminal package introduces no second encoding decision; `Ada.Text_IO` is never imported.
+* All I/O goes through `String_Types.Text_IO`, so the OS-level encoding is whatever the backend defines for the current `STRING_TYPE` build configuration. The terminal package introduces no second encoding decision; `Ada.Text_IO` is never imported by `Aclida.Terminal`.
 * Migration is incremental and file-by-file: five steps, each ending with `alr build` clean and a smoke build under a wide backend.
-* `Aclida.Terminal` subsumes the ~25 direct `Ada.Text_IO.Put` / `Put_Line` calls in `aclida-cli-commands-root_command.adb`. A CI grep rule at the end of T8 enforces that `Ada.Text_IO` is forbidden across the workspace, and `String_Types.Text_IO` is only `with`-ed by `aclida-terminal.adb`.
+* `Aclida.Terminal` subsumes the ~25 direct `Ada.Text_IO.Put` / `Put_Line` calls in `aclida-cli-commands-root_command.adb`. A CI grep rule at the end of T8 enforces that `Ada.Text_IO` is forbidden across the workspace (with the two exception classes recorded in "Amendment 2026-10-06"), and `String_Types.Text_IO` is only `with`-ed by `aclida-terminal.adb`.
 * Sibling-crate placement: future styled-output consumers (`aclida_prompts`, `aclida_progress`) depend on `aclida_terminal` directly; they do not need `aclida_cli`.
 
 ### Negative Consequences
 
 * `Concat` is O(N) (string copy plus offset-shifted span append). Acceptable for help-text scale (≤ a few KB); not suitable for future paging / streaming output, which is out of scope.
 * Span offsets are code-point indices into `Terminal_Buffer.Text`. Any future width-aware refactor (UAX-11, grapheme clusters) must preserve the offset semantic; this is enforced by keeping `Display_Width` as the sole abstraction over the metric.
-* Requires a small contained refactor of `Aclida.Style`: add `Prefix_For (Style, Caps) return String_Types.String_Type` and `Suffix_For (Style, Caps) return String_Types.String_Type` accessors, returning pure-ASCII ANSI escape subsequences (or `Empty_String` when `Caps` disables color), and delete `Render` once the last Bucket F caller migrates. Tracked as part of T8 step 1. No separate ADR planned (the refactor is justified by this ADR).
+* Requires a small contained refactor of `Aclida.Style`: add `Prefix_For (Style, Caps) return String_Types.String_Type` and `Suffix_For (Style, Caps) return String_Types.String_Type` accessors, returning pure-ASCII ANSI escape subsequences (or `Empty_String` when `Caps` disables color), and delete `Render` once the last Bucket F caller migrates. Tracked as part of T8 step 1. *(Amended 2026-10-06: `Prefix_For` / `Suffix_For` were added; `Render` survives, see "Amendment 2026-10-06".)* No separate ADR planned (the refactor is justified by this ADR).
 * `Open` cannot be `SPARK_Mode => On` until `Termicap.Capabilities.Get` exposes a SPARK profile. Shipped as `Off` in v1 (the only non-I/O subprogram with that posture). Lifted when Termicap allows.
 * Adding a new crate adds one more name to the workspace surface and one more line to `libs/cli/alire.toml`. Consumers in `libs/cli/src/` must learn `Terminal_Buffer`, but the API is intentionally small (six pure constructors, three width / accessor families, four I/O procedures, one test helper).
 
@@ -124,9 +124,9 @@ Producers emit events (`Style_Start | Text | Style_End | Newline`) directly into
 * Bad, because forces every producer to think in events, not values: same ergonomics loss as Option C without C's simplicity gain.
 * Bad, because no SPARK upside over Option A.
 
-## API Surface (Spec Stub)
+## API Surface
 
-The full spec stub lives in `libs/aclida_terminal/src/aclida-terminal.ads`. The package is `Aclida.Terminal` (no `CLI` middle component, following the sibling-crate convention of `Aclida.Style`, `Aclida.Reflow`, `Aclida.Layout`).
+The full spec lives in `libs/aclida_terminal/src/aclida-terminal.ads`. The package is `Aclida.Terminal` (no `CLI` middle component, following the sibling-crate convention of `Aclida.Style`, `Aclida.Reflow`, `Aclida.Layout`).
 
 Public types:
 
@@ -171,7 +171,7 @@ Public subprograms:
   4. `Color_Mode = Auto` → on iff sink is a TTY (`Caps.TTY_Stdout` / `Caps.TTY_Stderr` as appropriate) AND `Caps.Supports_Color`.
 * `Open` passes the matching stream to `Termicap.Capabilities.Get`: `Stream => Stdout` for `Stdout` sinks, `Stream => Stderr` for `Stderr` sinks. `Capture` uses `Stdout` as a benign default — its `TTY_Stdout` will be false in any real test environment, so `Color = Auto` resolves to off for `Capture`.
 * The resolved `Color_Enabled : Boolean` is stored in the handle and is not re-decided per `Emit` call.
-* `Aclida.Style.Prefix_For` / `Suffix_For` are called from `Emit` only; the legacy `Aclida.Style.Render` is deleted with the last Bucket F caller.
+* `Aclida.Style.Prefix_For` / `Suffix_For` are called from `Emit` only; the legacy `Aclida.Style.Render` is deleted with the last Bucket F caller. *(Amended 2026-10-06: `Render` survives; see "Amendment 2026-10-06".)*
 * Non-TTY output (pipe / file redirect): ANSI silently stripped, identical to capture-mode output with `Color_Enabled = False`.
 * **All sink writes go through `String_Types.Text_IO`** — never `Ada.Text_IO`. Content runs (from `Terminal_Buffer.Text`) and ANSI prefix / suffix subsequences (pure ASCII, returned by `Aclida.Style.Prefix_For` / `Suffix_For` as `String_Type` values) are pushed through the same `String_Types.Text_IO.Put` calls in order. Capture sinks substitute an in-memory `String_Type` accumulator for the underlying file; the same Put-pattern applies.
 
@@ -187,9 +187,9 @@ Recommended porting order, ranked by risk-adjusted value. Every Bucket F file re
 | 4 ✅ | `aclida-cli-help-layout.adb` (422 LOC, `SPARK_Mode => On` in spec, `Off` in body) | Medium (2–4 d) | Done before T8b (60f093b). Must precede the renderer (which delegates to layout); deletes the `To_Latin_1 → manipulate → To_String_Type` round-trip; `Display_Width` replaces hand-rolled column counting. |
 | 5 ✅ | `aclida-cli-help-renderer.adb` (1055 LOC, active help path) | Medium (2–4 d) | Done in T8b (799a0fc). Largest scope, most-used path; deletes the six `Buffer_To_ST` call sites and the `As_UTF_8` accumulator; once `Layout` is migrated, `Renderer` simplifies considerably. |
 
-After step 5: delete `Buffer_To_ST`, delete `Aclida.Style.Render`, delete the inline `ANSI` package in `aclida-cli-errors.adb`, and delete the inline ANSI constants in `aclida-cli-help-formatters.adb`. Fold the ~25 direct `Ada.Text_IO.Put` / `Put_Line` calls in `aclida-cli-commands-root_command.adb` into `Aclida.Terminal.Emit*` calls. Drop `with Ada.Text_IO;` from every `.adb` in `libs/cli/src/`. Add CI grep rules:
+After step 5: delete `Buffer_To_ST`, delete `Aclida.Style.Render` (not done; see "Amendment 2026-10-06"), delete the inline `ANSI` package in `aclida-cli-errors.adb`, and delete the inline ANSI constants in `aclida-cli-help-formatters.adb`. Fold the ~25 direct `Ada.Text_IO.Put` / `Put_Line` calls in `aclida-cli-commands-root_command.adb` into `Aclida.Terminal.Emit*` calls. Drop `with Ada.Text_IO;` from every `.adb` in `libs/cli/src/`. Add CI grep rules:
 
-* **Forbidden anywhere in the workspace**: `with Ada.Text_IO;` and any direct `Ada.Text_IO.Put*` reference.
+* **Forbidden anywhere in the workspace**: `with Ada.Text_IO;` and any direct `Ada.Text_IO.Put*` reference. *(Amended 2026-10-06: two exception classes, recorded in "Amendment 2026-10-06".)*
 * **Forbidden outside `libs/aclida_terminal/src/aclida-terminal.adb`**: `with String_Types.Text_IO;` and any direct `String_Types.Text_IO.*` reference. `Aclida.Terminal.Emit*` is the only legitimate way for the rest of the workspace to write to stdout / stderr.
 
 **Sequencing rule:** every migration step ends with `cd libs/cli && alr build` clean AND a smoke build under at least one wide backend (e.g. `STRING_TYPE.set = "uxstring"` in a non-committed `[environment]` block of `libs/cli/alire.toml`), per the project's anystrings validation contract.
@@ -205,7 +205,7 @@ Body (T8): `SPARK_Mode => On` at the package level, with explicit `SPARK_Mode =>
 
 All pure constructors and accessors (`Plain`, `Styled`, `Concat`, `Append_Newline`, `Indent`, `Repeat_Plain`, `Display_Width`, `Kind_Of`, `Caps`, `Width`, `Captured`, `Render_To_String_Type`) are `SPARK_Mode => On` in T8.
 
-This track's body stub is uniformly `SPARK_Mode => Off` because every subprogram raises `Program_Error`. T8 lifts the package-level aspect and adds per-subprogram opt-outs only where needed.
+Current state: the spec is `SPARK_Mode => On` (`libs/aclida_terminal/src/aclida-terminal.ads:85`), but the implemented body is still `SPARK_Mode => Off` at the package level (`libs/aclida_terminal/src/aclida-terminal.adb:18-19`). Lifting the body to package-level `On` with per-subprogram opt-outs, as described above, is an open follow-up.
 
 Invariants worth proving (T8 stretch goal, not blocking):
 
@@ -224,33 +224,33 @@ T8 ships AUnit tests under `libs/aclida_terminal/tests/`. Coverage targets, in p
 5. **`Render_To_String_Type`** — preferred over `Capture` for byte-level inspection because it takes explicit `Caps` and skips env lookup. Tests assert that for a known buffer + `Caps` the returned `String_Type` matches an expected pattern (content + `Style.Prefix_For` + content + `Style.Suffix_For`).
 6. **`Capture` sink** — `Open (Capture, Never)` + `Emit` + `Captured` returns plain content. `Open (Capture, Always)` + `Emit` + `Captured` returns content interleaved with ANSI.
 7. **Backend smoke** — every test pass runs against the matrix `{standard, wide_string, wide_wide_string, uxstring}`. The `uxstring` pass is the one that catches `String` ↔ `String_Type` literal-overload ambiguity (see `.opencode/ada-lessons-learned.md`).
-8. **No Ada.Text_IO** — a build-time grep test (or a `gnatcheck` rule) verifies that the workspace contains no `with Ada.Text_IO;` and no direct `Ada.Text_IO.Put*` references.
+8. **No Ada.Text_IO** — a build-time grep test (or a `gnatcheck` rule) verifies that the workspace contains no `with Ada.Text_IO;` and no direct `Ada.Text_IO.Put*` references outside the exception classes of "Amendment 2026-10-06".
 
 For Bucket F migration steps (T8 steps 1–5), each migrated file's existing test suite must continue to pass and the file's per-LOC count of `To_Latin_1` / `As_UTF_8` / `Buffer_To_ST` calls must drop monotonically. Regressions in either direction block the step.
 
 ## Anti-Patterns for T8 Implementers
 
 1. **Never put ANSI bytes into a user-composed `String_Type`** — not into `Terminal_Buffer.Text`, not into any argument of `Plain` / `Styled` / `Concat` / `Indent` / `Repeat_Plain`. ANSI lives only as the pure-ASCII output of `Aclida.Style.Prefix_For` / `Suffix_For`, produced and consumed inside `Emit`, and (when `Color_Enabled`) in the `Capture` sink's read-only output buffer.
-2. **Never call the legacy `Aclida.Style.Render`** from new code. It returns a `String_Type` with ANSI spliced into user-facing content — the bug class this ADR exists to eliminate. Use the new `Prefix_For` / `Suffix_For` accessors.
+2. **Never call the legacy `Aclida.Style.Render`** from new code (the help path still calls it; see "Amendment 2026-10-06"). It returns a `String_Type` with ANSI spliced into user-facing content — the bug class this ADR exists to eliminate. Use the new `Prefix_For` / `Suffix_For` accessors.
 3. **Never write `String'(1 => Some_Char)`** for a single-character literal. Under `wide_string` / `wide_wide_string` backends, Ada infers `Wide_String` / `Wide_Wide_String` and breaks overload resolution. Use `String_Types.From_Character (Some_Char)`.
 4. **Never compare `Character_Type` to `Character`** — they coincide only under the `standard` backend. Convert via `Character_Type'Val (Character'Pos (...))` or use the anystrings comparison primitives.
 5. **Never assume `Length (S)` is bytes.** It is code points. Use `Display_Width` for column sizing.
 6. **Never go `String_Type → bytes → manipulate → String_Type`** for content. That is the pattern this ADR deletes.
-7. **Never call `Ada.Text_IO.Put` / `Put_Line` from ANYWHERE in the workspace.** `Aclida.Terminal.Emit*` is the only legitimate path to stdout / stderr. Inside `Aclida.Terminal`'s body, the only legitimate Text_IO is `String_Types.Text_IO` — never `Ada.Text_IO`.
+7. **Never call `Ada.Text_IO.Put` / `Put_Line` from ANYWHERE in the workspace** (the two exception classes of "Amendment 2026-10-06" never write to stdout / stderr). `Aclida.Terminal.Emit*` is the only legitimate path to stdout / stderr. Inside `Aclida.Terminal`'s body, the only legitimate Text_IO is `String_Types.Text_IO` — never `Ada.Text_IO`.
 8. **Never gate on `Caps.Supports_Color` and then ignore the result.** That is the `help-formatters.adb` bug. Inside `Emit`, the resolved `Color_Enabled` boolean is checked once per styled span.
 9. **Never let `Caps` change underfoot mid-`Emit`.** Snapshot at `Open`; pass through.
 10. **Never overload subprograms on `String_Type` vs `String`** — they collide under the `standard` backend. Public API is `String_Type` only; raw `String` is never used.
 
 ## Open Questions / Risks
 
-* **`Aclida.Style` refactor scope.** Adding `Prefix_For` / `Suffix_For` and deleting `Render` is an internal refactor justified by this ADR; no separate ADR planned. Tracked as part of T8 step 1. Pre-condition: `Prefix_For` / `Suffix_For` must return a `String_Type` (not `String`) so that `Emit`'s pipeline stays uniform under `String_Types.Text_IO.Put`. The returned `String_Type` carries only ASCII codepoints.
+* **`Aclida.Style` refactor scope.** Adding `Prefix_For` / `Suffix_For` and deleting `Render` is an internal refactor justified by this ADR; no separate ADR planned. Tracked as part of T8 step 1. *(Resolved for `Prefix_For` / `Suffix_For` (commit 91b54c5); `Render` survives, see "Amendment 2026-10-06".)* Pre-condition: `Prefix_For` / `Suffix_For` must return a `String_Type` (not `String`) so that `Emit`'s pipeline stays uniform under `String_Types.Text_IO.Put`. The returned `String_Type` carries only ASCII codepoints.
 * **`Termicap` SPARK profile.** `Open` ships as `SPARK_Mode => Off` in v1; revisit when Termicap exposes a SPARK-compatible API.
 * **Display-width fidelity** (CJK fullwidth, emoji ZWJ sequences, variation selectors, ambiguous-width). Deferred to a future ADR with a real motivating use case (e.g. a `--tree` or table-rendering command). Likely implementation: `umwi` (already a sibling-crate dep).
 * **Windows console** (`cmd.exe` without VT-mode). Behavior depends on Termicap's capability reporting on Windows; confirm before claiming portability.
 * **`Flush` semantics.** Recommendation: line-buffered for `Stdout` / `Stderr` (matches `String_Types.Text_IO` default); no-op for `Capture`; explicit `Flush` for callers who care. To be finalized in T8.
 * **Span offset stability under future width-aware slicing.** With code-point offsets and non-nesting spans, a future `Slice (B, From, To)` primitive (likely consumed by T7 wrapping) is straightforward; tracked.
 * **Emoji surrogate-pair behavior under `wide_string` backend.** A code point that is one element in `wide_wide_string` may be a surrogate pair (two elements) in `wide_string`. Add a targeted AUnit test before T8 sign-off to confirm `String_Types.Length` normalizes correctly across backends — if it does not, `Display_Width` v1 has a different off-by-N under `wide_string`.
-* **Legacy `libs/cli/src/aclida-style.ads`.** A copy of `Aclida.Style` exists inside `libs/cli/src/` even though `libs/cli/alire.toml` already pins `aclida_style` to `../style`. This is unrelated to T5 / T8 but should be cleaned up — either delete the duplicate or document why both exist. Out of scope for this ADR; flagged for a separate housekeeping task.
+* **Legacy `libs/cli/src/aclida-style.ads`.** *(Closed: the duplicate no longer exists; `libs/cli/src/` contains no `aclida-style.*` file, and `Aclida.Style` comes only from `libs/style/src/aclida-style.ads`.)* A copy of `Aclida.Style` exists inside `libs/cli/src/` even though `libs/cli/alire.toml` already pins `aclida_style` to `../style`. This is unrelated to T5 / T8 but should be cleaned up — either delete the duplicate or document why both exist. Out of scope for this ADR; flagged for a separate housekeeping task.
 
 ## Links
 
@@ -261,7 +261,7 @@ For Bucket F migration steps (T8 steps 1–5), each migrated file's existing tes
 * Depends on: ADR-0016 (Discriminated Terminal Width Configuration — consumes `Resolved_Terminal_Width`)
 * Depends on: external `Termicap` library (`Termicap.Capabilities.Get`, `Terminal_Capabilities`)
 * Depends on: external `anystrings` library (`String_Types`, `String_Types.Text_IO`, `String_Types.From_Character`, `String_Types.Empty_String`, `SPARK.Containers.Formal.Unbounded_Vectors`)
-* Refactors: `Aclida.Style` (adds `Prefix_For` / `Suffix_For : String_Type`, removes `Render`)
+* Refactors: `Aclida.Style` (adds `Prefix_For` / `Suffix_For : String_Type`; `Render` kept, see "Amendment 2026-10-06")
 * Related: ADR-0014 (Shell Completion Architecture — the four `Completion.Shells.*_backend` files migrated in step 2)
 * Related: ADR-0018 (`String_Type` Return for User-Value Getters — same `String_Type`-everywhere principle)
 * Blocks: T8 (Terminal Output Abstraction Implementation + Bucket F porting)
@@ -297,9 +297,32 @@ T8d (Phase 3 wrap-up) lands alongside this ADR update and:
 
 ### Wide-backend status
 
+*(Superseded: the unit suites now pass on the five backends `standard`, `wide_string`, `wide_wide_string`, `uxstring` and `vss`, and `tools/run_e2e.sh --all-backends` runs the end-to-end scenarios on them; see `docs/known-issues.md:381-382`. The paragraph below records the state at T8d.)*
+
 The standard backend is green (1258/1258 tests). The `vss` backend currently fails to compile in `aclida-cli-completion-shells-{zsh,fish,powershell}_backend.adb` because of pre-existing ambiguous-`&` operator resolution between `String_Types`' wide-string and standard-string overloads. The failure surfaces only under `vss` / `wide_string` / `wide_wide_string` / `uxstring`; it was already present after T8 Phase 2a (commit 742e22f) and is unrelated to the renderer / formatter / root-command ports. Fixing it requires qualifying the ~190 `&` operands in the four shell backends with `To_String_Type` or explicit `String'(...)` — a mechanical follow-up tracked outside ADR-0019.
 
 ### Known follow-ups (deliberately out of scope here)
 
-* `Aclida.CLI.Command.Get_Description` / `Get_Long_Description` still return `Standard.String` via `To_Latin_1`, dropping non-Latin-1 code points before they reach `Aclida.CLI.Help.Builder`. The unicode help test (T8d) feeds its payload through `Args.Set_Description` to bypass this. Promoting the two getters to return `String_Type` is a small data-flow fix tracked under the AST/Context user-value extraction track (T2).
+* *(Closed: both getters now return `String_Type`, `libs/cli/src/aclida-cli-command.ads:306,310`.)* `Aclida.CLI.Command.Get_Description` / `Get_Long_Description` still return `Standard.String` via `To_Latin_1`, dropping non-Latin-1 code points before they reach `Aclida.CLI.Help.Builder`. The unicode help test (T8d) feeds its payload through `Args.Set_Description` to bypass this. Promoting the two getters to return `String_Type` is a small data-flow fix tracked under the AST/Context user-value extraction track (T2).
 * Pre-existing `Ada.Strings.Unbounded` use clauses inside `aclida-cli-help-formatters.adb` (Man page + Markdown formatters) are kept by design: ROFF and Markdown are non-terminal formats with no ANSI escapes, so the Aclida.Terminal scope does not cover them.
+
+## Amendment 2026-10-06
+
+### Ada.Text_IO exception classes
+
+The ban on `Ada.Text_IO` in `libs/*/src` has exactly two exception classes. Neither writes to stdout / stderr, so `Aclida.Terminal.Emit*` remains the only path to the terminal.
+
+1. **`Ada.Text_IO.Float_IO` for typed-value image rendering.** `libs/cli/src/aclida-cli-types-constrained-floats.adb` and `libs/cli/src/aclida-cli-types-constrained-fixed_point.adb` instantiate `Ada.Text_IO.Float_IO` to format a numeric value into a `String` buffer (`F_IO.Put (Buffer, ...)`). No file or stream is touched.
+2. **Docgen tool file I/O.** `libs/docgen/src/aclida_docgen-writer.adb` reads the dump from a file or from standard input with `Ada.Text_IO.Open` / `Get_Line`. `aclida_docgen` is a documentation tool, not a framework library, and this is input file I/O, not terminal output. The tool's usage text is terminal output and is not covered by this exception: it goes through `Aclida.Terminal` like every other terminal write.
+
+Enforcement rule: `scripts/check-no-ada-text-io.sh` accepts class 1 by pattern (an `Ada.Text_IO.Float_IO` reference, and the `with Ada.Text_IO;` of a unit whose every other `Ada.Text_IO` reference is `Float_IO`) and class 2 by name (an allowlist holding `aclida_docgen-writer.adb` alone); any other `with Ada.Text_IO` or `Ada.Text_IO.` reference under `libs/*/src` fails the check. The script runs in CI (`.github/workflows/ci.yml:16`).
+
+### Aclida.Style.Render survives
+
+`Aclida.Style.Render` was not deleted, and its deletion is no longer part of this ADR's migration plan:
+
+* It is the public styling API of the `aclida_style` crate, traced to that crate's own requirements (`FUNC-STYLE-020` .. `028`, `FUNC-STYLE-089`; `libs/style/src/aclida-style.ads:511-547`, `requirements/llr/llr_26_style_render.yaml`). The spec defines it as observationally equivalent to `Prefix_For (S, C) & T & Suffix_For (S, C)` (`libs/style/src/aclida-style.ads:567-568`).
+* KI-039 added an overload taking an explicit `Background_Mode`, which reads no detection cache and does no I/O (`libs/style/src/aclida-style.ads:608-613`; `docs/known-issues.md:366-372`).
+* The help path still calls it. T8b moved the renderer's accumulators to `String_Type` but kept styled fragments flowing through `Render`, concatenated as `String_Type` (`libs/cli/src/aclida-cli-help-renderer.adb:8-13`); `libs/cli/src/aclida-cli-help.adb`, `libs/cli/src/aclida-cli-help-builder.adb` and `libs/cli/src/aclida-cli-help-formatters.adb` do the same.
+
+Consequence for the "Refined Structural Invariant": help text built by those units carries ANSI subsequences produced by `Render`, so it falls outside the invariant and must not be measured or wrapped after styling. Porting the help path to `Terminal_Buffer` spans, after which `Render` would have no caller in `libs/cli/src`, is an open follow-up. Removing `Render` from `aclida_style` itself would also require changing that crate's requirements.

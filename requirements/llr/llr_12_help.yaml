@@ -49,20 +49,6 @@ description:
       status: implemented
   3:
     text: |-
-      The framework shall allow an application to define usage examples that are
-      rendered in the help output.
-    parent_req:
-      - hlr_4_cli_help.5
-    verification: test
-    implemented_by:
-      - Aclida.CLI.Commands.Root_Command
-      - Aclida.CLI.Help
-    meta:
-      legacy: [FUNC-HELP-003]
-      priority: should
-      status: implemented
-  4:
-    text: |-
       The framework shall let an application customize the structure of the
       generated help by reordering the predefined sections, hiding individual
       sections, and overriding the rendering of any single section with a custom
@@ -80,7 +66,7 @@ description:
       legacy: [FUNC-HELP-004]
       priority: could
       status: implemented
-  5:
+  4:
     text: |-
       The framework shall display argument arity information in the help output
       as annotations — `(required)`, `(optional)`, `(1 or more values)` and
@@ -122,7 +108,7 @@ description:
       legacy: [FUNC-HELP-005]
       priority: should
       status: implemented
-  6:
+  5:
     text: |-
       The framework shall display the allowed values of an argument in the help
       output when its declared type or constraints make them applicable:
@@ -141,7 +127,7 @@ description:
       legacy: [FUNC-HELP-006]
       priority: should
       status: implemented
-  7:
+  6:
     text: |-
       The framework shall display the declared default values of an entity in
       the help output. An entity with several declared defaults — a
@@ -162,7 +148,7 @@ description:
       legacy: [FUNC-HELP-007]
       priority: should
       status: implemented
-  8:
+  7:
     text: |-
       The framework shall mark deprecated items in the help output: deprecated
       commands show a `(DEPRECATED)` marker; deprecated options and flags show a
@@ -183,14 +169,14 @@ description:
       legacy: [FUNC-HELP-008]
       priority: should
       status: implemented
-  9:
+  8:
     text: |-
       The framework shall support categorizing options for organized help output:
       an option can be assigned a category string such as `Connection Options:`;
       options with the same category are grouped together; uncategorized options
-      appear under the default `Options:` header; and positional arguments are
-      not included in the `Options:` section but render in a dedicated
-      `Arguments:` section and appear in usage in registration order.
+      appear under the default `Options:` header; and positional arguments
+      appear in usage in registration order (their exclusion from `Options:` is
+      llr_12_help.1).
     parent_req:
       - hlr_4_cli_help.5
     verification: test
@@ -203,7 +189,7 @@ description:
       legacy: [FUNC-HELP-009]
       priority: should
       status: implemented
-  10:
+  9:
     text: |-
       The framework shall support epilogue text at the bottom of the help output
       that appears after all other sections, preserves the line breaks of
@@ -219,7 +205,7 @@ description:
       legacy: [FUNC-HELP-010]
       priority: should
       status: implemented
-  11:
+  10:
     text: |-
       The framework shall support both short and long descriptions for commands:
       the short description is the brief text shown in command listings, and the
@@ -236,7 +222,7 @@ description:
       legacy: [FUNC-HELP-011]
       priority: should
       status: implemented
-  12:
+  11:
     text: |-
       The framework shall support optional descriptions for command categories
       and option categories in the help output: each category may have an
@@ -263,7 +249,7 @@ description:
       legacy: [FUNC-HELP-012]
       priority: could
       status: implemented
-  13:
+  12:
     text: |-
       The framework shall render a variadic positional argument with an ellipsis
       suffix in the usage line of the generated help output, using the Unicode
@@ -281,7 +267,7 @@ description:
       legacy: [FUNC-HELP-013]
       priority: should
       status: implemented
-  14:
+  13:
     text: |-
       The framework shall render a variadic positional argument with an ellipsis
       suffix in the name column of the `Arguments:` table of the generated help
@@ -298,7 +284,7 @@ description:
       legacy: [FUNC-HELP-014]
       priority: should
       status: implemented
-  15:
+  14:
     text: |-
       The framework shall indicate in the generated help output which options
       can receive several values and which options and flags may be repeated.
@@ -322,10 +308,10 @@ description:
       priority: should
       status: implemented
       legacy_parent: [FUNC-HELP-013, FUNC-HELP-014, FUNC-PARSE-025]
-  16:
+  15:
     text: |-
       The generated terminal help shall fit the resolved help width
-      (FUNC-CONF-010) and keep its columns aligned:
+      (llr_19_config.3) and keep its columns aligned:
 
       * Display columns: every width used to lay out the help (left-column
         width, padding, wrapping) is measured in terminal display columns, never
@@ -359,7 +345,7 @@ description:
       priority: must
       status: implemented
       legacy_parent: [FUNC-HELP-001, FUNC-STYLE-050]
-  17:
+  16:
     text: |-
       The framework shall state each annotation and built-in row of the generated
       help once and consistently with the runtime:
@@ -375,8 +361,7 @@ description:
       * Counters: a flag whose effective occurrence policy is `Repeatable` does
         not show a default value.
       * Built-in flags: the built-in help and version rows use the
-        conflict-resolved spellings the parser accepts — `-?` when a user option
-        takes `-h`, and a long-only `--version` when a user option takes `-V`;
+        conflict-resolved spellings of llr_1_cmd.15 that the parser accepts;
         the conflict check covers every command of the tree.
     parent_req:
       - hlr_4_cli_help.3
@@ -391,7 +376,7 @@ description:
       priority: should
       status: implemented
       legacy_parent: [FUNC-HELP-006, FUNC-HELP-007, FUNC-HELP-015]
-  18:
+  17:
     text: |-
       While `Show_Inherited_Options` is true (the default), the framework shall
       list in a sub-command's help, in a section titled `Inherited Options:`
@@ -424,11 +409,11 @@ description:
       priority: should
       status: implemented
       legacy_parent: [FUNC-HELP-001, FUNC-PARSE-027]
-  19:
+  18:
     text: |-
-      The framework shall declare the usage examples per command with the
-      examples API of `Aclida.CLI.Help` and render them through the help
-      pipeline:
+      The framework shall let an application declare usage examples per
+      command with the examples API of `Aclida.CLI.Help` and render them through
+      the help pipeline:
 
       * `Root_Command.Add_Example` records an `Example_Entry`
         (`Help.Make_Example (Description, Command)`) on the root or on a given
@@ -450,11 +435,12 @@ description:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Help.Builder
     meta:
-      legacy: [FUNC-HELP-019]
+      legacy: [FUNC-HELP-019, FUNC-HELP-003]
       priority: should
       status: implemented
       legacy_parent: [FUNC-HELP-003]
-  20:
+      decision: "merged (pass-3): FUNC-HELP-003 (an application defines usage examples rendered in the help) is the umbrella this statement details"
+  19:
     text: |-
       The framework shall let a declaration state a display-only default text (a
       "default hint") for a default that is computed at run time and cannot be
@@ -491,7 +477,7 @@ description:
       priority: should
       status: implemented
       legacy_parent: [FUNC-HELP-007, FUNC-PARSE-026]
-  21:
+  20:
     text: |-
       The framework shall show in the options table how an option takes an
       optional value and which delimiters it accepts:

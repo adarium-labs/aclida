@@ -3,6 +3,7 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-07-21
+* Amends: ADR-0008 (integration path)
 
 ## Context and Problem Statement
 
@@ -119,16 +120,27 @@ UTF-8 byte view of the caller's `String_Type` and folds any non-`Ok`
 outcome into `(Kind => Vaton.NaN)` so downstream discriminant dispatch and
 error signalling are unchanged.
 
-Ancillary crates (`aclida_terminal`, `aclida_cli`, `aclida_layout`,
-`aclida_reflow`, `aclida_style`) that were pinning `vaton` without
-actually referencing it have been pruned; `vaton` remains as a direct
-dependency of `aclida_common` because `Aclida.Conversion`'s body still
-names `Vaton.Number_Kind` and its literals when dispatching on the parsed
-value.
+`libs/common/src/aclida-conversion.adb` is the only unit that `with`s
+`Vaton` and `Radix_Literals`; `vaton` stays a direct dependency because that
+body names `Vaton.Number_Kind` and its literals when dispatching on the parsed
+value. Two crates compile that unit: `aclida_common`, and `aclida_style`,
+whose project compiles `../common/src` as one of its source directories
+(`libs/style/aclida_style.gpr`, `Source_Dirs`). The dependency rule is
+therefore:
+
+* `aclida_common` and `aclida_style` declare both `vaton` and
+  `radix_literals` in their `alire.toml`;
+* every other crate gets them transitively and does not declare them:
+  `aclida_cli`, `aclida_terminal`, `aclida_layout` and `aclida_reflow`
+  through `aclida_style`, `aclida_docgen` through `aclida_common` and
+  `aclida_cli`.
 
 ## Links
 
-* [radix_literals README](../../existing/prompts/aclida-next/T4-numeric-adapter.md) (design motivation)
+* `radix_literals` README (design motivation): local-only reference, the
+  `README.md` of the `radix_literals` checkout pinned at
+  `path = "../../../radix_literals"` from `libs/common/alire.toml`
+  (upstream `https://github.com/adarium-labs/radix_literals`)
 * Depends on: ADR-0008 (Vaton Integration)
 * Depends on: ADR-0003 (SPARK Gold Target)
 * Related to: FUNC-VAL-001, FUNC-VAL-006, FUNC-VAL-007

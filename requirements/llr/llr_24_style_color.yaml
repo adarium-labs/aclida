@@ -188,13 +188,13 @@ description:
       ``Error_Type => Aclida.Errors.String_Error``), the subtype
       ``Color_Profile_Result``, and a builder ``With_True_Color
       (Profile : Color_Profile; Hex_String : String_Types.String_Type)`` that
-      delegates hex parsing to the existing ``Hex`` function (FUNC-STYLE-005),
+      delegates hex parsing to the existing ``Hex`` function (llr_24_style_color.1),
       sets the true-color slot of ``Profile`` to the parsed ``RGB`` and returns
       ``Color_Profile_Results.Ok`` on success, propagates the ``String_Error``
       and returns ``Color_Profile_Results.Err`` on failure, and raises no
       exception on any path.
 
-      The builder reuses the ``#RRGGBB`` / ``#RGB`` parsing of FUNC-STYLE-005
+      The builder reuses the ``#RRGGBB`` / ``#RGB`` parsing of llr_24_style_color.1
       rather than re-implementing it.
     parent_req:
       - hlr_11_style.5
@@ -262,7 +262,7 @@ description:
       slot — the one with the smallest color-level index — and call
       ``Termicap.Downsampling.Downsample`` with ``Target => Capabilities.Color``
       to produce a ``Downsampled_Color`` at or below the terminal level,
-      preserving the FUNC-STYLE-028 downsampling contract and raising no
+      preserving the llr_26_style_render.9 downsampling contract and raising no
       exception and returning no ``Result`` on that path.
     parent_req:
       - hlr_11_style.5
@@ -282,7 +282,7 @@ description:
     text: |-
       The style library shall provide a third overload of ``With_Foreground``
       taking a ``Color_Profile`` argument that coexists with the ``RGB`` and
-      ``Color_Index_256`` overloads of FUNC-STYLE-012 without replacing or
+      ``Color_Index_256`` overloads of llr_25_style_style.3 without replacing or
       deprecating either, stores the ``Color_Profile`` for later resolution at
       ``Render`` time, performs no color-level resolution at setter invocation,
       sets ``Has_Foreground`` to ``True``, and does not mutate the original
@@ -308,8 +308,8 @@ description:
     text: |-
       The style library shall provide a third overload of ``With_Background``
       taking a ``Color_Profile`` argument that is structurally identical to
-      FUNC-STYLE-077 but targets the background channel, coexists with the two
-      overloads defined in FUNC-STYLE-013 without replacing or deprecating
+      llr_24_style_color.11 but targets the background channel, coexists with the two
+      overloads defined in llr_25_style_style.4 without replacing or deprecating
       either, sets ``Has_Background`` to ``True``, and does not mutate the
       original ``Style_Value``.
     parent_req:
@@ -328,10 +328,10 @@ description:
     text: |-
       The style library shall let the ``Style_Type`` private record store a
       ``Color_Profile`` value for each of the foreground and background
-      channels when set through FUNC-STYLE-077 or FUNC-STYLE-078, preserving
+      channels when set through llr_24_style_color.11 or llr_24_style_color.12, preserving
       exactly the behavior of the literal ``RGB`` and ``Color_Index_256``
-      overloads (FUNC-STYLE-012, FUNC-STYLE-013) and continuing to apply the
-      ``Merge`` child-override semantics (FUNC-STYLE-016) through the
+      overloads (llr_25_style_style.3, llr_25_style_style.4) and continuing to apply the
+      ``Merge`` child-override semantics (llr_25_style_style.6) through the
       ``Has_Foreground`` / ``Has_Background`` flags.
     parent_req:
       - hlr_11_style.3

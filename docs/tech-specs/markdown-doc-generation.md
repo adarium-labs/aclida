@@ -9,7 +9,7 @@ FUNC-MAN-001..027 / REQ-MAN-001..016 (`docs/requirements/man-pages.sdoc`)
 ADR-0024 (external, schema-only, dump-only), ADR-0023 (pivot-first dump), ADR-0033 (`aclida-2`)
 **Roadmap:** MARKDOWN-DOC-GEN (T3 doc band)
 **Date:** 2026-09-25 (revised 2026-10-03: dialect `aclida-2` and rendering of the new facets)
-**Status:** Approved (2026-09-25 Phase 2 gate; see §8 gate decisions); 2026-10-03 additions Draft
+**Status:** Implemented (roadmap MARKDOWN-DOC-GEN done; 2026-09-25 Phase 2 gate, see §8 gate decisions); 2026-10-03 additions Draft
 
 ---
 

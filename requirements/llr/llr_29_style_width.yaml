@@ -25,7 +25,7 @@ description:
       the number of terminal columns that ``Input_Text`` would occupy when
       rendered, ignoring all ANSI escape sequences, computed equivalently to
       ``Umwi.Count (To_UTF_8 (Strip_Ansi (Input_Text)), Conf => Width_Config).Width``
-      where ``Strip_Ansi`` is defined by FUNC-STYLE-040 through FUNC-STYLE-046
+      where ``Strip_Ansi`` is defined by llr_28_style_ansi.1 through llr_28_style_ansi.7
       and ``To_UTF_8`` converts a ``String_Types.String_Type`` to its UTF-8 byte
       representation.
 
@@ -60,7 +60,7 @@ description:
       ambiguous-width policy logic, using the public ``Umwi.Configuration``
       type from ``umwi`` without re-declaring or shadowing it, and applying no
       additional adjustment to the authoritative ``Umwi.Count (...).Width``
-      value.
+      value (the reflow library delegates the same way, llr_37_reflow_width.1).
     parent_req:
       - hlr_11_style.10
     verification: test

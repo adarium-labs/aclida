@@ -66,7 +66,7 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    procedure Test_No_Description_Backward_Compat (T : in out Category_Description_Test) is
-      --@covers llr_12_help.12
+      --@covers llr_12_help.11
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
@@ -100,7 +100,7 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    procedure Test_Short_Description_Same_Line (T : in out Category_Description_Test) is
-      --@covers llr_12_help.12
+      --@covers llr_12_help.11
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
@@ -130,7 +130,7 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    procedure Test_Long_Description_Next_Line (T : in out Category_Description_Test) is
-      --@covers llr_12_help.12
+      --@covers llr_12_help.11
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
@@ -160,7 +160,7 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    procedure Test_Multiline_Description (T : in out Category_Description_Test) is
-      --@covers llr_12_help.12
+      --@covers llr_12_help.11
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
@@ -192,7 +192,7 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    procedure Test_Option_Category_Description (T : in out Category_Description_Test) is
-      --@covers llr_12_help.12
+      --@covers llr_12_help.11
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
@@ -224,7 +224,7 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    procedure Test_Get_Returns_Empty_When_Not_Set (T : in out Category_Description_Test) is
-      --@covers llr_12_help.12
+      --@covers llr_12_help.11
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
@@ -244,7 +244,7 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Category_Convenience (T : in out Category_Description_Test) is
-      --@covers llr_12_help.12
+      --@covers llr_12_help.11
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=

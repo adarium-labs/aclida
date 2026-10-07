@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-HOOK-001, FUNC-HOOK-002, FUNC-HOOK-003, FUNC-HOOK-004, FUNC-HOOK-005, FUNC-HOOK-006, FUNC-HOOK-007
 **Date:** 2026-05-22
-**Status:** Draft
+**Status:** Implemented (roadmap HOOK-POINTS done)
 
 ## 1. Overview
 

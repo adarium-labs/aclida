@@ -282,7 +282,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  FUNC-SHELL-014: a further occurrence is legal iff Repeatable or Last_Wins.
    --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
    procedure Test_Is_Repeatable_Follows_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
+      --@covers llr_20_shell.28 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       Single_Opt : constant Args.Argument_Access := New_Name (Occ.Single);
       Rep_Opt    : constant Args.Argument_Access := New_Name (Occ.Repeatable);
@@ -533,7 +533,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  AC9: an environment value is not an occurrence; the CLI replaces it.
    --  @relation(FUNC-PARSE-025) @relation(FUNC-SHELL-002-H)
    procedure Test_AC9_Environment_Is_Not_An_Occurrence (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.9 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
+      --@covers llr_20_shell.8 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_NAME", "e");
@@ -849,7 +849,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  A Single option is not re-suggested, whatever its arity.
    --  @relation(FUNC-SHELL-014)
    procedure Test_Completion_Single_Not_Resuggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Result : constant Comp.Completion_Result := Complete_After_Name (Occ.Single, Occ.Single, With_Lookup => True);
    begin
@@ -861,7 +861,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  occurrence is legal).
    --  @relation(FUNC-SHELL-014)
    procedure Test_Completion_Repeatable_And_Last_Wins_Resuggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
    begin
       Assert
@@ -875,7 +875,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  The root default resolves a Root_Default declaration.
    --  @relation(FUNC-SHELL-014)
    procedure Test_Completion_Root_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
    begin
       Assert
@@ -890,7 +890,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  Single (the arity no longer decides).
    --  @relation(FUNC-SHELL-014)
    procedure Test_Completion_Without_Lookup_Uses_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
    begin
       Assert

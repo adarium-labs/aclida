@@ -146,6 +146,6 @@ Omitted when not declared; registration order.
 
 ## Links
 
-* FUNC-DOCF-001..004 (`docs/requirements/02-functional/cli/doc-facts.sdoc`)
+* FUNC-DOCF-001..004 (lineage: `docs/requirements/02-functional/cli/doc-facts.sdoc` (live: `requirements/llr/llr_14_doc_facts.yaml`))
 * REQ-IRJSON-022, REQ-MAN-017, REQ-MKDN-013
 * ADR-0015, ADR-0024, ADR-0033, ADR-0034; annex `schema-delta.md` §3, §6

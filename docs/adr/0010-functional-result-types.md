@@ -6,11 +6,11 @@
 
 ## Context and Problem Statement
 
-Aclida operations can fail: parsing may encounter invalid syntax, validation may reject values, type conversion may fail. Ada traditionally handles errors through exceptions, but exceptions are incompatible with SPARK's AoRTE (Absence of Run-Time Errors) requirement. How should Aclida handle and propagate errors while maintaining SPARK Gold compliance?
+Aclida operations can fail: parsing may encounter invalid syntax, validation may reject values, type conversion may fail. Ada traditionally handles errors through exceptions, but exceptions are incompatible with SPARK's AoRTE (Absence of Run-Time Errors) requirement. How should Aclida handle and propagate errors while keeping the AoRTE target of ADR-0003?
 
 ## Decision Drivers
 
-* SPARK Gold target prohibits unhandled exceptions (ADR-0003)
+* The AoRTE target of ADR-0003 prohibits unhandled exceptions
 * Parsing and validation naturally produce success/failure outcomes
 * Error information must be preserved and propagated
 * Functional programming patterns (Result/Either types) are proven solutions
@@ -77,26 +77,36 @@ Chosen option: "Functional library with generic Result types", implementing a su
 
 ## Result Type Design
 
+The library is the `functional` crate (`libs/common/alire.toml`).
+`Aclida.Results` (`libs/common/src/aclida-results.ads`) instantiates its
+`Functional.Result` and re-exports it under Aclida names; it does not declare
+its own record. Abridged:
+
 ```ada
+with Functional.Result;
+
 generic
    type Success_Type is private;
    type Error_Type is private;
-package Aclida.Results is
-   type Result (Is_Success : Boolean := False) is record
-      case Is_Success is
-         when True  => Value : Success_Type;
-         when False => Error : Error_Type;
-      end case;
-   end record;
+package Aclida.Results with SPARK_Mode is
+   package Impl is new Functional.Result (T => Success_Type, E => Error_Type);
 
-   function Ok (Value : Success_Type) return Result;
-   function Err (Error : Error_Type) return Result;
-   function Is_Ok (R : Result) return Boolean;
-   function Is_Err (R : Result) return Boolean;
-   function Unwrap (R : Result) return Success_Type
-      with Pre => Is_Ok (R);
-   function Unwrap_Err (R : Result) return Error_Type
-      with Pre => Is_Err (R);
+   subtype Result is Impl.Result;
+
+   --  Primary names
+   function Success (Value : Success_Type) return Result renames Impl.Ok;
+   function Failure (Error : Error_Type) return Result renames Impl.New_Error;
+   function Is_Success (R : Result) return Boolean renames Impl.Is_Ok;
+   function Is_Failure (R : Result) return Boolean renames Impl.Is_Error;
+   function Get_Value (R : Result) return Success_Type with Pre => Is_Success (R);
+   function Get_Error (R : Result) return Error_Type with Pre => Is_Failure (R);
+
+   --  Aliases following Rust/Haskell conventions:
+   --  Ok, Err, Is_Ok, Is_Err, Unwrap, Unwrap_Err
+
+   --  Defaults and combinators:
+   --  Unwrap_Or, Fallback, "or", and the generics Map, Map_Error,
+   --  And_Then, Recover
 end Aclida.Results;
 ```
 
@@ -120,4 +130,4 @@ end Aclida.Results;
 * Inspired by: Rust's Result type, Haskell's Either type
 * Related to: FUNC-VAL-005, FUNC-PARSE-007
 * Depends on: ADR-0003 (SPARK Gold Target)
-* Complemented by: ADR-0008 (Vaton uses similar result pattern)
+* Complemented by: ADR-0008 (`Aclida.Conversion` returns `Aclida.Results` instances)

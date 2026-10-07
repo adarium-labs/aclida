@@ -94,9 +94,10 @@ description:
       decision: "umbrella: groups FUNC-HELP-016"
   7:
     text: |-
-      The framework shall expose the generated help as terminal text from which
-      the manual-page and Markdown surfaces are produced without a second
-      description.
+      The framework shall expose the generated help as terminal text, the
+      manual-page and Markdown surfaces being produced from the same
+      declaration, through its machine-readable command description, without a
+      second description.
     source:
       - CONOPS §2.4
       - CONOPS §5.3

@@ -2,7 +2,8 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-01-07
+* Date: 2025-01-07; amended 2026-10-06 (per-level tokenization mode)
+* Amended by: ADR-0030 (third, per-level tokenization mode)
 
 ## Context and Problem Statement
 
@@ -37,7 +38,7 @@ Chosen option: "Option-definition-aware parsing", using registered option defini
 ### Negative Consequences
 
 * Lexer needs option definitions for precise tokenization
-* Two tokenization modes (heuristic vs option-aware)
+* Several tokenization modes (heuristic, option-aware, and the per-level mode added by ADR-0030)
 * More complex than space-only separation
 * Users must understand the distinction
 
@@ -69,7 +70,7 @@ Chosen option: "Option-definition-aware parsing", using registered option defini
 
 ## Tokenization Modes
 
-### Heuristic Mode (Tokenize)
+### Heuristic Mode (Tokenize, Tokenize_Args)
 
 Used when option definitions are unavailable:
 - Alphabetic strings after `-` are treated as combined flags
@@ -82,6 +83,18 @@ Used when option definitions are available:
 - Each character checked against known flags vs value-requiring options
 - Unambiguous tokenization based on definitions
 - Required for numeric option support
+
+### Per-Level Mode (Tokenize_Args_Leveled)
+
+Added by ADR-0030 (§ Classification per command level); this is the mode
+`Root_Command.Run` uses (`libs/cli/src/aclida-cli-commands-root_command.adb`):
+- Same character-by-character rules as the option-aware mode
+- Each argv element is read with the definitions visible at its command level
+  (the command's own options, the inherited options of its ancestors, and the
+  built-ins of that level), given as a `Leveled_Option_Def_Array` and a
+  `Level_Array` (`libs/cli/src/aclida-cli-parsing-lexer.ads`)
+- Every token records its command level, so the same short name can be a
+  flag at one level and a value-taking option at another
 
 ## Valid Short Option Characters
 
@@ -98,3 +111,4 @@ This enables special options like `-?`, `-@`, `-+`, `-#`, `-!`.
 * Related to: FUNC-PARSE-017, FUNC-PARSE-018, FUNC-PARSE-019, FUNC-PARSE-021
 * Implemented in: `Aclida.CLI.Parsing.Lexer`
 * Depends on: ADR-0007 (Lexer-Parser Architecture)
+* Related to: ADR-0030 (per-level tokenization)

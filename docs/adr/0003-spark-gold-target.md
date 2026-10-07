@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-12-03
+* Date: 2025-12-03; amended 2026-10-06 (verification ladder)
 
 ## Context and Problem Statement
 
@@ -32,11 +32,29 @@ SPARK levels:
 
 ## Decision Outcome
 
-Chosen option: "SPARK Gold Level", because:
-- Provides meaningful correctness guarantees
-- Proves absence of runtime errors (important for CLI tools)
-- Can prove key functional properties (parser correctness)
-- Achievable without excessive verification effort
+Chosen option: a verification ladder, not one level for the whole code base:
+
+1. **AoRTE (SPARK Silver) is the blanket target on `libs/cli`.** Every unit
+   of the CLI library aims at proven absence of run-time errors.
+2. **Gold (functional correctness) applies to designated core units, the
+   lexer first.** The list of Gold units is owned by Track 3 of
+   `docs/plans/2026-10-05-pre-release-verification.md` (§ Track 3 — SPARK
+   prep), which scopes proof by unit, not by library.
+
+Reasons:
+- AoRTE is the guarantee every CLI user benefits from (no overflow, no
+  constraint error on hostile input)
+- Gold properties (parser termination, validation correctness) are worth
+  their cost on the small parsing core, not on the whole library
+- Scoping Gold per unit keeps proof run time bounded
+
+The original 2025-12-03 outcome read "SPARK Gold Level" for the core as a
+whole. The 2026-10-06 amendment replaces that blanket wording with the ladder
+above; the title is kept.
+
+**Hygiene rule.** No proof obligation is discharged with `pragma Assume` or
+`pragma Annotate (..., Assume, ...)`, nor by suppressing checks. Unproved
+checks are reported as proof debt (Track 3, point 4, of the plan above).
 
 ### Positive Consequences
 
@@ -54,14 +72,31 @@ Chosen option: "SPARK Gold Level", because:
 
 ## Verification Targets
 
-The following properties will be formally proven:
+The following properties are the proof targets. Absence of run-time errors
+(2) is the Silver target of every `libs/cli` unit; the others are Gold
+targets of the designated core units:
 
 1. **Parser termination**: The parser always terminates
 2. **No runtime errors**: No overflow, no constraint violations
 3. **Validation correctness**: Validated inputs meet specified constraints
 4. **Help generation correctness**: Generated help matches defined structure
 
+## Current State
+
+* Proof is scoped per crate, on each crate's own sources: `tools/prove.sh`
+  runs GNATprove one crate at a time with `--no-subprojects`; dependencies
+  are read for their contracts, not proved (KI-039 in `docs/known-issues.md`).
+* `common`, `style`, `reflow`, `layout`, `aclida_terminal` and `docgen` pass.
+* `libs/cli` fails SPARK legality: about 600 legality errors in `SPARK_Mode`
+  On units (KI-039, "Still open", point 2). Its proof is deferred until each
+  unit gets either a real SPARK port or an explicit, documented
+  `SPARK_Mode => Off` boundary.
+* No CI proof step exists yet (KI-039).
+
 ## Links
 
 * [SPARK User Guide](https://docs.adacore.com/spark2014-docs/html/ug/)
-* Related to: NFR-SPARK-001, NFR-SPARK-002
+* Related to: NFR-SPARK-001, NFR-SPARK-002 (lineage UIDs; live:
+  `requirements/backlog/hlr/hlr_13_nfr_backlog.yaml` item 4,
+  `requirements/backlog/llr/llr_39_nfr_backlog.yaml` items 13 and 14)
+* Proof scope and unit list: `docs/plans/2026-10-05-pre-release-verification.md` § Track 3

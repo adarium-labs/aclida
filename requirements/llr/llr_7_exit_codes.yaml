@@ -17,7 +17,7 @@ description:
         features (manual-page generation; the per-command ``exitCodes`` list in
         the machine-readable description).
       * Declarations do not alter parsing, validation or the error pipeline.
-      * Sub-requirements REQ-EXIT-002 through REQ-EXIT-008 specify the detailed
+      * Sub-requirements llr_7_exit_codes.2 through llr_7_exit_codes.14 specify the detailed
         behaviour; all must sub-requirements are satisfied for the feature to be
         complete.
     parent_req:
@@ -93,10 +93,11 @@ description:
         and the subcommand declaration path are independent behaviors.
   5:
     text: |-
-      The framework shall reuse the existing conventional constants from
-      ``Aclida.CLI.Defaults`` — ``Exit_Success`` (0), ``Exit_Failure`` (1),
-      ``Exit_Usage_Error`` (2) and ``Exit_Internal`` (3) — in its documentation
-      and in the common declaration bundle, without introducing a parallel set of
+      The framework shall reuse the canonical constants that
+      llr_19_config.12 declares in ``Aclida.Defaults`` — ``Exit_Success`` (0),
+      ``Exit_Failure`` (1), ``Exit_Usage_Error`` (2) and ``Exit_Internal`` (3) —
+      in its documentation and in the common declaration bundle, without
+      introducing a parallel set of
       exit-code constants; additional conventional names are added only where a
       documented justification from the reference-framework survey exists and
       carry a relation tag and a rationale comment.
@@ -142,8 +143,8 @@ description:
       description unless the bundle is installed after the explicit declaration
       (then last-write-wins), codes declared explicitly after the bundle override
       the bundle descriptions, and the ordering rule is documented in the
-      specification; under ``Style_Sysexits`` the framework's usage errors exit
-      with 64 (EX_USAGE).
+      specification (the 64 (EX_USAGE) exit of usage errors under
+      ``Style_Sysexits`` is llr_15_diagnostics.11).
     parent_req:
       - hlr_1_cli_commands.9
     verification: test

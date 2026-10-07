@@ -264,7 +264,7 @@ package body Aclida_Optional_Value_Tests is
    --  Default_Hint), D (implicit values, Defaults).
    --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
    procedure Test_String_Overloads_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.20 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_12_help.19 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
       pragma Unreferenced (T);
       A : constant Args.Argument_Access :=
         String_Args.Create_Optional_Value_Option
@@ -313,7 +313,7 @@ package body Aclida_Optional_Value_Tests is
    --  The four overloads of the Enumerations generic.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
    procedure Test_Enumeration_Overloads_Declare (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.20 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_12_help.19 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
       pragma Unreferenced (T);
       A : constant Args.Argument_Access :=
         Color_Args.Create_Optional_Value_Option
@@ -439,7 +439,7 @@ package body Aclida_Optional_Value_Tests is
    --  required option has no hint (Set_Arity / Set_Required stay public).
    --  @relation(FUNC-PARSE-029) @relation(FUNC-HELP-020)
    procedure Test_Consistent_Value_Surface (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.20 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_12_help.19 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
       pragma Unreferenced (T);
       Color_Opt : constant Args.Argument_Access := New_Color;
       Tags      : constant Args.Argument_Access := New_Tags;
@@ -519,7 +519,7 @@ package body Aclida_Optional_Value_Tests is
 
    --  @relation(FUNC-PARSE-029) @relation(FUNC-PARSE-015) @relation(FUNC-HELP-020)
    procedure Test_AC10_Declaration_Preconditions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.20 llr_8_parse.17 llr_8_parse.18 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_12_help.19 llr_8_parse.17 llr_8_parse.18 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
       pragma Unreferenced (T);
    begin
       Assert (Pair_No_Delimiters_Raises, "029-AC10: Exactly (2) without delimiters must fail (strings)");
@@ -946,7 +946,7 @@ package body Aclida_Optional_Value_Tests is
    --  APP_COLOR follows FUNC-SHELL-002-F and never yields Always.
    --  @relation(FUNC-PARSE-029) @relation(FUNC-SHELL-002-H) @relation(FUNC-SHELL-002-F)
    procedure Test_AC8_Environment_Is_Always_A_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.7 llr_20_shell.9 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_20_shell.6 llr_20_shell.8 llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
       pragma Unreferenced (T);
    begin
       Set_Env ("APP_COLOR", "never");

@@ -19,28 +19,28 @@ This guide follows the [Diátaxis](https://diataxis.fr/) framework, organizing d
 
 Start with the tutorials:
 1. [Getting Started](tutorials/01-getting-started.md) - Your first CLI app
-2. [Adding Options](tutorials/02-adding-options.md) - Flags and options
-3. [Sub-commands](tutorials/03-subcommands.md) - Building complex CLIs
+2. Adding Options (planned) - Flags and options
+3. Sub-commands (planned) - Building complex CLIs
 
 ### Need to Do Something Specific?
 
 Check the how-to guides:
 - [Validate Input](how-to/validate-input.md)
 - [Generate Shell Completions](how-to/shell-completions.md)
-- [Customize Help Output](how-to/customize-help.md)
+- Customize Help Output (planned)
 - [Generate Man Pages](how-to/man-pages.md)
 - [Generate Markdown Docs](how-to/markdown-docs.md)
 
 ### Looking for API Details?
 
 See the reference section:
-- [API Reference](reference/api.md)
-- [Types Reference](reference/types.md)
-- [Error Codes](reference/errors.md)
+- [Command API Reference](reference/api-command.md)
+- Types Reference (planned)
+- Error Codes (planned)
 
 ### Want to Understand Why?
 
 Read the explanations:
 - [Design Philosophy](explanation/design-philosophy.md)
-- [Parsing Algorithm](explanation/parsing.md)
-- [SPARK Integration](explanation/spark.md)
+- Parsing Algorithm (planned)
+- SPARK Integration (planned)

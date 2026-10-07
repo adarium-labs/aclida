@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-SHELL-003, FUNC-SHELL-003-A..F (also extends FUNC-SHELL-002-C/-D/-E/-G/-H)
 **Date:** 2026-06-08
-**Status:** Draft
+**Status:** Implemented (roadmap CONFIG-PLUGGABLE-PROVIDERS done)
 
 ## 1. Overview
 

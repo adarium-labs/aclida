@@ -14,7 +14,7 @@ shipping any documentation-generation code inside your application binary.
 
 * An Aclida application that builds with `alr` — every Aclida root command
   already exposes the hidden `__dump-registry` subcommand, so no producer-side
-  change is needed (REQ-IRJSON-008).
+  change is needed (llr_21_command_ir_json_dump.11).
 * The `aclida-doc` tool built once from the mono-repo:
 
   ```sh
@@ -32,7 +32,7 @@ Markdown docs in Aclida are a **build/packaging-time step**, not a runtime
 feature: the application exports its registry once, and an external tool
 renders the pages from that export (ADR-0023/ADR-0024/ADR-0025). Your app gains
 no `--markdown` or `--help-markdown` flag and contains no Markdown-generation
-code (FUNC-MKDN-003).
+code (llr_23_markdown_docs.5-6).
 
 ### 1. Make the registry doc-rich
 
@@ -76,7 +76,7 @@ aclida-doc --format markdown --input dump.json --output-dir docs/
 ```
 
 `--format man|markdown` selects the renderer on the single `aclida-doc` binary;
-`man` is the default, so `--format markdown` is the opt-in (REQ-MKDN-006). An
+`man` is the default, so `--format markdown` is the opt-in (llr_23_markdown_docs.47-48). An
 unknown format value is a usage error (exit 1).
 
 One `.md` page is written per non-hidden command, named after the command path:
@@ -89,7 +89,7 @@ docs/myapp-config-get.md
 
 The **root command's page is the index** — `myapp.md` links every subcommand,
 so no separate `index.md` is emitted. Cross-links between pages are **relative
-file paths** (`` [`myapp config get`](myapp-config-get.md) ``), and a link can
+file paths** (`myapp config get (planned)`), and a link can
 never drift from its target because one shared name builder derives both.
 
 The shared flags (`--output-dir`, `--input`, `--separator`, `--date`,
@@ -109,7 +109,7 @@ mkdocs build
 ```
 
 The pages are plain GFM, so they are directly consumable without a
-transformation step (FUNC-MKDN-002). A site that wants an `index.md` can alias
+transformation step (llr_23_markdown_docs.3-4). A site that wants an `index.md` can alias
 the root page in its own configuration.
 
 ## Which metadata lands in which section
@@ -133,7 +133,7 @@ the root page in its own configuration.
 
 Section presence **follows the document**: no declared env bindings produces no
 `Environment` section, no exit codes no `Exit status`, no authors no header
-line — empty sections are never emitted (FUNC-MKDN-019).
+line — empty sections are never emitted (llr_23_markdown_docs.36).
 
 ## Worked example: `doc_producer_demo`
 
@@ -166,7 +166,7 @@ exclusion, not a bug.
 
 The tool crate ships a structural Markdown lint gate,
 `libs/docgen/scripts/markdown_lint.sh`, mirroring the man `groff_gate.sh`
-(REQ-MKDN-003). It runs a structural Markdown linter (`markdownlint-cli2`,
+(llr_23_markdown_docs.42-43). It runs a structural Markdown linter (`markdownlint-cli2`,
 then `markdownlint`, then `mdl`) over the generated golden pages with a curated
 config that keeps structural rules and disables documented stylistic ones.
 
@@ -180,27 +180,27 @@ ACLIDA_DOCGEN_STRICT=1 ./scripts/markdown_lint.sh
 ```
 
 Consumers can run the same linter over their own generated tree; the gate is
-best-effort by design, and byte-exact goldens (REQ-MKDN-002) remain the
+best-effort by design, and byte-exact goldens (llr_23_markdown_docs.40-41) remain the
 conformance contract.
 
 ## Reproducible output
 
 Markdown output is **deterministic**: for a given dump and options, repeated
 runs are byte-identical across processes and across all four `STRING_TYPE`
-backends of the producing application (FUNC-MKDN-018). No generation timestamp
+backends of the producing application (llr_23_markdown_docs.34-35). No generation timestamp
 is emitted and the header banner carries no date.
 
 `--date YYYY-MM-DD` is accepted for surface parity with the man format but has
 **no effect** on Markdown output. There is nothing to pin for byte-stability:
 the same dump always renders the same bytes. Non-ASCII content is decoded from
-the dump's `\uXXXX` escapes and emitted as UTF-8 (FUNC-MKDN-017).
+the dump's `\uXXXX` escapes and emitted as UTF-8 (llr_23_markdown_docs.32-33).
 
 ## Troubleshooting
 
 * **A section is missing or empty.** Presence follows the dump. No `Environment`
   → declare env bindings (`Set_Env_Prefix` or explicit env names). No
   `Exit status` → call `Add_Exit_Code`. No `Authors` header line → call
-  `Set_Authors`/`Add_Author`. The renderer invents nothing (FUNC-MKDN-019).
+  `Set_Authors`/`Add_Author`. The renderer invents nothing (llr_23_markdown_docs.36).
 * **A man-only flag is rejected.** `--section`, `--title`/`--source`/`--manual`,
   `--see-also`, and `--no-section` have no Markdown meaning; the tool rejects
   them (exit 1) rather than ignoring them. Remove the flag under
@@ -212,7 +212,7 @@ the dump's `\uXXXX` escapes and emitted as UTF-8 (FUNC-MKDN-017).
 * **`aclida-doc` exits 1 under CI.** Check `--output-dir` is passed, `--format`
   is `man` or `markdown`, and separator/date values validate. A man-only flag
   under Markdown also exits 1.
-* **Hidden command has no page.** Intended (FUNC-MKDN-004). Un-hide the command
+* **Hidden command has no page.** Intended (llr_23_markdown_docs.7-8). Un-hide the command
   if it deserves documentation.
 * **No `index.md`.** By design: the root command page is the index. Alias it in
   your static-site configuration if the generator insists on `index.md`.
@@ -225,6 +225,6 @@ the dump's `\uXXXX` escapes and emitted as UTF-8 (FUNC-MKDN-017).
 - [Tool README: aclida-doc](../../../libs/docgen/README.md) — formats, options, exit codes, tests
 - [How To: Generate Man Pages](man-pages.md) — the same dump, `man(7)` output
 - [Engineer walkthrough: doc_producer_demo](../../../libs/cli/examples/doc_producer_demo/README.md) — facet checklist app
-- [Requirements: Markdown docs](../../requirements/markdown-docs.sdoc) — FUNC-MKDN-\* / REQ-MKDN-\*
-- [Requirements: Command IR dump](../../requirements/02-functional/cli/command-ir-json-dump.sdoc) — REQ-IRJSON-\*
-- [Customize Help Output](customize-help.md) — the in-framework help pipeline
+- [Requirements: Markdown docs](../../../requirements/llr/llr_23_markdown_docs.yaml) — `llr_23_markdown_docs` (legacy `docs/requirements/markdown-docs.sdoc` is lineage only)
+- [Requirements: Command IR dump](../../../requirements/llr/llr_21_command_ir_json_dump.yaml) — `llr_21_command_ir_json_dump` (legacy `.sdoc` is lineage only)
+- Customize Help Output (planned) — the in-framework help pipeline

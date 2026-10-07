@@ -199,5 +199,5 @@ Tag : constant Args.Argument_Access :=
 
 ## See Also
 
-- [Types Reference](../reference/types.md) - Built-in type validators
-- [Tutorial: Validation](../tutorials/04-validation.md) - Step-by-step guide
+- Types Reference (planned) - Built-in type validators
+- Tutorial: Validation (planned) - Step-by-step guide

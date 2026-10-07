@@ -105,7 +105,7 @@ package body Aclida_Run_Reset_Tests is
    --  An option value and its Value_Source do not survive into the next run.
    --  @relation(FUNC-CMD-011) @relation(FUNC-SHELL-002-C)
    procedure Test_Option_Value_And_Source_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.11 llr_20_shell.4
+      --@covers llr_1_cmd.11 llr_20_shell.3
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := New_Name;
@@ -130,7 +130,7 @@ package body Aclida_Run_Reset_Tests is
    --  variable is unset.
    --  @relation(FUNC-CMD-011) @relation(FUNC-SHELL-002-C)
    procedure Test_Environment_Value_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.11 llr_20_shell.4
+      --@covers llr_1_cmd.11 llr_20_shell.3
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := New_Name;
@@ -152,7 +152,7 @@ package body Aclida_Run_Reset_Tests is
    --  A standalone environment variable entity is cleared too.
    --  @relation(FUNC-CMD-011) @relation(FUNC-ENV-013)
    procedure Test_Standalone_Environment_Entity_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.30 llr_17_env.31 llr_1_cmd.11
+      --@covers llr_17_env.26 llr_17_env.27 llr_1_cmd.11
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Token : constant Args.Argument_Access := String_Args.Create_Environment_Variable (Name => +ENV_TOKEN);

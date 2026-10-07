@@ -104,7 +104,7 @@ package body Aclida_Type_Info_Tests is
    end Name;
 
    procedure Test_Untyped_And_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Plain : Plain_Argument;
@@ -118,7 +118,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Untyped_And_Flag;
 
    procedure Test_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := Port_Args.Create_Option (Long_Name => +"port");
@@ -143,7 +143,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Integer;
 
    procedure Test_Modular (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       B : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => +"byte");
@@ -160,7 +160,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Modular;
 
    procedure Test_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => +"ratio");
@@ -176,7 +176,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Float;
 
    procedure Test_Fixed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       M : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => +"price");
@@ -192,7 +192,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Fixed;
 
    procedure Test_Enumeration (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       F : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => +"format");
@@ -224,7 +224,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Enumeration;
 
    procedure Test_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       S       : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
@@ -277,7 +277,7 @@ package body Aclida_Type_Info_Tests is
    end Test_String;
 
    procedure Test_Boolean (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.7
+      --@covers llr_12_help.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       All_Forms : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => +"DEBUG");

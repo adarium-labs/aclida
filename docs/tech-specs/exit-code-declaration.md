@@ -3,7 +3,7 @@
 **Requirements:** REQ-EXIT-001 .. REQ-EXIT-009 (`docs/requirements/02-functional/cli/exit-codes.sdoc`)
 **Roadmap ID:** EXIT-CODE-DECLARATION (tier T3)
 **Date:** 2026-09-23
-**Status:** Draft
+**Status:** Implemented (roadmap EXIT-CODE-DECLARATION done)
 
 > Design document for Phase-3 `.ads` files. Identifiers are final-first;
 > minor naming may still shift during Phase 3 reconciliation.

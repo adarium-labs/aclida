@@ -102,7 +102,8 @@ here.
 ## References
 
 * FUNC-SHELL-003 and children FUNC-SHELL-003-A..-F
-  (`docs/requirements/02-functional/cli/shell.sdoc`)
+  (lineage: `docs/requirements/02-functional/cli/shell.sdoc`; live:
+  `requirements/llr/llr_20_shell.yaml`)
 * FUNC-SHELL-002-C (value-source precedence; reserved slot)
 * Tech-spec: `docs/tech-specs/pluggable-value-providers.md`
 * ADR-0006 (Generic String Abstraction — "interface, not implementation")

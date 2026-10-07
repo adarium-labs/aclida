@@ -108,14 +108,14 @@ description:
   4:
     text: |-
       The style library shall provide ``With_Background`` as two pure overloads
-      structurally identical to ``With_Foreground`` (FUNC-STYLE-012) but
+      structurally identical to ``With_Foreground`` (llr_25_style_style.3) but
       targeting the ``Background_Color`` field and the ``Has_Background``
       sentinel — ``With_Background (Style_Value : Style_Type; Color :
       Termicap.Downsampling.RGB)`` and ``With_Background (Style_Value :
       Style_Type; Color : Termicap.Downsampling.Color_Index_256)`` — without
       mutating the original ``Style_Value``.
 
-      As with FUNC-STYLE-012, a separate ``Color_Index_16`` overload is neither
+      As with llr_25_style_style.3, a separate ``Color_Index_16`` overload is neither
       needed nor possible because ``Color_Index_16`` is a subtype of
       ``Color_Index_256``.
     parent_req:

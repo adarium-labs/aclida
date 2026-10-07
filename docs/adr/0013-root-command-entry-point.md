@@ -2,7 +2,8 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-01-07
+* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads)
+* Supersedes: ADR-0002 (command definition)
 
 ## Context and Problem Statement
 
@@ -61,6 +62,19 @@ Both use `No_Negation => True` and `Hide_Default_Value => True` for clean help o
 --  app version         Display version info
 ```
 
+The first `Run` of a root installs the built-in sub-commands once
+(`Builtin_Surface` in `libs/cli/src/aclida-cli-commands-root_command.ads`;
+`Run_Core` in `libs/cli/src/aclida-cli-commands-root_command.adb`):
+
+| Sub-command | Visibility | Installed | ADR |
+|-------------|-----------|-----------|-----|
+| `help [command]` | visible | always | this ADR |
+| `version` | visible | always | this ADR |
+| `completion <shell>` | visible | unless `Disable_Completion` was called | ADR-0014 |
+| `__complete -- <words…>` | hidden | with `completion` | ADR-0014 |
+| `__dump-registry` | hidden | always | ADR-0023 |
+| `shortcut add/remove/list` | visible | only when the application calls `Register_Builtin_Shortcut_Command` | ADR-0020 |
+
 ### Deferred Conflict Resolution
 
 If user defines conflicting short options:
@@ -71,7 +85,20 @@ If user defines conflicting short options:
 
 ```ada
 function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
+
+--  Same pipeline on an explicit argv (user tokens only, no program name)
+function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code;
+
+--  Same, writing the framework's output to injected sinks (FUNC-CMD-022)
+function Run
+  (Root_Cmd : Root_Command_Access;
+   Argv     : Aclida.Containers.String_Vectors.Vector;
+   Stdout   : aliased in out Aclida.Terminal.Terminal;
+   Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code;
 ```
+
+The parameterless `Run` reads `Ada.Command_Line`; the two overloads are the
+seams for tests and embedders.
 
 Handles:
 1. Read arguments from `Ada.Command_Line`

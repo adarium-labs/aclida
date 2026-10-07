@@ -5,8 +5,7 @@
 # parents of other legacy requirements included — is an LLR statement; the
 # legacy ``RELATIONS: Parent`` links are kept as meta.legacy_parent on the
 # child. Each statement carries parent_req (a synthesized umbrella in
-# hlr_10_docgen_markdown.yaml), verification and implemented_by. The
-# approved/draft remainder (FUNC-MKDN-020) lives in the backlog container.
+# hlr_10_docgen_markdown.yaml), verification and implemented_by.
 visibility: api
 context: |-
   The mechanism and the API of the external documentation tool of libs/docgen:
@@ -19,11 +18,10 @@ description:
   # --- FUNC-MKDN-001 (split) ---
   1:
     text: |-
-      The documentation tool shall generate Markdown reference documentation
-      from the Command IR JSON dump document produced by the hidden
-      ``__dump-registry`` subcommand, consumed through the pipe recipe
-      (``myapp __dump-registry | <tool> --output-format markdown``) or from an
-      equivalent dump file.
+      When ``--format markdown`` is selected, the documentation tool shall
+      generate Markdown reference documentation from the input that
+      ``llr_22_man_pages.1`` defines, as in the pipe recipe
+      (``myapp __dump-registry | aclida-doc --format markdown``).
     parent_req:
       - hlr_10_docgen_markdown.1
     verification:
@@ -39,10 +37,9 @@ description:
       decision: "split: the dump-derived input seam and the no-parallel-metadata rule are independent constraints"
   2:
     text: |-
-      The documentation tool shall derive every documented fact from the dump
-      document alone, without access to the live ``Aclida.CLI`` registry, the
-      in-memory Help IR, any registration API, or any separate description or
-      metadata store.
+      The documentation tool shall derive every fact documented on a Markdown
+      page from the dump document alone, consulting none of the sources that
+      ``llr_22_man_pages.1`` excludes.
     parent_req:
       - hlr_10_docgen_markdown.1
     verification:
@@ -97,10 +94,13 @@ description:
   # --- FUNC-MKDN-003 (split) ---
   5:
     text: |-
-      The documentation tool shall ship as one format of a single standalone
-      external, format-neutral tool that reads the Command IR JSON dump document
-      from standard input via the pipe recipe or from a dump file and writes
-      Markdown documentation to disk as one or more files or a single stream.
+      The documentation tool shall read the Command IR JSON dump document for
+      its Markdown format from standard input via the pipe recipe or from a
+      dump file, and write the Markdown documentation as one or more files or
+      a single stream.
+
+      That the tool is a single standalone, format-neutral external tool with
+      no run-time exposure in the shipped application is llr_22_man_pages.3.
     parent_req:
       - hlr_10_docgen_markdown.3
     verification:
@@ -114,7 +114,7 @@ description:
       legacy: [FUNC-MKDN-003]
       priority: must
       status: implemented
-      decision: "split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties"
+      decision: "split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties; reworded (Track 1 pass-4): the standalone-tool clause, stated by llr_22_man_pages.3 since the pass-3 merge, is cross-referenced instead of repeated"
   6:
     text: |-
       The documentation tool shall expose one binary with a format selector,
@@ -133,29 +133,9 @@ description:
       priority: must
       status: implemented
       decision: "split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties"
-  7:
-    text: |-
-      The framework shall add no runtime ``--markdown`` or ``--help-markdown``
-      flag, no Markdown-generation code in shipped application binaries, and no
-      Markdown-generation entry point in any ``libs/cli`` unit, generation being
-      an external build- or packaging-time step on the dump artifact whose only
-      runtime role is the ``__dump-registry`` dump seam.
-    parent_req:
-      - hlr_10_docgen_markdown.3
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
-    implemented_by:
-      - Aclida_Docgen.Renderer
-      - Aclida_Docgen.Options
-    meta:
-      legacy: [FUNC-MKDN-003]
-      priority: must
-      status: implemented
-      decision: "split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties"
 
   # --- FUNC-MKDN-004 (split) ---
-  8:
+  7:
     text: |-
       The documentation tool shall document the root command and every
       non-hidden subcommand reachable in the dump tree, traversing the command
@@ -173,7 +153,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the coverage rule and the hidden-command exclusion are independent behaviors"
-  9:
+  8:
     text: |-
       The documentation tool shall exclude from generation every command marked
       as not visible in the dump.
@@ -191,7 +171,7 @@ description:
       decision: "split: the coverage rule and the hidden-command exclusion are independent behaviors"
 
   # --- FUNC-MKDN-005 (split) ---
-  10:
+  9:
     text: |-
       The documentation tool shall begin every generated document — or, in a
       multi-page output, the root/index page — with a top-level heading naming
@@ -210,7 +190,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the header content and the no-fabrication rule are independent behaviors"
-  11:
+  10:
     text: |-
       The documentation tool shall omit a heading or attribution whose
       corresponding identity field is absent from the dump, rather than
@@ -229,7 +209,7 @@ description:
       decision: "split: the header content and the no-fabrication rule are independent behaviors"
 
   # --- FUNC-MKDN-006 (split) ---
-  12:
+  11:
     text: |-
       The documentation tool shall include a Usage subsection in every generated
       command section, rendering the command invocation line in a fenced code
@@ -247,7 +227,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the mandatory subsection and the composition of the usage line are independent behaviors"
-  13:
+  12:
     text: |-
       The documentation tool shall include in the usage line the command name, a
       subcommand placeholder when non-hidden subcommands exist, an options
@@ -268,7 +248,7 @@ description:
       decision: "split: the mandatory subsection and the composition of the usage line are independent behaviors"
 
   # --- FUNC-MKDN-007 (split) ---
-  14:
+  13:
     text: |-
       The documentation tool shall include a Description subsection in every
       generated command section, populated from the command's
@@ -287,7 +267,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the section content and its conditional omission are independent behaviors"
-  15:
+  14:
     text: |-
       The documentation tool shall omit the Description subsection entirely when
       neither a long nor a short description is present in the dump.
@@ -305,7 +285,7 @@ description:
       decision: "split: the section content and its conditional omission are independent behaviors"
 
   # --- FUNC-MKDN-008 (split) ---
-  16:
+  15:
     text: |-
       The documentation tool shall include an Options subsection in every
       generated command section, documenting every non-hidden option of the
@@ -327,7 +307,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the section content, the repeatable policy, the other occurrence policies and the negation spelling are independent behaviors"
-  17:
+  16:
     text: |-
       When an option or flag carries the ``x-aclida-occurrences`` facet with
       value ``"repeatable"``, the documentation tool shall render the ASCII
@@ -357,7 +337,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the section content, the repeatable policy, the other occurrence policies and the negation spelling are independent behaviors"
-  18:
+  17:
     text: |-
       When an option's occurrence facet is ``"last-wins"``, ``Single`` or
       absent, the documentation tool shall render no occurrence indicator, keep
@@ -382,7 +362,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the section content, the repeatable policy, the other occurrence policies and the negation spelling are independent behaviors"
-  19:
+  18:
     text: |-
       When a boolean flag (no value holder) has a long name whose negation is
       not suppressed, the documentation tool shall render its long spelling as
@@ -410,7 +390,7 @@ description:
       decision: "split: the section content, the repeatable policy, the other occurrence policies and the negation spelling are independent behaviors"
 
   # --- FUNC-MKDN-009 ---
-  20:
+  19:
     text: |-
       When a command declares positional arguments in the dump, the
       documentation tool shall emit an Arguments subsection documenting each
@@ -434,7 +414,7 @@ description:
       status: implemented
 
   # --- FUNC-MKDN-010 ---
-  21:
+  20:
     text: |-
       When a command has non-hidden subcommands, the documentation tool shall
       emit a Commands subsection listing each child command with its qualified
@@ -454,7 +434,7 @@ description:
       status: implemented
 
   # --- FUNC-MKDN-011 ---
-  22:
+  21:
     text: |-
       When the dump carries an ``exitCodes`` facet for a command, the
       documentation tool shall emit an EXIT STATUS subsection as a table with a
@@ -474,7 +454,7 @@ description:
       status: implemented
 
   # --- FUNC-MKDN-012 (split) ---
-  23:
+  22:
     text: |-
       When the dump carries environment facets (per-option and per-positional
       ``x-aclida-env`` and ``x-aclida-environments`` entities on any command),
@@ -493,7 +473,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the section presence, the standalone scope selection and the name-fidelity rule are independent behaviors"
-  24:
+  23:
     text: |-
       The documentation tool shall list on a command's page the standalone
       environment entities in scope on that command — the entities of each
@@ -513,7 +493,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the section presence, the standalone scope selection and the name-fidelity rule are independent behaviors"
-  25:
+  24:
     text: |-
       The documentation tool shall render environment-variable names exactly as
       carried by the dump — never re-deriving, re-prefixing, re-casing or
@@ -533,7 +513,7 @@ description:
       decision: "split: the section presence, the standalone scope selection and the name-fidelity rule are independent behaviors"
 
   # --- FUNC-MKDN-013 ---
-  26:
+  25:
     text: |-
       When the dump marks topic commands with ``"x-aclida-parsing-mode":
       "topic"``, the documentation tool shall include them in the generated
@@ -552,7 +532,7 @@ description:
       status: implemented
 
   # --- FUNC-MKDN-014 (split) ---
-  27:
+  26:
     text: |-
       The documentation tool shall emit a SEE ALSO subsection (or equivalent
       cross-link block) linking a command's documentation to its parent,
@@ -571,7 +551,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the generated cross-links and the no-invented-references rule are independent behaviors"
-  28:
+  27:
     text: |-
       The documentation tool shall not invent references absent from, or not
       derivable from, the dump document, and may support caller-supplied
@@ -590,7 +570,7 @@ description:
       decision: "split: the generated cross-links and the no-invented-references rule are independent behaviors"
 
   # --- FUNC-MKDN-015 (split) ---
-  29:
+  28:
     text: |-
       When a subcommand's parent or any transitive ancestor declares options
       that propagate to descendants, the documentation tool shall document those
@@ -608,7 +588,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the distinct inherited representation and the dump-derived selection are independent behaviors"
-  30:
+  29:
     text: |-
       The documentation tool shall derive the inherited set from the dump
       document — the non-hidden options declared on the subcommand's transitive
@@ -631,7 +611,7 @@ description:
       decision: "split: the distinct inherited representation and the dump-derived selection are independent behaviors"
 
   # --- FUNC-MKDN-016 (split) ---
-  31:
+  30:
     text: |-
       The documentation tool shall escape or wrap user-supplied content so that
       generated Markdown is structurally valid and cannot be broken by it: a
@@ -654,7 +634,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the escaping rules and the no-truncation rule are independent behaviors"
-  32:
+  31:
     text: |-
       The documentation tool shall not silently truncate or discard text
       containing those characters.
@@ -673,7 +653,7 @@ description:
       decision: "split: the escaping rules and the no-truncation rule are independent behaviors"
 
   # --- FUNC-MKDN-017 (split) ---
-  33:
+  32:
     text: |-
       The documentation tool shall render all human-readable fields of the
       generated output (command names, descriptions, option help text, author
@@ -693,7 +673,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the lossless rendering and the dump-escape decoding are independent behaviors"
-  34:
+  33:
     text: |-
       The documentation tool shall decode the input dump's ``\uXXXX`` escape
       sequences, including surrogate pairs for astral code points, so that the
@@ -713,26 +693,32 @@ description:
       decision: "split: the lossless rendering and the dump-escape decoding are independent behaviors"
 
   # --- FUNC-MKDN-018 (split) ---
-  35:
+  34:
     text: |-
-      The documentation tool shall produce byte-identical output for a given
-      dump document and a given set of generation options across multiple
-      invocations, across separate process runs, and across all four
-      ``STRING_TYPE`` backends of the producing application.
+      The documentation tool shall produce byte-identical output in every
+      format for a given dump document and a given set of generation options
+      (for manual pages including the section number, the separator and the
+      ``.TH`` fields) across multiple invocations, across separate process
+      runs, and across all four ``STRING_TYPE`` backends of the producing
+      application, embedding no wall-clock timestamp or process identifier
+      that would cause non-determinism between runs.
     parent_req:
       - hlr_10_docgen_markdown.10
+      - hlr_9_docgen_man.3
     verification:
       - method: review
         justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen.Markdown
       - Aclida_Docgen.Markdown_Renderer
+      - Aclida_Docgen.Man_Renderer
+      - Aclida_Docgen.Roff
     meta:
-      legacy: [FUNC-MKDN-018]
+      legacy: [FUNC-MKDN-018, FUNC-MAN-015]
       priority: must
       status: implemented
-      decision: "split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors"
-  36:
+      decision: "merged: FUNC-MAN-015 duplicated the byte-identical output contract for manual pages; split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors"
+  35:
     text: |-
       The documentation tool shall not embed wall-clock timestamps, process
       identifiers, memory addresses, locale-dependent content or other
@@ -754,7 +740,7 @@ description:
       decision: "split: the byte-identical contract and the no-run-dependent-values rule are independent behaviors"
 
   # --- FUNC-MKDN-019 ---
-  37:
+  36:
     text: |-
       The documentation tool shall omit entirely a section whose source facet is
       absent from the dump, emitting no empty heading, no empty table and no
@@ -773,7 +759,7 @@ description:
       status: implemented
 
   # --- REQ-MKDN-001 (split) ---
-  38:
+  37:
     text: |-
       The documentation tool shall be a single generic, format-neutral crate
       hosting the manual-page and Markdown renderers as sibling renderer modules
@@ -798,7 +784,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations"
-  39:
+  38:
     text: |-
       The documentation tool shall dispatch every format through an additive
       renderer module, so that adding a format requires no new crate, binary or
@@ -818,16 +804,19 @@ description:
       priority: must
       status: implemented
       decision: "split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations"
-  40:
+  39:
     text: |-
       The documentation tool's renderers, reader, model and writer shall not
       import or compile against any ``Aclida.CLI.*`` unit — only its
-      command-line surface may depend on the Aclida CLI library — the crate
-      adding no external dependency beyond ``aclida_common`` and ``aclida_cli``
-      and its decoupling check covering every renderer's dependency closure,
-      including the Markdown renderer's.
+      command-line surface (argv tokenization, option binding, ``--help``) may
+      depend on the Aclida CLI library, the dependency arrow staying one-way
+      and verifiable at compilation level — the crate adding no external
+      dependency beyond ``aclida_common`` and ``aclida_cli`` and its
+      decoupling check covering every renderer's dependency closure, the
+      manual-page and Markdown renderers' included.
     parent_req:
       - hlr_10_docgen_markdown.3
+      - hlr_9_docgen_man.1
     verification:
       - method: review
         justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
@@ -835,94 +824,106 @@ description:
       - Aclida_Docgen
       - Aclida_Docgen.Errors
       - Aclida_Docgen.Options
+      - Aclida_Docgen.Command
+      - Aclida_Docgen.Command_Handlers
+      - Aclida_Docgen.Json_Reader
     meta:
-      legacy: [REQ-MKDN-001]
-      legacy_parent: [FUNC-MKDN-003]
+      legacy: [REQ-MKDN-001, REQ-MAN-002]
+      legacy_parent: [FUNC-MKDN-003, FUNC-MAN-003]
       priority: must
       status: implemented
-      decision: "split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations"
+      decision: "merged: REQ-MAN-002 duplicated the Aclida.CLI-free data path with a CLI-authored command-line surface; split: the shared schema core, the additive renderer dispatch and the decoupling rule are independent obligations"
 
   # --- REQ-MKDN-002 (split) ---
+  40:
+    text: |-
+      The documentation tool's test fixtures for every output format — the
+      dump inputs — shall be fed by real producers, never hand-written JSON,
+      reusing the three pinned dumps
+      ``libs/docgen/test-data/dumps/showcase_app.json``,
+      ``libs/docgen/test-data/dumps/doc_producer_demo.json`` and
+      ``libs/docgen/test-data/dumps/hello_world.json`` with no parallel dump
+      corpus introduced.
+    parent_req:
+      - hlr_10_docgen_markdown.11
+      - hlr_9_docgen_man.1
+    verification: test
+    implemented_by:
+      - Aclida_Docgen
+    meta:
+      legacy: [REQ-MKDN-002, REQ-MAN-006]
+      legacy_parent: [FUNC-MKDN-001]
+      priority: must
+      status: implemented
+      decision: "merged: REQ-MAN-006 duplicated the real-producer fixture rule and the golden coverage list for manual pages (its fixture rule lands here, its golden list with the escaping and determinism tests in the golden statement); split: the real-producer fixture source and the golden coverage list are independent obligations"
   41:
     text: |-
-      The documentation tool's Markdown test fixtures — the dump inputs — shall
-      be fed by real producers, never hand-written JSON, reusing the three
-      pinned dumps ``libs/man/test-data/dumps/showcase_app.json``,
-      ``libs/man/test-data/dumps/doc_producer_demo.json`` and
-      ``libs/man/test-data/dumps/hello_world.json`` with no parallel dump corpus
-      introduced.
-    parent_req:
-      - hlr_10_docgen_markdown.11
-    verification: test
-    implemented_by:
-      - Aclida_Docgen
-    meta:
-      legacy: [REQ-MKDN-002]
-      legacy_parent: [FUNC-MKDN-001]
-      priority: must
-      status: implemented
-      decision: "split: the real-producer fixture source and the golden coverage list are independent obligations"
-  42:
-    text: |-
       The documentation tool's test suite shall include byte-stable golden tests
-      over the generated Markdown covering, at minimum, a root-only CLI, a
-      multi-subcommand tree with inherited options, env-backed options, declared
-      exit codes and a dump containing topic commands, with regenerating goldens
-      an explicit, reviewed step with no automatic overwrite so that byte drift
-      is always a decision rather than noise.
+      over the generated manual pages and Markdown covering, at minimum, a
+      root-only CLI, a multi-subcommand tree with inherited options, env-backed
+      options, declared exit codes and a dump containing topic commands,
+      together with the escaping unit tests and the determinism tests, with
+      regenerating goldens an explicit, reviewed step with no automatic
+      overwrite so that byte drift is always a decision rather than noise.
     parent_req:
       - hlr_10_docgen_markdown.11
+      - hlr_9_docgen_man.1
     verification: test
     implemented_by:
       - Aclida_Docgen
     meta:
-      legacy: [REQ-MKDN-002]
+      legacy: [REQ-MKDN-002, REQ-MAN-006]
       legacy_parent: [FUNC-MKDN-001]
       priority: must
       status: implemented
-      decision: "split: the real-producer fixture source and the golden coverage list are independent obligations"
+      decision: "merged: REQ-MAN-006 duplicated the real-producer fixture rule and the golden coverage list for manual pages (its golden list with the escaping and determinism tests lands here, its fixture rule in the fixture statement); split: the real-producer fixture source and the golden coverage list are independent obligations"
 
   # --- REQ-MKDN-003 (split) ---
-  43:
+  42:
     text: |-
       The documentation tool's test suite, or an explicit test-runner mode,
-      shall provide a structural lint check of generated Markdown using
-      ``markdownlint`` or an equivalent structural Markdown linter when a
-      linter is available in the environment.
+      shall provide a structural check of each output format when its checker
+      is available in the environment: a parse-validity check of generated
+      manual pages using ``groff -man`` or ``man -l``, and a structural lint
+      check of generated Markdown using ``markdownlint`` or an equivalent
+      structural Markdown linter.
     parent_req:
       - hlr_10_docgen_markdown.11
+      - hlr_9_docgen_man.2
     verification:
       - method: review
         justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
     meta:
-      legacy: [REQ-MKDN-003]
-      legacy_parent: [FUNC-MKDN-002]
+      legacy: [REQ-MKDN-003, REQ-MAN-005]
+      legacy_parent: [FUNC-MKDN-002, FUNC-MAN-002]
       priority: should
       status: implemented
-      decision: "split: the lint check and its absence semantics are independent obligations"
-  44:
+      decision: "merged: REQ-MAN-005 duplicated the checker-when-available rule for manual pages (its groff check lands here, its absence semantics in the absence statement); split: the lint check and its absence semantics are independent obligations"
+  43:
     text: |-
-      When no linter is available, the documentation tool's lint check shall
-      skip gracefully with a visible diagnostic rather than a silent pass,
-      treating the check as strict under a CI environment variable.
+      When no checker of an output format is available, the documentation
+      tool's check for that format shall skip gracefully with a visible
+      diagnostic rather than a silent pass, treating the check as strict under
+      a CI environment variable.
     parent_req:
       - hlr_10_docgen_markdown.11
+      - hlr_9_docgen_man.2
     verification:
       - method: review
         justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
       - Aclida_Docgen
     meta:
-      legacy: [REQ-MKDN-003]
-      legacy_parent: [FUNC-MKDN-002]
+      legacy: [REQ-MKDN-003, REQ-MAN-005]
+      legacy_parent: [FUNC-MKDN-002, FUNC-MAN-002]
       priority: should
       status: implemented
-      decision: "split: the lint check and its absence semantics are independent obligations"
+      decision: "merged: REQ-MAN-005 duplicated the checker-when-available rule for manual pages (its absence semantics land here, its groff check in the check statement); split: the lint check and its absence semantics are independent obligations"
 
   # --- REQ-MKDN-004 ---
-  45:
+  44:
     text: |-
       The ``libs/cli/examples/doc_producer_demo/`` example shall serve as the
       purpose-built producer for the Markdown renderer, exercising the
@@ -944,13 +945,14 @@ description:
       status: implemented
 
   # --- REQ-MKDN-005 (split) ---
-  46:
+  45:
     text: |-
-      The documentation tool's Markdown golden fixtures shall be
-      backend-independent by construction, forming a single golden set with no
-      per-backend variants.
+      The documentation tool's golden fixtures of every output format shall be
+      backend-independent by construction, forming a single golden set per
+      format with no per-backend variants.
     parent_req:
       - hlr_10_docgen_markdown.11
+      - hlr_9_docgen_man.2
     verification:
       - method: review
         justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
@@ -959,12 +961,12 @@ description:
       - Aclida_Docgen.Writer
       - Aclida_Docgen
     meta:
-      legacy: [REQ-MKDN-005]
+      legacy: [REQ-MKDN-005, REQ-MAN-004]
       legacy_parent: [FUNC-MKDN-017]
       priority: must
       status: implemented
-      decision: "split: the backend-independent golden set and the single-backend build exemption are independent obligations"
-  47:
+      decision: "split: REQ-MAN-004's single backend-independent golden set is stated format-neutrally here, its pure-ASCII ROFF encoding stays in the manual-page document; split: the backend-independent golden set and the single-backend build exemption are independent obligations"
+  46:
     text: |-
       The documentation tool's Markdown renderer shall build single-backend,
       using plain ``String`` and never crossing an Aclida public API boundary
@@ -986,7 +988,7 @@ description:
       decision: "split: the backend-independent golden set and the single-backend build exemption are independent obligations"
 
   # --- REQ-MKDN-006 (split) ---
-  48:
+  47:
     text: |-
       The documentation tool shall expose a format-selection surface on its
       single binary (e.g. a ``--format man|markdown`` option or equivalent), so
@@ -1007,7 +1009,7 @@ description:
       priority: must
       status: implemented
       decision: "split: the shared format-selection surface and the additive-format plus unknown-value rejection are independent obligations"
-  49:
+  48:
     text: |-
       The documentation tool shall make adding an output format additive — a
       new renderer module plus a new format value, with no new crate, binary,
@@ -1030,7 +1032,7 @@ description:
       decision: "split: the shared format-selection surface and the additive-format plus unknown-value rejection are independent obligations"
 
   # --- REQ-MKDN-007 (split) ---
-  50:
+  49:
     text: |-
       When an option entry carries ``x-aclida-default-hint``, the documentation
       tool shall render its default part exactly as an ``x-aclida-default``
@@ -1050,7 +1052,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the default hint, the optional-value placeholder and the delimiter part are independent facets"
-  51:
+  50:
     text: |-
       When an option's value holder carries ``"required": false``, the
       documentation tool shall render its placeholder bracketed after an equals
@@ -1070,7 +1072,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the default hint, the optional-value placeholder and the delimiter part are independent facets"
-  52:
+  51:
     text: |-
       When an option's holder carries ``x-aclida-delimiter``, the documentation
       tool shall add the description part ``values separated by {0}``, ``{0}``
@@ -1091,13 +1093,13 @@ description:
       decision: "split: the default hint, the optional-value placeholder and the delimiter part are independent facets"
 
   # --- REQ-MKDN-008 (split) ---
-  53:
+  52:
     text: |-
       The documentation tool shall document the ``x-aclida-constraints`` of the
       dump in a ``## Constraints`` subsection placed after Arguments and before
-      Commands, using the man renderer's scope rules (a page lists the recursive
-      constraints of each ancestor, root first, then the command's own), its
-      English relationship sentences and its order, as one list item per
+      Commands, listing the constraints in scope and in the order that
+      ``llr_22_man_pages.33`` defines, read through the English relationship
+      sentences of ``llr_22_man_pages.34``, as one list item per
       constraint with the sentence, an optional ``[`<id>`: ]`` prefix, a
       ``(warning)`` marker for a warning severity and the custom message after
       ``Reported as:``.
@@ -1113,7 +1115,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the section content, the inline-code references and the conditional omission are independent behaviors"
-  54:
+  53:
     text: |-
       The documentation tool shall render argument references and literal values
       in Constraints items as inline-code spans while keeping the Usage fenced
@@ -1129,7 +1131,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the section content, the inline-code references and the conditional omission are independent behaviors"
-  55:
+  54:
     text: |-
       The documentation tool shall omit the ``## Constraints`` heading for a
       page that shows no constraint and for a constraint naming a hidden
@@ -1147,7 +1149,7 @@ description:
       decision: "split: the section content, the inline-code references and the conditional omission are independent behaviors"
 
   # --- REQ-MKDN-009 (split) ---
-  56:
+  55:
     text: |-
       When at least one entry of ``x-aclida-type.values`` carries a
       ``description`` or ``aliases``, the documentation tool shall omit that
@@ -1169,12 +1171,13 @@ description:
       priority: should
       status: implemented
       decision: "split: the per-entry values list and the case-insensitivity plus no-re-derivation rule are independent behaviors"
-  57:
+  56:
     text: |-
       The documentation tool shall add the ``case-insensitive`` description part
       right after the ``allowed`` part position when ``caseInsensitive: true``
       is carried, not re-deriving ranges, bounds or string constraints, the
-      ``kind`` being rendered only where REQ-MKDN-010 says, and
+      ``kind`` being rendered only where ``llr_23_markdown_docs.57`` and
+      ``llr_23_markdown_docs.58`` say, and
       ``booleanForms``, ``acceptedValues``, ``modulus``, ``digits``, ``delta``,
       ``acceptsRadix`` and ``validators`` staying non-goals.
     parent_req:
@@ -1190,7 +1193,7 @@ description:
       decision: "split: the per-entry values list and the case-insensitivity plus no-re-derivation rule are independent behaviors"
 
   # --- REQ-MKDN-010 (split) ---
-  58:
+  57:
     text: |-
       The documentation tool shall carry on Arguments-table rows the same facts,
       in the same order, as on option rows, through one consolidated description
@@ -1211,7 +1214,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the Arguments row grammar, the ENVIRONMENT standalone grammar plus grouping, and the multi-valued-default plus hidden-skip rules are independent behaviors"
-  59:
+  58:
     text: |-
       The documentation tool shall carry on standalone ENVIRONMENT-table rows the
       parts required; ``kind: <kind>``; ``default: <x>``; ``allowed: <text>``
@@ -1233,7 +1236,7 @@ description:
       priority: should
       status: implemented
       decision: "split: the Arguments row grammar, the ENVIRONMENT standalone grammar plus grouping, and the multi-valued-default plus hidden-skip rules are independent behaviors"
-  60:
+  59:
     text: |-
       The documentation tool shall render a multi-valued default as every value
       joined by a comma and a space inside one ``default:`` part for options,
@@ -1254,7 +1257,7 @@ description:
       decision: "split: the Arguments row grammar, the ENVIRONMENT standalone grammar plus grouping, and the multi-valued-default plus hidden-skip rules are independent behaviors"
 
   # --- REQ-MKDN-011 (split) ---
-  61:
+  60:
     text: |-
       The documentation tool shall render the application facts on the root page
       only and only when the facet is present and non-empty: a closing
@@ -1274,13 +1277,13 @@ description:
       priority: should
       status: implemented
       decision: "split: the root-page facts and the fixed section order are independent behaviors"
-  62:
+  61:
     text: |-
-      The documentation tool shall order the sections of a page as header,
-      Usage, Description, Options, options inherited from parent commands,
-      Arguments, Constraints, Commands, Shortcuts, Environment, Examples, Exit
-      status, Notes, Metadata and See also, keeping the authors in the header
-      and emitting no YAML front matter.
+      The documentation tool shall order the sections of a Markdown page in
+      the page order of ``llr_22_man_pages.40``, with the header in place of
+      NAME, Usage in place of SYNOPSIS, Commands in place of SUBCOMMANDS and
+      License in place of COPYRIGHT, keeping the authors in the header instead
+      of an AUTHORS section and emitting no YAML front matter.
     parent_req:
       - hlr_10_docgen_markdown.7
     verification: test
@@ -1294,7 +1297,7 @@ description:
       decision: "split: the root-page facts and the fixed section order are independent behaviors"
 
   # --- REQ-MKDN-012 (split) ---
-  63:
+  62:
     text: |-
       The documentation tool shall not render the facets that the man renderer
       lists as non-goals — completion hints and providers; ``x-aclida-builtin``
@@ -1316,10 +1319,11 @@ description:
       priority: must
       status: implemented
       decision: "split: the non-goal exclusion and the golden-coverage plus format-parity obligations are independent obligations"
-  64:
+  63:
     text: |-
       The documentation tool's real-producer goldens shall cover every facet
-      rendered by REQ-MKDN-008..011 and FUNC-MKDN-020, from the same pinned
+      rendered by ``llr_23_markdown_docs.52`` to ``llr_23_markdown_docs.61``
+      and ``llr_23_markdown_docs.65``, from the same pinned
       dumps as the man goldens, with the man and Markdown pages stating the
       same facts except for the documented format differences (authors in the
       header versus an AUTHORS section, and the values list after the table
@@ -1338,10 +1342,11 @@ description:
       decision: "split: the non-goal exclusion and the golden-coverage plus format-parity obligations are independent obligations"
 
   # --- REQ-MKDN-013 ---
-  65:
+  64:
     text: |-
       The documentation tool shall render the documentation facts of the dump
-      as level-2 sections in the man renderer's relative order — Files as one
+      as level-2 sections at their positions in the page order of
+      ``llr_22_man_pages.40`` — Files as one
       list item per file with the path in a code span and then its description,
       Standards, History, Bugs and the custom sections under their declared
       titles; on the root page ``## License`` after Metadata and the contact as
@@ -1358,5 +1363,34 @@ description:
     meta:
       legacy: [REQ-MKDN-013]
       legacy_parent: [FUNC-MKDN-001, REQ-MAN-017]
+      priority: should
+      status: implemented
+
+  # --- FUNC-MKDN-020 ---
+  65:
+    text: |-
+      When a command carries ``x-aclida-examples`` in the dump, the
+      documentation tool shall emit an Examples subsection as a table with the
+      columns ``Example`` and ``Description``, one row per example in
+      declaration order: the command line in an inline-code cell (a literal
+      ``|`` escaped as ``\|`` so it cannot break the table,
+      ``llr_23_markdown_docs.30``) and the Markdown-escaped description (an
+      empty cell when the example has none), omitting the section when the
+      facet is absent (``llr_23_markdown_docs.36``).
+
+      Acceptance criteria:
+
+      * AC-1: the example ``{"command": "myapp add a.txt", "description": "Add
+        a file"}`` renders the row ``| `myapp add a.txt` | Add a file |``.
+      * AC-2: the example ``{"command": "ls | grep x"}`` renders the row
+        ``| `ls \| grep x` |  |`` (escaped pipe, empty description cell).
+    parent_req:
+      - hlr_10_docgen_markdown.12
+    verification: test
+    implemented_by:
+      - Aclida_Docgen.Markdown_Renderer
+    meta:
+      legacy: [FUNC-MKDN-020]
+      legacy_parent: [REQ-IRJSON-016]
       priority: should
       status: implemented

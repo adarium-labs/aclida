@@ -4,7 +4,7 @@
 **Cross-referenced (Approved, unchanged):** FUNC-SHELL-002-A..H, FUNC-ENV-004, REQ-IRJSON-006, FUNC-HELP-010
 **Roadmap ID:** ENV-PREFIX-RUNTIME-BINDING (tier T3)
 **Date:** 2026-09-24
-**Status:** Draft
+**Status:** Implemented (roadmap ENV-PREFIX-RUNTIME-BINDING done)
 
 > DESIGN document — informs Phase-3 code, not Ada source. All identifiers below were
 > verified against source on 2026-09-24 (file/line anchors in the body). No public API

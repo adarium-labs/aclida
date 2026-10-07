@@ -149,6 +149,6 @@ Where a shell has no XDG analogue (PowerShell), the platform-native path
 
 ## See Also
 
-- [How To: Customize Help Output](customize-help.md) — the underlying help pipeline
+- How To: Customize Help Output (planned) — the underlying help pipeline
 - [Example: shell completion demo](../../../libs/cli/examples/completion_demo/) — repeatable and inherited options worked through
-- [Requirements: Shell Integration](../../requirements/02-functional/cli/shell.sdoc) — FUNC-SHELL-\*
+- [Requirements: Shell Integration](../../../requirements/llr/llr_20_shell.yaml) — `llr_20_shell` (legacy `shell.sdoc` is lineage only)

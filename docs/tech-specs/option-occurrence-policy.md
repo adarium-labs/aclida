@@ -6,7 +6,7 @@ FUNC-PARSE-014, FUNC-PARSE-015 (amended); FUNC-HELP-005 (amended), FUNC-HELP-015
 REQ-IRJSON-014 (new); FUNC-SHELL-002-H, FUNC-SHELL-014 (amended)
 **Design:** ADR-0029 (authoritative, accepted). **Roadmap:** `OPTION-OCCURRENCE-POLICY`. Fixes KI-003.
 **Date:** 2026-09-28
-**Status:** Draft
+**Status:** Implemented (roadmap OPTION-OCCURRENCE-POLICY done)
 
 ## 1. Overview
 

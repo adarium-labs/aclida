@@ -84,7 +84,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_New_Root_Command (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -96,7 +96,7 @@ package body Aclida_Root_Command_Tests is
    end Test_New_Root_Command;
 
    procedure Test_Builtin_Help_Flag (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
@@ -113,7 +113,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Builtin_Help_Flag;
 
    procedure Test_Builtin_Version_Flag (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R            : constant Root.Root_Command_Access :=
@@ -130,7 +130,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Builtin_Version_Flag;
 
    procedure Test_Root_Command_Accessors (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -148,7 +148,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Get_Version (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -159,7 +159,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Set_Get_Version;
 
    procedure Test_Version_In_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
@@ -179,7 +179,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Version_In_Help;
 
    procedure Test_Empty_Version (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -194,7 +194,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Add_Author (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -210,7 +210,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Author;
 
    procedure Test_Set_Authors (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R             : constant Root.Root_Command_Access :=
@@ -226,7 +226,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Set_Authors;
 
    procedure Test_Get_Authors (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -241,7 +241,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Get_Authors;
 
    procedure Test_Authors_In_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -257,7 +257,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Authors_In_Help;
 
    procedure Test_Multiple_Authors (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -280,7 +280,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Metadata (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -291,7 +291,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Set_Metadata;
 
    procedure Test_Get_Metadata (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -304,7 +304,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Get_Metadata;
 
    procedure Test_Has_Metadata (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -316,7 +316,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Has_Metadata;
 
    procedure Test_Get_Missing_Metadata (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -327,7 +327,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Get_Missing_Metadata;
 
    procedure Test_Overwrite_Metadata (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -343,7 +343,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Get_Long_Description (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -360,7 +360,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Set_Get_Long_Description;
 
    procedure Test_Long_Description_In_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -383,7 +383,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Long_Description_In_Help;
 
    procedure Test_Long_Description_Fallback (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -399,7 +399,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Long_Description_Fallback;
 
    procedure Test_Subcommand_Shows_Short_Desc (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
@@ -426,7 +426,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Generate_Help_Basic (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -441,7 +441,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Generate_Help_Basic;
 
    procedure Test_Help_Usage_Line (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -456,7 +456,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Help_Usage_Line;
 
    procedure Test_Help_Options_Section (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -472,7 +472,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Help_Options_Section;
 
    procedure Test_Add_Argument_Root_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
@@ -495,7 +495,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Argument_Root_Help;
 
    procedure Test_Add_Argument_Subcommand_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
@@ -529,7 +529,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Argument_Subcommand_Help;
 
    procedure Test_Help_For_Subcommand (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
@@ -560,7 +560,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Help_For_Subcommand;
 
    procedure Test_Help_Subcommands_List (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
@@ -582,7 +582,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Help_Subcommands_List;
 
    procedure Test_Help_Hides_Hidden_Subcommands (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
@@ -609,7 +609,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Add_Subcommand (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
@@ -622,7 +622,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Subcommand;
 
    procedure Test_Find_Subcommand (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
@@ -645,7 +645,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Find_Subcommand;
 
    procedure Test_Subcommand_Count (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
@@ -668,7 +668,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Add_Nested_Subcommand (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
@@ -689,7 +689,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Nested_Subcommand;
 
    procedure Test_Three_Level_Nesting (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access :=
@@ -711,7 +711,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Three_Level_Nesting;
 
    procedure Test_Find_Nested_Subcommand (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
@@ -741,7 +741,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Find_Nested_Subcommand;
 
    procedure Test_Nested_Subcommand_Count (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
@@ -765,7 +765,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Nested_Subcommand_Count;
 
    procedure Test_Get_Path_String (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R                 : constant Root.Root_Command_Access :=
@@ -792,7 +792,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Get_Path_String;
 
    procedure Test_Help_Nested_Command_Path (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R                 : constant Root.Root_Command_Access :=
@@ -823,7 +823,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Help_Nested_Command_Path;
 
    procedure Test_Mixed_Parent_With_Handler (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
@@ -863,7 +863,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Root_Handler (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -875,7 +875,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Set_Root_Handler;
 
    procedure Test_Set_Subcommand_Handler (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
@@ -897,7 +897,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Exit_Code_Constants (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
@@ -912,7 +912,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Builtin_Subcommands_Deferred (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
@@ -926,7 +926,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Builtin_Subcommands_Deferred;
 
    procedure Test_Help_In_Commands_List (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
@@ -939,7 +939,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Help_In_Commands_List;
 
    procedure Test_Help_Subcommand_Id_Tracking (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
@@ -953,7 +953,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Help_Subcommand_Id_Tracking;
 
    procedure Test_Conflict_Detection_Setup (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -979,7 +979,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Conflict_Detection_Setup;
 
    procedure Test_Fallback_Help_Flag_Character (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -1008,7 +1008,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Get_Category (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
@@ -1027,7 +1027,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Set_Get_Category;
 
    procedure Test_Multiple_Categories_In_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R                                           : constant Root.Root_Command_Access :=
@@ -1063,7 +1063,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Multiple_Categories_In_Help;
 
    procedure Test_Mixed_Categorized_Uncategorized (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R                   : constant Root.Root_Command_Access :=
@@ -1091,7 +1091,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Mixed_Categorized_Uncategorized;
 
    procedure Test_Uncategorized_Commands_Header (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
@@ -1113,7 +1113,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Uncategorized_Commands_Header;
 
    procedure Test_Category_Alphabetical_Order (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R                          : constant Root.Root_Command_Access :=
@@ -1151,7 +1151,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Category_Alphabetical_Order;
 
    procedure Test_Command_Category_Display_Priority_Order (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access :=
@@ -1184,7 +1184,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Option_Category_Via_Factory (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Test that category can be set on an option after creation
@@ -1200,7 +1200,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Option_Category_Via_Factory;
 
    procedure Test_Option_Category_Via_Setter (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Test that category can be set via Set_Category procedure
@@ -1219,7 +1219,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Option_Category_Via_Setter;
 
    procedure Test_Multiple_Option_Categories_In_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R           : Root.Root_Command_Access;
@@ -1275,7 +1275,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Multiple_Option_Categories_In_Help;
 
    procedure Test_Mixed_Categorized_Uncategorized_Options (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R            : Root.Root_Command_Access;
@@ -1313,7 +1313,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Mixed_Categorized_Uncategorized_Options;
 
    procedure Test_Uncategorized_Options_With_Builtins (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -1340,7 +1340,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Uncategorized_Options_With_Builtins;
 
    procedure Test_Option_Category_Alphabetical_Order (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : Root.Root_Command_Access;
@@ -1380,7 +1380,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Option_Category_Alphabetical_Order;
 
    procedure Test_Option_Category_Display_Priority_Order (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : Root.Root_Command_Access;
@@ -1416,7 +1416,7 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Get_Epilogue (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -1432,7 +1432,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Set_Get_Epilogue;
 
    procedure Test_Single_Line_Epilogue_In_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -1449,7 +1449,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Single_Line_Epilogue_In_Help;
 
    procedure Test_Multi_Line_Epilogue_In_Help (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R  : constant Root.Root_Command_Access :=
@@ -1480,7 +1480,7 @@ package body Aclida_Root_Command_Tests is
    end Test_Multi_Line_Epilogue_In_Help;
 
    procedure Test_Empty_Epilogue_No_Output (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
@@ -1514,7 +1514,7 @@ package body Aclida_Root_Command_Tests is
    --  @relation(FUNC-CMD-011)
 
    procedure Test_Run_Lifecycle_Ready (T : in out Root_Command_Test) is
-      --@covers llr_12_help.10 llr_12_help.11
+      --@covers llr_12_help.9 llr_12_help.10
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=

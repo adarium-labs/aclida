@@ -1,6 +1,6 @@
 # Aclida CLI Framework — Feature Catalog
 
-**Scope:** This document lists the capabilities of the `Aclida.CLI` library as of the current development state.  It is derived from the public Ada specifications in `libs/cli/src/`, the StrictDoc requirements in `docs/requirements/`, the architecture decision records in `docs/adr/`, and the example applications in `libs/cli/examples/`.
+**Scope:** This document lists the capabilities of the `Aclida.CLI` library as of the current development state.  It is derived from the public Ada specifications in `libs/cli/src/`, the EARS requirements in `requirements/` (the StrictDoc `.sdoc` files under `docs/requirements/` are lineage only; legacy UIDs such as `FUNC-CMD-016` resolve through `docs/requirements-migration-map.md`), the architecture decision records in `docs/adr/`, and the example applications in `libs/cli/examples/`.
 
 **Status legend:**
 - **Implemented** — present in the source tree and usable today.
@@ -120,7 +120,7 @@
 | **Usage examples** — `Add_Example`, rendered in `Section_Examples`. | Implemented | `FUNC-HELP-003`, `Command_Help_Data` |
 | **See-also cross-references** — `Add_See_Also`. | Implemented | `Command_Help_Data` |
 | **Terminal-width aware rendering** — auto-detect or forced width, wrapping and indentation. | Implemented | `FUNC-HELP-001`, `ADR-0016`, `Aclida.Defaults.Resolved_Terminal_Width` |
-| **Multi-format export** — terminal, terminal-color, man page, Markdown. | Partial | `FUNC-HELP-002`, `Help_Format`; terminal path active, exporters stubbed/legacy |
+| **Multi-format export** — terminal and terminal-color in the library; man page and Markdown through the external `aclida-doc` tool (`libs/docgen`) reading the Command IR dump. | Implemented | `FUNC-HELP-002`, `ADR-0023`, `ADR-0024`, `ADR-0025` |
 
 ---
 
@@ -193,13 +193,13 @@
 
 | Feature | Status | Requirements / Source |
 |---------|--------|----------------------|
-| **SPARK Gold target for core** — core lexer/parser/validation designed for formal proof. | Implemented / ongoing | `ADR-0003`, `NFR-SPARK-*` |
+| **SPARK verification ladder** — AoRTE (SPARK Silver) on `libs/cli`, Gold on designated core units, lexer first; `libs/cli` does not pass GNATprove yet (KI-039). | Ongoing | `ADR-0003`, `NFR-SPARK-*` |
 | **Bounded SPARK formal containers** — `SPARK.Containers.Formal.Vectors`, `Formal.Unbounded_Vectors`, `Formal.Ordered_Maps`. | Implemented | Source specs with `SPARK_Mode` |
 | **183 parser proof obligations verified** — reported in `Aclida.CLI.Parsing.Parser`. | Implemented | Parser spec header |
 | **77 lexer proof obligations verified** — reported in project knowledge base. | Implemented | `ADR-0003` |
 | **No exceptions for control flow** — `Aclida.Results` pattern used throughout. | Implemented | `ADR-0010`, anti-pattern list |
 | **Bounded capacities** — compile-time limits via `Aclida_Cli_Config` (max commands, options, aliases, etc.). | Implemented | `Aclida_Cli_Config` |
-| **Generic string abstraction** — `String_Type` from `anystrings` crate; backend selectable (`standard`, `wide_string`, `wide_wide_string`, `uxstring`). | Implemented | `ADR-0006`, `String_Types` |
+| **Generic string abstraction** — `String_Type` from `anystrings` crate; backend selectable (`standard`, `wide_string`, `wide_wide_string`, `uxstring`, `vss`). | Implemented | `ADR-0006`, `String_Types` |
 | **Backend-portable public APIs** — no `String` overloads that shadow `String_Type`. | Implemented | `ADR-0006`, `AGENTS.md` conventions |
 
 ---
@@ -225,14 +225,9 @@ These are tracked in requirements but are not yet fully implemented or wired int
 
 | Feature | Status | Requirements / Source |
 |---------|--------|----------------------|
-| **Parse-time hooks (`On_Pre_Parse`)** — modify raw argument vector before tokenisation. | Draft | `FUNC-HOOK-001` |
-| **Validation-time hooks (`On_Validation_Success`)** — business-rule enforcement after built-in validation. | Draft | `FUNC-HOOK-002` |
 | **SPARK-compatible hook state redesign** — functional state threading, provable `Next` callback replacement. | Draft | `FUNC-HOOK-005` |
-| **Full multi-format help export** — man page (ROFF) and Markdown exporters beyond stubs. | Approved / Partial | `FUNC-HELP-002` |
-| **Variadic positional ellipsis in usage line** — `<name…>` suffix. | Approved | `FUNC-HELP-013` |
-| **Variadic positional ellipsis in arguments table** — `<name…>` in left column. | Approved | `FUNC-HELP-014` |
-| **i18n / localization** — placeholder requirements only. | Draft | `i18n.sdoc` |
-| **Future console/text libraries** — reflow, ANSI, style, color, hyperlinks, width, wrap. These belong to planned `libs/console` and `libs/reflow`, not `Aclida.CLI` itself. | Draft / Future | `docs/requirements/02-functional/reflow/`, `docs/requirements/02-functional/style/` |
+| **Declared hook-rejection exit status** — a distinct `sysexits` status for a hook rejection instead of the usage-error code. | Approved | `llr_3_hooks_backlog.2` |
+| **Terminal layout, prompts, progress** — `aclida_layout`, prompts, progress bars and spinners (roadmap tier 4, pending). | Future | `existing/frameworks-analysis/roadmap.json` (local) |
 
 ---
 
@@ -270,8 +265,8 @@ The `libs/cli/examples/` directory demonstrates most of the above features:
 
 Relevant ADRs that shape the feature set:
 
-- **ADR-0002** — Applicative pattern for parser composition.
-- **ADR-0003** — SPARK Gold target for the core.
+- **ADR-0002** — Applicative pattern (superseded tombstone: never built; see ADR-0007, ADR-0013).
+- **ADR-0003** — SPARK verification ladder: AoRTE on `libs/cli`, Gold on designated core units.
 - **ADR-0006** — Generic string abstraction (`String_Type` mandate).
 - **ADR-0007** — Separate lexer/parser architecture.
 - **ADR-0008** — Vaton integration for numeric conversion.
@@ -290,4 +285,4 @@ Relevant ADRs that shape the feature set:
 
 ## 15. Summary
 
-Aclida.CLI currently provides a mature, type-safe, SPARK-oriented CLI foundation for Ada: hierarchical commands, POSIX/GNU parsing, typed constrained arguments, rich validation, customizable help, shell completion, environment-variable and pluggable-provider value sourcing, and a structured hook lifecycle.  Work continues on fully multi-format help export, finalizing the expanded hook pipeline, and extracting future console/text libraries from the CLI core.
+Aclida.CLI currently provides a mature, type-safe, SPARK-oriented CLI foundation for Ada: hierarchical commands, POSIX/GNU parsing, typed constrained arguments, rich validation, customizable help, shell completion, environment-variable and pluggable-provider value sourcing, and a structured hook lifecycle.  Man-page and Markdown output come from the external `aclida-doc` tool; the `aclida_style` and `aclida_reflow` companion crates are implemented, and `aclida_layout`, prompts and progress remain future work (roadmap tier 4).

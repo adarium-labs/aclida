@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-SHELL-002, FUNC-SHELL-002-A, FUNC-SHELL-002-B, FUNC-SHELL-002-C, FUNC-SHELL-002-D, FUNC-SHELL-002-E, FUNC-SHELL-002-F, FUNC-SHELL-002-G, FUNC-SHELL-002-H
 **Date:** 2026-05-02
-**Status:** Draft
+**Status:** Implemented (roadmap DEF-VAL-ENV done)
 
 ## 1. Overview
 

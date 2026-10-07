@@ -47,19 +47,13 @@ description:
   3:
     text: |-
       When the resolved name is non-empty and the process environment supplies a
-      value, the framework shall bind the entity following the FUNC-SHELL-002
-      semantics exactly:
-
-      * a present value binds the entity and stamps its value source as the
-        environment;
-      * an empty-string value binds only when the entity opts in via
-        `Allow_Empty_Env`, otherwise the entity is treated as unset;
-      * the value passes through the same type-conversion and validation
-        pipeline as a CLI value, error messages attribute the environment
-        variable as the value source, and failures are reported via the result
-        pattern without exceptions;
-      * sensitive entities follow the redaction rules and multi-value entities
-        decode per the multi-value rule.
+      value, the framework shall bind the entity and stamp its value source as
+      the environment — an empty-string value binding only when the entity
+      opts in via `Allow_Empty_Env` and otherwise leaving the entity unset —
+      under the option-bound environment rules: conversion, validation and
+      value-source attribution (llr_20_shell.4), required options
+      (llr_20_shell.6), sensitive redaction (llr_20_shell.7) and multi-value
+      decoding (llr_20_shell.8).
     parent_req:
       - hlr_6_cli_env_config.2
     verification: test
@@ -79,16 +73,24 @@ description:
       and both the configured prefix and the entity's long name are non-empty,
       with an empty prefix leaving derivation disabled so that entities fall
       through to the configuration-provider and default value slots.
+
+      * The prefix is configured per root command (`Set_Env_Prefix`); automatic
+        naming is opt-in, with no automatic mapping by default.
+      * Derivation upper-cases the long name, replaces every `-` (hyphen) with
+        `_` (underscore) and prepends the configured prefix followed by `_`:
+        prefix `APP` and option `--foo-bar` yield `APP_FOO_BAR`.
     parent_req:
       - hlr_6_cli_env_config.2
     verification: test
     implemented_by:
       - Aclida.CLI.Environment.Resolve_Effective_Name
+      - Aclida.CLI.Environment.Derive_Env_Name
+      - Aclida.CLI.Commands.Root_Command.Set_Env_Prefix
     meta:
-      legacy: [REQ-ENVPREF-001]
+      legacy: [REQ-ENVPREF-001, FUNC-SHELL-002-B]
       priority: must
       status: implemented
-      decision: "split: explicit-name precedence and the empty-prefix fall-through are a precedence rule"
+      decision: "merged: FUNC-SHELL-002-B duplicated the opt-in prefix derivation and the explicit-mapping precedence (its derivation rule and APP_FOO_BAR example are kept here); split: explicit-name precedence and the empty-prefix fall-through are a precedence rule"
 
   5:
     text: |-

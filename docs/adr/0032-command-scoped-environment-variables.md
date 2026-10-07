@@ -3,6 +3,7 @@
 * Status: accepted
 * Deciders: Project maintainers
 * Date: 2026-10-02
+* Amended by: ADR-0033 (§6: `x-aclida-inheritable` replaced by `recursive`)
 
 ## Context and Problem Statement
 
@@ -102,6 +103,8 @@ its descendant, are accepted.
   declaring node, with `"x-aclida-inheritable": false` when not inheritable
   (REQ-IRJSON-013, REQ-IRJSON-017). The feed is an unbounded vector: every
   entity is emitted.
+
+  > Superseded by ADR-0033 §6: an entry carries `"recursive": true` when inheritable and omits it otherwise (`libs/cli/src/aclida-cli-command-serialization.adb:1266`); `x-aclida-inheritable` is no longer emitted.
 * `aclida-doc`: the reader takes the member on any node and the facet; the
   man and Markdown pages list the entities in scope on the page's command,
   in the help's order, first in the ENVIRONMENT section, one entry per name.
@@ -147,6 +150,8 @@ its descendant, are accepted.
 
 ## Links
 
-* FUNC-ENV-014 (`docs/requirements/02-functional/cli/env.sdoc`)
+* FUNC-ENV-014 (lineage: `docs/requirements/02-functional/cli/env.sdoc` (live: `requirements/llr/llr_17_env.yaml`))
 * REQ-IRJSON-013, REQ-IRJSON-017, REQ-MAN-009, FUNC-MKDN-012
 * ADR-0015 (captured handles), ADR-0023 (Command IR), ADR-0024 (renderers)
+* [ADR-0033](0033-ir-dialect-alignment-aclida-2.md) (IR dialect `aclida-2`) —
+  amends the IR inheritance key (§6: `recursive`)

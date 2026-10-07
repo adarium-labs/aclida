@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-CMD-016, FUNC-CMD-017, FUNC-CMD-018, FUNC-CMD-019, FUNC-CMD-020, FUNC-CMD-021  
 **Date:** 2026-05-26  
-**Status:** Approved
+**Status:** Implemented (roadmap CMD-PREREQUISITES done)
 
 ## 1. Overview
 

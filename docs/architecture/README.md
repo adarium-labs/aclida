@@ -19,6 +19,10 @@ This directory contains architecture documentation for Aclida following arc42 (l
 
 ## Related Documentation
 
-- **Requirements**: See `../requirements/` for what the system must do
+- **Requirements**: See `../../requirements/` (EARS YAML) for what the system
+  must do. Legacy StrictDoc UIDs cited in these pages (`FUNC-CMD-009`,
+  `FUNC-HELP-*`, …) are lineage: they resolve to the current statements through
+  `../requirements-migration-map.md`; the `.sdoc` files under
+  `../requirements/` are kept for lineage only.
 - **ADRs**: See `../adr/` for why architectural decisions were made
 - **User Guide**: See `../guide/` for how to use the framework

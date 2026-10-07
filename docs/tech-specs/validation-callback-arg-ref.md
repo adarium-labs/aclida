@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-VCAR-001, FUNC-VCAR-002, FUNC-VCAR-003, FUNC-VCAR-004, FUNC-VCAR-005, FUNC-VCAR-006, FUNC-VCAR-007
 **Date:** 2026-05-18
-**Status:** Draft
+**Status:** Implemented (roadmap VALIDATION-CALLBACK-ARG-REF done)
 **ADR:** `docs/adr/0015-ban-name-and-index-lookups-in-handlers.md`
 **Predecessor:** `docs/tech-specs/handler-captured-arg-access.md` (HANDLER-CAPTURED-ARG-ACCESS, FUNC-HCAA-001..005)
 **Successor (blocked by this):** EXECUTION-CONTEXT-NARROW

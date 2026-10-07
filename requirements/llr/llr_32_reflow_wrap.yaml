@@ -45,7 +45,7 @@ description:
   2:
     text: |-
       The reflow library shall, before applying line fitting and while expanding
-      horizontal tabs (FUNC-REFLOW-060) so that no U+0009 remains in the stream,
+      horizontal tabs (llr_38_reflow_tabs.1) so that no U+0009 remains in the stream,
       tokenise the newline-normalised input into typed tokens each of exactly one
       of:
 
@@ -79,15 +79,15 @@ description:
       1. initialises the first line with ``Initial_Indent`` and, when ANSI is
          preserved and the active-style stack is non-empty at the start of a
          non-first line, re-emits the active style immediately after the indent
-         prefix (FUNC-REFLOW-042);
+         prefix (llr_36_reflow_ansi.3);
       2. for each ``Word`` or ``Whitespace_Run`` token computes the available
          width as the configured width minus the current visible width, appends
          the token when its visible width fits, and otherwise closes the current
-         line (applying the end-of-line reset when applicable, FUNC-REFLOW-043),
+         line (applying the end-of-line reset when applicable, llr_36_reflow_ansi.4),
          begins a new line with ``Subsequent_Indent``, re-emits the active style
          and places the token on the new line;
       3. emits ``Ansi_Escape`` tokens at the position they occupy in the token
-         stream, updating the active-style stack (FUNC-REFLOW-041) and leaving
+         stream, updating the active-style stack (llr_36_reflow_ansi.2) and leaving
          the current visible width unchanged; and
       4. suppresses leading ``Whitespace_Run`` tokens at the start of a new line
          rather than emitting them.
@@ -173,7 +173,7 @@ description:
       through the project's Unicode width engine with the caller's
       ambiguous-width choice after stripping any ANSI escape sequences, the sole
       exception being a line produced under the ``Overflow`` policy
-      (FUNC-REFLOW-014) that contains exactly one word token wider than the
+      (llr_32_reflow_wrap.5) that contains exactly one word token wider than the
       available width.
     parent_req:
       - hlr_12_reflow.1

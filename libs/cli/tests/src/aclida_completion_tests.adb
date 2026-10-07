@@ -2102,7 +2102,7 @@ package body Aclida_Completion_Tests is
    --  Deterministic reference app output fixture (ASCII-only, backend-stable).
    --  @relation(FUNC-SHELL-012)
    procedure Test_Format_Output_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.35
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       First  : String_Type;
       Second : String_Type;
@@ -2137,7 +2137,7 @@ package body Aclida_Completion_Tests is
    --  Deterministic reference app -> fixed ASCII app name, per backend.
    --  @relation(FUNC-SHELL-012)
    procedure Test_Generate_Script_Deterministic (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.35
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       First  : String_Type;
       Second : String_Type;
@@ -2255,7 +2255,7 @@ package body Aclida_Completion_Tests is
    --  already pinned by Test_Fish_Format_Output_With_Items.
    --  @relation(FUNC-SHELL-013)
    procedure Test_Fish_No_Description_No_Trailing_Tab (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.36
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Fish_Backend.Format_Output (Single_Result (+"json")));
    begin
@@ -2273,7 +2273,7 @@ package body Aclida_Completion_Tests is
    --  and Is_Repeatable takes the root default policy.
    --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
    procedure Test_Is_Repeatable_Contract (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
+      --@covers llr_20_shell.28 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
       pragma Unreferenced (T);
       Single_Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"verbose", Description => +"Single-use flag");
@@ -2295,7 +2295,7 @@ package body Aclida_Completion_Tests is
    --  candidate generators live in the private part of the Engine spec.)
    --  @relation(FUNC-SHELL-014)
    procedure Test_Already_Used_Non_Repeatable_Excluded (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -2335,7 +2335,7 @@ package body Aclida_Completion_Tests is
    --  resolved through the argument lookup.
    --  @relation(FUNC-SHELL-014)
    procedure Test_Already_Used_Repeatable_Still_Suggested (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -2369,7 +2369,7 @@ package body Aclida_Completion_Tests is
    --  from the ancestor cmd1 (default inheritable), not just cmd2's own options.
    --  @relation(FUNC-SHELL-015)
    procedure Test_Inherited_Option_Along_Nested_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.27
+      --@covers llr_20_shell.25
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id  : Cmd.Command_Id;
@@ -2400,7 +2400,7 @@ package body Aclida_Completion_Tests is
    --  offered: `app install --p` yields install's `--port`, not the root's.
    --  @relation(FUNC-SHELL-015)
    procedure Test_Nested_Subcommand_Option_Completes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.27
+      --@covers llr_20_shell.25
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -2424,7 +2424,7 @@ package body Aclida_Completion_Tests is
    --  from resolving: `app --debug install --p` still yields install's `--port`.
    --  @relation(FUNC-SHELL-015)
    procedure Test_Global_Option_Before_Subcommand_Resolves (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.27
+      --@covers llr_20_shell.25
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -2450,7 +2450,7 @@ package body Aclida_Completion_Tests is
    --  root, was resolved) rather than falling back to root-global suggestions.
    --  @relation(FUNC-SHELL-015)
    procedure Test_Nested_Subcommand_Own_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.27
+      --@covers llr_20_shell.25
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -2476,7 +2476,7 @@ package body Aclida_Completion_Tests is
    --  the redundant output-format selector is not reintroduced.
    --  @relation(FUNC-SHELL-016)
    procedure Test_Install_Instructions_Contain_XDG_Paths (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Usage_Text : constant String := To_Latin_1 (Shells.Generate_Usage (+"myapp"));
    begin
@@ -2506,7 +2506,7 @@ package body Aclida_Completion_Tests is
    --  are inspectable.
    --  @relation(FUNC-SHELL-017)
    procedure Test_Completion_Context_Constructible (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28
+      --@covers llr_20_shell.26
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -2529,7 +2529,7 @@ package body Aclida_Completion_Tests is
    --  regardless of directives.
    --  @relation(FUNC-SHELL-018)
    procedure Test_Is_Empty_True_For_No_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.29
+      --@covers llr_20_shell.27
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
    begin
@@ -2541,7 +2541,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-018)
    procedure Test_Is_Empty_False_For_Candidate (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.29
+      --@covers llr_20_shell.27
       pragma Unreferenced (T);
       Result : Completion_Result := Single_Result (+"json", +"JSON output");
    begin
@@ -2617,7 +2617,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Bash_Resolve_With_XDG_Data_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +"/xdg/data", +"");
@@ -2630,7 +2630,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Bash_Resolve_Fallback_To_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"/home/u", +"", +"");
@@ -2643,7 +2643,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Bash_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Bash, +"myapp", +"", +"", +"");
@@ -2654,7 +2654,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Zsh_Resolve_With_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Zsh, +"myapp", +"/home/u", +"", +"");
@@ -2665,7 +2665,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Zsh_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Zsh, +"myapp", +"", +"", +"");
@@ -2676,7 +2676,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Fish_Resolve_With_XDG_Config_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"/home/u", +"", +"/xdg/config");
@@ -2689,7 +2689,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Fish_Resolve_Fallback_To_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"/home/u", +"", +"");
@@ -2702,7 +2702,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Fish_Undeterminable_Without_Home (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Fish, +"myapp", +"", +"", +"");
@@ -2713,7 +2713,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Powershell_Unsupported (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Resolved : constant Install.Resolved_Install_Path :=
         Install.Resolve_Install_Path (Shells.Powershell, +"myapp", +"/home/u", +"", +"");
@@ -2724,7 +2724,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Is_Install_Supported_Map (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
    begin
       Assert (Install.Is_Install_Supported (Shells.Bash), "bash must support --install");
@@ -2735,7 +2735,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Reload_Hint_And_Unsupported_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
    begin
       Assert (Length (Install.Reload_Hint (Shells.Bash)) > 0, "bash must provide a reload hint after install");
@@ -2755,7 +2755,7 @@ package body Aclida_Completion_Tests is
    --  and verify (a) the file exists and (b) its bytes match Generate_Script.
    --  No real $HOME is read or modified.  @relation(FUNC-SHELL-016)
    procedure Test_Install_Writes_Script_To_Temp_Dir (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Temp_Data : constant String := "obj/install_tmp/xdg_data";
       Resolved  : constant Install.Resolved_Install_Path :=
@@ -2867,7 +2867,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Zsh_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9")));
@@ -2879,7 +2879,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Bash_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -2891,7 +2891,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Fish_Versions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Modern : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.7.1")));
@@ -2906,7 +2906,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Priority_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Zsh_Wins       : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -2921,7 +2921,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       function Detect_Via (Shell_Path : String) return Shell_Detect.Shell_Detection
       is (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
@@ -2937,7 +2937,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_PS_Edition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -2950,7 +2950,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_ComSpec_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -2962,7 +2962,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Unknown_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
@@ -2973,7 +2973,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_No_Signal (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
@@ -2984,7 +2984,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-001)
    procedure Test_Unsupported_Versions_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Old_Bash : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", "3.2.57")));
@@ -3001,7 +3001,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-001)
    procedure Test_Minimum_Boundaries_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       function Detect_Bash (Version : String) return Shell_Detect.Shell_Detection
       is (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("BASH_VERSION", Version))));
@@ -3026,7 +3026,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-001)
    procedure Test_Is_Version_Supported_Parsing (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
    begin
       Assert
@@ -3045,7 +3045,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-001)
    procedure Test_Minimum_Version_Summary (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Summary : constant String := To_Latin_1 (Shells.Supported_Version_Summary);
    begin
@@ -3058,7 +3058,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Shell_Catalog_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers llr_20_shell.32
       pragma Unreferenced (T);
    begin
       Assert (To_Latin_1 (Shells.Kind_Name (Shells.Bash)) = "bash", "bash must have a lowercase canonical name");
@@ -3101,7 +3101,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Supported_Shell_Listings (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.37
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
    begin
       Assert
@@ -3117,7 +3117,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Parse_Shell_Name_Aliases (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers llr_20_shell.32
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind;
       Found : Boolean;
@@ -3137,7 +3137,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Generate_Usage_Lists_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers llr_20_shell.32
       pragma Unreferenced (T);
       Usage : constant String := To_Latin_1 (Shells.Generate_Usage (+"myapp"));
    begin
@@ -3201,7 +3201,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Argument_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers llr_20_shell.32
       pragma Unreferenced (T);
       Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
@@ -3216,7 +3216,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Argument_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers llr_20_shell.32
       pragma Unreferenced (T);
       Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
@@ -3259,7 +3259,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Catalog_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers llr_20_shell.32
       pragma Unreferenced (T);
       Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
@@ -3525,7 +3525,7 @@ package body Aclida_Completion_Tests is
    --  @relation(FUNC-SHELL-020)
    procedure Test_Delimited_Separate_Value_Completes_After_Last_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  Arrange/Act/Assert: --tag declares ",;" and quick, slow, debug.
@@ -3545,7 +3545,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Delimited_Provider_Receives_Remainder (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
       Result : Completion_Result;
    begin
@@ -3574,7 +3574,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Attached_Delimited_Value_Whole_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  zsh / fish / PowerShell keep "--tag=quick,d" as one cursor word.
@@ -3590,7 +3590,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Attached_Delimited_Value_Bash_After_Equals (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  bash (COMP_WORDBREAKS holds '=') gives "--tag", "=", "quick,d" and
@@ -3603,7 +3603,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Attached_Value_Bash_Equals_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  bash with the cursor on the "=" word: bash replaces "=", so every
@@ -3613,7 +3613,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Bare_Optional_Value_Next_Word_Is_Not_A_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
       Result : Completion_Result;
    begin
@@ -3639,7 +3639,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Bare_Optional_Value_Next_Word_Is_First_Positional (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
       Result : Completion_Result;
    begin
@@ -3655,7 +3655,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Optional_Value_Attached_Whole_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       Assert_Candidates
@@ -3665,7 +3665,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020)
    procedure Test_Optional_Value_Attached_Bash_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.31
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
    begin
       Assert_Candidates ([+"myapp", +"--color", +"=", +"n"], "never", "020-AC4: bash --color = n");
@@ -3674,7 +3674,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-020) @relation(FUNC-SHELL-019)
    procedure Test_Undelimited_Value_Filtered_As_A_Whole (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.30 llr_20_shell.31
+      --@covers llr_20_shell.28 llr_20_shell.29
       pragma Unreferenced (T);
    begin
       --  --name declares no delimiter: ',' is an ordinary character.
@@ -3688,7 +3688,7 @@ package body Aclida_Completion_Tests is
    --  context analysis and the already-used collection.
    --  @relation(FUNC-SHELL-020) @relation(FUNC-SHELL-014) @relation(FUNC-SHELL-019)
    procedure Test_Bash_Split_Words_Not_Counted_As_Positionals (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.26 llr_20_shell.30 llr_20_shell.31
+      --@covers llr_20_shell.28 llr_20_shell.29
       pragma Unreferenced (T);
       Result : Completion_Result;
    begin

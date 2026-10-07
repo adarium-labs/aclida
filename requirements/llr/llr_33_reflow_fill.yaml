@@ -29,7 +29,7 @@ description:
       which treats sequences of one or more consecutive blank lines (lines
       containing only whitespace, or empty lines) as paragraph separators, wraps
       each paragraph independently with the same algorithm as ``Wrap``
-      (FUNC-REFLOW-010 through FUNC-REFLOW-017) using the supplied options, and
+      (llr_32_reflow_wrap.1 through llr_32_reflow_wrap.8) using the supplied options, and
       preserves paragraph-separating blank lines so that for every run of N
       blank lines in the input that separates two paragraphs exactly N blank
       lines appear between the corresponding wrapped paragraphs in the output.
@@ -49,7 +49,7 @@ description:
       The reflow library shall normalise every non-blank newline within a
       paragraph detected by ``Fill`` to a single space before the paragraph is
       passed to the wrapping algorithm, identically to the newline normalisation
-      applied by ``Wrap`` (FUNC-REFLOW-010).
+      applied by ``Wrap`` (llr_32_reflow_wrap.1).
     parent_req:
       - hlr_12_reflow.3
     verification: test

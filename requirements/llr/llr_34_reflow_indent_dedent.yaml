@@ -3,9 +3,9 @@
 #
 # One container per legacy StrictDoc document. Every legacy requirement is an
 # LLR statement; each carries parent_req (a synthesized umbrella in
-# hlr_12_reflow.yaml), verification and implemented_by. The Indent empty-line
-# policy (FUNC-REFLOW-026) is audited as not implemented and lives in
-# backlog/llr/llr_34_reflow_indent_dedent_backlog.yaml.
+# hlr_12_reflow.yaml), verification and implemented_by. The all-lines Indent
+# policy of FUNC-REFLOW-026 was retired (legacy_dispositions.yaml): Indent keeps
+# the Python-compatible non-empty-line policy stated by statement 1.
 visibility: api
 context: |-
   Line-level indentation primitives: prepending a prefix to the lines of a text
@@ -26,10 +26,13 @@ description:
 
       ``function Indent (Text : String_Types.String_Type; Prefix : String_Types.String_Type) return String_Types.String_Type``
 
-      which prepends ``Prefix`` to the beginning of every line of ``Text``,
-      lines being delimited by U+000A, the final line receiving the prefix even
-      when it does not end with a newline, and both ``Text`` and ``Prefix``
-      using the portable string type.
+      which prepends ``Prefix`` to the beginning of every non-empty line of
+      ``Text`` — a line holding at least one character other than space,
+      horizontal tab (U+0009) or carriage return (U+000D) — and leaves empty
+      and whitespace-only lines unprefixed (the default predicate of Python's
+      ``textwrap.indent``), lines being delimited by U+000A, a non-empty final
+      line receiving the prefix even when it does not end with a newline, and
+      both ``Text`` and ``Prefix`` using the portable string type.
     parent_req:
       - hlr_12_reflow.4
     verification: test

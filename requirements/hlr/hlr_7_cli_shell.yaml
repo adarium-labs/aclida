@@ -9,23 +9,6 @@ context: |-
 description:
   1:
     text: |-
-      The framework shall let a program obtain option and argument values from
-      environment variables as an alternative to explicit command-line input
-      and declared defaults, with the environment binding visible in the help
-      text.
-    source:
-      - CONOPS §3.3
-    meta:
-      origin: synthesized
-      decision: >-
-        umbrella: groups FUNC-SHELL-002, FUNC-SHELL-002-A, FUNC-SHELL-002-B,
-        FUNC-SHELL-002-C, FUNC-SHELL-002-D, FUNC-SHELL-002-E, FUNC-SHELL-002-F,
-        FUNC-SHELL-002-G, FUNC-SHELL-002-H.
-      priority: should
-      status: implemented
-
-  2:
-    text: |-
       The framework shall let a program source option and argument values from
       embedder-supplied external backends through a pluggable provider
       interface, consulted below the command line and the environment and
@@ -41,7 +24,7 @@ description:
       priority: should
       status: implemented
 
-  3:
+  2:
     text: |-
       The framework shall expand a registered command shortcut token into its
       configured sequence of argv tokens before parsing, so that a program can
@@ -57,7 +40,7 @@ description:
       priority: should
       status: implemented
 
-  4:
+  3:
     text: |-
       The framework shall generate a shell completion script for each
       supported shell from the command declaration, through a built-in
@@ -74,7 +57,7 @@ description:
       priority: should
       status: implemented
 
-  5:
+  4:
     text: |-
       The framework shall complete commands, options and values at the cursor
       from the partial command line through a runtime callback, offering the
@@ -90,7 +73,7 @@ description:
       priority: should
       status: implemented
 
-  6:
+  5:
     text: |-
       The framework shall let embedders attach custom completion providers,
       value hints and completion directives to arguments and options, and

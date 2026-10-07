@@ -77,12 +77,13 @@ crate, binary, or manifest (ADR-0025). See `libs/docgen/README.md`.
 
 | Block | Responsibility | Status | ADR Reference |
 |-------|---------------|--------|---------------|
-| CLI | Argument parsing, command structure, help generation | MVP | ADR-0002, ADR-0007 |
-| Style | Terminal styling (colors, attributes) with Lip Gloss feel | Future | - |
-| Reflow | Paragraph-aware wrapping | Future | - |
-| Layout | Boxes, tables, and alignment | Future | - |
-| Prompts | Interactive user input, menus, selections | Future | - |
-| Progress | Progress bars, spinners | Future | - |
+| CLI | Argument parsing, command structure, help generation | MVP | ADR-0007, ADR-0013 |
+| Style | Terminal styling (colors, attributes) with Lip Gloss feel | Implemented (roadmap STYLED-OUTPUT) | ADR-0019 |
+| Reflow | Paragraph-aware wrapping | Implemented (roadmap TEXT-REFLOW) | - |
+| Layout | Boxes, tables, and alignment | Future (roadmap TERMINAL-LAYOUT, pending) | - |
+| Prompts | Interactive user input, menus, selections | Future (roadmap T4, pending) | - |
+| Progress | Progress bars, spinners | Future (roadmap T4, pending) | - |
+| Docgen | External man-page and Markdown documentation tool | Implemented | ADR-0024, ADR-0025, ADR-0028 |
 | Common | Shared utilities, types, result handling | MVP | ADR-0006, ADR-0010 |
 
 ## External Terminal Dependencies
@@ -158,39 +159,45 @@ The CLI library follows a layered architecture for clean separation of concerns:
 ┌─────────────────────────────────────────────────────────────────┐
 │ Layer 5: UX                                                      │
 │   Help generation, error formatting, typo suggestions           │
-│   SPARK Level: Silver (no runtime errors)                        │
+│   SPARK target: AoRTE (ADR-0003 ladder)                          │
 ├─────────────────────────────────────────────────────────────────┤
 │ Layer 4: CLI Features                                            │
 │   Commands, subcommands, options, flags, arguments              │
-│   Requirements: FUNC-CMD-*, FUNC-PARSE-*                        │
-│   SPARK Level: Silver                                            │
+│   Requirements: requirements/hlr/hlr_1_cli_commands.yaml, …     │
+│   SPARK target: AoRTE (ADR-0003 ladder)                          │
 ├─────────────────────────────────────────────────────────────────┤
 │ Layer 3: Type System                                             │
 │   Constrained types, validators, converters (ADR-0009)          │
-│   Requirements: FUNC-VAL-*                                       │
-│   SPARK Level: Gold (functional correctness)                     │
+│   Requirements: requirements/hlr/hlr_3_cli_validation.yaml      │
+│   SPARK target: AoRTE (ADR-0003 ladder)                          │
 ├─────────────────────────────────────────────────────────────────┤
 │ Layer 2: Parsing                                                 │
 │   Lexer + Parser separation (ADR-0007)                          │
-│   Applicative pattern (ADR-0002)                                │
-│   SPARK Level: Gold (functional correctness)                     │
+│   SPARK target: AoRTE; Gold for designated units, lexer first   │
 ├─────────────────────────────────────────────────────────────────┤
 │ Layer 1: Foundation                                              │
 │   Strings (ADR-0006), Results (ADR-0010), Containers            │
-│   Vaton integration (ADR-0008)                                  │
-│   SPARK Level: Gold (functional correctness)                     │
+│   Vaton integration (ADR-0008, ADR-0021)                        │
+│   SPARK target: proved per crate (tools/prove.sh)               │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+The SPARK targets follow the verification ladder of
+[ADR-0003](../adr/0003-spark-gold-target.md): absence of run-time errors
+(AoRTE, SPARK Silver) is the blanket target on `libs/cli`, and Gold
+(functional correctness) applies to designated core units, the lexer first.
+`libs/cli` does not pass GNATprove yet (KI-039 in
+[known-issues.md](../known-issues.md)).
+
 ### Layer Dependencies
 
-| Layer | Depends On | SPARK Target |
+| Layer | Depends On | SPARK Target (ADR-0003) |
 |-------|------------|--------------|
-| UX | Features, Parsing | Silver |
-| CLI Features | Type System, Parsing | Silver |
-| Type System | Parsing, Foundation | Gold |
-| Parsing | Foundation | Gold |
-| Foundation | Ada Standard Library, External Deps | Gold |
+| UX | Features, Parsing | AoRTE |
+| CLI Features | Type System, Parsing | AoRTE |
+| Type System | Parsing, Foundation | AoRTE |
+| Parsing | Foundation | AoRTE; Gold for designated units (lexer) |
+| Foundation | Ada Standard Library, External Deps | proved per crate |
 
 ### Package Hierarchy (Actual Implementation)
 
@@ -260,20 +267,21 @@ package Aclida.CLI.Commands.Root_Command is
    type Root_Command_Access is access all Root_Command;
 
    function New_Root_Command
-     (Name        : String;
-      Description : String := "") return Root_Command_Access;
+     (Name        : String_Type;
+      Description : String_Type := Empty_String;
+      Handler     : Aclida.CLI.Execution.Command_Handler := null) return Root_Command_Access;
 
    --  Metadata
-   procedure Set_Version (Root : Root_Command_Access; Version : String);
-   procedure Add_Author (Root : Root_Command_Access; Author : String);
-   procedure Set_Epilogue (Root : Root_Command_Access; Text : String);
-   procedure Set_Long_Description (Root : Root_Command_Access; Text : String);
+   procedure Set_Version (Root : Root_Command_Access; Version : String_Type);
+   procedure Add_Author (Root : Root_Command_Access; Author : String_Type);
+   procedure Set_Epilogue (Root : Root_Command_Access; Text : String_Type);
+   procedure Set_Long_Description (Root : Root_Command_Access; Text : String_Type);
 
    --  Command registration
    procedure Add_Subcommand
      (Root    : Root_Command_Access;
-      Cmd     : Command_Access;
-      Handler : Command_Handler);
+      Cmd     : in out Aclida.CLI.Command.Command;
+      Handler : Aclida.CLI.Execution.Command_Handler);
 
    --  Unified entry point (handles everything)
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code;
@@ -316,25 +324,42 @@ package Aclida.CLI.Arguments is
 end Aclida.CLI.Arguments;
 ```
 
-### Aclida.CLI.Context (Handler Context - FUNC-VAL-008)
+### Aclida.CLI.Context (Handler Context - ADR-0015)
+
+Handlers never look a value up by name or index (ADR-0015). They read the
+handles captured when the argument was declared, through the typed package
+that created it; the context carries the command, the run state and the
+metadata.
 
 ```ada
+--  Declaration time: capture the handles
+Name_Arg     : constant Args.Argument_Access := Strings.Create_Argument (...);
+Excited_Flag : constant Args.Flag_Access     := Args.New_Flag (...);
+
+--  Handler: read through the handles
+procedure Handle_Greet (Context : in out Ctx.Execution_Context) is
+   Name : constant String :=
+     (if Strings.Has_Value (Name_Arg) then To_Latin_1 (Strings.Get_Value (Name_Arg)) else "World");
+   Excited : constant Boolean := Excited_Flag.Is_Set;
+begin
+   ...
+end Handle_Greet;
+
 package Aclida.CLI.Context is
-   type Execution_Context is tagged limited private;
+   type Execution_Context is record ... end record;
 
-   --  Type-safe value access
-   function Get_Argument_Ref
-     (Ctx : Execution_Context; Name : String) return Argument_Access;
+   --  Command and run state
+   function Get_Command_Path (Ctx : Execution_Context) return Cmd.Command_Path;
+   function Get_Exit_Code (Ctx : Execution_Context) return Integer;
+   procedure Set_Error (Ctx : in out Execution_Context; Message : String_Type);
 
-   function Has_Flag (Ctx : Execution_Context; Name : String) return Boolean;
-   function Get_Flag_Count
-     (Ctx : Execution_Context; Name : String) return Natural;
-
-   --  Metadata access
-   function Get_Command_Path (Ctx : Execution_Context) return String;
-   function Get_Remaining_Args (Ctx : Execution_Context) return String_Vector;
+   --  Metadata shared with hooks
+   function Get_Metadata (Ctx : Execution_Context; Key : String_Type) return String_Type;
+   procedure Set_Metadata (Ctx : in out Execution_Context; Key : String_Type; Value : String_Type);
 end Aclida.CLI.Context;
 ```
+
+The full pattern is in `libs/cli/examples/hello_world/src/hello_world_handler.adb`.
 
 ### Aclida.CLI.Execution (Handler Dispatch)
 

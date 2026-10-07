@@ -103,7 +103,7 @@ Options:
 ## What's Next?
 
 In the next tutorial, you'll learn how to add options and flags:
-- [Adding Options](02-adding-options.md)
+- Adding Options (planned)
 
 ## Complete Code
 

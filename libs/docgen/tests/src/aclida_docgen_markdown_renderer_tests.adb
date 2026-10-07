@@ -1567,7 +1567,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    end Register_Tests;
 
    procedure Test_Examples_Table (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_23_markdown_docs.65
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("myapp", "Root");
    begin

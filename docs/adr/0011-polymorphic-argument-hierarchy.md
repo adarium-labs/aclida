@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-01-07
+* Date: 2025-01-07; amended 2026-10-06 (Environment_Variable, not-null Argument_Access)
 
 ## Context and Problem Statement
 
@@ -48,7 +48,8 @@ Chosen option: "Polymorphic tagged type hierarchy with class-wide access", becau
 Abstract_Argument (abstract tagged)
 ├── Argument (positional arguments with string storage)
 │   └── Option (named options with short/long names)
-└── Flag (boolean flags with negation support)
+├── Flag (boolean flags with negation support)
+└── Environment_Variable (abstract; standalone environment entity, no CLI name)
 ```
 
 ### Abstract_Argument
@@ -84,18 +85,36 @@ Boolean flags with special features:
 - Occurrence counting for repeated flags (`-vvv`)
 - No value storage (boolean state only)
 
+### Environment_Variable
+
+Abstract type for a standalone environment entity (FUNC-ENV-002), declared as
+`type Environment_Variable is abstract new Abstract_Argument with private` in
+`libs/cli/src/aclida-cli-arguments.ads`:
+- Its distinct tag lets the binding phase and the help builder dispatch on
+  `Environment_Variable'Class`
+- `Get_Name` returns the environment variable name; it has no short or long
+  name and is never matched against command-line tokens
+- Adds no fields; the metadata is inherited from `Abstract_Argument`
+- Concrete per-family types live in the `Aclida.CLI.Types.Constrained.*`
+  packages (`Integer_Environment_Variable`, `String_Environment_Variable`, …)
+- Registered with `Add_Environment_Variable` (see ADR-0032)
+
 ## Argument_Access Usage
 
 ```ada
-type Argument_Access is access all Abstract_Argument'Class;
+--  Nullable form, only for sites that need a "no handle yet" sentinel
+type Nullable_Argument_Access is access all Abstract_Argument'Class;
 
---  Store mixed parameters uniformly
-Args : array (1 .. 10) of Argument_Access;
-Args (1) := String_Args.Create_Argument ("file", "Input file");
-Args (2) := String_Args.Create_Option ("output", 'o', "Output file");       --  Both short and long
-Args (3) := New_Flag ("verbose", 'v', "Enable verbose output"); --  Both short and long
-Args (4) := New_Flag (Short_Name => 'S', Description => "Special mode"); --  Short-only
-Args (5) := String_Args.Create_Option ("config-file", Description => "Config path");    --  Long-only
+--  Default form: every factory returns it, captured handles use it
+subtype Argument_Access is not null Nullable_Argument_Access;
+
+--  Store mixed parameters uniformly (a not-null element must be initialized)
+Args : constant array (1 .. 5) of Argument_Access :=
+  [String_Args.Create_Argument ("file", "Input file"),
+   String_Args.Create_Option ("output", 'o', "Output file"),                 --  Both short and long
+   New_Flag ("verbose", 'v', "Enable verbose output"),                       --  Both short and long
+   New_Flag (Short_Name => 'S', Description => "Special mode"),             --  Short-only
+   String_Args.Create_Option ("config-file", Description => "Config path")]; --  Long-only
 
 --  Generate help polymorphically
 for Arg of Args loop

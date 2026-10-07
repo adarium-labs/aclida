@@ -1,14 +1,14 @@
 # Ban Name and Index Lookups in Handlers
 
-* Status: proposed
+* Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-05-18
+* Date: 2026-05-18; amended 2026-10-06 (narrowing landed, level-aware exception)
 
 ## Context and Problem Statement
 
-Current command handlers often retrieve argument and flag values from the execution context using string-based name lookups (e.g., `Ctx.Get_Argument ("name")`) or positional indices. This pattern is fragile because name mismatches or index shifts are only detectable at runtime, leading to potential "argument not found" errors in handler logic that should be correct by construction.
+When this ADR was written, command handlers often retrieved argument and flag values from the execution context using string-based name lookups (e.g., `Ctx.Get_Argument ("name")`) or positional indices. That pattern is fragile because name mismatches or index shifts are only detectable at runtime, leading to potential "argument not found" errors in handler logic that should be correct by construction.
 
-Aclida already has the architectural basis for a safer alternative: registration returns capturable handles, the root command stores those handles directly, and execution observes the same registered objects. The remaining question is how to document the framework-wide direction without falsely implying that the legacy execution-context accessors have already been removed in this phase.
+Aclida already has the architectural basis for a safer alternative: registration returns capturable handles, the root command stores those handles directly, and execution observes the same registered objects. The decision was taken in phases: set the direction first, then migrate the call sites and delete the legacy execution-context accessors. The deletion has landed (EXECUTION-CONTEXT-NARROW, `docs/tech-specs/execution-context-narrow.md`): `Aclida.CLI.Context` has no name- or index-based argument or flag accessor, and its package header states that values live on the captured handles (`libs/cli/src/aclida-cli-context.ads`).
 
 How can we ensure that handlers access only valid, registered arguments and flags with minimal runtime overhead and maximal type safety?
 
@@ -18,7 +18,7 @@ How can we ensure that handlers access only valid, registered arguments and flag
 * **Ergonomics**: Accessing values should be straightforward without repeating string names.
 * **Performance**: Avoid hash lookups or linear searches during command execution.
 * **Consistency**: Flags and positional arguments should follow the same access pattern.
-* **Phased migration**: The decision must set direction now without coupling Phase 2 to the later accessor-removal and migration work.
+* **Phased migration**: The decision set the direction first, without coupling it to the later accessor-removal and migration work (since done by EXECUTION-CONTEXT-NARROW).
 * **Related requirements**: FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-003, FUNC-HCAA-004, FUNC-HCAA-005.
 
 ## Considered Options
@@ -31,15 +31,15 @@ How can we ensure that handlers access only valid, registered arguments and flag
 
 Chosen option: **Captured handles with phased transition**, because it defines the future-facing handler access model around handles that are established at registration time while preserving a truthful account of the current codebase state.
 
-For new handler-facing guidance, examples, and follow-on design work, argument, option, and flag access is defined in terms of captured handles and typed accessors. The existing execution-context lookup surface remains a temporary legacy compatibility layer until the downstream narrowing work removes it.
+Argument, option, and flag access in handlers is defined in terms of captured handles and typed accessors. The execution-context lookup surface was a transitional compatibility layer; EXECUTION-CONTEXT-NARROW deleted it. No new public accessor may identify a registered argument, option, or flag by name or by integer index (FUNC-ECN-010; package header of `libs/cli/src/aclida-cli-context.ads`).
 
 ### Scope and Limitations
 
-* **Transition State**: Legacy execution-context lookup accessors still exist in Phase 2. They are retained only as compatibility surface pending later removal and migration.
-* **Deferred Deletions**: This ADR establishes policy and direction only. Deletion of legacy `Context` lookup APIs (including name-based and index-based accessors) is deferred to `EXECUTION-CONTEXT-NARROW`.
-* **Validation Callbacks**: Redesign of validation callbacks to use this pattern is deferred to `VALIDATION-CALLBACK-ARG-REF`.
-* **Flags**: This policy applies to flags as well. New handler-facing usage must prefer captured `Flag_Access` with `Flags.Is_Set`, while `Ctx.Get_Flag (Name)` remains legacy compatibility until later removal.
-* **Constrained Strings**: Typed constrained-string access over captured handles is deferred to `CONSTRAINED-STRINGS`.
+* **Transition (done)**: The phased transition is complete. The legacy name- and index-based `Context` accessors (`Get_Argument`, `Get_Flag`, …) were deleted by EXECUTION-CONTEXT-NARROW (`docs/tech-specs/execution-context-narrow.md`, FUNC-ECN-001..011).
+* **Validation Callbacks (done)**: Validation callbacks were redesigned around the captured handles by `VALIDATION-CALLBACK-ARG-REF` (`docs/tech-specs/validation-callback-arg-ref.md`), a predecessor of the narrowing.
+* **Flags**: This policy applies to flags as well: handlers call `Is_Set` on a captured `Flag_Access` (`libs/cli/src/aclida-cli-arguments.ads`).
+* **Constrained Strings (done)**: Typed constrained-string access over captured handles is provided by `Aclida.CLI.Types.Constrained.Strings` (`CONSTRAINED-STRINGS`, `docs/tech-specs/constrained-strings.md`).
+* **Sanctioned by-name exception**: The level-aware FUNC-PARSE-005 accessors of ADR-0004 — `Get_Option` (with a `Conflict_Strategy`), `Get_Local_Option`, `Get_Parent_Option`, `Get_Root_Option` and `Get_Option_Chain` in `libs/cli/src/aclida-cli-context.ads` — still take an option name. They need the per-level option history that the captured-handle pattern does not yet expose, so the context keeps an `Options` vector for them alone. This is the one by-name surface this ADR allows; the future LEVEL-AWARE-CAPTURED-OPTIONS feature will move them to captured handles and remove the `Options` vector.
 
 ## Pros and Cons of the Chosen Option
 
@@ -49,13 +49,13 @@ For new handler-facing guidance, examples, and follow-on design work, argument, 
 * **Performance**: Access via handle is typically a direct pointer/reference dereference rather than a map lookup.
 * **Refactoring Friendly**: Renaming an argument's string name does not break the handler logic since the handle remains unchanged.
 * **SPARK Friendly**: Handle-based access is easier to reason about formally than string-based lookup.
-* **Honest transition**: The decision sets architectural direction now without falsely claiming that all existing lookup APIs have already been removed.
+* **Honest transition**: The decision set the architectural direction before the lookup APIs were removed, and the removal followed as separate work.
 
 ### Negative Consequences
 
 * **State Management**: Application code must manage the lifecycle of these handles (typically as library-level or record-level variables).
-* **Migration Effort**: Existing handlers must be updated to capture and use handles.
-* **Temporary dual surface**: Documentation and later implementation phases must tolerate both the preferred pattern and the legacy compatibility API until narrowing work lands.
+* **Migration Effort**: Existing handlers had to be updated to capture and use handles (done by EXECUTION-CONTEXT-NARROW).
+* **Temporary dual surface**: Until the narrowing landed, documentation and code carried both the preferred pattern and the legacy compatibility API. Only the level-aware exception above remains.
 
 ## Pros and Cons of the Options
 
@@ -91,5 +91,6 @@ Use captured `Argument_Access` / `Flag_Access` for new handler-facing guidance w
 
 * Related to: FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-003, FUNC-HCAA-004, FUNC-HCAA-005
 * Depends on: ADR-0003 (SPARK Gold Target), ADR-0011 (Polymorphic Argument Hierarchy)
-* Complemented by: VALIDATION-CALLBACK-ARG-REF, EXECUTION-CONTEXT-NARROW, CONSTRAINED-STRINGS
-* Implemented by: `docs/tech-specs/handler-captured-arg-access.md`
+* Related to: ADR-0004 (Local-priority conflict resolution) — its level-aware accessors are the sanctioned by-name exception
+* Complemented by: VALIDATION-CALLBACK-ARG-REF, EXECUTION-CONTEXT-NARROW, CONSTRAINED-STRINGS; future LEVEL-AWARE-CAPTURED-OPTIONS
+* Implemented by: `docs/tech-specs/handler-captured-arg-access.md`, `docs/tech-specs/validation-callback-arg-ref.md`, `docs/tech-specs/execution-context-narrow.md`

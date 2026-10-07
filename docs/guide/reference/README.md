@@ -7,41 +7,41 @@ Reference documentation is **information-oriented** and provides technical descr
 - **[Command API](api-command.md)**
   Creating and configuring commands
 
-- **[Argument API](api-argument.md)**
+- **Argument API** (planned)
   Positional argument definition
 
-- **[Option API](api-option.md)**
+- **Option API** (planned)
   Flag and option definition
 
-- **[Context API](api-context.md)**
+- **Context API** (planned)
   Accessing parsed values in handlers
 
 ## Types
 
-- **[Built-in Types](types.md)**
+- **Built-in Types** (planned)
   Integer, String, Boolean, Enum, etc.
 
-- **[Validators](validators.md)**
+- **Validators** (planned)
   Built-in and custom validation
 
-- **[Arity Constraints](arity.md)**
+- **Arity Constraints** (planned)
   Variadic argument specifications
 
 ## Specifications
 
-- **[Error Codes](errors.md)**
+- **Error Codes** (planned)
   Exit codes and error types
 
-- **[POSIX Compliance](posix.md)**
+- **POSIX Compliance** (planned)
   Argument syntax standards
 
-- **[Help Format](help-format.md)**
+- **Help Format** (planned)
   Help text structure and customization
 
 ## Configuration
 
-- **[Alire Configuration](alire.md)**
+- **Alire Configuration** (planned)
   Package configuration
 
-- **[SPARK Configuration](spark-config.md)**
+- **SPARK Configuration** (planned)
   Formal verification setup

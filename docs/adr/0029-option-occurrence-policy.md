@@ -1,8 +1,10 @@
 # Option Occurrence Policy: Arity per Occurrence, Single by Default
 
-* Status: accepted (amended 2026-09-29, KI-017: `Last_Wins` arity check)
+* Status: accepted, partially superseded
 * Deciders: Project maintainers
-* Date: 2026-09-28
+* Date: 2026-09-28; amended 2026-09-29 (KI-017: `Last_Wins` arity check)
+* Superseded by: ADR-0030 (§2 error-message wording), ADR-0031 (§1 optional values and minimum-0 arity, no declarable delimiter)
+* Amends: ADR-0028 (point 5)
 
 ## Context and Problem Statement
 
@@ -126,6 +128,9 @@ error.
   option (zero occurrences) is always valid and is not expressed by the
   arity. Options with an *optional value* (`--color` vs `--color=always`)
   are out of scope (future roadmap entry).
+
+  > Superseded by ADR-0031 §1–2: the `Option_Arity` type (`libs/cli/src/aclida-cli-arity.ads`) makes a minimum-0 option arity a compile error instead of a precondition failure, and optional values are declared with `Create_Optional_Value_Option`.
+
 * Only an arity with a maximum > 1 is variadic (greedy up to that maximum,
   stopped by the next option, `--`, `++` or end of input). This is what the
   parser's `Is_Variadic` keeps meaning.
@@ -137,6 +142,9 @@ error.
   declare a delimiter at run time yet (the split helpers of
   `Aclida.CLI.Arity` are not wired into binding), so the rule applies when
   one can.
+
+  > Superseded by ADR-0031 §3: options declare delimiters with `Delimiters : Delimiter_Set` (`libs/cli/src/aclida-cli-arguments.ads`), and splitting is wired into option binding.
+
 * **Required options.** Since the arity minimum no longer says whether an
   option must appear, options get an explicit `Required : Boolean := False`
   factory parameter (clap `required(true)`, picocli `required = true`).
@@ -149,8 +157,14 @@ error.
 ### 2. Occurrence policy
 
 ```ada
-type Occurrence_Policy is (Single, Repeatable, Last_Wins);
+type Occurrence_Declaration is (Root_Default, Single, Repeatable, Last_Wins);
+subtype Occurrence_Policy is Occurrence_Declaration range Single .. Last_Wins;
 ```
+
+Factories take an `Occurrence_Declaration`, where `Root_Default` means "no
+explicit policy". `Occurrence_Policy` is the effective policy: the root
+default, or a declaration resolved against it. Both are declared in
+`Aclida.CLI.Occurrences` (`libs/cli/src/aclida-cli-occurrences.ads`).
 
 * Settable per option and per flag through a factory parameter
   `Occurrences`; an argument declared without it takes the root default.
@@ -170,6 +184,8 @@ type Occurrence_Policy is (Single, Repeatable, Last_Wins);
 
   `{0}` is the spelling of the *second* occurrence as typed (`--output-dir`
   or `-o`).
+
+  > Superseded by ADR-0030 (terminal rendering): the msgid is `option {0} cannot be used more than once` (`libs/cli/src/aclida-cli-commands-root_command.adb`), rendered as a diagnostic (`error: option '--section' cannot be used more than once`) with spans on both occurrences.
 * **`Repeatable`.** Each occurrence appends exactly its own values (no greedy
   capture beyond the per-occurrence arity); `Value_Count` is the total.
 * **`Last_Wins`.** A later occurrence replaces **all** values of the earlier
@@ -295,6 +311,10 @@ type Occurrence_Policy is (Single, Repeatable, Last_Wins);
 * Fixes KI-003 (`docs/known-issues.md`), roadmap `OPTION-OCCURRENCE-POLICY`.
 * Amends [ADR-0028](0028-docgen-dogfooding-cli-dependency.md) (point 5,
   "Accepted surface deltas").
+* Partially superseded by
+  [ADR-0030](0030-diagnostic-value-and-rendering.md) (§2 error-message
+  wording) and [ADR-0031](0031-option-arity-surface.md) (§1 optional values
+  and minimum-0 arity, no declarable delimiter).
 * Relates to [ADR-0004](0004-local-priority-conflict-resolution.md)
   (conflict strategy, unchanged) and
   [ADR-0027](0027-i18n-framework-agnostic-translation-seam.md) (i18n seam).

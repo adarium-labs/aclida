@@ -27,7 +27,9 @@ description:
       string fragment — by calling the project's Unicode width engine
       (``Umwi.Count (Umwi.UTF8_String (raw_bytes), config).Width``) with a
       ``Umwi.Configuration`` record constructed for the current call context,
-      implementing no Unicode width table or column-counting logic of its own.
+      implementing no Unicode width table or column-counting logic of its own
+      (the same ``umwi`` delegation that llr_29_style_width.2 states for the
+      style library).
     parent_req:
       - hlr_12_reflow.8
     verification: test
@@ -87,7 +89,7 @@ description:
       The reflow library shall, for Latin and European text, use whitespace
       (``Whitespace_Run`` token boundaries) as the primary line-break
       opportunity and intra-word hyphens governed by ``Break_On_Hyphens``
-      (FUNC-REFLOW-009) as the secondary opportunity, defining no other break
+      (llr_31_reflow_options.5) as the secondary opportunity, defining no other break
       opportunities such as soft-hyphen, zero-width-space or word-joiner
       handling.
     parent_req:

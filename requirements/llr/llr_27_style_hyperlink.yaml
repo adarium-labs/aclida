@@ -158,7 +158,7 @@ description:
 
       On a violation, ``Hyperlink`` falls back silently to the configured
       ``Fallback_Policy`` regardless of the support classification (preserving
-      the total signature contract of FUNC-STYLE-031), while ``Try_Hyperlink``
+      the total signature contract of llr_27_style_hyperlink.2), while ``Try_Hyperlink``
       returns a ``Hyperlink_Results.Err`` carrying a ``Hyperlink_Error_Record``
       whose ``Kind`` identifies the violated rule
       (``Url_Contains_Control_Char`` for the first, ``Url_Contains_ST_Sequence``
@@ -188,7 +188,7 @@ description:
       where ``Hyperlink_Error_Record`` has ``Kind : Hyperlink_Error_Kind``
       (``Url_Contains_Control_Char`` or ``Url_Contains_ST_Sequence``) and
       ``Offending_Index : Natural`` — sharing the URL validation routine of
-      FUNC-STYLE-036 and returning ``Ok (Output)`` byte-equal to the OSC 8
+      llr_27_style_hyperlink.7 and returning ``Ok (Output)`` byte-equal to the OSC 8
       sequence when validation passes and support is ``Supported`` or
       ``Likely_Supported``, ``Ok (Fallback_Output)`` with the same fallback
       string when support is ``Unknown`` or ``Unsupported`` (a missing

@@ -129,7 +129,7 @@ package body Aclida_Scoped_Env_Tests is
    --  its descendant `config get`.
    --  @relation(FUNC-ENV-014)
    procedure Test_Inheritable_Bound_On_Owner_And_Descendant (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.32 llr_17_env.33 llr_17_env.34 llr_17_env.35 llr_17_env.36 llr_17_env.37
+      --@covers llr_17_env.28 llr_17_env.29 llr_17_env.30 llr_17_env.31 llr_17_env.32 llr_17_env.33
       pragma Unreferenced (T);
       F       : constant Fixture := New_Fixture;
       Profile : constant Args.Argument_Access := Str_Env (ENV_PROFILE);
@@ -150,7 +150,7 @@ package body Aclida_Scoped_Env_Tests is
    --  defaulted: it stays Unset.
    --  @relation(FUNC-ENV-014) @relation(FUNC-ENV-004)
    procedure Test_Out_Of_Scope_Not_Read_Nor_Defaulted (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.3 llr_17_env.32 llr_17_env.33 llr_17_env.34 llr_17_env.35 llr_17_env.36 llr_17_env.37 llr_17_env.4 llr_17_env.5 llr_17_env.6
+      --@covers llr_17_env.3 llr_17_env.28 llr_17_env.29 llr_17_env.30 llr_17_env.31 llr_17_env.32 llr_17_env.33 llr_17_env.4 llr_17_env.5 llr_17_env.6
       pragma Unreferenced (T);
       F       : constant Fixture := New_Fixture;
       Profile : constant Args.Argument_Access := Str_Env (ENV_PROFILE, Default => "dflt");
@@ -175,7 +175,7 @@ package body Aclida_Scoped_Env_Tests is
    --  An invalid value is reported only where the entity is in scope.
    --  @relation(FUNC-ENV-014) @relation(FUNC-ENV-008)
    procedure Test_Out_Of_Scope_Not_Validated (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.14 llr_17_env.15 llr_17_env.16 llr_17_env.32 llr_17_env.33 llr_17_env.34 llr_17_env.35 llr_17_env.36 llr_17_env.37
+      --@covers llr_17_env.14 llr_17_env.23 llr_17_env.15 llr_17_env.28 llr_17_env.29 llr_17_env.30 llr_17_env.31 llr_17_env.32 llr_17_env.33
       pragma Unreferenced (T);
       F     : constant Fixture := New_Fixture;
       Level : constant Args.Argument_Access := Small_Ints.Create_Environment_Variable (Name => +ENV_LEVEL);
@@ -197,7 +197,7 @@ package body Aclida_Scoped_Env_Tests is
    --  Inheritable => False keeps the entity on the declaring command only.
    --  @relation(FUNC-ENV-014)
    procedure Test_Non_Inheritable_Owner_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.32 llr_17_env.33 llr_17_env.34 llr_17_env.35 llr_17_env.36 llr_17_env.37
+      --@covers llr_17_env.28 llr_17_env.29 llr_17_env.30 llr_17_env.31 llr_17_env.32 llr_17_env.33
       pragma Unreferenced (T);
       F    : constant Fixture := New_Fixture;
       Home : constant Args.Argument_Access := Str_Env (ENV_HOME);
@@ -217,7 +217,7 @@ package body Aclida_Scoped_Env_Tests is
    --  Inheritable => False it is read on the root alone.
    --  @relation(FUNC-ENV-014) @relation(FUNC-ENV-002)
    procedure Test_Root_Scope_Global_Or_Root_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.2 llr_17_env.32 llr_17_env.33 llr_17_env.34 llr_17_env.35 llr_17_env.36 llr_17_env.37
+      --@covers llr_17_env.2 llr_17_env.28 llr_17_env.29 llr_17_env.30 llr_17_env.31 llr_17_env.32 llr_17_env.33
       pragma Unreferenced (T);
       F      : constant Fixture := New_Fixture;
       Global : constant Args.Argument_Access := Str_Env (ENV_GLOBAL);
@@ -246,7 +246,7 @@ package body Aclida_Scoped_Env_Tests is
 
    --  @relation(FUNC-ENV-014)
    procedure Test_Conflicting_Declarations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.32 llr_17_env.33 llr_17_env.34 llr_17_env.35 llr_17_env.36 llr_17_env.37
+      --@covers llr_17_env.28 llr_17_env.29 llr_17_env.30 llr_17_env.31 llr_17_env.32 llr_17_env.33
       pragma Unreferenced (T);
       F : constant Fixture := New_Fixture;
    begin
@@ -291,7 +291,7 @@ package body Aclida_Scoped_Env_Tests is
 
    --  @relation(FUNC-ENV-014) @relation(FUNC-ENV-010)
    procedure Test_Help_Lists_Entities_In_Scope (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.20 llr_17_env.21 llr_17_env.22 llr_17_env.23 llr_17_env.24 llr_17_env.25 llr_17_env.26 llr_17_env.32 llr_17_env.33 llr_17_env.34 llr_17_env.35 llr_17_env.36 llr_17_env.37
+      --@covers llr_17_env.18 llr_17_env.19 llr_17_env.20 llr_17_env.21 llr_17_env.24 llr_17_env.22 llr_17_env.31 llr_17_env.28 llr_17_env.29 llr_17_env.30 llr_17_env.32 llr_17_env.33
       pragma Unreferenced (T);
       F : constant Fixture := New_Fixture;
    begin
@@ -341,7 +341,7 @@ package body Aclida_Scoped_Env_Tests is
    --  no "recursive" member, an inheritable one carries "recursive": true.
    --  @relation(REQ-IRJSON-013) @relation(REQ-IRJSON-017) @relation(FUNC-ENV-014)
    procedure Test_Dump_Owner_Node_And_Inheritable (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.32 llr_17_env.33 llr_17_env.34 llr_17_env.35 llr_17_env.36 llr_17_env.37 llr_21_command_ir_json_dump.16 llr_21_command_ir_json_dump.20
+      --@covers llr_17_env.28 llr_17_env.29 llr_17_env.30 llr_17_env.31 llr_17_env.32 llr_17_env.33 llr_21_command_ir_json_dump.16 llr_21_command_ir_json_dump.20
       pragma Unreferenced (T);
       F : constant Fixture := New_Fixture;
    begin
