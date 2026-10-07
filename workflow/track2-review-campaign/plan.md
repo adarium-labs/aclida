@@ -7,8 +7,12 @@ the Track 1 gate decisions (questions.md). Status per line:
 
 ## Chain
 
-- [ ] prep — reviewer packets instantiated, scopes frozen — todo
-- [ ] W1 — parsing core review (common + cli parsing/lexer/parser/AST) — todo
+- [x] prep — reviewer packets instantiated, scopes frozen — oracle-passed
+  (`W1-scope.md`, `W1-packet-review.md`, 2026-10-08)
+- [ ] W1 — parsing core review (common + cli parsing/lexer/parser/AST) — gate:
+  3/3 reviewers DO NOT SHIP, 25 findings → `W1-triage.md`; P0/P1 batches
+  W1-RA (B1-B3, in-progress), W1-RC (B4-B5, in-progress), W1-RB (B6-B8,
+  queued after W1-RA); P2/P3 (T1-T6, N1-N7) await the human triage gate
 - [ ] W2 — validation, hooks, help/help-generation review — blocked on W1 merge
 - [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on W2 merge
 - [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
@@ -20,9 +24,11 @@ Pre-loaded remediation batch (parallel with W1, does not wait for findings):
 - [ ] R0 — hook rejection exit class (A3 b, six points): distinct declared
   exit class per CONOPS §4.2 sysexits vocabulary, documented in help + man;
   promote the backlog statement with it; the handler points' status-1 paths
-  fold into the same class — todo
+  fold into the same class — in-progress (branch `track2/r0-r1-hooks`,
+  packet `R0-R1-packet.md`; ruling: 78 EX_CONFIG under sysexits, plain 4)
 - [ ] R1 — silent hook errors: print the dropped Error message at the four
-  hook points (diagnosability over narrowing llr_3_hooks.4) — todo
+  hook points (diagnosability over narrowing llr_3_hooks.4) — in-progress
+  (same batch as R0)
 - [ ] R2 — broad --@covers re-tagging (469 TAG-GAP, 975 inherited → suite
   banners reviewed) — after W3 (needs its census) — todo
 
