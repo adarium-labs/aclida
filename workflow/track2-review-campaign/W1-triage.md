@@ -100,7 +100,23 @@ it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).
 | Batch | Commit | Gate (worker) | Orchestrator check | Re-review (Terra, fix diff only) |
 |---|---|---|---|---|
 | W1-RC (B4, B5) | `e4aa1ba` on `track2/w1-rc-conversion` | all 5 green; baseline reproduced (3 failed assertions + 2 unexpected errors) | common suite re-run 83/83; diff scan clean (the only `when others` is a case choice) | **SHIPS** — 0 blocking |
-| R0+R1 (pre-loaded) | `86c867e` + `744de8a` on `track2/r0-r1-hooks`; `llr_3_hooks_backlog.2` → `llr_3_hooks.14` | build, CLI 1947/1947, uxstring + wide_wide_string, validate-reqs, trace-check, check-workflow green; **e2e red: 1 scenario** (`help_styles_demo.md:32`, OSC 8 hyperlink emitted under `TERM=xterm-256color`), worker reproduced it on the base tree; `TERM=dumb` → 28/28 green | diff scan clean; touches no hyperlink/style file; exit-code test changes strengthen (count 4→5 + new description assert) | running |
+| R0+R1 (pre-loaded) | `86c867e` + `744de8a` on `track2/r0-r1-hooks`; `llr_3_hooks_backlog.2` → `llr_3_hooks.14` | build, CLI 1947/1947, uxstring + wide_wide_string, validate-reqs, trace-check, check-workflow green; **e2e red: 1 scenario** (`help_styles_demo.md:32`, OSC 8 hyperlink emitted under `TERM=xterm-256color`), worker reproduced it on the base tree; `TERM=dumb` → 28/28 green | diff scan clean; touches no hyperlink/style file; exit-code test changes strengthen (count 4→5 + new description assert) | **DO NOT SHIP** — 1 blocking (RR0-F1) → **escalated** (one-attempt cap) |
+
+RR0-F1 (P1, high, terra-rereview, CONFIRMED by orchestrator read):
+`Hook_Rejection_Code` (`root_command.adb:228-240` on `744de8a`) returns 78 only
+when entry 78 is `From_Style`; an explicit `Add_Exit_Code (78, ...)` clears
+`From_Style` (`command.adb:220`) and `Set_Exit_Code_Style` keeps explicit
+entries (`command.adb:276-277`), so an application that customizes 78 and
+installs `Style_Sysexits` gets hook rejections exiting 4. Root cause is the
+packet's own instruction ("mirror `Usage_Code`"): the pre-existing
+`Usage_Code` (`root_command.adb:216-226`) has the SAME defect for 64 (a
+customized EX_USAGE under `Style_Sysexits` makes usage errors exit 2) — a new
+pre-existing finding, **UC-F1** (P1, same file, outside W1 scope; W2 territory).
+Proposed single fix for both (needs the human's go, since R0's one attempt is
+spent): record the installed `Exit_Code_Style` on the command (set by
+`Set_Exit_Code_Style`) and have `Usage_Code` and `Hook_Rejection_Code` select
+64/78 from that style instead of entry provenance; tests: customized 64 and 78
+under `Style_Sysexits`.
 
 Pre-existing defect surfaced by the R0+R1 gate (not caused by the batch, not
 remediated — for the human gate / W4 scope): the e2e suite depends on the
