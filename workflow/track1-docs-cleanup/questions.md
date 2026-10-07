@@ -99,3 +99,36 @@ A3 (human, 2026-10-07):
   merging `track1-docs-cleanup` AND `fix/ci-green-code-findings`, re-run
   `gmake trace-check`, promote `llr_36_reflow_ansi_backlog.1`, and retag the
   five pending reflow tests. Both merges are held for the human gate.
+
+## Pass-3/final gate answers (human, 2026-10-07, via session reviewer)
+
+A3(a) — Renumbering scheme ACCEPTED (removal shifts later statements of its
+own file down; one-time normalization).
+
+A3(b) — Hook rejection gets a DISTINCT declared exit status, applied to all
+SIX hook points (uniform semantics; the handler points' current status-1
+paths fold into the same class). Code remediation in Track 2; requirement
+amended in pass-4.
+
+A3(c) — llr_3_hooks.1 REWORDED to observe-and-reject; .10 holds (no argv
+rewrite, ever, without a first-class feature + ADR). Confirmed by code
+inspection: On_Pre_Parse hooks run on a discarded preliminary context.
+
+A3(d) — Deletion of hlr_7_cli_shell.1 ACCEPTED (childless after Q-R5
+reparent; lineage traced).
+
+A3(e) — Duplicated 'no compiler-specific package' clause DROPPED from
+NFR-COMPAT-002, cites llr_39_nfr.1.
+
+## Final-gate items (human, 2026-10-07)
+
+- Hook-status scope: all six points (see A3(b)).
+- Silent hook errors: code should PRINT the message (diagnosability) rather
+  than narrow llr_3_hooks.4 — Track 2.
+- Guide rewrite (fluent-API fiction: getting-started, reference, validation
+  how-to): dedicated docs task AFTER the review campaign — docs follow code
+  reality.
+- Tech-specs: merge the two duplicate terminal-layout specs; the 11 specs
+  without a roadmap feature stay unmapped until the roadmap is revisited.
+- X3: check-then-add design ACCEPTED, Track 3 band (proposal in
+  workflow/ci-green-code-findings/x3-exception-error-channel.md).
