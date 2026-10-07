@@ -28,10 +28,17 @@ human) → `oracle-passed` / `blocked`.
   (0 errors), the ADR check, a link check (138 links, 0 broken) and an id
   check (735 citations incl. code comments, 0 unresolved); A3 (b)(c)(e)
   applied, new backlog statement `llr_3_hooks_backlog.2`)
-- [ ] post-merge follow-ups (A3) — after the human merges BOTH
-  `track1-docs-cleanup` and `fix/ci-green-code-findings`: re-run
-  `gmake trace-check`, promote `llr_36_reflow_ansi_backlog.1`, retag the
-  five `PENDING-REQ` reflow tests. Merges held for the human gate.
+- [ ] post-merge follow-ups (A3) — **final gate** (2026-10-07). Dry run on
+  the local throwaway branch `dryrun/track1-integration` (worktree
+  `~/.paseo/worktrees/17iq30tk/dryrun-integration`): `track1-docs-cleanup`
+  f895bd6 + `--no-ff` merge of `fix/ci-green-code-findings` 7e272fc merged
+  without conflict (no file touched by both); follow-up commit 1ba1108
+  promotes `llr_36_reflow_ansi.8`, retags the five tests and records the
+  merged state in STATUS/AGENTS. On that tree the orchestrator ran:
+  validate-reqs (688 statements, lost 0, violations 0), trace-check
+  (0 errors), Text_IO check (exit 0), `gmake test` (cli 1938, docgen 310,
+  style 172, reflow 87, common 78, aclida_terminal 28, 0 failures). Both
+  merges into `main` are held for the human.
 
 ## Queued for Track 2 (from Track 1 gates)
 
