@@ -3,7 +3,7 @@
 **Requirements:** REQ-TOPIC-001 .. REQ-TOPIC-009 (`docs/requirements/02-functional/cli/help-topics.sdoc`)
 **Roadmap ID:** HELP-TOPICS (tier T3)
 **Date:** 2026-09-24
-**Status:** Draft
+**Status:** Implemented (roadmap HELP-TOPICS done)
 
 > Design document for Phase-3 `.ads` files. Identifiers are final-first;
 > minor naming may still shift during Phase 3 reconciliation.

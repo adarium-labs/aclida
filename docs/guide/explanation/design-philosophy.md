@@ -21,14 +21,14 @@ Ada's raison d'être is writing correct software. Aclida embraces this:
 
 - **Strong typing**: Use Ada types (ranges, enums) for validation
 - **Compile-time checks**: Catch errors before runtime
-- **SPARK compatibility**: Enable formal proofs where needed
+- **SPARK compatibility**: AoRTE/SPARK Silver across `libs/cli`, Gold on designated core units, lexer first (ADR-0003)
 - **No undefined behavior**: All edge cases handled explicitly
 
 ### 2. Developer Experience Matters
 
 Safety shouldn't mean suffering. Aclida aims for:
 
-- **Fluent API**: Readable, chainable method calls
+- **Captured handles**: Declare an argument once, then read its value through the same typed handle (ADR-0015)
 - **Smart defaults**: Works out of the box for common cases
 - **Clear error messages**: Help users fix problems quickly
 - **Complete documentation**: Examples for every feature
@@ -38,10 +38,10 @@ Safety shouldn't mean suffering. Aclida aims for:
 Simple things should be simple. Complex things should be possible.
 
 ```ada
--- Simple: 3 lines for a basic CLI
-App := Create ("hello")
-   .Add_Argument (Named ("name"))
-   .Handler (Greet'Access);
+-- Simple: a root command, one captured handle, one handler
+App := Root.New_Root_Command
+  (Name => To_String_Type ("hello"), Handler => Greet'Access);
+Root.Add_Option (App, Name_Arg);   --  Name_Arg : Argument_Access, read directly in Greet
 
 -- Complex: Full-featured app with validation, hooks, sub-commands
 -- All the power when you need it
@@ -62,7 +62,7 @@ This separation enables:
 
 ### 5. Minimal Dependencies
 
-Aclida depends only on Ada's standard library for the core. This ensures:
+Aclida keeps its dependencies few and each one is justified by an ADR (for example `anystrings`, ADR-0006, and `functional`, ADR-0010). This ensures:
 
 - Portability across compilers
 - Reduced supply chain risk
@@ -91,14 +91,15 @@ We borrowed:
 
 We adapted:
 - Go's interface{} becomes Ada's strong types
-- Error handling uses Ada exceptions
+- Error handling uses the Result pattern (`Aclida.Results`, ADR-0010), not exceptions
 
 ### From optparse-applicative (Haskell)
 
 We borrowed:
-- Applicative pattern for parser composition
-- Pure parsers that can be analyzed statically
 - Separation of parser and runner
+- Help derived from the declared command model
+
+(The applicative parser-composition pattern itself was never built; see ADR-0002, superseded.)
 
 We adapted:
 - Monads become simpler Ada constructs

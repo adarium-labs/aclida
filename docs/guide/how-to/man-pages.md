@@ -154,7 +154,7 @@ silently fallback — reproducibility is a promise, not an accident.
 * **A section is missing or empty.** Presence follows the dump. No `ENVIRONMENT`
   → declare env bindings (`Set_Env_Prefix` or explicit env names). No
   `EXIT STATUS` → call `Add_Exit_Code`. No `AUTHORS` → call
-  `Set_Authors`/`Add_Author`. The renderer invents nothing (REQ-MAN-008).
+  `Set_Authors`/`Add_Author`. The renderer invents nothing (llr_22_man_pages.28).
 * **Environment names lack your prefix.** With a prefix configured, names reach
   the renderer already resolved (`DOCGEN_LOG_LEVEL`, not `log-level`);
   the tool never re-derives them. Check that you call `Set_Env_Prefix` before
@@ -166,7 +166,7 @@ silently fallback — reproducibility is a promise, not an accident.
 * **`aclida-doc` exits 1 under CI.** Check `--output-dir` is passed, section
   /date/separator values validate, and `SOURCE_DATE_EPOCH` (if set) is a plain
   integer.
-* **Hidden command has no page.** Intended (FUNC-MAN-004). Un-hide the command
+* **Hidden command has no page.** Intended (llr_22_man_pages.4). Un-hide the command
   if it deserves documentation.
 * **groff shows odd glyphs for non-ASCII text.** Upgrade to modern groff
   (≥ 1.20); the tool emits pure-ASCII ROFF with Unicode character escapes.
@@ -178,6 +178,6 @@ silently fallback — reproducibility is a promise, not an accident.
 - [Tool README: aclida-doc](../../../libs/docgen/README.md) — options, exit codes, tests
 - [How To: Generate Markdown Documentation](markdown-docs.md) — the same dump, GFM output
 - [Engineer walkthrough: doc_producer_demo](../../../libs/cli/examples/doc_producer_demo/README.md) — facet checklist app
-- [Requirements: man pages](../../requirements/man-pages.sdoc) — FUNC-MAN-\* / REQ-MAN-\*
-- [Requirements: Command IR dump](../../requirements/02-functional/cli/command-ir-json-dump.sdoc) — REQ-IRJSON-\*
-- [Customize Help Output](customize-help.md) - the in-framework help pipeline
+- [Requirements: man pages](../../../requirements/llr/llr_22_man_pages.yaml) — `llr_22_man_pages` (legacy `docs/requirements/man-pages.sdoc` is lineage only)
+- [Requirements: Command IR dump](../../../requirements/llr/llr_21_command_ir_json_dump.yaml) — `llr_21_command_ir_json_dump` (legacy `.sdoc` is lineage only)
+- Customize Help Output (planned) - the in-framework help pipeline

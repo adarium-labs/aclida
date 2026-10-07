@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-CS-001, FUNC-CS-002, FUNC-CS-003, FUNC-CS-004, FUNC-CS-005, FUNC-CS-006, FUNC-CS-007, FUNC-CS-008, FUNC-CS-009, FUNC-CS-010, FUNC-CS-011, FUNC-CS-012, FUNC-CS-013  
 **Date:** 2026-05-19  
-**Status:** Draft — rewritten after design review  
+**Status:** Implemented (roadmap CONSTRAINED-STRINGS done)
 **ADRs:** `docs/adr/0006-generic-string-abstraction.md`, `docs/adr/0009-generic-type-system.md`, `docs/adr/0011-polymorphic-argument-hierarchy.md`, `docs/adr/0015-ban-name-and-index-lookups-in-handlers.md`  
 **Predecessors:** `docs/tech-specs/handler-captured-arg-access.md`, `docs/tech-specs/validation-callback-arg-ref.md`
 

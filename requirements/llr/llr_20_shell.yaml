@@ -81,11 +81,10 @@ description:
       to an environment variable value as it applies to a value supplied on
       the command line for the same option or argument — type coercion,
       constraint checking (allowed values, numeric ranges, pattern matches)
-      and any custom validators — and report a parse or validation failure
-      through the `Aclida.Results` Result pattern, without raising an
-      exception and without silently discarding the malformed value, as a
-      diagnostic whose note names the environment variable as the value source
-      (as llr_17_env.15).
+      and any custom validators — and report a parse or validation failure,
+      without silently discarding the malformed value, as a diagnostic whose
+      note names the environment variable as the value source (as
+      llr_17_env.15).
     parent_req:
       - hlr_6_cli_env_config.2
     verification:

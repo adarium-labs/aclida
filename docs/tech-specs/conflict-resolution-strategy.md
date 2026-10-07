@@ -1,6 +1,6 @@
 # FUNC-PARSE-005: Conflict Resolution Strategy -- Technical Specification
 
-**Status:** Draft
+**Status:** Implemented (roadmap CONFLICT-RESOLUTION done)
 **Priority:** Should
 **Date:** 2026-03-24
 **ADR:** [0004-local-priority-conflict-resolution](../adr/0004-local-priority-conflict-resolution.md)

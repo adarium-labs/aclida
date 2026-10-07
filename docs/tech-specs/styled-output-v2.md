@@ -8,7 +8,7 @@
 - Style_Type Unknown fallback builder (formerly Feature D range): FUNC-STYLE-091 (1, `adaptive.sdoc`)
 
 **Date:** 2026-06-01 (Round 1 Phase 2 revisions applied)
-**Status:** **Draft**
+**Status:** Implemented (roadmap STYLED-OUTPUT done)
 **Phase:** 2 (Technical Specification — Round 1 revisions)
 **v1 peer:** `docs/tech-specs/styled-output.md` — **not amended**; this document stands alongside it.
 

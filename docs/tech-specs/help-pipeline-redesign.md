@@ -3,7 +3,7 @@
 **Roadmap ID:** HELP-PIPELINE-REDESIGN
 **Requirements:** FUNC-HELP-001 (preserved), FUNC-HELP-002 (IR foundation only — Part 2 exporters out of scope), FUNC-HELP-004 (statement rewritten — see §11), FUNC-HELP-005, FUNC-HELP-006, FUNC-HELP-007, FUNC-HELP-008, FUNC-HELP-009, FUNC-HELP-010, FUNC-HELP-012, FUNC-SHELL-002-E
 **Date:** 2026-05-05
-**Status:** Approved
+**Status:** Implemented (roadmap HELP-PIPELINE-REDESIGN done)
 
 ## 1. Overview
 

@@ -94,10 +94,13 @@ description:
   # --- FUNC-MKDN-003 (split) ---
   5:
     text: |-
-      The documentation tool shall ship as one format of a single standalone
-      external, format-neutral tool that reads the Command IR JSON dump document
-      from standard input via the pipe recipe or from a dump file and writes
-      Markdown documentation to disk as one or more files or a single stream.
+      The documentation tool shall read the Command IR JSON dump document for
+      its Markdown format from standard input via the pipe recipe or from a
+      dump file, and write the Markdown documentation as one or more files or
+      a single stream.
+
+      That the tool is a single standalone, format-neutral external tool with
+      no run-time exposure in the shipped application is llr_22_man_pages.3.
     parent_req:
       - hlr_10_docgen_markdown.3
     verification:
@@ -111,7 +114,7 @@ description:
       legacy: [FUNC-MKDN-003]
       priority: must
       status: implemented
-      decision: "split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties"
+      decision: "split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties; reworded (Track 1 pass-4): the standalone-tool clause, stated by llr_22_man_pages.3 since the pass-3 merge, is cross-referenced instead of repeated"
   6:
     text: |-
       The documentation tool shall expose one binary with a format selector,

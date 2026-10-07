@@ -3,7 +3,7 @@
 **Requirements:** FUNC-ENV-001 .. FUNC-ENV-013, FUNC-CE-001
 **Roadmap ID:** TYPED-ENV-VARS (tier T3)
 **Date:** 2026-05-29
-**Status:** Draft
+**Status:** Implemented (roadmap TYPED-ENV-VARS done)
 
 > This is a DESIGN document. It informs the Phase-3 `.ads` files but is not itself
 > Ada source. Identifiers are illustrative; final names are fixed in Phase 3.

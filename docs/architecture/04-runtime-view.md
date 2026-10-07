@@ -56,7 +56,7 @@ User Input: myapp --verbose clone https://repo.git -b main
      │
      ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│ PHASE 1: LEXICAL ANALYSIS (SPARK Gold - ADR-0012)               │
+│ PHASE 1: LEXICAL ANALYSIS (ADR-0012; SPARK Gold unit, ADR-0003) │
 │ ┌─────────────┐                                                  │
 │ │   Lexer     │  Tokenize input into typed tokens:              │
 │ │   (POSIX)   │  [LongFlag("verbose"), Word("clone"),           │
@@ -73,7 +73,7 @@ User Input: myapp --verbose clone https://repo.git -b main
      │
      ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│ PHASE 2: PARSING (SPARK Gold)                                    │
+│ PHASE 2: PARSING (SPARK AoRTE target, ADR-0003)                  │
 │ ┌─────────────┐                                                  │
 │ │   Parser    │  Match tokens against command structure:        │
 │ │             │  - Route "clone" to subcommand definition       │
@@ -85,7 +85,7 @@ User Input: myapp --verbose clone https://repo.git -b main
      │
      ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│ PHASE 3: TYPE CONVERSION (SPARK Gold - ADR-0008, ADR-0009)      │
+│ PHASE 3: TYPE CONVERSION (ADR-0008, ADR-0009; AoRTE target)     │
 │ ┌─────────────┐                                                  │
 │ │  Converter  │  Convert strings to typed values:               │
 │ │   (Vaton)   │  - URL validated                                │
@@ -96,7 +96,7 @@ User Input: myapp --verbose clone https://repo.git -b main
      │
      ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│ PHASE 4: VALIDATION (SPARK Gold)                                 │
+│ PHASE 4: VALIDATION (SPARK AoRTE target, ADR-0003)               │
 │ ┌─────────────┐                                                  │
 │ │  Validator  │  Check semantic constraints:                    │
 │ │             │  - Required arguments present                   │
@@ -212,59 +212,35 @@ Help Request: myapp clone --help
 
 ## SPARK Verification Boundaries
 
-**Current Status (Phase 7.7):** 590+ tests passing, ~80% coverage
+The verification ladder of [ADR-0003](../adr/0003-spark-gold-target.md) sets
+the targets; the proof state is tracked outside this page.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    SPARK Verification Levels                     │
+│                SPARK Verification Ladder (ADR-0003)              │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │ SPARK GOLD - Functional Correctness Proofs                 │  │
-│  │                                                            │  │
-│  │  • Lexer: 77 proof obligations verified                    │  │
-│  │    - All tokens extracted, no input loss                   │  │
-│  │    - POSIX short option parsing correctness                │  │
-│  │  • Parser: Parse tree correctness                          │  │
-│  │  • Type Conversion (Vaton): No overflow, valid results     │  │
-│  │  • Validation: Constraint satisfaction                     │  │
-│  │  • Result Types: Success/failure correctness               │  │
-│  │                                                            │  │
-│  │  Packages: Aclida.CLI.Parsing.Lexer                        │  │
-│  │            Aclida.CLI.Parsing.Parser                        │  │
-│  │            Aclida.CLI.Types.Constrained.*                   │  │
-│  │            Aclida.Results                                   │  │
-│  │                                                            │  │
-│  │  Deferred proofs: Unbounded_String ops, loop termination   │  │
-│  └───────────────────────────────────────────────────────────┘  │
+│  Gold — functional correctness, designated core units only      │
+│    • Lexer first (Aclida.CLI.Parsing.Lexer)                      │
+│    • The list of Gold units is owned by Track 3 of               │
+│      docs/plans/2026-10-05-pre-release-verification.md          │
 │                                                                  │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │ SPARK SILVER - Absence of Runtime Errors (AoRTE)           │  │
-│  │                                                            │  │
-│  │  • Help Generator: No buffer overflow                      │  │
-│  │  • Error Formatter: Safe string operations                 │  │
-│  │  • Command Execution: No unhandled exceptions              │  │
-│  │  • Root_Command.Run(): Safe lifecycle management           │  │
-│  │  • Hooks: Safe callback invocation                         │  │
-│  │                                                            │  │
-│  │  Packages: Aclida.CLI.Help                                  │  │
-│  │            Aclida.CLI.Command                               │  │
-│  │            Aclida.CLI.Commands.Root_Command                 │  │
-│  │            Aclida.CLI.Execution                             │  │
-│  │            Aclida.CLI.Context                               │  │
-│  └───────────────────────────────────────────────────────────┘  │
+│  AoRTE (SPARK Silver) — blanket target on libs/cli               │
+│    • Every unit: proven absence of run-time errors               │
 │                                                                  │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │ Non-SPARK (Ada only)                                       │  │
-│  │                                                            │  │
-│  │  • User-provided command handlers                          │  │
-│  │  • External library integrations                           │  │
-│  │  • I/O operations (file config, shell completion output)   │  │
-│  │  • Ada.Command_Line interactions                           │  │
-│  └───────────────────────────────────────────────────────────┘  │
+│  Non-SPARK (Ada only)                                            │
+│    • User-provided command handlers                              │
+│    • Third-party code in the closure (anystrings back ends)     │
+│    • I/O operations (terminal sinks, shell completion output)   │
 │                                                                  │
+│  Hygiene: no pragma Assume, no suppressed checks; unproved      │
+│  checks are reported as proof debt.                             │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+Proof runs crate by crate (`tools/prove.sh`, `gmake prove`). `libs/cli` does
+not pass GNATprove yet: SPARK legality errors stop it before any proof (KI-039
+in [known-issues.md](../known-issues.md)).
 
 ## Error Handling Flow (ADR-0010)
 
@@ -352,14 +328,18 @@ Sub-Command Context (clone)
             │
             │ Passed to
             ▼
-Handler Function
+Handler Function (captured handles, ADR-0015)
 ┌────────────────────────────────────────┐
-│ context.Get_Option("verbose")  → True  │
-│ context.Get_Option("branch")   → "main"│
-│ context.Get_Argument("repo")   → URL   │
-│ context.Get_Root_Option("config") → ..│
+│ Verbose_Flag.Is_Set           → True   │
+│ Strings.Get_Value (Branch_Opt) → "main"│
+│ Strings.Get_Value (Repo_Arg)  → URL    │
+│ (no lookup by name or index)           │
 └────────────────────────────────────────┘
 ```
+
+Handlers read values through the handles captured when the arguments were
+declared, never by name or index (ADR-0015); see
+`libs/cli/examples/hello_world/src/hello_world_handler.adb`.
 
 ## Performance Considerations
 

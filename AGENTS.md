@@ -1,11 +1,10 @@
 # PROJECT KNOWLEDGE BASE
 
-**Generated:** 2026-09-23
-**Commit:** 3205020
-**Branch:** main
+**Generated:** 2026-09-23 (commit 3205020)
+**Facts refreshed:** 2026-10-07 (Track 1 pass-4; current state in `STATUS.md`)
 
 ## OVERVIEW
-Aclida — Modern CLI framework for Ada 2012+/SPARK. Mono-repo with multi-crate Alire workspace. Inspired by clap-rs, cobra, click.
+Aclida — Modern CLI framework for Ada 2022/SPARK. Mono-repo with multi-crate Alire workspace. Inspired by clap-rs, cobra, click.
 
 ## PROJECT STATUS
 **Pre-release, in active development. Not open-sourced yet, no external users, no published versions.**
@@ -18,21 +17,24 @@ Aclida — Modern CLI framework for Ada 2012+/SPARK. Mono-repo with multi-crate 
 ```
 aclida/
 ├── libs/
-│   ├── cli/              # Core CLI library (99 src files — 54 .ads; 1302 AUnit tests across 93 test files)
+│   ├── cli/              # Core CLI library (118 src files — 63 .ads; 1938 AUnit tests, 165 test source files)
 │   │   ├── src/          # All .ads/.adb — flat, dash-encoded package names
 │   │   ├── tests/        # AUnit test suites (multi-backend: bin/{standard,uxstring,vss,wide_string,wide_wide_string}/)
 │   │   ├── scripts/      # run_coverage.sh, …
-│   │   └── examples/     # 23 example apps, each with own .gpr + alire.toml (+ aggregate aclida_cli_examples.gpr)
+│   │   └── examples/     # 25 example apps, each with own .gpr + alire.toml (+ aggregate aclida_cli_examples.gpr)
 │   ├── common/           # Shared utilities (Results, Containers, Strings)
-│   ├── style/            # aclida_style — style-first terminal foundation (skeleton)
-│   ├── reflow/           # aclida_reflow — text measurement/reflow (skeleton)
-│   ├── layout/           # aclida_layout — composition primitives, tables (skeleton)
-│   └── aclida_terminal/  # terminal capability/size integration (skeleton)
+│   ├── style/            # aclida_style — style-first terminal foundation (172 tests)
+│   ├── reflow/           # aclida_reflow — text measurement/reflow (82 tests)
+│   ├── layout/           # aclida_layout — composition primitives, tables (skeleton; TERMINAL-LAYOUT pending)
+│   ├── aclida_terminal/  # Aclida.Terminal output abstraction (ADR-0019; 28 tests)
+│   └── docgen/           # aclida-doc — external man-page/Markdown tool reading the Command IR dump (ADR-0024/0025; 310 tests)
 ├── meta/aclida/          # Meta-package alire.toml (combines all libs)
+├── requirements/         # EARS YAML requirements: conops.md → hlr/ → llr/, backlog/ (688 statements)
 ├── docs/
-│   ├── adr/              # 23 Architecture Decision Records (MADR)
+│   ├── adr/              # 35 Architecture Decision Records (MADR)
 │   ├── architecture/     # arc42 technical architecture
-│   ├── requirements/     # StrictDoc formal requirements (35 files)
+│   ├── requirements/     # Legacy StrictDoc .sdoc — lineage only (docs/requirements-migration-map.md)
+│   ├── tech-specs/       # Per-feature technical specifications
 │   └── guide/            # User documentation (Diataxis)
 ├── existing/             # Local analysis area — NOT under git (see .gitignore)
 │   ├── frameworks/       # Reference CLI libs: clap, click, cobra, clip/cliffy, commander.js, oclif, optparse-applicative, picocli + analysis docs
@@ -47,10 +49,10 @@ aclida/
 |------|----------|-------|
 | Add CLI feature | `libs/cli/src/aclida-cli-*.ads` | Spec first, body second |
 | Add shared utility | `libs/common/src/aclida-*.ads` | Used by all libs |
-| Write tests | `libs/cli/tests/src/` | AUnit, 1302 existing, multi-backend binaries |
+| Write tests | `libs/cli/tests/src/` | AUnit, 1938 in `libs/cli` (standard back end), multi-backend binaries |
 | Add example app | `libs/cli/examples/` | Copy hello_world scaffold |
 | Hooks (lifecycle seams) | `libs/cli/src/aclida-cli-hooks.ads` | 10 named points; example: `examples/hook_points/`, `showcase_app` |
-| Design decision | `docs/adr/` | MADR format, 23 existing |
+| Design decision | `docs/adr/` | MADR format, 35 existing |
 | Requirement | `requirements/` | EARS YAML, CONOPS → HLR → LLR; rules in `requirements/README.md` |
 | Build config | `libs/cli/aclida_cli.gpr` | GPRbuild project file |
 | Package manifest | `libs/cli/alire.toml` | Alire crate config |
@@ -70,7 +72,7 @@ aclida/
 - **Package hierarchy**: `Aclida` → `Aclida.CLI` → `Aclida.CLI.Parsing.Lexer`
 - **Naming**: See `existing/CODING_STYLE.md` — Pascal_Case, UPPER_CONSTANTS, `E_` exceptions, `Is_`/`Has_` predicates
 - **Symbolic traceback**: Binder flag `-Es`
-- **SPARK**: Gold target for core (ADR-0003), 77 lexer proofs verified
+- **SPARK**: verification ladder (ADR-0003) — AoRTE (Silver) blanket target on `libs/cli`, Gold on designated core units (lexer first); proof runs per crate (`tools/prove.sh`); `libs/cli` does not pass GNATprove yet (KI-039)
 - **Handler API**: captured `Argument_Access`/`Flag_Access` handles only — no name/index lookup (ADR-0015, EXECUTION-CONTEXT-NARROW)
 
 ### Project
@@ -89,7 +91,8 @@ aclida/
 
 ### Backend portability (anystrings)
 - `anystrings` is the only string type allowed in public APIs. Backend selected at build time via `STRING_TYPE`:
-  `standard` | `wide_string` | `wide_wide_string` | `uxstring`. Code must compile **and** behave identically on all four.
+  `standard` | `wide_string` | `wide_wide_string` | `uxstring` | `vss` (and `custom`, allowed by `aclida_cli.gpr`).
+  Code must compile **and** behave identically on every back end.
 - Test binaries land in backend-specific dirs — `bin/standard/aclida_cli_tests`, `bin/uxstring/…` etc. `alr run` in `libs/cli/tests` fails with "Too many candidates"; invoke the backend binary directly.
 - Default build uses `standard` (`String_Type = Unbounded_String`, `Character_Type = Character`) and **hides most portability bugs**.
   When touching string-handling code, validate at least once under a wide backend and once under `uxstring`.
@@ -214,9 +217,10 @@ cd libs/cli && alr exec -- gnatprove -P aclida_cli.gpr   # or: alr gnatprove
 ```
 
 ## NOTES
-- Roadmap: **57/79 features done**; current next task: **EXIT-CODE-DECLARATION** (T3 doc band, dependency-ordered chain: EXIT-CODE → HELP-TOPICS → COMMAND-IR-JSON-DUMP → ENV-PREFIX-RUNTIME-BINDING → MAN-PAGE-GEN → MARKDOWN-DOC-GEN → DOC-PIVOT → I18N → SHELL-COMP-POLISH)
+- Roadmap: **67/81 features done** (11 pending, 3 skipped); **no feature has status `next`**. Pending: DOC-PIVOT-OPENCLI (T3) and ten T4 features (prompts, progress, terminal integration, Unicode, layout)
+- Pre-release campaign (`docs/plans/2026-10-05-pre-release-verification.md`): Track 0 merged; Track 1 (docs/ADR/requirements) at its final gate on branch `track1-docs-cleanup`; code findings branch `fix/ci-green-code-findings` pending merge (CI's Text_IO job is red until it merges); Tracks 2 (code review) and 3 (SPARK prep) not started
 - HOOK-POINTS implemented (commit 2fddb93): 10 named points, priority-ordered, Hook_Context KV, per-command scope
-- Terminal stack crates (`style`, `reflow`, `layout`, `aclida_terminal`) are skeletons — Tier 4 band
+- Terminal stack: `style` and `reflow` implemented (STYLED-OUTPUT, TEXT-REFLOW done); `layout` is a skeleton (TERMINAL-LAYOUT pending, Tier 4)
 - `existing/` is under `.gitignore` (local analysis area): reference clones under `existing/frameworks/` — do NOT modify; `existing/spec-cli/` is its own git repo (pivot proposal + workbench + roadmap snapshots)
 - `meta/aclida/` is a virtual meta-package, not built directly
 - Licensed: Apache-2.0 WITH LLVM-exception

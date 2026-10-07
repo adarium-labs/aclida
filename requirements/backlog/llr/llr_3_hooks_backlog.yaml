@@ -1,7 +1,8 @@
 context: |-
   Approved/draft remainder of the expanded hook-point document: the
-  SPARK-compatible hook-state redesign (FUNC-HOOK-005). Validated like the
-  traced LLRs, not part of the trace chain.
+  SPARK-compatible hook-state redesign (FUNC-HOOK-005) and the declared
+  hook-rejection exit status (Track 1 gate A3 b). Validated like the traced
+  LLRs, not part of the trace chain.
 meta:
   legacy_file: docs/requirements/02-functional/cli/hooks.sdoc
 
@@ -34,3 +35,37 @@ description:
       legacy_parent: [VIS-011, VIS-013]
       priority: could
       status: draft
+  2:
+    text: |-
+      When a hook rejection ends the run, the framework shall end the run with a
+      declared hook-rejection exit status that is distinct from the usage-error
+      status and drawn from the ``sysexits(3)`` vocabulary (``EX_CONFIG`` or
+      ``EX_SOFTWARE`` class).
+
+      * It applies at every point where a hook rejection ends the run:
+        ``On_Initialize`` (``Error``); ``On_Pre_Parse``, ``On_Post_Parse`` and
+        ``On_Validation_Success`` (``Short_Circuit`` or ``Error``);
+        ``On_Pre_Handler`` and ``On_Post_Handler`` (``Error``).
+      * The status is declared like every other exit status, so it appears in
+        the exit-status section of the help and in the manual page
+        (llr_7_exit_codes).
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Hooks
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS
+        §4.2 (usage errors are distinguished from other failures; the embedder
+        declares the status vocabulary, plain or sysexits). A hook rejection is
+        not a usage error of the declared interface. Today the run ends with
+        the usage-error code at On_Initialize, On_Pre_Parse, On_Post_Parse and
+        On_Validation_Success, and with the general failure status 1 at
+        On_Pre_Handler and On_Post_Handler; the exact code is fixed by the
+        Track 2 remediation.
+      status_note: code remediation queued for Track 2 (questions.md A3 b)

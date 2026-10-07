@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-SHELL-011, FUNC-SHELL-011-A..-G
 **Date:** 2026-07-03
-**Status:** Draft
+**Status:** Implemented (roadmap CMD-SHORTCUTS done)
 
 ## 1. Overview
 

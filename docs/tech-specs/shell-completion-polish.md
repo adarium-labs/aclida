@@ -3,7 +3,7 @@
 **Requirements:** FUNC-SHELL-012 .. FUNC-SHELL-018 (`docs/requirements/02-functional/cli/shell.sdoc`)
 **Roadmap ID:** SHELL-COMP-POLISH (tier T3)
 **Date:** 2026-09-26
-**Status:** Draft
+**Status:** Implemented (roadmap SHELL-COMP-POLISH done)
 
 > Design document for Phase-3 `.ads` files. Identifiers are final-first;
 > minor naming may still shift during Phase 3 reconciliation.

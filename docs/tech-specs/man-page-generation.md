@@ -7,7 +7,7 @@ Draft); consumes REQ-IRJSON-001..021
 **Roadmap:** MAN-PAGE-GEN (T3 doc band)
 **Date:** 2026-09-24 (revised 2026-10-03: dialect `aclida-2`, ADR-0033, and the rendering of the
 new facets, REQ-MAN-012..016)
-**Status:** Draft
+**Status:** Implemented (roadmap MAN-PAGE-GEN done)
 
 > **Naming note (2026-10-03).** This document was written before ADR-0025 / ADR-0028. The
 > shipped crate is the generic tool `libs/docgen` (Ada root `Aclida_Docgen`, binary `aclida-doc`,

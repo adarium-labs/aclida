@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-HCAA-001, FUNC-HCAA-002, FUNC-HCAA-003, FUNC-HCAA-004, FUNC-HCAA-005
 **Date:** 2026-05-18
-**Status:** Draft
+**Status:** Implemented (roadmap HANDLER-CAPTURED-ARG-ACCESS done)
 **ADR:** `docs/adr/0015-ban-name-and-index-lookups-in-handlers.md`
 
 ## 1. Overview

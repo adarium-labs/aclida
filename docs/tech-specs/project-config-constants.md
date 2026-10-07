@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-CONF-001 through FUNC-CONF-052 (superseded by `unified-defaults-config.md`)
 **Date:** 2026-05-21
-**Status:** Draft
+**Status:** Implemented (roadmap PROJECT-CONFIG-CONSTANTS done)
 
 ## 1. Overview
 

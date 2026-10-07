@@ -3,7 +3,7 @@
 **Requirements:** FUNC-PARSE-006 (amended), FUNC-PARSE-023 (new)
 **Roadmap:** `DELIMITER-OPERAND-DISPATCH` — fixes `docs/known-issues.md` KI-002
 **Date:** 2026-09-28
-**Status:** Draft
+**Status:** Implemented (roadmap DELIMITER-OPERAND-DISPATCH done)
 
 ## 1. Overview
 

@@ -13,19 +13,23 @@ description:
       processes the first command-line token and before command resolution
       begins.
 
-      * They receive the raw argument vector before any tokenisation, parsing or
-        AST construction.
-      * A parse-time hook may modify the argument vector (environment-variable
-        expansion, config-file injection, alias resolution).
-      * A parse-time hook may stop the run by returning ``Short_Circuit`` or
-        ``Error``: the run then ends with the usage-error exit code, and no
-        subsequent hook of that point, no validation and no command handler
-        executes (``On_Finalize`` still runs, llr_3_hooks.10).
+      * They observe the invocation before any tokenisation, parsing or AST
+        construction; their only outcomes are ``Continue``, ``Short_Circuit``
+        and ``Error`` (llr_3_hooks.4), and they cannot rewrite the argument
+        vector (llr_3_hooks.10).
+      * A parse-time hook may reject the invocation by returning
+        ``Short_Circuit`` or ``Error``: the run then ends with a non-zero exit
+        status before parsing, and no subsequent hook of that point, no
+        validation and no command handler executes (``On_Finalize`` still runs,
+        llr_3_hooks.10). The exit status of a hook rejection is the subject of
+        llr_3_hooks_backlog.2.
       * They run in priority order (lower number first) before entering the
         pre-run phase.
 
       Parse-time hooks are distinct from pre-run hooks (llr_1_cmd.4), which run
-      after parsing and validation are complete.
+      after parsing and validation are complete. Any future rewriting of the
+      argument vector (for example git-style alias expansion) is a first-class
+      feature with its own ADR, never a hook side effect.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -102,7 +106,7 @@ description:
         per-point consequence of llr_3_hooks.12 (at ``On_Pre_Handler`` and
         ``On_Post_Handler`` the run proceeds to the next phase; at
         ``On_Pre_Parse``, ``On_Post_Parse`` and ``On_Validation_Success`` the
-        run ends with the usage-error exit code);
+        run ends with a non-zero exit status, llr_3_hooks_backlog.2);
       * ``Error`` — abort execution with a diagnostic message.
     parent_req:
       - hlr_1_cli_commands.4
@@ -234,7 +238,8 @@ description:
 
       * ``On_Pre_Parse``: after ``On_Initialize``, before the early help/version
         exit and before tokenisation (global hooks; the context names the root
-        command); an abort ends the run with the usage-error code.
+        command); an abort ends the run with a non-zero exit status
+        (llr_3_hooks_backlog.2).
       * ``On_Parse_Error``: when parsing fails (unknown option, missing value,
         out-of-scope option, unexpected argument, repeated option), before the
         diagnostic is printed.
@@ -248,8 +253,9 @@ description:
         and the help and version exits (topic dispatch keeps its documented
         exception, ADR-0022).
 
-      Rewriting the argument vector from ``On_Pre_Parse`` (llr_3_hooks.1) is not
-      part of this amendment.
+      ``On_Pre_Parse`` hooks run on a preliminary context that is discarded after
+      that point; the argument vector is built before it and read after it, so
+      a hook cannot rewrite it (llr_3_hooks.1).
 
       Examples:
 

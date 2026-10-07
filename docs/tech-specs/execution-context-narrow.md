@@ -2,7 +2,7 @@
 
 **Requirements:** FUNC-ECN-001, FUNC-ECN-002, FUNC-ECN-003, FUNC-ECN-004, FUNC-ECN-005, FUNC-ECN-006, FUNC-ECN-007, FUNC-ECN-008, FUNC-ECN-009, FUNC-ECN-010, FUNC-ECN-011
 **Date:** 2026-05-18
-**Status:** Draft
+**Status:** Implemented (roadmap EXECUTION-CONTEXT-NARROW done)
 **ADR:** `docs/adr/0015-ban-name-and-index-lookups-in-handlers.md`
 **Predecessors:**
 * `docs/tech-specs/handler-captured-arg-access.md` (FUNC-HCAA-001..005)

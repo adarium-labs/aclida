@@ -1,6 +1,6 @@
 # FUNC-HELP-012 -- Category Descriptions
 
-**Status:** Approved
+**Status:** Implemented (roadmap CMD-CATEGORIES done)
 **Priority:** Could
 **Date:** 2026-03-20
 

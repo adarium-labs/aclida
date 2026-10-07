@@ -3,7 +3,7 @@
 **Roadmap ID:** HELP-VARIADIC-INDICATOR
 **Requirements:** FUNC-HELP-013, FUNC-HELP-014
 **Date:** 2026-05-20
-**Status:** Draft
+**Status:** Implemented (roadmap HELP-VARIADIC-INDICATOR done)
 
 ## 1. Overview
 

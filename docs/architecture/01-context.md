@@ -54,7 +54,7 @@ Aclida aims to fill the gap in the Ada ecosystem for a modern, SPARK-compatible 
 | [Commander.js](https://github.com/tj/commander.js) | JavaScript | Fluent API, simple ergonomics |
 | [Picocli](https://picocli.info/) | Java | Annotation-based, type conversion |
 
-**Aclida's unique position**: The only SPARK-verified CLI framework with formal correctness proofs (SPARK Gold level per ADR-0003).
+**Aclida's unique position**: The only SPARK-verified CLI framework with formal verification as a design target (ADR-0003 ladder: absence of run-time errors across `libs/cli`, functional correctness on designated core units, lexer first).
 
 ## Technical Context
 
@@ -111,14 +111,14 @@ All dependencies are selected for SPARK compatibility and formal verification su
 |-----------|-----------------|-------------|
 | Command Line | POSIX/GNU conventions | Standard argument syntax |
 | Environment | OS environment variables | Configuration override |
-| Config Files | JSON, YAML, TOML | Persistent configuration |
+| Config Files | Any format, through embedder-supplied value providers (ADR-0017) | Persistent configuration |
 | Shell Completion | Shell-specific scripts | Tab completion support |
 | Standard Output | Text/ANSI | User-facing output |
 | Standard Error | Text | Error messages |
 
 ## Scope
 
-### Implemented (Phases 1-7.7 Complete)
+### Implemented
 
 **Core CLI Features:**
 - POSIX/GNU argument parsing with full Guideline 5 compliance
@@ -127,7 +127,7 @@ All dependencies are selected for SPARK compatibility and formal verification su
 - Comprehensive help generation with categories, epilogues, arity display
 - Intelligent error messages with typo suggestions
 
-**Phase 7.5-7.7 Additions:**
+**Command model and entry point:**
 - Polymorphic argument hierarchy (ADR-0011)
 - Root_Command entry point with Run() (ADR-0013)
 - POSIX short option attached values (`-p1234`, `-vp1234`) (ADR-0012)
@@ -135,23 +135,21 @@ All dependencies are selected for SPARK compatibility and formal verification su
 - Deferred flag conflict resolution
 - Command and option categories for organized help
 - Long descriptions and epilogue text
-- Type-safe handler value access
+- Type-safe handler value access through captured handles (ADR-0015)
+- Named hook points, environment-variable mapping, pluggable value
+  providers, shell completion, help topics, declared exit codes, i18n seam
+- Command IR JSON dump and the external `aclida-doc` man-page / Markdown tool
+- `aclida_style` and `aclida_reflow` companion crates
 
-**Current Status:** 590+ tests, ~80% coverage, Phase 7.7 complete
+The current state (roadmap, tests, proof) is summarised in `STATUS.md` at the
+repository root.
 
-### In Scope (Phase 8 - Documentation & Polish)
-
-- User documentation (tutorials, guides)
-- API documentation improvements
-- Example applications
-- Performance optimization
-
-### Future Phases
+### Future (roadmap tier 4)
 
 - Interactive prompts
-- Shell completion generation
-- Environment variable mapping
-- Configuration file support
+- Progress bars and spinners
+- Terminal layout (`aclida_layout`)
+- Terminal capability and Unicode width integration
 
 ### Out of Scope
 

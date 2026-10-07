@@ -1,6 +1,6 @@
 # [short title of solved problem and solution]
 
-* Status: [proposed | rejected | accepted | deprecated | superseded by [ADR-XXXX](XXXX-example.md)]
+* Status: [proposed | rejected | accepted | deprecated | superseded by ADR-XXXX]
 * Deciders: [list everyone involved in the decision]
 * Date: [YYYY-MM-DD when the decision was last updated]
 

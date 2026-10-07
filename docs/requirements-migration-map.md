@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 377  split 72  merged 17  disposed 12  lost 0
-statements: 687 (hlr 117, llr 570)
-status: approved=16, draft=4, implemented=667
+statements: 688 (hlr 117, llr 571)
+status: approved=17, draft=4, implemented=667
 status transitions (legacy -> new): Approved -> approved: 11, Approved -> implemented: 337, Draft -> draft: 3, Draft -> implemented: 125, Implemented -> implemented: 106, Verified -> implemented: 9
 status undetermined (meta.status_note): 0
 violations: 0
@@ -640,7 +640,7 @@ violations: 0
 | NFR-PERF-002 | Approved | Must | 1:1 | `llr_39_nfr_backlog.2` | approved |  |
 | NFR-PERF-003 | Approved | Should | 1:1 | `llr_39_nfr_backlog.3` | approved |  |
 | NFR-COMPAT-001 | Approved | Must | 1:1 | `llr_39_nfr.1` | implemented |  |
-| NFR-COMPAT-002 | Approved | Must | 1:1 | `llr_39_nfr.5` | implemented | amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0) |
+| NFR-COMPAT-002 | Approved | Must | 1:1 | `llr_39_nfr.5` | implemented | amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0); the duplicated no-compiler-specific-package clause dropped in favor of llr_39_nfr.1 (A3 e) |
 | NFR-COMPAT-003 | Approved | Must | 1:1 | `llr_39_nfr_backlog.4` | approved |  |
 | NFR-COMPAT-004 | Approved | Should | retired | Q-R6 (workflow/track1-docs-cleanup/questions.md A1) | — | "Optimized for embedded systems with limited resources" has no measurable target, no embedded build profile and no oracle. A measurable embedded target (for example a binary-size budget) may reintroduce it after the first public release. |
 | NFR-DEP-001 | Approved | Must | 1:1 | `llr_39_nfr.2` | implemented |  |
@@ -712,7 +712,7 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-MKDN-001 | Approved | Must | split | `llr_23_markdown_docs.1`, `llr_23_markdown_docs.2` | implemented | split: the dump-derived input seam and the no-parallel-metadata rule are independent constraints |
 | FUNC-MKDN-002 | Approved | Must | split | `llr_23_markdown_docs.3`, `llr_23_markdown_docs.4` | implemented | split: the output dialect and its static-site consumability are independent promises |
-| FUNC-MKDN-003 | Approved | Must | split | `llr_22_man_pages.3`, `llr_23_markdown_docs.5`, `llr_23_markdown_docs.6` | implemented | merged: the FUNC-MKDN-003 no-runtime-exposure statement duplicated the no-runtime-flag and no-entry-point rule for Markdown; FUNC-MKDN-003 split: its distribution shape and one-binary selector stay in the Markdown document; split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties |
+| FUNC-MKDN-003 | Approved | Must | split | `llr_22_man_pages.3`, `llr_23_markdown_docs.5`, `llr_23_markdown_docs.6` | implemented | merged: the FUNC-MKDN-003 no-runtime-exposure statement duplicated the no-runtime-flag and no-entry-point rule for Markdown; FUNC-MKDN-003 split: its distribution shape and one-binary selector stay in the Markdown document; split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties; reworded (Track 1 pass-4): the standalone-tool clause, stated by llr_22_man_pages.3 since the pass-3 merge, is cross-referenced instead of repeated; split: the distribution shape, the one-binary selector and the no-runtime-exposure rule are independent properties |
 | FUNC-MKDN-004 | Approved | Must | split | `llr_23_markdown_docs.7`, `llr_23_markdown_docs.8` | implemented | split: the coverage rule and the hidden-command exclusion are independent behaviors |
 | FUNC-MKDN-005 | Approved | Must | split | `llr_23_markdown_docs.9`, `llr_23_markdown_docs.10` | implemented | split: the header content and the no-fabrication rule are independent behaviors |
 | FUNC-MKDN-006 | Approved | Must | split | `llr_23_markdown_docs.11`, `llr_23_markdown_docs.12` | implemented | split: the mandatory subsection and the composition of the usage line are independent behaviors |
@@ -866,3 +866,4 @@ violations: 0
 | `hlr_13_nfr_backlog.4` | draft | umbrella: groups NFR-SPARK-001, NFR-SPARK-002 |
 | `hlr_9_docgen_man_backlog.1` | approved | umbrella: groups FUNC-MAN-022, FUNC-MAN-023, FUNC-MAN-027 |
 | `llr_36_reflow_ansi_backlog.1` | approved | synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4 |
+| `llr_3_hooks_backlog.2` | approved | synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS §4.2 (usage errors are distinguished from other failures; the embedder declares the status vocabulary, plain or sysexits). A hook rejection is not a usage error of the declared interface. Today the run ends with the usage-error code at On_Initialize, On_Pre_Parse, On_Post_Parse and On_Validation_Success, and with the general failure status 1 at On_Pre_Handler and On_Post_Handler; the exact code is fixed by the Track 2 remediation. |

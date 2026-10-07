@@ -102,7 +102,9 @@ description:
       The framework shall build its library crates in Ada 2022 mode, as its
       minimum language version, with a GNAT toolchain no older than the one
       matching the crates' pinned SPARK prover (GNAT 15, as implied by
-      ``gnatprove ^15.1.0``), and with no compiler-specific package.
+      ``gnatprove ^15.1.0``).
+
+      Compiler independence (no compiler-specific package) is llr_39_nfr.1.
     parent_req:
       - hlr_13_nfr.1
     verification:
@@ -115,7 +117,7 @@ description:
       legacy: [NFR-COMPAT-002]
       priority: must
       status: implemented
-      decision: "amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0)"
+      decision: "amended: the legacy Ada 2012 floor was never enforced; the code uses Ada 2022 bracket aggregates and the String_Literal aspect (workflow/track1-docs-cleanup/pass1-reqs.md § NFR-COMPAT-002, Draft A approved by A1 Q-R0); the duplicated no-compiler-specific-package clause dropped in favor of llr_39_nfr.1 (A3 e)"
 
   # --- NFR-DEP-002 ---
   6:

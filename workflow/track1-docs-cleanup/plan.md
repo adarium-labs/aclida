@@ -22,8 +22,12 @@ human) → `oracle-passed` / `blocked`.
   the engine requires contiguous description keys (E-DESCKEY), so removals
   shift the tail of their own container (194 ids in 9 files, id map in the
   report). APPROVED by the human 2026-10-07 (questions.md A3); commit 9b1dbc7)
-- [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — in-progress
-  (quotidien; also applies A3 (b)(c)(e) to the corpus)
+- [x] pass-4 — consistency sweep + STATUS/AGENTS refresh — oracle-passed
+  (2026-10-07: quotidien; `pass4-report.md`; orchestrator re-ran
+  validate-reqs (688 statements, lost 0, violations 0), trace-check
+  (0 errors), the ADR check, a link check (138 links, 0 broken) and an id
+  check (735 citations incl. code comments, 0 unresolved); A3 (b)(c)(e)
+  applied, new backlog statement `llr_3_hooks_backlog.2`)
 - [ ] post-merge follow-ups (A3) — after the human merges BOTH
   `track1-docs-cleanup` and `fix/ci-green-code-findings`: re-run
   `gmake trace-check`, promote `llr_36_reflow_ansi_backlog.1`, retag the

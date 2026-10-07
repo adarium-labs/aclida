@@ -2,10 +2,9 @@
 # docs/requirements/02-functional/cli/constrained-strings.sdoc.
 #
 # One container per legacy StrictDoc document. Every statement refines an HLR
-# statement of hlr_3_cli_validation.yaml through parent_req. Statements whose
-# legacy parent lives outside this batch (the argument hierarchy, the
-# captured-handle requirements, the help requirements) refine the domain
-# umbrella hlr_3_cli_validation.11 instead of a cross-domain HLR.
+# statement of hlr_3_cli_validation.yaml through parent_req: the constrained
+# string surface (hlr_3_cli_validation.2), the built-in and custom value checks
+# (hlr_3_cli_validation.4) and the declared defaults (hlr_3_cli_validation.8).
 visibility: api
 context: |-
   The generic package ``Aclida.CLI.Types.Constrained.Strings``: first-class
