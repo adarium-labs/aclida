@@ -27,8 +27,8 @@ Plan: `docs/plans/2026-10-05-pre-release-verification.md`.
 | Track | Scope | State |
 |-------|-------|-------|
 | 0 | Workflow merge (foundry spine) | Merged (ec434a0) |
-| 1 | Docs / ADR / requirements cleanup | At its final gate on branch `track1-docs-cleanup` (passes 1–4; run state in `workflow/track1-docs-cleanup/`) |
-| — | Code findings that make CI green (X1–X4) | Done on branch `fix/ci-green-code-findings`, verified, **not merged** |
+| 1 | Docs / ADR / requirements cleanup | Merged (passes 1–4; run state in `workflow/track1-docs-cleanup/`) |
+| — | Code findings that make CI green (X1–X4) | Merged (`workflow/ci-green-code-findings/report.md`) |
 | 2 | Multi-agent code review campaign | Not started |
 | 3 | SPARK prep (surgical scoping) | Not started |
 
@@ -38,12 +38,12 @@ Track 2):
 - A distinct declared exit status for hook rejections. Today the usage-error
   code is returned. The target is `requirements/backlog/llr/llr_3_hooks_backlog.yaml`
   statement 2.
-- The exception error channel (X3), proposal on `fix/ci-green-code-findings`.
+- The exception error channel (X3), proposal in `workflow/ci-green-code-findings/x3-exception-error-channel.md`.
 - `aclida_style` as the only provider of the root `Aclida` package.
 - Broad `--@covers` re-tagging (TAG-GAP lines).
 
-After both branches merge: re-run `gmake trace-check`, promote
-`llr_36_reflow_ansi_backlog.1`, and retag the five pending reflow tests.
+Both branches merged; the reflow ANSI string-sequence statement is
+promoted (`llr_36_reflow_ansi.8`) and its five tests cite it.
 
 ## Roadmap
 
@@ -65,7 +65,7 @@ AUnit tests on the `standard` back end, branch `track1-docs-cleanup`:
 | cli | 1938 |
 | docgen | 310 |
 | style | 172 |
-| reflow | 82 (87 on `fix/ci-green-code-findings`) |
+| reflow | 87 |
 | common | 78 |
 | aclida_terminal | 28 |
 
@@ -77,17 +77,14 @@ AUnit tests on the `standard` back end, branch `track1-docs-cleanup`:
 
 ## Requirements and ADRs
 
-- **Corpus**: 688 statements (HLR 117, LLR 571) — 667 implemented,
-  17 approved, 4 draft.
+- **Corpus**: 688 statements (HLR 117, LLR 571) — 668 implemented,
+  16 approved, 4 draft.
 - **Lineage**: 478 legacy UIDs, 0 lost.
 - **Checks**: `gmake validate-reqs`; rules in `requirements/README.md`.
 - **ADRs**: 35, indexed in `docs/adr/README.md`.
 
 ## Known blockers
 
-- **CI**: the first job (`scripts/check-no-ada-text-io.sh`) fails on `main`
-  and on this branch, and passes on `fix/ci-green-code-findings`. It stays
-  red until that branch merges.
 - **KI-039**: `libs/cli` does not pass GNATprove (`docs/known-issues.md`).
 
 ## Authoritative sources

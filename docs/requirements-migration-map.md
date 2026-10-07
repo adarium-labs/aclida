@@ -60,7 +60,7 @@ existed. All seven are dispositioned below.
 ```
 legacy in scope: 478  1:1 377  split 72  merged 17  disposed 12  lost 0
 statements: 688 (hlr 117, llr 571)
-status: approved=17, draft=4, implemented=667
+status: approved=16, draft=4, implemented=668
 status transitions (legacy -> new): Approved -> approved: 11, Approved -> implemented: 337, Draft -> draft: 3, Draft -> implemented: 125, Implemented -> implemented: 106, Verified -> implemented: 9
 status undetermined (meta.status_note): 0
 violations: 0
@@ -860,10 +860,10 @@ violations: 0
 | `hlr_9_docgen_man.7` | implemented | umbrella: groups REQ-MAN-009, REQ-MAN-010, REQ-MAN-011, REQ-MAN-012, REQ-MAN-013, REQ-MAN-014, REQ-MAN-015, REQ-MAN-016 |
 | `hlr_9_docgen_man.8` | implemented | umbrella: groups REQ-MAN-017 |
 | `hlr_9_docgen_man.9` | implemented | umbrella: groups FUNC-MAN-023, FUNC-MAN-024 |
+| `llr_36_reflow_ansi.8` | implemented | synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4; promoted from llr_36_reflow_ansi_backlog.1 after the merge of fix/ci-green-code-findings (16a53e1), questions.md A3 |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
 | `hlr_13_nfr_backlog.2` | approved | umbrella: groups NFR-COMPAT-003 (NFR-COMPAT-004 retired in pass-3: no measurable embedded target, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.4` | draft | umbrella: groups NFR-SPARK-001, NFR-SPARK-002 |
 | `hlr_9_docgen_man_backlog.1` | approved | umbrella: groups FUNC-MAN-022, FUNC-MAN-023, FUNC-MAN-027 |
-| `llr_36_reflow_ansi_backlog.1` | approved | synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4 |
 | `llr_3_hooks_backlog.2` | approved | synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS §4.2 (usage errors are distinguished from other failures; the embedder declares the status vocabulary, plain or sysexits). A hook rejection is not a usage error of the declared interface. Today the run ends with the usage-error code at On_Initialize, On_Pre_Parse, On_Post_Parse and On_Validation_Success, and with the general failure status 1 at On_Pre_Handler and On_Post_Handler; the exact code is fixed by the Track 2 remediation. |

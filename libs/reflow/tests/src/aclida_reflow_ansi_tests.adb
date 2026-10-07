@@ -537,7 +537,7 @@ package body Aclida_Reflow_Ansi_Tests is
    --  ESC ] / ESC P / ESC X / ESC ^ / ESC _ ... ST|BEL as one opaque token.
 
    procedure Test_Ansi_Osc_St_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
       Input : constant String_Type := Make_String ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
       Width : constant Natural := Measured_Width (Input);
@@ -548,7 +548,7 @@ package body Aclida_Reflow_Ansi_Tests is
    end Test_Ansi_Osc_St_Zero_Width;
 
    procedure Test_Ansi_Osc_Bel_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
       Input : constant String_Type := Make_String ("see " & Osc_Open_Bel & "link" & Osc_Close_Bel & " now");
       Width : constant Natural := Measured_Width (Input);
@@ -559,7 +559,7 @@ package body Aclida_Reflow_Ansi_Tests is
    end Test_Ansi_Osc_Bel_Zero_Width;
 
    procedure Test_Ansi_Osc_Wrap_Not_Split (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
       Input      : constant String_Type := Make_String ("see " & Osc_Open_St & "link" & Osc_Close_St & " now");
       Raw        : constant String := To_Latin_1 (Reflow.Wrap (Input, (Width => 6, others => <>)));
@@ -586,7 +586,7 @@ package body Aclida_Reflow_Ansi_Tests is
    end Test_Ansi_Osc_Wrap_Not_Split;
 
    procedure Test_Ansi_Dcs_Zero_Width (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
       Input : constant String_Type := Make_String ("ab" & Dcs_Seq & "cd");
       Width : constant Natural := Measured_Width (Input);
@@ -596,7 +596,7 @@ package body Aclida_Reflow_Ansi_Tests is
    end Test_Ansi_Dcs_Zero_Width;
 
    procedure Test_Ansi_Osc_Unterminated_Drops_Esc (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: PENDING-REQ, reflow ANSI string sequences (Track 1 pass-3 backlog, Q-R3)
+      --@covers llr_36_reflow_ansi.8
       pragma Unreferenced (T);
       --  An unterminated OSC at end of text is handled exactly like an
       --  unterminated CSI: roll back the partial sequence, drop the ESC and

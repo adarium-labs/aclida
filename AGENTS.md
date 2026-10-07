@@ -24,7 +24,7 @@ aclida/
 │   │   └── examples/     # 25 example apps, each with own .gpr + alire.toml (+ aggregate aclida_cli_examples.gpr)
 │   ├── common/           # Shared utilities (Results, Containers, Strings)
 │   ├── style/            # aclida_style — style-first terminal foundation (172 tests)
-│   ├── reflow/           # aclida_reflow — text measurement/reflow (82 tests)
+│   ├── reflow/           # aclida_reflow — text measurement/reflow (87 tests)
 │   ├── layout/           # aclida_layout — composition primitives, tables (skeleton; TERMINAL-LAYOUT pending)
 │   ├── aclida_terminal/  # Aclida.Terminal output abstraction (ADR-0019; 28 tests)
 │   └── docgen/           # aclida-doc — external man-page/Markdown tool reading the Command IR dump (ADR-0024/0025; 310 tests)
@@ -218,7 +218,7 @@ cd libs/cli && alr exec -- gnatprove -P aclida_cli.gpr   # or: alr gnatprove
 
 ## NOTES
 - Roadmap: **67/81 features done** (11 pending, 3 skipped); **no feature has status `next`**. Pending: DOC-PIVOT-OPENCLI (T3) and ten T4 features (prompts, progress, terminal integration, Unicode, layout)
-- Pre-release campaign (`docs/plans/2026-10-05-pre-release-verification.md`): Track 0 merged; Track 1 (docs/ADR/requirements) at its final gate on branch `track1-docs-cleanup`; code findings branch `fix/ci-green-code-findings` pending merge (CI's Text_IO job is red until it merges); Tracks 2 (code review) and 3 (SPARK prep) not started
+- Pre-release campaign (`docs/plans/2026-10-05-pre-release-verification.md`): Track 0 merged; Track 1 (docs/ADR/requirements) and its code findings branch merged; Tracks 2 (code review) and 3 (SPARK prep) not started
 - HOOK-POINTS implemented (commit 2fddb93): 10 named points, priority-ordered, Hook_Context KV, per-command scope
 - Terminal stack: `style` and `reflow` implemented (STYLED-OUTPUT, TEXT-REFLOW done); `layout` is a skeleton (TERMINAL-LAYOUT pending, Tier 4)
 - `existing/` is under `.gitignore` (local analysis area): reference clones under `existing/frameworks/` — do NOT modify; `existing/spec-cli/` is its own git repo (pivot proposal + workbench + roadmap snapshots)

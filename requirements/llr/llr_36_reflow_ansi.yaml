@@ -151,3 +151,23 @@ description:
       legacy: [FUNC-REFLOW-046]
       priority: must
       status: implemented
+
+  8:
+    text: |-
+      The reflow library shall treat each ANSI string sequence — OSC (introducer
+      ``ESC ]``), DCS (``ESC P``), SOS (``ESC X``), PM (``ESC ^``) or APC
+      (``ESC _``), terminated by the String Terminator ``ESC \`` or, for OSC
+      only, by ``BEL`` (0x07) — as one ``Ansi_Escape`` token of zero visible
+      width that is never broken across lines and is never pushed onto the
+      active-style stack.
+    parent_req:
+      - hlr_12_reflow.7
+    verification: test
+    implemented_by:
+      - Aclida.Reflow.Wrap
+      - Aclida.Reflow.Truncate
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: "synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4; promoted from llr_36_reflow_ansi_backlog.1 after the merge of fix/ci-green-code-findings (16a53e1), questions.md A3"
