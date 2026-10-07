@@ -50,7 +50,7 @@ in the five crates, plus the other code findings), run in parallel with
 pass-2/3. A green CI is a precondition for the Track 2 campaign; it does not
 block Track 1's merge.
 
-## Pass-3 gate (orchestrator, 2026-10-06) — OPEN
+## Pass-3 gate (orchestrator, 2026-10-06) — ANSWERED
 
 Q3 — Approve pass-3 as applied (`pass3-report.md`)? Points that need your
 eye:
@@ -70,3 +70,32 @@ eye:
   after the Q-R5 reparent).
 - (e) NFR-COMPAT-002 keeps Draft A's "no compiler-specific package" clause,
   which overlaps `llr_39_nfr.1`. Keep or drop?
+
+A3 (human, 2026-10-07):
+- (a) ACCEPT the renumbering scheme (a removal shifts the later statements of
+  its own file down; the engine rejects gaps). One-time normalization; the
+  map is in `pass3-report.md`.
+- (b) A hook rejection gets a DISTINCT exit status. The usage-error code is
+  wrong for a deliberate hook `Short_Circuit`/`Error` at `On_Pre_Parse`
+  (`root_command.adb` ~5262 `return Usage_Code`): a hook rejection is not a
+  usage error of the declared interface. Code remediation is queued for
+  Track 2: a distinct declared exit class for hook rejection (sysexits
+  vocabulary per CONOPS §4.2, EX_CONFIG/EX_SOFTWARE class, documented in help
+  and the manual page), plus the amended requirement. Pass-4 amends the
+  requirement text now; the code change waits for Track 2.
+- (c) RESOLVED in favor of `llr_3_hooks.10` (no argv rewrite), by code
+  inspection: `On_Pre_Parse` hooks run on a preliminary `Ctx.Create_Context`
+  that is discarded right after (`root_command.adb` ~5232-5268); the argument
+  vector is built before that block and read after it, so hooks cannot mutate
+  it. Their only powers are Continue / Short_Circuit / Error. Reword `.1` to
+  observe-and-reject semantics, and note that any future argv rewriting
+  (e.g. git-style alias expansion) is a first-class feature with its own ADR,
+  never a hook side effect.
+- (d) ACCEPT the deletion of `hlr_7_cli_shell.1` (childless after the Q-R5
+  reparent; lineage traced in the map).
+- (e) DROP the duplicated "no compiler-specific package" clause from
+  NFR-COMPAT-002 and cite `llr_39_nfr.1` instead.
+- Pass-4 may proceed. Its scope also covers the merge follow-ups: after
+  merging `track1-docs-cleanup` AND `fix/ci-green-code-findings`, re-run
+  `gmake trace-check`, promote `llr_36_reflow_ansi_backlog.1`, and retag the
+  five pending reflow tests. Both merges are held for the human gate.

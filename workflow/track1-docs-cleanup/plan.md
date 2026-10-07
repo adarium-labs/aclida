@@ -21,9 +21,26 @@ human) → `oracle-passed` / `blocked`.
   `libs/*/tests/src`, all `--@covers` comments. Ruling during the pass:
   the engine requires contiguous description keys (E-DESCKEY), so removals
   shift the tail of their own container (194 ids in 9 files, id map in the
-  report). Awaiting the human (questions.md Q3))
-- [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — blocked on the
-  pass-3 gate
+  report). APPROVED by the human 2026-10-07 (questions.md A3); commit 9b1dbc7)
+- [ ] pass-4 — consistency sweep + STATUS/AGENTS refresh — in-progress
+  (quotidien; also applies A3 (b)(c)(e) to the corpus)
+- [ ] post-merge follow-ups (A3) — after the human merges BOTH
+  `track1-docs-cleanup` and `fix/ci-green-code-findings`: re-run
+  `gmake trace-check`, promote `llr_36_reflow_ansi_backlog.1`, retag the
+  five `PENDING-REQ` reflow tests. Merges held for the human gate.
+
+## Queued for Track 2 (from Track 1 gates)
+
+- Hook rejection exit class (A3 b): a hook `Short_Circuit`/`Error` that ends
+  the run returns `Usage_Code` today (`root_command.adb` ~5245 On_Initialize,
+  ~5262 On_Pre_Parse, and the parse/validation hook points); remediation = a
+  distinct declared exit class (sysexits, EX_CONFIG/EX_SOFTWARE class per
+  CONOPS §4.2) documented in help and the man page; the backlog statement
+  written by pass-4 is promoted with it.
+- X3 exception error channel: `workflow/ci-green-code-findings/x3-exception-error-channel.md`
+  on `fix/ci-green-code-findings`.
+- `aclida_style` as the only provider of the root `Aclida` package (W4).
+- Broad `--@covers` re-tagging (TAG-GAP, inherited) — Q-G1.
 - [x] side task (A2) — code findings X1–X4 + Q-R4 — done on branch
   `fix/ci-green-code-findings` (3b3e1b8, b7703c6, 16a53e1, 6e4c3b9, 7e272fc;
   report `workflow/ci-green-code-findings/report.md` there); verified by the
