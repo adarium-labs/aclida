@@ -102,6 +102,12 @@ it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).
 | W1-RC (B4, B5) | `e4aa1ba` on `track2/w1-rc-conversion` | all 5 green; baseline reproduced (3 failed assertions + 2 unexpected errors) | common suite re-run 83/83; diff scan clean (the only `when others` is a case choice) | **SHIPS** — 0 blocking |
 | R0+R1 (pre-loaded) | `86c867e` + `744de8a` on `track2/r0-r1-hooks`; `llr_3_hooks_backlog.2` → `llr_3_hooks.14` | build, CLI 1947/1947, uxstring + wide_wide_string, validate-reqs, trace-check, check-workflow green; **e2e red: 1 scenario** (`help_styles_demo.md:32`, OSC 8 hyperlink emitted under `TERM=xterm-256color`), worker reproduced it on the base tree; `TERM=dumb` → 28/28 green | diff scan clean; touches no hyperlink/style file; exit-code test changes strengthen (count 4→5 + new description assert) | **DO NOT SHIP** — 1 blocking (RR0-F1) → **escalated** (one-attempt cap) |
 
+| W1-RA (B1-B3) | `8ee452b` on `track2/w1-ra-capacity`; new `llr_8_parse.50` | build, CLI 1944/1944 (6 new tests red on baseline: CAPACITY_ERROR, ASSERTION_ERROR parser.ads:370 ×2, ast.ads:420, Exit_Internal), uxstring + wide_wide_string, e2e (`TERM=dumb`), validate-reqs, trace-check green; gnatprove check red — the pre-existing `(1 .. 0 => <>)` legality error (KI-039) | diff scan clean, no assertion removed; gnatprove error confirmed on base (`lexer.adb:523`) | running |
+
+Pre-existing noted by W1-RA: `Run_Core` has a `when others` that turned the
+lexer's capacity failure into `Exit_Internal` (the e2e caller test saw it) —
+a swallowed-error pattern for W2's scope.
+
 RR0-F1 (P1, high, terra-rereview, CONFIRMED by orchestrator read):
 `Hook_Rejection_Code` (`root_command.adb:228-240` on `744de8a`) returns 78 only
 when entry 78 is `From_Style`; an explicit `Add_Exit_Code (78, ...)` clears
