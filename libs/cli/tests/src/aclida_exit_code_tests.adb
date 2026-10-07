@@ -103,7 +103,7 @@ package body Aclida_Exit_Code_Tests is
    procedure Register_Tests (T : in out Style_Bundle_Test);
 
    --  @relation(REQ-EXIT-004)
-   procedure Test_Style_Plain_Installs_Four (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Style_Plain_Installs_Five (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-EXIT-004)
    procedure Test_Style_Sysexits_Installs_15 (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -341,8 +341,8 @@ package body Aclida_Exit_Code_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Style_Plain_Installs_Four'Access,
-          AUnit.Format ("Style_Plain: installs conventional 0/1/2/3")));  --  @relation(REQ-EXIT-004)
+         (Test_Style_Plain_Installs_Five'Access,
+          AUnit.Format ("Style_Plain: installs conventional 0/1/2/3/4")));  --  @relation(REQ-EXIT-004)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Style_Sysexits_Installs_15'Access,
@@ -361,24 +361,28 @@ package body Aclida_Exit_Code_Tests is
           AUnit.Format ("Explicit declarations survive later style changes")));  --  @relation(REQ-EXIT-004)
    end Register_Tests;
 
-   procedure Test_Style_Plain_Installs_Four (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_7_exit_codes.6 llr_7_exit_codes.7
+   procedure Test_Style_Plain_Installs_Five (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.6 llr_7_exit_codes.7 llr_3_hooks.14
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Plain);
-      Assert (Cmd.Get_Exit_Code_Count (C) = 4, "Style_Plain must install exactly 4 conventional codes");
+      Assert (Cmd.Get_Exit_Code_Count (C) = 5, "Style_Plain must install exactly 5 conventional codes");
       Assert
         (Cmd.Has_Exit_Code (C, 0)
          and then Cmd.Has_Exit_Code (C, 1)
          and then Cmd.Has_Exit_Code (C, 2)
-         and then Cmd.Has_Exit_Code (C, 3),
-         "Style_Plain must install 0, 1, 2, 3");
+         and then Cmd.Has_Exit_Code (C, 3)
+         and then Cmd.Has_Exit_Code (C, 4),
+         "Style_Plain must install 0, 1, 2, 3, 4");
+      Assert
+        (To_Latin_1 (Cmd.Get_Exit_Code_Entry (C, 5).Description) = "Rejected by a hook",
+         "Style_Plain entry 4 must carry the hook-rejection description");
       Assert
         (To_Latin_1 (Cmd.Get_Exit_Code_Entry (C, 1).Description) = "Success",
          "Style_Plain entry 1 must carry the conventional Success description");
-   end Test_Style_Plain_Installs_Four;
+   end Test_Style_Plain_Installs_Five;
 
    procedure Test_Style_Sysexits_Installs_15 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.6 llr_7_exit_codes.7
@@ -400,7 +404,7 @@ package body Aclida_Exit_Code_Tests is
    begin
       Cmd.Add_Exit_Code (C, 7, +"Explicit code");
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Plain);
-      Assert (Cmd.Get_Exit_Code_Count (C) = 5, "Explicit + 4 bundled codes must coexist");
+      Assert (Cmd.Get_Exit_Code_Count (C) = 6, "Explicit + 5 bundled codes must coexist");
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_None);
       Assert (Cmd.Get_Exit_Code_Count (C) = 1, "Style_None must remove only bundle entries");
       Assert (Cmd.Has_Exit_Code (C, 7), "Explicit declaration must survive Style_None");
@@ -415,7 +419,7 @@ package body Aclida_Exit_Code_Tests is
    begin
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Plain);
       Cmd.Add_Exit_Code (C, 2, +"Custom usage description");
-      Assert (Cmd.Get_Exit_Code_Count (C) = 4, "Explicit override of a bundled code must not change the count");
+      Assert (Cmd.Get_Exit_Code_Count (C) = 5, "Explicit override of a bundled code must not change the count");
       Entry1 := Cmd.Get_Exit_Code_Entry (C, 3);
       Assert (Entry1.Code = 2, "The overridden entry keeps its code");
       Assert
@@ -567,9 +571,10 @@ package body Aclida_Exit_Code_Tests is
       declare
          Declared : constant Cmd.Exit_Code_Entry_Array := Root.Get_Exit_Codes (R);
       begin
-         Assert (Declared'Length = 4, "Root-installed Style_Plain bundle must expose 4 codes");
+         Assert (Declared'Length = 5, "Root-installed Style_Plain bundle must expose 5 codes");
          Assert
-           (Declared (1).Code = 0 and then Declared (4).Code = 3, "Bundle must be returned in ascending order 0..3");
+           (Declared (1).Code = 0 and then Declared (5).Code = 4,
+            "Bundle must be returned in ascending order 0..4");
       end;
    end Test_Root_Set_Exit_Code_Style;
 

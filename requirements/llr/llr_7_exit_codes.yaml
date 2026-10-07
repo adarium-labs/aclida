@@ -95,7 +95,8 @@ description:
     text: |-
       The framework shall reuse the canonical constants that
       llr_19_config.12 declares in ``Aclida.Defaults`` — ``Exit_Success`` (0),
-      ``Exit_Failure`` (1), ``Exit_Usage_Error`` (2) and ``Exit_Internal`` (3) —
+      ``Exit_Failure`` (1), ``Exit_Usage_Error`` (2), ``Exit_Internal`` (3) and
+      ``Exit_Hook_Rejected`` (4) —
       in its documentation and in the common declaration bundle, without
       introducing a parallel set of
       exit-code constants; additional conventional names are added only where a
@@ -118,8 +119,9 @@ description:
       The framework shall expose on ``Root_Command`` a one-call helper
       ``Set_Exit_Code_Style`` that declares a conventional bundle of exit codes
       selected by ``Exit_Code_Style`` (``Style_None``, ``Style_Plain``,
-      ``Style_Sysexits``), where ``Style_Plain`` declares the four conventional
-      codes 0/1/2/3 and ``Style_Sysexits`` declares the BSD sysexits bundle with
+      ``Style_Sysexits``), where ``Style_Plain`` declares the five conventional
+      codes 0/1/2/3/4 (4 = "Rejected by a hook") and ``Style_Sysexits``
+      declares the BSD sysexits bundle with
       one-line descriptions, and the bound on declared codes accommodates the
       full bundle plus application codes.
     parent_req:

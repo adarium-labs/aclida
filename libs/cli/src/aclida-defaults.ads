@@ -167,10 +167,14 @@ is
 
    subtype Exit_Code is String_Types.Command_Line.Exit_Status;
 
-   Exit_Success     : constant Exit_Code := String_Types.Command_Line.Success;
-   Exit_Failure     : constant Exit_Code := String_Types.Command_Line.Failure;
-   Exit_Usage_Error : constant Exit_Code := 2;
-   Exit_Internal    : constant Exit_Code := 3;
+   Exit_Success       : constant Exit_Code := String_Types.Command_Line.Success;
+   Exit_Failure       : constant Exit_Code := String_Types.Command_Line.Failure;
+   Exit_Usage_Error   : constant Exit_Code := 2;
+   Exit_Internal      : constant Exit_Code := 3;
+   --  A hook rejection ends the run with its own declared status, distinct
+   --  from the usage-error status (llr_3_hooks.14).  Under Style_Sysexits
+   --  the framework reports 78 (EX_CONFIG) instead.
+   Exit_Hook_Rejected : constant Exit_Code := 4;
 
    ---------------------------------------------------------------------------
    --  Runtime Configuration Surface  @relation(FUNC-CONF-003)

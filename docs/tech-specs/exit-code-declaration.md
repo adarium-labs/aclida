@@ -126,7 +126,7 @@ function Get_Exit_Code_Entry (Cmd : Command; Index : Positive) return Exit_Code_
   with Pre => Index <= Get_Exit_Code_Count (Cmd);
 
 procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style);
---  Style_Plain installs 0/1/2/3 with conventional short descriptions;
+--  Style_Plain installs 0/1/2/3/4 with conventional short descriptions;
 --  Style_Sysexits installs 64..78 with conventional one-line descriptions;
 --  Style_None removes bundle entries only. @relation(REQ-EXIT-004)
 ```

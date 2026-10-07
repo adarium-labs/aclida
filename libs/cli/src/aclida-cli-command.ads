@@ -184,7 +184,7 @@ is
    --  @relation(REQ-EXIT-004)
    type Exit_Code_Style is
      (Style_None,      --  clear previously installed bundle entries
-      Style_Plain,     --  conventional 0/1/2/3 set (Exit_Success .. Exit_Internal)
+      Style_Plain,     --  conventional 0/1/2/3/4 set (Exit_Success .. Exit_Hook_Rejected)
       Style_Sysexits); --  BSD sysexits 64..78 conventional description set
 
    --  Contiguous result array (ascending by Code) returned by accessors

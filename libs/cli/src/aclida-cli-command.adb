@@ -305,6 +305,7 @@ is
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Failure, To_String_Type ("General failure"));
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Usage_Error, To_String_Type ("Usage error"));
             Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Internal, To_String_Type ("Internal error"));
+            Install_Style_Entry (Cmd, Aclida.Defaults.Exit_Hook_Rejected, To_String_Type ("Rejected by a hook"));
 
          when Style_Sysexits =>
             Install_Style_Entry (Cmd, 64, To_String_Type ("Usage error (EX_USAGE)"));

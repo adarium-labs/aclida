@@ -18,7 +18,7 @@
 --  Coverage map:
 --    REQ-EXIT-002 : Add_Exit_Code append / replace / bound semantics.
 --    REQ-EXIT-003 : Defaults constants reused (no parallel constants).
---    REQ-EXIT-004 : Style bundles (Plain 0/1/2/3, Sysexits 64..78, None).
+--    REQ-EXIT-004 : Style bundles (Plain 0/1/2/3/4, Sysexits 64..78, None).
 --    REQ-EXIT-005 : Per-command scoping; no ancestor inheritance.
 --    REQ-EXIT-006 : Section_Exit_Codes in Help IR, ascending code order.
 --    REQ-EXIT-007 : Terminal renderer "Exit status:" determinism.

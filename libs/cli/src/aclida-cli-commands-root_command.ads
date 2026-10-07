@@ -125,10 +125,11 @@ package Aclida.CLI.Commands.Root_Command is
    subtype Exit_Code is String_Types.Command_Line.Exit_Status;
 
    --  Standard exit codes
-   Exit_Success     : constant Exit_Code := Aclida.Defaults.Exit_Success;
-   Exit_Failure     : constant Exit_Code := Aclida.Defaults.Exit_Failure;
-   Exit_Usage_Error : constant Exit_Code := Aclida.Defaults.Exit_Usage_Error;
-   Exit_Internal    : constant Exit_Code := Aclida.Defaults.Exit_Internal;
+   Exit_Success       : constant Exit_Code := Aclida.Defaults.Exit_Success;
+   Exit_Failure       : constant Exit_Code := Aclida.Defaults.Exit_Failure;
+   Exit_Usage_Error   : constant Exit_Code := Aclida.Defaults.Exit_Usage_Error;
+   Exit_Internal      : constant Exit_Code := Aclida.Defaults.Exit_Internal;
+   Exit_Hook_Rejected : constant Exit_Code := Aclida.Defaults.Exit_Hook_Rejected;
 
    ---------------------------------------------------------------------------
    --  Root Command Creation
@@ -1357,7 +1358,7 @@ package Aclida.CLI.Commands.Root_Command is
       Description : String_Type);  --  @relation(REQ-EXIT-002)
 
    --  Install a conventional exit-code bundle on the ROOT command
-   --  (Style_Plain: conventional 0/1/2/3; Style_Sysexits: BSD sysexits
+   --  (Style_Plain: conventional 0/1/2/3/4; Style_Sysexits: BSD sysexits
    --  64..78; Style_None: clear bundle entries).  @relation(REQ-EXIT-004)
    procedure Set_Exit_Code_Style
      (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)

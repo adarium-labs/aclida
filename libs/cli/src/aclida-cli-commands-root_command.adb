@@ -225,6 +225,21 @@ package body Aclida.CLI.Commands.Root_Command is
       return Exit_Usage_Error;
    end Usage_Code;
 
+   --  The exit code of a hook rejection of Root: 78 (EX_CONFIG) when the BSD
+   --  style is installed, Exit_Hook_Rejected otherwise, so that the declared
+   --  table is true (llr_3_hooks.14).
+   function Hook_Rejection_Code (Root : Root_Command_Access) return Exit_Code is
+      use type Cmd.Exit_Code;
+      EX_CONFIG : constant := 78;
+   begin
+      for E of Get_Exit_Codes (Root) loop
+         if E.Code = EX_CONFIG and then E.From_Style then
+            return EX_CONFIG;
+         end if;
+      end loop;
+      return Exit_Hook_Rejected;
+   end Hook_Rejection_Code;
+
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
    is
@@ -5243,7 +5258,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Error_Msg  => Error_Msg);
 
          if Aborted then
-            return Usage_Code (Root_Cmd);
+            return Hook_Rejection_Code (Root_Cmd);
          end if;
          Run_Initialized := True;
 
@@ -5259,7 +5274,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Aborted    => Aborted,
             Error_Msg  => Error_Msg);
          if Aborted then
-            return Usage_Code (Root_Cmd);
+            return Hook_Rejection_Code (Root_Cmd);
          end if;
       end;
 
@@ -5709,7 +5724,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Aborted    => Aborted,
                            Error_Msg  => Error_Msg);
                         if Aborted then
-                           return Usage_Code (Root_Cmd);
+                           return Hook_Rejection_Code (Root_Cmd);
                         end if;
                      end;
 
@@ -6176,7 +6191,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Error_Msg  => Error_Msg);
 
                         if Aborted then
-                           return Usage_Code (Root_Cmd);
+                           return Hook_Rejection_Code (Root_Cmd);
                         end if;
                      end;
 
@@ -6313,6 +6328,14 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
                               Emit_Diagnostic (Diag.Error ("handler-error", Exec_Result.Error_Msg));
+                              --  A pre/post-handler hook Error ends the run
+                              --  with the declared hook-rejection status
+                              --  (llr_3_hooks.14); a legacy hook that only set
+                              --  error state keeps its own exit code.
+                              if Exec_Result.Status in Exec.Exec_Pre_Hook_Rejected | Exec.Exec_Post_Hook_Rejected
+                              then
+                                 return Hook_Rejection_Code (Root_Cmd);
+                              end if;
                               return Exit_Code (Exec_Result.Exit_Code);
                         end case;
                      end if;
