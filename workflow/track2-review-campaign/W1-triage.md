@@ -94,3 +94,16 @@ P3 (notes):
 Suggested grouping if taken: T1+T2+N2+N4 (error-channel/API shape, one
 design batch — likely an ADR touch), T3+T4 (decide the string pipeline: delete
 it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).
+
+## Remediation results
+
+| Batch | Commit | Gate (worker) | Orchestrator check | Re-review (Terra, fix diff only) |
+|---|---|---|---|---|
+| W1-RC (B4, B5) | `e4aa1ba` on `track2/w1-rc-conversion` | all 5 green; baseline reproduced (3 failed assertions + 2 unexpected errors) | common suite re-run 83/83; diff scan clean (the only `when others` is a case choice) | **SHIPS** — 0 blocking |
+
+New findings from the W1-RC re-review (human gate):
+
+| Id | Pri. | Finding | Reviewer |
+|---|---|---|---|
+| RC-T1 | P2 | Boundary tests incomplete: no lower-bound−1 for Long_Integer / Long_Long_Integer, no Big_Integer-sized hex / Ada-based literals through the three entry points, no fixed type with a non-binary Small (e.g. `delta 0.1`) | terra-rereview:F1 (high) |
+| RC-N1 | P3 | `To_Fixed` no longer propagates `To_Long_Float`'s diagnostic for literals beyond Long_Float range (it now reports the fixed-point range error, or succeeds for a wide in-range fixed type) — document as intended | terra-rereview:F2 (high) |
