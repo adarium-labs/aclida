@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
@@ -771,6 +772,184 @@ package body Aclida_Conversion_Tests is
    end Test_Surrounding_Spaces;
 
    ---------------------------------------------------------------------------
+   --  Test Case: Exact Integer and Fixed-Point Boundaries (llr_9_val.20)
+   --
+   --  Reproduces sol F1 / sol F2 / opus F8: values Vaton returns as a
+   --  Big_Integer must convert exactly at the predefined integer bounds, and
+   --  To_Fixed must range-check exactly so a value just above the fixed-point
+   --  'Last is a Failure rather than a Constraint_Error.
+   --  @relation(FUNC-VAL-016)
+   ---------------------------------------------------------------------------
+
+   --  sol F2 / opus F8: an ordinary fixed point with delta 2.0**(-32).
+   --  'Last = 2**31 - 2.0**(-32), which a binary64 Long_Float rounds up to
+   --  2**31: the exact image below is what To_Fixed must accept.
+   type Small_Delta_Fixed is delta 2.0 ** (-32) range -(2.0 ** 31) .. 2.0 ** 31 - 2.0 ** (-32);
+   package Small_Delta_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Small_Delta_Fixed);
+
+   SMALL_DELTA_LAST_IMAGE : constant String := "2147483647.99999999976716935634613037109375";
+
+   --  sol F2: an ordinary fixed point with Small = 1.0; 'Last = 2**60 - 1,
+   --  which a binary64 Long_Float rounds up to 2**60.
+   type Whole_Fixed is delta 1.0 range -(2.0 ** 60) .. 2.0 ** 60 - 1.0;
+   package Whole_Fixed_Conv is new Aclida.Conversion.Fixed_Point_Conversion (Whole_Fixed);
+
+   type Exact_Boundary_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Exact_Boundary_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Exact_Boundary_Test_Case);
+
+   procedure Test_Long_Long_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Long_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fixed_Delta_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fixed_Small_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   function Name (T : Exact_Boundary_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Exact Integer and Fixed-Point Boundaries (llr_9_val.20)");
+   end Name;
+
+   procedure Register_Tests (T : in out Exact_Boundary_Test_Case) is
+   begin
+      Register_Routine (T, Test_Long_Long_Integer_Boundaries'Access, "Long_Long_Integer 'Last/'First and 'Last + 1");
+      Register_Routine (T, Test_Long_Integer_Boundaries'Access, "Long_Integer 'Last/'First and 'Last + 1");
+      Register_Routine (T, Test_Integer_Boundaries'Access, "Integer 'Last/'First and 'Last +/- 1");
+      Register_Routine (T, Test_Fixed_Delta_Boundaries'Access, "Fixed delta 2**-32: 'Last in, 2**31 out");
+      Register_Routine (T, Test_Fixed_Small_Boundaries'Access, "Fixed Small 1.0: 2**60-1 in, 2**60 out");
+   end Register_Tests;
+
+   --  Decimal image one above Long_Integer'Last, portable across 32- and
+   --  64-bit Long_Integer targets (the literal is the 64-bit value).
+   function Long_Integer_Above_Last return String is
+      Next : Long_Long_Integer;
+   begin
+      if Long_Integer'Size < Long_Long_Integer'Size then
+         Next := Long_Long_Integer (Long_Integer'Last);
+         Next := Next + 1;
+         return Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (Next), Ada.Strings.Both);
+      else
+         return "9223372036854775808";
+      end if;
+   end Long_Integer_Above_Last;
+
+   --  Decimal image without the leading blank 'Image puts before non-negative
+   --  values.
+   function Trimmed_Image (Value : Long_Long_Integer) return String
+   is (Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (Value), Ada.Strings.Both));
+
+   procedure Test_Long_Long_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      At_Last  : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type ("9223372036854775807"));
+      At_First : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type ("-9223372036854775808"));
+      Above    : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type ("9223372036854775808"));
+   begin
+      Assert
+        (Aclida.Conversion.Long_Long_Integer_Results.Is_Success (At_Last),
+         "Long_Long_Integer'Last must convert (sol F1)");
+      Assert
+        (Aclida.Conversion.Long_Long_Integer_Results.Get_Value (At_Last) = Long_Long_Integer'Last,
+         "9223372036854775807 must equal Long_Long_Integer'Last");
+      Assert
+        (Aclida.Conversion.Long_Long_Integer_Results.Is_Success (At_First),
+         "Long_Long_Integer'First must convert (sol F1)");
+      Assert
+        (Aclida.Conversion.Long_Long_Integer_Results.Get_Value (At_First) = Long_Long_Integer'First,
+         "-9223372036854775808 must equal Long_Long_Integer'First");
+      Assert
+        (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure (Above), "Long_Long_Integer'Last + 1 must fail");
+   end Test_Long_Long_Integer_Boundaries;
+
+   procedure Test_Long_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      At_Last  : constant Aclida.Conversion.Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Integer
+          (To_String_Type (Ada.Strings.Fixed.Trim (Long_Integer'Image (Long_Integer'Last), Ada.Strings.Both)));
+      At_First : constant Aclida.Conversion.Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Integer
+          (To_String_Type (Ada.Strings.Fixed.Trim (Long_Integer'Image (Long_Integer'First), Ada.Strings.Both)));
+      Above    : constant Aclida.Conversion.Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Integer_Above_Last));
+   begin
+      Assert (Aclida.Conversion.Long_Integer_Results.Is_Success (At_Last), "Long_Integer'Last must convert (sol F1)");
+      Assert
+        (Aclida.Conversion.Long_Integer_Results.Get_Value (At_Last) = Long_Integer'Last,
+         "Long_Integer'Last image must equal 'Last");
+      Assert
+        (Aclida.Conversion.Long_Integer_Results.Is_Success (At_First), "Long_Integer'First must convert (sol F1)");
+      Assert
+        (Aclida.Conversion.Long_Integer_Results.Get_Value (At_First) = Long_Integer'First,
+         "Long_Integer'First image must equal 'First");
+      Assert
+        (Aclida.Conversion.Long_Integer_Results.Is_Failure (Above), "Long_Integer'Last + 1 must fail");
+   end Test_Long_Integer_Boundaries;
+
+   procedure Test_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      Above : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type (Trimmed_Image (Long_Long_Integer (Integer'Last) + 1)));
+      Below : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type (Trimmed_Image (Long_Long_Integer (Integer'First) - 1)));
+      At_Last  : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type (Trimmed_Image (Long_Long_Integer (Integer'Last))));
+      At_First : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type (Trimmed_Image (Long_Long_Integer (Integer'First))));
+   begin
+      Assert (Aclida.Conversion.Integer_Results.Is_Success (At_Last), "Integer'Last must convert");
+      Assert (Aclida.Conversion.Integer_Results.Get_Value (At_Last) = Integer'Last, "Integer'Last exact");
+      Assert (Aclida.Conversion.Integer_Results.Is_Success (At_First), "Integer'First must convert");
+      Assert (Aclida.Conversion.Integer_Results.Get_Value (At_First) = Integer'First, "Integer'First exact");
+      Assert (Aclida.Conversion.Integer_Results.Is_Failure (Above), "Integer'Last + 1 must fail");
+      Assert (Aclida.Conversion.Integer_Results.Is_Failure (Below), "Integer'First - 1 must fail");
+   end Test_Integer_Boundaries;
+
+   procedure Test_Fixed_Delta_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      At_Last : constant Small_Delta_Conv.Fixed_Results.Result :=
+        Small_Delta_Conv.To_Fixed (To_String_Type (SMALL_DELTA_LAST_IMAGE));
+      Above   : constant Small_Delta_Conv.Fixed_Results.Result :=
+        Small_Delta_Conv.To_Fixed (To_String_Type ("2147483648"));
+   begin
+      Assert
+        (Small_Delta_Conv.Fixed_Results.Is_Success (At_Last),
+         "delta 2**-32 'Last image must convert (sol F2/opus F8)");
+      Assert
+        (Small_Delta_Conv.Fixed_Results.Get_Value (At_Last) = Small_Delta_Fixed'Last,
+         "delta 2**-32 'Last image must equal 'Last");
+      Assert
+        (Small_Delta_Conv.Fixed_Results.Is_Failure (Above),
+         "2147483648 is out of range: Failure, not Constraint_Error");
+   end Test_Fixed_Delta_Boundaries;
+
+   procedure Test_Fixed_Small_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      At_Last : constant Whole_Fixed_Conv.Fixed_Results.Result :=
+        Whole_Fixed_Conv.To_Fixed (To_String_Type ("1152921504606846975"));
+      Above   : constant Whole_Fixed_Conv.Fixed_Results.Result :=
+        Whole_Fixed_Conv.To_Fixed (To_String_Type ("1152921504606846976"));
+   begin
+      Assert (Whole_Fixed_Conv.Fixed_Results.Is_Success (At_Last), "Small=1.0 'Last must convert (sol F2)");
+      Assert
+        (Whole_Fixed_Conv.Fixed_Results.Get_Value (At_Last) = Whole_Fixed'Last,
+         "Small=1.0 'Last must equal 'Last");
+      Assert
+        (Whole_Fixed_Conv.Fixed_Results.Is_Failure (Above),
+         "Small=1.0 'Last + 1 must fail: Failure, not Constraint_Error");
+   end Test_Fixed_Small_Boundaries;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -784,6 +963,7 @@ package body Aclida_Conversion_Tests is
       Result.Add_Test (new Radix_Formats_Test_Case);
       Result.Add_Test (new Real_Range_Test_Case);
       Result.Add_Test (new Generic_Integer_Test_Case);
+      Result.Add_Test (new Exact_Boundary_Test_Case);
       return Result;
    end Suite;
 
