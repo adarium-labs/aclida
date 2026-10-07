@@ -100,6 +100,12 @@ it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).
 | Batch | Commit | Gate (worker) | Orchestrator check | Re-review (Terra, fix diff only) |
 |---|---|---|---|---|
 | W1-RC (B4, B5) | `e4aa1ba` on `track2/w1-rc-conversion` | all 5 green; baseline reproduced (3 failed assertions + 2 unexpected errors) | common suite re-run 83/83; diff scan clean (the only `when others` is a case choice) | **SHIPS** — 0 blocking |
+| R0+R1 (pre-loaded) | `86c867e` + `744de8a` on `track2/r0-r1-hooks`; `llr_3_hooks_backlog.2` → `llr_3_hooks.14` | build, CLI 1947/1947, uxstring + wide_wide_string, validate-reqs, trace-check, check-workflow green; **e2e red: 1 scenario** (`help_styles_demo.md:32`, OSC 8 hyperlink emitted under `TERM=xterm-256color`), worker reproduced it on the base tree; `TERM=dumb` → 28/28 green | diff scan clean; touches no hyperlink/style file; exit-code test changes strengthen (count 4→5 + new description assert) | running |
+
+Pre-existing defect surfaced by the R0+R1 gate (not caused by the batch, not
+remediated — for the human gate / W4 scope): the e2e suite depends on the
+caller's `TERM` (hyperlink capability detection), so `tools/run_e2e.sh` is
+red in an xterm-256color terminal and green under `TERM=dumb` (CI).
 
 New findings from the W1-RC re-review (human gate):
 
