@@ -37,6 +37,7 @@
 --      - Parsed_Argument(2, "file2.txt")
 
 with Ada.Containers;
+with Aclida_Cli_Config;
 with SPARK.Containers.Formal.Vectors;
 with String_Types; use String_Types;
 
@@ -305,8 +306,18 @@ is
    --  AST Node Vector
    ---------------------------------------------------------------------------
 
-   --  Maximum number of nodes in parse tree
-   Max_Nodes : constant := 500;
+   --  Maximum number of nodes in parse tree.  The parser appends exactly one
+   --  node per non-sentinel token (an option, a flag, a positional, or one of
+   --  the --, ++ and - markers); the End_Of_Input sentinel adds none, so a
+   --  lexer-accepted stream of at most Tok.Max_Tokens tokens needs at most
+   --  Max_Tokens - 1 nodes.  Deriving the capacity from the same crate
+   --  configuration keeps the tree big enough for every accepted command
+   --  line (the former hard-coded 500 was below the Max_Tokens default of
+   --  1000).  The fixed overhead of 4 leaves the constant at least
+   --  Max_Tokens and room for future node kinds; the parser checks the bound
+   --  before every Add_* and reports Error_Too_Many_Arguments
+   --  (llr_8_parse.50).
+   Max_Nodes : constant := Aclida_Cli_Config.Max_Tokens + 4;
 
    --  Bounded vector of AST nodes
    package AST_Vectors is new
@@ -367,26 +378,26 @@ is
 
    --  Add an option to the parse tree
    procedure Add_Option (Tree : in out Parse_Tree; Opt : Parsed_Option)
-   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Option_Count = Tree.Option_Count'Old + 1;
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes, Post => Tree.Option_Count = Tree.Option_Count'Old + 1;
 
    --  Add a flag to the parse tree
    procedure Add_Flag (Tree : in out Parse_Tree; Flag : Parsed_Flag)
-   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Flag_Count = Tree.Flag_Count'Old + 1;
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes, Post => Tree.Flag_Count = Tree.Flag_Count'Old + 1;
 
    --  Add a positional argument to the parse tree
    procedure Add_Argument (Tree : in out Parse_Tree; Value : String_Type; Loc : Source_Loc := No_Loc)
-   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Argument_Count = Tree.Argument_Count'Old + 1;
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes, Post => Tree.Argument_Count = Tree.Argument_Count'Old + 1;
 
    --  Mark stdio presence
    procedure Mark_Stdio (Tree : in out Parse_Tree)
-   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Has_Stdio;
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes, Post => Tree.Has_Stdio;
 
    --  Mark delimiter presence. Only the first call records a position: a later
    --  call (not produced by the lexer, but kept total) changes nothing.
    --  @relation(FUNC-PARSE-006)
    procedure Mark_Delimiter (Tree : in out Parse_Tree)
    with
-     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes - 1,
+     Pre  => Natural (Length (Tree.Nodes)) < Max_Nodes,
      Post =>
        Tree.Has_Delimiter
        and then Tree.Argument_Count = Tree.Argument_Count'Old
@@ -409,7 +420,7 @@ is
 
    --  Mark variadic separator presence
    procedure Mark_Variadic_Sep (Tree : in out Parse_Tree)
-   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1, Post => Tree.Has_Variadic_Sep;
+   with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes, Post => Tree.Has_Variadic_Sep;
 
    --  Add an unknown parameter to the parse tree (Collector mode).
    --  @relation(FUNC-PARSE-007)

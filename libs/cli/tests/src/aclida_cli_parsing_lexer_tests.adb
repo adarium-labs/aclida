@@ -1104,6 +1104,58 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Colon_Not_Valid;
 
    ---------------------------------------------------------------------------
+   --  Capacity (W1-RA, llr_8_parse.50)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Capacity_Overflow_Is_Error (T : in out Lexer_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Arg_Count : constant Natural := Tok.Max_Tokens + 1;
+      Args      : SV.Vector := SV.Empty_Vector (SV.Capacity_Range (Arg_Count));
+      Result    : Tokenize_Result;
+   begin
+      for I in 1 .. Arg_Count loop
+         SV.Append (Args, To_String_Type ("a"));
+      end loop;
+      Result := Tokenize_Args (Args);
+      Assert (not Is_Success (Result), "a stream past Max_Tokens must be a checked error");
+      Assert (Result.Status = Status_Error, "the status must be Status_Error");
+      Assert
+        (Index (Result.Error_Message, To_String_Type ("limit")) > 0,
+         "the diagnostic must name the exceeded limit; got '" & As_UTF_8 (Result.Error_Message) & "'");
+   end Test_Capacity_Overflow_Is_Error;
+
+   procedure Test_Short_Cluster_No_Exception (T : in out Lexer_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Cluster_Len : constant := 60;
+      Cluster     : String (1 .. Cluster_Len);
+      Defs        : Lexer_Option_Def_Array (1 .. Cluster_Len);
+      Args        : SV.Vector := SV.Empty_Vector (SV.Capacity_Range (1));
+      Result      : Tokenize_Result;
+   begin
+      for I in 1 .. Cluster_Len loop
+         declare
+            C : Character;
+         begin
+            if I <= 26 then
+               C := Character'Val (Character'Pos ('a') + I - 1);
+            elsif I <= 52 then
+               C := Character'Val (Character'Pos ('A') + I - 27);
+            else
+               C := Character'Val (Character'Pos ('0') + I - 53);
+            end if;
+            Cluster (I) := C;
+            Defs (I) := (Short_Name => Character_Type'Val (Character'Pos (C)), Requires_Value => False);
+         end;
+      end loop;
+      SV.Append (Args, To_String_Type (String'("-") & Cluster));
+      Result := Tokenize_Args_With_Options (Args, Defs);
+      Assert (Is_Success (Result), "a 60-char cluster must tokenize cleanly, no exception");
+      Assert (Natural (Tok.Length (Result.Tokens)) = Cluster_Len + 1, "60 option tokens plus the sentinel");
+   end Test_Short_Cluster_No_Exception;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -1213,6 +1265,12 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("Test_Double_Dash_Not_Short_Option", Test_Double_Dash_Not_Short_Option'Access));
       Result.Add_Test (Caller.Create ("Test_Semicolon_Not_Valid", Test_Semicolon_Not_Valid'Access));
       Result.Add_Test (Caller.Create ("Test_Colon_Not_Valid", Test_Colon_Not_Valid'Access));
+
+      --  Capacity (W1-RA, llr_8_parse.50)
+      Result.Add_Test
+        (Caller.Create ("050: past Max_Tokens is a checked lexer error", Test_Capacity_Overflow_Is_Error'Access));
+      Result.Add_Test
+        (Caller.Create ("050: 60-char short cluster tokenizes cleanly", Test_Short_Cluster_No_Exception'Access));
 
       return Result;
    end Suite;

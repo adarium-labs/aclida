@@ -18,6 +18,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Parsing.Tokens;
 with Aclida.Terminal;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
@@ -29,6 +30,7 @@ package body Aclida_Captured_Run_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Occ renames Aclida_Occurrence_Test_Support;
    package Term renames Aclida.Terminal;
+   package Tok renames Aclida.CLI.Parsing.Tokens;
 
    use type Root.Exit_Code;
 
@@ -372,6 +374,26 @@ package body Aclida_Captured_Run_Tests is
          raise;
    end Test_Install_Without_Shell;
 
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-001)
+   procedure Test_Too_Many_Arguments_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      N    : constant Natural := Tok.Max_Tokens + 1;
+      Args : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (N));
+   begin
+      for I in 1 .. N loop
+         Str_Vec.Append (Args, +"a");
+      end loop;
+      declare
+         R : constant Captured_Run := Run_Captured (App, Args);
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "past Max_Tokens must be a usage error");
+         Assert (Has (R.Stderr, "too many command-line arguments"), "stderr names the failure; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "limit 1000"), "stderr names the limit; got: " & R.Stderr);
+      end;
+   end Test_Too_Many_Arguments_Is_Usage_Error;
+
    overriding
    procedure Register_Tests (T : in out Integration_Test) is
       use AUnit.Test_Cases;
@@ -410,6 +432,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Install_Without_Shell'Access,
           AUnit.Format ("AC5 / FUNC-PARSE-027 AC14: completion --install without shell")));
+      Add_Routine
+        (T,
+         (Test_Too_Many_Arguments_Is_Usage_Error'Access,
+          AUnit.Format ("050: > Max_Tokens is a checked usage error naming the limit")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

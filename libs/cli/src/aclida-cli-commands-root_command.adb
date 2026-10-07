@@ -2928,7 +2928,20 @@ package body Aclida.CLI.Commands.Root_Command is
                Lex_Result : constant Lex.Tokenize_Result :=
                  Lex.Tokenize_Args_Leveled (Argv, Lexer_Defs (1 .. Def_Count), Levels);
             begin
-               Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
+               if not Lex.Is_Success (Lex_Result) then
+                  --  The lexer refused the command line (capacity overflow,
+                  --  llr_8_parse.50): carry its diagnostic into the same
+                  --  parse-error path as the parser's own errors.
+                  Result :=
+                    (Status         => Par.Parse_Error,
+                     Tree           => AST.Empty_Tree,
+                     Error_Message  => Lex_Result.Error_Message,
+                     Error_Position => Lex_Result.Error_Position,
+                     Error_Kind     => Par.Error_Too_Many_Arguments,
+                     others         => <>);
+               else
+                  Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
+               end if;
             end;
          end;
 

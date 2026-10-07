@@ -127,6 +127,20 @@ package Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Variadic_Separator_Does_Not_Force_Positional (T : in out Lexer_Test);
 
    ---------------------------------------------------------------------------
+   --  Test Cases - Capacity (W1-RA, llr_8_parse.50)
+   ---------------------------------------------------------------------------
+
+   --  A token stream past the token capacity is a checked lexer error naming
+   --  the limit, never a bounded-container or precondition failure.
+   --  @relation(FUNC-PARSE-001)
+   procedure Test_Capacity_Overflow_Is_Error (T : in out Lexer_Test);
+
+   --  A 60-character declared short-option cluster tokenizes cleanly: it no
+   --  longer relies on the removed ``Max_Tokens - 50`` precondition margin.
+   --  @relation(FUNC-PARSE-018)
+   procedure Test_Short_Cluster_No_Exception (T : in out Lexer_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Cases - Quoted Strings
    ---------------------------------------------------------------------------
 

@@ -131,6 +131,7 @@ is
      (Error_None,
       Error_Unknown_Option,   --  an option token that matches no definition
       Error_Missing_Value,    --  a value-taking option without a value
+      Error_Too_Many_Arguments,  --  token/node or collector capacity exceeded
       Error_Other);
 
    --  Complete parse result with AST or error information
@@ -359,15 +360,18 @@ private
    --  Internal Parsing Procedures
    ---------------------------------------------------------------------------
 
-   --  Process a single token and update parse tree
+   --  Process a single token and update parse tree.  Error_Kind is
+   --  Error_Too_Many_Arguments when the derived node capacity is exhausted,
+   --  Error_Other otherwise (llr_8_parse.50).
    procedure Process_Token
-     (Token   : Tok.Token;
-      Context : in out Parser_Context;
-      Tree    : in out AST.Parse_Tree;
-      Tokens  : Tok.Token_Vector;
-      Success : out Boolean;
-      Error   : out String_Type)
-   with Pre => Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes - 5;
+     (Token      : Tok.Token;
+      Context    : in out Parser_Context;
+      Tree       : in out AST.Parse_Tree;
+      Tokens     : Tok.Token_Vector;
+      Success    : out Boolean;
+      Error      : out String_Type;
+      Error_Kind : out Parse_Error_Kind)
+   with Pre => Natural (AST.Length (Tree.Nodes)) <= AST.Max_Nodes;
 
    --  Check if next token is an option value
    function Next_Is_Value (Tokens : Tok.Token_Vector; Index : Tok.Token_Index) return Boolean

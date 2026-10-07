@@ -17,6 +17,7 @@ with Aclida.Containers.String_Vectors;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.Tokens;
 with String_Types; use String_Types;
 
 package body Aclida_CLI_Parsing_Parser_Tests is
@@ -26,9 +27,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package AST renames Aclida.CLI.Parsing.AST;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Tok renames Aclida.CLI.Parsing.Tokens;
    package SV renames Aclida.Containers.String_Vectors;
 
    use type AST.AST_Node_Kind;
+   use type Par.Parse_Error_Kind;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -938,6 +941,69 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Required_Value_Takes_Empty_Argument;
 
    ---------------------------------------------------------------------------
+   --  Capacity (W1-RA, llr_8_parse.50)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Six_Hundred_Positionals_Succeed (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count  : constant Natural := 600;
+      Tokens : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Result : Par.Parse_Result;
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+      Result := Par.Parse (Tokens);
+      Assert (Par.Is_Success (Result), "600 positionals must parse: the 500-node cap is gone");
+      Assert (Result.Tree.Argument_Count = Count, "all 600 positionals are in the tree");
+   end Test_Six_Hundred_Positionals_Succeed;
+
+   procedure Test_Parser_Capacity_Overflow_Is_Error (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count  : constant Natural := Natural (AST.Max_Nodes) + 1;
+      Tokens : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Result : Par.Parse_Result;
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+      Result := Par.Parse (Tokens);
+      Assert (Par.Is_Error (Result), "a stream past the node capacity must be a checked parse error");
+      Assert
+        (Result.Error_Kind = Par.Error_Too_Many_Arguments,
+         "the parse error kind names the capacity overflow");
+      Assert
+        (Index (Result.Error_Message, To_String_Type ("limit")) > 0,
+         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Result.Error_Message) & "'");
+   end Test_Parser_Capacity_Overflow_Is_Error;
+
+   procedure Test_Collector_Capacity_Overflow_Is_Error (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count   : constant Natural := AST.MAX_UNKNOWN_PARAMETERS + 1;
+      Tokens  : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Options : Par.Option_Vector (Par.Max_Options);
+      Result  : Par.Parse_Result;
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Long_Option (To_String_Type ("unknown")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+      Result := Par.Parse_With_Options (Tokens, Options, Par.Mode_Collector);
+      Assert (Par.Is_Error (Result), "65 unknown options must be a checked parse error");
+      Assert
+        (Result.Error_Kind = Par.Error_Too_Many_Arguments,
+         "the collector parse error kind names the capacity overflow");
+      Assert
+        (Index (Result.Error_Message, To_String_Type ("limit")) > 0,
+         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Result.Error_Message) & "'");
+   end Test_Collector_Capacity_Overflow_Is_Error;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -1025,6 +1091,15 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test
         (Caller.Create
            ("030: a required value takes an empty Argument token", Test_Required_Value_Takes_Empty_Argument'Access));
+
+      --  Capacity (W1-RA, llr_8_parse.50)
+      S.Add_Test
+        (Caller.Create ("050: 600 positionals parse (500-node cap gone)", Test_Six_Hundred_Positionals_Succeed'Access));
+      S.Add_Test
+        (Caller.Create ("050: past the node capacity is a parse error", Test_Parser_Capacity_Overflow_Is_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("050: 65 unknown options are a collector parse error", Test_Collector_Capacity_Overflow_Is_Error'Access));
 
       return S;
    end Suite;

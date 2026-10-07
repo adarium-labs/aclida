@@ -226,41 +226,49 @@ private
       Success       : out Boolean;
       Error_Msg     : out String_Type)
    with
-     Pre  => Length (Arg) > 0 and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 10,
+     Pre  => Length (Arg) > 0,
      Post => (if Success then Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old));
 
+   --  Append one long option (and its attached value, if any).  Success is
+   --  False only when the token capacity is exhausted; the appends never
+   --  exceed it (llr_8_parse.50).
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
+     (Arg           : String_Type;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Tok.Token_Vector;
+      Success       : out Boolean)
    with
-     Pre  =>
-       Length (Arg) >= 3
-       and then Starts_With (Arg, To_String_Type ("--"))
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 5,
+     Pre  => Length (Arg) >= 3 and then Starts_With (Arg, To_String_Type ("--")),
      Post => Tok.Length (Result_Tokens) in Tok.Length (Result_Tokens)'Old .. Tok.Length (Result_Tokens)'Old + 2;
 
+   --  Append the tokens of one short-option cluster.  Success is False only
+   --  when the token capacity is exhausted (llr_8_parse.50); a partial
+   --  cluster is left for the caller to discard with the error status.
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
+     (Arg           : String_Type;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Tok.Token_Vector;
+      Success       : out Boolean)
    with
      Pre  =>
        Length (Arg) >= 2
        and then Element (Arg, 1) = '-'
-       and then Element (Arg, 2) /= '-'
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 50,
-     Post => Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens)'Old + 1;
+       and then Element (Arg, 2) /= '-',
+     Post => Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens)'Old;
 
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options_With_Defs
      (Arg           : String_Type;
       Context       : in out Lexer_Context;
       Result_Tokens : in out Tok.Token_Vector;
-      Option_Defs   : Lexer_Option_Def_Array)
+      Option_Defs   : Lexer_Option_Def_Array;
+      Success       : out Boolean)
    with
      Pre =>
        Length (Arg) >= 2
        and then Element (Arg, 1) = '-'
-       and then Element (Arg, 2) /= '-'
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 50;
+       and then Element (Arg, 2) /= '-';
 
    procedure Process_Quoted_String
      (Input        : String_Type;
