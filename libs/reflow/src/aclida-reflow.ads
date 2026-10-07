@@ -238,7 +238,7 @@ package Aclida.Reflow is
    --  default predicate).
    --
    --  No width logic; no Wrap_Options parameter.
-   --  ANSI sequences in line content are pass-through bytes (FUNC-REFLOW-029).
+   --  ANSI sequences in line content are pass-through bytes.
    --
    --  Compositional: Indent (Indent (T, P), P) = Indent (T, P & P).
    --
@@ -246,7 +246,6 @@ package Aclida.Reflow is
    --  @param Prefix  String_Type to prepend to each non-empty line.
    --  @return Indented String_Type.
    --  @relation(FUNC-REFLOW-025)
-   --  @relation(FUNC-REFLOW-029)
    function Indent (Text : String_Type; Prefix : String_Type) return String_Type;
 
    ---------------------------------------------------------------------------
@@ -264,7 +263,6 @@ package Aclida.Reflow is
    --
    --  @param Text  Input String_Type to dedent.
    --  @return Dedented String_Type.
-   --  @relation(FUNC-REFLOW-026)
    --  @relation(FUNC-REFLOW-027)
    --  @relation(FUNC-REFLOW-028)
    --  @relation(FUNC-REFLOW-029)
