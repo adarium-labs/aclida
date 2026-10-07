@@ -1,11 +1,12 @@
 # W1-RA report — parsing capacity is a checked failure (AoRTE)
 
 Branch `track2/w1-ra-capacity`, base `a32e61a`. Worker codeur-pi, one attempt.
-Tests written and run first against the unmodified bodies (their runtime
-failures are the baseline evidence below), then the code was fixed; the parser
-tests additionally assert the new `Error_Too_Many_Arguments` kind once the
-literal exists (the literal is an `.ads` interface change that fixed nothing by
-itself, so the baseline run exercised the untouched bodies).
+Tests were written and run first against the unmodified bodies: the baseline
+suite (Stage A) asserted the defined status and the limit-bearing message, so
+it compiled against the pre-existing API and reproduced the run-time failures
+recorded below. The fix then added the new `Error_Too_Many_Arguments` literal
+and tightened the two parser capacity tests to assert it; the baseline run
+exercised the untouched bodies.
 
 ## Findings: reproduced? fixed?
 
