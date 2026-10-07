@@ -29,6 +29,8 @@
 --    - Global lifecycle hook descriptors (On_Initialize, On_Finalize)
 --    - SPARK compatibility (Hooks_Equal ignores access field)
 --    - Backward compatibility (Pre_Run_Hook / Post_Run_Hook subtypes)
+--    - Declared hook-rejection exit status at all six rejection points
+--      (llr_3_hooks.14), plain and sysexits, with the hook message on stderr
 
 with AUnit.Test_Fixtures;
 with AUnit.Test_Suites;
@@ -258,6 +260,40 @@ package Aclida_CLI_Hooks_Tests is
    --  Test that Post_Run_Hook subtype exists in Execution package
    --  @relation(FUNC-HOOK-003) @relation(FUNC-CMD-004)
    procedure Test_Post_Run_Hook_Subtype_Exists (T : in out Hooks_Test);
+
+   ---------------------------------------------------------------------------
+   --  Test Cases - Hook Rejection Exit Status (llr_3_hooks.14)
+   ---------------------------------------------------------------------------
+
+   --  A hook Error at On_Initialize exits with the declared hook-rejection code
+   procedure Test_Hook_Rejection_On_Initialize (T : in out Hooks_Test);
+
+   --  A hook Error at On_Pre_Parse exits with the declared code and prints
+   --  its message on stderr
+   procedure Test_Hook_Rejection_On_Pre_Parse_Prints_Message (T : in out Hooks_Test);
+
+   --  A hook Error at On_Post_Parse exits with the declared code
+   procedure Test_Hook_Rejection_On_Post_Parse (T : in out Hooks_Test);
+
+   --  A hook Error at On_Validation_Success exits with the declared code
+   procedure Test_Hook_Rejection_On_Validation_Success (T : in out Hooks_Test);
+
+   --  A hook Error at On_Pre_Handler exits with the declared code
+   procedure Test_Hook_Rejection_On_Pre_Handler (T : in out Hooks_Test);
+
+   --  A hook Error at On_Post_Handler exits with the declared code
+   procedure Test_Hook_Rejection_On_Post_Handler (T : in out Hooks_Test);
+
+   --  Under Style_Sysexits the hook-rejection code is 78 (EX_CONFIG), still
+   --  distinct from the 64 (EX_USAGE) usage-error code
+   procedure Test_Hook_Rejection_Sysexits_Is_78 (T : in out Hooks_Test);
+
+   --  A Short_Circuit at a parse point still ends the run with the hook code
+   --  but prints nothing (no message)
+   procedure Test_Hook_Rejection_Short_Circuit_No_Message (T : in out Hooks_Test);
+
+   --  A Short_Circuit at On_Pre_Handler is unchanged: the run proceeds
+   procedure Test_Hook_Short_Circuit_Pre_Handler_Proceeds (T : in out Hooks_Test);
 
    ---------------------------------------------------------------------------
    --  Test Suite

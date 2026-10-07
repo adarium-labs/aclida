@@ -240,6 +240,15 @@ package body Aclida.CLI.Commands.Root_Command is
       return Exit_Hook_Rejected;
    end Hook_Rejection_Code;
 
+   --  Surface the message of a hook Error on stderr; a Short_Circuit carries
+   --  no message and prints nothing (llr_3_hooks.14).
+   procedure Emit_Hook_Rejection (Error_Msg : String_Type) is
+   begin
+      if Length (Error_Msg) > 0 then
+         Emit_Diagnostic (Diag.Error ("hook-error", Error_Msg));
+      end if;
+   end Emit_Hook_Rejection;
+
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
    is
@@ -5258,6 +5267,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Error_Msg  => Error_Msg);
 
          if Aborted then
+            Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd);
          end if;
          Run_Initialized := True;
@@ -5274,6 +5284,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Aborted    => Aborted,
             Error_Msg  => Error_Msg);
          if Aborted then
+            Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd);
          end if;
       end;
@@ -5724,6 +5735,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Aborted    => Aborted,
                            Error_Msg  => Error_Msg);
                         if Aborted then
+                           Emit_Hook_Rejection (Error_Msg);
                            return Hook_Rejection_Code (Root_Cmd);
                         end if;
                      end;
@@ -6191,6 +6203,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Error_Msg  => Error_Msg);
 
                         if Aborted then
+                           Emit_Hook_Rejection (Error_Msg);
                            return Hook_Rejection_Code (Root_Cmd);
                         end if;
                      end;

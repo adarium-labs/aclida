@@ -14,6 +14,7 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
+with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -23,6 +24,9 @@ with Aclida.CLI.Hooks;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Context;
 with Aclida.CLI.Command;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida_Integration_Support;
+with Aclida_Occurrence_Test_Support;
 
 package body Aclida_CLI_Hooks_Tests is
 
@@ -32,6 +36,9 @@ package body Aclida_CLI_Hooks_Tests is
    package Exec renames Aclida.CLI.Execution;
    package Ctx renames Aclida.CLI.Context;
    package Cmd renames Aclida.CLI.Command;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Integ renames Aclida_Integration_Support;
+   package Occ renames Aclida_Occurrence_Test_Support;
 
    use type Hks.Hook_Result;
    use type Hks.Hook_Point_Name;
@@ -39,6 +46,7 @@ package body Aclida_CLI_Hooks_Tests is
    use type Hks.Hook_Procedure;
    use type Cmd.Command_Id_Extended;
    use type Cmd.Command_Id;
+   use type Root.Exit_Code;
    use type Exec.Pre_Run_Hook;
    use type Exec.Post_Run_Hook;
 
@@ -877,6 +885,159 @@ package body Aclida_CLI_Hooks_Tests is
    end Test_Post_Run_Hook_Subtype_Exists;
 
    ---------------------------------------------------------------------------
+   --  Hook Rejection Exit Status (llr_3_hooks.14)
+   ---------------------------------------------------------------------------
+
+   --  A fresh root command with the identity translation, so the hook
+   --  messages and diagnostics read as the framework emits them.
+   function New_Rejection_App return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access := Occ.New_App;
+   begin
+      Root.Clear_Translation_Function (App);
+      return App;
+   end New_Rejection_App;
+
+   function Stderr_Contains (Source : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Source, Pattern) > 0);
+
+   procedure Test_Hook_Rejection_On_Initialize (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "On_Initialize hook rejection exits 4, got" & Run.Code'Image);
+         Assert (Stderr_Contains (Run.Stderr, "hook error"), "the On_Initialize Error message reaches stderr");
+      end;
+   end Test_Hook_Rejection_On_Initialize;
+
+   procedure Test_Hook_Rejection_On_Pre_Parse_Prints_Message (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "On_Pre_Parse hook rejection exits 4, got" & Run.Code'Image);
+         Assert (Stderr_Contains (Run.Stderr, "hook error"), "the On_Pre_Parse Error message reaches stderr");
+      end;
+   end Test_Hook_Rejection_On_Pre_Parse_Prints_Message;
+
+   procedure Test_Hook_Rejection_On_Post_Parse (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "On_Post_Parse hook rejection exits 4, got" & Run.Code'Image);
+         Assert (Stderr_Contains (Run.Stderr, "hook error"), "the On_Post_Parse Error message reaches stderr");
+      end;
+   end Test_Hook_Rejection_On_Post_Parse;
+
+   procedure Test_Hook_Rejection_On_Validation_Success (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Validation_Success, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Hook_Rejected,
+            "On_Validation_Success hook rejection exits 4, got" & Run.Code'Image);
+         Assert (Stderr_Contains (Run.Stderr, "hook error"), "the On_Validation_Success message reaches stderr");
+      end;
+   end Test_Hook_Rejection_On_Validation_Success;
+
+   procedure Test_Hook_Rejection_On_Pre_Handler (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "On_Pre_Handler hook rejection exits 4, got" & Run.Code'Image);
+         Assert (not Occ.Root_Ran, "the handler must not run after an On_Pre_Handler rejection");
+      end;
+   end Test_Hook_Rejection_On_Pre_Handler;
+
+   procedure Test_Hook_Rejection_On_Post_Handler (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Post_Handler, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "On_Post_Handler hook rejection exits 4, got" & Run.Code'Image);
+         Assert (Occ.Root_Ran, "the handler runs before an On_Post_Handler rejection");
+      end;
+   end Test_Hook_Rejection_On_Post_Handler;
+
+   procedure Test_Hook_Rejection_Sysexits_Is_78 (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Set_Exit_Code_Style (App, Cmd.Style_Sysexits);
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = 78, "a hook rejection under Style_Sysexits exits 78 (EX_CONFIG), got" & Run.Code'Image);
+      end;
+   end Test_Hook_Rejection_Sysexits_Is_78;
+
+   procedure Test_Hook_Rejection_Short_Circuit_No_Message (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Short_Circuit_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "a parse-point Short_Circuit still exits 4, got" & Run.Code'Image);
+         Assert (Run.Stderr = "", "a Short_Circuit carries no message and prints nothing");
+      end;
+   end Test_Hook_Rejection_Short_Circuit_No_Message;
+
+   procedure Test_Hook_Short_Circuit_Pre_Handler_Proceeds (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Short_Circuit_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "a Short_Circuit at On_Pre_Handler still succeeds");
+         Assert (Occ.Root_Ran, "a Short_Circuit at On_Pre_Handler still runs the handler");
+      end;
+   end Test_Hook_Short_Circuit_Pre_Handler_Proceeds;
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 
@@ -973,6 +1134,27 @@ package body Aclida_CLI_Hooks_Tests is
       --  Backward Compatibility tests
       S.Add_Test (Caller.Create ("Test_Pre_Run_Hook_Subtype_Exists", Test_Pre_Run_Hook_Subtype_Exists'Access));
       S.Add_Test (Caller.Create ("Test_Post_Run_Hook_Subtype_Exists", Test_Post_Run_Hook_Subtype_Exists'Access));
+
+      --  Hook Rejection Exit Status tests (llr_3_hooks.14)
+      S.Add_Test
+        (Caller.Create ("Test_Hook_Rejection_On_Initialize", Test_Hook_Rejection_On_Initialize'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Rejection_On_Pre_Parse_Prints_Message",
+            Test_Hook_Rejection_On_Pre_Parse_Prints_Message'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Rejection_On_Post_Parse", Test_Hook_Rejection_On_Post_Parse'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Rejection_On_Validation_Success", Test_Hook_Rejection_On_Validation_Success'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Rejection_On_Pre_Handler", Test_Hook_Rejection_On_Pre_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Rejection_On_Post_Handler", Test_Hook_Rejection_On_Post_Handler'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Rejection_Sysexits_Is_78", Test_Hook_Rejection_Sysexits_Is_78'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Rejection_Short_Circuit_No_Message", Test_Hook_Rejection_Short_Circuit_No_Message'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Short_Circuit_Pre_Handler_Proceeds", Test_Hook_Short_Circuit_Pre_Handler_Proceeds'Access));
 
       return S;
    end Suite;
