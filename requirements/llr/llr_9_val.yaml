@@ -370,10 +370,12 @@ description:
   17:
     text: |-
       The framework shall execute constraint validation after argument parsing
-      completes and before the command handler is invoked, in the order the
-      constraints were added, with clear error messages that indicate which
-      constraint failed and display both auto-generated and custom messages,
-      short-circuiting on the first error so that failures do not cascade.
+      completes and before the command handler is invoked, evaluating every
+      in-scope constraint in the order the constraints were added and
+      collecting every failure, with clear error messages that indicate which
+      constraint failed and display both auto-generated and custom messages;
+      the collected failures are reported together (ADR-0030) and any
+      error-severity failure prevents the handler from running.
     parent_req:
       - hlr_3_cli_validation.6
     verification: test
@@ -384,6 +386,12 @@ description:
       legacy: [FUNC-VAL-015]
       priority: must
       status: implemented
+      decision: >-
+        amended: Track 2 W2 C3 (terra F3, opus F17), human answer A7 — the
+        statement said "short-circuiting on the first error"; ADR-0030 (lines
+        90-91, "Validation collects every error") and the implementation
+        collect every failing rule and render them together. The requirement
+        follows the ADR; no code change.
 
   # --- FUNC-VAL-016 split ---
   18:

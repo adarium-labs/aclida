@@ -235,3 +235,39 @@ LLI-bound radix cases through every entry point with Big_Integer range
 expectations; add negative radix bounds if the library grammar accepts a
 sign before `0x` / `16#` — else record that) → Terra re-review; (b) restore
 F2 only, F1 as a P2 note; (c) accept as is, both as P2 notes.
+
+## W2 gate (orchestrator, 2026-10-08) — ANSWERED
+
+Q7 — C3 (`W2-triage.md`): `llr_9_val.17` ("short-circuit on the first
+error") vs ADR-0030 + code ("validation collects every error"). Amend the
+requirement (recommended) or change the code? And which W2 P2/P3 to take
+(T1-T11, N1-N6)?
+
+A7 (human, 2026-10-08) — "Q7. I valid, amend. For the rest, follow your
+triage suggestion.":
+- Q7: amend `llr_9_val.17` to ADR-0030 (validation collects every error,
+  sorted and rendered together); no code change.
+- P2/P3: the suggested grouping of `W2-triage.md` is taken:
+  T6 + C6 follow-up (chain API), T7 (legacy help surface), T3 + T4 + T5 (hook
+  API completeness), T8 + T9 + N3 (validation interface hygiene), T10 → X3 /
+  Track 3 (routed, no Track 2 action), T1 + T2 + N4 (help rendering), T11
+  (prerequisite i18n), N1 (error-shape story for prerequisite / execution
+  outcomes, like W1-RD), N5 (re-entrant middleware chain), N6 (container
+  equality). N2 (undeclared Pre comment) is outside the grouping → note,
+  folded into the T1 + T2 + N4 batch only if it touches the same file.
+
+### Orchestrator rulings under A7 (the human may override)
+
+- T6 "delete or encapsulate": ENCAPSULATE — `Validator_Chain` is advertised as
+  user API (`docs/features.md:89`, FUNC-VAL-002 "Custom validators"); keep
+  the public operations, make the representation private, state its relation
+  to the per-type `Add_Validator` in the spec; no deletion.
+- T7 "delete or make real": MAKE REAL (correct the false contract) — the
+  legacy help surface is exercised by 23 test packages and named as the
+  existing path in `docs/tech-specs/help-topics.md`; fix the header that
+  claims stub bodies raising `Program_Error`, document it as the legacy
+  registry renderer; deleting it is a post-release design decision
+  (recorded, like the W1 string-pipeline merge).
+- Sequencing (same files as the running P1 batches): T11 starts now; T3 + T4
+  + T5 after W2-RA; T6 + T8 + T9 + N3 after W2-RB; T1 + T2 + N4 + T7 after
+  W2-RC; N1 + N5 + N6 after W2-RA and T11.

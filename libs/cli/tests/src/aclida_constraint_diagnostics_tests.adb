@@ -498,10 +498,45 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--json --toml");
    end Test_Exactly_One;
 
+   --  llr_9_val.17 (amended, Track 2 A7 / ADR-0030): validation evaluates
+   --  every in-scope constraint and reports every failure together; any
+   --  error-severity failure keeps the handler from running.
+   procedure Test_Collects_Every_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_Plain_App;
+      Json_F : constant Args.Flag_Access := Switch ("json");
+      Yaml_F : constant Args.Flag_Access := Switch ("yaml");
+      Output : constant Args.Argument_Access := Value_Option ("output");
+      Format : constant Args.Argument_Access := Value_Option ("format");
+   begin
+      Root.Add_Flag (App, Json_F);
+      Root.Add_Flag (App, Yaml_F);
+      Root.Add_Option (App, Output);
+      Root.Add_Option (App, Format);
+      Root.Add_Constraint
+        (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json_F), Args.To_Argument_Access (Yaml_F)]));
+      Root.Add_Constraint (App, Rel.Requires (Output, Format));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--json --yaml --output x");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "two failing rules: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "error: options '--json', '--yaml' cannot be used together") > 0,
+            "the first failing rule is reported: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "error: '--output' requires '--format'") > 0,
+            "the second failing rule is reported too (no short-circuit): " & Run.Stderr);
+         Assert (No_Handler_Ran, "no handler runs when a rule fails");
+      end;
+   end Test_Collects_Every_Failure;
+
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
       use AUnit.Test_Cases.Registration;
    begin
+      Register_Routine
+        (T, Test_Collects_Every_Failure'Access, "Every failing rule is reported together (VAL-015, ADR-0030)");
       Register_Routine (T, Test_Mutually_Exclusive'Access, "Mutual exclusion (DIAG-007 AC1)");
       Register_Routine (T, Test_Requires'Access, "Requires, help for the missing option");
       Register_Routine (T, Test_Value_Condition'Access, "Condition on a value, With_Message (DIAG-007 AC2-3)");
