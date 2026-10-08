@@ -120,7 +120,7 @@ like W1-RD), N5, N6.
 | W2-RE | T11 (prerequisite msgids keep the expected value) | `track2/w2-review` | **SHIPS** (`5768dde` on `track2/w2-re-prereq-i18n`; new i18n test red on base; CLI 1981/1981, 2 backends, lint_messages, validate-reqs, trace-check green; `.pot` regenerated incl. W1-RB drift) → closed |
 | W2-RF | T3 + T4 + T5 (hook API completeness) | after W2-RA closes | queued |
 | W2-RB | C2, C6, C7, C10 | `track2/w2-review` | **SHIPS** (`b2da2b6` on `track2/w2-rb-validation`; 4 defects red on base; CLI 1986/1986, 2 backends, e2e, validate-reqs, trace-check green; 16 assertions migrated `V.all` → `Apply`, same values) — re-review P2 RRB-F1: `Make_*_Validator` now return `Parameterized_Validator` (breaking for old `String_Validator_Function` clients), no migration note in `docs/features.md` → folded into W2-RG → **closed** |
-| W2-RG | T6 + T8 + T9 + N3 (validation interface) + RRB-F1 (migration note for the new validator API) | `track2/w2-rb-validation` head (`cb0501d`) | ready to dispatch |
+| W2-RG | T6 + T8 + T9 + N3 (validation interface) + RRB-F1 (migration note for the new validator API) | `track2/w2-rb-validation` head (`cb0501d`) | running (packet `89836a5`) |
 | W2-RH | T1 + T2 + N4 + T7 (+ N2 if same file) (help rendering) | after W2-RC closes | queued |
 | W2-RI | N1 + N5 + N6 (outcome shapes, re-entrant middleware, container equality) | after W2-RA and W2-RE close | queued |
 
