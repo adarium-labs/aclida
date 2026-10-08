@@ -70,6 +70,10 @@ A1 (human, 2026-10-08):
   (the worker verifies and reports). Reserved regardless of the installed
   style, since the run can emit them under any style. 0 and 1 stay
   declarable (handlers return them).
+  Resolved before dispatch: the run returns `Exit_Internal` (3) under every
+  style (`root_command.adb` ~5363, ~6364), never 70, so 70 is NOT reserved.
+  Observation for W2 (not changed by R0-2): under `Style_Sysexits` an internal
+  error exits 3, a code the sysexits table does not declare.
 - API: the existing three-argument `Add_Exit_Code` procedures gain
   `Pre => not Is_Reserved_Exit_Code (Code)` (a contract callers prove — AoRTE
   style, no run-time branch to hide), and an overload with an
