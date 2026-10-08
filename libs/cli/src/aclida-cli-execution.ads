@@ -158,24 +158,36 @@ is
    procedure Register_Pre_Hook
      (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Pre_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null and then Pre_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point,
+     Pre  =>
+       Hook /= null
+       and then Pre_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks,
      Post => Pre_Hook_Count (Engine) = Pre_Hook_Count (Engine)'Old + 1;
 
    procedure Register_Global_Pre_Hook (Engine : in out Execution_Engine; Hook : Pre_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null and then Pre_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point,
+     Pre  =>
+       Hook /= null
+       and then Pre_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks,
      Post => Pre_Hook_Count (Engine) = Pre_Hook_Count (Engine)'Old + 1;
 
    procedure Register_Post_Hook
      (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Post_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null and then Post_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point,
+     Pre  =>
+       Hook /= null
+       and then Post_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks,
      Post => Post_Hook_Count (Engine) = Post_Hook_Count (Engine)'Old + 1;
 
    procedure Register_Global_Post_Hook
      (Engine : in out Execution_Engine; Hook : Post_Run_Hook; Priority : Natural := 100)
    with
-     Pre  => Hook /= null and then Post_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point,
+     Pre  =>
+       Hook /= null
+       and then Post_Hook_Count (Engine) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks,
      Post => Post_Hook_Count (Engine) = Post_Hook_Count (Engine)'Old + 1;
 
    ---------------------------------------------------------------------------
@@ -188,14 +200,20 @@ is
       Hook       : Hks.Hook_Procedure;
       Command_Id : Cmd.Command_Id_Extended;
       Priority   : Natural := 100)
-   with Pre => Hook /= null and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point;
+   with Pre =>
+     Hook /= null
+     and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point
+     and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks;
 
    procedure Register_Global_Hook
      (Engine     : in out Execution_Engine;
       Hook_Point : Hks.Hook_Point_Name;
       Hook       : Hks.Hook_Procedure;
       Priority   : Natural := 100)
-   with Pre => Hook /= null and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point;
+   with Pre =>
+     Hook /= null
+     and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point
+     and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks;
 
    ---------------------------------------------------------------------------
    --  Named Hook Point Execution

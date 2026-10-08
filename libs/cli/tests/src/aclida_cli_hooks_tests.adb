@@ -14,6 +14,7 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
+with Ada.Assertions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
@@ -298,6 +299,61 @@ package body Aclida_CLI_Hooks_Tests is
       Sub_Init_Count := Sub_Init_Count + 1;
       Result := Hks.Hook_Continue;
    end Sub_Init_Hook;
+
+   ---------------------------------------------------------------------------
+   --  Hook procedures for the W2-RA2 remediation tests
+   ---------------------------------------------------------------------------
+
+   --  Q11-a: a terminating Short_Circuit may carry its own message through
+   --  the existing context error channel; the framework shows it verbatim.
+   procedure Short_Circuit_With_Message_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Ctx.Set_Error (Context, To_String_Type ("custom hook stop"));
+      Result := Hks.Hook_Short_Circuit;
+   end Short_Circuit_With_Message_Hook;
+
+   --  T3: reads what an On_Parse_Error / On_Command_Not_Found hook can see.
+   Error_Hook_Diagnostic      : String_Type := Empty_String;
+   Error_Hook_Argument_Vector : String_Type := Empty_String;
+   Error_Hook_Command_Name    : String_Type := Empty_String;
+
+   procedure Error_Context_Reader_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Error_Hook_Diagnostic := Ctx.Get_Error_Message (Context);
+      Error_Hook_Argument_Vector := Ctx.Get_Metadata (Context, To_String_Type ("argument-vector"));
+      Error_Hook_Command_Name := Ctx.Get_Command_Name (Context);
+      Result := Hks.Hook_Continue;
+   end Error_Context_Reader_Hook;
+
+   --  F3: an Event hook that fails; a later hook at the same point must still
+   --  run and the run's exit code must not change.
+   Event_Error_Count     : Natural := 0;
+   Event_Follow_Up_Count : Natural := 0;
+
+   procedure Event_Error_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Event_Error_Count := Event_Error_Count + 1;
+      Ctx.Set_Error (Context, To_String_Type ("event hook failure"));
+      Result := Hks.Hook_Error;
+   end Event_Error_Hook;
+
+   procedure Event_Follow_Up_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Event_Follow_Up_Count := Event_Follow_Up_Count + 1;
+      Result := Hks.Hook_Continue;
+   end Event_Follow_Up_Hook;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Hook Point Enumeration (FUNC-HOOK-003)
@@ -863,7 +919,9 @@ package body Aclida_CLI_Hooks_Tests is
       pragma Unreferenced (T);
       Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Finalize);
    begin
-      Assert (Descriptor.Category = Hks.Guaranteed, "On_Finalize should be Guaranteed category");
+      --  Q11-c (A8): the finalizer runs every hook even after an Error, so
+      --  its category is Finalizer (was Guaranteed, which stopped on Error).
+      Assert (Descriptor.Category = Hks.Finalizer, "On_Finalize should be Finalizer category");
    end Test_On_Finalize_Descriptor_Category;
 
    --  @relation(FUNC-HOOK-006)
@@ -1321,8 +1379,11 @@ package body Aclida_CLI_Hooks_Tests is
       end;
    end Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2;
 
+   --  Q11-a: a terminating Short_Circuit always prints a diagnostic.  With
+   --  no message set by the hook, the framework emits the generic message
+   --  naming the point (this test used to assert the R1-era silence).
    procedure Test_Hook_Rejection_Short_Circuit_No_Message (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.14
+      --@covers llr_3_hooks.4 llr_3_hooks.14
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
@@ -1332,7 +1393,9 @@ package body Aclida_CLI_Hooks_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
          Assert (Run.Code = Root.Exit_Hook_Rejected, "a parse-point Short_Circuit still exits 4, got" & Run.Code'Image);
-         Assert (Run.Stderr = "", "a Short_Circuit carries no message and prints nothing");
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook stopped the run at On_Pre_Parse"),
+            "a terminating Short_Circuit must name its hook point on stderr");
       end;
    end Test_Hook_Rejection_Short_Circuit_No_Message;
 
@@ -1497,7 +1560,7 @@ package body Aclida_CLI_Hooks_Tests is
            (Run.Code = Root.Exit_Hook_Rejected,
             "a Hook_Error without a message still rejects the run, got" & Run.Code'Image);
          Assert
-           (Stderr_Contains (Run.Stderr, "hook rejected the run at On_Pre_Handler"),
+           (Stderr_Contains (Run.Stderr, "a hook stopped the run at On_Pre_Handler"),
             "the rejection must name the hook point on stderr");
       end;
    end Test_Hook_Error_Without_Message_Rejects_Run;
@@ -1552,6 +1615,176 @@ package body Aclida_CLI_Hooks_Tests is
             "the subcommand On_Initialize hook must not run for the root, got" & Sub_Init_Count'Image);
       end;
    end Test_Subcommand_On_Initialize_Scope;
+
+   ---------------------------------------------------------------------------
+   --  W2-RA2 remediation tests (Q11 / A8, absorbs W2-RF T3 + T5)
+   ---------------------------------------------------------------------------
+
+   --  Q11-a (llr_3_hooks.4/.14): every terminating Short_Circuit prints a
+   --  diagnostic naming its hook point.
+   procedure Test_Short_Circuit_Pre_Parse_Prints_Generic (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.4 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Short_Circuit_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "a Pre_Parse Short_Circuit exits 4, got" & Run.Code'Image);
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook stopped the run at On_Pre_Parse"),
+            "a Pre_Parse Short_Circuit names its point on stderr");
+      end;
+   end Test_Short_Circuit_Pre_Parse_Prints_Generic;
+
+   --  Q11-a: the hook's own message (set through the context error channel)
+   --  is shown instead of the generic one.
+   procedure Test_Short_Circuit_Post_Parse_Prints_Hook_Message (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.4 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Short_Circuit_With_Message_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Hook_Rejected, "a Post_Parse Short_Circuit exits 4, got" & Run.Code'Image);
+         Assert
+           (Stderr_Contains (Run.Stderr, "custom hook stop"),
+            "a Short_Circuit with a hook message shows that message");
+      end;
+   end Test_Short_Circuit_Post_Parse_Prints_Hook_Message;
+
+   --  Q11-a: the same rule at On_Validation_Success.
+   procedure Test_Short_Circuit_Validation_Success_Prints_Generic (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.4 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Validation_Success, Short_Circuit_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Hook_Rejected,
+            "a Validation_Success Short_Circuit exits 4, got" & Run.Code'Image);
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook stopped the run at On_Validation_Success"),
+            "a Validation_Success Short_Circuit names its point on stderr");
+      end;
+   end Test_Short_Circuit_Validation_Success_Prints_Generic;
+
+   --  Q11-b / T5: the public registration contracts carry the total-capacity
+   --  term, so the 129th hook fails its contract at the call.
+   procedure Test_Total_Hook_Capacity_Contract (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.13
+      pragma Unreferenced (T);
+      Engine : Exec.Execution_Engine := Exec.Create_Engine;
+      Raised : Boolean := False;
+   begin
+      --  8 points * 16 per point = 128 hooks, the total capacity.
+      for I in 0 .. 7 loop
+         for J in 1 .. 16 loop
+            Exec.Register_Hook
+              (Engine, Hks.Hook_Point_Name'Val (I), Continue_Hook'Access, Cmd.No_Command);
+         end loop;
+      end loop;
+      Assert
+        (Exec.Total_Hook_Count (Engine) = 128,
+         "the engine holds the total capacity, got" & Exec.Total_Hook_Count (Engine)'Image);
+
+      begin
+         Exec.Register_Hook (Engine, Hks.Hook_Point_Name'Val (8), Continue_Hook'Access, Cmd.No_Command);
+         Assert (False, "the 129th hook registration must fail its contract");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "the total-capacity contract must reject the 129th hook");
+      Assert (Exec.Total_Hook_Count (Engine) = 128, "the rejected registration must not change the count");
+   end Test_Total_Hook_Capacity_Contract;
+
+   --  F3 (llr_3_hooks.12): an Event hook returning Error is reported as a
+   --  warning naming the point and the hook's message; every hook still runs
+   --  and the exit code is unchanged.
+   procedure Test_Event_Hook_Error_Warns_And_Continues (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.12
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Event_Error_Count     := 0;
+      Event_Follow_Up_Count := 0;
+      Root.Register_Global_Hook (App, Hks.On_Parse_Error, Event_Error_Hook'Access, Priority => 10);
+      Root.Register_Global_Hook (App, Hks.On_Parse_Error, Event_Follow_Up_Hook'Access, Priority => 20);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--bogus");
+      begin
+         Assert (Event_Error_Count = 1, "the failing hook runs once, got" & Event_Error_Count'Image);
+         Assert (Event_Follow_Up_Count = 1, "a later event hook still runs after an Error");
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "an event hook Error does not change the usage-error code, got" & Run.Code'Image);
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook at On_Parse_Error reported an error: event hook failure"),
+            "the event hook Error is reported as a warning naming the point and message");
+      end;
+   end Test_Event_Hook_Error_Warns_And_Continues;
+
+   --  F3 (llr_3_hooks.12): the same rule at On_Finalize, whose Error outcome
+   --  was discarded; the run's exit code is unchanged.
+   procedure Test_Finalize_Hook_Error_Warns (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.12 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Event_Follow_Up_Count := 0;
+      --  Error first, then a follower: the finalizer must not stop on Error.
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Error_Without_Message_Hook'Access, Priority => 10);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Event_Follow_Up_Hook'Access, Priority => 20);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "a finalize hook Error keeps the run's exit code, got" & Run.Code'Image);
+         Assert (Event_Follow_Up_Count = 1, "a later finalize hook still runs after an Error");
+         Assert
+           (Stderr_Contains (Run.Stderr, "a hook at On_Finalize reported an error:"),
+            "a finalize hook Error is reported as a warning naming the point");
+      end;
+   end Test_Finalize_Hook_Error_Warns;
+
+   --  T3 (llr_3_hooks.10): an On_Parse_Error hook reads the failing diagnostic
+   --  text, the run's argv and the command name from its context.
+   procedure Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.10
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Error_Hook_Diagnostic      := Empty_String;
+      Error_Hook_Argument_Vector := Empty_String;
+      Error_Hook_Command_Name    := Empty_String;
+      Root.Register_Global_Hook (App, Hks.On_Parse_Error, Error_Context_Reader_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--bogus");
+         pragma Unreferenced (Run);
+      begin
+         Assert
+           (Stderr_Contains (As_UTF_8 (Error_Hook_Diagnostic), "unknown option"),
+            "the error hook reads the failing diagnostic text, got '" & As_UTF_8 (Error_Hook_Diagnostic) & "'");
+         Assert
+           (Stderr_Contains (As_UTF_8 (Error_Hook_Argument_Vector), "--bogus"),
+            "the error hook reads the run's argv, got '" & As_UTF_8 (Error_Hook_Argument_Vector) & "'");
+         Assert
+           (Error_Hook_Command_Name = To_String_Type ("app"),
+            "the error hook reads the command name, got '" & As_UTF_8 (Error_Hook_Command_Name) & "'");
+      end;
+   end Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv;
 
    ---------------------------------------------------------------------------
    --  Test Suite
@@ -1725,6 +1958,33 @@ package body Aclida_CLI_Hooks_Tests is
         (Caller.Create
            ("Test_Natural_Last_Priority_Does_Not_Overflow",
             Test_Natural_Last_Priority_Does_Not_Overflow'Access));
+
+      --  W2-RA2 remediation tests (Q11 / A8, T3 + T5)
+      S.Add_Test
+        (Caller.Create
+           ("Test_Short_Circuit_Pre_Parse_Prints_Generic",
+            Test_Short_Circuit_Pre_Parse_Prints_Generic'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Short_Circuit_Post_Parse_Prints_Hook_Message",
+            Test_Short_Circuit_Post_Parse_Prints_Hook_Message'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Short_Circuit_Validation_Success_Prints_Generic",
+            Test_Short_Circuit_Validation_Success_Prints_Generic'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Total_Hook_Capacity_Contract", Test_Total_Hook_Capacity_Contract'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Event_Hook_Error_Warns_And_Continues", Test_Event_Hook_Error_Warns_And_Continues'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Finalize_Hook_Error_Warns", Test_Finalize_Hook_Error_Warns'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv",
+            Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv'Access));
 
       return S;
    end Suite;

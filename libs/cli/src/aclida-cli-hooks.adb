@@ -17,7 +17,11 @@
 --    @relation(FUNC-HOOK-006) -- Global lifecycle hooks
 --    @relation(FUNC-HOOK-007) -- Hook composition and deterministic ordering
 
+with Aclida.CLI.I18n.Call_Sites;
+
 package body Aclida.CLI.Hooks is
+
+   package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
    ---------------------------------------------------------------------------
    --  Hook_Vector Operations
@@ -134,6 +138,7 @@ package body Aclida.CLI.Hooks is
    --    - Lifecycle: stop on Hook_Error or Hook_Short_Circuit
    --    - Event: run all hooks regardless of individual result
    --    - Guaranteed: stop only on Hook_Error; Short_Circuit = Continue
+   --    - Finalizer: run all hooks regardless of individual result
    --  Invoke one registry entry.  A named entry calls its hook.  A legacy
    --  entry keeps the legacy procedure profile and stop rule: a pre hook
    --  that sets an error or requests an exit stops the point (the execution
@@ -160,7 +165,8 @@ package body Aclida.CLI.Hooks is
    end Invoke_Hook_Entry;
 
    --  Mixed-case name of a point, for the generic rejection diagnostic.
-   function Hook_Point_Text (Point : Hook_Point_Name) return String is
+   --  @relation(FUNC-HOOK-003)
+   function Hook_Point_Name_Text (Point : Hook_Point_Name) return String is
    begin
       case Point is
          when On_Initialize         => return "On_Initialize";
@@ -174,16 +180,23 @@ package body Aclida.CLI.Hooks is
          when On_Post_Handler       => return "On_Post_Handler";
          when On_Finalize           => return "On_Finalize";
       end case;
-   end Hook_Point_Text;
+   end Hook_Point_Name_Text;
 
-   --  Diagnostic for a Hook_Error that did not call Set_Error.  SPARK_Mode
-   --  Off: it builds an unbounded String_Type through the anystrings seam.
+   --  Diagnostic for a rejection whose hook set no message: a generic one
+   --  naming the point.  SPARK_Mode Off: it builds an unbounded String_Type
+   --  through the anystrings seam and consults the translation seam.
    function Default_Hook_Error_Message (Point : Hook_Point_Name) return String_Type
    with SPARK_Mode => Off;
 
    function Default_Hook_Error_Message (Point : Hook_Point_Name) return String_Type is
+      Point_Name : constant String_Type := To_String_Type (Hook_Point_Name_Text (Point));
    begin
-      return To_String_Type ("hook rejected the run at " & Hook_Point_Text (Point));
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "a hook stopped the run at {0}",
+           Ctxt    => "error",
+           Params  => [1 => Point_Name],
+           Default => To_String_Type ("a hook stopped the run at ") & Point_Name);
    end Default_Hook_Error_Message;
 
    procedure Execute_Hooks_At_Point
@@ -245,13 +258,23 @@ package body Aclida.CLI.Hooks is
                         end if;
                         return;
                      elsif Result = Hook_Short_Circuit then
+                        --  A terminating Short_Circuit always carries a
+                        --  diagnostic: the hook's context error message when
+                        --  it set one, else the generic point message
+                        --  (Q11-a, llr_3_hooks.4/.14).
                         Outcome := Outcome_Short_Circuit;
+                        Error_Msg := Ctx.Get_Error_Message (Context);
+                        if Length (Error_Msg) = 0 then
+                           Error_Msg := Default_Hook_Error_Message (Hook_Point);
+                        end if;
                         return;
                      end if;
 
-                  when Event      =>
+                  when Event | Finalizer =>
                      --  Run all hooks regardless of result.  Record the
-                     --  first Error but continue executing.
+                     --  first Error but continue executing (an Event or
+                     --  finalizer Error never rejects the run; the caller
+                     --  reports it as a warning, llr_3_hooks.12).
                      if Result = Hook_Error and then Outcome = Outcome_Continue then
                         Outcome := Outcome_Error;
                         Error_Msg := Ctx.Get_Error_Message (Context);

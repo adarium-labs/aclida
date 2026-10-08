@@ -46,9 +46,10 @@
 --      On_Finalize
 --
 --    Error-condition points (On_Parse_Error, On_Command_Not_Found,
---    On_Validation_Failure) fire all registered hooks regardless of individual
---    results. Lifecycle points stop on Error or Short_Circuit. Guaranteed
---    points (On_Initialize, On_Finalize) stop only on Error.
+--    On_Validation_Failure) and the finalizer point (On_Finalize) fire all
+--    registered hooks regardless of individual results. Lifecycle points stop
+--    on Error or Short_Circuit. The guaranteed On_Initialize point stops only
+--    on Error.
 --
 --  External Effects: None (pure type and operation definitions)
 --  Thread Safety:    Not thread-safe; hooks are registered before execution.
@@ -143,7 +144,10 @@ is
    --                      at On_Pre_Handler / On_Post_Handler the run proceeds
    --                      to the next phase; at On_Pre_Parse, On_Post_Parse and
    --                      On_Validation_Success the run ends with a non-zero
-   --                      exit status (llr_3_hooks.4, llr_3_hooks.14).  For
+   --                      exit status and always prints a diagnostic --
+   --                      the hook's context error message when it set one,
+   --                      else a generic message naming the point
+   --                      (llr_3_hooks.4, llr_3_hooks.14).  For
    --                      On_Initialize / On_Finalize it is treated as
    --                      Continue.
    --  Hook_Error:         Abort execution with a diagnostic message.
@@ -284,12 +288,17 @@ is
    --  Event: Invoke all registered hooks regardless of individual results;
    --    Short_Circuit is treated as Hook_Continue.
    --  Guaranteed: Stop only on Hook_Error; Short_Circuit is treated as
-   --    Hook_Continue.
+   --    Hook_Continue (On_Initialize: an Error aborts the run).
+   --  Finalizer: Invoke all registered hooks regardless of individual
+   --    results; exclusive to the guaranteed teardown point, where a
+   --    Hook_Error never skips the remaining teardown hooks and never
+   --    rejects the run. It is reported as a warning (Q11-c).
    --  @relation(FUNC-HOOK-007)
    type Hook_Point_Category is
      (Lifecycle,   --  Stop on Error or Short_Circuit
       Event,       --  Always invoke all hooks regardless of result
-      Guaranteed); --  Stop only on Error; Short_Circuit treated as Continue
+      Guaranteed,  --  Stop only on Error; Short_Circuit treated as Continue
+      Finalizer);  --  Always invoke all hooks; an Error is reported, never rejecting
 
    --  Descriptor for each named hook point, providing a single source of
    --  truth for the execution engine regarding short-circuit semantics,
@@ -318,7 +327,7 @@ is
       On_Parse_Error        => (Category => Event, Runs_On_Error => True, Receives_Raw_Args => False),
       On_Pre_Handler        => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
       On_Post_Handler       => (Category => Lifecycle, Runs_On_Error => False, Receives_Raw_Args => False),
-      On_Finalize           => (Category => Guaranteed, Runs_On_Error => True, Receives_Raw_Args => False)];
+      On_Finalize           => (Category => Finalizer, Runs_On_Error => True, Receives_Raw_Args => False)];
 
    ---------------------------------------------------------------------------
    --  Hook_Vector Operations (FUNC-HOOK-003, FUNC-HOOK-007)
@@ -416,13 +425,17 @@ is
    --    - Lifecycle points: stop on Hook_Error or Hook_Short_Circuit.
    --    - Event points: invoke all hooks regardless of individual results.
    --    - Guaranteed points: stop only on Hook_Error; Short_Circuit = Continue.
+   --    - Finalizer points: invoke all hooks regardless of individual results
+   --      (never rejecting the run; the caller warns on an Error).
    --
    --  On exit, Outcome reports what the point decided (Continue,
    --  Short_Circuit or Error) and Error_Msg is the diagnostic of an Error
-   --  outcome.  A hook that returns Hook_Error without setting a context
-   --  error gets a generic message naming the point, so Error_Msg is
-   --  non-empty exactly when Outcome = Outcome_Error.  One Hook_Context is
-   --  created per call and shared by every hook of the point.
+   --  outcome or of a terminating Short_Circuit.  A hook that returns
+   --  Hook_Error -- or short-circuits a Lifecycle point -- without setting a
+   --  context error gets a generic message naming the point, so Error_Msg is
+   --  non-empty exactly when Outcome is Outcome_Error or
+   --  Outcome_Short_Circuit.  One Hook_Context is created per call and
+   --  shared by every hook of the point.
    --
    --  @param Hooks      The hook vector containing registered hooks
    --  @param Hook_Point The named point to execute hooks for
@@ -451,6 +464,13 @@ is
    --  @relation(FUNC-HOOK-007)
    function Get_Hook_Point_Count return Natural
    is (Hook_Point_Name'Pos (Hook_Point_Name'Last) - Hook_Point_Name'Pos (Hook_Point_Name'First) + 1);
+
+   --  Mixed-case name of a named hook point ("On_Pre_Parse"), used by the
+   --  rejection and event-warning diagnostics that name the point.
+   --  @param Point The named hook point
+   --  @return The point's mixed-case name
+   --  @relation(FUNC-HOOK-003)
+   function Hook_Point_Name_Text (Point : Hook_Point_Name) return String;
 
    --  Return the number of hooks registered at the given named point in a
    --  hook vector (both global and per-command).

@@ -146,7 +146,8 @@ Rationale: A single vector replaces the separate `Pre_Hook_Vector` and `Post_Hoo
 type Hook_Point_Category is
   (Lifecycle,  -- stop on Error or Short_Circuit
    Event,      -- invoke all hooks regardless of individual results
-   Guaranteed);-- stop only on Error; Short_Circuit treated as Continue
+   Guaranteed, -- stop only on Error; Short_Circuit treated as Continue
+   Finalizer); -- invoke all hooks; an Error never skips or rejects
 
 type Hook_Point_Descriptor is record
    Category        : Hook_Point_Category;
@@ -313,9 +314,10 @@ requests an exit stops the point (classified by the engine's `Has_Error` /
 
 Key pipeline rules:
 - **On_Initialize** and **On_Finalize** are the only points guaranteed to bracket the entire invocation.
-- **Event** points (`On_Parse_Error`, `On_Validation_Failure`, `On_Command_Not_Found`) fire all registered hooks regardless of individual results; the last hook's `Error_Msg` wins if multiple set error state.
-- **Lifecycle** points stop on `Error` or `Short_Circuit`.
-- **Guaranteed** points (`On_Initialize`, `On_Finalize`) stop only on `Error`; `Short_Circuit` is treated as `Continue`.
+- **Event** points (`On_Parse_Error`, `On_Validation_Failure`, `On_Command_Not_Found`) fire all registered hooks regardless of individual results; the first hook's `Error_Msg` is reported as a warning and the run keeps its exit code.
+- **Lifecycle** points stop on `Error` or `Short_Circuit`; a terminating `Short_Circuit` always prints a diagnostic (the hook's message, else a generic one naming the point).
+- **Guaranteed** point (`On_Initialize`) stops only on `Error`; `Short_Circuit` is treated as `Continue`.
+- **Finalizer** point (`On_Finalize`) fires all registered hooks regardless of individual results; an `Error` is reported as a warning and never skips the remaining finalizer hooks or changes the exit code.
 
 ## 5. SPARK Strategy
 
@@ -388,7 +390,7 @@ The execution engine maps `Hook_Result` to `Execution_Status` as follows:
 | Hook_Result | Lifecycle Point | Action |
 |-------------|-----------------|--------|
 | `Hook_Continue` | Any | Proceed to next hook |
-| `Hook_Short_Circuit` | Lifecycle / Guaranteed | Skip remaining hooks at this point; proceed to next phase. For `On_Initialize`/`On_Finalize`, treated as `Hook_Continue`. |
+| `Hook_Short_Circuit` | Lifecycle / Guaranteed / Finalizer | Skip remaining hooks at this point; at a terminating Lifecycle point the run ends and prints a diagnostic. For `On_Initialize`/`On_Finalize`, treated as `Hook_Continue`. |
 | `Hook_Error` | Any | Set `Context.State.Phase := Phase_Error`; set `Error_Msg` from `Hook_Ctx` or default; proceed to appropriate error/finalize path. |
 
 ### 7.2 Event Point Aggregation
