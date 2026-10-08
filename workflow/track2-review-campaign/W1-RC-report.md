@@ -167,3 +167,150 @@ uv run ... reqs trace --complete --chain ".../requirements/trace_chain.yaml"
 - Pre-existing (not caused by this change) warnings remain in `libs/cli` tests:
   GNU style "two spaces required" and the `static fixed-point value is not a
   multiple of Small` instantiation warning in `aclida_type_info_tests.adb`.
+
+## W1-RC2
+
+Follow-up batch on top of `e4aa1ba` (W1-RC fix): T5, RC-T1, RC-N1. Branch
+`track2/w1-rc-conversion`. Scope `libs/common` conversion only.
+
+### T5 — non-generic integer conversions do not trim (opus F9, P2)
+
+`libs/common/src/aclida-conversion.adb`:
+
+- The shared trimming helper `Parse_Integer_Literal` (trim + `Radix_Literals.Parse`
+  + `Number_To_Big_Integer`) was moved above the non-generic conversions and is
+  now the single entry point for `To_Integer`, `To_Long_Integer` and
+  `To_Long_Long_Integer` as well as the generic `Signed_Conversion` /
+  `Modular_Conversion`. Same helper, same `Ada.Strings.Fixed.Trim (...,
+  Ada.Strings.Both)` character set (space only), so all six paths trim
+  identically. `Parse_String` is still used by the float and fixed entry points
+  and is untouched.
+
+Trimming behaviour, before → after:
+
+| Call | Before (e4aa1ba) | After |
+|---|---|---|
+| `To_Integer (" 42 ")` | `Failure` (leading space is `Invalid_Character`) | `Success (42)` |
+| `To_Long_Integer (" 42 ")` | `Failure` | `Success (42)` |
+| `To_Long_Long_Integer (" 42 ")` | `Failure` | `Success (42)` |
+| `To_Signed (" 42 ")` | `Success (42)` | `Success (42)` |
+| `To_Modular (" 42 ")` | `Success (42)` | `Success (42)` |
+
+Float / fixed check (requested, not changed): `To_Float`, `To_Long_Float`,
+`To_Long_Long_Float` and `To_Fixed` call `Parse_String`, which does **not**
+trim, and `Radix_Literals` rejects a leading/trailing space as
+`Invalid_Character`. They still reject `" 3.14"` / `" 1.0"`. Reported only.
+
+`libs/common/src/aclida-conversion.ads` stale comments were corrected. The three
+non-generic functions now document the real grammar ("every Radix_Literals
+integer form (decimal, 0x/0o/0b, Ada based literals with an optional exponent,
+a leading sign, underscores) and ignores leading and trailing spaces, as
+T'Value does", `@relation(FUNC-VAL-016)`), replacing "decimal digits, optional
+leading minus sign, underscores".
+
+### RC-T1 — boundary tests extended (terra re-review F1, P2)
+
+`libs/common/tests/src/aclida_conversion_tests.adb`, all under
+`Exact_Boundary_Test_Case` (`--@covers llr_9_val.20`); the test count went
+83 → 88 (5 new routines, plus the 2 existing boundary routines extended):
+
+- Lower bound − 1 → `Failure` added for `Long_Integer` and
+  `Long_Long_Integer`; `Integer` already had both bounds ± 1.
+- Table-driven `Test_{Long_Long_Integer,Long_Integer,Integer}_Radix_Boundaries`:
+  `0x7FFF_FFFF_FFFF_FFFF`, `0x8000_0000_0000_0000`, `16#7FFF_FFFF_FFFF_FFFF#`,
+  `16#8000_0000_0000_0000#` through each of the three entry points. At the bound
+  (`'Last`) `Success` and equal to `'Last`; one past → `Failure`. On a 32-bit
+  `Long_Integer` target the bound literal is out of range and asserted as a
+  `Failure` (platform predicate `Long_Integer'Size = Long_Long_Integer'Size`);
+  `Integer` rejects all four (never truncated).
+- `Test_Decimal_Small_Fixed_Boundaries`: `type Deci is delta 0.1 range
+  -1.0E15 .. 1.0E15` with `for Deci'Small use 0.1` (non-binary Small):
+  `'First` and `'Last` convert exactly and equal the bounds; one Small past each
+  (`-1000000000000000.1`, `1000000000000000.1`) → `Failure`.
+- `Test_Non_Generic_Surrounding_Spaces`: regression guard for T5.
+
+No new test exposed a defect: the fixed-point exact path and the exact integer
+reader already behave correctly at these bounds; all five runs pass.
+
+### RC-N1 — `To_Fixed` comment (terra re-review F2, P3)
+
+`libs/common/src/aclida-conversion.ads`: the stale "parsed as Long_Float" comment
+was replaced with the exact behaviour — the numeral is converted exactly (no
+Long_Float intermediate) and range-checked against `Fixed_Type'First ..
+Fixed_Type'Last`, so a literal beyond `Long_Float'Range` yields the fixed-point
+range failure (or succeeds for an in-range wide fixed type). The package-header
+`@note` saying fixed point goes "via Float conversion" was corrected to match.
+
+### Files changed
+
+```
+libs/common/src/aclida-conversion.adb             |  55 +++----
+libs/common/src/aclida-conversion.ads             |  22 ++-
+libs/common/tests/src/aclida_conversion_tests.adb | 178 ++++++++++++++++++++++
+```
+
+### Gate outputs
+
+#### 1. `cd libs/common && alr build` and `alr build --release`
+
+```
+===== DEBUG BUILD =====
+Compile
+   [Ada]          aclida-conversion.adb
+Success: Build finished successfully in 4.03 seconds.
+===== RELEASE BUILD =====
+Compile
+   [Ada]          aclida-conversion.adb
+Success: Build finished successfully in 1.94 seconds.
+```
+
+Zero compiler messages (no warnings, no errors) in either mode.
+
+#### 2. libs/common tests
+
+```
+===== COMMON TESTS RUN =====
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Fixed Small 0.1: 'First/'Last in, one Small out
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Non-generic integer conversions trim surrounding spaces
+
+Total Tests Run:   88
+Successful Tests:  88
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+#### 3. libs/cli build and standard tests
+
+```
+===== CLI BUILD =====
+Success: Build finished successfully in 18.30 seconds.
+===== CLI TESTS BUILD =====
+Success: Build finished successfully in 32.35 seconds.
+===== CLI TESTS RUN (standard) =====
+Total Tests Run:   1938
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+#### 4. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`
+
+```
+Total Tests Run:   1938
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+ok: backend wide_wide_string — 1938 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+Both manifests were restored on exit (`git status` shows no manifest change).
+
+#### 5. `gmake trace-check`
+
+```
+52 file(s): 0 error(s), 0 warning(s)
+```
