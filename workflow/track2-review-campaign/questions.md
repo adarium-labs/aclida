@@ -377,3 +377,46 @@ it is the hook files:
   contract (or a checked rejection result).
 - T3: On_Parse_Error / On_Command_Not_Found hooks receive the diagnostic,
   argv and command context instead of an empty context.
+
+## W2 escalations Q8-Q11 — ANSWERED (A8)
+
+A8 (human, 2026-10-08), after a detailed fact-based explanation of each
+question (in French, in the conversation):
+- Standing note: the project is not yet published / open source, so CONOPS,
+  HLR and LLR MAY be modified (through the requirement task specs). This
+  supersedes the "`requirements/conops.md` stays untouched (signed digest)"
+  standing rule of `plan.md`.
+- Q8: A, WITH A NUANCE — validation collects by default; but when a failure
+  prevents going further (ambiguity, a genuine problem that makes the rest
+  meaningless), it must short-circuit. Amend `hlr_3_cli_validation.6` and
+  `llr_9_val.17` accordingly, implement it, and assert exact output in the
+  test (RQ7-F2).
+- Q9: A → W2-RD2 (finalization started flag before hooks; original exception
+  saved and re-raised; finalizer failure printed, not masking; finalize with
+  the resolved command on every path; absorbs T4).
+- Q10: A → W2-RC2 (explicit, translated overflow group; translated
+  "… N more" marker; `.pot` regenerated).
+- Q11-a: A, refined — a terminating `Short_Circuit` always prints a
+  diagnostic; the hook can set its own message to display, otherwise the
+  framework prints a generic message naming the hook point.
+- Q11-b: A — the total-capacity term in every public registration contract.
+- Q11-c: A — event / finalizer points keep running every hook and keep the
+  exit code, but a hook `Error` is reported as a warning naming the point.
+- Toolchain flag (`-mmacosx-version-min=14.0` in the `gnat_native 15.1.2` gcc
+  wrappers): KEEP.
+- RRG-F1: A — fix the comment and give a non-overriding application
+  condition a better default than the empty name (e.g. its `Describe` text).
+Q8, Q9, Q10 and Q11 above are therefore ANSWERED by A8.
+
+### Orchestrator rulings under A8 (the human may override)
+
+- Q8 "an error that prevents going further": a rule severity `Fatal` above
+  `Error` (rule authors mark a rule as blocking), plus failures the framework
+  itself classifies as blocking — a rule that cannot be evaluated soundly
+  (a referenced argument present but its value unusable / ambiguous). Order:
+  rules run in declaration order; warnings and errors are collected; the
+  first `Fatal` (declared or framework-classified) stops evaluation, and the
+  failures collected so far plus the fatal one are reported together.
+- Batches: W2-RJ (Q8 + RRG-F1, validation line, base `track2/w2-rg-validation-api`
+  + the Q7 commit), W2-RD2, W2-RC2, W2-RA2 (absorbs T3 + T5), in parallel;
+  then W2-RH (help rendering, after W2-RC2) and W2-RI (after W2-RA2).
