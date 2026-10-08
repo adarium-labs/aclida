@@ -219,6 +219,8 @@ is
 
 private
 
+   --  An empty Arg is a valid, present argument (an explicitly quoted empty
+   --  word); the body handles it before any length-sensitive classification.
    procedure Process_Argument
      (Arg           : String_Type;
       Context       : in out Lexer_Context;
@@ -226,7 +228,6 @@ private
       Success       : out Boolean;
       Error_Msg     : out String_Type)
    with
-     Pre  => Length (Arg) > 0,
      Post => (if Success then Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old));
 
    --  Append one long option (and its attached value, if any).  Success is
@@ -285,7 +286,14 @@ private
        Skip_Whitespace'Result = 0
        or else (Skip_Whitespace'Result >= Start and then Skip_Whitespace'Result <= Length (Input));
 
-   procedure Extract_Word (Input : String_Type; Start_Pos : Positive; End_Pos : out Natural; Word : out String_Type)
+   --  Word is the decoded text; Had_Word is True whenever a word was present,
+   --  independently of its decoded length (an explicitly quoted empty word).
+   procedure Extract_Word
+     (Input    : String_Type;
+      Start_Pos : Positive;
+      End_Pos  : out Natural;
+      Word     : out String_Type;
+      Had_Word : out Boolean)
    with Pre => Start_Pos >= 1 and then Start_Pos <= Length (Input);
 
 end Aclida.CLI.Parsing.Lexer;

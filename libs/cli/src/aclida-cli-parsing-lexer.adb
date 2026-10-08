@@ -158,7 +158,13 @@ is
    --  Extract_Word Implementation
    ---------------------------------------------------------------------------
 
-   procedure Extract_Word (Input : String_Type; Start_Pos : Positive; End_Pos : out Natural; Word : out String_Type) is
+   procedure Extract_Word
+     (Input    : String_Type;
+      Start_Pos : Positive;
+      End_Pos  : out Natural;
+      Word     : out String_Type;
+      Had_Word : out Boolean)
+   is
       Input_Len : constant Natural := Length (Input);
       Pos       : Natural := Start_Pos;
       Result    : String_Type := Empty_String;
@@ -169,16 +175,19 @@ is
    begin
       End_Pos := 0;
       Word := Empty_String;
+      Had_Word := False;
 
       if Start_Pos > Input_Len then
          return;
       end if;
 
-      if Element (Input, Pos) = '"' or else Element (Input, Pos) = ''' then
-         In_Quote := True;
-         Quote_Ch := Element (Input, Pos);
-         Pos := Pos + 1;
+      --  A word is present whenever the caller starts at a non-whitespace
+      --  position, even when its decoded text is empty (an explicitly
+      --  quoted empty word, B7/llr_8_parse.48).
+      if Is_Whitespace (Element (Input, Pos)) then
+         return;
       end if;
+      Had_Word := True;
 
       while Pos <= Input_Len loop
          C := Element (Input, Pos);
@@ -202,11 +211,16 @@ is
             Escaped := True;
          elsif In_Quote then
             if C = Quote_Ch then
-               Pos := Pos + 1;
-               exit;
+               --  A closing quote ends the quoted fragment, not the word:
+               --  the word continues until unquoted whitespace or end of
+               --  input (T4).
+               In_Quote := False;
             else
                Result := Result & C;
             end if;
+         elsif C = '"' or else C = ''' then
+            In_Quote := True;
+            Quote_Ch := C;
          elsif Is_Whitespace (C) then
             exit;
          else
@@ -416,6 +430,9 @@ is
          return False;
       end Requires_Value;
 
+      --  '=' is a permitted short-option character (llr_8_parse.22): at the
+      --  first cluster position it is an option character when declared,
+      --  never a value separator (B6).
       function Is_Known_Option (C : Character_Type) return Boolean is
       begin
          for I in Option_Defs'Range loop
@@ -425,8 +442,6 @@ is
          end loop;
          return False;
       end Is_Known_Option;
-
-      pragma Unreferenced (Is_Known_Option);
 
       Arg_Len  : constant Natural := Length (Arg);
       Pos      : Positive := 2;
@@ -443,7 +458,7 @@ is
       while Pos <= Arg_Len loop
          Opt_Char := Element (Arg, Pos);
 
-         if Opt_Char = '=' then
+         if Opt_Char = '=' and then not (Pos = 2 and then Is_Known_Option ('=')) then
             if Pos < Arg_Len then
                Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
             else
@@ -509,7 +524,12 @@ is
       Success := True;
       Error_Msg := Empty_String;
 
-      if Context.State = State_After_Delimiter then
+      --  An explicitly quoted empty word is a present argument holding ""
+      --  (B7/llr_8_parse.48).
+      if Length (Arg) = 0 then
+         Append_Token (Result_Tokens, Tok.Make_Argument (Empty_String), Appended);
+         Success := Appended;
+      elsif Context.State = State_After_Delimiter then
          Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
          Success := Appended;
       elsif Is_Delimiter_String (Arg) then
@@ -552,6 +572,7 @@ is
       Pos     : Natural;
       End_Pos : Natural;
       Word    : String_Type;
+      Had_Word : Boolean;
       Success : Boolean;
       Err_Msg : String_Type;
    begin
@@ -568,9 +589,9 @@ is
       Pos := Skip_Whitespace (Input, 1);
 
       while Pos /= 0 and then Pos <= Length (Input) loop
-         Extract_Word (Input, Pos, End_Pos, Word);
+         Extract_Word (Input, Pos, End_Pos, Word, Had_Word);
 
-         if Length (Word) > 0 then
+         if Had_Word then
             Process_Argument
               (Arg           => Word,
                Context       => Context,
