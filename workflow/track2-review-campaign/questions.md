@@ -421,7 +421,7 @@ Q8, Q9, Q10 and Q11 above are therefore ANSWERED by A8.
   + the Q7 commit), W2-RD2, W2-RC2, W2-RA2 (absorbs T3 + T5), in parallel;
   then W2-RH (help rendering, after W2-RC2) and W2-RI (after W2-RA2).
 
-## W2-RD2 re-review (orchestrator, 2026-10-08) — OPEN
+## W2-RD2 re-review (orchestrator, 2026-10-08) — ANSWERED (A12: "fais là A" → option A: W2-RD3, per-invocation run state + double-guarded failure report + nested-run tests, absorbs N5 from W2-RI)
 
 Q12 — W2-RD2 (`336af82` on `track2/w2-rd-run-core`; finalize-started flag
 before hooks, original exception saved + re-raised, resolved id recorded;
