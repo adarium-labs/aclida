@@ -74,8 +74,11 @@ Pre-loaded remediation batch (parallel with W1, does not wait for findings):
   (workflow unchanged from Track 1's usage).
 - Every finding keeps its reviewer attribution and confidence through the
   merge; no silent dedupe.
-- `requirements/conops.md` stays untouched (signed digest); requirement
-  changes go through the hlr/llr task specs.
+- Requirement changes go through the hlr/llr task specs. Since A8
+  (2026-10-08) the project is pre-release and not yet open source, so
+  `requirements/conops.md`, HLR and LLR MAY be modified (each change traced
+  with a `meta.decision` / a dated note citing the human answer); the former
+  "conops.md stays untouched (signed digest)" rule is lifted.
 - Track 3 items stay out: X3 check-then-add, proof scope widening, the 44
   unproved checks.
 - Run state and reports tracked in git; nothing merges to main — the
