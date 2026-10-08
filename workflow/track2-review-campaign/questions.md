@@ -99,7 +99,7 @@ A2 (human, 2026-10-08) — "yes": GO for W1-RC3 with RRC2-F1 at P2 and
 RRC2-F2. RC2-N1 not addressed by the answer → kept as a note (default), to be
 re-offered at the next triage gate.
 
-## R0-2 re-review (orchestrator, 2026-10-08) — OPEN
+## R0-2 re-review (orchestrator, 2026-10-08) — ANSWERED (A3)
 
 Q3 — R0-2 (`0a2b2c7`, all gates green) failed re-review, 3 P1 + 1 P2, all
 CONFIRMED by the orchestrator's read (second failed attempt on the R0 line →
@@ -127,6 +127,24 @@ escalated, no retry):
   explicit declaration ("last-write-wins"); the code keeps the explicit entry
   and a test asserts it. Recommendation: reword `.7` to the implemented rule.
 Proposed: one batch **R0-3** = F1 + F3 + F4 (F2 recorded as P2 design item).
+
+A3 (human, 2026-10-08) — answers to Q3, RE-Q1 (`W1-triage.md`) and RC2-N1:
+- Q3: "ok pour ta proposition" → GO **R0-3** = RR02-F1 (resolved command's
+  style after resolution, root's before) + RR02-F3 (`Rejected_Capacity`) +
+  RR02-F4 (reword `llr_7_exit_codes.7`); RR02-F2 downgraded to P2 and
+  recorded with N4 as one post-release encapsulation item (private `Command`,
+  private `Parse_Tree`).
+- RE-Q1: "do B" → wire active hyperlink detection into the CLI now
+  (**W1-RE2**), plus RRE-N2 (stale `hyperlink_fallback/alire.toml` comment).
+  Orchestrator ruling on the mechanism (reportable): NOT `Get_Full` (it runs
+  every Tier 4 probe, worst case ~6 s per run); instead the targeted path
+  Termicap already exposes — when the destination is a TTY and the passive
+  result is `Likely_Supported`, call `Termicap.XTVERSION.IO.Query_And_Identify
+  (Timeout_Ms => 100)` once per run and `Termicap.Hyperlinks.Refine_With_XTVERSION`
+  (FUNC-HYP-009/010: promotes to `Supported` or demotes) — ~100 ms worst case,
+  only when it can change the outcome.
+- RC2-N1: "treat it" → TAKE: the float / fixed entry points trim like the
+  integer ones (**W1-RC4**).
 
 ## W1-RC3 re-review (orchestrator, 2026-10-08) — OPEN
 
