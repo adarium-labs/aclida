@@ -5399,6 +5399,19 @@ package body Aclida.CLI.Commands.Root_Command is
                      Emit_Diagnostic (D);
                   end;
 
+               elsif Par."=" (Parse_Result.Error_Kind, Par.Error_Unexpected_Value) then
+                  --  A flag declared without a value given an attached value
+                  --  (B8/llr_8_parse.51): the parser's diagnostic already
+                  --  names the flag; emit it on the same usage-error path.
+                  declare
+                     D : Diag.Diagnostic := Diag.Error ("unexpected-value", Parse_Result.Error_Message);
+                  begin
+                     Fire_Error_Hooks (Hks.On_Parse_Error);
+                     Diag.Add_Span (D, Span_Of (Parse_Result.Error_Loc));
+                     Add_Shortcut_Note (D);
+                     Emit_Diagnostic (D);
+                  end;
+
                else
                   declare
                      D : Diag.Diagnostic := Diag.Error ("parse-error", Parse_Result.Error_Message);

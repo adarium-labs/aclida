@@ -132,6 +132,7 @@ is
       Error_Unknown_Option,   --  an option token that matches no definition
       Error_Missing_Value,    --  a value-taking option without a value
       Error_Too_Many_Arguments,  --  token/node or collector capacity exceeded
+      Error_Unexpected_Value, --  an attached value on a flag declared without one
       Error_Other);
 
    --  Complete parse result with AST or error information

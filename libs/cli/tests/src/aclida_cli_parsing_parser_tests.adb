@@ -1083,6 +1083,136 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Collector_At_Capacity_Succeeds;
 
    ---------------------------------------------------------------------------
+   --  Attached value on a flag declared without a value (W1-RB B8,
+   --  llr_8_parse.51)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Flag_Attached_Value_Long_Is_Error (T : in out Parser_Test) is
+      --@covers llr_8_parse.51
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--verbose=x"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
+      Par.Option_Vectors.Append (Options, Par.Def_Flag ('v', To_String_Type ("verbose"), Empty_String));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "B8: --verbose=x on a flag is a parse error");
+         Assert
+           (Index (Result.Error_Message, To_String_Type ("does not take a value")) > 0,
+            "B8: the diagnostic names the rule; got '" & As_UTF_8 (Result.Error_Message) & "'");
+         Assert (Result.Error_Kind = Par.Error_Unexpected_Value, "B8: the kind names the unexpected value");
+      end;
+   end Test_Flag_Attached_Value_Long_Is_Error;
+
+   procedure Test_Flag_Attached_Value_Short_Is_Error (T : in out Parser_Test) is
+      --@covers llr_8_parse.51
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-v=x"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
+      Par.Option_Vectors.Append (Options, Par.Def_Flag ('v', To_String_Type ("verbose"), Empty_String));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "B8: -v=x on a flag is a parse error");
+         Assert (Result.Error_Kind = Par.Error_Unexpected_Value, "B8: the kind names the unexpected value");
+      end;
+   end Test_Flag_Attached_Value_Short_Is_Error;
+
+   --  A value-taking option keeps the attached form (GNU convention).
+   procedure Test_Value_Option_Attached_Value_Still_Succeeds (T : in out Parser_Test) is
+      --@covers llr_8_parse.51
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name=v"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "B8: lexer succeeds");
+      Par.Option_Vectors.Append (Options, Par.Def_Option ('n', To_String_Type ("name"), True, Empty_String));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result), "B8: --name=v on a value option still succeeds");
+         Assert (AST.Has_Option (Result.Tree, To_String_Type ("name")), "B8: option name is bound");
+         Assert
+           (AST.Get_Option_Value (Result.Tree, To_String_Type ("name")) = To_String_Type ("v"),
+            "B8: the attached value is kept");
+      end;
+   end Test_Value_Option_Attached_Value_Still_Succeeds;
+
+   ---------------------------------------------------------------------------
+   --  Exact long name beats the 'no-' negation synthesis (W1-RB T6,
+   --  llr_8_parse.12)
+   ---------------------------------------------------------------------------
+
+   --  With both "color" and "no-color" declared, --no-color binds to the
+   --  exact declaration in either declaration order.
+   procedure Test_Exact_No_Prefix_Beats_Negation (T : in out Parser_Test) is
+      --@covers llr_8_parse.12
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--no-color"));
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "T6: lexer succeeds");
+      declare
+         Options : Par.Option_Vector (Par.Max_Options);
+      begin
+         Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("color")));
+         Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("no-color")));
+         declare
+            Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+         begin
+            Assert (Par.Is_Success (Result), "T6: --no-color parses");
+            Assert
+              (AST.Has_Flag (Result.Tree, To_String_Type ("no-color")),
+               "T6: color-then-no-color: --no-color sets no-color");
+            Assert
+              (not AST.Has_Flag (Result.Tree, To_String_Type ("color")),
+               "T6: color-then-no-color: --no-color does not negate color");
+         end;
+      end;
+      declare
+         Options : Par.Option_Vector (Par.Max_Options);
+      begin
+         Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("no-color")));
+         Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("color")));
+         declare
+            Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+         begin
+            Assert (Par.Is_Success (Result), "T6: --no-color parses (reverse order)");
+            Assert
+              (AST.Has_Flag (Result.Tree, To_String_Type ("no-color")),
+               "T6: no-color-then-color: --no-color sets no-color");
+            Assert
+              (not AST.Has_Flag (Result.Tree, To_String_Type ("color")),
+               "T6: no-color-then-color: --no-color does not negate color");
+         end;
+      end;
+   end Test_Exact_No_Prefix_Beats_Negation;
+
+   --  Without an exact counterpart, --no-<name> still synthesizes the
+   --  negation of <name>.
+   procedure Test_No_Prefix_Still_Negates_Counterpart (T : in out Parser_Test) is
+      --@covers llr_8_parse.12
+      pragma Unreferenced (T);
+      Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--no-colour"));
+      Options    : Par.Option_Vector (Par.Max_Options);
+   begin
+      Assert (Lex.Is_Success (Lex_Result), "T6: lexer succeeds");
+      Par.Option_Vectors.Append (Options, Par.Def_Flag (Par.No_Short_Option, To_String_Type ("colour")));
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
+      begin
+         Assert (Par.Is_Success (Result), "T6: --no-colour parses when only colour is declared");
+         Assert (Result.Tree.Flag_Count = 1, "T6: the negation is recorded as one flag occurrence");
+         Assert
+           (not AST.Has_Flag (Result.Tree, To_String_Type ("colour")),
+            "T6: a negated colour is not present");
+      end;
+   end Test_No_Prefix_Still_Negates_Counterpart;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -1186,6 +1316,23 @@ package body Aclida_CLI_Parsing_Parser_Tests is
            ("050: Max_Nodes + 1 errors through both entry points", Test_Max_Nodes_Plus_One_Errors_Through_Both'Access));
       S.Add_Test
         (Caller.Create ("050: 64 unknown options is the valid boundary", Test_Collector_At_Capacity_Succeeds'Access));
+
+      --  Attached value on a flag (W1-RB B8, llr_8_parse.51)
+      S.Add_Test
+        (Caller.Create ("051: --verbose=x on a flag is a parse error", Test_Flag_Attached_Value_Long_Is_Error'Access));
+      S.Add_Test
+        (Caller.Create ("051: -v=x on a flag is a parse error", Test_Flag_Attached_Value_Short_Is_Error'Access));
+      S.Add_Test
+        (Caller.Create
+           ("051: --name=v on a value option still succeeds", Test_Value_Option_Attached_Value_Still_Succeeds'Access));
+
+      --  Exact long name beats the no- negation synthesis (W1-RB T6, llr_8_parse.12)
+      S.Add_Test
+        (Caller.Create
+           ("012: exact --no-color beats the no- synthesis (both orders)",
+            Test_Exact_No_Prefix_Beats_Negation'Access));
+      S.Add_Test
+        (Caller.Create ("012: --no-colour still negates colour", Test_No_Prefix_Still_Negates_Counterpart'Access));
 
       return S;
    end Suite;

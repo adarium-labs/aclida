@@ -481,6 +481,37 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Collector_Surplus_At_Capacity_Succeeds;
 
+   --  A flag declared without a value given an attached value from the same
+   --  argv element ends the run with the usage-error status and a diagnostic
+   --  naming the flag (W1-RB B8, llr_8_parse.51).
+   --  @relation(FUNC-PARSE-001)
+   procedure Test_Flag_Attached_Value_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.51
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Verbose : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbose output");
+   begin
+      Root.Add_Flag (App, Verbose);
+      declare
+         Long_Run : constant Captured_Run := Run_Captured (App, "--verbose=x");
+      begin
+         Assert (Long_Run.Code = Root.Exit_Usage_Error, "--verbose=x must be a usage error");
+         Assert
+           (Has (Long_Run.Stderr, "option '--verbose' does not take a value"),
+            "stderr names the flag; got: " & Long_Run.Stderr);
+         Assert (not Occ.Root_Ran, "no handler may run on an unexpected value");
+      end;
+      declare
+         Short_Run : constant Captured_Run := Run_Captured (App, "-v=x");
+      begin
+         Assert (Short_Run.Code = Root.Exit_Usage_Error, "-v=x must be a usage error");
+         Assert
+           (Has (Short_Run.Stderr, "option '-v' does not take a value"),
+            "stderr names the short flag; got: " & Short_Run.Stderr);
+      end;
+   end Test_Flag_Attached_Value_Is_Usage_Error;
+
    overriding
    procedure Register_Tests (T : in out Integration_Test) is
       use AUnit.Test_Cases;
@@ -535,6 +566,10 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Collector_Surplus_At_Capacity_Succeeds'Access,
           AUnit.Format ("050: 64 surplus operands fill the collector exactly")));
+      Add_Routine
+        (T,
+         (Test_Flag_Attached_Value_Is_Usage_Error'Access,
+          AUnit.Format ("051: a flag given an attached value is a usage error naming the flag")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

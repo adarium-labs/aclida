@@ -45,6 +45,19 @@ is
            Default => To_String_Type ("the option '") & Option_Name & To_String_Type ("' has no value"));
    end Missing_Value_Message;
 
+   --  B8 / llr_8_parse.51: a flag declared without a value given an attached
+   --  value.  The parameter is the option spelling with its dashes.
+   function Unexpected_Value_Message (Option_Name : String_Type) return String_Type with SPARK_Mode => Off is
+   begin
+      return
+        I18n_Calls.Tr_Template
+          (Msgid   => "option '{0}' does not take a value",
+           Ctxt    => "error",
+           Params  => [1 => Option_Name],
+           Default =>
+             To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"));
+   end Unexpected_Value_Message;
+
    function Unknown_Option_Message (Token_Value : String_Type) return String_Type with SPARK_Mode => Off is
    begin
       return
@@ -502,21 +515,42 @@ is
       --  binding step reports it).  0 = the spelling is declared nowhere.
       --  @relation(FUNC-PARSE-027)
       function Find_Def (Token : Tok.Token) return Natural is
-         Best  : Natural := 0;
-         Shape : Natural := 0;
+         Best        : Natural := 0;
+         Best_Exact  : Boolean := False;
+         Shape       : Natural := 0;
+         Shape_Exact : Boolean := False;
+
+         --  An exact long-name match, as opposed to the "no-" negation
+         --  synthesis (T6/llr_8_parse.12).
+         function Is_Exact_Long (Def : Option_Def) return Boolean
+         is (Token.Kind = Tok.Long_Option
+             and then not Is_Empty (Def.Long_Name)
+             and then Token.Value = Def.Long_Name);
       begin
          for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
             declare
-               Def : constant Option_Def := Option_Vectors.Element (Options, I);
+               Def   : constant Option_Def := Option_Vectors.Element (Options, I);
+               Exact : constant Boolean := Is_Exact_Long (Def);
             begin
                if Matches_Option (Token, Def) then
-                  if Shape = 0 then
+                  if Shape = 0 or else (Exact and then not Shape_Exact) then
                      Shape := I;
+                     Shape_Exact := Exact;
                   end if;
-                  if Is_Visible (Def, Token.Level)
-                    and then (Best = 0 or else Def.Level > Option_Vectors.Element (Options, Best).Level)
-                  then
-                     Best := I;
+                  if Is_Visible (Def, Token.Level) then
+                     if Best = 0 then
+                        Best := I;
+                        Best_Exact := Exact;
+                     elsif Def.Level > Option_Vectors.Element (Options, Best).Level then
+                        Best := I;
+                        Best_Exact := Exact;
+                     elsif Def.Level = Option_Vectors.Element (Options, Best).Level
+                       and then Exact
+                       and then not Best_Exact
+                     then
+                        Best := I;
+                        Best_Exact := Exact;
+                     end if;
                   end if;
                end if;
             end;
@@ -727,9 +761,25 @@ is
                            end;
                         end if;
                      else
-                        --  Flag (no value required); detect negation via "no-" prefix
-                        --  on the long form only. Short flags keep their original
-                        --  token value so lookups like Has_Flag ("v") still resolve.
+                        --  B8 / llr_8_parse.51: a flag declared without a value
+                        --  given an attached value from the same argv element
+                        --  is a usage error, never a silent extra positional.
+                        if Next_Is_Value (Tokens, Context.Current_Index)
+                          and then Peek_Next (Tokens, Context.Current_Index).Loc.Arg = Current_Token.Loc.Arg
+                        then
+                           Result.Status := Parse_Error;
+                           Result.Error_Message := Unexpected_Value_Message (Dashed (Token_Value, Is_Long));
+                           Result.Error_Kind := Error_Unexpected_Value;
+                           Result.Error_Token := Token_Value;
+                           Result.Error_Is_Long := Is_Long;
+                           Result.Error_Loc := Current_Token.Loc;
+                           Result.Error_Position := Natural (Context.Current_Index);
+                           return Result;
+                        end if;
+
+                        --  Detect negation via "no-" prefix on the long form
+                        --  only. Short flags keep their original token value
+                        --  so lookups like Has_Flag ("v") still resolve.
                         declare
                            Is_Negated : constant Boolean := Is_Long and then Token_Value /= Opt_Def.Long_Name;
                            Flag_Name  : constant String_Type := (if Is_Long then Opt_Def.Long_Name else Token_Value);
