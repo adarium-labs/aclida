@@ -100,6 +100,11 @@ it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).
 | Batch | Commit | Gate (worker) | Orchestrator check | Re-review (Terra, fix diff only) |
 |---|---|---|---|---|
 | W1-RC (B4, B5) | `e4aa1ba` on `track2/w1-rc-conversion` | all 5 green; baseline reproduced (3 failed assertions + 2 unexpected errors) | common suite re-run 83/83; diff scan clean (the only `when others` is a case choice) | **SHIPS** — 0 blocking |
+| W1-RA2 (RRA-F1/F2, A1 (1)) | `7457427` + report `b47f574` on `track2/w1-ra-capacity` | build, CLI 1950/1950 (3 new tests red on base `9c27c62`), 2 backends, `TERM=dumb` e2e, validate-reqs, trace-check green | diff scan clean, both silent `exit when`s gone, no assertion removed | **SHIPS** — 0 findings → **W1-RA closed** (B1-B3) |
+| W1-RB (B6-B8, T4, T6) | `75690d4` + `d5efbcb` + `f150f5c` on `track2/w1-rb-lexer-semantics`; new `llr_8_parse.51`, `.12` amended, `.1`/`.22` review→test | build, CLI 1959/1959 (7 new tests red on base), 2 backends, `TERM=dumb` e2e, validate-reqs, trace-check green; B8 only in `Parse_With_Options` (plain `Parse` has no declarations) | diff scan clean, no assertion removed | **SHIPS** — 0 findings → **W1-RB closed** |
+| W1-RD (T1+T2, T3 partial) | `4bcf429` + `4d61fc1` + report `a1aaf5b` on `track2/w1-rd-error-channel` (off `f150f5c`) | build + release, CLI 1959/1959, 2 backends, `TERM=dumb` e2e 28/28, docgen + `advanced_parsing` build, validate-reqs, trace-check green | diff scan clean; 6 changed assertions = accessor migration + the ruled `-n5` change (the string pipeline no longer attaches a value to a short option, `-ooutput.txt` → two... only `=` attaches) | **SHIPS** — 0 findings → **W1-RD closed**; lexer/parser line (RA → RA2 → RB → RD) closed |
+| W1-RE (OSC 8, A1 (3)) | `4137dd5` on `track2/w1-re-hyperlinks`; `llr_27_style_hyperlink.3`, `.8` amended | style 174/174 (3 new tests red on base), CLI 1938/1938, 2 backends, e2e 28/28 under BOTH `TERM=xterm-256color` and `TERM=dumb`, validate-reqs, trace-check green | diff scan clean; the one flipped assertion is the intended change (`Likely_Supported` no longer emits); the `hyperlink_fallback` scenario edit documents the new four-state policy (not the scenario the defect broke) | **SHIPS** — 2 P3 (RRE-N1 = RE-Q1 confirmed independently; RRE-N2 stale `libs/style/examples/hyperlink_fallback/alire.toml:6` comment "OSC 8 emission when Supported / Likely_Supported") → triage gate |
+| W1-RC2 (T5, RC-T1, RC-N1) | `81d3413` + `3161d1f` on `track2/w1-rc-conversion` | all 5 green (common 88/88, CLI 1938/1938, 2 backends, trace-check) | common suite re-run 88/88; diff scan clean, no assertion removed | **DO NOT SHIP** — 1 blocking (RRC2-F1) → **escalated** (one-attempt cap) |
 | R0+R1 (pre-loaded) | `86c867e` + `744de8a` on `track2/r0-r1-hooks`; `llr_3_hooks_backlog.2` → `llr_3_hooks.14` | build, CLI 1947/1947, uxstring + wide_wide_string, validate-reqs, trace-check, check-workflow green; **e2e red: 1 scenario** (`help_styles_demo.md:32`, OSC 8 hyperlink emitted under `TERM=xterm-256color`), worker reproduced it on the base tree; `TERM=dumb` → 28/28 green | diff scan clean; touches no hyperlink/style file; exit-code test changes strengthen (count 4→5 + new description assert) | **DO NOT SHIP** — 1 blocking (RR0-F1) → **escalated** (one-attempt cap) |
 
 | W1-RA (B1-B3) | `8ee452b` on `track2/w1-ra-capacity`; new `llr_8_parse.50` | build, CLI 1944/1944 (6 new tests red on baseline: CAPACITY_ERROR, ASSERTION_ERROR parser.ads:370 ×2, ast.ads:420, Exit_Internal), uxstring + wide_wide_string, e2e (`TERM=dumb`), validate-reqs, trace-check green; gnatprove check red — the pre-existing `(1 .. 0 => <>)` legality error (KI-039) | diff scan clean, no assertion removed; gnatprove error confirmed on base (`lexer.adb:523`) | **DO NOT SHIP** — 2 blocking (RRA-F1, RRA-F2) → **escalated** (one-attempt cap) |
@@ -124,6 +129,94 @@ branches; regression tests for 65 surplus positionals after `--` in Collector
 mode, 65 out-of-scope occurrences, and exactly `Max_Nodes` arguments +
 sentinel through both parser entry points. W1-RB stays held (it branches off
 W1-RA's head).
+
+| R0-2 (reservation, A1 (2)) | `0a2b2c7` on `track2/r0-r1-hooks`; `llr_7_exit_codes` amended + new `.16` | build, CLI 1954/1954 (2 repro tests red on base), 2 backends, `TERM=dumb` e2e 28/28, examples, validate-reqs, trace-check, check-workflow green | diff scan clean; 10 rewritten assertions moved from reserved codes to 5/69/0 with intent kept (report § R0-2) | **DO NOT SHIP** — 3 blocking (RR02-F1..F3) + F4 P2 → **escalated** (`questions.md` Q3) |
+
+| R0-3 (A3: RR02-F1, F3, F4) | `a91f597` on `track2/r0-r1-hooks`; `llr_7_exit_codes.7` reworded, `.16` amended | build, CLI 1959/1959 (3 failed assertions + 1 error on base `0a2b2c7`), 2 backends, `TERM=dumb` e2e 28/28, examples, validate-reqs, trace-check, check-workflow green | diff scan clean, no assertion removed | **SHIPS** — 0 findings → **R0/R1 line closed** (RR02-F2 deferred: post-release encapsulation item with N4) |
+
+| W1-RE2 (RE-Q1 b, RRE-N2) | `8f65f7a` on `track2/w1-re-hyperlinks`; `llr_27_style_hyperlink` amended | style 182/182 (new API red-first), CLI 1938/1938, 2 backends, e2e 28/28 under both `TERM`, validate-reqs, trace-check green; pty run: no XTVERSION answer → plain, +~0.16 s | diff scan clean, no assertion removed, termicap untouched, no `Get_Full` | **DO NOT SHIP** — 2 blocking (RRE2-F1 cache race, RRE2-F2 public test seam) → **escalated** (`questions.md` Q5) |
+
+RE-Q1 (product consequence of W1-RE, for the human): root cause was double —
+`Aclida.Style.Hyperlink`/`Try_Hyperlink` ignored `TTY_Stdout`, and treated the
+passive `Likely_Supported` heuristic as support. After the fix only
+`Supported` emits, and `Supported` comes only from Termicap's active
+detection (`Get_Full` / `Detect_Full`, XTVERSION query). Orchestrator check:
+NO `libs/*/src` path calls `Get_Full`/`Detect_Full`, so hyperlinks no longer
+appear in any real terminal (Alacritty, foot, Ghostty, iTerm2, JediTerm,
+kitty, Konsole, mintty, VSCode, VTE, Warp, Windows Terminal, WezTerm, Xterm
+were all `Likely_Supported`). Options: (a) accept — hyperlinks stay off until
+a feature wires active detection into the CLI capability path (TTY-only,
+bounded timeout); (b) wire `Get_Full` now (new batch, W2/W4 scope);
+(c) keep `Likely_Supported` emitting but only on a TTY (TTY gate alone fixes
+the e2e defect; deviates from "detected").
+
+RRC2-F1 (P1 as filed, high, terra-rereview, CONFIRMED): the new boundary
+tests hard-code 64-bit literals (`aclida_conversion_tests.adb:816-818`
+`"0x7FFF_FFFF_FFFF_FFFF"`, `"16#7FFF_FFFF_FFFF_FFFF#"`, ~900/919
+`"-9223372036854775809"`) and infer `Long_Integer`'s range from `'Size`
+(~1050 `Long_Is_64 := Long_Integer'Size = Long_Long_Integer'Size`). Correct
+on every GNAT target the project builds (Long_Long_Integer is 64-bit), but not
+portable Ada (RM leaves the ranges to the implementation; `hlr_13_nfr` bans
+compiler-specific packages). Orchestrator recommendation: take it at P2 —
+derive every bound image from the type attributes with
+`Ada.Numerics.Big_Numbers` (decimal and radix), so the tests hold on any
+target; one small follow-up **W1-RC3** with RRC2-F2.
+W1-RC3 (`8d53c78` + `e62d8e6`, A2): gates green (common 88/88,
+trace-check); orchestrator re-run 88/88, no 64-bit literal or `'Size` left,
+library change comment-only. Re-review **DO NOT SHIP** — RRC3-F1 (negative
+radix bounds untested, new scope) and RRC3-F2 (LLI-bound radix cases through
+the narrower entry points dropped — regression) → escalated, `questions.md`
+Q4.
+
+W1-RC4 (RC2-N1, A3): `50f447b` on `track2/w1-rc-conversion` — `Parse_String`
+is the single trimming point for integer, float and fixed entry points; new
+test red on base `e62d8e6`; common 89/89 (orchestrator re-run), CLI
+1938/1938, 2 backends, trace-check green; diff scan clean. Re-review
+**SHIPS**, 0 findings → RC2-N1 closed.
+
+W1-RE3 (A4 Q5): `9eb521d` on `track2/w1-re-hyperlinks` — atomic Reserve /
+Wait / Publish cache, public API = `Hyperlink_Capabilities` +
+`Refine_For_Destination` + `Needs_Confirmation`; style 182/182, CLI
+1938/1938, 2 backends, e2e 28/28 under both `TERM`, validate-reqs,
+trace-check green; diff scan clean. Re-review DO NOT SHIP (RRE3-F1, P1:
+`Hyperlink_Capabilities` no longer executed by any test) → human A6: ACCEPT
+→ **hyperlink line closed** (W1-RE, RE2, RE3).
+
+**W4 item W4-T1 (P2, test infrastructure, from RRE3-F1 / A6):** build a
+scripted pseudo-terminal harness that answers XTVERSION. Its FIRST customer
+is the black-box concurrency test with two simultaneous callers of
+`Aclida.Style.Hyperlink_Capabilities` (one query per stream asserted), which
+moves the once-per-run guarantee from "protocol and review" to "exercised by
+test" and closes RRE3-F1. Until it lands, the guarantee stays
+review-exercised per A4/Q5. Second customer: the `TERM`-dependent e2e
+scenarios.
+
+W1-RC5 (A4, RRC3-F1/F2, orchestrator inline): `794c2da` + report `17f14ea`
+— `radix_literals` already accepts a leading sign on every form (no library
+change); new derived cross-width routine (12 values × decimal / signed hex /
+signed Ada-based × 3 entry points); common 90/90, trace-check clean, warning
+count unchanged. Re-review **SHIPS**, 0 findings → **conversion line closed**
+(W1-RC, RC2, RC3, RC4, RC5).
+
+Dry-run integration (`dryrun/track2-w1-integration`, worktree
+`~/.paseo/worktrees/17iq30tk/dryrun-w1-int`, NOT main): merged the
+lexer/parser line (`a1aaf5b`) and R0/R1 (`a91f597`). Conflicts: one hunk in
+`root_command.adb` (parse-error dispatch — kept the W1-RD dispatch with
+R0-3's `Usage_Code (Root_Cmd, Cmd.Path_Leaf (Classified_Path))`), plus a
+semantic one git did not flag (W1-RA2's collector overflow called the
+removed one-argument `Usage_Code (Root_Cmd)` → `Usage_Code (Root_Cmd,
+Resolved_Cmd_Id)`); migration map regenerated. Result: CLI 1980/1980,
+validate-reqs and trace-check 0 errors. Pre-existing on main (not touched by
+any branch, for W3/W4): `libs/cli/tests/src/aclida_error_tests.adb` emits
+`(style) two spaces required [-gnatyc]` warnings (test crate not built with
+-gnatwe).
+
+RRC2-F2 (P2, high, terra-rereview, CONFIRMED): `aclida-conversion.ads` ~180
+package comment "Converts via Long_Float and checks range constraints"
+contradicts the new exact-conversion contract under `To_Fixed`.
+New note (W1-RC2 worker, not changed): `To_Float` / `To_Long_Float` /
+`To_Long_Long_Float` / `To_Fixed` still reject surrounding spaces while every
+integer entry point now trims — **RC2-N1** (P3, for the triage gate).
 
 Pre-existing noted by W1-RA: `Run_Core` has a `when others` that turned the
 lexer's capacity failure into `Exit_Internal` (the e2e caller test saw it) —
