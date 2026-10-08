@@ -16,8 +16,13 @@
 --
 --  Supported Syntax:
 --    - Short options: -v, -f, -o (single character after single dash)
---    - Combined short options: -vf expands to -v -f
---    - Short option with value: -ovalue or -o value
+--    - Combined short options: -vf expands to -v -f.  Without declared
+--      definitions the lexer cannot know which short options take a value,
+--      so it treats every valid short-option character of a cluster as a
+--      short option (the declaration-free rule): -n5 gives -n -5, matching
+--      Tokenize_Args_With_Options for flags.  Only '=' separates an attached
+--      value (-o=value, -o=); a declaration-aware tokenizer gives a
+--      value-taking option the rest of its cluster
 --    - Long options: --verbose, --file, --output
 --    - Long option with value: --output=file.txt or --output file.txt
 --    - Delimiter: -- (forces all following arguments as positional)
@@ -39,7 +44,6 @@ with Ada.Containers;
 with Aclida_Cli_Config;
 with Aclida.CLI.Parsing.Tokens;
 with Aclida.Containers.String_Vectors;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Lexer
   with SPARK_Mode
@@ -50,54 +54,35 @@ is
    package Tok renames Aclida.CLI.Parsing.Tokens;
 
    ---------------------------------------------------------------------------
-   --  Lexer State Types
-   ---------------------------------------------------------------------------
-
-   type Lexer_State is
-     (State_Start,
-      State_In_Short_Opts,
-      State_In_Long_Opt,
-      State_In_Value,
-      State_In_Quoted,
-      State_After_Delimiter,
-      State_Done);
-
-   type Quote_Kind is (No_Quote, Single_Quote, Double_Quote);
-
-   ---------------------------------------------------------------------------
-   --  Lexer Context Record
-   ---------------------------------------------------------------------------
-
-   type Lexer_Context is record
-      State           : Lexer_State;
-      Current_Quote   : Quote_Kind;
-      Escape_Next     : Boolean;
-      Short_Opt_Index : Natural;
-      Current_Arg     : String_Type;
-   end record;
-
-   Initial_Context : constant Lexer_Context :=
-     (State           => State_Start,
-      Current_Quote   => No_Quote,
-      Escape_Next     => False,
-      Short_Opt_Index => 0,
-      Current_Arg     => Empty_String);
-
-   ---------------------------------------------------------------------------
    --  Lexer Result Type
    ---------------------------------------------------------------------------
 
    type Tokenize_Status is (Status_Success, Status_Error);
 
-   type Tokenize_Result is record
-      Status         : Tokenize_Status;
-      Tokens         : Tok.Token_Vector (Tok.Max_Tokens);
-      Error_Message  : String_Type;
-      Error_Position : Natural;
+   --  A discriminated result: the tokens are always present, the diagnostic
+   --  only in the error variant (ADR-0030 amendment, Track 2 W1-RD).  The
+   --  discriminant has a default, so the object is mutable; the capacity
+   --  failure reports Kind => Error_Too_Many_Arguments.
+   type Tokenize_Result (Status : Tokenize_Status := Status_Success) is record
+      Tokens : Tok.Token_Vector (Tok.Max_Tokens);
+      case Status is
+         when Status_Error =>
+            Error : Parse_Diagnostic;
+         when Status_Success =>
+            null;
+      end case;
    end record;
 
    function Is_Success (Result : Tokenize_Result) return Boolean
    is (Result.Status = Status_Success);
+
+   function Is_Error (Result : Tokenize_Result) return Boolean
+   is (Result.Status = Status_Error);
+
+   --  The diagnostic of a failed tokenization; callers must not read a field
+   --  of the wrong variant.
+   function Error_Of (Result : Tokenize_Result) return Parse_Diagnostic
+   with Pre => Is_Error (Result);
 
    ---------------------------------------------------------------------------
    --  Main Tokenization Interface
@@ -219,56 +204,82 @@ is
 
 private
 
+   ---------------------------------------------------------------------------
+   --  Lexer State Types (internal, W1-RD)
+   ---------------------------------------------------------------------------
+
+   --  The lexer is a state machine; only State_Start and
+   --  State_After_Delimiter are reached by the current tokenizers.
+   type Lexer_State is
+     (State_Start,
+      State_In_Short_Opts,
+      State_In_Long_Opt,
+      State_In_Value,
+      State_In_Quoted,
+      State_After_Delimiter,
+      State_Done);
+
+   --  Cross-element lexer state.  It is not public API (W1-RD): callers use
+   --  Tokenize / Tokenize_Args / Tokenize_Args_With_Options directly.
+   type Lexer_Context is record
+      State : Lexer_State;
+   end record;
+
+   Initial_Context : constant Lexer_Context := (State => State_Start);
+
+   --  An empty Arg is a valid, present argument (an explicitly quoted empty
+   --  word); the body handles it before any length-sensitive classification.
    procedure Process_Argument
      (Arg           : String_Type;
       Context       : in out Lexer_Context;
       Result_Tokens : in out Tok.Token_Vector;
-      Success       : out Boolean;
-      Error_Msg     : out String_Type)
+      Success       : out Boolean)
    with
-     Pre  => Length (Arg) > 0 and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 10,
      Post => (if Success then Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens'Old));
 
+   --  Append one long option (and its attached value, if any).  Success is
+   --  False only when the token capacity is exhausted; the appends never
+   --  exceed it (llr_8_parse.50).
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
+     (Arg           : String_Type;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Tok.Token_Vector;
+      Success       : out Boolean)
    with
-     Pre  =>
-       Length (Arg) >= 3
-       and then Starts_With (Arg, To_String_Type ("--"))
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 5,
+     Pre  => Length (Arg) >= 3 and then Starts_With (Arg, To_String_Type ("--")),
      Post => Tok.Length (Result_Tokens) in Tok.Length (Result_Tokens)'Old .. Tok.Length (Result_Tokens)'Old + 2;
 
+   --  Append the tokens of one short-option cluster.  Without declarations
+   --  every valid short-option character in the cluster is a short option
+   --  (-n5 => Short n, Short 5); only a leading '=' in the remainder gives
+   --  an attached value (-o=v => Short o, Value "v").  Success is False only
+   --  when the token capacity is exhausted (llr_8_parse.50); a partial
+   --  cluster is left for the caller to discard with the error status.
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
+     (Arg           : String_Type;
+      Context       : in out Lexer_Context;
+      Result_Tokens : in out Tok.Token_Vector;
+      Success       : out Boolean)
    with
      Pre  =>
        Length (Arg) >= 2
        and then Element (Arg, 1) = '-'
-       and then Element (Arg, 2) /= '-'
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 50,
-     Post => Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens)'Old + 1;
+       and then Element (Arg, 2) /= '-',
+     Post => Tok.Length (Result_Tokens) >= Tok.Length (Result_Tokens)'Old;
 
    --  @relation(FUNC-PARSE-017) @relation(FUNC-PARSE-018) @relation(FUNC-PARSE-019)
    procedure Process_Short_Options_With_Defs
      (Arg           : String_Type;
       Context       : in out Lexer_Context;
       Result_Tokens : in out Tok.Token_Vector;
-      Option_Defs   : Lexer_Option_Def_Array)
+      Option_Defs   : Lexer_Option_Def_Array;
+      Success       : out Boolean)
    with
      Pre =>
        Length (Arg) >= 2
        and then Element (Arg, 1) = '-'
-       and then Element (Arg, 2) /= '-'
-       and then Natural (Tok.Length (Result_Tokens)) < Tok.Max_Tokens - 50;
-
-   procedure Process_Quoted_String
-     (Input        : String_Type;
-      Start_Pos    : Positive;
-      Quote_Char   : Character_Type;
-      End_Pos      : out Positive;
-      Result_Value : out String_Type)
-   with Pre => Start_Pos <= Length (Input) and then Start_Pos >= 1 and then (Quote_Char = '"' or else Quote_Char = ''');
+       and then Element (Arg, 2) /= '-';
 
    function Skip_Whitespace (Input : String_Type; Start : Positive) return Natural
    with
@@ -277,7 +288,14 @@ private
        Skip_Whitespace'Result = 0
        or else (Skip_Whitespace'Result >= Start and then Skip_Whitespace'Result <= Length (Input));
 
-   procedure Extract_Word (Input : String_Type; Start_Pos : Positive; End_Pos : out Natural; Word : out String_Type)
+   --  Word is the decoded text; Had_Word is True whenever a word was present,
+   --  independently of its decoded length (an explicitly quoted empty word).
+   procedure Extract_Word
+     (Input    : String_Type;
+      Start_Pos : Positive;
+      End_Pos  : out Natural;
+      Word     : out String_Type;
+      Had_Word : out Boolean)
    with Pre => Start_Pos >= 1 and then Start_Pos <= Length (Input);
 
 end Aclida.CLI.Parsing.Lexer;

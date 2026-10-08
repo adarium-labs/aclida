@@ -76,7 +76,9 @@ package body Aclida.CLI.Commands.Root_Command is
 
    use type Ada.Containers.Count_Type;
    use type AST.AST_Node_Kind;
+   use type Aclida.CLI.Parsing.Parse_Error_Kind;
    use type Aclida.CLI.Help.Section_Kind;
+   package Parsing renames Aclida.CLI.Parsing;
    package Str_Vec renames Aclida.Containers.String_Vectors;
    package Val renames Aclida.CLI.Validation;
    --  Note: Rel (Relationships) is renamed in the spec and visible here
@@ -2928,7 +2930,15 @@ package body Aclida.CLI.Commands.Root_Command is
                Lex_Result : constant Lex.Tokenize_Result :=
                  Lex.Tokenize_Args_Leveled (Argv, Lexer_Defs (1 .. Def_Count), Levels);
             begin
-               Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
+               if not Lex.Is_Success (Lex_Result) then
+                  --  The lexer refused the command line (capacity overflow,
+                  --  llr_8_parse.50): carry its diagnostic into the same
+                  --  parse-error path as the parser's own errors.
+                  Result :=
+                    (Status => Par.Parse_Error, Tree => AST.Empty_Tree, Error => Lex.Error_Of (Lex_Result));
+               else
+                  Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
+               end if;
             end;
          end;
 
@@ -5345,58 +5355,75 @@ package body Aclida.CLI.Commands.Root_Command is
             --  the token, never from the (possibly translated) parser
             --  message.  @relation(FUNC-PARSE-007) @relation(FUNC-I18N-004)
             if not Par.Is_Success (Parse_Result) then
-               if Par."=" (Parse_Result.Error_Kind, Par.Error_Unknown_Option) then
-                  Emit_Unknown_Option
-                    (Parse_Result.Error_Token,
-                     Parse_Result.Error_Is_Long,
-                     Parse_Result.Error_Loc,
-                     Classified_Path,
-                     Level_Of (Parse_Result.Error_Loc.Arg));
+               declare
+                  Diagnostic : constant Par.Parse_Diagnostic := Par.Error_Of (Parse_Result);
+               begin
+                  if Diagnostic.Kind = Parsing.Error_Unknown_Option then
+                     Emit_Unknown_Option
+                       (Diagnostic.Token,
+                        Diagnostic.Is_Long,
+                        Diagnostic.Loc,
+                        Classified_Path,
+                        Level_Of (Diagnostic.Loc.Arg));
 
-               elsif Par."=" (Parse_Result.Error_Kind, Par.Error_Missing_Value) then
-                  --  A value-taking option without its value: point after
-                  --  the option token (FUNC-DIAG-005).  @relation(FUNC-DIAG-005)
-                  declare
-                     Spelling : constant String_Type :=
-                       (if Parse_Result.Error_Is_Long
-                        then To_String_Type ("--") & Parse_Result.Error_Token
-                        else To_String_Type ("-") & Parse_Result.Error_Token);
-                     D        : Diag.Diagnostic :=
-                       Diag.Error
-                         ("missing-value",
-                          I18n_Calls.Tr_Text
-                            (Msgid   => "option {0} requires a value",
-                             Ctxt    => "error",
-                             Params  => [1 => Typed_Name (Spelling)],
-                             Default =>
-                               To_String_Type ("option ")
-                               & Typed_Name (Spelling)
-                               & To_String_Type (" requires a value")));
-                  begin
-                     Fire_Error_Hooks (Hks.On_Parse_Error);
-                     Diag.Add_Span (D, Diag.Insertion_Span (Parse_Result.Error_Loc.Arg));
-                     Diag.Add_Help
-                       (D,
-                        I18n_Calls.Tr_Text
-                          (Msgid   => "write a value after '{0}'",
-                           Ctxt    => "help",
-                           Params  => [1 => Spelling],
-                           Default => To_String_Type ("write a value after ") & Quoted (Spelling)));
-                     Add_Shortcut_Note (D);
-                     Emit_Diagnostic (D);
-                  end;
+                  elsif Diagnostic.Kind = Parsing.Error_Missing_Value then
+                     --  A value-taking option without its value: point after
+                     --  the option token (FUNC-DIAG-005).  @relation(FUNC-DIAG-005)
+                     declare
+                        Spelling : constant String_Type :=
+                          (if Diagnostic.Is_Long
+                           then To_String_Type ("--") & Diagnostic.Token
+                           else To_String_Type ("-") & Diagnostic.Token);
+                        D        : Diag.Diagnostic :=
+                          Diag.Error
+                            ("missing-value",
+                             I18n_Calls.Tr_Text
+                               (Msgid   => "option {0} requires a value",
+                                Ctxt    => "error",
+                                Params  => [1 => Typed_Name (Spelling)],
+                                Default =>
+                                  To_String_Type ("option ")
+                                  & Typed_Name (Spelling)
+                                  & To_String_Type (" requires a value")));
+                     begin
+                        Fire_Error_Hooks (Hks.On_Parse_Error);
+                        Diag.Add_Span (D, Diag.Insertion_Span (Diagnostic.Loc.Arg));
+                        Diag.Add_Help
+                          (D,
+                           I18n_Calls.Tr_Text
+                             (Msgid   => "write a value after '{0}'",
+                              Ctxt    => "help",
+                              Params  => [1 => Spelling],
+                              Default => To_String_Type ("write a value after ") & Quoted (Spelling)));
+                        Add_Shortcut_Note (D);
+                        Emit_Diagnostic (D);
+                     end;
 
-               else
-                  declare
-                     D : Diag.Diagnostic := Diag.Error ("parse-error", Parse_Result.Error_Message);
-                  begin
-                     Fire_Error_Hooks (Hks.On_Parse_Error);
-                     Diag.Add_Span (D, Span_Of (Parse_Result.Error_Loc));
-                     Add_Shortcut_Note (D);
-                     Emit_Diagnostic (D);
-                  end;
-               end if;
-               return Usage_Code (Root_Cmd);
+                  elsif Diagnostic.Kind = Parsing.Error_Unexpected_Value then
+                     --  A flag declared without a value given an attached value
+                     --  (B8/llr_8_parse.51): the parser's diagnostic already
+                     --  names the flag; emit it on the same usage-error path.
+                     declare
+                        D : Diag.Diagnostic := Diag.Error ("unexpected-value", Diagnostic.Message);
+                     begin
+                        Fire_Error_Hooks (Hks.On_Parse_Error);
+                        Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
+                        Add_Shortcut_Note (D);
+                        Emit_Diagnostic (D);
+                     end;
+
+                  else
+                     declare
+                        D : Diag.Diagnostic := Diag.Error ("parse-error", Diagnostic.Message);
+                     begin
+                        Fire_Error_Hooks (Hks.On_Parse_Error);
+                        Diag.Add_Span (D, Span_Of (Diagnostic.Loc));
+                        Add_Shortcut_Note (D);
+                        Emit_Diagnostic (D);
+                     end;
+                  end if;
+                  return Usage_Code (Root_Cmd);
+               end;
             end if;
 
             begin
@@ -5622,6 +5649,47 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
+                        --  The total collector load is the parser-collected
+                        --  unknowns plus the surplus positionals plus the
+                        --  out-of-scope occurrences.  A load past the collector
+                        --  capacity is a checked usage failure: report the
+                        --  limit and add none of them (llr_8_parse.50;
+                        --  RRA-F1).
+                        declare
+                           Parser_Collected   : constant Natural := AST.Unknown_Count (Parse_Result.Tree);
+                           Surplus_Count      : constant Natural :=
+                             (if First_Surplus_Index > 0
+                              then Parse_Result.Tree.Argument_Count - First_Surplus_Index + 1
+                              else 0);
+                           Out_Of_Scope_Count : Natural := 0;
+                        begin
+                           if First_Out_Of_Scope > 0 then
+                              for I in First_Out_Of_Scope .. AST.Last_Index (Parse_Result.Tree.Nodes) loop
+                                 if Node_Target (I) = OUT_OF_SCOPE_TARGET then
+                                    Out_Of_Scope_Count := Out_Of_Scope_Count + 1;
+                                 end if;
+                              end loop;
+                           end if;
+
+                           if Parser_Collected + Surplus_Count + Out_Of_Scope_Count
+                             > AST.MAX_UNKNOWN_PARAMETERS
+                           then
+                              declare
+                                 D : Diag.Diagnostic :=
+                                   Diag.Error ("parse-error", Par.Too_Many_Unknown_Message);
+                              begin
+                                 Fire_Error_Hooks (Hks.On_Parse_Error);
+                                 if First_Surplus_Index > 0 then
+                                    Diag.Add_Span
+                                      (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, First_Surplus_Index)));
+                                 end if;
+                                 Add_Shortcut_Note (D);
+                                 Emit_Diagnostic (D);
+                              end;
+                              return Usage_Code (Root_Cmd);
+                           end if;
+                        end;
+
                         for I in 1 .. AST.Unknown_Count (Parse_Result.Tree) loop
                            Ctx.Add_Unknown_Parameter (Context, AST.Get_Unknown (Parse_Result.Tree, I));
                         end loop;
@@ -5631,7 +5699,6 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  @relation(FUNC-PARSE-023)
                         if First_Surplus_Index > 0 then
                            for P in First_Surplus_Index .. Parse_Result.Tree.Argument_Count loop
-                              exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;
                               Ctx.Add_Unknown_Parameter
                                 (Context,
                                  (Name          => AST.Get_Argument (Parse_Result.Tree, P),
@@ -5649,7 +5716,6 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  @relation(FUNC-PARSE-027)
                         if First_Out_Of_Scope > 0 then
                            for I in First_Out_Of_Scope .. AST.Last_Index (Parse_Result.Tree.Nodes) loop
-                              exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;
                               if Node_Target (I) = OUT_OF_SCOPE_TARGET then
                                  declare
                                     Node      : constant AST.AST_Node := AST.Element (Parse_Result.Tree.Nodes, I);

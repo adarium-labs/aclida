@@ -157,17 +157,22 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token (Result.Tokens, 3, Tok.Short_Option, "o", "Third combined");
    end Test_Combined_Short_Options;
 
-   procedure Test_Short_Option_With_Attached_Value (T : in out Lexer_Test) is
+   --  W1-RD T3: the declaration-free pipeline cannot know which short
+   --  options take a value, so it treats every valid short-option character
+   --  of a cluster as a short option.  -n5 is the rule's canonical case and
+   --  must agree with Tokenize_Args_With_Options for flags.  An attached
+   --  value needs the explicit '=' (Test_Short_Option_With_Equals_Value).
+   procedure Test_Short_Option_Cluster_Digits (T : in out Lexer_Test) is
       --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-ooutput.txt"));
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-n5"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
-      Assert_Token_Count (Result.Tokens, 2, "Option and value");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "o", "Option");
-      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "output.txt", "Attached value");
-   end Test_Short_Option_With_Attached_Value;
+      Assert_Token_Count (Result.Tokens, 2, "Two short options");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "n", "First cluster character");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "5", "Digit is a short option here");
+   end Test_Short_Option_Cluster_Digits;
 
    procedure Test_Short_Option_With_Equals_Value (T : in out Lexer_Test) is
       --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
@@ -1104,6 +1109,154 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Colon_Not_Valid;
 
    ---------------------------------------------------------------------------
+   --  Capacity (W1-RA, llr_8_parse.50)
+   ---------------------------------------------------------------------------
+
+   procedure Test_Capacity_Overflow_Is_Error (T : in out Lexer_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Arg_Count : constant Natural := Tok.Max_Tokens + 1;
+      Args      : SV.Vector := SV.Empty_Vector (SV.Capacity_Range (Arg_Count));
+      Result    : Tokenize_Result;
+   begin
+      for I in 1 .. Arg_Count loop
+         SV.Append (Args, To_String_Type ("a"));
+      end loop;
+      Result := Tokenize_Args (Args);
+      Assert (not Is_Success (Result), "a stream past Max_Tokens must be a checked error");
+      Assert (Result.Status = Status_Error, "the status must be Status_Error");
+      Assert (Is_Error (Result), "Is_Error agrees with the error variant");
+      Assert
+        (Index (Error_Of (Result).Message, To_String_Type ("limit")) > 0,
+         "the diagnostic must name the exceeded limit; got '" & As_UTF_8 (Error_Of (Result).Message) & "'");
+   end Test_Capacity_Overflow_Is_Error;
+
+   procedure Test_Short_Cluster_No_Exception (T : in out Lexer_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Cluster_Len : constant := 60;
+      Cluster     : String (1 .. Cluster_Len);
+      Defs        : Lexer_Option_Def_Array (1 .. Cluster_Len);
+      Args        : SV.Vector := SV.Empty_Vector (SV.Capacity_Range (1));
+      Result      : Tokenize_Result;
+   begin
+      for I in 1 .. Cluster_Len loop
+         declare
+            C : Character;
+         begin
+            if I <= 26 then
+               C := Character'Val (Character'Pos ('a') + I - 1);
+            elsif I <= 52 then
+               C := Character'Val (Character'Pos ('A') + I - 27);
+            else
+               C := Character'Val (Character'Pos ('0') + I - 53);
+            end if;
+            Cluster (I) := C;
+            Defs (I) := (Short_Name => Character_Type'Val (Character'Pos (C)), Requires_Value => False);
+         end;
+      end loop;
+      SV.Append (Args, To_String_Type (String'("-") & Cluster));
+      Result := Tokenize_Args_With_Options (Args, Defs);
+      Assert (Is_Success (Result), "a 60-char cluster must tokenize cleanly, no exception");
+      Assert (Natural (Tok.Length (Result.Tokens)) = Cluster_Len + 1, "60 option tokens plus the sentinel");
+   end Test_Short_Cluster_No_Exception;
+
+   ---------------------------------------------------------------------------
+   --  Declared '=' short option (W1-RB B6, llr_8_parse.22)
+   ---------------------------------------------------------------------------
+
+   --  In the option-aware cluster path, an '=' at the first position is a
+   --  declared short option, not a value separator; after a value-taking
+   --  option the '=' keeps its separator role.
+   procedure Test_Leveled_Equals_Is_Option (T : in out Lexer_Test) is
+      --@covers llr_8_parse.22
+      pragma Unreferenced (T);
+      Flag_Defs : constant Leveled_Option_Def_Array :=
+        [1 => (Def => (Short_Name => '=', Requires_Value => False), Level => 0, Inherited => True)];
+      Val_Defs  : constant Leveled_Option_Def_Array :=
+        [1 => (Def => (Short_Name => 'o', Requires_Value => True), Level => 0, Inherited => True)];
+      Equals_Arg : SV.Vector := SV.Create (10);
+      Value_Arg  : SV.Vector := SV.Create (10);
+      Eq_Result  : Tokenize_Result;
+      Val_Result : Tokenize_Result;
+   begin
+      SV.Append_String (Equals_Arg, To_String_Type ("-="));
+      Eq_Result := Tokenize_Args_Leveled (Equals_Arg, Flag_Defs, ROOT_LEVELS);
+      Assert (Is_Success (Eq_Result), "B6: -= tokenizes");
+      Assert_Token_Count (Eq_Result.Tokens, 1, "B6: -= is one option token");
+      Assert_Token (Eq_Result.Tokens, 1, Tok.Short_Option, "=", "B6: '=' is a declared short option");
+
+      SV.Append_String (Value_Arg, To_String_Type ("-o=val"));
+      Val_Result := Tokenize_Args_Leveled (Value_Arg, Val_Defs, ROOT_LEVELS);
+      Assert (Is_Success (Val_Result), "B6: -o=val tokenizes");
+      Assert_Token_Count (Val_Result.Tokens, 2, "B6: option and value");
+      Assert_Token (Val_Result.Tokens, 1, Tok.Short_Option, "o", "B6: option o");
+      Assert_Token (Val_Result.Tokens, 2, Tok.Option_Value, "val", "B6: separator role kept for a value option");
+   end Test_Leveled_Equals_Is_Option;
+
+   ---------------------------------------------------------------------------
+   --  Quoted fragments and explicit empty words (W1-RB B7/T4,
+   --  llr_8_parse.1, llr_8_parse.48)
+   ---------------------------------------------------------------------------
+
+   --  An explicitly quoted empty word is an Argument token, not dropped,
+   --  also after --; unquoted whitespace still separates without producing
+   --  empty words.
+   procedure Test_Quoted_Empty_Word_Is_Argument (T : in out Lexer_Test) is
+      --@covers llr_8_parse.1 llr_8_parse.48
+      pragma Unreferenced (T);
+      Between : constant Tokenize_Result := Tokenize (To_String_Type ("a " & '"' & '"' & " b"));
+      Operand : constant Tokenize_Result := Tokenize (To_String_Type ("-- " & '"' & '"'));
+      Spaced  : constant Tokenize_Result := Tokenize (To_String_Type ("a  b"));
+   begin
+      Assert (Is_Success (Between), "B7: a '' b tokenizes");
+      Assert_Token_Count (Between.Tokens, 3, "B7: the empty quoted word is kept");
+      Assert_Token (Between.Tokens, 1, Tok.Argument, "a", "B7: first argument");
+      Assert_Token (Between.Tokens, 2, Tok.Argument, "", "B7: explicit empty quoted word");
+      Assert_Token (Between.Tokens, 3, Tok.Argument, "b", "B7: third argument");
+
+      Assert (Is_Success (Operand), "B7: -- '' tokenizes");
+      Assert_Token_Count (Operand.Tokens, 2, "B7: delimiter and empty operand");
+      Assert_Token (Operand.Tokens, 1, Tok.Delimiter, "--", "B7: delimiter");
+      Assert_Token (Operand.Tokens, 2, Tok.Argument, "", "B7: empty operand after --");
+
+      Assert (Is_Success (Spaced), "B7: two spaces do not make an empty word");
+      Assert_Token_Count (Spaced.Tokens, 2, "B7: two spaces give two arguments");
+   end Test_Quoted_Empty_Word_Is_Argument;
+
+   --  Quote transitions happen anywhere in a word; the word continues past a
+   --  closing quote until unquoted whitespace or end of input.
+   procedure Test_Quoted_Fragment_In_Word (T : in out Lexer_Test) is
+      --@covers llr_8_parse.1
+      pragma Unreferenced (T);
+      Prefixed : constant Tokenize_Result :=
+        Tokenize (To_String_Type ('"' & "a" & '"' & "b"));
+      Infixed  : constant Tokenize_Result :=
+        Tokenize (To_String_Type ("a" & '"' & "b c" & '"'));
+      Attached : constant Tokenize_Result :=
+        Tokenize (To_String_Type ("--opt=" & '"' & "a b" & '"'));
+      Unterminated : constant Tokenize_Result := Tokenize (To_String_Type ('"' & "abc"));
+   begin
+      Assert (Is_Success (Prefixed), "T4: quoted prefix tokenizes");
+      Assert_Token_Count (Prefixed.Tokens, 1, "T4: quoted prefix stays one word");
+      Assert_Token (Prefixed.Tokens, 1, Tok.Argument, "ab", "T4: quote transitions inside a word");
+
+      Assert (Is_Success (Infixed), "T4: quoted infix tokenizes");
+      Assert_Token_Count (Infixed.Tokens, 1, "T4: quoted infix stays one word");
+      Assert_Token (Infixed.Tokens, 1, Tok.Argument, "ab c", "T4: unquoted then quoted fragment");
+
+      Assert (Is_Success (Attached), "T4: --opt quoted value tokenizes");
+      Assert_Token_Count (Attached.Tokens, 2, "T4: option and quoted value");
+      Assert_Token (Attached.Tokens, 1, Tok.Long_Option, "opt", "T4: option opt");
+      Assert_Token (Attached.Tokens, 2, Tok.Option_Value, "a b", "T4: quoted attached value");
+
+      --  Unterminated quote: the existing behavior (consume to end of input)
+      --  is kept; stated in the W1-RB report.
+      Assert (Is_Success (Unterminated), "T4: unterminated quote still succeeds");
+      Assert_Token (Unterminated.Tokens, 1, Tok.Argument, "abc", "T4: unterminated quote keeps the text");
+   end Test_Quoted_Fragment_In_Word;
+
+   ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
 
@@ -1122,7 +1275,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("Test_Multiple_Short_Options", Test_Multiple_Short_Options'Access));
       Result.Add_Test (Caller.Create ("Test_Combined_Short_Options", Test_Combined_Short_Options'Access));
       Result.Add_Test
-        (Caller.Create ("Test_Short_Option_With_Attached_Value", Test_Short_Option_With_Attached_Value'Access));
+        (Caller.Create ("Test_Short_Option_Cluster_Digits", Test_Short_Option_Cluster_Digits'Access));
       Result.Add_Test
         (Caller.Create ("Test_Short_Option_With_Equals_Value", Test_Short_Option_With_Equals_Value'Access));
 
@@ -1213,6 +1366,19 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("Test_Double_Dash_Not_Short_Option", Test_Double_Dash_Not_Short_Option'Access));
       Result.Add_Test (Caller.Create ("Test_Semicolon_Not_Valid", Test_Semicolon_Not_Valid'Access));
       Result.Add_Test (Caller.Create ("Test_Colon_Not_Valid", Test_Colon_Not_Valid'Access));
+
+      --  Capacity (W1-RA, llr_8_parse.50)
+      Result.Add_Test
+        (Caller.Create ("050: past Max_Tokens is a checked lexer error", Test_Capacity_Overflow_Is_Error'Access));
+      Result.Add_Test
+        (Caller.Create ("050: 60-char short cluster tokenizes cleanly", Test_Short_Cluster_No_Exception'Access));
+
+      --  Declared '=' and quoted fragments (W1-RB B6/B7/T4)
+      Result.Add_Test (Caller.Create ("022: a declared '=' short option tokenizes", Test_Leveled_Equals_Is_Option'Access));
+      Result.Add_Test
+        (Caller.Create ("030: an explicit empty quoted word is kept", Test_Quoted_Empty_Word_Is_Argument'Access));
+      Result.Add_Test
+        (Caller.Create ("001: quote transitions inside a word", Test_Quoted_Fragment_In_Word'Access));
 
       return Result;
    end Suite;

@@ -24,11 +24,14 @@
 --
 --  See ADR-0007 for architectural rationale on lexer/parser separation.
 
+with String_Types; use String_Types;
+
 package Aclida.CLI.Parsing
   with SPARK_Mode
 is
 
-   pragma Pure;
+   --  This package is not Pure: it holds Parse_Diagnostic, whose Message and
+   --  Token are String_Type (anystrings is not a pure unit).
 
    --  Where a token comes from on the command line (ADR-0030): Arg is the
    --  index of its element in the argv vector given to the lexer (0 when
@@ -42,5 +45,35 @@ is
    end record;
 
    No_Loc : constant Source_Loc := (others => <>);
+
+   ---------------------------------------------------------------------------
+   --  One parsing error channel (W1-RD)
+   ---------------------------------------------------------------------------
+
+   --  What a parse or lexer error is about.  Every literal has a producer:
+   --  the lexer raises Error_Too_Many_Arguments on a capacity overflow; the
+   --  parser raises it for its own capacity and collector overflows,
+   --  Error_Unknown_Option, Error_Missing_Value and Error_Unexpected_Value.
+   --  There is no "no error" literal: a diagnostic exists only when a result
+   --  is in its error variant (ADR-0030 amendment, Track 2 W1-RD).
+   --  @relation(FUNC-DIAG-001)
+   type Parse_Error_Kind is
+     (Error_Unknown_Option,     --  an option token that matches no definition
+      Error_Missing_Value,      --  a value-taking option without a value
+      Error_Too_Many_Arguments, --  token/node/collector capacity exceeded
+      Error_Unexpected_Value);  --  an attached value on a value-less flag
+
+   --  The single shape a parsing failure is reported through: it cannot be
+   --  built without a kind and a message, and it carries the faulty token
+   --  (its text without dashes for an option), its argv location and the
+   --  token index.  @relation(FUNC-DIAG-001)
+   type Parse_Diagnostic is record
+      Kind     : Parse_Error_Kind;
+      Message  : String_Type;
+      Token    : String_Type := Empty_String;
+      Is_Long  : Boolean := False;
+      Loc      : Source_Loc := No_Loc;
+      Position : Natural := 0;
+   end record;
 
 end Aclida.CLI.Parsing;

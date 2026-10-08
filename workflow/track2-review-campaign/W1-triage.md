@@ -1,0 +1,96 @@
+# W1 triage — parsing core (libs/common + cli parsing) @ 193bce1
+
+Reviewers (all `ok`, fresh contexts, worktree left clean):
+
+| Reviewer | Verdict | P0 | P1 | P2 | P3 | Raw report |
+|---|---|---|---|---|---|---|
+| pi/gpt-5.6-terra (correctness) | DO NOT SHIP (3) | 3 | 0 | 0 | 0 | `W1-review-terra.json` |
+| codex/gpt-6.1-sol (logic/edges) | DO NOT SHIP (4) | 0 | 4 | 1 | 0 | `W1-review-sol.json` |
+| claude/claude-opus-5-5 (API) | DO NOT SHIP (4) | 0 | 4 | 6 | 7 | `W1-review-opus.json` |
+
+Merge script (`review-orchestrator.mjs merge` + `triage`, severity map
+P0→critical, P1→high, P2→medium, P3→low; inputs in `orchestrator-input/`):
+25 raw findings, 25 unique by its strict title rule (no textual duplicate),
+buckets blocking 10 / needs_attention 8 / monitor 7. The script's dedupe is
+textual only; the clusters below group findings about the SAME defect by hand,
+keeping each reviewer's id, priority and confidence (none dropped). A cluster
+takes its highest priority.
+
+## Blocking — P0/P1 → remediation now (no human gate)
+
+| Cluster | Defect | Findings (reviewer:id priority/confidence) | Batch |
+|---|---|---|---|
+| B1 | Lexer appends tokens to the bounded `Max_Tokens` vector without a capacity check (string `Tokenize` and production `Tokenize_Args_Leveled`, incl. long short-option clusters) → run-time failure on caller input (AoRTE) | terra:F1 P0/high; opus:F1 P1/high | W1-RA |
+| B2 | Parse tree hard-coded `Max_Nodes = 500` (< `Max_Tokens` default 1000, max 10000); parser adds nodes without capacity check → ~495 positionals violate `Process_Token`/`Add_*` Pre | terra:F2 P0/high; opus:F2 P1/high | W1-RA |
+| B3 | Collector mode calls `Add_Unknown` past `MAX_UNKNOWN_PARAMETERS` (64) → Pre violation on the 65th unknown option | terra:F3 P0/high; opus:F3 P1/high (corroborated) | W1-RA |
+| B4 | `To_Integer`/`To_Long_Integer`/`To_Long_Long_Integer` reject in-range values Vaton returns as `Big_Integer` (19+ digits, e.g. `Long_Long_Integer'Last`) | sol:F1 P1/high | W1-RC |
+| B5 | `To_Fixed` range check in `Long_Float` rounds the bound, accepts a value above `'Last`, then the conversion raises `Constraint_Error` | sol:F2 P1/high; opus:F8 P2/medium (corroborated) | W1-RC |
+| B6 | Option-aware tokenizer treats `=` at the first cluster position as a value separator, so a declared short option `-=` (permitted, llr_8_parse.22) never tokenizes | sol:F3 P1/high | W1-RB |
+| B7 | String `Tokenize` drops explicit empty quoted words (`a "" b`, `-- ""`), unlike the argv path | sol:F4 P1/high | W1-RB |
+| B8 | A flag with an attached value (`--verbose=x`, `-v=x`) silently records the flag and turns the value into an extra positional | opus:F4 P1/medium | W1-RB |
+
+Orchestrator verification (raw code read, not summaries): B2 `ast.ads:308`
+`Max_Nodes : constant := 500;`, `alire.toml:11` `Max_Tokens ... last = 10000,
+default = 1000`; B3 `parser.adb:658` unguarded `AST.Add_Unknown`; B6
+`lexer.adb:377-383` the `'='` branch runs before any short-option lookup at
+`Pos = 2`; B8 `parser.adb:292-294` a standalone `Option_Value` becomes an
+argument. B1/B4/B5/B7 rest on the quoted evidence; each batch must first
+REPRODUCE the defect with a failing test — a finding whose test passes on the
+baseline is reported as refuted, not "fixed".
+
+### Orchestrator rulings for the remediation (the human may override)
+
+- R-1 (B1-B3): a capacity overflow is a defined, checked failure, never a
+  run-time error. The lexer returns `Status_Error`, the parser `Parse_Error`
+  with a new `Error_Too_Many_Arguments` kind; `Run` ends with the usage-error
+  code and a diagnostic naming the limit. The production caller
+  (`root_command.adb` ~2929-2931) checks the lexer status (today it ignores
+  it, opus:F5). `Max_Nodes` is derived from the crate config so the tree holds
+  at least `Max_Tokens` nodes. Requirement-touching: one new LLR in
+  `llr_8_parse` via the llr task spec (no LLR states a capacity limit today).
+- R-2 (B8): a flag given an attached value is a parse error (usage code,
+  "option '--x' does not take a value"), not `--flag=false` boolean syntax —
+  no requirement grants that syntax; llr_8_parse.21 allows an attached value
+  only on the LAST cluster character when it takes one.
+- B7 is fixed in the string pipeline even though opus:F7 (P2, below) proposes
+  deleting that pipeline: if the human takes F7, B7's fix goes with it.
+
+### Batches
+
+| Batch | Clusters | Files | Worktree / branch | Order |
+|---|---|---|---|---|
+| W1-RA | B1, B2, B3 | lexer, parser, ast (+ root_command caller), llr_8_parse | `track2-w1-ra` / `track2/w1-ra-capacity` | now |
+| W1-RC | B4, B5 | libs/common conversion | `track2-w1-rc` / `track2/w1-rc-conversion` | now (disjoint files) |
+| W1-RB | B6, B7, B8 | lexer, parser | branches off W1-RA's head | after W1-RA (same files) |
+
+Cap: one remediation attempt per finding; a red gate escalates to the human.
+Fix diffs get a fresh Terra re-review before the wave closes.
+
+## Human triage gate — P2/P3 (which to take)
+
+P2 (should fix, not blocking):
+
+| Id | Finding | Reviewer | Conf. |
+|---|---|---|---|
+| T1 | Unreachable error channels (`Status_Error`, `Parse_Incomplete`, `State_Error`, `Error_Other`); production ignores `Lex_Result.Status` — W1-RA wires the capacity failure into the first two, the rest stays dead | opus:F5 | high |
+| T2 | Three unrelated error-channel shapes (Aclida.Results vs Tokenize_Result vs Parse_Result); `Parse_Result` lacks a Status↔Error_Kind invariant; `Parse_String` builds `Parse_Error` with `Error_None` | opus:F6 | high |
+| T3 | Unused second pipeline (string `Tokenize`/`Parse`/`Parse_String`/`Tokenize_Args`/`Tokenize_Args_With_Options`), dead helpers, public internal state types, diverging cluster rules (`-n5`) | opus:F7 | high |
+| T4 | Quoted fragments inside a word (`"a"b`, `a"b c"`, `--opt="a b"`) split or keep quotes in the string tokenizer | sol:F5 | high |
+| T5 | Non-generic `To_Integer` family does not trim spaces while the generics do; stale per-function comment | opus:F9 | medium |
+| T6 | `--no-color` binds as negation of `color` when a flag `no-color` is also declared (declaration-order tie) | opus:F10 | medium |
+
+P3 (notes):
+
+| Id | Finding | Reviewer |
+|---|---|---|
+| N1 | `Get_Option_Value` conflates absent / empty / bare optional value, returns the first occurrence (vs Last_Wins) | opus:F11 |
+| N2 | `Parse` Post is a tautology; constructor Posts incomplete | opus:F12 |
+| N3 | Container equalities ignore fields while documented as "all fields" | opus:F13 |
+| N4 | `Parse_Tree` public mutable record with redundant counters, no invariant | opus:F14 |
+| N5 | `Integer_Vectors` unused; duplicate String_Vectors wrappers; two constructors with different default capacities | opus:F15 |
+| N6 | `Tokenize_Args_Leveled` treats argv beyond `Levels'Range` as level 0 instead of a Pre | opus:F16 |
+| N7 | Stale package headers (parser "future", `Aclida.Strings`, old SPARK status) | opus:F17 |
+
+Suggested grouping if taken: T1+T2+N2+N4 (error-channel/API shape, one
+design batch — likely an ADR touch), T3+T4 (decide the string pipeline: delete
+it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).

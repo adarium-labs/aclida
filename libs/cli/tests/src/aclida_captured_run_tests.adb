@@ -18,6 +18,9 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Parsing.AST;
+with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Parsing.Tokens;
 with Aclida.Terminal;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
@@ -26,9 +29,12 @@ with Aclida_Occurrence_Test_Support;
 package body Aclida_Captured_Run_Tests is
 
    package Args renames Aclida.CLI.Arguments;
+   package AST renames Aclida.CLI.Parsing.AST;
    package Cmd renames Aclida.CLI.Command;
    package Occ renames Aclida_Occurrence_Test_Support;
+   package Par renames Aclida.CLI.Parsing.Parser;
    package Term renames Aclida.Terminal;
+   package Tok renames Aclida.CLI.Parsing.Tokens;
 
    use type Root.Exit_Code;
 
@@ -372,6 +378,140 @@ package body Aclida_Captured_Run_Tests is
          raise;
    end Test_Install_Without_Shell;
 
+   --  @relation(FUNC-CMD-022) @relation(FUNC-PARSE-001)
+   procedure Test_Too_Many_Arguments_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      N    : constant Natural := Tok.Max_Tokens + 1;
+      Args : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (N));
+   begin
+      for I in 1 .. N loop
+         Str_Vec.Append (Args, +"a");
+      end loop;
+      declare
+         R : constant Captured_Run := Run_Captured (App, Args);
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "past Max_Tokens must be a usage error");
+         Assert (Has (R.Stderr, "too many command-line arguments"), "stderr names the failure; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "limit 1000"), "stderr names the limit; got: " & R.Stderr);
+      end;
+   end Test_Too_Many_Arguments_Is_Usage_Error;
+
+   --  65 surplus positional operands after "--" exceed the collector
+   --  capacity: the run ends with the usage-error status and the
+   --  limit-naming diagnostic, without collecting any of them and without
+   --  running a handler (llr_8_parse.50; RRA-F1).
+   --  @relation(FUNC-PARSE-023)
+   procedure Test_Collector_Surplus_Overflow_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Count : constant Natural := AST.MAX_UNKNOWN_PARAMETERS + 1;
+      Args  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Count + 1));
+   begin
+      Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
+      Str_Vec.Append (Args, +"--");
+      for I in 1 .. Count loop
+         Str_Vec.Append (Args, +"a");
+      end loop;
+      declare
+         R : constant Captured_Run := Run_Captured (App, Args);
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "a surplus load past the collector capacity is a usage error");
+         Assert (Has (R.Stderr, "too many unknown parameters"), "stderr names the failure; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "limit 64"), "stderr names the limit; got: " & R.Stderr);
+         Assert (not Occ.Root_Ran, "no handler may run on a collector overflow");
+      end;
+   end Test_Collector_Surplus_Overflow_Is_Usage_Error;
+
+   --  65 out-of-scope occurrences exceed the collector capacity: same checked
+   --  usage failure (llr_8_parse.50; RRA-F1).
+   --  @relation(FUNC-PARSE-027)
+   procedure Test_Collector_Out_Of_Scope_Overflow_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Sub_Id : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Subopt : constant Args.Argument_Access :=
+        Occ.String_Args.Create_Option (Long_Name => +"subopt", Description => +"sub-only option");
+      Count  : constant Natural := AST.MAX_UNKNOWN_PARAMETERS + 1;
+      Args   : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (2 * Count + 2));
+   begin
+      Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
+      Root.Add_Option (App, Sub_Id, Subopt);
+      for I in 1 .. Count loop
+         Str_Vec.Append (Args, +"--subopt");
+         Str_Vec.Append (Args, +"v");
+      end loop;
+      Str_Vec.Append (Args, +"sub");
+      declare
+         R : constant Captured_Run := Run_Captured (App, Args);
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "an out-of-scope load past the collector capacity is a usage error");
+         Assert (Has (R.Stderr, "too many unknown parameters"), "stderr names the failure; got: " & R.Stderr);
+         Assert (Has (R.Stderr, "limit 64"), "stderr names the limit; got: " & R.Stderr);
+         Assert (not Occ.Sub_Ran, "no handler may run on a collector overflow");
+      end;
+   end Test_Collector_Out_Of_Scope_Overflow_Is_Usage_Error;
+
+   --  Exactly the collector capacity of surplus operands is still accepted and
+   --  fully collected (llr_8_parse.50).
+   --  @relation(FUNC-PARSE-023)
+   procedure Test_Collector_Surplus_At_Capacity_Succeeds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Count : constant Natural := AST.MAX_UNKNOWN_PARAMETERS;
+      Args  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Count + 1));
+   begin
+      Root.Set_Unknown_Parameter_Mode (App, Par.Mode_Collector);
+      Str_Vec.Append (Args, +"--");
+      for I in 1 .. Count loop
+         Str_Vec.Append (Args, +"a");
+      end loop;
+      declare
+         R : constant Captured_Run := Run_Captured (App, Args);
+      begin
+         Assert (R.Code = Root.Exit_Success, "exactly the collector capacity is valid; stderr: " & R.Stderr);
+         Assert (Occ.Root_Ran, "the root handler must run at the boundary");
+         Assert
+           (Occ.Handler_Unknown_Count = Count,
+            "all 64 surplus operands are collected, got" & Natural'Image (Occ.Handler_Unknown_Count));
+      end;
+   end Test_Collector_Surplus_At_Capacity_Succeeds;
+
+   --  A flag declared without a value given an attached value from the same
+   --  argv element ends the run with the usage-error status and a diagnostic
+   --  naming the flag (W1-RB B8, llr_8_parse.51).
+   --  @relation(FUNC-PARSE-001)
+   procedure Test_Flag_Attached_Value_Is_Usage_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.51
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Verbose : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"verbose", Short_Name => 'v', Description => +"Verbose output");
+   begin
+      Root.Add_Flag (App, Verbose);
+      declare
+         Long_Run : constant Captured_Run := Run_Captured (App, "--verbose=x");
+      begin
+         Assert (Long_Run.Code = Root.Exit_Usage_Error, "--verbose=x must be a usage error");
+         Assert
+           (Has (Long_Run.Stderr, "option '--verbose' does not take a value"),
+            "stderr names the flag; got: " & Long_Run.Stderr);
+         Assert (not Occ.Root_Ran, "no handler may run on an unexpected value");
+      end;
+      declare
+         Short_Run : constant Captured_Run := Run_Captured (App, "-v=x");
+      begin
+         Assert (Short_Run.Code = Root.Exit_Usage_Error, "-v=x must be a usage error");
+         Assert
+           (Has (Short_Run.Stderr, "option '-v' does not take a value"),
+            "stderr names the short flag; got: " & Short_Run.Stderr);
+      end;
+   end Test_Flag_Attached_Value_Is_Usage_Error;
+
    overriding
    procedure Register_Tests (T : in out Integration_Test) is
       use AUnit.Test_Cases;
@@ -410,6 +550,26 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Install_Without_Shell'Access,
           AUnit.Format ("AC5 / FUNC-PARSE-027 AC14: completion --install without shell")));
+      Add_Routine
+        (T,
+         (Test_Too_Many_Arguments_Is_Usage_Error'Access,
+          AUnit.Format ("050: > Max_Tokens is a checked usage error naming the limit")));
+      Add_Routine
+        (T,
+         (Test_Collector_Surplus_Overflow_Is_Usage_Error'Access,
+          AUnit.Format ("050: 65 surplus operands overflow the collector (usage error)")));
+      Add_Routine
+        (T,
+         (Test_Collector_Out_Of_Scope_Overflow_Is_Usage_Error'Access,
+          AUnit.Format ("050: 65 out-of-scope occurrences overflow the collector (usage error)")));
+      Add_Routine
+        (T,
+         (Test_Collector_Surplus_At_Capacity_Succeeds'Access,
+          AUnit.Format ("050: 64 surplus operands fill the collector exactly")));
+      Add_Routine
+        (T,
+         (Test_Flag_Attached_Value_Is_Usage_Error'Access,
+          AUnit.Format ("051: a flag given an attached value is a usage error naming the flag")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

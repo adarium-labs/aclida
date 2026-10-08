@@ -19,6 +19,12 @@ is
    CR_CT : constant Character_Type := Character_Type'Val (13);
 
    ---------------------------------------------------------------------------
+   --  Error_Of Implementation
+   ---------------------------------------------------------------------------
+
+   function Error_Of (Result : Tokenize_Result) return Parse_Diagnostic is (Result.Error);
+
+   ---------------------------------------------------------------------------
    --  Internal Helper Functions
    ---------------------------------------------------------------------------
 
@@ -35,26 +41,70 @@ is
       return 0;
    end Find_Char;
 
-   function Is_Flag_Like_Char (C : Character_Type) return Boolean
-   is (C in 'a' .. 'z'
-       or else C in 'A' .. 'Z'
-       or else C = '_'
-       or else C = '?'
-       or else C = '@'
-       or else C = '+'
-       or else C = '#'
-       or else C = '!');
-
+   --  True when every character of S can stand as a short option of a
+   --  cluster (the declaration-free rule, T3): the same predicate the
+   --  declaration-aware tokenizer applies per character, so the two
+   --  pipelines agree on -n5 (Short n, Short 5).
    function All_Short_Option_Chars (S : String_Type) return Boolean is
       S_Len : constant Natural := Length (S);
    begin
       for I in 1 .. S_Len loop
-         if not Is_Flag_Like_Char (Element (S, I)) then
+         if not Is_Valid_Short_Option_Char (Element (S, I)) then
             return False;
          end if;
       end loop;
       return True;
    end All_Short_Option_Chars;
+
+   ---------------------------------------------------------------------------
+   --  Token Capacity (llr_8_parse.50)
+   ---------------------------------------------------------------------------
+
+   --  The end sentinel reserves one of the Max_Tokens slots, so at most
+   --  Max_Tokens - 1 real tokens are ever appended.  Checking against the
+   --  reserved bound keeps every Tok.Append inside the bounded vector's
+   --  Capacity contract, whatever the command line.
+   Max_Real_Tokens : constant := Tok.Max_Tokens - 1;
+
+   --  Decimal image of Value with no leading space (Integer'Image inserts
+   --  one; the diagnostic must read "limit 1000 tokens").
+   function Decimal_Image (Value : Natural) return String_Type is
+      Raw   : constant String := Natural'Image (Value);
+      First : Positive := Raw'First;
+   begin
+      while First <= Raw'Last and then Raw (First) = ' ' loop
+         First := First + 1;
+      end loop;
+      return To_String_Type (Raw (First .. Raw'Last));
+   end Decimal_Image;
+
+   --  The diagnostic of a lexer capacity overflow; it names the limit.
+   function Capacity_Error_Message return String_Type
+   is (To_String_Type (String'("too many command-line arguments (limit "))
+       & Decimal_Image (Tok.Max_Tokens)
+       & To_String_Type (String'(" tokens)")));
+
+   --  The one error shape the lexer builds: a capacity overflow names its
+   --  kind and message; there is no token to point at.
+   function Capacity_Diagnostic (Position : Natural) return Parse_Diagnostic
+   is ((Kind     => Error_Too_Many_Arguments,
+        Message  => Capacity_Error_Message,
+        Token    => Empty_String,
+        Is_Long  => False,
+        Loc      => No_Loc,
+        Position => Position));
+
+   --  Append Item when a real-token slot is free; Appended is False once
+   --  the capacity is reached, leaving the vector untouched.
+   procedure Append_Token (Tokens : in out Tok.Token_Vector; Item : Tok.Token; Appended : out Boolean) is
+   begin
+      if Natural (Tok.Length (Tokens)) < Max_Real_Tokens then
+         Tok.Append (Tokens, Item);
+         Appended := True;
+      else
+         Appended := False;
+      end if;
+   end Append_Token;
 
    ---------------------------------------------------------------------------
    --  Looks_Like_Negative_Number Implementation
@@ -118,7 +168,13 @@ is
    --  Extract_Word Implementation
    ---------------------------------------------------------------------------
 
-   procedure Extract_Word (Input : String_Type; Start_Pos : Positive; End_Pos : out Natural; Word : out String_Type) is
+   procedure Extract_Word
+     (Input    : String_Type;
+      Start_Pos : Positive;
+      End_Pos  : out Natural;
+      Word     : out String_Type;
+      Had_Word : out Boolean)
+   is
       Input_Len : constant Natural := Length (Input);
       Pos       : Natural := Start_Pos;
       Result    : String_Type := Empty_String;
@@ -129,16 +185,19 @@ is
    begin
       End_Pos := 0;
       Word := Empty_String;
+      Had_Word := False;
 
       if Start_Pos > Input_Len then
          return;
       end if;
 
-      if Element (Input, Pos) = '"' or else Element (Input, Pos) = ''' then
-         In_Quote := True;
-         Quote_Ch := Element (Input, Pos);
-         Pos := Pos + 1;
+      --  A word is present whenever the caller starts at a non-whitespace
+      --  position, even when its decoded text is empty (an explicitly
+      --  quoted empty word, B7/llr_8_parse.48).
+      if Is_Whitespace (Element (Input, Pos)) then
+         return;
       end if;
+      Had_Word := True;
 
       while Pos <= Input_Len loop
          C := Element (Input, Pos);
@@ -162,11 +221,16 @@ is
             Escaped := True;
          elsif In_Quote then
             if C = Quote_Ch then
-               Pos := Pos + 1;
-               exit;
+               --  A closing quote ends the quoted fragment, not the word:
+               --  the word continues until unquoted whitespace or end of
+               --  input (T4).
+               In_Quote := False;
             else
                Result := Result & C;
             end if;
+         elsif C = '"' or else C = ''' then
+            In_Quote := True;
+            Quote_Ch := C;
          elsif Is_Whitespace (C) then
             exit;
          else
@@ -187,69 +251,12 @@ is
    end Extract_Word;
 
    ---------------------------------------------------------------------------
-   --  Process_Quoted_String Implementation
-   ---------------------------------------------------------------------------
-
-   procedure Process_Quoted_String
-     (Input        : String_Type;
-      Start_Pos    : Positive;
-      Quote_Char   : Character_Type;
-      End_Pos      : out Positive;
-      Result_Value : out String_Type)
-   is
-      Input_Len : constant Natural := Length (Input);
-      Pos       : Positive := Start_Pos;
-      Result    : String_Type := Empty_String;
-      Escaped   : Boolean := False;
-      C         : Character_Type;
-   begin
-      End_Pos := Start_Pos;
-      Result_Value := Empty_String;
-
-      while Pos <= Input_Len loop
-         C := Element (Input, Pos);
-
-         if Escaped then
-            case C is
-               when 'n'    =>
-                  Result := Result & LF_CT;
-
-               when 't'    =>
-                  Result := Result & HT_CT;
-
-               when 'r'    =>
-                  Result := Result & CR_CT;
-
-               when others =>
-                  Result := Result & C;
-            end case;
-            Escaped := False;
-         elsif C = '\' and then Quote_Char = '"' then
-            Escaped := True;
-         elsif C = Quote_Char then
-            End_Pos := Pos;
-            Result_Value := Result;
-            return;
-         else
-            Result := Result & C;
-         end if;
-
-         Pos := Pos + 1;
-
-         pragma Loop_Invariant (Pos >= Start_Pos + 1);
-         pragma Loop_Invariant (Pos <= Input_Len + 1);
-      end loop;
-
-      End_Pos := Input_Len;
-      Result_Value := Result;
-   end Process_Quoted_String;
-
-   ---------------------------------------------------------------------------
    --  Process_Long_Option Implementation
    ---------------------------------------------------------------------------
 
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector;
+      Success : out Boolean)
    is
       pragma Unreferenced (Context);
       Name_Start : constant Positive := 3;
@@ -257,14 +264,18 @@ is
       Eq_Pos     : Natural;
       Opt_Name   : String_Type;
       Opt_Value  : String_Type;
+      Appended   : Boolean;
    begin
+      Success := True;
+
       --  Find '=' in the option name part (positions 3..Arg_Len)
       Eq_Pos := Find_Char (Slice (Arg, Name_Start, Arg_Len), '=');
 
       if Eq_Pos = 0 then
          --  No value, just the option name
          Opt_Name := Slice (Arg, Name_Start, Arg_Len);
-         Tok.Append (Result_Tokens, Tok.Make_Long_Option (Opt_Name));
+         Append_Token (Result_Tokens, Tok.Make_Long_Option (Opt_Name), Appended);
+         Success := Appended;
       else
          --  Eq_Pos is relative to the slice starting at Name_Start
          --  Absolute position in Arg: Name_Start + Eq_Pos - 1
@@ -277,8 +288,13 @@ is
             else
                Opt_Value := Empty_String;
             end if;
-            Tok.Append (Result_Tokens, Tok.Make_Long_Option (Opt_Name));
-            Tok.Append (Result_Tokens, Tok.Make_Option_Value (Opt_Value));
+            Append_Token (Result_Tokens, Tok.Make_Long_Option (Opt_Name), Appended);
+            if not Appended then
+               Success := False;
+               return;
+            end if;
+            Append_Token (Result_Tokens, Tok.Make_Option_Value (Opt_Value), Appended);
+            Success := Appended;
          end;
       end if;
    end Process_Long_Option;
@@ -289,18 +305,27 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector;
+      Success : out Boolean)
    is
       pragma Unreferenced (Context);
       Arg_Len   : constant Natural := Length (Arg);
       First_Opt : constant Character_Type := Element (Arg, 2);
+      Appended  : Boolean;
    begin
+      Success := True;
+
       if not Is_Valid_Short_Option_Char (First_Opt) then
-         Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg));
+         Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
+         Success := Appended;
          return;
       end if;
 
-      Tok.Append (Result_Tokens, Tok.Make_Short_Option (First_Opt));
+      Append_Token (Result_Tokens, Tok.Make_Short_Option (First_Opt), Appended);
+      if not Appended then
+         Success := False;
+         return;
+      end if;
 
       if 2 >= Arg_Len then
          return;
@@ -312,19 +337,25 @@ is
       begin
          if Element (Remainder, 1) = '=' then
             if Rem_Len > 1 then
-               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Slice (Remainder, 2, Rem_Len)));
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Remainder, 2, Rem_Len)), Appended);
             else
-               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Empty_String));
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Empty_String), Appended);
             end if;
+            Success := Appended;
             return;
          end if;
 
          if All_Short_Option_Chars (Remainder) then
             for I in 1 .. Rem_Len loop
-               Tok.Append (Result_Tokens, Tok.Make_Short_Option (Element (Remainder, I)));
+               Append_Token (Result_Tokens, Tok.Make_Short_Option (Element (Remainder, I)), Appended);
+               if not Appended then
+                  Success := False;
+                  return;
+               end if;
             end loop;
          else
-            Tok.Append (Result_Tokens, Tok.Make_Option_Value (Remainder));
+            Append_Token (Result_Tokens, Tok.Make_Option_Value (Remainder), Appended);
+            Success := Appended;
          end if;
       end;
    end Process_Short_Options;
@@ -338,7 +369,8 @@ is
      (Arg           : String_Type;
       Context       : in out Lexer_Context;
       Result_Tokens : in out Tok.Token_Vector;
-      Option_Defs   : Lexer_Option_Def_Array)
+      Option_Defs   : Lexer_Option_Def_Array;
+      Success       : out Boolean)
    is
       function Requires_Value (C : Character_Type) return Boolean is
       begin
@@ -350,6 +382,9 @@ is
          return False;
       end Requires_Value;
 
+      --  '=' is a permitted short-option character (llr_8_parse.22): at the
+      --  first cluster position it is an option character when declared,
+      --  never a value separator (B6).
       function Is_Known_Option (C : Character_Type) return Boolean is
       begin
          for I in Option_Defs'Range loop
@@ -360,39 +395,46 @@ is
          return False;
       end Is_Known_Option;
 
-      pragma Unreferenced (Is_Known_Option);
-
       Arg_Len  : constant Natural := Length (Arg);
       Pos      : Positive := 2;
       Opt_Char : Character_Type;
+      Appended : Boolean;
    begin
+      Success := True;
+
       if Option_Defs'Length = 0 then
-         Process_Short_Options (Arg, Context, Result_Tokens);
+         Process_Short_Options (Arg, Context, Result_Tokens, Success);
          return;
       end if;
 
       while Pos <= Arg_Len loop
          Opt_Char := Element (Arg, Pos);
 
-         if Opt_Char = '=' then
+         if Opt_Char = '=' and then not (Pos = 2 and then Is_Known_Option ('=')) then
             if Pos < Arg_Len then
-               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)));
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
             else
-               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Empty_String));
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Empty_String), Appended);
             end if;
+            Success := Appended;
             return;
          end if;
 
          if not Is_Valid_Short_Option_Char (Opt_Char) then
             if Pos > 2 then
-               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos, Arg_Len)));
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos, Arg_Len)), Appended);
             else
-               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Arg));
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Arg), Appended);
             end if;
+            Success := Appended;
             return;
          end if;
 
-         Tok.Append (Result_Tokens, Tok.Make_Short_Option (Opt_Char));
+         Append_Token (Result_Tokens, Tok.Make_Short_Option (Opt_Char), Appended);
+         if not Appended then
+            Success := False;
+            return;
+         end if;
 
          --  A value-taking short option (required or optional value) takes
          --  the rest of its cluster, without one leading '=': -ovalue and
@@ -401,13 +443,16 @@ is
          if Requires_Value (Opt_Char) then
             if Pos + 1 <= Arg_Len and then Element (Arg, Pos + 1) = '=' then
                if Pos + 1 < Arg_Len then
-                  Tok.Append (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 2, Arg_Len)));
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 2, Arg_Len)), Appended);
                else
-                  Tok.Append (Result_Tokens, Tok.Make_Option_Value (Empty_String));
+                  Append_Token (Result_Tokens, Tok.Make_Option_Value (Empty_String), Appended);
                end if;
             elsif Pos < Arg_Len then
-               Tok.Append (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)));
+               Append_Token (Result_Tokens, Tok.Make_Option_Value (Slice (Arg, Pos + 1, Arg_Len)), Appended);
+            else
+               Appended := True;
             end if;
+            Success := Appended;
             return;
          end if;
 
@@ -423,33 +468,43 @@ is
      (Arg           : String_Type;
       Context       : in out Lexer_Context;
       Result_Tokens : in out Tok.Token_Vector;
-      Success       : out Boolean;
-      Error_Msg     : out String_Type) is
+      Success       : out Boolean)
+   is
+      Appended : Boolean;
    begin
       Success := True;
-      Error_Msg := Empty_String;
 
-      if Context.State = State_After_Delimiter then
-         Tok.Append (Result_Tokens, Tok.Make_Argument (Arg));
-         return;
-      end if;
-
-      if Is_Delimiter_String (Arg) then
-         Tok.Append (Result_Tokens, Tok.Make_Delimiter);
-         Context.State := State_After_Delimiter;
+      --  An explicitly quoted empty word is a present argument holding ""
+      --  (B7/llr_8_parse.48).
+      if Length (Arg) = 0 then
+         Append_Token (Result_Tokens, Tok.Make_Argument (Empty_String), Appended);
+         Success := Appended;
+      elsif Context.State = State_After_Delimiter then
+         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
+         Success := Appended;
+      elsif Is_Delimiter_String (Arg) then
+         Append_Token (Result_Tokens, Tok.Make_Delimiter, Appended);
+         Success := Appended;
+         if Success then
+            Context.State := State_After_Delimiter;
+         end if;
       elsif Is_Variadic_Sep_String (Arg) then
          --  @relation(FUNC-PARSE-020)
-         Tok.Append (Result_Tokens, Tok.Make_Variadic_Sep);
+         Append_Token (Result_Tokens, Tok.Make_Variadic_Sep, Appended);
+         Success := Appended;
       elsif Is_Stdio_String (Arg) then
-         Tok.Append (Result_Tokens, Tok.Make_Stdio);
+         Append_Token (Result_Tokens, Tok.Make_Stdio, Appended);
+         Success := Appended;
       elsif Is_Long_Option_String (Arg) then
-         Process_Long_Option (Arg, Context, Result_Tokens);
+         Process_Long_Option (Arg, Context, Result_Tokens, Success);
       elsif Looks_Like_Negative_Number (Arg) then
-         Tok.Append (Result_Tokens, Tok.Make_Argument (Arg));
+         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
+         Success := Appended;
       elsif Is_Short_Option_String (Arg) then
-         Process_Short_Options (Arg, Context, Result_Tokens);
+         Process_Short_Options (Arg, Context, Result_Tokens, Success);
       else
-         Tok.Append (Result_Tokens, Tok.Make_Argument (Arg));
+         Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
+         Success := Appended;
       end if;
    end Process_Argument;
 
@@ -463,13 +518,10 @@ is
       Pos     : Natural;
       End_Pos : Natural;
       Word    : String_Type;
+      Had_Word : Boolean;
       Success : Boolean;
-      Err_Msg : String_Type;
    begin
-      Result.Status := Status_Success;
       Result.Tokens := Tok.Create (Tok.Max_Tokens);
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
 
       if Is_Empty (Input) then
          Tok.Append (Result.Tokens, Tok.Make_End_Of_Input);
@@ -479,20 +531,17 @@ is
       Pos := Skip_Whitespace (Input, 1);
 
       while Pos /= 0 and then Pos <= Length (Input) loop
-         Extract_Word (Input, Pos, End_Pos, Word);
+         Extract_Word (Input, Pos, End_Pos, Word, Had_Word);
 
-         if Length (Word) > 0 then
+         if Had_Word then
             Process_Argument
               (Arg           => Word,
                Context       => Context,
                Result_Tokens => Result.Tokens,
-               Success       => Success,
-               Error_Msg     => Err_Msg);
+               Success       => Success);
 
             if not Success then
-               Result.Status := Status_Error;
-               Result.Error_Message := Err_Msg;
-               Result.Error_Position := Pos;
+               Result := (Status => Status_Error, Tokens => Result.Tokens, Error => Capacity_Diagnostic (Pos));
                return Result;
             end if;
          end if;
@@ -633,13 +682,16 @@ is
    with SPARK_Mode => Off
    is
       use Aclida.Containers.String_Vectors;
-      Result  : Tokenize_Result;
-      Context : Lexer_Context := Initial_Context;
+      Result   : Tokenize_Result;
+      Context  : Lexer_Context := Initial_Context;
+      Appended : Boolean;
+
+      procedure Fail_Overflow (Position : Natural) is
+      begin
+         Result := (Status => Status_Error, Tokens => Result.Tokens, Error => Capacity_Diagnostic (Position));
+      end Fail_Overflow;
    begin
-      Result.Status := Status_Success;
       Result.Tokens := Tok.Create (Tok.Max_Tokens);
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
 
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare
@@ -650,33 +702,76 @@ is
          begin
             if Context.State = State_After_Delimiter then
                --  After --, all args (including empty strings) are positional
-               Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
+               Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
+               if not Appended then
+                  Fail_Overflow (I);
+                  return Result;
+               end if;
             elsif Length (Arg) > 0 then
                if Is_Delimiter_String (Arg) then
-                  Tok.Append (Result.Tokens, Tok.Make_Delimiter);
+                  Append_Token (Result.Tokens, Tok.Make_Delimiter, Appended);
+                  if not Appended then
+                     Fail_Overflow (I);
+                     return Result;
+                  end if;
                   Context.State := State_After_Delimiter;
                elsif Is_Variadic_Sep_String (Arg) then
-                  Tok.Append (Result.Tokens, Tok.Make_Variadic_Sep);
+                  Append_Token (Result.Tokens, Tok.Make_Variadic_Sep, Appended);
+                  if not Appended then
+                     Fail_Overflow (I);
+                     return Result;
+                  end if;
                elsif Is_Stdio_String (Arg) then
-                  Tok.Append (Result.Tokens, Tok.Make_Stdio);
+                  Append_Token (Result.Tokens, Tok.Make_Stdio, Appended);
+                  if not Appended then
+                     Fail_Overflow (I);
+                     return Result;
+                  end if;
                elsif Is_Long_Option_String (Arg) then
-                  Process_Long_Option (Arg, Context, Result.Tokens);
+                  Process_Long_Option (Arg, Context, Result.Tokens, Appended);
+                  if not Appended then
+                     Fail_Overflow (I);
+                     return Result;
+                  end if;
                elsif Looks_Like_Negative_Number (Arg) then
-                  Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
+                  Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
+                  if not Appended then
+                     Fail_Overflow (I);
+                     return Result;
+                  end if;
                elsif Is_Short_Option_String (Arg) then
-                  Process_Short_Options_With_Defs (Arg, Context, Result.Tokens, Visible_Defs (Option_Defs, Level));
+                  Process_Short_Options_With_Defs
+                    (Arg           => Arg,
+                     Context       => Context,
+                     Result_Tokens => Result.Tokens,
+                     Option_Defs   => Visible_Defs (Option_Defs, Level),
+                     Success       => Appended);
+                  if not Appended then
+                     Fail_Overflow (I);
+                     return Result;
+                  end if;
                else
-                  Tok.Append (Result.Tokens, Tok.Make_Argument (Arg));
+                  Append_Token (Result.Tokens, Tok.Make_Argument (Arg), Appended);
+                  if not Appended then
+                     Fail_Overflow (I);
+                     return Result;
+                  end if;
                end if;
             else
                --  An empty element is a value wherever a value is expected
                --  (FUNC-PARSE-030): '-m ""', '--name ""', a positional "".
-               Tok.Append (Result.Tokens, Tok.Make_Argument (Empty_String));
+               Append_Token (Result.Tokens, Tok.Make_Argument (Empty_String), Appended);
+               if not Appended then
+                  Fail_Overflow (I);
+                  return Result;
+               end if;
             end if;
             Assign_Locations (Result.Tokens, From, Arg, I, Level);
          end;
       end loop;
 
+      --  The sentinel slot is reserved by Append_Token, so this append is
+      --  inside the bounded vector's capacity (llr_8_parse.50).
       Tok.Append (Result.Tokens, Tok.Make_End_Of_Input);
       return Result;
    end Tokenize_Args_Leveled;

@@ -1,0 +1,178 @@
+{
+  "reviewer": "claude/claude-opus-5-5",
+  "target": "W1 scope @ 193bce1",
+  "verdict": "do_not_ship",
+  "verdict_line": "VERDICT: DO NOT SHIP (blocking findings: 4)",
+  "findings": [
+    {
+      "id": "F1",
+      "priority": "P1",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-parsing-lexer.adb:653",
+      "statement": "The production tokenizer appends one or more tokens per argv element into a fixed vector of Max_Tokens (default 1000) and never checks capacity, so a long enough argv, or one long short-option cluster, raises at run time instead of returning an error (AoRTE violation from end-user input).",
+      "evidence": "lexer.adb:640 `Result.Tokens := Tok.Create (Tok.Max_Tokens);` then per element `Tok.Append (Result.Tokens, ...)` (653-674) and a loop of `Tok.Append (Result_Tokens, Tok.Make_Short_Option (...))` per cluster char (395); Tokenize_Args_Leveled is `SPARK_Mode => Off` and has no Pre on Args length; caller root_command.adb:6375 sizes Raw_Argv from `Arg_Count` (unbounded) and root_command.adb:2929-2931 passes `Lex_Result.Tokens` straight to the parser. The private contracts (`Pre => ... Tok.Length (Result_Tokens) < Tok.Max_Tokens - 50`, lexer.ads:249) do not bound a cluster of more than 50 characters either.",
+      "suggested_fix": "Check remaining capacity before every append and return Status_Error with a diagnostic (and have Classify_Levels honour it), or state a Pre on argv length that callers can prove and enforce it at the Run boundary."
+    },
+    {
+      "id": "F2",
+      "priority": "P1",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-parsing-ast.ads:309",
+      "statement": "The parse tree holds a hard-coded 500 nodes, half the configurable Max_Tokens (default 1000, up to 10000), and Parse_With_Options adds a node per token with no capacity check, so about 500 positional arguments overflow the tree at run time.",
+      "evidence": "ast.ads:309 `Max_Nodes : constant := 500;` and ast.ads:378 `procedure Add_Argument ... with Pre => Natural (Length (Tree.Nodes)) < Max_Nodes - 1`; parser.adb:465 `AST.Add_Argument (Result.Tree, Token_Value, Current_Token.Loc);` and parser.adb:502-571 call Add_Option in a loop with no check against Max_Nodes. libs/cli/alire.toml:11 `Max_Tokens = {... last = 10000, default = 1000}`.",
+      "suggested_fix": "Derive Max_Nodes from Aclida_Cli_Config (>= Max_Tokens) and have the parser return a Parse_Error when the tree is full rather than violate Add_*'s Pre."
+    },
+    {
+      "id": "F3",
+      "priority": "P1",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-parsing-parser.adb:658",
+      "statement": "In Collector mode the parser calls Add_Unknown for every unknown option without checking MAX_UNKNOWN_PARAMETERS (64), so a command line with 65 unknown options violates Add_Unknown's Pre and raises.",
+      "evidence": "parser.adb:658 `AST.Add_Unknown (Result.Tree, Collected);` with no guard; ast.ads:419-420 `procedure Add_Unknown ... with Pre => Natural (Unknown_Parameter_Vectors.Length (Tree.Unknown_Params)) < MAX_UNKNOWN_PARAMETERS;`. The downstream caller does guard its own copy (root_command.adb:5634 `exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;`), which shows the bound is known but not enforced here.",
+      "suggested_fix": "Guard the call on Unknown_Count (Result.Tree) < MAX_UNKNOWN_PARAMETERS and report overflow through Parse_Result (or drop with a recorded truncation flag)."
+    },
+    {
+      "id": "F4",
+      "priority": "P1",
+      "confidence": "medium",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-parsing-parser.adb:600",
+      "statement": "An attached value on a flag (`--verbose=false`, `-v=x`) is silently split: the flag is recorded as present and the value becomes an extra positional argument, with no diagnostic.",
+      "evidence": "Flag branch parser.adb:599-611 adds the flag and does not consume the following Option_Value token; on the next iteration that token falls to `Process_Token` (parser.adb:665), where parser.adb:292-294 `when Tok.Option_Value => --  Standalone value (shouldn't happen in normal flow, treat as arg)  AST.Add_Argument (Tree, Token_Value, Token.Loc);`. Process_Long_Option (lexer.adb:280-281) always emits Long_Option + Option_Value for `--name=value`. No root_command check for this case was found.",
+      "suggested_fix": "When a non-value definition is followed by an Option_Value token from the same argv element (Loc.Arg equal), return a Parse_Error (e.g. a new Error_Unexpected_Value kind) instead of turning the value into a positional."
+    },
+    {
+      "id": "F5",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "api",
+      "file": "libs/cli/src/aclida-cli-parsing-lexer.ads:90",
+      "statement": "The lexer and parser advertise error channels that can never fire: Tokenize_Result.Status_Error, Parse_Incomplete, State_Error and Error_Other are unreachable, and the production caller ignores Lex_Result.Status, so the real failure modes (F1-F3) have nowhere to go.",
+      "evidence": "lexer.adb:429 `Success := True;` is the only assignment to Success in Process_Argument, so Tokenize's `Result.Status := Status_Error` (lexer.adb:493) is dead; Tokenize_Args_Leveled never sets Status_Error; parser.adb:224 `Success := True;` is the only assignment in Process_Token, so parser.adb:353-358 and 673-678 are dead; Parse_Incomplete (parser.ads:126) and State_Error (parser.ads:100) are never assigned; root_command.adb:2931 uses `Lex_Result.Tokens` without testing `Lex.Is_Success (Lex_Result)`.",
+      "suggested_fix": "Either remove the unreachable statuses and states or make them carry the capacity failures, and make the caller check the lexer status."
+    },
+    {
+      "id": "F6",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "api",
+      "file": "libs/cli/src/aclida-cli-parsing-parser.ads:137",
+      "statement": "The scope uses three unrelated error-channel shapes (Aclida.Results with String_Error in libs/common, Tokenize_Result with Status/Message/Position, Parse_Result with Status plus five error fields), and Parse_Result has no invariant tying Status to Error_Kind, so incoherent results can be built and are built.",
+      "evidence": "parser.ads:137-148 `type Parse_Result is record Status ... Error_Kind : Parse_Error_Kind := Error_None; Error_Token ...; Error_Is_Long ...; Error_Loc ...` (public, no Type_Invariant/predicate); parser.adb:376-381 Parse_String returns `(Status => Parse_Error, ..., others => <>)`, which leaves Error_Kind = Error_None on an error; lexer.ads:92-97 is a separate Status/Error_Message/Error_Position shape; results.ads:46 `subtype Result is Impl.Result;` is the project-wide pattern per AGENTS.md (\"Result pattern: always Aclida.Results\").",
+      "suggested_fix": "Make Parse_Result a discriminated or private type whose error part exists only when Status = Parse_Error (or express it with Aclida.Results over a Parse_Error record), and use the same shape for the lexer."
+    },
+    {
+      "id": "F7",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "complexity",
+      "file": "libs/cli/src/aclida-cli-parsing-lexer.ads:107",
+      "statement": "A second, string-based lexing and parsing pipeline (Tokenize, Parse, Parse_String, Tokenize_Args, Tokenize_Args_With_Options) has no production user, uses different semantics (quote and escape handling, Is_Flag_Like_Char rather than Is_Valid_Short_Option_Char), and keeps internal state types in the public spec.",
+      "evidence": "Production uses only Tokenize_Args_Leveled and Parse_With_Options (root_command.adb:2929-2931); a grep of libs/ outside tests finds no other caller of `Tokenize (`, `Parse_String`, `Parse (` or `Tokenize_Args_With_Options`. Process_Quoted_String (lexer.adb:193) is never called. Is_Known_Option (lexer.adb:353-363) is dead behind `pragma Unreferenced`. Public lexer.ads:56-84 `Lexer_State` (7 states, 2 used), `Quote_Kind`, `Lexer_Context` (Current_Quote/Escape_Next/Short_Opt_Index never read; `pragma Unreferenced (Context)` at lexer.adb:254, 294). Public parser.ads:96-116 `Parser_State` and `Parser_Context`. The cluster rules diverge: `-n5` gives [Short n, Value \"5\"] through Process_Short_Options but [Short n, Short 5] through Process_Short_Options_With_Defs.",
+      "suggested_fix": "Delete the unused pipeline (or keep one test helper built on Tokenize_Args_Leveled) and move the state and context types into the private part or the body."
+    },
+    {
+      "id": "F8",
+      "priority": "P2",
+      "confidence": "medium",
+      "category": "correctness",
+      "file": "libs/common/src/aclida-conversion.adb:415",
+      "statement": "To_Fixed checks the range in Long_Float and then converts, but when Fixed_Type'Last is not exactly representable in Long_Float the check rounds up, accepts a value just above 'Last, and the conversion then raises Constraint_Error; fixed types finer than Long_Float's 15 digits also lose precision silently.",
+      "evidence": "aclida-conversion.adb:404 `Long_Float_Result : constant Long_Float_Results.Result := To_Long_Float (Source);` then 415 `if Float_Value < Long_Float (Fixed_Type'First) or else Float_Value > Long_Float (Fixed_Type'Last) then` and 423 `return Fixed_Results.Success (Fixed_Type (Float_Value));`. For example, with `type F is delta 2.0**(-32) range -2.0**31 .. 2.0**31 - 2.0**(-32)`, Long_Float (F'Last) rounds to 2.0**31, so \"2147483648\" passes the check and overflows on conversion.",
+      "suggested_fix": "Range-check and convert exactly through Big_Reals (as Convert_Exact already does for floats), or compare against F'Last converted with rounding toward zero."
+    },
+    {
+      "id": "F9",
+      "priority": "P2",
+      "confidence": "medium",
+      "category": "api",
+      "file": "libs/common/src/aclida-conversion.ads:93",
+      "statement": "The non-generic To_Integer, To_Long_Integer and To_Long_Long_Integer do not trim surrounding spaces while Signed_Conversion and Modular_Conversion do, so `To_Integer (\" 42\")` and `Signed_Conversion (Integer).To_Signed (\" 42\")` disagree, and To_Integer's comment understates what it accepts.",
+      "evidence": "conversion.adb:39 `Bytes : constant String := As_UTF_8 (Source);` (no trim) for Parse_String, used by To_Integer; conversion.adb:304 `Trimmed : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);` for the generics, whose spec says \"ignores leading and trailing spaces, as T'Value does\" (ads:137). ads:92 `--  Supports: decimal digits, optional leading minus sign, underscores` contradicts the package header (0x/0o/0b, based literals, '+').",
+      "suggested_fix": "Route every integer entry point through Parse_Integer_Literal (or implement To_Integer as an instance of Signed_Conversion) and fix the per-function comment."
+    },
+    {
+      "id": "F10",
+      "priority": "P2",
+      "confidence": "medium",
+      "category": "api",
+      "file": "libs/cli/src/aclida-cli-parsing-parser.adb:203",
+      "statement": "Every non-value definition matches `--no-<name>`, and Find_Def resolves same-level ties by declaration order, so if a flag `color` is declared before a flag `no-color`, `--no-color` binds as the negation of `color` instead of the exact match.",
+      "evidence": "parser.adb:202-203 `Token_Value = Opt.Long_Name or else (not Opt.Requires_Value and then Token_Value = To_String_Type (\"no-\") & Opt.Long_Name)`; parser.adb:419-422 `if Is_Visible (Def, Token.Level) and then (Best = 0 or else Def.Level > ...Element (Options, Best).Level) then Best := I;` (first wins on a tie, an exact spelling is not preferred); parser.adb:600 `Is_Negated : constant Boolean := Is_Long and then Token_Value /= Opt_Def.Long_Name;`.",
+      "suggested_fix": "Prefer an exact long-name match over a `no-` negation match in Find_Def, or reject the conflicting declaration pair at build time."
+    },
+    {
+      "id": "F11",
+      "priority": "P3",
+      "confidence": "high",
+      "category": "api",
+      "file": "libs/cli/src/aclida-cli-parsing-ast.ads:446",
+      "statement": "Get_Option_Value returns Empty_String both when the option is absent and when it has an explicit empty value (FUNC-PARSE-030) or a bare optional-value occurrence, and it returns the first occurrence, against the Last_Wins policy the AST comment describes.",
+      "evidence": "ast.ads:446 `--  Get option value by name (returns empty string if not found)`; ast.adb:198-203 returns the first match, else `return Empty_String;`; ast.ads:118-121 documents Has_Value precisely so that \"\" is distinguishable.",
+      "suggested_fix": "Return a Result or Has_Value-carrying record, or remove these name-based queries if only tests use them (ADR-0015 forbids name lookup for handlers)."
+    },
+    {
+      "id": "F12",
+      "priority": "P3",
+      "confidence": "high",
+      "category": "api",
+      "file": "libs/cli/src/aclida-cli-parsing-parser.ads:173",
+      "statement": "Parse's postcondition is a tautology and does not state the well-formedness its comment promises; Def_Option's Post omits Long_Name, and Def_Flag's Post omits Is_Variadic.",
+      "evidence": "parser.ads:168-173 `--  Postcondition: On success, parse tree is well-formed` / `Post => (if Is_Success (Parse'Result) then Parse'Result.Status = Parse_Success);` where Is_Success is defined as `Result.Status = Parse_Success` (151-152); parser.ads:253-259 has no `Def_Option'Result.Long_Name = Long`; parser.ads:309 `Post => not Def_Flag'Result.Requires_Value and then Def_Flag'Result.Max_Values = 1`.",
+      "suggested_fix": "Drop the empty Post or state something provable (for example, Tree.Argument_Count bounded by the token count), and complete the constructor postconditions."
+    },
+    {
+      "id": "F13",
+      "priority": "P3",
+      "confidence": "high",
+      "category": "api",
+      "file": "libs/cli/src/aclida-cli-parsing-parser.ads:318",
+      "statement": "The custom equalities used to instantiate the containers silently ignore fields: Options_Equal is documented as comparing 'all fields' but skips Description, Level and Inherited; Tokens_Equal ignores Loc and Level; Unknown_Params_Equal ignores Loc and Is_Positional. Each disagrees with the type's predefined \"=\".",
+      "evidence": "parser.ads:318-319 `--  Equality for option definitions (all fields, including Max_Values, Optional_Value and Delimiters)`; parser.adb:155-162 compares only Short_Name, Long_Name, Requires_Value, Is_Variadic, Max_Values, Optional_Value, Delimiters; tokens.ads:91-92 `is (Left.Kind = Right.Kind and then Left.Value = Right.Value);`; ast.adb:254-258.",
+      "suggested_fix": "Use predefined equality, or name the functions for what they compare and fix the comment."
+    },
+    {
+      "id": "F14",
+      "priority": "P3",
+      "confidence": "high",
+      "category": "api",
+      "file": "libs/cli/src/aclida-cli-parsing-ast.ads:343",
+      "statement": "Parse_Tree is a public mutable record whose redundant counters (Argument_Count, Option_Count, Flag_Count, Delimiter_Index) must agree with Nodes, with no Type_Invariant, so any client can desynchronize them, and Get_Argument's precondition then lies.",
+      "evidence": "ast.ads:343-356 `type Parse_Tree is record Nodes : AST_Vector (Max_Nodes); Argument_Count : Natural; Option_Count : Natural; ...` (visible); ast.ads:453-454 `function Get_Argument (...) with Pre => Index <= Tree.Argument_Count;` with the fallback ast.adb:231 `return Empty_String;  --  Should not happen with precondition`.",
+      "suggested_fix": "Make Parse_Tree private (or limited view plus accessors) and derive or invariant-protect the counters."
+    },
+    {
+      "id": "F15",
+      "priority": "P3",
+      "confidence": "medium",
+      "category": "complexity",
+      "file": "libs/common/src/aclida-containers-integer_vectors.ads:22",
+      "statement": "The common containers carry surface with no second user: Integer_Vectors has no user outside its own file; String_Vectors.Append_String and Get_String duplicate Append and Element; and each vector package exposes two constructors with different default capacities.",
+      "evidence": "A grep of libs/ finds no `Containers.Integer_Vectors` user; string_vectors.adb:12-20 Append_String calls `Append (Container, Item)` and Get_String returns `Element (Container, Index)`; string_vectors.ads:56-59 `Empty_Vector (Capacity : Capacity_Range := 10)` versus `Create (Capacity : Capacity_Range := Default_Capacity)` (1000); tokens.ads:213-216 `Empty_Vector (Capacity : Token_Count := 100)` versus `Create (... := Max_Tokens)`.",
+      "suggested_fix": "Remove Integer_Vectors and the duplicate wrappers, and keep one constructor per vector with an explicit capacity."
+    },
+    {
+      "id": "F16",
+      "priority": "P3",
+      "confidence": "high",
+      "category": "api",
+      "file": "libs/cli/src/aclida-cli-parsing-lexer.ads:202",
+      "statement": "Tokenize_Args_Leveled silently treats argv elements beyond Levels'Range as level 0 instead of requiring Levels to cover Args, so a length mismatch misclassifies options rather than failing a contract.",
+      "evidence": "lexer.ads:201-202 `reading each element with the definitions visible at its level (Levels (I), 0 when I is out of Levels'Range)`; lexer.adb:648 `Level : constant Natural := (if I in Levels'Range then Levels (I) else 0);`; Tokenize_Args passes `Level_Array'(1 .. 0 => 0)` (lexer.adb:523).",
+      "suggested_fix": "Add Pre => Levels'Length = 0 or else (Levels'First = 1 and Levels'Last >= Last_Index (Args)) and make the no-levels case explicit."
+    },
+    {
+      "id": "F17",
+      "priority": "P3",
+      "confidence": "high",
+      "category": "style",
+      "file": "libs/cli/src/aclida-cli-parsing.ads:18",
+      "statement": "Package documentation in the scope is stale: it calls the parser 'future', references a non-existent Aclida.Strings, and reports an outdated SPARK proof status.",
+      "evidence": "parsing.ads:18 `2. Parser (Aclida.CLI.Parsing.Parser - future)`; results.ads:13 `integration with Aclida.Strings` (libs/common/src has no such unit); parser.ads:53-57 `SPARK Verification Status (Task 3.4): 183 proof obligations verified ... Full verification targeted for Phase 8` while AGENTS.md records that libs/cli does not pass GNATprove (KI-039).",
+      "suggested_fix": "Refresh the three headers to describe the current state."
+    }
+  ]
+}
