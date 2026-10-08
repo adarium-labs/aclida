@@ -828,6 +828,8 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Style_Getter_Tracks_Installs (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   procedure Test_Status_Overload_Rejects_Full_Table (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    function Name (T : Reserved_Code_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -853,6 +855,10 @@ package body Aclida_Exit_Code_Tests is
         (T,
          (Test_Style_Getter_Tracks_Installs'Access,
           AUnit.Format ("Get_Exit_Code_Style: default None, tracks Plain/Sysexits/None")));  --  @relation(REQ-EXIT-004)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Status_Overload_Rejects_Full_Table'Access,
+          AUnit.Format ("Status overload: a full table reports Rejected_Capacity for a new code, Declared for a redeclaration")));  --  @relation(REQ-EXIT-002)
    end Register_Tests;
 
    procedure Test_Is_Reserved_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -940,6 +946,41 @@ package body Aclida_Exit_Code_Tests is
       Root.Set_Exit_Code_Style (R, Cmd.Style_Sysexits);
       Assert (Root.Get_Exit_Code_Style (R) = Cmd.Style_Sysexits, "the root getter must report the installed style");
    end Test_Style_Getter_Tracks_Installs;
+
+   procedure Test_Status_Overload_Rejects_Full_Table (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.16
+      pragma Unreferenced (T);
+      C      : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
+      Status : Cmd.Exit_Code_Declaration_Status;
+   begin
+      --  Fill the table to Max_Exit_Codes with distinct non-reserved codes.
+      for Offset in 0 .. Cmd.Max_Exit_Codes - 1 loop
+         Cmd.Add_Exit_Code (C, Cmd.Exit_Code (100 + Offset), +"Application code", Status);
+         Assert (Status = Cmd.Declared, "filling the table must declare every application code");
+      end loop;
+      Assert
+        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes,
+         "the table must be exactly full before the capacity check");
+
+      --  A new code on a full table is rejected without changing anything.
+      Cmd.Add_Exit_Code (C, 200, +"Overflow", Status);
+      Assert (Status = Cmd.Rejected_Capacity, "a new code on a full table must report Rejected_Capacity");
+      Assert
+        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes,
+         "a rejected new code must not change the declaration count");
+      Assert (not Cmd.Has_Exit_Code (C, 200), "a rejected new code must not be stored");
+
+      --  Redeclaring an existing non-reserved code on a full table still
+      --  succeeds (last-write-wins replacement, no capacity consumed).
+      Cmd.Add_Exit_Code (C, 100, +"Redeclared application code", Status);
+      Assert (Status = Cmd.Declared, "redeclaring an existing code on a full table must succeed");
+      Assert
+        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes,
+         "a redeclaration must not change the declaration count");
+      Assert
+        (To_Latin_1 (Cmd.Get_Exit_Code_Entry (C, 1).Description) = "Redeclared application code",
+         "a redeclaration must replace the description");
+   end Test_Status_Overload_Rejects_Full_Table;
 
    ---------------------------------------------------------------------------
    --  Suite registration

@@ -189,10 +189,14 @@ is
 
    --  Outcome of the never-failing declaration overload (llr_7_exit_codes.16):
    --  Declared when the code was stored; Rejected_Reserved when the code is
-   --  part of the reserved framework set and nothing changed.
+   --  part of the reserved framework set; Rejected_Capacity when the table is
+   --  full and the code is not already declared.  A rejection changes nothing:
+   --  redeclaring an existing non-reserved code on a full table still reports
+   --  Declared (last-write-wins consumes no capacity).
    type Exit_Code_Declaration_Status is
      (Declared,
-      Rejected_Reserved);
+      Rejected_Reserved,
+      Rejected_Capacity);
 
    --  Contiguous result array (ascending by Code) returned by accessors
    type Exit_Code_Entry_Array is array (Natural range <>) of Exit_Code_Entry;
@@ -416,7 +420,9 @@ is
    --  take over bundle entries deterministically.  Reserved framework-class
    --  codes are rejected by the caller-proved precondition; use the
    --  Status-carrying overload instead when the code is application-chosen
-   --  (llr_7_exit_codes.16).
+   --  (llr_7_exit_codes.16).  The capacity precondition (length below
+   --  Max_Exit_Codes or the code already declared) is also the overload's
+   --  Rejected_Capacity path.
    --  @relation(REQ-EXIT-002)
    procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
    with
@@ -427,9 +433,10 @@ is
      Post => Has_Exit_Code (Cmd, Code);
 
    --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
-   --  framework-class code changes nothing and reports Rejected_Reserved;
+   --  framework-class code changes nothing and reports Rejected_Reserved; a
+   --  new code on a full table changes nothing and reports Rejected_Capacity;
    --  every other code is declared as by the procedure above and reports
-   --  Declared.
+   --  Declared (including a redeclaration on a full table).
    procedure Add_Exit_Code
      (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status);
 

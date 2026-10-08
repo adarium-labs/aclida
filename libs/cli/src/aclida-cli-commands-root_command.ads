@@ -1353,7 +1353,8 @@ package Aclida.CLI.Commands.Root_Command is
      Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
 
    --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
-   --  framework-class code changes nothing and reports Rejected_Reserved;
+   --  framework-class code changes nothing and reports Rejected_Reserved; a
+   --  new code on a full table changes nothing and reports Rejected_Capacity;
    --  every other code is declared and reports Declared.
    procedure Add_Exit_Code
      (Root        : Root_Command_Access;
@@ -1373,7 +1374,9 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
 
-   --  Never-failing declaration form on a SUBCOMMAND (llr_7_exit_codes.16).
+   --  Never-failing declaration form on a SUBCOMMAND (llr_7_exit_codes.16):
+   --  same reports as the root overload (Declared, Rejected_Reserved,
+   --  Rejected_Capacity).
    procedure Add_Exit_Code
      (Root        : Root_Command_Access;
       Id          : Aclida.CLI.Command.Command_Id;

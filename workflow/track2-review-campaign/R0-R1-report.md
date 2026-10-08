@@ -472,3 +472,208 @@ and Alire lockfiles untouched; no `pragma Assume` / `Annotations` /
 suppressed checks / `Warnings (Off)` / exception handlers / `Ada.Text_IO`;
 no test deleted or skipped; hook-point semantics and the internal-error
 mapping unchanged.
+
+## R0-3
+
+Remediation of the three re-review findings of R0-2 (human answer A3, Q3),
+branch `track2/r0-r1-hooks`, on top of `0a2b2c7`; commit
+`fix(exit-codes): resolved-command style and capacity status`.
+
+### Findings reproduced -> fixed
+
+* **RR02-F1 (P1)** — `Usage_Code` / `Hook_Rejection_Code` read
+  `Get_Exit_Code_Style (Root)` only, while `Set_Exit_Code_Style (Root, Id,
+  Style)` records a style per command, so a subcommand that installed
+  `Style_Sysexits` under a plain root exited 2/4 although its own help table
+  declared 64/78. Reproduced with three new AUnit tests on the unmodified tree
+  (`Test_Subcommand_Sysexits_Usage_Exits_64` -> *"got 2"*,
+  `Test_Subcommand_Sysexits_Hook_Rejection_Exits_78` -> *"got 4"*,
+  `Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2` -> *"got 64"*: 3 failed
+  assertions, 1 unexpected error — the latter being F3). Fixed: both helpers
+  take the command whose style applies and every call site passes the root's
+  id before resolution, the classified/resolved command's id afterwards.
+* **RR02-F3 (P1)** — the "never-failing" status overload called the
+  caller-proved `Add_Exit_Code`, whose Pre also requires capacity, so a new
+  code on a full table raised
+  `ADA.ASSERTIONS.ASSERTION_ERROR: failed precondition from
+  aclida-cli-command.ads:424` (the red run's "Unexpected Errors: 1").
+  Reproduced by `Test_Status_Overload_Rejects_Full_Table`. Fixed:
+  `Exit_Code_Declaration_Status` gained `Rejected_Capacity`; the overload
+  checks reservation first, then capacity, so a new code on a full table
+  reports `Rejected_Capacity` and changes nothing, while a redeclaration of an
+  existing non-reserved code on a full table still reports `Declared`.
+* **RR02-F4 (P2)** — `llr_7_exit_codes.7` still said a later bundle overwrites
+  an explicit declaration ("last-write-wins"). Reworded to the implemented
+  rule: an explicitly declared (non-reserved) code survives a later bundle
+  installation; codes declared after a bundle override the bundle
+  descriptions; reserved framework-class codes are written only by bundles.
+
+### Red-first evidence (unmodified `0a2b2c7` library + new tests)
+
+```
+FAIL Test_Subcommand_Sysexits_Usage_Exits_64
+    a Sysexits subcommand's usage error must exit 64 under a plain root, got 2
+FAIL Test_Subcommand_Sysexits_Hook_Rejection_Exits_78
+    a hook rejection on a Sysexits subcommand must exit 78, got 4
+FAIL Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2
+    a Style_None subcommand under a Sysexits root must exit 2, got 64
+ERROR ... Status overload: a full table rejects a new code ...
+    ADA.ASSERTIONS.ASSERTION_ERROR: failed precondition from aclida-cli-command.ads:424
+
+Total Tests Run:   1959
+Successful Tests:  1955
+Failed Assertions: 3
+Unexpected Errors: 1
+```
+
+`Test_Pre_Parse_Hook_Rejection_Uses_Root_Code` is green on both trees: it
+guards the unchanged before-resolution behaviour (root `Style_None` -> 4).
+
+### Style-selection rule as implemented
+
+`Usage_Code (Root, Id)` and `Hook_Rejection_Code (Root, Id)` read
+`Get_Exit_Code_Style (Root, Id)` — the command's own recorded style, with no
+inheritance from ancestors, so a subcommand left at `Style_None` keeps the
+plain codes under a sysexits root. Call sites:
+
+* **root's id** (path not yet known): `On_Initialize` rejection,
+  `On_Pre_Parse` rejection;
+* **classified-path leaf** (`Path_Leaf (Classified_Path)`): the parse-error
+  branch (Step 3/6), i.e. the deepest command classification reached;
+* **resolution-path leaf** (`Path_Leaf (Resolution.Path)`): Step 6.1
+  out-of-scope unknown option and Step 6.5 unknown command (both after the
+  command path was found, before the context exists);
+* **`Resolved_Cmd_Id`** (Step 7 onwards): `On_Post_Parse` rejection, surplus
+  positional and repeated-option usage errors, validation-error usage code
+  (including the explicit-exit-code fallback), `On_Validation_Success`
+  rejection, the "no handler attached" usage error, and the pre/post-handler
+  hook rejections.
+
+A subcommand with `Style_Sysexits` therefore exits 64 on its usage errors and
+78 on a rejection at any resolved point; a subcommand at `Style_None` /
+`Style_Plain` exits 2/4 even under a sysexits root; an `On_Pre_Parse`
+rejection always uses the root's style. The 78/4 and 64/2 mapping and the
+internal-error mapping are unchanged.
+
+### Requirement side
+
+* `llr_7_exit_codes.16` amended: the status overload now also reports
+  `Rejected_Capacity` when the table is full and the code is not already
+  declared (a redeclaration still reports `Declared`), and the style-selection
+  rule (resolved leaf after resolution, root before; no inheritance) is
+  stated. `meta.decision` extended with the A3 / RR02-F1 / RR02-F3 lineage.
+* `llr_7_exit_codes.7` reworded to the implemented rule (RR02-F4).
+* `llr_3_hooks.14` (78/4) and `llr_15_diagnostics.11` (64/2) unchanged; no new
+  id. `docs/tech-specs/exit-code-declaration.md` §16 updated for the third
+  status literal and the style-selection rule.
+
+### New / changed tests
+
+`libs/cli/tests/src/aclida_cli_hooks_tests.adb`:
+
+* new helper `New_Sub_App` (a root with one `sub` subcommand);
+* new `Test_Subcommand_Sysexits_Usage_Exits_64`,
+  `Test_Subcommand_Sysexits_Hook_Rejection_Exits_78`,
+  `Test_Pre_Parse_Hook_Rejection_Uses_Root_Code`,
+  `Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2` (all
+  `--@covers llr_7_exit_codes.16`, the rejection ones also
+  `llr_3_hooks.14`).
+
+`libs/cli/tests/src/aclida_exit_code_tests.adb`:
+
+* new `Test_Status_Overload_Rejects_Full_Table` (`--@covers
+  llr_7_exit_codes.16`): fills the table to `Max_Exit_Codes`, asserts a new
+  code reports `Rejected_Capacity` with an unchanged count, and an existing
+  code redeclared on the full table reports `Declared` and replaces its
+  description.
+
+Existing tests were not deleted or weakened; the only changed existing
+assertion is `Test_Explicit_Survives_Style_Change` (unchanged, still green)
+and the new capacity test's final assertion (`Rejected_Capacity` after the
+fix, `/= Declared` during the red run). The red-first capacity test compiled
+against the unmodified enum because its first version asserted `/= Declared`;
+the literal was introduced with the enum.
+
+### Gate results (final tree, worktree root)
+
+1. `cd libs/cli && alr build` — **PASS**, zero compiler messages. The only
+   build note is the pre-existing dependency warning from termicap's
+   `gpr/shared.gpr` (confirmed identical on the untouched `track2-w1-ra`
+   worktree): `shared.gpr:3:09: warning: there are no sources of language
+   "Ada" in this project`.
+
+```
+   [gprlib]       aclida_cli.lexch
+   [archive]      libaclida_cli.a
+   [index]        libaclida_cli.a
+Success: Build finished successfully in 9.41 seconds.
+```
+
+2. `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` —
+   **PASS**, 0 failures.
+
+```
+Total Tests Run:   1959
+Successful Tests:  1959
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+3. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` —
+   **PASS**.
+
+```
+Total Tests Run:   1959
+Successful Tests:  1959
+Failed Assertions: 0
+Unexpected Errors: 0
+ok: backend wide_wide_string — 1959 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+4. `TERM=dumb tools/run_e2e.sh` — **PASS**, 28 scenario directories ok.
+
+```
+ok    standard          libs/cli/examples/showcase_app/tests
+...
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+5. `libs/cli/examples/doc_producer_demo` and
+   `libs/cli/examples/showcase_app` — **PASS**.
+
+```
+=== doc_producer_demo ===
+Success: Build finished successfully in 4.11 seconds.
+=== showcase_app ===
+Success: Build finished successfully in 3.98 seconds.
+```
+
+6. `gmake validate-reqs`, `gmake trace-check`, `gmake check-workflow` —
+   **PASS**, 0 errors.
+
+```
+statements: 689 (hlr 117, llr 572)
+status: approved=15, draft=4, implemented=670
+violations: 0
+52 file(s): 0 error(s), 0 warning(s)          # validate-reqs
+test_inventory.json: 122 packages, 2501 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)          # trace-check
+check_workflow: 12 tasks, thin agents for 3 harnesses, /dev twins in step, every cited gmake target resolves
+```
+
+`gmake trace-check-code` was also run and is clean (0 errors).
+
+### Constraints respected
+
+No merge/rebase/push; `main`, `requirements/conops.md`, `config/*_config.*`
+and Alire lockfiles untouched; no `pragma Assume` / `Annotations` / suppressed
+checks / `Warnings (Off)` / exception handlers / `Ada.Text_IO`; no test
+deleted or skipped; hook-point semantics, the reserved set and the 78/4, 64/2
+and internal-error mappings unchanged; `Command` / `Exit_Codes` stay public
+(RR02-F2 remains the recorded post-release encapsulation item, together with
+N4).

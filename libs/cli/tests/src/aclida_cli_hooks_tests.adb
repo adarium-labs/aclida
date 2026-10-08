@@ -1097,6 +1097,104 @@ package body Aclida_CLI_Hooks_Tests is
       end;
    end Test_Style_Switch_Usage_And_Hook_Codes;
 
+   --  A fresh rejection app with a `sub` subcommand; Sub_Id receives its
+   --  registry id.  The root's style stays at the default Style_None.
+   function New_Sub_App (Sub_Id : out Cmd.Command_Id) return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Sub_Id := Occ.Add_Sub (App, "sub");
+      return App;
+   end New_Sub_App;
+
+   --  RR02-F1: after the path resolves, the resolved command's installed
+   --  style selects the framework's usage-error code.  Root Style_None,
+   --  subcommand Style_Sysexits -> the subcommand's usage error exits 64.
+   procedure Test_Subcommand_Sysexits_Usage_Exits_64 (T : in out Hooks_Test) is
+      --@covers llr_7_exit_codes.16
+      pragma Unreferenced (T);
+      Sub_Id : Cmd.Command_Id;
+      App    : constant Root.Root_Command_Access := New_Sub_App (Sub_Id);
+   begin
+      Occ.Reset_Spies;
+      Root.Set_Exit_Code_Style (App, Sub_Id, Cmd.Style_Sysexits);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --bogus");
+      begin
+         Assert
+           (Run.Code = 64,
+            "a Sysexits subcommand's usage error must exit 64 under a plain root, got" & Run.Code'Image);
+      end;
+   end Test_Subcommand_Sysexits_Usage_Exits_64;
+
+   --  RR02-F1: a hook rejection after resolution uses the resolved
+   --  command's style (the subcommand's Style_Sysexits -> 78).
+   procedure Test_Subcommand_Sysexits_Hook_Rejection_Exits_78 (T : in out Hooks_Test) is
+      --@covers llr_7_exit_codes.16 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Sub_Id : Cmd.Command_Id;
+      App    : constant Root.Root_Command_Access := New_Sub_App (Sub_Id);
+   begin
+      Occ.Reset_Spies;
+      Root.Set_Exit_Code_Style (App, Sub_Id, Cmd.Style_Sysexits);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub");
+      begin
+         Assert
+           (Run.Code = 78,
+            "a hook rejection on a Sysexits subcommand must exit 78, got" & Run.Code'Image);
+      end;
+   end Test_Subcommand_Sysexits_Hook_Rejection_Exits_78;
+
+   --  RR02-F1: before the path is known the root's style applies.  The
+   --  On_Pre_Parse rejection of a run whose root is Style_None exits 4
+   --  even though the target subcommand installs Style_Sysexits.
+   procedure Test_Pre_Parse_Hook_Rejection_Uses_Root_Code (T : in out Hooks_Test) is
+      --@covers llr_7_exit_codes.16 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Sub_Id : Cmd.Command_Id;
+      App    : constant Root.Root_Command_Access := New_Sub_App (Sub_Id);
+   begin
+      Occ.Reset_Spies;
+      Root.Set_Exit_Code_Style (App, Sub_Id, Cmd.Style_Sysexits);
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Hook_Rejected,
+            "an On_Pre_Parse rejection uses the root's Style_None code 4, got" & Run.Code'Image);
+      end;
+   end Test_Pre_Parse_Hook_Rejection_Uses_Root_Code;
+
+   --  RR02-F1: no inheritance.  A sysexits root with a Style_None (then
+   --  Style_Plain) subcommand: the subcommand's usage error exits 2.
+   procedure Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2 (T : in out Hooks_Test) is
+      --@covers llr_7_exit_codes.16
+      pragma Unreferenced (T);
+      Sub_Id : Cmd.Command_Id;
+      App    : constant Root.Root_Command_Access := New_Sub_App (Sub_Id);
+   begin
+      Occ.Reset_Spies;
+      Root.Set_Exit_Code_Style (App, Cmd.Style_Sysexits);
+      Root.Set_Exit_Code_Style (App, Sub_Id, Cmd.Style_None);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --bogus");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a Style_None subcommand under a Sysexits root must exit 2, got" & Run.Code'Image);
+      end;
+      Root.Set_Exit_Code_Style (App, Sub_Id, Cmd.Style_Plain);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --bogus");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a Style_Plain subcommand under a Sysexits root must exit 2, got" & Run.Code'Image);
+      end;
+   end Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2;
+
    procedure Test_Hook_Rejection_Short_Circuit_No_Message (T : in out Hooks_Test) is
       --@covers llr_3_hooks.14
       pragma Unreferenced (T);
@@ -1254,6 +1352,21 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Style_Switch_Usage_And_Hook_Codes", Test_Style_Switch_Usage_And_Hook_Codes'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Subcommand_Sysexits_Usage_Exits_64", Test_Subcommand_Sysexits_Usage_Exits_64'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Subcommand_Sysexits_Hook_Rejection_Exits_78",
+            Test_Subcommand_Sysexits_Hook_Rejection_Exits_78'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Pre_Parse_Hook_Rejection_Uses_Root_Code",
+            Test_Pre_Parse_Hook_Rejection_Uses_Root_Code'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2",
+            Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2'Access));
 
       return S;
    end Suite;
