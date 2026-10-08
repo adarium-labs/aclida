@@ -25,14 +25,11 @@ the Track 1 gate decisions (questions.md). Status per line:
 
 Pre-loaded remediation batch (parallel with W1, does not wait for findings):
 
-- [ ] R0 — hook rejection exit class (A3 b, six points): distinct declared
-  exit class per CONOPS §4.2 sysexits vocabulary, documented in help + man;
-  promote the backlog statement with it; the handler points' status-1 paths
-  fold into the same class — in-progress (branch `track2/r0-r1-hooks`,
-  packet `R0-R1-packet.md`; ruling: 78 EX_CONFIG under sysexits, plain 4)
-- [ ] R1 — silent hook errors: print the dropped Error message at the four
-  hook points (diagnosability over narrowing llr_3_hooks.4) — in-progress
-  (same batch as R0)
+- [x] R0 — hook rejection exit class (A3 b, six points) — oracle-passed
+  (R0 + R0-2 reservation + R0-3, `llr_3_hooks.14`, `llr_7_exit_codes.16`;
+  78 EX_CONFIG under sysexits, 4 plain; reserved 2/3/4/64/78), integrated
+- [x] R1 — silent hook errors: the hook Error message is printed —
+  oracle-passed (same line as R0), integrated
 - [ ] R2 — broad --@covers re-tagging (469 TAG-GAP, 975 inherited → suite
   banners reviewed) — after W3 (needs its census) — todo
 
