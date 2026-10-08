@@ -894,6 +894,7 @@ package body Aclida_Conversion_Tests is
    procedure Test_Integer_Radix_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Decimal_Small_Fixed_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_Generic_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Float_Fixed_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Exact_Boundary_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -917,6 +918,8 @@ package body Aclida_Conversion_Tests is
         (T, Test_Decimal_Small_Fixed_Boundaries'Access, "Fixed Small 0.1: 'First/'Last in, one Small out");
       Register_Routine
         (T, Test_Non_Generic_Surrounding_Spaces'Access, "Non-generic integer conversions trim surrounding spaces");
+      Register_Routine
+        (T, Test_Float_Fixed_Surrounding_Spaces'Access, "Float and fixed conversions trim surrounding spaces");
    end Register_Tests;
 
    procedure Test_Long_Long_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1146,6 +1149,93 @@ package body Aclida_Conversion_Tests is
         (Aclida.Conversion.Long_Long_Integer_Results.Is_Success (LL), "To_Long_Long_Integer trims surrounding spaces");
       Assert (Aclida.Conversion.Long_Long_Integer_Results.Get_Value (LL) = 42, "To_Long_Long_Integer ' 42 ' = 42");
    end Test_Non_Generic_Surrounding_Spaces;
+
+   --  RC4: the float and fixed entry points trim exactly like the integer
+   --  ones (same shared helper, same character set, both ends).  A string of
+   --  only spaces, or empty after trimming, keeps the current Failure; an
+   --  inner space is still rejected.
+   procedure Test_Float_Fixed_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      F_Trimmed   : constant Aclida.Conversion.Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type (" 1.5 "));
+      F_Plain     : constant Aclida.Conversion.Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("1.5"));
+      F_Spaces    : constant Aclida.Conversion.Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("   "));
+      F_Empty     : constant Aclida.Conversion.Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type (""));
+      F_Inner     : constant Aclida.Conversion.Float_Results.Result :=
+        Aclida.Conversion.To_Float (To_String_Type ("1 .5"));
+      LF_Trimmed  : constant Aclida.Conversion.Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type (" 1.5 "));
+      LF_Plain    : constant Aclida.Conversion.Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type ("1.5"));
+      LF_Spaces   : constant Aclida.Conversion.Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type ("   "));
+      LF_Empty    : constant Aclida.Conversion.Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type (""));
+      LF_Inner    : constant Aclida.Conversion.Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Float (To_String_Type ("1 .5"));
+      LLF_Trimmed : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type (" 1.5 "));
+      LLF_Plain   : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1.5"));
+      LLF_Spaces  : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("   "));
+      LLF_Empty   : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type (""));
+      LLF_Inner   : constant Aclida.Conversion.Long_Long_Float_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Float (To_String_Type ("1 .5"));
+      FX_Trimmed  : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type (" 1.5 "));
+      FX_Plain    : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("1.5"));
+      FX_Spaces   : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("   "));
+      FX_Empty    : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type (""));
+      FX_Inner    : constant Deci_Conv.Fixed_Results.Result := Deci_Conv.To_Fixed (To_String_Type ("1 .5"));
+   begin
+      Assert (Aclida.Conversion.Float_Results.Is_Success (F_Trimmed), "To_Float trims surrounding spaces");
+      Assert
+        (Aclida.Conversion.Float_Results.Get_Value (F_Trimmed)
+         = Aclida.Conversion.Float_Results.Get_Value (F_Plain),
+         "To_Float ' 1.5 ' equals '1.5'");
+      Assert (Aclida.Conversion.Float_Results.Is_Failure (F_Spaces), "To_Float of spaces fails");
+      Assert (Aclida.Conversion.Float_Results.Is_Failure (F_Empty), "To_Float of empty fails");
+      Assert (Aclida.Conversion.Float_Results.Is_Failure (F_Inner), "To_Float of inner space fails");
+
+      Assert (Aclida.Conversion.Long_Float_Results.Is_Success (LF_Trimmed), "To_Long_Float trims surrounding spaces");
+      Assert
+        (Aclida.Conversion.Long_Float_Results.Get_Value (LF_Trimmed)
+         = Aclida.Conversion.Long_Float_Results.Get_Value (LF_Plain),
+         "To_Long_Float ' 1.5 ' equals '1.5'");
+      Assert (Aclida.Conversion.Long_Float_Results.Is_Failure (LF_Spaces), "To_Long_Float of spaces fails");
+      Assert (Aclida.Conversion.Long_Float_Results.Is_Failure (LF_Empty), "To_Long_Float of empty fails");
+      Assert (Aclida.Conversion.Long_Float_Results.Is_Failure (LF_Inner), "To_Long_Float of inner space fails");
+
+      Assert
+        (Aclida.Conversion.Long_Long_Float_Results.Is_Success (LLF_Trimmed),
+         "To_Long_Long_Float trims surrounding spaces");
+      Assert
+        (Aclida.Conversion.Long_Long_Float_Results.Get_Value (LLF_Trimmed)
+         = Aclida.Conversion.Long_Long_Float_Results.Get_Value (LLF_Plain),
+         "To_Long_Long_Float ' 1.5 ' equals '1.5'");
+      Assert
+        (Aclida.Conversion.Long_Long_Float_Results.Is_Failure (LLF_Spaces),
+         "To_Long_Long_Float of spaces fails");
+      Assert
+        (Aclida.Conversion.Long_Long_Float_Results.Is_Failure (LLF_Empty),
+         "To_Long_Long_Float of empty fails");
+      Assert
+        (Aclida.Conversion.Long_Long_Float_Results.Is_Failure (LLF_Inner),
+         "To_Long_Long_Float of inner space fails");
+
+      Assert (Deci_Conv.Fixed_Results.Is_Success (FX_Trimmed), "To_Fixed trims surrounding spaces");
+      Assert
+        (Deci_Conv.Fixed_Results.Get_Value (FX_Trimmed) = Deci_Conv.Fixed_Results.Get_Value (FX_Plain),
+         "To_Fixed ' 1.5 ' equals '1.5'");
+      Assert (Deci_Conv.Fixed_Results.Is_Failure (FX_Spaces), "To_Fixed of spaces fails");
+      Assert (Deci_Conv.Fixed_Results.Is_Failure (FX_Empty), "To_Fixed of empty fails");
+      Assert (Deci_Conv.Fixed_Results.Is_Failure (FX_Inner), "To_Fixed of inner space fails");
+   end Test_Float_Fixed_Surrounding_Spaces;
 
    ---------------------------------------------------------------------------
    --  Suite Construction

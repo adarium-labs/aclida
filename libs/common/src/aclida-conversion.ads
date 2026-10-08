@@ -118,20 +118,22 @@ is
    --  Source is not a number or lies outside Float'First .. Float'Last
    --  (a value just above Float'Last is rejected, not rounded onto it)
    --  Supports: decimal digits, decimal point, exponent (e/E), signs
+   --  Ignores leading and trailing spaces, as T'Value does
    --  Note: SPARK proofs are partial for floating-point
    function To_Float (Source : String_Type) return Float_Results.Result;
 
    --  Converts a String_Type to Standard.Long_Float
    --  Returns Success with the value rounded to nearest, or Failure when
    --  Source is not a number or lies outside Long_Float'First ..
-   --  Long_Float'Last
+   --  Long_Float'Last.  Ignores leading and trailing spaces, as T'Value does
    --  Note: SPARK proofs are partial for floating-point
    function To_Long_Float (Source : String_Type) return Long_Float_Results.Result;
 
    --  Converts a String_Type to Standard.Long_Long_Float
    --  Returns Success with the value rounded to nearest, or Failure when
    --  Source is not a number or lies outside Long_Long_Float'First ..
-   --  Long_Long_Float'Last
+   --  Long_Long_Float'Last.  Ignores leading and trailing spaces, as T'Value
+   --  does
    --  Note: SPARK proofs are partial for floating-point
    function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result;
 
@@ -193,6 +195,7 @@ is
       --  range-checked against Fixed_Type'First .. Fixed_Type'Last, so a
       --  literal beyond Long_Float'Range yields the fixed-point range
       --  failure (or succeeds for an in-range wide fixed type).
+      --  Ignores leading and trailing spaces, as T'Value does
       function To_Fixed (Source : String_Type) return Fixed_Results.Result;
 
    end Fixed_Point_Conversion;

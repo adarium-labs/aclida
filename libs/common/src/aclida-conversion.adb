@@ -31,12 +31,17 @@ is
    --  returns a Vaton.Number, so the discriminant-dispatch logic in the
    --  To_* functions below is unchanged.
    --
+   --  Leading and trailing spaces are ignored, as T'Value does: the one
+   --  trimming point shared by the integer, float and fixed entry points,
+   --  so all of them treat surrounding spaces identically.
+   --
    --  Numeric literals are pure ASCII, so As_UTF_8 preserves them
    --  byte-for-byte on every anystrings backend. Any parse failure
    --  (syntax, overflow, storage) is folded into Vaton.NaN, matching
    --  the pre-existing failure signalling contract.
    function Parse_String (Source : String_Type) return Vaton.Number is
-      Bytes  : constant String := As_UTF_8 (Source);
+      Bytes  : constant String :=
+        Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
       Parsed : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Bytes);
    begin
       if Parsed.Status = Radix_Literals.Ok then
@@ -93,25 +98,17 @@ is
    --  Internal Helper: Integer Literal to Big_Integer
    ---------------------------------------------------------------------------
 
-   --  Parses Source (leading and trailing spaces ignored, as T'Value does)
-   --  and returns its exact value when it denotes an integer of any size.
-   --  Shared by the non-generic integer conversions and the generic ones, so
-   --  both trim identically.  @relation(FUNC-VAL-016)
+   --  Parses Source (leading and trailing spaces ignored, as T'Value does,
+   --  through the shared Parse_String) and returns its exact value when it
+   --  denotes an integer of any size. Shared by the non-generic integer
+   --  conversions and the generic ones, so both trim identically.
+   --  @relation(FUNC-VAL-016)
    procedure Parse_Integer_Literal
      (Source : String_Type; Value : out Big_Integers.Big_Integer; Status : out Integer_Parse_Status)
    is
-      Trimmed : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
-      Literal : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Trimmed);
+      Num : constant Vaton.Number := Parse_String (Source);
    begin
-      Value := Big_Integers.To_Big_Integer (0);
-      Status := Parsed;
-
-      if Literal.Status /= Radix_Literals.Ok then
-         Status := Invalid_Format;
-         return;
-      end if;
-
-      Number_To_Big_Integer (Literal.Value, Value, Status);
+      Number_To_Big_Integer (Num, Value, Status);
    end Parse_Integer_Literal;
 
    ---------------------------------------------------------------------------

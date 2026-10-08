@@ -412,3 +412,140 @@ not add routines).
 ```
 52 file(s): 0 error(s), 0 warning(s)
 ```
+
+## W1-RC4
+
+Follow-up batch on top of `e62d8e6` (W1-RC3): RC2-N1 (A3 "treat it"). Scope:
+the conversion source/spec comments and the conversion tests only; no
+`alire.toml`/`config`/lockfile/`requirements` touch.
+
+### RC2-N1 / A3 — float and fixed entry points do not trim
+
+`libs/common/src/aclida-conversion.adb`:
+
+- `Parse_String` is now the one trimming point: it applies
+  `Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both)` (space only)
+  before `Radix_Literals.Parse`, exactly as the integer path did after T5.
+- `Parse_Integer_Literal` no longer trims on its own; it calls the shared
+  `Parse_String` and maps the result through `Number_To_Big_Integer` (a parse
+  failure is `Vaton.NaN`, which that helper already maps to `Invalid_Format`).
+  Integer behaviour is unchanged.
+- `To_Float`, `To_Long_Float`, `To_Long_Long_Float` and the generic `To_Fixed`
+  call `Parse_String`, so they now trim identically. A string of only spaces,
+  or empty after trimming, still reaches `Radix_Literals.Parse` as the empty
+  string and stays a `Failure`; an inner space is still rejected.
+
+`libs/common/src/aclida-conversion.ads`: the `To_Float`, `To_Long_Float`,
+`To_Long_Long_Float` and `To_Fixed` comments now state that leading and
+trailing spaces are ignored, as `T'Value` does.
+
+Trimming behaviour, before → after:
+
+| Call | Before (`e62d8e6`) | After |
+|---|---|---|
+| `To_Float (" 1.5 ")` | `Failure` (leading space is `Invalid_Character`) | `Success (1.5)` |
+| `To_Long_Float (" 1.5 ")` | `Failure` | `Success (1.5)` |
+| `To_Long_Long_Float (" 1.5 ")` | `Failure` | `Success (1.5)` |
+| `To_Fixed (" 1.5 ")` (Deci) | `Failure` | `Success (1.5)` |
+| all four, `"   "` / `""` / `"1 .5"` | `Failure` | `Failure` (unchanged) |
+
+No new `with`; `SPARK_Mode` annotations unchanged; no `pragma Assume`, no
+suppressed checks, no exception handler.
+
+`libs/common/tests/src/aclida_conversion_tests.adb`:
+
+- New `Test_Float_Fixed_Surrounding_Spaces` under `Exact_Boundary_Test_Case`
+  (`--@covers llr_9_val.20`): `" 1.5 "` through `To_Float`, `To_Long_Float`,
+  `To_Long_Long_Float` and `To_Fixed` (the `Deci` type) succeeds and equals
+  the `"1.5"` value; `"   "`, `""` and `"1 .5"` are `Failure` on every one of
+  the four. The routine was added first and run against the unmodified
+  `aclida-conversion.adb` — one failed assertion at
+  `aclida_conversion_tests.adb:1196` (`To_Float trims surrounding spaces`),
+  89 tests, 88 successful.
+
+### Files changed
+
+```
+libs/common/src/aclida-conversion.adb             | 29 +++----
+libs/common/src/aclida-conversion.ads             |  7 +-
+libs/common/tests/src/aclida_conversion_tests.adb | 90 +++++++++++++++++++++++
+```
+
+### Baseline reproduction (before the source change)
+
+```
+FAIL Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Float and fixed conversions trim surrounding spaces
+    To_Float trims surrounding spaces
+    at aclida_conversion_tests.adb:1196
+
+Total Tests Run:   89
+Successful Tests:  88
+Failed Assertions: 1
+Unexpected Errors: 0
+```
+
+### Gate outputs
+
+#### 1. `cd libs/common && alr build` and `alr build --release`
+
+```
+===== DEBUG BUILD =====
+Note: Building aclida_common=0.1.0-dev/aclida_common.gpr...
+Compile
+   [Ada]          aclida-conversion.adb
+Success: Build finished successfully in 1.33 seconds.
+===== RELEASE BUILD =====
+Note: Building aclida_common=0.1.0-dev/aclida_common.gpr...
+Success: Build finished successfully in 0.62 seconds.
+```
+
+Zero compiler messages (no warnings, no errors) in either mode.
+
+#### 2. libs/common tests
+
+```
+===== COMMON TESTS RUN =====
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Non-generic integer conversions trim surrounding spaces
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Float and fixed conversions trim surrounding spaces
+
+Total Tests Run:   89
+Successful Tests:  89
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+#### 3. libs/cli build and standard tests
+
+```
+===== CLI BUILD =====
+Success: Build finished successfully in 9.63 seconds.
+===== CLI TESTS BUILD =====
+Success: Build finished successfully in 31.48 seconds.
+===== CLI TESTS RUN (standard) =====
+Total Tests Run:   1938
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+#### 4. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`
+
+```
+Total Tests Run:   1938
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+ok: backend wide_wide_string — 1938 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+Both manifests were restored on exit (`git status` shows no manifest change).
+
+#### 5. `gmake trace-check`
+
+```
+52 file(s): 0 error(s), 0 warning(s)
+```
