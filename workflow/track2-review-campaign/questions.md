@@ -98,3 +98,32 @@ Take RC2-N1 (float/fixed entry points do not trim) now or keep it a note?
 A2 (human, 2026-10-08) — "yes": GO for W1-RC3 with RRC2-F1 at P2 and
 RRC2-F2. RC2-N1 not addressed by the answer → kept as a note (default), to be
 re-offered at the next triage gate.
+
+## R0-2 re-review (orchestrator, 2026-10-08) — OPEN
+
+Q3 — R0-2 (`0a2b2c7`, all gates green) failed re-review, 3 P1 + 1 P2, all
+CONFIRMED by the orchestrator's read (second failed attempt on the R0 line →
+escalated, no retry):
+- RR02-F1 (P1): `Usage_Code` / `Hook_Rejection_Code` read the ROOT's installed
+  style only (`root_command.adb` ~224), while `Set_Exit_Code_Style (Root, Id,
+  Style)` records a style per command → a subcommand with `Style_Sysexits`
+  under a plain root exits 2/4, contradicting its own help table.
+  Recommendation: after command resolution use the resolved command's style;
+  before resolution (On_Initialize, On_Pre_Parse, errors before the path is
+  known) the root's. Tests root-vs-subcommand.
+- RR02-F2 (P1 as filed): `Command` is a public record and `Exit_Codes`
+  (`aclida-cli-command.ads:226`) a public formal vector → a client can
+  `Exit_Code_Vectors.Append` a reserved code and bypass the policy.
+  Recommendation: downgrade to P2 — every supported API path enforces the
+  reservation; the bypass is direct container mutation of a public record,
+  the same class as N4 (`Parse_Tree` public mutable record). Route to one
+  post-release encapsulation design item (private `Command` / private
+  `Parse_Tree`), recorded, not fixed now.
+- RR02-F3 (P1): the "never-failing" status overload calls `Add_Exit_Code`,
+  whose Pre also requires `Length < Max_Exit_Codes or else Has_Exit_Code` →
+  on a full table it violates a contract. Recommendation: add
+  `Rejected_Capacity` to `Exit_Code_Declaration_Status`, test it.
+- RR02-F4 (P2): `llr_7_exit_codes.7` still says a later bundle overwrites an
+  explicit declaration ("last-write-wins"); the code keeps the explicit entry
+  and a test asserts it. Recommendation: reword `.7` to the implemented rule.
+Proposed: one batch **R0-3** = F1 + F3 + F4 (F2 recorded as P2 design item).
