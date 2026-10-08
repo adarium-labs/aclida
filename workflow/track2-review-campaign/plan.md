@@ -10,9 +10,13 @@ the Track 1 gate decisions (questions.md). Status per line:
 - [x] prep — reviewer packets instantiated, scopes frozen — oracle-passed
   (`W1-scope.md`, `W1-packet-review.md`, 2026-10-08)
 - [ ] W1 — parsing core review (common + cli parsing/lexer/parser/AST) — gate:
-  3/3 reviewers DO NOT SHIP, 25 findings → `W1-triage.md`; P0/P1 batches
-  W1-RA (B1-B3, in-progress), W1-RC (B4-B5, in-progress), W1-RB (B6-B8,
-  queued after W1-RA); P2/P3 (T1-T6, N1-N7) await the human triage gate
+  3/3 reviewers DO NOT SHIP, 25 findings → `W1-triage.md`; human gate A1
+  answered 2026-10-08 (`questions.md`). Batches: W1-RC SHIPS (re-review);
+  W1-RA failed re-review → W1-RA2 in-progress; R0 failed re-review → R0-2
+  (reservation policy) in-progress; W1-RC2 (T5, RC-T1, RC-N1) in-progress;
+  W1-RE (OSC 8 detection) in-progress; queued: W1-RB (B6-B8 + T4 + T6) after
+  W1-RA2's re-review, then W1-RD (T1+T2 + T3 partial); `Run_Core` handler →
+  W2. Then merge the wave (integration branch, never main) and start W2.
 - [ ] W2 — validation, hooks, help/help-generation review — blocked on W1 merge
 - [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on W2 merge
 - [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
