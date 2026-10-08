@@ -290,3 +290,33 @@ the parent — amend `hlr_3_cli_validation.6` to "evaluated in declaration
 order, every failure collected and reported together (ADR-0030)" through the
 hlr task spec with a `meta.decision` citing A7 — and assert the exact
 two-diagnostic stderr in the test; then Terra re-review.
+
+## W2-RD re-review (orchestrator, 2026-10-08) — OPEN
+
+Q9 — W2-RD (`456e415` on `track2/w2-rd-run-core`, gates green: CLI
+1982/1982, 2 backends, e2e 28/28, validate-reqs, trace-check; new
+`llr_7_exit_codes.17`) got DO NOT SHIP, 2 P1, both CONFIRMED (single attempt →
+escalated):
+- RRD-F1 (P1): `Finalize_Run` (`root_command.adb` ~6525-6549) calls
+  `Hks.Execute_Hooks_At_Point` unguarded, then `raise;` (~6558-6560): an
+  On_Finalize hook that raises while a `Program_Error` unwinds replaces it.
+  And `Run_Core` sets `Run_Finalized := True` only AFTER its own finalizer
+  returns (~6351-6361), so a hook raising there is caught, and
+  `Run_With_Argv` finalizes a second time.
+- RRD-F2 (P1): the exceptional-path finalizer always uses
+  `Command_Id => Root_Cmd.Root_Id` (~6542); the normal path uses
+  `Resolved_Cmd_Id` (~6354) → subcommand-scoped On_Finalize hooks run zero
+  times when that subcommand's handler raises. Same defect class as the taken
+  P2 T4 (subcommand On_Finalize skipped on error paths).
+Recommendation — one follow-up **W2-RD2** on the same branch, absorbing T4
+(removed from W2-RF): (F1) set the "finalization started" flag BEFORE
+invoking the hooks; on the exceptional path save the original occurrence
+(`Ada.Exceptions.Save_Occurrence`), run the finalizer in a block whose
+handler swallows a finalizer failure only after printing it, then
+`Reraise_Occurrence` the original; (F2) record the resolved command id in a
+run-level variable as soon as resolution succeeds and finalize with it on
+every path (root before resolution); tests: a raising On_Finalize hook during
+a Program_Error unwind (original propagates, hook failure printed, finalize
+once), subcommand-scoped On_Finalize on the success, error and re-raise
+paths. Note: W2-RA changes `Execute_Hooks_At_Point`'s outcome parameter —
+the wave merge reconciles the call sites.
