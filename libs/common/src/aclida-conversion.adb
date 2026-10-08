@@ -90,6 +90,31 @@ is
    end Number_To_Big_Integer;
 
    ---------------------------------------------------------------------------
+   --  Internal Helper: Integer Literal to Big_Integer
+   ---------------------------------------------------------------------------
+
+   --  Parses Source (leading and trailing spaces ignored, as T'Value does)
+   --  and returns its exact value when it denotes an integer of any size.
+   --  Shared by the non-generic integer conversions and the generic ones, so
+   --  both trim identically.  @relation(FUNC-VAL-016)
+   procedure Parse_Integer_Literal
+     (Source : String_Type; Value : out Big_Integers.Big_Integer; Status : out Integer_Parse_Status)
+   is
+      Trimmed : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
+      Literal : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Trimmed);
+   begin
+      Value := Big_Integers.To_Big_Integer (0);
+      Status := Parsed;
+
+      if Literal.Status /= Radix_Literals.Ok then
+         Status := Invalid_Format;
+         return;
+      end if;
+
+      Number_To_Big_Integer (Literal.Value, Value, Status);
+   end Parse_Integer_Literal;
+
+   ---------------------------------------------------------------------------
    --  Internal Helper: Vaton.Number to a Floating-Point Type
    ---------------------------------------------------------------------------
 
@@ -193,7 +218,7 @@ is
       Value  : Big_Integers.Big_Integer;
       Status : Integer_Parse_Status;
    begin
-      Number_To_Big_Integer (Parse_String (Source), Value, Status);
+      Parse_Integer_Literal (Source, Value, Status);
       if Status = Invalid_Format then
          return
            Integer_Results.Failure
@@ -220,7 +245,7 @@ is
       Value  : Big_Integers.Big_Integer;
       Status : Integer_Parse_Status;
    begin
-      Number_To_Big_Integer (Parse_String (Source), Value, Status);
+      Parse_Integer_Literal (Source, Value, Status);
       if Status = Invalid_Format then
          return
            Long_Integer_Results.Failure
@@ -247,7 +272,7 @@ is
       Value  : Big_Integers.Big_Integer;
       Status : Integer_Parse_Status;
    begin
-      Number_To_Big_Integer (Parse_String (Source), Value, Status);
+      Parse_Integer_Literal (Source, Value, Status);
       if Status = Invalid_Format then
          return
            Long_Long_Integer_Results.Failure
@@ -344,30 +369,6 @@ is
                    (To_String_Type ("Value out of Long_Long_Float range: '") & Source & To_String_Type ("'")));
       end case;
    end To_Long_Long_Float;
-
-   ---------------------------------------------------------------------------
-   --  Internal Helper: Integer Literal to Big_Integer
-   ---------------------------------------------------------------------------
-
-   --  Parses Source (leading and trailing spaces ignored, as T'Value does)
-   --  and returns its exact value when it denotes an integer of any size.
-   --  @relation(FUNC-VAL-016)
-   procedure Parse_Integer_Literal
-     (Source : String_Type; Value : out Big_Integers.Big_Integer; Status : out Integer_Parse_Status)
-   is
-      Trimmed : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
-      Literal : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Trimmed);
-   begin
-      Value := Big_Integers.To_Big_Integer (0);
-      Status := Parsed;
-
-      if Literal.Status /= Radix_Literals.Ok then
-         Status := Invalid_Format;
-         return;
-      end if;
-
-      Number_To_Big_Integer (Literal.Value, Value, Status);
-   end Parse_Integer_Literal;
 
    --  Failure message shared by the generic integer conversions.
    function Integer_Failure_Message (Source : String_Type; Status : Integer_Parse_Status) return String_Type
