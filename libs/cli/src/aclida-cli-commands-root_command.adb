@@ -3477,6 +3477,7 @@ package body Aclida.CLI.Commands.Root_Command is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
       use type Cond_If.Condition_Interface_Ref;
       use type Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
+      use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
       use type Cond_If.Involvement_Role;
 
       Involved : Cond_If.Involvement_List;
@@ -3816,6 +3817,12 @@ package body Aclida.CLI.Commands.Root_Command is
                end if;
             end loop;
          end;
+      end if;
+
+      --  A warning rule keeps the same message and spans but is not an
+      --  error: it is reported and the run proceeds (llr_9_val.16).
+      if Rule.Severity = Aclida.CLI.Validation.Typed_Rules.Warning then
+         Diag.Set_Severity (D, Diag.Warning);
       end if;
       return D;
    end Constraint_Diagnostic;
@@ -6306,6 +6313,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
                         Emit_Diagnostics (Diags);
                         return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                     elsif Diag.Length (Diags) > 0 then
+                        --  Warnings only: report them, then run the handler
+                        --  (llr_9_val.16).
+                        Emit_Diagnostics (Diags);
                      end if;
 
                      --  On_Validation_Success hooks (FUNC-HOOK-002)

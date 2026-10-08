@@ -244,6 +244,89 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--tmp --output o");
    end Test_Default_Not_Present;
 
+   --  llr_9_val.4: a declared default does not make an option present, so a
+   --  value condition on that option does not fire when it is not on the
+   --  command line.
+   procedure Test_Default_Value_Condition_Not_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access :=
+        Age_Args.Create_Option (Long_Name => +"age", Description => +"age", Default => 15);
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail), +"the age must be an adult"));
+
+      --  No --age on the command line: the declared default 15 must not
+      --  activate the condition (Has_Typed_Value alone is not presence).
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "default is not present: the run proceeds: " & Run.Stderr);
+      end;
+
+      --  An explicit value that satisfies the condition still fails.
+      Reset_Spies;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age 15");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "--age 15: usage error, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "the age must be an adult") > 0,
+            "--age 15: the rule message is reported, got" & LF & Run.Stderr);
+         Assert (No_Handler_Ran, "--age 15: no handler runs");
+      end;
+   end Test_Default_Value_Condition_Not_Present;
+
+   --  llr_9_val.16: a rule marked As_Warning is reported on stderr but does
+   --  not block the run; an error rule still returns the usage code.
+   procedure Test_Warning_Rule_Does_Not_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_15_diagnostics.7 llr_9_val.16
+      --  (covers inherited from the suite banner above; review)
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Vip_F : constant Args.Flag_Access := Switch ("vip");
+   begin
+      Root.Add_Flag (App, Vip_F);
+      Root.Add_Constraint
+        (App,
+         Rules.As_Warning
+           (Rules.With_Message
+              (Rules.Rule (Conds.Present (Args.To_Argument_Access (Vip_F)), Effects.Fail), +"vip is deprecated")));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--vip");
+      begin
+         Assert (Run.Code = Root.Exit_Success, "warning does not block: exit 0, got" & Run.Code'Image);
+         Assert (Root_Ran, "warning: the handler runs");
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "warning: vip is deprecated") = 1,
+            "warning is printed on stderr, got" & LF & Run.Stderr);
+      end;
+
+      --  The same shape without As_Warning still blocks with the usage code.
+      Reset_Spies;
+      declare
+         Err_App : constant Root.Root_Command_Access := New_Plain_App;
+         Err_F   : constant Args.Flag_Access := Switch ("vip");
+      begin
+         Root.Add_Flag (Err_App, Err_F);
+         Root.Add_Constraint
+           (Err_App,
+            Rules.With_Message
+              (Rules.Rule (Conds.Present (Args.To_Argument_Access (Err_F)), Effects.Fail), +"vip is deprecated"));
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (Err_App, "--vip");
+         begin
+            Assert (Run.Code = Root.Exit_Usage_Error, "error rule blocks: usage code, got" & Run.Code'Image);
+            Assert (No_Handler_Ran, "error rule: no handler runs");
+         end;
+      end;
+   end Test_Warning_Rule_Does_Not_Block;
+
    --  Must_Have_One without a condition token: the insertion point is the
    --  primary span, the wording says "one of"
    procedure Test_Requires_One_Of (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -423,6 +506,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Register_Routine (T, Test_Requires'Access, "Requires, help for the missing option");
       Register_Routine (T, Test_Value_Condition'Access, "Condition on a value, With_Message (DIAG-007 AC2-3)");
       Register_Routine (T, Test_Default_Not_Present'Access, "A default is not present (VAL-003 AC1, KI-032)");
+      Register_Routine
+        (T, Test_Default_Value_Condition_Not_Present'Access, "A default does not fire a value condition (VAL-004)");
+      Register_Routine (T, Test_Warning_Rule_Does_Not_Block'Access, "As_Warning does not block (VAL-016)");
       Register_Routine (T, Test_Requires_One_Of'Access, "One of, no condition token (DIAG-007)");
       Register_Routine (T, Test_Forbids_Value_Condition'Access, "Forbids under a value condition (DIAG-007)");
       Register_Routine (T, Test_Requires_Value_Condition'Access, "Requires under a value condition (DIAG-007)");

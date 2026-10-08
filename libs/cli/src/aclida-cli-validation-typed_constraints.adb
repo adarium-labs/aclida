@@ -29,8 +29,18 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Get_Value  : Cond_If.Argument_Value_Function;
       Result     : out T) return Boolean
    is
-      pragma Unreferenced (Is_Present, Get_Value);
+      --  Get_Value is part of the generic callback contract but the typed
+      --  value is read through the generic formal Get_Typed_Value below, so
+      --  the string accessor is genuinely unused here.
+      pragma Unreferenced (Get_Value);
    begin
+      --  Presence first (llr_9_val.4): a declared default makes
+      --  Has_Typed_Value true, but it is not presence, so a value-indexed
+      --  condition must not fire on it.
+      if not Is_Present (Option_Ref) then
+         return False;
+      end if;
+
       --  Check if the option has a typed value using the generic formal accessor
       if not Has_Typed_Value (Option_Ref) then
          return False;

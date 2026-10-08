@@ -115,6 +115,11 @@ is
 
    procedure Set_Message (D : in out Diagnostic; Message : Translated_Text);
 
+   --  Overrides the severity of an already built diagnostic (the rule
+   --  diagnostics of FUNC-VAL-014 carry a Warning severity,
+   --  llr_9_val.16).
+   procedure Set_Severity (D : in out Diagnostic; Severity : Severity_Level);
+
    procedure Add_Span (D : in out Diagnostic; S : Span);
 
    procedure Add_Help (D : in out Diagnostic; Text : Translated_Text);

@@ -40,10 +40,11 @@ package body Aclida.CLI.Validation is
    --  Aggregate Validation Result Implementation
    ---------------------------------------------------------------------------
 
-   function Create_Aggregate (Max_Errors : Positive := Max_Collected_Errors) return Aggregate_Result is
+   function Create_Aggregate (Max_Errors : Error_Capacity := Max_Collected_Errors) return Aggregate_Result is
       Result : Aggregate_Result (Max_Errors);
    begin
       Result.Error_Count := 0;
+      Result.Truncated := False;
       return Result;
    end Create_Aggregate;
 
@@ -52,8 +53,10 @@ package body Aclida.CLI.Validation is
       if Result.Error_Count < Result.Max_Errors then
          Result.Error_Count := Result.Error_Count + 1;
          Result.Errors (Result.Error_Count) := Error;
+      else
+         --  The dropped error is visible to the caller (llr_9_val.7).
+         Result.Truncated := True;
       end if;
-   --  Silently ignore if at capacity (could add truncation warning)
    end Add_Error;
 
    procedure Add_Error (Result : in out Aggregate_Result; Message : String_Type) is
@@ -82,6 +85,11 @@ package body Aclida.CLI.Validation is
    begin
       return Result.Error_Count;
    end Error_Count;
+
+   function Is_Truncated (Result : Aggregate_Result) return Boolean is
+   begin
+      return Result.Truncated;
+   end Is_Truncated;
 
    function Get_Error (Result : Aggregate_Result; Index : Positive) return Aclida.Errors.String_Error is
    begin
@@ -124,29 +132,66 @@ package body Aclida.CLI.Validation is
    function Create_Chain return Validator_Chain is
       Chain : Validator_Chain;
    begin
-      Chain.String_Count := 0;
+      Chain.Count := 0;
+      Chain.Truncated := False;
       return Chain;
    end Create_Chain;
 
    procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : not null String_Validator_Function) is
    begin
-      if Chain.String_Count < Max_Chain_Validators then
-         Chain.String_Count := Chain.String_Count + 1;
-         Chain.String_Validators (Chain.String_Count) := Validator;
+      if Chain.Count < Max_Chain_Validators then
+         Chain.Count := Chain.Count + 1;
+         Chain.Validators (Chain.Count) := (Kind => Function_Kind, Function_Value => Validator, others => <>);
+      else
+         --  The dropped validator is visible to the caller (llr_9_val.2).
+         Chain.Truncated := True;
       end if;
-   --  Silently ignore if at capacity
+   end Add_String_Validator;
+
+   procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : Parameterized_Validator) is
+   begin
+      if Chain.Count < Max_Chain_Validators then
+         Chain.Count := Chain.Count + 1;
+         Chain.Validators (Chain.Count) := Validator;
+      else
+         Chain.Truncated := True;
+      end if;
    end Add_String_Validator;
 
    function Validator_Count (Chain : Validator_Chain) return Natural is
    begin
-      return Chain.String_Count;
+      return Chain.Count;
    end Validator_Count;
+
+   function Is_Truncated (Chain : Validator_Chain) return Boolean is
+   begin
+      return Chain.Truncated;
+   end Is_Truncated;
+
+   --  Dispatch a chain entry on its kind.  A parameterized entry reads the
+   --  bound it carries, never a package-level slot (llr_9_val.2).
+   function Apply (Validator : Parameterized_Validator; Value : String_Type) return Validation_Result is
+   begin
+      case Validator.Kind is
+         when Function_Kind      =>
+            if Validator.Function_Value = null then
+               return Validation_Success;
+            end if;
+            return Validator.Function_Value.all (Value);
+         when Max_Length_Kind    =>
+            return Max_Length (Value, Validator.Max);
+         when Min_Length_Kind    =>
+            return Min_Length (Value, Validator.Min);
+         when Pattern_Kind       =>
+            return Matches_Pattern (Value, Validator.Pattern);
+      end case;
+   end Apply;
 
    function Validate_All (Chain : Validator_Chain; Value : String_Type) return Aggregate_Result is
       Result : Aggregate_Result := Create_Aggregate;
    begin
-      for I in 1 .. Chain.String_Count loop
-         Add_Result (Result, Chain.String_Validators (I).all (Value));
+      for I in 1 .. Chain.Count loop
+         Add_Result (Result, Apply (Chain.Validators (I), Value));
       end loop;
       return Result;
    end Validate_All;
@@ -154,8 +199,8 @@ package body Aclida.CLI.Validation is
    function Validate_First_Failure (Chain : Validator_Chain; Value : String_Type) return Validation_Result is
       Single_Result : Validation_Result;
    begin
-      for I in 1 .. Chain.String_Count loop
-         Single_Result := Chain.String_Validators (I).all (Value);
+      for I in 1 .. Chain.Count loop
+         Single_Result := Apply (Chain.Validators (I), Value);
          if Single_Results.Is_Failure (Single_Result) then
             return Single_Result;
          end if;
@@ -372,141 +417,23 @@ package body Aclida.CLI.Validation is
    --  Validator Factory Functions
    ---------------------------------------------------------------------------
 
-   --  Storage for parameterized validator closures
-   --  We use a simple approach with package-level storage indexed by
-   --  a generation counter for uniqueness
+   --  Every factory returns a value of Parameterized_Validator that carries
+   --  its own parameter.  There is no package-level slot, so no number of
+   --  validators can rewrite an earlier one (llr_9_val.2).
 
-   Max_Parameterized_Validators : constant := 64;
-   type Param_Index is range 1 .. Max_Parameterized_Validators;
-
-   --  Max length validators
-   type Max_Length_Params is array (Param_Index) of Natural;
-   Max_Length_Storage : Max_Length_Params := [others => 0];
-   Max_Length_Count   : Natural := 0;
-
-   --  Min length validators
-   type Min_Length_Params is array (Param_Index) of Natural;
-   Min_Length_Storage : Min_Length_Params := [others => 0];
-   Min_Length_Count   : Natural := 0;
-
-   --  Pattern validators
-   type Pattern_Params is array (Param_Index) of String_Type;
-   Pattern_Storage : Pattern_Params;
-   Pattern_Count   : Natural := 0;
-
-   --  Max length validator implementations (one for each possible slot)
-   function Max_Length_1 (Value : String_Type) return Validation_Result is
+   function Make_Max_Length_Validator (Max : Positive) return Parameterized_Validator is
    begin
-      return Max_Length (Value, Max_Length_Storage (1));
-   end Max_Length_1;
-
-   function Max_Length_2 (Value : String_Type) return Validation_Result is
-   begin
-      return Max_Length (Value, Max_Length_Storage (2));
-   end Max_Length_2;
-
-   function Max_Length_3 (Value : String_Type) return Validation_Result is
-   begin
-      return Max_Length (Value, Max_Length_Storage (3));
-   end Max_Length_3;
-
-   function Max_Length_4 (Value : String_Type) return Validation_Result is
-   begin
-      return Max_Length (Value, Max_Length_Storage (4));
-   end Max_Length_4;
-
-   type Max_Length_Validator_Array is array (1 .. 4) of String_Validator_Function;
-
-   Max_Length_Validators : constant Max_Length_Validator_Array :=
-     [1 => Max_Length_1'Access, 2 => Max_Length_2'Access, 3 => Max_Length_3'Access, 4 => Max_Length_4'Access];
-
-   function Make_Max_Length_Validator (Max : Positive) return String_Validator_Function is
-   begin
-      if Max_Length_Count < 4 then
-         Max_Length_Count := Max_Length_Count + 1;
-         Max_Length_Storage (Param_Index (Max_Length_Count)) := Max;
-         return Max_Length_Validators (Max_Length_Count);
-      else
-         --  Fallback: return first slot (reuses storage)
-         Max_Length_Storage (1) := Max;
-         return Max_Length_Validators (1);
-      end if;
+      return (Kind => Max_Length_Kind, Max => Max, others => <>);
    end Make_Max_Length_Validator;
 
-   --  Min length validator implementations
-   function Min_Length_1 (Value : String_Type) return Validation_Result is
+   function Make_Min_Length_Validator (Min : Positive) return Parameterized_Validator is
    begin
-      return Min_Length (Value, Min_Length_Storage (1));
-   end Min_Length_1;
-
-   function Min_Length_2 (Value : String_Type) return Validation_Result is
-   begin
-      return Min_Length (Value, Min_Length_Storage (2));
-   end Min_Length_2;
-
-   function Min_Length_3 (Value : String_Type) return Validation_Result is
-   begin
-      return Min_Length (Value, Min_Length_Storage (3));
-   end Min_Length_3;
-
-   function Min_Length_4 (Value : String_Type) return Validation_Result is
-   begin
-      return Min_Length (Value, Min_Length_Storage (4));
-   end Min_Length_4;
-
-   type Min_Length_Validator_Array is array (1 .. 4) of String_Validator_Function;
-
-   Min_Length_Validators : constant Min_Length_Validator_Array :=
-     [1 => Min_Length_1'Access, 2 => Min_Length_2'Access, 3 => Min_Length_3'Access, 4 => Min_Length_4'Access];
-
-   function Make_Min_Length_Validator (Min : Positive) return String_Validator_Function is
-   begin
-      if Min_Length_Count < 4 then
-         Min_Length_Count := Min_Length_Count + 1;
-         Min_Length_Storage (Param_Index (Min_Length_Count)) := Min;
-         return Min_Length_Validators (Min_Length_Count);
-      else
-         Min_Length_Storage (1) := Min;
-         return Min_Length_Validators (1);
-      end if;
+      return (Kind => Min_Length_Kind, Min => Min, others => <>);
    end Make_Min_Length_Validator;
 
-   --  Pattern validator implementations
-   function Pattern_1 (Value : String_Type) return Validation_Result is
+   function Make_Pattern_Validator (Pattern : String_Type) return Parameterized_Validator is
    begin
-      return Matches_Pattern (Value, Pattern_Storage (1));
-   end Pattern_1;
-
-   function Pattern_2 (Value : String_Type) return Validation_Result is
-   begin
-      return Matches_Pattern (Value, Pattern_Storage (2));
-   end Pattern_2;
-
-   function Pattern_3 (Value : String_Type) return Validation_Result is
-   begin
-      return Matches_Pattern (Value, Pattern_Storage (3));
-   end Pattern_3;
-
-   function Pattern_4 (Value : String_Type) return Validation_Result is
-   begin
-      return Matches_Pattern (Value, Pattern_Storage (4));
-   end Pattern_4;
-
-   type Pattern_Validator_Array is array (1 .. 4) of String_Validator_Function;
-
-   Pattern_Validators : constant Pattern_Validator_Array :=
-     [1 => Pattern_1'Access, 2 => Pattern_2'Access, 3 => Pattern_3'Access, 4 => Pattern_4'Access];
-
-   function Make_Pattern_Validator (Pattern : String_Type) return String_Validator_Function is
-   begin
-      if Pattern_Count < 4 then
-         Pattern_Count := Pattern_Count + 1;
-         Pattern_Storage (Param_Index (Pattern_Count)) := Pattern;
-         return Pattern_Validators (Pattern_Count);
-      else
-         Pattern_Storage (1) := Pattern;
-         return Pattern_Validators (1);
-      end if;
+      return (Kind => Pattern_Kind, Pattern => Pattern, others => <>);
    end Make_Pattern_Validator;
 
 end Aclida.CLI.Validation;

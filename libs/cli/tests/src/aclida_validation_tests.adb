@@ -34,6 +34,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Aggregate_Add_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Aggregate_To_Single (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Get_All_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Aggregate_Capacity_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Result_Test_Case) return AUnit.Message_String is
@@ -51,6 +52,8 @@ package body Aclida_Validation_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Aggregate_Add_Errors'Access, AUnit.Format ("Add errors to aggregate")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Aggregate_To_Single'Access, AUnit.Format ("Convert aggregate to single")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Get_All_Errors'Access, AUnit.Format ("Get all errors as string")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Aggregate_Capacity_Overflow'Access, AUnit.Format ("Aggregate beyond capacity (C7)")));
    end Register_Tests;
 
    procedure Test_Validation_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -135,6 +138,27 @@ package body Aclida_Validation_Tests is
       end;
    end Test_Get_All_Errors;
 
+   --  The aggregate's capacity is tied to its storage: an out-of-range
+   --  Max_Errors is refused by the subtype, and filling past a lower
+   --  discriminant is bounded without an index failure.
+   procedure Test_Aggregate_Capacity_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.7
+      --  (covers inherited from the suite banner above; review)
+      pragma Unreferenced (T);
+      Agg : Aggregate_Result := Create_Aggregate (Max_Errors => 2);
+   begin
+      Add_Error (Agg, To_String_Type ("error 1"));
+      Add_Error (Agg, To_String_Type ("error 2"));
+      Assert (not Is_Truncated (Agg), "no truncation below capacity");
+
+      --  The third error is refused without an index failure, and the
+      --  refusal is observable.
+      Add_Error (Agg, To_String_Type ("error 3"));
+      Assert (Error_Count (Agg) = 2, "the aggregate keeps its capacity");
+      Assert (Is_Truncated (Agg), "the dropped error is observable");
+      Assert (Has_Errors (Agg), "the two kept errors remain");
+   end Test_Aggregate_Capacity_Overflow;
+
    ---------------------------------------------------------------------------
    --  Test Case: Validator Chain
    ---------------------------------------------------------------------------
@@ -150,6 +174,8 @@ package body Aclida_Validation_Tests is
    procedure Test_Single_Validator (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Validate_First_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Parameterized_Validators_In_Chain (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Chain_Capacity_Truncation (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Chain_Test_Case) return AUnit.Message_String is
@@ -167,6 +193,12 @@ package body Aclida_Validation_Tests is
         (T, (Test_Multiple_Validators'Access, AUnit.Format ("Chain with multiple validators")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Validate_First_Failure'Access, AUnit.Format ("Validate first failure mode")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Parameterized_Validators_In_Chain'Access,
+          AUnit.Format ("Parameterized validators in a chain (C6)")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Chain_Capacity_Truncation'Access, AUnit.Format ("Chain beyond capacity (C7)")));
    end Register_Tests;
 
    procedure Test_Empty_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -243,6 +275,47 @@ package body Aclida_Validation_Tests is
       Result := Validate_First_Failure (Chain, To_String_Type ("hello!"));
       Assert (Single_Results.Is_Failure (Result), "Non-alphanumeric should fail");
    end Test_Validate_First_Failure;
+
+   --  A chain entry built by a factory keeps its own parameter, and the
+   --  Add_String_Validator overload accepts it directly.
+   procedure Test_Parameterized_Validators_In_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.7
+      --  (covers inherited from the suite banner above; review)
+      pragma Unreferenced (T);
+      Chain  : Validator_Chain := Create_Chain;
+      Result : Aggregate_Result := Create_Aggregate;
+   begin
+      Add_String_Validator (Chain, Make_Max_Length_Validator (3));
+      Add_String_Validator (Chain, Make_Min_Length_Validator (2));
+      Assert (Validator_Count (Chain) = 2, "the chain holds both validators");
+
+      Result := Validate_All (Chain, To_String_Type ("abcd"));
+      Assert (Error_Count (Result) = 1, "'abcd' violates the max of 3 only");
+
+      Result := Validate_All (Chain, To_String_Type ("abc"));
+      Assert (Is_Valid (Result), "'abc' satisfies both");
+
+      Result := Validate_All (Chain, To_String_Type ("a"));
+      Assert (Error_Count (Result) = 1, "'a' violates the min of 2 only");
+   end Test_Parameterized_Validators_In_Chain;
+
+   --  Beyond the chain capacity the dropped validator is observable.
+   procedure Test_Chain_Capacity_Truncation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.7
+      --  (covers inherited from the suite banner above; review)
+      pragma Unreferenced (T);
+      Chain : Validator_Chain := Create_Chain;
+   begin
+      for I in 1 .. Max_Chain_Validators loop
+         Add_String_Validator (Chain, Not_Empty'Access);
+      end loop;
+      Assert (Validator_Count (Chain) = Max_Chain_Validators, "the chain is full");
+      Assert (not Is_Truncated (Chain), "no truncation at capacity");
+
+      Add_String_Validator (Chain, Not_Empty'Access);
+      Assert (Validator_Count (Chain) = Max_Chain_Validators, "the overflow is refused");
+      Assert (Is_Truncated (Chain), "the refusal is observable");
+   end Test_Chain_Capacity_Truncation;
 
    ---------------------------------------------------------------------------
    --  Test Case: Built-in String Validators
@@ -434,6 +507,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Multiple_Max_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Min_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Multiple_Pattern_Validators (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Five_Max_Length_Validators_Independent (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Factory_Test_Case) return AUnit.Message_String is
@@ -451,97 +525,121 @@ package body Aclida_Validation_Tests is
         (T, (Test_Make_Min_Length'Access, AUnit.Format ("Make_Min_Length_Validator factory")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Make_Pattern'Access, AUnit.Format ("Make_Pattern_Validator factory")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Multiple_Max_Length_Validators'Access,
-          AUnit.Format ("Multiple Max_Length validators (slots 2-4 + fallback)")));
+        (T, (Test_Multiple_Max_Length_Validators'Access, AUnit.Format ("Multiple Max_Length validators")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Min_Length_Validators'Access, AUnit.Format ("Multiple Min_Length validators")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Multiple_Pattern_Validators'Access, AUnit.Format ("Multiple Pattern validators")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Multiple_Min_Length_Validators'Access,
-          AUnit.Format ("Multiple Min_Length validators (slots 2-4 + fallback)")));
-      AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Multiple_Pattern_Validators'Access,
-          AUnit.Format ("Multiple Pattern validators (slots 2-4 + fallback)")));
+         (Test_Five_Max_Length_Validators_Independent'Access,
+          AUnit.Format ("Five Max_Length validators stay independent (C6)")));
    end Register_Tests;
 
    procedure Test_Make_Max_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      V : String_Validator_Function := Make_Max_Length_Validator (10);
+      V : constant Parameterized_Validator := Make_Max_Length_Validator (10);
    begin
-      Assert (Single_Results.Is_Success (V.all (To_String_Type ("hello"))), "'hello' should pass max 10");
-      Assert (Single_Results.Is_Failure (V.all (To_String_Type ("hello world!"))), "'hello world!' should fail max 10");
+      Assert (Single_Results.Is_Success (Apply (V, To_String_Type ("hello"))), "'hello' should pass max 10");
+      Assert
+        (Single_Results.Is_Failure (Apply (V, To_String_Type ("hello world!"))), "'hello world!' should fail max 10");
    end Test_Make_Max_Length;
 
    procedure Test_Make_Min_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      V : String_Validator_Function := Make_Min_Length_Validator (5);
+      V : constant Parameterized_Validator := Make_Min_Length_Validator (5);
    begin
-      Assert (Single_Results.Is_Success (V.all (To_String_Type ("hello"))), "'hello' should pass min 5");
-      Assert (Single_Results.Is_Failure (V.all (To_String_Type ("hi"))), "'hi' should fail min 5");
+      Assert (Single_Results.Is_Success (Apply (V, To_String_Type ("hello"))), "'hello' should pass min 5");
+      Assert (Single_Results.Is_Failure (Apply (V, To_String_Type ("hi"))), "'hi' should fail min 5");
    end Test_Make_Min_Length;
 
    procedure Test_Make_Pattern (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      V : String_Validator_Function := Make_Pattern_Validator (To_String_Type ("*.txt"));
+      V : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.txt"));
    begin
-      Assert (Single_Results.Is_Success (V.all (To_String_Type ("file.txt"))), "'file.txt' should match '*.txt'");
-      Assert (Single_Results.Is_Failure (V.all (To_String_Type ("file.doc"))), "'file.doc' should not match '*.txt'");
+      Assert
+        (Single_Results.Is_Success (Apply (V, To_String_Type ("file.txt"))), "'file.txt' should match '*.txt'");
+      Assert
+        (Single_Results.Is_Failure (Apply (V, To_String_Type ("file.doc"))), "'file.doc' should not match '*.txt'");
    end Test_Make_Pattern;
 
    procedure Test_Multiple_Max_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      V2 : String_Validator_Function := Make_Max_Length_Validator (20);
-      V3 : String_Validator_Function := Make_Max_Length_Validator (30);
-      V4 : String_Validator_Function := Make_Max_Length_Validator (40);
-      V5 : String_Validator_Function := Make_Max_Length_Validator (50);
+      V2 : constant Parameterized_Validator := Make_Max_Length_Validator (20);
+      V3 : constant Parameterized_Validator := Make_Max_Length_Validator (30);
+      V4 : constant Parameterized_Validator := Make_Max_Length_Validator (40);
+      V5 : constant Parameterized_Validator := Make_Max_Length_Validator (50);
    begin
-      Assert (Single_Results.Is_Success (V2.all (To_String_Type ("short"))), "V2 should pass short string");
-      Assert (Single_Results.Is_Success (V3.all (To_String_Type ("medium length"))), "V3 should pass medium string");
+      Assert (Single_Results.Is_Success (Apply (V2, To_String_Type ("short"))), "V2 should pass short string");
       Assert
-        (Single_Results.Is_Success (V4.all (To_String_Type ("this is a longer string"))),
+        (Single_Results.Is_Success (Apply (V3, To_String_Type ("medium length"))), "V3 should pass medium string");
+      Assert
+        (Single_Results.Is_Success (Apply (V4, To_String_Type ("this is a longer string"))),
          "V4 should pass longer string");
       Assert
-        (Single_Results.Is_Success (V5.all (To_String_Type ("this is an even longer test string here"))),
-         "V5 (fallback) should pass long string");
+        (Single_Results.Is_Success (Apply (V5, To_String_Type ("this is an even longer test string here"))),
+         "V5 should pass long string");
    end Test_Multiple_Max_Length_Validators;
 
    procedure Test_Multiple_Min_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      V2 : String_Validator_Function := Make_Min_Length_Validator (2);
-      V3 : String_Validator_Function := Make_Min_Length_Validator (3);
-      V4 : String_Validator_Function := Make_Min_Length_Validator (4);
-      V5 : String_Validator_Function := Make_Min_Length_Validator (1);
+      V2 : constant Parameterized_Validator := Make_Min_Length_Validator (2);
+      V3 : constant Parameterized_Validator := Make_Min_Length_Validator (3);
+      V4 : constant Parameterized_Validator := Make_Min_Length_Validator (4);
+      V5 : constant Parameterized_Validator := Make_Min_Length_Validator (1);
    begin
-      Assert (Single_Results.Is_Success (V2.all (To_String_Type ("ab"))), "V2 should pass 2-char string");
-      Assert (Single_Results.Is_Success (V3.all (To_String_Type ("abc"))), "V3 should pass 3-char string");
-      Assert (Single_Results.Is_Success (V4.all (To_String_Type ("abcd"))), "V4 should pass 4-char string");
-      Assert (Single_Results.Is_Success (V5.all (To_String_Type ("x"))), "V5 (fallback) should pass 1-char string");
+      Assert (Single_Results.Is_Success (Apply (V2, To_String_Type ("ab"))), "V2 should pass 2-char string");
+      Assert (Single_Results.Is_Success (Apply (V3, To_String_Type ("abc"))), "V3 should pass 3-char string");
+      Assert (Single_Results.Is_Success (Apply (V4, To_String_Type ("abcd"))), "V4 should pass 4-char string");
+      Assert (Single_Results.Is_Success (Apply (V5, To_String_Type ("x"))), "V5 should pass 1-char string");
    end Test_Multiple_Min_Length_Validators;
 
    procedure Test_Multiple_Pattern_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      V2 : String_Validator_Function := Make_Pattern_Validator (To_String_Type ("*.doc"));
-      V3 : String_Validator_Function := Make_Pattern_Validator (To_String_Type ("*.pdf"));
-      V4 : String_Validator_Function := Make_Pattern_Validator (To_String_Type ("*.jpg"));
-      V5 : String_Validator_Function := Make_Pattern_Validator (To_String_Type ("*.png"));
+      V2 : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.doc"));
+      V3 : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.pdf"));
+      V4 : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.jpg"));
+      V5 : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.png"));
    begin
-      Assert (Single_Results.Is_Success (V2.all (To_String_Type ("file.doc"))), "V2 should match *.doc");
-      Assert (Single_Results.Is_Success (V3.all (To_String_Type ("file.pdf"))), "V3 should match *.pdf");
-      Assert (Single_Results.Is_Success (V4.all (To_String_Type ("file.jpg"))), "V4 should match *.jpg");
-      Assert (Single_Results.Is_Success (V5.all (To_String_Type ("file.png"))), "V5 (fallback) should match *.png");
+      Assert (Single_Results.Is_Success (Apply (V2, To_String_Type ("file.doc"))), "V2 should match *.doc");
+      Assert (Single_Results.Is_Success (Apply (V3, To_String_Type ("file.pdf"))), "V3 should match *.pdf");
+      Assert (Single_Results.Is_Success (Apply (V4, To_String_Type ("file.jpg"))), "V4 should match *.jpg");
+      Assert (Single_Results.Is_Success (Apply (V5, To_String_Type ("file.png"))), "V5 should match *.png");
    end Test_Multiple_Pattern_Validators;
+
+   --  C6: a factory returns a validator that carries its own parameter, so
+   --  creating many of them never rewrites an earlier one.
+   procedure Test_Five_Max_Length_Validators_Independent (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.7
+      --  (covers inherited from the suite banner above; review)
+      pragma Unreferenced (T);
+      V1 : constant Parameterized_Validator := Make_Max_Length_Validator (1);
+      V2 : constant Parameterized_Validator := Make_Max_Length_Validator (2);
+      V3 : constant Parameterized_Validator := Make_Max_Length_Validator (3);
+      V4 : constant Parameterized_Validator := Make_Max_Length_Validator (4);
+      V5 : constant Parameterized_Validator := Make_Max_Length_Validator (5);
+   begin
+      --  Each validator keeps the bound it was created with; creating the
+      --  fifth must not rewrite the first.
+      Assert (Single_Results.Is_Failure (Apply (V1, To_String_Type ("ab"))), "V1 keeps its bound 1");
+      Assert (Single_Results.Is_Success (Apply (V2, To_String_Type ("ab"))), "V2 keeps its bound 2");
+      Assert (Single_Results.Is_Success (Apply (V3, To_String_Type ("abc"))), "V3 keeps its bound 3");
+      Assert (Single_Results.Is_Success (Apply (V4, To_String_Type ("abcd"))), "V4 keeps its bound 4");
+      Assert (Single_Results.Is_Success (Apply (V5, To_String_Type ("abcde"))), "V5 keeps its bound 5");
+      Assert (Single_Results.Is_Failure (Apply (V5, To_String_Type ("abcdef"))), "V5 rejects a 6-char value");
+   end Test_Five_Max_Length_Validators_Independent;
 
    ---------------------------------------------------------------------------
    --  Suite Construction
