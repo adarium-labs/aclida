@@ -245,28 +245,39 @@ is
       Error_Kind : out Parse_Error_Kind)
    is
       Token_Value : constant String_Type := Token.Value;
+
+      --  The capacity is checked in the node-producing branches only: a full
+      --  tree is a defined parse error before any Add_*, never a failing
+      --  precondition, while End_Of_Input and every token that appends
+      --  nothing never fail the check (llr_8_parse.50; RRA-F2).
+      function Fits return Boolean is (Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes);
+
+      procedure Reject_Overflow is
+      begin
+         Success := False;
+         Error := Too_Many_Arguments_Message;
+         Error_Kind := Error_Too_Many_Arguments;
+      end Reject_Overflow;
    begin
       Success := True;
       Error := Empty_String;
       Error_Kind := Error_None;
 
-      --  Every branch below appends at most one node; a full tree is a
-      --  defined parse error, never a failing Add_* precondition
-      --  (llr_8_parse.50).
-      if Natural (AST.Length (Tree.Nodes)) >= AST.Max_Nodes then
-         Success := False;
-         Error := Too_Many_Arguments_Message;
-         Error_Kind := Error_Too_Many_Arguments;
-         return;
-      end if;
-
       --  After delimiter, everything is positional
       if Context.State = State_After_Delimiter then
          case Token.Kind is
             when Tok.Argument | Tok.Short_Option | Tok.Long_Option | Tok.Option_Value =>
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
             when Tok.Stdio                                                            =>
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                AST.Add_Argument (Tree, To_String_Type ("-"), Token.Loc);
 
             when Tok.End_Of_Input                                                     =>
@@ -284,6 +295,10 @@ is
             --  Check if next token is a value
             if Next_Is_Value (Tokens, Context.Current_Index) then
                --  Option with value
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                declare
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
@@ -300,6 +315,10 @@ is
                end;
             else
                --  Flag (no value)
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => False, Present => True, Loc => Token.Loc));
             end if;
 
@@ -307,6 +326,10 @@ is
             --  Check if next token is a value
             if Next_Is_Value (Tokens, Context.Current_Index) then
                --  Option with value
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                declare
                   Value_Token : constant Tok.Token := Peek_Next (Tokens, Context.Current_Index);
                   Opt         : constant AST.Parsed_Option :=
@@ -322,25 +345,56 @@ is
                end;
             else
                --  Flag (no value)
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
                AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True, Loc => Token.Loc));
             end if;
 
          when Tok.Option_Value =>
             --  Standalone value (shouldn't happen in normal flow, treat as arg)
+            if not Fits then
+               Reject_Overflow;
+               return;
+            end if;
             AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
          when Tok.Argument     =>
+            if not Fits then
+               Reject_Overflow;
+               return;
+            end if;
             AST.Add_Argument (Tree, Token_Value, Token.Loc);
 
          when Tok.Delimiter    =>
-            AST.Mark_Delimiter (Tree);
+            --  Mark_Delimiter appends only the first time: a repeated marker
+            --  appends nothing and must not fail the capacity check.
+            if not Tree.Has_Delimiter then
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
+               AST.Mark_Delimiter (Tree);
+            end if;
             Context.State := State_After_Delimiter;
 
          when Tok.Stdio        =>
-            AST.Mark_Stdio (Tree);
+            --  Mark_Stdio appends only the first time.
+            if not Tree.Has_Stdio then
+               if not Fits then
+                  Reject_Overflow;
+                  return;
+               end if;
+               AST.Mark_Stdio (Tree);
+            end if;
 
          when Tok.Flag         =>
             --  Explicit flag token
+            if not Fits then
+               Reject_Overflow;
+               return;
+            end if;
             AST.Add_Flag (Tree, AST.Make_Flag (Token_Value, Is_Long => True, Present => True, Loc => Token.Loc));
 
          when Tok.End_Of_Input =>
@@ -349,6 +403,10 @@ is
          when Tok.Variadic_Sep =>
             --  The "++" separator marks end of variadic argument values
             --  Record it in AST for higher-level variadic handling
+            if not Fits then
+               Reject_Overflow;
+               return;
+            end if;
             AST.Mark_Variadic_Sep (Tree);
       end case;
    end Process_Token;

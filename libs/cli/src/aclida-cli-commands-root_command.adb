@@ -5635,6 +5635,47 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  Step 7.4.1: Copy collected unknown parameters to context @relation(FUNC-PARSE-007)
                      if Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Collector) then
+                        --  The total collector load is the parser-collected
+                        --  unknowns plus the surplus positionals plus the
+                        --  out-of-scope occurrences.  A load past the collector
+                        --  capacity is a checked usage failure: report the
+                        --  limit and add none of them (llr_8_parse.50;
+                        --  RRA-F1).
+                        declare
+                           Parser_Collected   : constant Natural := AST.Unknown_Count (Parse_Result.Tree);
+                           Surplus_Count      : constant Natural :=
+                             (if First_Surplus_Index > 0
+                              then Parse_Result.Tree.Argument_Count - First_Surplus_Index + 1
+                              else 0);
+                           Out_Of_Scope_Count : Natural := 0;
+                        begin
+                           if First_Out_Of_Scope > 0 then
+                              for I in First_Out_Of_Scope .. AST.Last_Index (Parse_Result.Tree.Nodes) loop
+                                 if Node_Target (I) = OUT_OF_SCOPE_TARGET then
+                                    Out_Of_Scope_Count := Out_Of_Scope_Count + 1;
+                                 end if;
+                              end loop;
+                           end if;
+
+                           if Parser_Collected + Surplus_Count + Out_Of_Scope_Count
+                             > AST.MAX_UNKNOWN_PARAMETERS
+                           then
+                              declare
+                                 D : Diag.Diagnostic :=
+                                   Diag.Error ("parse-error", Par.Too_Many_Unknown_Message);
+                              begin
+                                 Fire_Error_Hooks (Hks.On_Parse_Error);
+                                 if First_Surplus_Index > 0 then
+                                    Diag.Add_Span
+                                      (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, First_Surplus_Index)));
+                                 end if;
+                                 Add_Shortcut_Note (D);
+                                 Emit_Diagnostic (D);
+                              end;
+                              return Usage_Code (Root_Cmd);
+                           end if;
+                        end;
+
                         for I in 1 .. AST.Unknown_Count (Parse_Result.Tree) loop
                            Ctx.Add_Unknown_Parameter (Context, AST.Get_Unknown (Parse_Result.Tree, I));
                         end loop;
@@ -5644,7 +5685,6 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  @relation(FUNC-PARSE-023)
                         if First_Surplus_Index > 0 then
                            for P in First_Surplus_Index .. Parse_Result.Tree.Argument_Count loop
-                              exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;
                               Ctx.Add_Unknown_Parameter
                                 (Context,
                                  (Name          => AST.Get_Argument (Parse_Result.Tree, P),
@@ -5662,7 +5702,6 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  @relation(FUNC-PARSE-027)
                         if First_Out_Of_Scope > 0 then
                            for I in First_Out_Of_Scope .. AST.Last_Index (Parse_Result.Tree.Nodes) loop
-                              exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;
                               if Node_Target (I) = OUT_OF_SCOPE_TARGET then
                                  declare
                                     Node      : constant AST.AST_Node := AST.Element (Parse_Result.Tree.Nodes, I);

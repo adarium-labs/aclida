@@ -1003,6 +1003,85 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Result.Error_Message) & "'");
    end Test_Collector_Capacity_Overflow_Is_Error;
 
+   --  Exactly Max_Nodes node-producing tokens, then the End_Of_Input sentinel
+   --  (which appends nothing): the boundary itself is valid through both
+   --  entry points (llr_8_parse.50; RRA-F2).
+   procedure Test_Exactly_Max_Nodes_Succeeds (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count               : constant Natural := Natural (AST.Max_Nodes);
+      Tokens              : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Options             : Par.Option_Vector (Par.Max_Options);
+      Result              : Par.Parse_Result;
+      Result_With_Options : Par.Parse_Result;
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+
+      Result := Par.Parse (Tokens);
+      Assert (Par.Is_Success (Result), "exactly Max_Nodes node-producing tokens plus the sentinel must parse");
+      Assert (Result.Tree.Argument_Count = Count, "the full capacity is in the tree");
+
+      Result_With_Options := Par.Parse_With_Options (Tokens, Options);
+      Assert
+        (Par.Is_Success (Result_With_Options),
+         "Parse_With_Options accepts exactly Max_Nodes nodes: the sentinel adds none");
+      Assert (Result_With_Options.Tree.Argument_Count = Count, "Parse_With_Options keeps the full tree");
+   end Test_Exactly_Max_Nodes_Succeeds;
+
+   --  One node past the capacity is the same checked error through both entry
+   --  points (llr_8_parse.50; RRA-F2).
+   procedure Test_Max_Nodes_Plus_One_Errors_Through_Both (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count   : constant Natural := Natural (AST.Max_Nodes) + 1;
+      Tokens  : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Argument (To_String_Type ("arg")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+
+      declare
+         Result : constant Par.Parse_Result := Par.Parse (Tokens);
+      begin
+         Assert (Par.Is_Error (Result), "Parse: past Max_Nodes is a checked error");
+         Assert (Result.Error_Kind = Par.Error_Too_Many_Arguments, "Parse: the kind names the capacity");
+      end;
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Tokens, Options);
+      begin
+         Assert (Par.Is_Error (Result), "Parse_With_Options: past Max_Nodes is a checked error");
+         Assert
+           (Result.Error_Kind = Par.Error_Too_Many_Arguments,
+            "Parse_With_Options: the kind names the capacity");
+      end;
+   end Test_Max_Nodes_Plus_One_Errors_Through_Both;
+
+   --  Exactly MAX_UNKNOWN_PARAMETERS unknown options is the valid boundary
+   --  (llr_8_parse.50).
+   procedure Test_Collector_At_Capacity_Succeeds (T : in out Parser_Test) is
+      --@covers llr_8_parse.50
+      pragma Unreferenced (T);
+      Count   : constant Natural := AST.MAX_UNKNOWN_PARAMETERS;
+      Tokens  : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
+      Options : Par.Option_Vector (Par.Max_Options);
+   begin
+      for I in 1 .. Count loop
+         Tok.Append (Tokens, Tok.Make_Long_Option (To_String_Type ("unknown")));
+      end loop;
+      Tok.Append (Tokens, Tok.Make_End_Of_Input);
+      declare
+         Result : constant Par.Parse_Result := Par.Parse_With_Options (Tokens, Options, Par.Mode_Collector);
+      begin
+         Assert (Par.Is_Success (Result), "exactly MAX_UNKNOWN_PARAMETERS unknown options is the valid boundary");
+         Assert (AST.Unknown_Count (Result.Tree) = Count, "the boundary load is fully collected");
+      end;
+   end Test_Collector_At_Capacity_Succeeds;
+
    ---------------------------------------------------------------------------
    --  Test Suite Setup
    ---------------------------------------------------------------------------
@@ -1100,6 +1179,13 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       S.Add_Test
         (Caller.Create
            ("050: 65 unknown options are a collector parse error", Test_Collector_Capacity_Overflow_Is_Error'Access));
+      S.Add_Test
+        (Caller.Create ("050: exactly Max_Nodes + sentinel parses through both", Test_Exactly_Max_Nodes_Succeeds'Access));
+      S.Add_Test
+        (Caller.Create
+           ("050: Max_Nodes + 1 errors through both entry points", Test_Max_Nodes_Plus_One_Errors_Through_Both'Access));
+      S.Add_Test
+        (Caller.Create ("050: 64 unknown options is the valid boundary", Test_Collector_At_Capacity_Succeeds'Access));
 
       return S;
    end Suite;

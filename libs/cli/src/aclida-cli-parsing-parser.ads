@@ -156,6 +156,13 @@ is
    function Is_Error (Result : Parse_Result) return Boolean
    is (Result.Status = Parse_Error);
 
+   --  The diagnostic naming the collector capacity (llr_8_parse.50).  The
+   --  parser uses it for its own unknown-parameter overflow; Root_Command
+   --  reuses it when the total collector load (parser-collected unknowns plus
+   --  surplus positionals plus out-of-scope occurrences) exceeds the same
+   --  MAX_UNKNOWN_PARAMETERS bound, so both report the identical text.
+   function Too_Many_Unknown_Message return String_Type;
+
    ---------------------------------------------------------------------------
    --  Main Parsing Interface
    ---------------------------------------------------------------------------
