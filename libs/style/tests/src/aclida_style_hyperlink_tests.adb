@@ -73,6 +73,22 @@ package body Aclida_Style_Hyperlink_Tests is
           (Color_Level => Termicap.Color.True_Color, Hyperlink_Sup => Termicap.Hyperlinks.Likely_Supported);
    end Make_Likely_Caps;
 
+   --  Likely_Supported hyperlinks but a non-TTY stdout destination.
+   function Make_Likely_Non_TTY_Caps return Termicap.Capabilities.Terminal_Capabilities is
+   begin
+      return
+        Aclida_Style_Test_Support.Make_Caps
+          (Hyperlink_Sup => Termicap.Hyperlinks.Likely_Supported, TTY_Stdout => False);
+   end Make_Likely_Non_TTY_Caps;
+
+   --  Likely_Supported hyperlinks, stdout piped, stderr a TTY destination.
+   function Make_Likely_Stderr_Caps return Termicap.Capabilities.Terminal_Capabilities is
+   begin
+      return
+        Aclida_Style_Test_Support.Make_Caps
+          (Hyperlink_Sup => Termicap.Hyperlinks.Likely_Supported, TTY_Stdout => False, TTY_Stderr => True);
+   end Make_Likely_Stderr_Caps;
+
    --  Capabilities with Unknown hyperlinks.
    function Make_Unknown_Caps return Termicap.Capabilities.Terminal_Capabilities is
    begin
@@ -89,99 +105,40 @@ package body Aclida_Style_Hyperlink_Tests is
           (Color_Level => Termicap.Color.True_Color, Hyperlink_Sup => Termicap.Hyperlinks.Unsupported);
    end Make_Unsupported_Caps;
 
-   --  Injected passive providers: each returns a deterministic snapshot for
-   --  every stream so the active-detection path never touches a terminal.
-
-   --  Likely_Supported, stdout is a TTY.
-   function Provider_Likely_TTY
-     (Stream : Termicap.TTY.Stream_Kind) return Termicap.Capabilities.Terminal_Capabilities
-   is
-      pragma Unreferenced (Stream);
-   begin
-      return
-        Aclida_Style_Test_Support.Make_Caps
-          (Hyperlink_Sup => Termicap.Hyperlinks.Likely_Supported, TTY_Stdout => True);
-   end Provider_Likely_TTY;
-
-   --  Likely_Supported, destination is not a TTY.
-   function Provider_Likely_Non_TTY
-     (Stream : Termicap.TTY.Stream_Kind) return Termicap.Capabilities.Terminal_Capabilities
-   is
-      pragma Unreferenced (Stream);
-   begin
-      return
-        Aclida_Style_Test_Support.Make_Caps
-          (Hyperlink_Sup => Termicap.Hyperlinks.Likely_Supported, TTY_Stdout => False);
-   end Provider_Likely_Non_TTY;
-
-   --  Likely_Supported, stderr is the TTY destination.
-   function Provider_Likely_Stderr
-     (Stream : Termicap.TTY.Stream_Kind) return Termicap.Capabilities.Terminal_Capabilities
-   is
-      pragma Unreferenced (Stream);
-   begin
-      return
-        Aclida_Style_Test_Support.Make_Caps
-          (Hyperlink_Sup => Termicap.Hyperlinks.Likely_Supported, TTY_Stdout => False, TTY_Stderr => True);
-   end Provider_Likely_Stderr;
-
-   --  Unsupported, stdout is a TTY.
-   function Provider_Unsupported_TTY
-     (Stream : Termicap.TTY.Stream_Kind) return Termicap.Capabilities.Terminal_Capabilities
-   is
-      pragma Unreferenced (Stream);
-   begin
-      return
-        Aclida_Style_Test_Support.Make_Caps
-          (Hyperlink_Sup => Termicap.Hyperlinks.Unsupported, TTY_Stdout => True);
-   end Provider_Unsupported_TTY;
-
-   --  Unknown, stdout is a TTY.
-   function Provider_Unknown_TTY
-     (Stream : Termicap.TTY.Stream_Kind) return Termicap.Capabilities.Terminal_Capabilities
-   is
-      pragma Unreferenced (Stream);
-   begin
-      return
-        Aclida_Style_Test_Support.Make_Caps (Hyperlink_Sup => Termicap.Hyperlinks.Unknown, TTY_Stdout => True);
-   end Provider_Unknown_TTY;
-
    ---------------------------------------------------------------------------
-   --  Injected XTVERSION queries (synthetic; never touch a terminal)
+   --  Synthetic XTVERSION results for the pure destination-plus-detection
+   --  decision; no terminal is involved and no state is changed.
    ---------------------------------------------------------------------------
-
-   --  Number of times the injected query has run; reset by each active test.
-   Query_Calls : Natural := 0;
 
    --  Known-good terminal/version (xterm >= 357) -> promote to Supported.
-   function Query_Known_Good (Timeout_Ms : Natural) return Termicap.XTVERSION.XTVERSION_Result is
-      pragma Unreferenced (Timeout_Ms);
+   function Known_Good_XTV return Termicap.XTVERSION.XTVERSION_Result is
    begin
-      Query_Calls := Query_Calls + 1;
       return
         (Status           => Termicap.XTVERSION.Success,
          Terminal_Name    => Ada.Strings.Unbounded.To_Unbounded_String ("xterm"),
          Terminal_Version => Ada.Strings.Unbounded.To_Unbounded_String ("400"));
-   end Query_Known_Good;
-
-   --  No response -> stay on the passive Likely_Supported.
-   function Query_Timeout (Timeout_Ms : Natural) return Termicap.XTVERSION.XTVERSION_Result is
-      pragma Unreferenced (Timeout_Ms);
-   begin
-      Query_Calls := Query_Calls + 1;
-      return (Status => Termicap.XTVERSION.Timeout);
-   end Query_Timeout;
+   end Known_Good_XTV;
 
    --  Terminal not in the known-good table -> stay on the passive value.
-   function Query_Wrong_Terminal (Timeout_Ms : Natural) return Termicap.XTVERSION.XTVERSION_Result is
-      pragma Unreferenced (Timeout_Ms);
+   function Wrong_Terminal_XTV return Termicap.XTVERSION.XTVERSION_Result is
    begin
-      Query_Calls := Query_Calls + 1;
       return
         (Status           => Termicap.XTVERSION.Success,
          Terminal_Name    => Ada.Strings.Unbounded.To_Unbounded_String ("NotAKnownTerminal"),
          Terminal_Version => Ada.Strings.Unbounded.To_Unbounded_String ("1"));
-   end Query_Wrong_Terminal;
+   end Wrong_Terminal_XTV;
+
+   --  No response -> stay on the passive Likely_Supported.
+   function Timeout_XTV return Termicap.XTVERSION.XTVERSION_Result is
+   begin
+      return (Status => Termicap.XTVERSION.Timeout);
+   end Timeout_XTV;
+
+   --  Malformed response -> stay on the passive Likely_Supported.
+   function Parse_Error_XTV return Termicap.XTVERSION.XTVERSION_Result is
+   begin
+      return (Status => Termicap.XTVERSION.Parse_Error);
+   end Parse_Error_XTV;
 
    --  Returns True when the UTF-8 byte representation of S contains the pattern P.
    function Contains (S : String_Type; P : String) return Boolean is
@@ -258,28 +215,28 @@ package body Aclida_Style_Hyperlink_Tests is
    procedure Test_Try_Hyperlink_Non_TTY_Is_Ok_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Known_Good_Promotes (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Refine_Known_Good_Promotes (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Timeout_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Refine_Timeout_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Wrong_Terminal_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Refine_Parse_Error_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Non_TTY_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Refine_Wrong_Terminal_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Unsupported_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Refine_Non_TTY_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Unknown_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Refine_Unsupported_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Query_Once_Per_Stream (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Refine_Unknown_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Stderr_Refines_For_Stderr (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Refine_Stderr_Destination (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    ---------------------------------------------------------------------------
    --  Name and Registration
@@ -385,39 +342,39 @@ package body Aclida_Style_Hyperlink_Tests is
          (Test_Try_Hyperlink_Non_TTY_Is_Ok_Fallback'Access,
           AUnit.Format ("Try_Hyperlink: Supported on a non-TTY returns Ok fallback"))); --  @relation(FUNC-STYLE-037)
 
-      --  Active XTVERSION detection (W1-RE2)
+      --  Destination-plus-detection decision (W1-RE3, pure seam)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Active_Known_Good_Promotes'Access,
-          AUnit.Format ("Active detection: known-good terminal promotes to Supported"))); --  @relation(FUNC-STYLE-032)
+         (Test_Refine_Known_Good_Promotes'Access,
+          AUnit.Format ("Refine_For_Destination: known-good terminal promotes to Supported"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Active_Timeout_Stays_Likely'Access,
-          AUnit.Format ("Active detection: timeout keeps Likely_Supported"))); --  @relation(FUNC-STYLE-032)
+         (Test_Refine_Timeout_Stays_Likely'Access,
+          AUnit.Format ("Refine_For_Destination: timeout keeps Likely_Supported"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Active_Wrong_Terminal_Stays_Likely'Access,
-          AUnit.Format ("Active detection: unknown terminal keeps Likely_Supported"))); --  @relation(FUNC-STYLE-032)
+         (Test_Refine_Parse_Error_Stays_Likely'Access,
+          AUnit.Format ("Refine_For_Destination: parse error keeps Likely_Supported"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Active_Non_TTY_No_Query'Access,
-          AUnit.Format ("Active detection: non-TTY runs no query and falls back"))); --  @relation(FUNC-STYLE-032)
+         (Test_Refine_Wrong_Terminal_Stays_Likely'Access,
+          AUnit.Format ("Refine_For_Destination: unknown terminal keeps Likely_Supported"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Active_Unsupported_No_Query'Access,
-          AUnit.Format ("Active detection: Unsupported passive runs no query"))); --  @relation(FUNC-STYLE-032)
+         (Test_Refine_Non_TTY_No_Query'Access,
+          AUnit.Format ("Refine_For_Destination: non-TTY is not confirmed and falls back"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Active_Unknown_No_Query'Access,
-          AUnit.Format ("Active detection: Unknown passive runs no query"))); --  @relation(FUNC-STYLE-032)
+         (Test_Refine_Unsupported_No_Query'Access,
+          AUnit.Format ("Refine_For_Destination: Unsupported passive is not confirmed"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Active_Query_Once_Per_Stream'Access,
-          AUnit.Format ("Active detection: one query per stream per run"))); --  @relation(FUNC-STYLE-032)
+         (Test_Refine_Unknown_No_Query'Access,
+          AUnit.Format ("Refine_For_Destination: Unknown passive is not confirmed"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Active_Stderr_Refines_For_Stderr'Access,
-          AUnit.Format ("Active detection: stderr destination refines and emits"))); --  @relation(FUNC-STYLE-032)
+         (Test_Refine_Stderr_Destination'Access,
+          AUnit.Format ("Refine_For_Destination: confirmed stderr destination emits"))); --  @relation(FUNC-STYLE-032)
    end Register_Tests;
 
    ---------------------------------------------------------------------------
@@ -667,173 +624,127 @@ package body Aclida_Style_Hyperlink_Tests is
    end Test_Try_Hyperlink_Non_TTY_Is_Ok_Fallback;
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Known_Good_Promotes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Refine_Known_Good_Promotes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       URL   : constant String_Type := To_String_Type ("https://example.com");
       Label : constant String_Type := To_String_Type ("click");
-      Caps  : Termicap.Capabilities.Terminal_Capabilities;
+      Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Style.Refine_For_Destination (Make_Likely_Caps, True, Known_Good_XTV);
    begin
-      Style.Refresh_Hyperlink_Cache;
-      Query_Calls := 0;
-      Caps :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stdout,
-           Query            => Query_Known_Good'Access,
-           Passive_Provider => Provider_Likely_TTY'Access);
+      Assert
+        (Style.Needs_Confirmation (Make_Likely_Caps.Hyperlinks, True),
+         "a Likely_Supported TTY destination warrants a query");
       Assert
         (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Supported,
          "known-good XTVERSION must promote to Supported");
-      Assert (Query_Calls = 1, "exactly one XTVERSION query must run for a likely TTY stream");
       Assert (Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open), "promoted support must emit OSC 8");
-   end Test_Active_Known_Good_Promotes;
+   end Test_Refine_Known_Good_Promotes;
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Timeout_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Refine_Timeout_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       URL   : constant String_Type := To_String_Type ("https://example.com");
       Label : constant String_Type := To_String_Type ("click");
-      Caps  : Termicap.Capabilities.Terminal_Capabilities;
+      Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Style.Refine_For_Destination (Make_Likely_Caps, True, Timeout_XTV);
    begin
-      Style.Refresh_Hyperlink_Cache;
-      Query_Calls := 0;
-      Caps :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stdout,
-           Query            => Query_Timeout'Access,
-           Passive_Provider => Provider_Likely_TTY'Access);
       Assert (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported, "a timeout must keep the passive value");
-      Assert (Query_Calls = 1, "the bounded query must have run exactly once");
       Assert
         (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
          "an unconfirmed stream must not emit OSC 8");
-   end Test_Active_Timeout_Stays_Likely;
+   end Test_Refine_Timeout_Stays_Likely;
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Wrong_Terminal_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Refine_Parse_Error_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       URL   : constant String_Type := To_String_Type ("https://example.com");
       Label : constant String_Type := To_String_Type ("click");
-      Caps  : Termicap.Capabilities.Terminal_Capabilities;
+      Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Style.Refine_For_Destination (Make_Likely_Caps, True, Parse_Error_XTV);
    begin
-      Style.Refresh_Hyperlink_Cache;
-      Query_Calls := 0;
-      Caps :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stdout,
-           Query            => Query_Wrong_Terminal'Access,
-           Passive_Provider => Provider_Likely_TTY'Access);
+      Assert
+        (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported,
+         "a parse error must keep the passive value");
+      Assert
+        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
+         "an unconfirmed stream must not emit OSC 8");
+   end Test_Refine_Parse_Error_Stays_Likely;
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Refine_Wrong_Terminal_Stays_Likely (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.3
+      pragma Unreferenced (T);
+      URL   : constant String_Type := To_String_Type ("https://example.com");
+      Label : constant String_Type := To_String_Type ("click");
+      Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Style.Refine_For_Destination (Make_Likely_Caps, True, Wrong_Terminal_XTV);
+   begin
       Assert
         (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported,
          "a terminal outside the known-good table must keep the passive value");
-      Assert (Query_Calls = 1, "the bounded query must have run exactly once");
       Assert
         (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
          "an unresolved terminal must not emit OSC 8");
-   end Test_Active_Wrong_Terminal_Stays_Likely;
+   end Test_Refine_Wrong_Terminal_Stays_Likely;
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Non_TTY_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Refine_Non_TTY_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       URL   : constant String_Type := To_String_Type ("https://example.com");
       Label : constant String_Type := To_String_Type ("click");
-      Caps  : Termicap.Capabilities.Terminal_Capabilities;
+      Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Style.Refine_For_Destination (Make_Likely_Non_TTY_Caps, False, Known_Good_XTV);
    begin
-      Style.Refresh_Hyperlink_Cache;
-      Query_Calls := 0;
-      Caps :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stdout,
-           Query            => Query_Known_Good'Access,
-           Passive_Provider => Provider_Likely_Non_TTY'Access);
-      Assert (Query_Calls = 0, "a non-TTY destination must not query XTVERSION");
+      Assert
+        (not Style.Needs_Confirmation (Make_Likely_Non_TTY_Caps.Hyperlinks, False),
+         "a non-TTY destination must not warrant a query");
       Assert
         (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported,
          "a non-TTY destination keeps the passive value");
       Assert
         (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
          "a non-TTY destination must not emit OSC 8");
-   end Test_Active_Non_TTY_No_Query;
+   end Test_Refine_Non_TTY_No_Query;
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Unsupported_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Refine_Unsupported_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
-      Caps : Termicap.Capabilities.Terminal_Capabilities;
+      Caps : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Style.Refine_For_Destination (Make_Unsupported_Caps, True, Known_Good_XTV);
    begin
-      Style.Refresh_Hyperlink_Cache;
-      Query_Calls := 0;
-      Caps :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stdout,
-           Query            => Query_Known_Good'Access,
-           Passive_Provider => Provider_Unsupported_TTY'Access);
-      Assert (Query_Calls = 0, "Unsupported passive must not query XTVERSION");
-      Assert (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Unsupported, "Unsupported must be left untouched");
-   end Test_Active_Unsupported_No_Query;
-
-   --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Unknown_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_27_style_hyperlink.3
-      pragma Unreferenced (T);
-      Caps : Termicap.Capabilities.Terminal_Capabilities;
-   begin
-      Style.Refresh_Hyperlink_Cache;
-      Query_Calls := 0;
-      Caps :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stdout,
-           Query            => Query_Known_Good'Access,
-           Passive_Provider => Provider_Unknown_TTY'Access);
-      Assert (Query_Calls = 0, "Unknown passive must not query XTVERSION");
-      Assert (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Unknown, "Unknown must be left untouched");
-   end Test_Active_Unknown_No_Query;
-
-   --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Query_Once_Per_Stream (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_27_style_hyperlink.3
-      pragma Unreferenced (T);
-      Caps_First  : Termicap.Capabilities.Terminal_Capabilities;
-      Caps_Second : Termicap.Capabilities.Terminal_Capabilities;
-   begin
-      Style.Refresh_Hyperlink_Cache;
-      Query_Calls := 0;
-      Caps_First :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stdout,
-           Query            => Query_Known_Good'Access,
-           Passive_Provider => Provider_Likely_TTY'Access);
-      Caps_Second :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stdout,
-           Query            => Query_Known_Good'Access,
-           Passive_Provider => Provider_Likely_TTY'Access);
-      Assert (Query_Calls = 1, "the XTVERSION query must run at most once per stream per run");
-      Assert (Caps_First.Hyperlinks.Support = Termicap.Hyperlinks.Supported, "the first call must promote");
       Assert
-        (Caps_Second.Hyperlinks.Support = Termicap.Hyperlinks.Supported,
-         "the cached second call must stay promoted");
-   end Test_Active_Query_Once_Per_Stream;
+        (not Style.Needs_Confirmation (Make_Unsupported_Caps.Hyperlinks, True),
+         "Unsupported passive must not warrant a query");
+      Assert (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Unsupported, "Unsupported must be left untouched");
+   end Test_Refine_Unsupported_No_Query;
 
    --  @relation(FUNC-STYLE-032)
-   procedure Test_Active_Stderr_Refines_For_Stderr (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Refine_Unknown_No_Query (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_27_style_hyperlink.3
+      pragma Unreferenced (T);
+      Caps : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Style.Refine_For_Destination (Make_Unknown_Caps, True, Known_Good_XTV);
+   begin
+      Assert
+        (not Style.Needs_Confirmation (Make_Unknown_Caps.Hyperlinks, True),
+         "Unknown passive must not warrant a query");
+      Assert (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Unknown, "Unknown must be left untouched");
+   end Test_Refine_Unknown_No_Query;
+
+   --  @relation(FUNC-STYLE-032)
+   procedure Test_Refine_Stderr_Destination (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_27_style_hyperlink.3
       pragma Unreferenced (T);
       URL   : constant String_Type := To_String_Type ("https://example.com");
       Label : constant String_Type := To_String_Type ("click");
-      Caps  : Termicap.Capabilities.Terminal_Capabilities;
+      Caps  : constant Termicap.Capabilities.Terminal_Capabilities :=
+        Style.Refine_For_Destination (Make_Likely_Stderr_Caps, True, Known_Good_XTV);
    begin
-      Style.Refresh_Hyperlink_Cache;
-      Query_Calls := 0;
-      Caps :=
-        Style.Hyperlink_Capabilities
-          (Stream           => Termicap.TTY.Stderr,
-           Query            => Query_Known_Good'Access,
-           Passive_Provider => Provider_Likely_Stderr'Access);
-      Assert (Query_Calls = 1, "a likely stderr TTY must query XTVERSION");
       Assert (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Supported, "the stderr destination must be confirmed");
       Assert
         (Contains (Style.Hyperlink (URL, Label, Caps, Stream => Termicap.TTY.Stderr), OSC_8_Open),
@@ -841,7 +752,7 @@ package body Aclida_Style_Hyperlink_Tests is
       Assert
         (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
          "stdout is not a TTY here, so the default stdout stream must fall back");
-   end Test_Active_Stderr_Refines_For_Stderr;
+   end Test_Refine_Stderr_Destination;
 
    ---------------------------------------------------------------------------
    --  Suite Function

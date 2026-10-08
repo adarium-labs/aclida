@@ -99,12 +99,13 @@ description:
       - Aclida.Style
       - Aclida.Style.Hyperlink
       - Aclida.Style.Hyperlink_Capabilities
-      - Aclida.Style.Refresh_Hyperlink_Cache
+      - Aclida.Style.Needs_Confirmation
+      - Aclida.Style.Refine_For_Destination
     meta:
       legacy: [FUNC-STYLE-032]
       priority: must
       status: implemented
-      decision: "CONOPS 5.1 destination-plus-detection gate plus active confirmation: Hyperlink_Capabilities issues one bounded XTVERSION query (100 ms) per TTY stream per run only when the passive support is Likely_Supported, then Refine_With_XTVERSION promotes/demotes; Get_Full/Detect_Full are not called (Track 2 A1 (3), A3, W1-RE2)"
+      decision: "CONOPS 5.1 destination-plus-detection gate plus active confirmation: Hyperlink_Capabilities issues one bounded XTVERSION query (100 ms) per TTY stream per run only when the passive support is Likely_Supported, then Refine_For_Destination promotes/demotes through Refine_With_XTVERSION; the per-stream cache is an atomic Reserve/Wait/Publish protocol with no public test seam, and Get_Full/Detect_Full are not called (Track 2 A1 (3), A3, W1-RE2, W1-RE3)"
 
   # --- FUNC-STYLE-033 ---
   4:

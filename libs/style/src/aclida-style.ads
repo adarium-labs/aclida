@@ -125,9 +125,9 @@ with Aclida.Results;
 with String_Types; use String_Types;
 with Termicap.Capabilities;
 with Termicap.Downsampling;
+with Termicap.Hyperlinks;
 with Termicap.TTY;
 with Termicap.XTVERSION;
-with Termicap.XTVERSION.IO;
 with Umwi;
 
 package Aclida.Style is
@@ -674,41 +674,46 @@ package Aclida.Style is
    --  Active Hyperlink Detection (FUNC-STYLE-032, llr_27_style_hyperlink.3)
    ---------------------------------------------------------------------------
 
-   --  Function access types make the active path injectable so tests never
-   --  open a terminal: XTVERSION_Query is the bounded query, and
-   --  Capabilities_Provider is the passive snapshot source.
-   type XTVERSION_Query is access function (Timeout_Ms : Natural) return Termicap.XTVERSION.XTVERSION_Result;
+   --  True iff the passive classification warrants active confirmation: the
+   --  destination is a TTY and the passive Support is Likely_Supported — the
+   --  only passive state a bounded XTVERSION query can improve.  Side-effect
+   --  free: no I/O and no cache access.
+   --  @relation(FUNC-STYLE-032)
+   function Needs_Confirmation
+     (Passive : Termicap.Hyperlinks.Hyperlinks_Result; Is_TTY : Boolean) return Boolean;
 
-   type Capabilities_Provider is
-     access function (Stream : Termicap.TTY.Stream_Kind) return Termicap.Capabilities.Terminal_Capabilities;
+   --  Apply the destination-plus-detection decision to a passive capability
+   --  snapshot: return Passive unchanged unless Needs_Confirmation holds, in
+   --  which case the hyperlink support is refined through
+   --  Termicap.Hyperlinks.Refine_With_XTVERSION against XTV and the record is
+   --  reassembled.  Side-effect free: no I/O and no cache access.  This is
+   --  the whole decision, used by Hyperlink_Capabilities and by the tests.
+   --  @relation(FUNC-STYLE-032)
+   function Refine_For_Destination
+     (Passive : Termicap.Capabilities.Terminal_Capabilities;
+      Is_TTY  : Boolean;
+      XTV     : Termicap.XTVERSION.XTVERSION_Result)
+      return Termicap.Capabilities.Terminal_Capabilities;
 
    --  Return the hyperlink-refined capabilities for Stream.
    --
-   --  Starts from the passive snapshot, and — only when the destination
-   --  stream is a TTY and the passive Support is Likely_Supported — issues
-   --  exactly one bounded XTVERSION query (100 ms) and refines the support
-   --  through Termicap.Hyperlinks.Refine_With_XTVERSION.  A non-TTY
-   --  destination, or Unsupported/Unknown passive state, returns without
-   --  querying.  The refined record is cached per stream for the process, so
-   --  at most one query runs per stream per run; Get_Full/Detect_Full are
-   --  never called.
+   --  Starts from the passive snapshot (Termicap.Capabilities.Get) and — only
+   --  when Needs_Confirmation holds for the destination stream — issues exactly
+   --  one bounded XTVERSION query (100 ms) and refines the support through
+   --  Termicap.Hyperlinks.Refine_With_XTVERSION.  A non-TTY destination, or an
+   --  Unsupported/Unknown passive state, returns without querying.  The
+   --  refined record is cached per stream for the process: the query runs at
+   --  most once per stream per run, even under concurrent first callers.
+   --  Get_Full/Detect_Full are never called.
    --
    --  Side_Effects: fills the per-stream hyperlink-refinement cache and may
    --  write one XTVERSION query to the terminal on the first call for a
    --  likely TTY stream.
    --  @relation(FUNC-STYLE-032)
    function Hyperlink_Capabilities
-     (Stream           : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout;
-      Query            : XTVERSION_Query := Termicap.XTVERSION.IO.Query_And_Identify'Access;
-      Passive_Provider : Capabilities_Provider := Termicap.Capabilities.Get'Access)
+     (Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout)
       return Termicap.Capabilities.Terminal_Capabilities
    with Side_Effects;
-
-   --  Clear the per-stream hyperlink-refinement cache; the next call to
-   --  Hyperlink_Capabilities re-runs the query decision.  Tests use it to
-   --  isolate the injected query; callers use it after an environment change.
-   --  @relation(FUNC-STYLE-032)
-   procedure Refresh_Hyperlink_Cache;
 
    ---------------------------------------------------------------------------
    --  Strip_Ansi (FUNC-STYLE-040 .. 046)

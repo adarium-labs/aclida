@@ -504,3 +504,240 @@ the same binary under the pty, `TERM=dumb` (no query) ran in ~1.21 s and
 bounded 100 ms addition. On a real terminal whose XTVERSION reports a
 known-good emulator/version, `Refine_With_XTVERSION` promotes to `Supported`
 and `Has_Detected_Hyperlinks` admits OSC 8 on the stdout path.
+
+---
+
+# W1-RE3 — atomic hyperlink cache + no public test seam
+
+Packet: `workflow/track2-review-campaign/W1-RE3-packet.md`
+Branch: `track2/w1-re-hyperlinks` (on top of `9707cca`; W1-RE2 at `8f65f7a`)
+Status: **all gates green**.
+
+Addresses the two W1-RE2 P1 findings (RRE2-F1, RRE2-F2) per the human GO
+(A4 "Q5: yes").
+
+## 1. Final public API (`libs/style/src/aclida-style.ads`)
+
+Exactly three declarations remain for the hyperlink decision:
+
+```ada
+function Needs_Confirmation
+  (Passive : Termicap.Hyperlinks.Hyperlinks_Result; Is_TTY : Boolean) return Boolean;
+
+function Refine_For_Destination
+  (Passive : Termicap.Capabilities.Terminal_Capabilities;
+   Is_TTY  : Boolean;
+   XTV     : Termicap.XTVERSION.XTVERSION_Result)
+   return Termicap.Capabilities.Terminal_Capabilities;
+
+function Hyperlink_Capabilities
+  (Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout)
+   return Termicap.Capabilities.Terminal_Capabilities
+with Side_Effects;
+```
+
+- `Needs_Confirmation` and `Refine_For_Destination` are side-effect free: no
+  I/O, no cache access. `Refine_For_Destination` is the whole decision, so the
+  tests drive it with synthetic `XTVERSION_Result` values and never open a
+  terminal.
+- `Hyperlink_Capabilities` keeps the production path: passive
+  `Termicap.Capabilities.Get`, the TTY + `Likely_Supported` test, the bounded
+  100 ms `Query_And_Identify`, `Refine_With_XTVERSION`, and the per-stream
+  cache.
+- Removed from the public spec: `type XTVERSION_Query`, `type
+  Capabilities_Provider`, the injectable `Query` / `Passive_Provider`
+  parameters of `Hyperlink_Capabilities`, and
+  `procedure Refresh_Hyperlink_Cache`. Production code can no longer inject
+  capabilities, inject a query, or reset the cache; the process-wide cache has
+  no public mutator. `Has_Detected_Hyperlinks` stays body-local.
+- `with Termicap.XTVERSION.IO;` moved from the spec to the body (only the body
+  calls the query); `with Termicap.Hyperlinks;` added to the spec for
+  `Needs_Confirmation`.
+
+`Hyperlink` / `Try_Hyperlink` are unchanged.
+
+## 2. Cache protocol (body) and the once-per-run argument
+
+Body-local protected type `Protected_Hyperlink_Cache`, one slot per
+`Termicap.TTY.Stream_Kind`, with `State : (Slot_Empty, Slot_In_Progress,
+Slot_Ready)`:
+
+```ada
+procedure Reserve (Stream; Owner : out Boolean; Ready : out Boolean;
+                   Caps : out Terminal_Capabilities);
+entry Wait (Termicap.TTY.Stream_Kind) (Caps : out Terminal_Capabilities)
+   when Slots (Stream).State = Slot_Ready;
+procedure Publish (Stream; Caps);
+```
+
+`Hyperlink_Capabilities (Stream)`:
+
+1. `Reserve` atomically reads and writes the slot: `Slot_Ready` returns the
+   value (`Ready => True`); `Slot_Empty` flips to `Slot_In_Progress` and
+   returns `Owner => True`; `Slot_In_Progress` returns neither. Protected
+   procedures are mutually exclusive, so the claim/write is atomic — the
+   W1-RE2 read-then-write gap (RRE2-F1) is gone.
+2. A caller that is neither owner nor ready blocks on `Wait (Stream)`; the
+   entry family's barrier is `State = Slot_Ready`.
+3. The owner calls `Termicap.Capabilities.Get` and, only when
+   `Needs_Confirmation`, the bounded `Query_And_Identify (100)` **outside** the
+   protected object — no potentially blocking operation runs inside a
+   protected action — then `Publish`es the refined record, setting
+   `Slot_Ready` and releasing the waiters.
+
+Once-per-run argument: a slot only ever moves `Slot_Empty → Slot_In_Progress →
+Slot_Ready`; the state never returns to `Slot_Empty` and no public reset
+exists. Exactly one caller can observe `Slot_Empty` for a stream (the test and
+the transition happen inside one protected procedure), so exactly one owner
+runs the query; every other concurrent caller either reads a ready slot or
+waits for that owner's `Publish`. Hence the XTVERSION query for a stream is
+computed exactly once per process, including under concurrent first callers.
+This is a review argument on the protocol, deliberately not a unit test: the
+production seam a test would need to count queries is exactly what RRE2-F2
+removed.
+
+## 3. Rewritten tests (`libs/style/tests/src/aclida_style_hyperlink_tests.adb`)
+
+The W1-RE2 active-detection tests were bound to the removed hooks (injected
+`Query` / `Passive_Provider`, `Refresh_Hyperlink_Cache`, a shared `Query_Calls`
+counter). They are rewritten onto the pure seam; every rewrite keeps its
+intent:
+
+| W1-RE2 test (removed hook) | W1-RE3 test (pure) | Intent kept |
+|---|---|---|
+| `Test_Active_Known_Good_Promotes` | `Test_Refine_Known_Good_Promotes` | known-good XTVERSION promotes to `Supported`, `Needs_Confirmation` true, `Hyperlink` emits OSC 8 |
+| `Test_Active_Timeout_Stays_Likely` | `Test_Refine_Timeout_Stays_Likely` | timeout keeps `Likely_Supported`; plain fallback |
+| `Test_Active_Wrong_Terminal_Stays_Likely` | `Test_Refine_Wrong_Terminal_Stays_Likely` | terminal outside the known-good table keeps `Likely_Supported`; plain fallback |
+| (new, required coverage) | `Test_Refine_Parse_Error_Stays_Likely` | parse error keeps `Likely_Supported`; plain fallback |
+| `Test_Active_Non_TTY_No_Query` | `Test_Refine_Non_TTY_No_Query` | non-TTY never warrants a query (`Needs_Confirmation` false) and stays plain |
+| `Test_Active_Unsupported_No_Query` | `Test_Refine_Unsupported_No_Query` | `Unsupported` never warrants a query; unchanged |
+| `Test_Active_Unknown_No_Query` | `Test_Refine_Unknown_No_Query` | `Unknown` never warrants a query; unchanged |
+| `Test_Active_Query_Once_Per_Stream` | retired | once-per-run is argued from the protocol (§2); it cannot be unit-tested once the seam is gone |
+| `Test_Active_Stderr_Refines_For_Stderr` | `Test_Refine_Stderr_Destination` | a confirmed stderr TTY emits OSC 8 while the non-TTY stdout stream falls back |
+
+New pure helpers `Known_Good_XTV`, `Wrong_Terminal_XTV`, `Timeout_XTV`,
+`Parse_Error_XTV` and capability builders `Make_Likely_Non_TTY_Caps`,
+`Make_Likely_Stderr_Caps` replace the injected providers and query hooks. No
+test was deleted or weakened; no real terminal is opened. The style suite
+stays 182/182.
+
+## 4. Requirements
+
+`requirements/llr/llr_27_style_hyperlink.3` (FUNC-STYLE-032) mentioned the
+cache reset in `implemented_by`, so it was amended per
+`engine/workflow/tasks/llr.md`: `Aclida.Style.Refresh_Hyperlink_Cache` removed,
+`Aclida.Style.Needs_Confirmation` and `Aclida.Style.Refine_For_Destination`
+added, and `meta.decision` records the atomic Reserve/Wait/Publish protocol and
+the absence of a public test seam (cites W1-RE3). The statement text (the
+behavior) is unchanged; `requirements/conops.md` untouched.
+`docs/requirements-migration-map.md` regenerated by `gmake validate-reqs`.
+
+## 5. Gates
+
+Command tails as run on the final tree.
+
+### G1a — `cd libs/style && alr build`
+
+```
+   [gprlib]       aclida_style.lexch
+   [archive]      libaclida_style.a
+   [index]        libaclida_style.a
+Success: Build finished successfully in 1.38 seconds.
+exit=0
+```
+
+Zero Ada compiler messages; the only diagnostic is the pre-existing
+`shared.gpr:3:09: warning: there are no sources of language "Ada" in this
+project` project warning (present on the base tree too).
+
+### G1b — `cd libs/cli && alr build`
+
+```
+   [index]        libaclida_terminal.a
+   [archive]      libaclida_cli.a
+   [index]        libaclida_cli.a
+Success: Build finished successfully in 9.75 seconds.
+exit=0
+```
+
+Only the same pre-existing `shared.gpr` project warning.
+
+### G2a — `libs/style` test suite
+
+```
+Total Tests Run:   182
+Successful Tests:  182
+Failed Assertions: 0
+Unexpected Errors: 0
+exit=0
+```
+
+### G2b — `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests`
+
+```
+Total Tests Run:   1938
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+exit=0
+```
+
+### G3 — `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`
+
+```
+ok: backend wide_wide_string — 1938 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+exit=0
+```
+
+### G4a — `TERM=xterm-256color tools/run_e2e.sh`
+
+```
+exit=0; 28 scenario dirs ok; grep -c FAIL = 0
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+### G4b — `TERM=dumb tools/run_e2e.sh`
+
+```
+exit=0; 28 scenario dirs ok; grep -c FAIL = 0
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+### G5a — `gmake validate-reqs`
+
+```
+57 file(s): 0 error(s), 0 warning(s)
+status undetermined (meta.status_note): 0
+violations: 0
+map written: …/docs/requirements-migration-map.md
+52 file(s): 0 error(s), 0 warning(s)
+exit=0
+```
+
+### G5b — `gmake trace-check`
+
+```
+/Users/…/obj/analysis/test_inventory.json: 122 packages, 2490 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)
+exit=0
+```
+
+## 6. DO NOT compliance
+
+- No merge/rebase/push, `main` untouched, `../termicap` untouched, no
+  `config/*_config.*`, lockfiles or `requirements/conops.md` edits.
+- No `Get_Full` / `Detect_Full` call, no query inside a protected action (the
+  owner path runs outside), no query on a non-TTY (`Needs_Confirmation`
+  requires `Is_TTY`), timeout still 100 ms.
+- No `pragma Assume`, `Annotate … Assume`, suppressed checks,
+  `Warnings (Off)`, masking exception handlers, or `Ada.Text_IO`.
+- No test deleted or weakened; the once-per-run hook test is retired only
+  because its seam was the finding, and its guarantee is argued from the
+  protocol; the rest are rewritten onto the pure decision with their intents
+  preserved.
