@@ -498,3 +498,49 @@ llr_9_val.16 amended). (B) Same F2 + F3, but DROP the framework-classified
 case: only rules declared `Fatal` stop validation (simpler and exact; a
 conversion failure already produces its own diagnostic), and amend the
 HLR / LLR text accordingly.
+
+## W2-RD3 re-review (orchestrator, 2026-10-08) — OPEN
+
+Q15 — W2-RD3 (`304aa01`; `Run_State` snapshot / restore in
+`Run_With_Argv`, double-guarded failure report, middleware chain saved /
+restored + `Finished` flag, new `llr_1_cmd.17`; CLI 1993/1993, 2 backends,
+e2e 28/28, validate-reqs, trace-check green) got DO NOT SHIP, 1 P0 + 2 P1 +
+2 P2 — THIRD failed attempt on the W2-RD line, which points to a design
+limit rather than a code slip:
+- RRD3-F1 (P0): re-entrancy is incomplete by construction — a run also
+  mutates `Run_Locations` and `Run_Conversion_Failed` (package arrays),
+  `Current_Root`, the process-wide reported diagnostics
+  (`Diag.Clear_Reported`), the active translation seam (`I18n.Activate`) and,
+  above all, the parsed argument values stored IN the declarations of the
+  command tree (`Reset_Run_State (Root_Cmd)`). A nested `Run` on the same root
+  therefore wipes the outer handler's parsed values; none of this is in
+  `Run_State`.
+- RRD3-F2 (P1): `Restore` is not exception-safe / exactly-once (a failing
+  restore is retried by the handler; `Saved` elaborates before the handler).
+  Same in the middleware chain save / restore.
+- RRD3-F3 (P1): `Finished` makes a second `Next` a no-op only if the first
+  reached the handler — outer A calls Next, inner B short-circuits, A calls
+  Next again → the handler runs (contradicts `llr_1_cmd.17`); the test uses a
+  single middleware.
+- RRD3-F4 (P2): no test for nested runs in hooks / middleware, two sequential
+  nested runs, or preservation of each state category.
+- RRD3-F5 (P2): no LLR states the Root_Command re-entrancy / report-guard
+  guarantees (`llr_1_cmd.17` covers only the chain).
+Options:
+(A) Full re-entrancy now: one run frame for ALL invocation state, including
+moving parsed argument values out of the declaration objects into per-run
+storage (every constrained value family stores its values in the option
+object today) — an architecture change (ADR), large, high risk this close to
+release.
+(B) Make the contract explicit instead: nested `Run` (any root, since
+several states are process-wide) is NOT supported — a process-wide
+"run in progress" flag makes a nested call fail cleanly and loudly (a
+documented contract / defined internal error, never silent corruption);
+remove the partial `Run_State` snapshot it no longer needs (less code, no
+F2); keep and fix the middleware part (F3: Next consumption per middleware
+invocation, test with a short-circuiting inner middleware; nested chains
+inside ONE run stay supported); write the LLR + an ADR note for the
+limitation; record full re-entrancy as a post-release architecture item
+(per-run argument storage), next to the `Command` / `Parse_Tree`
+encapsulation item.
+Orchestrator recommendation: (B).
