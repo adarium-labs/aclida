@@ -146,7 +146,18 @@ A3 (human, 2026-10-08) — answers to Q3, RE-Q1 (`W1-triage.md`) and RC2-N1:
 - RC2-N1: "treat it" → TAKE: the float / fixed entry points trim like the
   integer ones (**W1-RC4**).
 
-## W1-RE2 re-review (orchestrator, 2026-10-08) — OPEN
+A4 (human, 2026-10-08) — answers to Q4 and Q5:
+- Q4: "do A. if it's necessary, update the radix_literals lib (and add tests,
+  and every features needed)" → the orchestrator fixes RRC3-F2 (re-derive the
+  LLI-bound radix cases through every entry point) and RRC3-F1 (negative radix
+  bounds) inline; if the sibling `radix_literals` library rejects a sign
+  before `0x` / `16#`, extend it (feature + its own tests), authorized.
+- Q5: "yes" → GO **W1-RE3** as recommended (atomic Reserve / Wait / Publish
+  cache protocol; public API = `Hyperlink_Capabilities (Stream)` +
+  side-effect-free `Refine_For_Destination`; hooks and cache reset out of the
+  public spec).
+
+## W1-RE2 re-review (orchestrator, 2026-10-08) — ANSWERED (A4)
 
 Q5 — W1-RE2 (`8f65f7a`, gates green: style 182/182, CLI 1938/1938, e2e
 28/28 under both `TERM`; worst case +100 ms per run) failed re-review, 2 P1,
