@@ -450,3 +450,19 @@ failure report (on failure: drop the report, still re-raise the original),
 nested-run tests; and move N5 (middleware re-entrancy) into it, same theme.
 (B) Fix only F2 now; record nested runs as unsupported (document it, P2)
 and leave N5 in W2-RI.
+
+## W2-RC2 re-review (orchestrator, 2026-10-08) — OPEN
+
+Q13 — W2-RC2 (`557807e` on `track2/w2-rc-help`; explicit translated overflow
+group "Other options", translated "{0} more" marker, `.pot` regenerated;
+CLI 1986/1986, 2 backends, e2e both `TERM`, lint, validate-reqs, trace-check
+green) got DO NOT SHIP, 1 P1 (second attempt on the W2-RC line → escalated):
+- RRC2-F1 (P1): the overflow group is found by its displayed title
+  (`help-builder.adb` ~213: `Overflow_Index := Find_Group_Index (Groups,
+  Overflow_Title)`); an application category whose (translated) title is
+  "Other options" is taken for the overflow group and receives entries of
+  unrelated overflowing categories.
+Options: (A) W2-RC3 — give the overflow group a non-display identity (an
+`Is_Overflow` field on the group, looked up by that flag, never by title) +
+a collision regression test; (B) accept, document that an application must
+not name a category "Other options" (P2 note).
