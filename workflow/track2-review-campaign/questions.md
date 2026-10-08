@@ -466,3 +466,35 @@ Options: (A) W2-RC3 — give the overflow group a non-display identity (an
 `Is_Overflow` field on the group, looked up by that flag, never by title) +
 a collision regression test; (B) accept, document that an application must
 not name a category "Other options" (P2 note).
+
+## W2-RJ re-review (orchestrator, 2026-10-08) — OPEN
+
+Q14 — W2-RJ (`198e7ef` on `track2/w2-rj-validation-fatal`; `Fatal` severity +
+`As_Fatal`, collect-by-default loop that stops at the first blocking
+failure, framework-classified blocking = a failed rule referencing an
+argument whose conversion failed; HLR / LLR / ADR-0030 amended; CLI
+1993/1993, 2 backends, e2e, validate-reqs, trace-check green) got DO NOT
+SHIP, 2 P1 + 1 P2:
+- RRJ-F1 (P1): the framework-classified test is structural
+  (`Rule_References_Unusable_Argument`, `root_command.adb` ~3495: any
+  conversion-failed handle among the rule's members / described nodes) — it
+  also stops on a failure that does not depend on the bad value (a
+  short-circuited branch such as `Always or else Value_Comparison (Bad)`, a
+  presence-only relationship that merely names the option) → false stops.
+- RRJ-F2 (P1): the Command IR serializer now emits `severity: "fatal"`
+  (`aclida-cli-command-serialization.adb` ~1417-1420), but docgen accepts only
+  "warning" / "error" (`aclida_docgen-json_reader.adb` ~1135) → an "unknown
+  severity" warning, fatal semantics lost in generated docs.
+- RRJ-F3 (P2): `llr_21_command_ir_json_dump` (REQ-IRJSON-021 "severity —
+  always: error | warning"), ADR-0033 §9 and `llr_9_val.16` still list only
+  error / warning.
+Options: (A) W2-RJ2 — make the framework classification precise: a failure
+is blocking only if a value-dependent leaf ACTUALLY EVALUATED on the failing
+path read a conversion-failed argument (condition evaluation reports
+"unknown" instead of a boolean for such a leaf); regressions for the
+short-circuit and presence-only cases; plus F2 (docgen model / reader /
+renderers accept and render "fatal") and F3 (IR requirement, ADR-0033,
+llr_9_val.16 amended). (B) Same F2 + F3, but DROP the framework-classified
+case: only rules declared `Fatal` stop validation (simpler and exact; a
+conversion failure already produces its own diagnostic), and amend the
+HLR / LLR text accordingly.
