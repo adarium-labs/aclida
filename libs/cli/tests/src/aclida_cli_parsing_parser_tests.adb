@@ -14,6 +14,7 @@ with AUnit.Test_Caller;
 
 with Aclida.Containers.String_Vectors;
 
+with Aclida.CLI.Parsing;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
@@ -29,9 +30,17 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    package Par renames Aclida.CLI.Parsing.Parser;
    package Tok renames Aclida.CLI.Parsing.Tokens;
    package SV renames Aclida.Containers.String_Vectors;
+   package Parsing renames Aclida.CLI.Parsing;
 
    use type AST.AST_Node_Kind;
    use type Par.Parse_Error_Kind;
+
+   --  The two facts an error test reads, through the one error channel.
+   function Error_Kind (Result : Par.Parse_Result) return Par.Parse_Error_Kind
+   is (Par.Error_Of (Result).Kind);
+
+   function Error_Message (Result : Par.Parse_Result) return String_Type
+   is (Par.Error_Of (Result).Message);
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -105,7 +114,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.48 llr_8_parse.49
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Parse_OK ("-ooutput.txt");
+      Result : constant Par.Parse_Result := Parse_OK ("-o=output.txt");
    begin
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("o")), "Should have option 'o'");
@@ -208,10 +217,10 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.48 llr_8_parse.49
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      --  Use attached value format (-ooutput.txt) since basic Parse
-      --  doesn't know which options require values (use Parse_With_Options
-      --  for space-separated values)
-      Result : constant Par.Parse_Result := Parse_OK ("--verbose input.txt -ooutput.txt");
+      --  Use the attached '=' value format since basic Parse doesn't know
+      --  which options require values; the declaration-free lexer treats a
+      --  bare cluster as short options (W1-RD T3).
+      Result : constant Par.Parse_Result := Parse_OK ("--verbose input.txt -o=output.txt");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
       Assert (Result.Tree.Option_Count = 1, "Should have 1 option");
@@ -227,7 +236,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.48 llr_8_parse.49
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Parse_OK ("-v --config=app.conf input1.txt input2.txt -n3");
+      Result : constant Par.Parse_Result := Parse_OK ("-v --config=app.conf input1.txt input2.txt -n=3");
    begin
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag (v)");
       Assert (Result.Tree.Option_Count = 2, "Should have 2 options (config, n)");
@@ -392,8 +401,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --@covers llr_8_parse.48 llr_8_parse.49
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      --  Use attached value format for basic parsing
-      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose -ooutput.txt input.txt"));
+      --  Use the attached '=' value format for basic parsing (W1-RD T3)
+      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose -o=output.txt input.txt"));
    begin
       Assert (Par.Is_Success (Result), "Parse_String should succeed");
       Assert (Result.Tree.Flag_Count = 1, "Should have 1 flag");
@@ -974,11 +983,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result := Par.Parse (Tokens);
       Assert (Par.Is_Error (Result), "a stream past the node capacity must be a checked parse error");
       Assert
-        (Result.Error_Kind = Par.Error_Too_Many_Arguments,
+        (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments,
          "the parse error kind names the capacity overflow");
       Assert
-        (Index (Result.Error_Message, To_String_Type ("limit")) > 0,
-         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Result.Error_Message) & "'");
+        (Index (Error_Message (Result), To_String_Type ("limit")) > 0,
+         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Error_Message (Result)) & "'");
    end Test_Parser_Capacity_Overflow_Is_Error;
 
    procedure Test_Collector_Capacity_Overflow_Is_Error (T : in out Parser_Test) is
@@ -996,11 +1005,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result := Par.Parse_With_Options (Tokens, Options, Par.Mode_Collector);
       Assert (Par.Is_Error (Result), "65 unknown options must be a checked parse error");
       Assert
-        (Result.Error_Kind = Par.Error_Too_Many_Arguments,
+        (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments,
          "the collector parse error kind names the capacity overflow");
       Assert
-        (Index (Result.Error_Message, To_String_Type ("limit")) > 0,
-         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Result.Error_Message) & "'");
+        (Index (Error_Message (Result), To_String_Type ("limit")) > 0,
+         "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Error_Message (Result)) & "'");
    end Test_Collector_Capacity_Overflow_Is_Error;
 
    --  Exactly Max_Nodes node-producing tokens, then the End_Of_Input sentinel
@@ -1049,14 +1058,14 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Result : constant Par.Parse_Result := Par.Parse (Tokens);
       begin
          Assert (Par.Is_Error (Result), "Parse: past Max_Nodes is a checked error");
-         Assert (Result.Error_Kind = Par.Error_Too_Many_Arguments, "Parse: the kind names the capacity");
+         Assert (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "Parse: the kind names the capacity");
       end;
       declare
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Tokens, Options);
       begin
          Assert (Par.Is_Error (Result), "Parse_With_Options: past Max_Nodes is a checked error");
          Assert
-           (Result.Error_Kind = Par.Error_Too_Many_Arguments,
+           (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments,
             "Parse_With_Options: the kind names the capacity");
       end;
    end Test_Max_Nodes_Plus_One_Errors_Through_Both;
@@ -1100,9 +1109,11 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Error (Result), "B8: --verbose=x on a flag is a parse error");
          Assert
-           (Index (Result.Error_Message, To_String_Type ("does not take a value")) > 0,
-            "B8: the diagnostic names the rule; got '" & As_UTF_8 (Result.Error_Message) & "'");
-         Assert (Result.Error_Kind = Par.Error_Unexpected_Value, "B8: the kind names the unexpected value");
+           (Index (Error_Message (Result), To_String_Type ("does not take a value")) > 0,
+            "B8: the diagnostic names the rule; got '" & As_UTF_8 (Error_Message (Result)) & "'");
+         Assert
+           (Error_Kind (Result) = Parsing.Error_Unexpected_Value,
+            "B8: the kind names the unexpected value");
       end;
    end Test_Flag_Attached_Value_Long_Is_Error;
 
@@ -1118,7 +1129,9 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Error (Result), "B8: -v=x on a flag is a parse error");
-         Assert (Result.Error_Kind = Par.Error_Unexpected_Value, "B8: the kind names the unexpected value");
+         Assert
+           (Error_Kind (Result) = Parsing.Error_Unexpected_Value,
+            "B8: the kind names the unexpected value");
       end;
    end Test_Flag_Attached_Value_Short_Is_Error;
 

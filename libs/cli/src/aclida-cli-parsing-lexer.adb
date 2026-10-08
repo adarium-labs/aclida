@@ -19,6 +19,12 @@ is
    CR_CT : constant Character_Type := Character_Type'Val (13);
 
    ---------------------------------------------------------------------------
+   --  Error_Of Implementation
+   ---------------------------------------------------------------------------
+
+   function Error_Of (Result : Tokenize_Result) return Parse_Diagnostic is (Result.Error);
+
+   ---------------------------------------------------------------------------
    --  Internal Helper Functions
    ---------------------------------------------------------------------------
 
@@ -35,21 +41,15 @@ is
       return 0;
    end Find_Char;
 
-   function Is_Flag_Like_Char (C : Character_Type) return Boolean
-   is (C in 'a' .. 'z'
-       or else C in 'A' .. 'Z'
-       or else C = '_'
-       or else C = '?'
-       or else C = '@'
-       or else C = '+'
-       or else C = '#'
-       or else C = '!');
-
+   --  True when every character of S can stand as a short option of a
+   --  cluster (the declaration-free rule, T3): the same predicate the
+   --  declaration-aware tokenizer applies per character, so the two
+   --  pipelines agree on -n5 (Short n, Short 5).
    function All_Short_Option_Chars (S : String_Type) return Boolean is
       S_Len : constant Natural := Length (S);
    begin
       for I in 1 .. S_Len loop
-         if not Is_Flag_Like_Char (Element (S, I)) then
+         if not Is_Valid_Short_Option_Char (Element (S, I)) then
             return False;
          end if;
       end loop;
@@ -83,6 +83,16 @@ is
    is (To_String_Type (String'("too many command-line arguments (limit "))
        & Decimal_Image (Tok.Max_Tokens)
        & To_String_Type (String'(" tokens)")));
+
+   --  The one error shape the lexer builds: a capacity overflow names its
+   --  kind and message; there is no token to point at.
+   function Capacity_Diagnostic (Position : Natural) return Parse_Diagnostic
+   is ((Kind     => Error_Too_Many_Arguments,
+        Message  => Capacity_Error_Message,
+        Token    => Empty_String,
+        Is_Long  => False,
+        Loc      => No_Loc,
+        Position => Position));
 
    --  Append Item when a real-token slot is free; Appended is False once
    --  the capacity is reached, leaving the vector untouched.
@@ -239,64 +249,6 @@ is
       end if;
       Word := Result;
    end Extract_Word;
-
-   ---------------------------------------------------------------------------
-   --  Process_Quoted_String Implementation
-   ---------------------------------------------------------------------------
-
-   procedure Process_Quoted_String
-     (Input        : String_Type;
-      Start_Pos    : Positive;
-      Quote_Char   : Character_Type;
-      End_Pos      : out Positive;
-      Result_Value : out String_Type)
-   is
-      Input_Len : constant Natural := Length (Input);
-      Pos       : Positive := Start_Pos;
-      Result    : String_Type := Empty_String;
-      Escaped   : Boolean := False;
-      C         : Character_Type;
-   begin
-      End_Pos := Start_Pos;
-      Result_Value := Empty_String;
-
-      while Pos <= Input_Len loop
-         C := Element (Input, Pos);
-
-         if Escaped then
-            case C is
-               when 'n'    =>
-                  Result := Result & LF_CT;
-
-               when 't'    =>
-                  Result := Result & HT_CT;
-
-               when 'r'    =>
-                  Result := Result & CR_CT;
-
-               when others =>
-                  Result := Result & C;
-            end case;
-            Escaped := False;
-         elsif C = '\' and then Quote_Char = '"' then
-            Escaped := True;
-         elsif C = Quote_Char then
-            End_Pos := Pos;
-            Result_Value := Result;
-            return;
-         else
-            Result := Result & C;
-         end if;
-
-         Pos := Pos + 1;
-
-         pragma Loop_Invariant (Pos >= Start_Pos + 1);
-         pragma Loop_Invariant (Pos <= Input_Len + 1);
-      end loop;
-
-      End_Pos := Input_Len;
-      Result_Value := Result;
-   end Process_Quoted_String;
 
    ---------------------------------------------------------------------------
    --  Process_Long_Option Implementation
@@ -516,13 +468,11 @@ is
      (Arg           : String_Type;
       Context       : in out Lexer_Context;
       Result_Tokens : in out Tok.Token_Vector;
-      Success       : out Boolean;
-      Error_Msg     : out String_Type)
+      Success       : out Boolean)
    is
       Appended : Boolean;
    begin
       Success := True;
-      Error_Msg := Empty_String;
 
       --  An explicitly quoted empty word is a present argument holding ""
       --  (B7/llr_8_parse.48).
@@ -556,10 +506,6 @@ is
          Append_Token (Result_Tokens, Tok.Make_Argument (Arg), Appended);
          Success := Appended;
       end if;
-
-      if not Success then
-         Error_Msg := Capacity_Error_Message;
-      end if;
    end Process_Argument;
 
    ---------------------------------------------------------------------------
@@ -574,12 +520,8 @@ is
       Word    : String_Type;
       Had_Word : Boolean;
       Success : Boolean;
-      Err_Msg : String_Type;
    begin
-      Result.Status := Status_Success;
       Result.Tokens := Tok.Create (Tok.Max_Tokens);
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
 
       if Is_Empty (Input) then
          Tok.Append (Result.Tokens, Tok.Make_End_Of_Input);
@@ -596,13 +538,10 @@ is
               (Arg           => Word,
                Context       => Context,
                Result_Tokens => Result.Tokens,
-               Success       => Success,
-               Error_Msg     => Err_Msg);
+               Success       => Success);
 
             if not Success then
-               Result.Status := Status_Error;
-               Result.Error_Message := Err_Msg;
-               Result.Error_Position := Pos;
+               Result := (Status => Status_Error, Tokens => Result.Tokens, Error => Capacity_Diagnostic (Pos));
                return Result;
             end if;
          end if;
@@ -749,15 +688,10 @@ is
 
       procedure Fail_Overflow (Position : Natural) is
       begin
-         Result.Status := Status_Error;
-         Result.Error_Message := Capacity_Error_Message;
-         Result.Error_Position := Position;
+         Result := (Status => Status_Error, Tokens => Result.Tokens, Error => Capacity_Diagnostic (Position));
       end Fail_Overflow;
    begin
-      Result.Status := Status_Success;
       Result.Tokens := Tok.Create (Tok.Max_Tokens);
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
 
       for I in First_Index (Args) .. Last_Index (Args) loop
          declare

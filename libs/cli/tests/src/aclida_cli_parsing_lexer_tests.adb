@@ -157,17 +157,22 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Assert_Token (Result.Tokens, 3, Tok.Short_Option, "o", "Third combined");
    end Test_Combined_Short_Options;
 
-   procedure Test_Short_Option_With_Attached_Value (T : in out Lexer_Test) is
+   --  W1-RD T3: the declaration-free pipeline cannot know which short
+   --  options take a value, so it treats every valid short-option character
+   --  of a cluster as a short option.  -n5 is the rule's canonical case and
+   --  must agree with Tokenize_Args_With_Options for flags.  An attached
+   --  value needs the explicit '=' (Test_Short_Option_With_Equals_Value).
+   procedure Test_Short_Option_Cluster_Digits (T : in out Lexer_Test) is
       --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-ooutput.txt"));
+      Result : constant Tokenize_Result := Tokenize (To_String_Type ("-n5"));
    begin
       Assert (Is_Success (Result), "Tokenization should succeed");
-      Assert_Token_Count (Result.Tokens, 2, "Option and value");
-      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "o", "Option");
-      Assert_Token (Result.Tokens, 2, Tok.Option_Value, "output.txt", "Attached value");
-   end Test_Short_Option_With_Attached_Value;
+      Assert_Token_Count (Result.Tokens, 2, "Two short options");
+      Assert_Token (Result.Tokens, 1, Tok.Short_Option, "n", "First cluster character");
+      Assert_Token (Result.Tokens, 2, Tok.Short_Option, "5", "Digit is a short option here");
+   end Test_Short_Option_Cluster_Digits;
 
    procedure Test_Short_Option_With_Equals_Value (T : in out Lexer_Test) is
       --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
@@ -1120,9 +1125,10 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result := Tokenize_Args (Args);
       Assert (not Is_Success (Result), "a stream past Max_Tokens must be a checked error");
       Assert (Result.Status = Status_Error, "the status must be Status_Error");
+      Assert (Is_Error (Result), "Is_Error agrees with the error variant");
       Assert
-        (Index (Result.Error_Message, To_String_Type ("limit")) > 0,
-         "the diagnostic must name the exceeded limit; got '" & As_UTF_8 (Result.Error_Message) & "'");
+        (Index (Error_Of (Result).Message, To_String_Type ("limit")) > 0,
+         "the diagnostic must name the exceeded limit; got '" & As_UTF_8 (Error_Of (Result).Message) & "'");
    end Test_Capacity_Overflow_Is_Error;
 
    procedure Test_Short_Cluster_No_Exception (T : in out Lexer_Test) is
@@ -1269,7 +1275,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("Test_Multiple_Short_Options", Test_Multiple_Short_Options'Access));
       Result.Add_Test (Caller.Create ("Test_Combined_Short_Options", Test_Combined_Short_Options'Access));
       Result.Add_Test
-        (Caller.Create ("Test_Short_Option_With_Attached_Value", Test_Short_Option_With_Attached_Value'Access));
+        (Caller.Create ("Test_Short_Option_Cluster_Digits", Test_Short_Option_Cluster_Digits'Access));
       Result.Add_Test
         (Caller.Create ("Test_Short_Option_With_Equals_Value", Test_Short_Option_With_Equals_Value'Access));
 

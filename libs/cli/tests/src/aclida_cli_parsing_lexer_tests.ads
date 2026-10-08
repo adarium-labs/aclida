@@ -59,8 +59,8 @@ package Aclida_CLI_Parsing_Lexer_Tests is
    --  Test combined short options (-vf)
    procedure Test_Combined_Short_Options (T : in out Lexer_Test);
 
-   --  Test short option with attached value (-ovalue)
-   procedure Test_Short_Option_With_Attached_Value (T : in out Lexer_Test);
+   --  Test a digit inside a declaration-free short cluster (-n5)
+   procedure Test_Short_Option_Cluster_Digits (T : in out Lexer_Test);
 
    --  Test short option with equals value (-o=value)
    procedure Test_Short_Option_With_Equals_Value (T : in out Lexer_Test);

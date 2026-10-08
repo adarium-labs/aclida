@@ -37,7 +37,6 @@
 
 with SPARK.Containers.Formal.Vectors;
 with Aclida_Cli_Config;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.Tokens
   with SPARK_Mode

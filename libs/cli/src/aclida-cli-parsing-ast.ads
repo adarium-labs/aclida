@@ -39,7 +39,6 @@
 with Ada.Containers;
 with Aclida_Cli_Config;
 with SPARK.Containers.Formal.Vectors;
-with String_Types; use String_Types;
 
 package Aclida.CLI.Parsing.AST
   with SPARK_Mode

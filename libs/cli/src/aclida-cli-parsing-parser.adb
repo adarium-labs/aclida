@@ -26,6 +26,12 @@ is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
+   ---------------------------------------------------------------------------
+   --  Error_Of Implementation
+   ---------------------------------------------------------------------------
+
+   function Error_Of (Result : Parse_Result) return Parse_Diagnostic is (Result.Error);
+
    --  I18N-LOCALIZATION (§4.6.M): D4-routed parser diagnostics (ctxt
    --  "error", ADR-0027).  SPARK_Mode Off islands per ADR-0003 — the seam
    --  consultation is an indirect call through process-wide state.
@@ -254,8 +260,7 @@ is
       Tree       : in out AST.Parse_Tree;
       Tokens     : Tok.Token_Vector;
       Success    : out Boolean;
-      Error      : out String_Type;
-      Error_Kind : out Parse_Error_Kind)
+      Error      : out Parse_Diagnostic)
    is
       Token_Value : constant String_Type := Token.Value;
 
@@ -268,13 +273,16 @@ is
       procedure Reject_Overflow is
       begin
          Success := False;
-         Error := Too_Many_Arguments_Message;
-         Error_Kind := Error_Too_Many_Arguments;
+         Error :=
+           (Kind     => Error_Too_Many_Arguments,
+            Message  => Too_Many_Arguments_Message,
+            Token    => Empty_String,
+            Is_Long  => False,
+            Loc      => No_Loc,
+            Position => Natural (Context.Current_Index));
       end Reject_Overflow;
    begin
       Success := True;
-      Error := Empty_String;
-      Error_Kind := Error_None;
 
       --  After delimiter, everything is positional
       if Context.State = State_After_Delimiter then
@@ -429,41 +437,30 @@ is
    ---------------------------------------------------------------------------
 
    function Parse (Tokens : Tok.Token_Vector) return Parse_Result is
-      Result     : Parse_Result;
-      Context    : Parser_Context := Initial_Context;
-      Success    : Boolean;
-      Error      : String_Type;
-      Error_Kind : Parse_Error_Kind;
+      Result  : Parse_Result;
+      Context : Parser_Context := Initial_Context;
+      Success : Boolean;
+      Error   : Parse_Diagnostic;
    begin
-      Result.Status := Parse_Success;
       Result.Tree := AST.Empty_Tree;
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
 
       --  Process all tokens
       --  SPARK Proof Deferred: Loop invariant removed due to SPARK limitation
       --  with non-scalar objects in declare blocks, works but not yet proven
-      while Context.Current_Index <= Tok.Last_Index (Tokens)
-        and then Context.State /= State_Done
-        and then Context.State /= State_Error
-      loop
+      while Context.Current_Index <= Tok.Last_Index (Tokens) and then Context.State /= State_Done loop
          declare
             Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
          begin
             Process_Token
-              (Token      => Current_Token,
-               Context    => Context,
-               Tree       => Result.Tree,
-               Tokens     => Tokens,
-               Success    => Success,
-               Error      => Error,
-               Error_Kind => Error_Kind);
+              (Token   => Current_Token,
+               Context => Context,
+               Tree    => Result.Tree,
+               Tokens  => Tokens,
+               Success => Success,
+               Error   => Error);
 
             if not Success then
-               Result.Status := Parse_Error;
-               Result.Error_Message := Error;
-               Result.Error_Kind := Error_Kind;
-               Result.Error_Position := Natural (Context.Current_Index);
+               Result := (Status => Parse_Error, Tree => Result.Tree, Error => Error);
                return Result;
             end if;
          end;
@@ -482,12 +479,7 @@ is
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (Input);
    begin
       if not Lex.Is_Success (Lex_Result) then
-         return
-           (Status         => Parse_Error,
-            Tree           => AST.Empty_Tree,
-            Error_Message  => Lex_Result.Error_Message,
-            Error_Position => Lex_Result.Error_Position,
-            others         => <>);
+         return (Status => Parse_Error, Tree => AST.Empty_Tree, Error => Lex.Error_Of (Lex_Result));
       end if;
 
       return Parse (Lex_Result.Tokens);
@@ -501,11 +493,10 @@ is
      (Tokens : Tok.Token_Vector; Options : Option_Vector; Mode : Unknown_Parameter_Mode := Mode_Strict)
       return Parse_Result
    is
-      Result     : Parse_Result;
-      Context    : Parser_Context := Initial_Context;
-      Success    : Boolean;
-      Error      : String_Type;
-      Error_Kind : Parse_Error_Kind;
+      Result  : Parse_Result;
+      Context : Parser_Context := Initial_Context;
+      Success : Boolean;
+      Error   : Parse_Diagnostic;
 
       --  Index of the definition the token binds to: among the matching
       --  definitions visible at the token's level, the one of the greatest
@@ -580,24 +571,24 @@ is
       --  Record an exhausted node capacity as a defined parse error.
       procedure Fail_Overflow (Position : Natural) is
       begin
-         Result.Status := Parse_Error;
-         Result.Error_Message := Too_Many_Arguments_Message;
-         Result.Error_Kind := Error_Too_Many_Arguments;
-         Result.Error_Position := Position;
+         Result :=
+           (Status => Parse_Error,
+            Tree   => Result.Tree,
+            Error  =>
+              (Kind     => Error_Too_Many_Arguments,
+               Message  => Too_Many_Arguments_Message,
+               Token    => Empty_String,
+               Is_Long  => False,
+               Loc      => No_Loc,
+               Position => Position));
       end Fail_Overflow;
 
    begin
-      Result.Status := Parse_Success;
       Result.Tree := AST.Empty_Tree;
-      Result.Error_Message := Empty_String;
-      Result.Error_Position := 0;
 
       --  SPARK Proof Deferred: Loop invariant removed due to SPARK limitation
       --  with non-scalar objects in declare blocks, works but not yet proven
-      while Context.Current_Index <= Tok.Last_Index (Tokens)
-        and then Context.State /= State_Done
-        and then Context.State /= State_Error
-      loop
+      while Context.Current_Index <= Tok.Last_Index (Tokens) and then Context.State /= State_Done loop
          declare
             Current_Token : constant Tok.Token := Tok.Element (Tokens, Context.Current_Index);
             Token_Value   : constant String_Type := Current_Token.Value;
@@ -749,13 +740,16 @@ is
                                  end if;
                               else
                                  --  Missing required value
-                                 Result.Status := Parse_Error;
-                                 Result.Error_Message := Missing_Value_Message (Dashed (Token_Value, Is_Long));
-                                 Result.Error_Kind := Error_Missing_Value;
-                                 Result.Error_Token := Token_Value;
-                                 Result.Error_Is_Long := Is_Long;
-                                 Result.Error_Loc := Current_Token.Loc;
-                                 Result.Error_Position := Natural (Context.Current_Index);
+                                 Result :=
+                                   (Status => Parse_Error,
+                                    Tree   => Result.Tree,
+                                    Error  =>
+                                      (Kind     => Error_Missing_Value,
+                                       Message  => Missing_Value_Message (Dashed (Token_Value, Is_Long)),
+                                       Token    => Token_Value,
+                                       Is_Long  => Is_Long,
+                                       Loc      => Current_Token.Loc,
+                                       Position => Natural (Context.Current_Index)));
                                  return Result;
                               end if;
                            end;
@@ -767,13 +761,16 @@ is
                         if Next_Is_Value (Tokens, Context.Current_Index)
                           and then Peek_Next (Tokens, Context.Current_Index).Loc.Arg = Current_Token.Loc.Arg
                         then
-                           Result.Status := Parse_Error;
-                           Result.Error_Message := Unexpected_Value_Message (Dashed (Token_Value, Is_Long));
-                           Result.Error_Kind := Error_Unexpected_Value;
-                           Result.Error_Token := Token_Value;
-                           Result.Error_Is_Long := Is_Long;
-                           Result.Error_Loc := Current_Token.Loc;
-                           Result.Error_Position := Natural (Context.Current_Index);
+                           Result :=
+                             (Status => Parse_Error,
+                              Tree   => Result.Tree,
+                              Error  =>
+                                (Kind     => Error_Unexpected_Value,
+                                 Message  => Unexpected_Value_Message (Dashed (Token_Value, Is_Long)),
+                                 Token    => Token_Value,
+                                 Is_Long  => Is_Long,
+                                 Loc      => Current_Token.Loc,
+                                 Position => Natural (Context.Current_Index)));
                            return Result;
                         end if;
 
@@ -804,14 +801,17 @@ is
                   case Mode is
                      when Mode_Strict     =>
                         --  Error on unknown (default behavior)
-                        Result.Status := Parse_Error;
-                        Result.Error_Message :=
-                          Unknown_Option_Message (Dashed (Token_Value, Current_Token.Kind = Tok.Long_Option));
-                        Result.Error_Kind := Error_Unknown_Option;
-                        Result.Error_Token := Token_Value;
-                        Result.Error_Is_Long := Current_Token.Kind = Tok.Long_Option;
-                        Result.Error_Loc := Current_Token.Loc;
-                        Result.Error_Position := Natural (Context.Current_Index);
+                        Result :=
+                          (Status => Parse_Error,
+                           Tree   => Result.Tree,
+                           Error  =>
+                             (Kind     => Error_Unknown_Option,
+                              Message  =>
+                                Unknown_Option_Message (Dashed (Token_Value, Current_Token.Kind = Tok.Long_Option)),
+                              Token    => Token_Value,
+                              Is_Long  => Current_Token.Kind = Tok.Long_Option,
+                              Loc      => Current_Token.Loc,
+                              Position => Natural (Context.Current_Index)));
                         return Result;
 
                      when Mode_Permissive =>
@@ -844,10 +844,16 @@ is
                            end if;
 
                            if AST.Unknown_Count (Result.Tree) >= AST.MAX_UNKNOWN_PARAMETERS then
-                              Result.Status := Parse_Error;
-                              Result.Error_Message := Too_Many_Unknown_Message;
-                              Result.Error_Kind := Error_Too_Many_Arguments;
-                              Result.Error_Position := Natural (Context.Current_Index);
+                              Result :=
+                                (Status => Parse_Error,
+                                 Tree   => Result.Tree,
+                                 Error  =>
+                                   (Kind     => Error_Too_Many_Arguments,
+                                    Message  => Too_Many_Unknown_Message,
+                                    Token    => Empty_String,
+                                    Is_Long  => False,
+                                    Loc      => No_Loc,
+                                    Position => Natural (Context.Current_Index)));
                               return Result;
                            end if;
                            AST.Add_Unknown (Result.Tree, Collected);
@@ -858,19 +864,15 @@ is
             else
                --  Process other tokens normally
                Process_Token
-                 (Token      => Current_Token,
-                  Context    => Context,
-                  Tree       => Result.Tree,
-                  Tokens     => Tokens,
-                  Success    => Success,
-                  Error      => Error,
-                  Error_Kind => Error_Kind);
+                 (Token   => Current_Token,
+                  Context => Context,
+                  Tree    => Result.Tree,
+                  Tokens  => Tokens,
+                  Success => Success,
+                  Error   => Error);
 
                if not Success then
-                  Result.Status := Parse_Error;
-                  Result.Error_Message := Error;
-                  Result.Error_Kind := Error_Kind;
-                  Result.Error_Position := Natural (Context.Current_Index);
+                  Result := (Status => Parse_Error, Tree => Result.Tree, Error => Error);
                   return Result;
                end if;
             end if;

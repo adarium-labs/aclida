@@ -573,7 +573,7 @@ package body Aclida_POSIX_Compliance_Tests is
    procedure Test_Git_Style_Command (T : in out POSIX_Test) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Result : constant Par.Parse_Result := Parse_OK ("--verbose -ofile.txt subcommand --help");
+      Result : constant Par.Parse_Result := Parse_OK ("--verbose -o=file.txt subcommand --help");
    begin
       Assert (AST.Has_Flag (Result.Tree, To_String_Type ("verbose")), "Should have verbose");
       Assert (AST.Has_Option (Result.Tree, To_String_Type ("o")), "Should have -o option");

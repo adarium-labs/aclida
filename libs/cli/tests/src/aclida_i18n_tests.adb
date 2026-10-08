@@ -1220,9 +1220,9 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the option '--out' has no value",
+        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--out' has no value",
          String'("Parser missing-value identity golden mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Par.Error_Of (Result).Message)
          & String'("'"));
    end Test_Parser_Missing_Value_Message_Identity;
 
@@ -1242,9 +1242,9 @@ package body Aclida_I18n_Tests is
       Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       Assert (Par.Is_Error (Result), "An unregistered option shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the option '--bogus' is not defined",
+        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--bogus' is not defined",
          String'("Parser unknown-option identity golden mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Par.Error_Of (Result).Message)
          & String'("'"));
    end Test_Parser_Unknown_Option_Message_Identity;
 
@@ -1269,9 +1269,9 @@ package body Aclida_I18n_Tests is
 
       Assert (Par.Is_Error (Result), "A value-taking option without a value shall fail to parse");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the option '--out' has no value",
+        (To_Latin_1 (Par.Error_Of (Result).Message) = "the option '--out' has no value",
          String'("Rendered parser message with substituting host callback mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Par.Error_Of (Result).Message)
          & String'("'"));
       Assert
         (Callback_Call_Count = 1,
