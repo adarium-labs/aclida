@@ -420,3 +420,33 @@ Q8, Q9, Q10 and Q11 above are therefore ANSWERED by A8.
 - Batches: W2-RJ (Q8 + RRG-F1, validation line, base `track2/w2-rg-validation-api`
   + the Q7 commit), W2-RD2, W2-RC2, W2-RA2 (absorbs T3 + T5), in parallel;
   then W2-RH (help rendering, after W2-RC2) and W2-RI (after W2-RA2).
+
+## W2-RD2 re-review (orchestrator, 2026-10-08) — OPEN
+
+Q12 — W2-RD2 (`336af82` on `track2/w2-rd-run-core`; finalize-started flag
+before hooks, original exception saved + re-raised, resolved id recorded;
+CLI 1988/1988, 2 backends, e2e 28/28, validate-reqs, trace-check green) got
+DO NOT SHIP, 2 P1 + 1 P2, CONFIRMED (second attempt on the W2-RD line →
+escalated):
+- RRD2-F1 (P1): the run bookkeeping is package-level state
+  (`Run_Initialized`, `Run_Finalized`, `Run_Skip_Finalize`, `Run_Last_Error`
+  — pre-existing on the W2 baseline, `root_command.adb` lines 136-141 — plus
+  the new `Run_Finalize_Cmd_Id`), reset by every `Run_With_Argv`. A handler
+  that calls `Run` again (nested run — supported: the injected-sink `Run`
+  already saves/restores its sinks for that case) overwrites the outer run's
+  state; if the outer handler then raises, the outer finalizer is skipped and
+  the outer resolved id is lost. Same defect class as N5 (non re-entrant
+  middleware `Chain_State`, queued in W2-RI).
+- RRD2-F2 (P1): the guarded finalizer block (~6588-6600) emits the
+  finalizer-failure diagnostic inside `when F : others` without a second
+  guard — if building / emitting that diagnostic raises, it replaces the
+  saved original exception.
+- RRD2-F3 (P2): the subcommand success test already passed before the fix
+  (not mutation-sensitive); no nested-run test.
+Options: (A) W2-RD3 — one per-invocation run-state record (all bookkeeping
+incl. the resolved id) saved and restored around each `Run_With_Argv`
+(or passed through `Run_Core` / `Finalize_Run`), a second guard around the
+failure report (on failure: drop the report, still re-raise the original),
+nested-run tests; and move N5 (middleware re-entrancy) into it, same theme.
+(B) Fix only F2 now; record nested runs as unsupported (document it, P2)
+and leave N5 in W2-RI.
