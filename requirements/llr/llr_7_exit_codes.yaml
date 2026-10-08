@@ -387,3 +387,34 @@ description:
         Rejected_Capacity instead of violating the declaration procedure's
         contract. 70 (EX_SOFTWARE) is not emitted by the framework (internal
         errors stay 3) and therefore stays declarable.
+  17:
+    text: |-
+      The framework shall keep the run's exception handling on the ``Run_Core``
+      path narrow and honest:
+
+      * a ``Constraint_Error`` that reaches ``Run_Core`` — the value-conversion
+        channel of ``Add_Value_From_String`` leaking past its source boundary —
+        is the expected exception: the framework emits the ``internal-error``
+        diagnostic carrying the exception message, records it as the run's last
+        error, and keeps the controlled ``Exit_Internal`` (3) exit;
+      * any other exception that reaches ``Run_Core`` is a defect: the framework
+        prints the ``internal-error`` diagnostic naming the exception
+        (``Exception_Name`` and ``Exception_Message``) on standard error, runs
+        the ``On_Finalize`` hooks as on every other path, and then re-raises, so
+        the process fails loudly instead of returning a silent generic exit.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A1 (3) — the
+        previous ``when others`` turned every exception into a silent generic
+        ``Exit_Internal``. Narrow the expected (X3 value-conversion)
+        ``Constraint_Error`` to the controlled exit and let any other exception
+        be printed with its identity and propagate (Track 3 removes the
+        exception path later).

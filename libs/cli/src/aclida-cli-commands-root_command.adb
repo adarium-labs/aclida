@@ -112,6 +112,18 @@ package body Aclida.CLI.Commands.Root_Command is
       return To_String_Type (Raw);
    end Message_Of;
 
+   --  Identity of an unexpected exception for the loud internal-error
+   --  diagnostic: the exception name, then its decoded message when present.
+   function Exception_Identity_Text (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
+      Name : constant String := Ada.Exceptions.Exception_Name (Occurrence);
+      Text : constant String_Type := Message_Of (Occurrence);
+   begin
+      if Length (Text) = 0 then
+         return To_String_Type (Name);
+      end if;
+      return To_String_Type (Name) & String'(": ") & Text;
+   end Exception_Identity_Text;
+
    --  T8c (ADR-0019): module-level Terminal sinks replace direct
    --  text-output calls. Open is called once at elaboration so the
    --  Termicap snapshot and NO_COLOR resolution happen once per
@@ -6478,47 +6490,76 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
 
    exception
-      when others =>
-         Emit_Diagnostic (Diag.Error ("internal-error", To_String_Type ("an unexpected error occurred")));
+      when E : Constraint_Error =>
+         --  The value-conversion channel (X3) leaking past its source
+         --  boundary: the expected exception. Report its own message and
+         --  keep the controlled Exit_Internal path. Track 3 removes the
+         --  exception channel itself.
+         Emit_Diagnostic (Diag.Error ("internal-error", Message_Of (E)));
          return Exit_Internal;
+      when E : others =>
+         --  A defect: name the exception and its message, then fail loudly.
+         --  Run_With_Argv runs the On_Finalize hooks in its handler for this
+         --  path before the exception leaves the run.
+         Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (E)));
+         raise;
    end Run_Core;
 
    --  Run_Core, then the On_Finalize hooks when On_Initialize ran and the
    --  run did not fire them already (every path: success, handler error,
    --  parse and validation errors, unknown command, help and version
-   --  exits), except the documented topic dispatch (FUNC-HOOK-006 amended,
-   --  KI-025, ADR-0022).  @relation(FUNC-HOOK-006)
+   --  exits, and the loud-failure re-raise), except the documented topic
+   --  dispatch (FUNC-HOOK-006 amended, KI-025, ADR-0022).
+   --  @relation(FUNC-HOOK-006)
    function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       Code : Exit_Code;
+
+      --  The guaranteed teardown (FUNC-HOOK-006): run the On_Finalize hooks
+      --  when On_Initialize ran and the run did not fire them already.  It
+      --  is called on the normal return and, from the handler below, before
+      --  the loud re-raise, so both paths run it exactly once.  Outcome is
+      --  the run's outcome for the hook context; on the re-raise path the
+      --  run reports Exit_Internal and the process fails with the
+      --  propagated exception instead.
+      procedure Finalize_Run (Outcome : Exit_Code) is
+      begin
+         if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
+            declare
+               Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
+               Aborted     : Boolean;
+               Error_Msg   : String_Type;
+            begin
+               Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
+               --  The hooks see the outcome of the run: its exit code and the
+               --  last error it reported.
+               if Length (Run_Last_Error) > 0 then
+                  Ctx.Set_Error (Fin_Context, Run_Last_Error);
+               end if;
+               Ctx.Set_Exit_Code (Fin_Context, Integer (Outcome));
+               Hks.Execute_Hooks_At_Point
+                 (Hooks      => Root_Cmd.Engine.Hooks,
+                  Hook_Point => Hks.On_Finalize,
+                  Command_Id => Root_Cmd.Root_Id,
+                  Context    => Fin_Context,
+                  Aborted    => Aborted,
+                  Error_Msg  => Error_Msg);
+               pragma Unreferenced (Aborted, Error_Msg);
+            end;
+         end if;
+      end Finalize_Run;
    begin
       Run_Initialized := False;
       Run_Finalized := False;
       Run_Skip_Finalize := False;
       Run_Last_Error := Empty_String;
-      Code := Run_Core (Root_Cmd, Raw_Argv);
-      if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
-         declare
-            Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
-            Aborted     : Boolean;
-            Error_Msg   : String_Type;
-         begin
-            Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
-            --  The hooks see the outcome of the run: its exit code and the
-            --  last error it reported.
-            if Length (Run_Last_Error) > 0 then
-               Ctx.Set_Error (Fin_Context, Run_Last_Error);
-            end if;
-            Ctx.Set_Exit_Code (Fin_Context, Integer (Code));
-            Hks.Execute_Hooks_At_Point
-              (Hooks      => Root_Cmd.Engine.Hooks,
-               Hook_Point => Hks.On_Finalize,
-               Command_Id => Root_Cmd.Root_Id,
-               Context    => Fin_Context,
-               Aborted    => Aborted,
-               Error_Msg  => Error_Msg);
-            pragma Unreferenced (Aborted, Error_Msg);
-         end;
-      end if;
+      begin
+         Code := Run_Core (Root_Cmd, Raw_Argv);
+      exception
+         when others =>
+            Finalize_Run (Exit_Internal);
+            raise;
+      end;
+      Finalize_Run (Code);
       return Code;
    end Run_With_Argv;
 

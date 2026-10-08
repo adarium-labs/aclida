@@ -18,6 +18,8 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Context;
+with Aclida.CLI.Hooks;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
@@ -31,10 +33,40 @@ package body Aclida_Captured_Run_Tests is
    package Args renames Aclida.CLI.Arguments;
    package AST renames Aclida.CLI.Parsing.AST;
    package Cmd renames Aclida.CLI.Command;
+   package Ctx renames Aclida.CLI.Context;
+   package Hks renames Aclida.CLI.Hooks;
    package Occ renames Aclida_Occurrence_Test_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Term renames Aclida.Terminal;
    package Tok renames Aclida.CLI.Parsing.Tokens;
+
+   --  Handlers and a hook used by the Run_Core exception-path tests
+   --  (llr_7_exit_codes.17). Library level: access-to-subprogram values.
+
+   --  Raises the expected X3 value-conversion exception channel.
+   procedure Raising_Constraint_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      raise Constraint_Error with "boom from handler";
+   end Raising_Constraint_Handler;
+
+   --  Raises a defect that must fail loudly.
+   procedure Raising_Program_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      raise Program_Error with "loud failure";
+   end Raising_Program_Handler;
+
+   Finalize_Calls : Natural := 0;
+
+   procedure Count_Finalize_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Finalize_Calls := Finalize_Calls + 1;
+      Result := Hks.Hook_Continue;
+   end Count_Finalize_Hook;
 
    use type Root.Exit_Code;
 
@@ -481,6 +513,65 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Collector_Surplus_At_Capacity_Succeeds;
 
+   --  A handler raising the expected (X3 value-conversion) Constraint_Error
+   --  keeps its message in the internal-error diagnostic and the controlled
+   --  Exit_Internal exit (llr_7_exit_codes.17).
+   procedure Test_Constraint_Error_Reports_Its_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Set_Handler (App, Raising_Constraint_Handler'Access);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert (R.Code = Root.Exit_Internal, "a leaked Constraint_Error exits 3, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "boom from handler"), "stderr carries the exception message; got: " & R.Stderr);
+      end;
+   end Test_Constraint_Error_Reports_Its_Message;
+
+   --  Any other exception names the exception on stderr, runs On_Finalize
+   --  exactly once, restores the injected sinks, and propagates out of Run
+   --  (llr_7_exit_codes.17).
+   procedure Test_Other_Exception_Propagates_After_Finalize (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
+      Code       : Root.Exit_Code;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access);
+      Root.Set_Handler (App, Raising_Program_Handler'Access);
+      begin
+         Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+      exception
+         when Program_Error =>
+            Propagated := True;
+      end;
+      Assert (Propagated, "Run must propagate Program_Error");
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "PROGRAM_ERROR"),
+         "stderr names the exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Finalize_Calls = 1,
+         "On_Finalize runs once on the loud failure path, got" & Natural'Image (Finalize_Calls));
+      --  The injected sinks are restored: the plain Argv overload writes to
+      --  the process streams again and leaves the capture sinks unchanged.
+      Root.Set_Handler (App, Occ.Root_Handler'Access);
+      declare
+         Err_Before : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Code := Root.Run (App, Occ.Argv ("--sink-scope-probe"));
+         Assert (Code = Root.Exit_Usage_Error, "plain probe run: Exit_Usage_Error");
+         Assert_Text (To_UTF_8 (Term.Captured (Err_Sink)), Err_Before, "capture sink after the re-raise");
+         Assert_Text (To_UTF_8 (Term.Captured (Out_Sink)), "", "capture stdout after the re-raise");
+      end;
+   end Test_Other_Exception_Propagates_After_Finalize;
+
    --  A flag declared without a value given an attached value from the same
    --  argv element ends the run with the usage-error status and a diagnostic
    --  naming the flag (W1-RB B8, llr_8_parse.51).
@@ -570,6 +661,14 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Flag_Attached_Value_Is_Usage_Error'Access,
           AUnit.Format ("051: a flag given an attached value is a usage error naming the flag")));
+      Add_Routine
+        (T,
+         (Test_Constraint_Error_Reports_Its_Message'Access,
+          AUnit.Format ("017: a leaked Constraint_Error exits 3 carrying its message")));
+      Add_Routine
+        (T,
+         (Test_Other_Exception_Propagates_After_Finalize'Access,
+          AUnit.Format ("017: any other exception names itself, finalizes, and propagates")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
