@@ -156,3 +156,38 @@ New findings from the W1-RC re-review (human gate):
 |---|---|---|---|
 | RC-T1 | P2 | Boundary tests incomplete: no lower-bound−1 for Long_Integer / Long_Long_Integer, no Big_Integer-sized hex / Ada-based literals through the three entry points, no fixed type with a non-binary Small (e.g. `delta 0.1`) | terra-rereview:F1 (high) |
 | RC-N1 | P3 | `To_Fixed` no longer propagates `To_Long_Float`'s diagnostic for literals beyond Long_Float range (it now reports the fixed-point range error, or succeeds for a wide in-range fixed type) — document as intended | terra-rereview:F2 (high) |
+
+## Human gate decisions (A1, 2026-10-08 — full text in `questions.md`)
+
+Escalations:
+- RRA-F1/F2 → GO, follow-up batch **W1-RA2** on `track2/w1-ra-capacity`
+  (root_command silent exits → `Error_Too_Many_Arguments` usage failure before
+  dropping; `Process_Token` guards node-producing branches only; 3 regression
+  tests). Then Terra re-review, then W1-RB.
+- RR0-F1 + UC-F1 → GO, follow-up batch **R0-2** on `track2/r0-r1-hooks` with
+  the exit-code reservation policy (reserved framework-class codes,
+  `Add_Exit_Code` fails cleanly with a documented result, helpers guarantee
+  their codes, reserved set documented). 78/4 stands unless the work shows a
+  better mapping. Orchestrator rulings on the reserved set and the API shape
+  in `questions.md` § "Orchestrator rulings under A1 (2)".
+
+Rulings: R-1 RATIFIED. R-2 RATIFIED — `--name=value` stays valid for options
+declared with a value (CONOPS §2.2); only a flag declared without a value
+rejects an attached value (GNU). B7 stays in W1-RB.
+
+P2/P3:
+
+| Id | Decision | Destination |
+|---|---|---|
+| T1 + T2 | TAKE as one batch: diagnostics-channel unification (wire or delete the unreachable channels; one error-shape story; input to the Track 3 X3 design) | W1 batch **W1-RD** (after W1-RB, same files) |
+| T3 | PARTIAL: unify the `-n5` cluster rules across both pipelines, delete only provably dead helpers, encapsulate the public internal state types; do NOT delete the string pipeline; merging the pipelines = post-release design decision (recorded) | W1-RD |
+| T4 | TAKE: quoted fragments — align the string tokenizer with argv semantics | W1-RB (same file as B7) |
+| T5 | TAKE: `To_Integer` trim consistency + stale comment | **W1-RC2** (libs/common) |
+| T6 | TAKE: explicit declaration beats the auto-negation synthesis for `--no-color` ties, deterministically | W1-RB |
+| RC-T1 | TAKE: boundary tests (lower-bound−1, Big_Integer hex/Ada literals, non-binary Small) | W1-RC2 |
+| RC-N1 | TAKE: one-line documentation of the `To_Fixed` behavior | W1-RC2 |
+| e2e `TERM` / OSC 8 | TAKE: tighten hyperlink capability detection — emit only on detected capability (CONOPS §5.1) | **W1-RE** (libs/style / termicap use; W4 scope pulled forward) |
+| `Run_Core` `when others` | TAKE: narrow to expected exceptions, print and fail loudly otherwise (Track 3 removes the exception path later) | W2 batch (root_command run path, W2 scope) |
+| N1, N3, N4, N5, N6 | NOTE — no action now | — |
+| N2 | NOTE → Track 3 queue (proof quality) | Track 3 |
+| N7 | NOTE → folds into W5 (docs) | W5 |
