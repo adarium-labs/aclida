@@ -86,3 +86,15 @@ A1 (human, 2026-10-08):
   (exit-code guide + `docs/tech-specs/exit-code-declaration.md`) and the
   `Add_Exit_Code` spec comments state the reserved set. The help table for
   `Style_None` is unchanged (lists declared codes only).
+
+## W1-RC2 re-review (orchestrator, 2026-10-08) — ANSWERED
+
+Q2 — W1-RC2's single attempt failed re-review (`W1-triage.md`): RRC2-F1
+(boundary tests hard-code 64-bit bounds, filed P1; recommended P2 — derive
+every bound image from the type attributes) and RRC2-F2 (P2, stale
+"Converts via Long_Float" package comment). Run a follow-up W1-RC3 for both?
+Take RC2-N1 (float/fixed entry points do not trim) now or keep it a note?
+
+A2 (human, 2026-10-08) — "yes": GO for W1-RC3 with RRC2-F1 at P2 and
+RRC2-F2. RC2-N1 not addressed by the answer → kept as a note (default), to be
+re-offered at the next triage gate.
