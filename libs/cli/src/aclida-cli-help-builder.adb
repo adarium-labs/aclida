@@ -98,13 +98,40 @@ is
    Max_Real_Entries : constant Natural :=
      (if Max_Entries_Per_Section > 1 then Max_Entries_Per_Section - 1 else 0);
 
-   --  The final row of a saturated group: "... N more" (U+2026, or three
-   --  dots on a backend without it).
-   function Overflow_Marker (Count : Positive) return String_Type
-   is (Variadic_Ellipsis
-       & To_String_Type (" ")
-       & To_String_Type (Ada.Strings.Fixed.Trim (Positive'Image (Count), Ada.Strings.Both))
-       & To_String_Type (" more"));
+   --  The last group slot is reserved for an explicit, translatable
+   --  overflow group (RRC-F1): when the group list is one entry short of
+   --  its capacity, a new category no longer folds into an unrelated group
+   --  -- every further new-category entry lands under the overflow title.
+   --  With Max_Groups_Per_Section = 1 there is no spare slot: the single
+   --  group is the only category while exactly one category exists, and it
+   --  is retitled to the overflow title as soon as a second category
+   --  arrives, so an entry is never shown under another category's title.
+   --  Max_Real_Groups counts the category slots available before the
+   --  reservation.
+   Max_Real_Groups : constant Natural :=
+     (if Max_Groups_Per_Section > 1 then Max_Groups_Per_Section - 1 else 1);
+
+   --  Translatable title of the explicit overflow group (ctxt "help").
+   function Overflow_Group_Title return String_Type
+   is (I18n_Calls.Tr (To_String_Type ("Other options"), "help"));
+
+   --  The final row of a saturated group: "… {0} more" (U+2026, or three
+   --  dots on a backend without it).  The count travels as the template
+   --  parameter so the row is translatable (RRC-F2); the leading ellipsis
+   --  stays the capability-aware symbol used for every other ellipsis.
+   function Overflow_Marker (Count : Positive) return String_Type is
+      Count_Image : constant String_Type :=
+        To_String_Type (Ada.Strings.Fixed.Trim (Positive'Image (Count), Ada.Strings.Both));
+   begin
+      return
+        Variadic_Ellipsis
+        & To_String_Type (" ")
+        & I18n_Calls.Tr_Template
+            (Msgid   => "{0} more",
+             Ctxt    => "help",
+             Params  => [1 => Count_Image],
+             Default => Count_Image & To_String_Type (" more"));
+   end Overflow_Marker;
 
    --  Append Def_Entry to Group, or count it as dropped and keep a visible
    --  marker as the last entry.  Never grows Group.Entries past its capacity.
@@ -136,9 +163,21 @@ is
       end if;
    end Add_Entry;
 
+   --  Append Def_Entry to the group at Index, keeping the group-list
+   --  element in sync.
+   procedure Append_To_Group (Groups : in out Group_List; Index : Positive; Def_Entry : Definition_Entry) is
+      Group : Section_Group := Group_Vectors.Element (Groups, Index);
+   begin
+      Add_Entry (Group, Def_Entry);
+      Group_Vectors.Replace_Element (Groups, Index, Group);
+   end Append_To_Group;
+
    --  Append a definition entry to the group named Title, creating the
    --  group when needed.  Capacity is checked before every Append; an entry
-   --  that does not fit is reported through a "... N more" marker (C12).
+   --  that does not fit is reported through a "… N more" marker (C12).
+   --  A new category that does not fit in a real category slot is routed to
+   --  the explicit overflow group, never to a group of another category
+   --  (RRC-F1).
    procedure Append_Group_Entry
      (Groups      : in out Group_List;
       Title       : String_Type;
@@ -146,42 +185,62 @@ is
       Priority    : Integer;
       Def_Entry   : Definition_Entry)
    is
-      Group_Index : Natural := Find_Group_Index (Groups, Title);
+      Group_Index : constant Natural := Find_Group_Index (Groups, Title);
    begin
-      if Group_Index = 0 then
-         if Natural (Group_Vectors.Length (Groups)) < Max_Groups_Per_Section then
+      if Group_Index /= 0 then
+         Append_To_Group (Groups, Group_Index, Def_Entry);
+         return;
+      end if;
+
+      --  A new group.  While a real category slot is free, open the
+      --  category (or the uncategorised) group.
+      if Natural (Group_Vectors.Length (Groups)) < Max_Real_Groups then
+         declare
+            Group : Section_Group;
+         begin
+            Group.Title := Title;
+            Group.Description := Description;
+            Group.Display_Priority := Priority;
+            Add_Entry (Group, Def_Entry);
+            Group_Vectors.Append (Groups, Group);
+         end;
+         return;
+      end if;
+
+      --  No real category slot left: route the entry to the reserved
+      --  overflow group (created once), never to an unrelated category.
+      declare
+         Overflow_Title : constant String_Type := Overflow_Group_Title;
+         Overflow_Index : constant Natural := Find_Group_Index (Groups, Overflow_Title);
+      begin
+         if Overflow_Index /= 0 then
+            Append_To_Group (Groups, Overflow_Index, Def_Entry);
+         elsif Natural (Group_Vectors.Length (Groups)) < Max_Groups_Per_Section then
+            --  The reserved slot is free: create the overflow group.
             declare
                Group : Section_Group;
             begin
-               Group.Title := Title;
-               Group.Description := Description;
-               Group.Display_Priority := Priority;
+               Group.Title := Overflow_Title;
+               Group.Description := Empty_String;
+               Group.Display_Priority := 0;
                Add_Entry (Group, Def_Entry);
                Group_Vectors.Append (Groups, Group);
             end;
          else
-            --  No room for a new category: fold the entry into an existing
-            --  group (the uncategorised one when present) so it is never
-            --  lost to a bounded-container failure (C12).
-            Group_Index := Find_Group_Index (Groups, Empty_String);
-            if Group_Index = 0 then
-               Group_Index := 1;
-            end if;
+            --  Max_Groups_Per_Section = 1: the single group already holds
+            --  the only category.  Retitle it to the overflow group so the
+            --  new-category entry is not shown under that category's title.
             declare
-               Group : Section_Group := Group_Vectors.Element (Groups, Group_Index);
+               Group : Section_Group := Group_Vectors.Element (Groups, 1);
             begin
+               Group.Title := Overflow_Title;
+               Group.Description := Empty_String;
+               Group.Display_Priority := 0;
                Add_Entry (Group, Def_Entry);
-               Group_Vectors.Replace_Element (Groups, Group_Index, Group);
+               Group_Vectors.Replace_Element (Groups, 1, Group);
             end;
          end if;
-      else
-         declare
-            Group : Section_Group := Group_Vectors.Element (Groups, Group_Index);
-         begin
-            Add_Entry (Group, Def_Entry);
-            Group_Vectors.Replace_Element (Groups, Group_Index, Group);
-         end;
-      end if;
+      end;
    end Append_Group_Entry;
 
    function Sort_Groups (Groups : Group_List) return Group_List is

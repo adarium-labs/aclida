@@ -178,3 +178,182 @@ wrapper itself carries the flag.
 - Hooks, validation, `Run_Core`, `config/*_config.*`, lockfiles,
   `requirements/conops.md` and all pins were left untouched.
 - Commit on `track2/w2-rc-help`, conventional-commit form.
+
+---
+
+## W2-RC2
+
+Follow-up to W2-RC for the two P1 findings on its new overflow fallback
+(Q10 / A8, packet `W2-RC2-packet.md`). Branch `track2/w2-rc-help`, base
+`f3b9633` (W2-RC). Worker: codeur-pi. One attempt; tests written first and
+shown red on the unmodified code, then fixed.
+
+- RRC-F1 `aclida-cli-help-builder.adb` — **fixed**
+- RRC-F2 `aclida-cli-help-builder.adb` — **fixed**
+- Goal: when the group list is full, no option is displayed under another
+  category's title, and the overflow marker is translatable.
+
+### Files changed
+
+| File | Change |
+|---|---|
+| `libs/cli/src/aclida-cli-help-builder.adb` | `Max_Real_Groups` reservation, `Overflow_Group_Title` (ctxt `help`), translated `Overflow_Marker`, overflow-group routing in `Append_Group_Entry` |
+| `libs/cli/tests/src/aclida_help_layout_tests.adb` | three RRC-F1/F2 regression tests + helpers |
+| `libs/cli/po/aclida_cli.pot` | regenerated (`regen_pot.sh --no-build`, prebuilt extractor) |
+
+### RRC-F1 — explicit overflow group
+
+`Append_Group_Entry` no longer folds a new category into the uncategorised
+group or group 1. The last group slot is reserved: category groups get
+`Max_Real_Groups = Max_Groups_Per_Section - 1` slots and every further
+new-category entry is routed to an explicit overflow group whose title comes
+from `I18n_Calls.Tr (To_String_Type ("Other options"), "help")`, created
+once. An entry is never appended to a group of another category. With
+`Max_Groups_Per_Section = 1` there is no spare slot: the single group is the
+only category while exactly one exists, and is retitled to the overflow group
+when a second category arrives (rule stated in the code comment). The
+no-overflow path is unchanged (identical goldens).
+
+### RRC-F2 — translated marker
+
+`Overflow_Marker` now composes `Variadic_Ellipsis & " " & Tr_Template
+(Msgid => "{0} more", Ctxt => "help", Params => [count], Default => count &
+" more")`. The ellipsis keeps its existing capability-aware handling
+(U+2026, three dots otherwise); the count travels as the template parameter.
+The no-callback `Default` is byte-identical to the previous marker.
+
+### POT / lint
+
+`tools/i18n_extract/scripts/regen_pot.sh --no-build` (extractor binary
+copied from the main checkout into the gitignored `tools/i18n_extract/bin/`)
+emitted **211 framework entries, 44 application-catalogue sites** and wrote
+`libs/cli/po/aclida_cli.pot`. The two new rows are present:
+
+```
+#: src/aclida-cli-help-builder.adb:116
+msgctxt "help"
+msgid "Other options"
+
+#: src/aclida-cli-help-builder.adb:129
+msgctxt "help"
+msgid "{0} more"
+```
+
+The regenerated file also absorbs pre-existing line-reference drift across
+`aclida-cli-help.adb`, `aclida-cli-commands-root_command.adb` and the
+`aclida-cli-help-builder.adb` call sites (the committed base was stale; same
+situation recorded by W2-RE). `tools/lint_messages.sh` exits 0 with the one
+pre-existing SimpleEnglish warning (`'only one of the options {0} may be
+given': banned_modal: may`).
+
+### Tests first (red on `f3b9633`, unmodified body)
+
+Three routines added to `libs/cli/tests/src/aclida_help_layout_tests.adb`,
+tagged `--@covers llr_12_help.8 llr_12_help.15`:
+
+- `Test_Overflow_Group_Holds_New_Categories` — 18 option categories
+  (`Max_Groups_Per_Section` is 16): the first 15 keep their own group title,
+  the 16th–18th are under `"Other options"`, and no overflow option sits under
+  another category's title.
+- `Test_Overflow_Group_Title_Translated` — a recording test translation
+  function; the overflow group title is the returned `T(Other options)` and
+  the `"Other options"` msgid is requested in context `"help"`.
+- `Test_Overflow_Marker_Translated` — 129 environment variables in one group
+  (capacity 128, two dropped): the marker entry is the translated
+  `T(2 more)`, the `"{0} more"` msgid is requested in context `"help"`, and
+  the dropped count travels as its parameter.
+
+Baseline run of the rebuilt suite on the unmodified builder
+(`/tmp/w2rc2_baseline.log`):
+
+```
+FAIL Help layout: ... : RRC-F1: a new category beyond the group capacity goes to the overflow group
+    new category 16 goes to the explicit overflow group: expected
+[Other options]
+got
+FAIL Help layout: ... : RRC-F2: the overflow group title is translated
+    the overflow group title is the host translation: expected
+[T(Other options)]
+got
+FAIL Help layout: ... : RRC-F2: the overflow marker is translated
+    the rendered overflow marker must be the host translation of the count
+    at aclida_help_layout_tests.adb:817
+
+Total Tests Run:   1986
+Successful Tests:  1983
+Failed Assertions: 3
+Unexpected Errors: 0
+```
+
+The three routines pass after the fix; no test was deleted, skipped or
+weakened.
+
+### GATE 1 — `cd libs/cli && alr build`
+
+`Success: Build finished successfully in 6.26 seconds.` Zero compiler
+messages; only the pre-existing `shared.gpr: ... no sources of language
+"Ada"` project warning.
+
+### GATE 2 — `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests`
+
+```
+Total Tests Run:   1986
+Successful Tests:  1986
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+### GATE 3 — `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`
+
+```
+Total Tests Run:   1986
+Successful Tests:  1986
+Failed Assertions: 0
+Unexpected Errors: 0
+ok: backend wide_wide_string — 1986 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+### GATE 4 — `TERM=dumb tools/run_e2e.sh` / `TERM=xterm-256color tools/run_e2e.sh`
+
+Both exit 0; full suite, e.g.:
+
+```
+ok    standard          libs/cli/examples/showcase_app/tests
+ok    standard          libs/reflow/examples/paragraph_demo/tests
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+(One first `TERM=dumb` invocation aborted on a transient `alr` failure
+building `libs/cli/examples/env_vars` — `ERROR: file "alire" not found`;
+a direct `alr build` and the immediate re-run both succeeded, so it is an
+environment flake, not a code regression.)
+
+### GATE 5 — `tools/lint_messages.sh`; `gmake validate-reqs`; `gmake trace-check`
+
+```
+warning: [error] 'only one of the options {0} may be given': banned_modal: may
+1 SimpleEnglish warning(s) in .../libs/cli/po/aclida_cli.pot
+
+violations: 0
+52 file(s): 0 error(s), 0 warning(s)   (validate-reqs)
+
+obj/analysis/test_inventory.json: 122 packages, 2538 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)   (trace-check)
+```
+
+### DO NOT compliance
+
+- Normal help output is untouched on the no-overflow path (all existing
+  tests and both e2e runs unchanged).
+- The C5 `Percent_Of` fix and T1 / T2 / N4 / T7 are untouched.
+- No merge/rebase/push; `main`, `config/*_config.*`, lockfiles and every
+  pin are untouched; nothing outside the repository was modified.
+- No `pragma Assume`, suppressed checks, `Warnings (Off)`, masking handlers
+  or `Ada.Text_IO`.
+- No test deleted, skipped or weakened; the three new routines were shown
+  red on the unmodified body first.

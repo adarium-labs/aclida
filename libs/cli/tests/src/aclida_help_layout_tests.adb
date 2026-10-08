@@ -22,7 +22,9 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Help;
+with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Layout;
+with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.Parser;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
@@ -36,9 +38,13 @@ package body Aclida_Help_Layout_Tests is
    package Ser renames Aclida.CLI.Command.Serialization;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Help renames Aclida.CLI.Help;
+   package Builder renames Aclida.CLI.Help.Builder;
    package Lay renames Aclida.CLI.Help.Layout;
+   package I18n renames Aclida.CLI.I18n;
 
    use type Root.Exit_Code;
+   use type Help.Section_Kind;
+   use type Help.Section_Content_Kind;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -92,8 +98,26 @@ package body Aclida_Help_Layout_Tests is
      (Name => +"Category 8:", Description => Empty_String);
    Cat_9 : aliased constant Args.Category_Description :=
      (Name => +"Category 9:", Description => Empty_String);
+   Cat_10 : aliased constant Args.Category_Description :=
+     (Name => +"Category 10:", Description => Empty_String);
+   Cat_11 : aliased constant Args.Category_Description :=
+     (Name => +"Category 11:", Description => Empty_String);
+   Cat_12 : aliased constant Args.Category_Description :=
+     (Name => +"Category 12:", Description => Empty_String);
+   Cat_13 : aliased constant Args.Category_Description :=
+     (Name => +"Category 13:", Description => Empty_String);
+   Cat_14 : aliased constant Args.Category_Description :=
+     (Name => +"Category 14:", Description => Empty_String);
+   Cat_15 : aliased constant Args.Category_Description :=
+     (Name => +"Category 15:", Description => Empty_String);
+   Cat_16 : aliased constant Args.Category_Description :=
+     (Name => +"Category 16:", Description => Empty_String);
+   Cat_17 : aliased constant Args.Category_Description :=
+     (Name => +"Category 17:", Description => Empty_String);
+   Cat_18 : aliased constant Args.Category_Description :=
+     (Name => +"Category 18:", Description => Empty_String);
 
-   Category_Of : constant array (1 .. 9) of Args.Category_Access :=
+   Category_Of : constant array (1 .. 18) of Args.Category_Access :=
      [1 => Cat_1'Access,
       2 => Cat_2'Access,
       3 => Cat_3'Access,
@@ -102,7 +126,16 @@ package body Aclida_Help_Layout_Tests is
       6 => Cat_6'Access,
       7 => Cat_7'Access,
       8 => Cat_8'Access,
-      9 => Cat_9'Access];
+      9 => Cat_9'Access,
+      10 => Cat_10'Access,
+      11 => Cat_11'Access,
+      12 => Cat_12'Access,
+      13 => Cat_13'Access,
+      14 => Cat_14'Access,
+      15 => Cat_15'Access,
+      16 => Cat_16'Access,
+      17 => Cat_17'Access,
+      18 => Cat_18'Access];
 
    --  Byte-exact comparison with both texts in the failure message.
    procedure Assert_Text (Actual : String; Expected : String; Label : String) is
@@ -145,6 +178,136 @@ package body Aclida_Help_Layout_Tests is
           No_Negation        => True,
           Hide_Default_Value => True));
 
+   --  Build the Help IR for App with 120 columns (the group structure is
+   --  independent of the width).
+   function Build_Doc (App : Root.Root_Command_Access) return Help.Help_Document
+   is (Builder.Build_Help_Document
+         (Root_Cmd   => App,
+          Command_Id => Root.Get_Command_Id (App),
+          Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+          Use_Path   => False,
+          Width      => 120));
+
+   --  Title of the Options-section group whose entries contain Token
+   --  ("" when no entry matches).
+   function Group_Title_Of_Option (Doc : Help.Help_Document; Token : String) return String is
+   begin
+      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+         declare
+            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
+         begin
+            if Sec.Kind = Help.Section_Options and then Sec.Content.Kind = Help.Content_Group_List then
+               for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
+                  declare
+                     Grp : constant Help.Section_Group := Help.Group_Vectors.Element (Sec.Content.Groups, G);
+                  begin
+                     for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
+                        if Ada.Strings.Fixed.Index
+                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+                        then
+                           return To_UTF_8 (Grp.Title);
+                        end if;
+                     end loop;
+                  end;
+               end loop;
+            end if;
+         end;
+      end loop;
+      return "";
+   end Group_Title_Of_Option;
+
+   --  True when any grouped entry of any section has Token in its left
+   --  column (used for the Environment variables overflow marker).
+   function Doc_Has_Group_Entry (Doc : Help.Help_Document; Token : String) return Boolean is
+   begin
+      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+         declare
+            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
+         begin
+            if Sec.Content.Kind = Help.Content_Group_List then
+               for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
+                  declare
+                     Grp : constant Help.Section_Group := Help.Group_Vectors.Element (Sec.Content.Groups, G);
+                  begin
+                     for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
+                        if Ada.Strings.Fixed.Index
+                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+                        then
+                           return True;
+                        end if;
+                     end loop;
+                  end;
+               end loop;
+            end if;
+         end;
+      end loop;
+      return False;
+   end Doc_Has_Group_Entry;
+
+   ---------------------------------------------------------------------------
+   --  Test translation function: records every request and returns a
+   --  recognisable host translation (T(...), with {0} substituted).
+   ---------------------------------------------------------------------------
+
+   type Spy_Record is record
+      Msgid       : String_Type;
+      Msgctxt     : String_Type;
+      Param_Count : Natural;
+      Param_1     : String_Type;
+   end record;
+
+   Max_Spy_Records : constant := 4096;
+   Spy_Records     : array (1 .. Max_Spy_Records) of Spy_Record;
+   Spy_Count       : Natural := 0;
+
+   function Replace_First (Source : String; Token : String; By : String) return String is
+      Position : constant Natural := Ada.Strings.Fixed.Index (Source, Token);
+   begin
+      if Position = 0 then
+         return Source;
+      end if;
+      return Source (Source'First .. Position - 1) & By & Source (Position + Token'Length .. Source'Last);
+   end Replace_First;
+
+   function Marker_Spy (Request : I18n.Translation_Request) return String_Type is
+      Text : constant String := To_Latin_1 (Request.Msgid);
+   begin
+      if Spy_Count < Max_Spy_Records then
+         Spy_Count := Spy_Count + 1;
+         Spy_Records (Spy_Count) :=
+           (Msgid       => Request.Msgid,
+            Msgctxt     => Request.Msgctxt,
+            Param_Count => Natural (Request.Param_Count),
+            Param_1     => (if Request.Param_Count >= 1 then Request.Params (1) else Empty_String));
+      end if;
+      if Request.Param_Count >= 1 then
+         return +("T(" & Replace_First (Text, "{0}", To_Latin_1 (Request.Params (1))) & ")");
+      end if;
+      return +("T(" & Text & ")");
+   end Marker_Spy;
+
+   function Spy_Requested (Msgid : String; Ctxt : String) return Boolean is
+   begin
+      for I in 1 .. Spy_Count loop
+         if To_Latin_1 (Spy_Records (I).Msgid) = Msgid and then To_Latin_1 (Spy_Records (I).Msgctxt) = Ctxt then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Spy_Requested;
+
+   --  Parameter of the last recorded "{0} more" request ("" when absent).
+   function Spy_Marker_Param return String is
+      Result : String_Type := Empty_String;
+   begin
+      for I in 1 .. Spy_Count loop
+         if To_Latin_1 (Spy_Records (I).Msgid) = "{0} more" and then Spy_Records (I).Param_Count = 1 then
+            Result := Spy_Records (I).Param_1;
+         end if;
+      end loop;
+      return To_Latin_1 (Result);
+   end Spy_Marker_Param;
+
    ---------------------------------------------------------------------------
    --  Test case
    ---------------------------------------------------------------------------
@@ -178,6 +341,7 @@ package body Aclida_Help_Layout_Tests is
    procedure Tear_Down (T : in out Layout_Test) is
       pragma Unreferenced (T);
    begin
+      I18n.Deactivate;
       Restore_Env;
    end Tear_Down;
 
@@ -545,6 +709,121 @@ package body Aclida_Help_Layout_Tests is
    end Test_Max_Options_And_Many_Categories;
 
    ---------------------------------------------------------------------------
+   --  RRC-F1: a new category beyond the group capacity is shown under an
+   --  explicit overflow group, never under another category's title.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Overflow_Group_Holds_New_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Doc : Help.Help_Document;
+   begin
+      --  Eighteen categories exceed the default Max_Groups_Per_Section (16);
+      --  the last slot is reserved for the overflow group, so the first 15
+      --  categories keep their own group and the 16th onward overflow.
+      I18n.Deactivate;
+      for I in 1 .. 18 loop
+         declare
+            Option : constant Args.Argument_Access :=
+              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+         begin
+            Args.Set_Category (Option.all, Category_Of (I));
+            Root.Add_Option (App, Option);
+         end;
+      end loop;
+      Doc := Build_Doc (App);
+
+      for I in 1 .. 15 loop
+         Assert_Text
+           (Group_Title_Of_Option (Doc, "--cat" & Image_Of (I) & " "),
+            "Category " & Image_Of (I) & ":",
+            "category " & Image_Of (I) & " keeps its own group");
+      end loop;
+
+      for I in 16 .. 18 loop
+         Assert_Text
+           (Group_Title_Of_Option (Doc, "--cat" & Image_Of (I) & " "),
+            "Other options",
+            "new category " & Image_Of (I) & " goes to the explicit overflow group");
+      end loop;
+
+      --  The overflow entries are not silently attached to a category.
+      for I in 16 .. 18 loop
+         Assert
+           (Group_Title_Of_Option (Doc, "--cat" & Image_Of (I) & " ") /= "Category 15:",
+            "overflow option --cat" & Image_Of (I) & " must not sit under another category's title");
+      end loop;
+   end Test_Overflow_Group_Holds_New_Categories;
+
+   ---------------------------------------------------------------------------
+   --  RRC-F2: the overflow group title and the overflow marker pass through
+   --  the translation seam (test translation function).
+   ---------------------------------------------------------------------------
+
+   procedure Test_Overflow_Group_Title_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Doc : Help.Help_Document;
+   begin
+      I18n.Deactivate;
+      Spy_Count := 0;
+      for I in 1 .. 18 loop
+         declare
+            Option : constant Args.Argument_Access :=
+              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+         begin
+            Args.Set_Category (Option.all, Category_Of (I));
+            Root.Add_Option (App, Option);
+         end;
+      end loop;
+      I18n.Activate (Marker_Spy'Access, Empty_String);
+      Doc := Build_Doc (App);
+      I18n.Deactivate;
+
+      Assert_Text
+        (Group_Title_Of_Option (Doc, "--cat16 "),
+         "T(Other options)",
+         "the overflow group title is the host translation");
+      Assert
+        (Spy_Requested ("Other options", "help"),
+         "the overflow group title must be consulted as msgid 'Other options' in context 'help'");
+   end Test_Overflow_Group_Title_Translated;
+
+   procedure Test_Overflow_Marker_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Doc      : Help.Help_Document;
+      Entities : constant := 129;
+   begin
+      --  129 environment entities in one group: Max_Entries_Per_Section is
+      --  128, so two entries are dropped and the marker reports them.  The
+      --  marker is the only translatable overflow row; the test translation
+      --  function must receive it with the count as its parameter.
+      I18n.Deactivate;
+      Spy_Count := 0;
+      Root.Set_Env_Section_In_Help (App, True);
+      Root.Set_Show_Option_Env_In_Env_Section (App, False);
+      for I in 1 .. Entities loop
+         Root.Add_Environment_Variable
+           (App, Strs.Create_Environment_Variable (Name => +("APP_VAR_" & Image_Of (I))));
+      end loop;
+      I18n.Activate (Marker_Spy'Access, Empty_String);
+      Doc := Build_Doc (App);
+      I18n.Deactivate;
+
+      Assert
+        (Doc_Has_Group_Entry (Doc, "T(2 more)"),
+         "the rendered overflow marker must be the host translation of the count");
+      Assert
+        (Spy_Requested ("{0} more", "help"),
+         "the overflow marker must be consulted as msgid '{0} more' in context 'help'");
+      Assert_Text (Spy_Marker_Param, "2", "the dropped count travels as the marker parameter");
+   end Test_Overflow_Marker_Translated;
+
+   ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
 
@@ -575,6 +854,15 @@ package body Aclida_Help_Layout_Tests is
       Add
         (Test_Max_Options_And_Many_Categories'Access,
          "C12: MAX_DECLARATIONS options in one group with 9 categories");
+      Add
+        (Test_Overflow_Group_Holds_New_Categories'Access,
+         "RRC-F1: a new category beyond the group capacity goes to the overflow group");
+      Add
+        (Test_Overflow_Group_Title_Translated'Access,
+         "RRC-F2: the overflow group title is translated");
+      Add
+        (Test_Overflow_Marker_Translated'Access,
+         "RRC-F2: the overflow marker is translated");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
