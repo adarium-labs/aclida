@@ -9,15 +9,21 @@ the Track 1 gate decisions (questions.md). Status per line:
 
 - [x] prep — reviewer packets instantiated, scopes frozen — oracle-passed
   (`W1-scope.md`, `W1-packet-review.md`, 2026-10-08)
-- [ ] W1 — parsing core review (common + cli parsing/lexer/parser/AST) — gate:
-  3/3 reviewers DO NOT SHIP, 25 findings → `W1-triage.md`; human gate A1
-  answered 2026-10-08 (`questions.md`). Batches: W1-RC SHIPS (re-review);
-  W1-RA failed re-review → W1-RA2 in-progress; R0 failed re-review → R0-2
-  (reservation policy) in-progress; W1-RC2 (T5, RC-T1, RC-N1) in-progress;
-  W1-RE (OSC 8 detection) in-progress; queued: W1-RB (B6-B8 + T4 + T6) after
-  W1-RA2's re-review, then W1-RD (T1+T2 + T3 partial); `Run_Core` handler →
-  W2. Then merge the wave (integration branch, never main) and start W2.
-- [ ] W2 — validation, hooks, help/help-generation review — blocked on W1 merge
+- [x] W1 — parsing core review (common + cli parsing/lexer/parser/AST) —
+  oracle-passed 2026-10-08. 3/3 reviewers DO NOT SHIP, 25 findings →
+  `W1-triage.md`; human gates A1-A6 (`questions.md`). Closed lines, each
+  re-reviewed by a fresh Terra: lexer/parser (W1-RA, RA2, RB, RD), conversion
+  (W1-RC, RC2, RC3, RC4, RC5), hyperlinks (W1-RE, RE2, RE3 — RE3 accepted by
+  A6), hook exit status (R0/R1, R0-2, R0-3). Integrated on
+  `track2/w1-integration` (NOT main; merge of the four lines + run state,
+  `b6a65db`): validate-reqs, trace-check, check-workflow 0 errors; style
+  182/182, common 90/90, CLI 1980/1980 on all five backends; e2e 136/136
+  under both `TERM=xterm-256color` and `TERM=dumb` (all backends). Carried:
+  `Run_Core` handler → W2; W4-T1 PTY harness; post-release encapsulation item
+  (`Command`, `Parse_Tree`); N2 → Track 3; N7 → W5; test-crate style warnings
+  → W3/W4.
+- [ ] W2 — validation, hooks, help/help-generation review — in-progress
+  (`W2-scope.md`, `W2-packet-review.md`; baseline `track2/w1-integration`)
 - [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on W2 merge
 - [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
 - [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) — blocked on W4 merge
