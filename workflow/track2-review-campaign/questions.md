@@ -146,6 +146,34 @@ A3 (human, 2026-10-08) — answers to Q3, RE-Q1 (`W1-triage.md`) and RC2-N1:
 - RC2-N1: "treat it" → TAKE: the float / fixed entry points trim like the
   integer ones (**W1-RC4**).
 
+## W1-RE2 re-review (orchestrator, 2026-10-08) — OPEN
+
+Q5 — W1-RE2 (`8f65f7a`, gates green: style 182/182, CLI 1938/1938, e2e
+28/28 under both `TERM`; worst case +100 ms per run) failed re-review, 2 P1,
+both CONFIRMED (single attempt → escalated):
+- RRE2-F1 (P1): the once-per-stream cache is not atomic —
+  `Hyperlink_Cache.Get_Cached` (`aclida-style.adb` ~1063) and `Set_Cached`
+  (~1068) are separate protected calls with the XTVERSION query between
+  them, so two concurrent first callers both query.
+- RRE2-F2 (P1): the public spec exposes the test seam —
+  `type XTVERSION_Query is access function ...` (`aclida-style.ads` ~680),
+  `Capabilities_Provider` (~683), the injectable `Hyperlink_Capabilities`
+  parameters, and `procedure Refresh_Hyperlink_Cache` (~711) — so production
+  code can fabricate capabilities or force re-probing.
+Orchestrator check (no finding): `aclida-cli-errors.adb` keeps the passive
+snapshot, but it only feeds the style config — diagnostics never call
+`Hyperlink`, so no hyperlink path was left unconfirmed.
+Recommendation — one batch **W1-RE3**: (F1) protected protocol: a
+`Reserve (Stream, Owner : out Boolean, ...)` procedure that atomically
+claims the slot or returns the cached value, an entry family `Wait (Stream)`
+whose barrier is "slot ready" for non-owners, and `Publish (Stream, Caps)`;
+the owner runs the query OUTSIDE the protected object (no potentially
+blocking operation inside a protected action). (F2) public API reduced to
+`Hyperlink_Capabilities (Stream)` plus a side-effect-free
+`Refine_For_Destination (Passive, Is_TTY, XTV) return Terminal_Capabilities`
+(the decision, testable without a terminal); query hook, provider and cache
+reset move into the body; once-per-run rests on the protocol and review.
+
 ## W1-RC3 re-review (orchestrator, 2026-10-08) — OPEN
 
 Q4 — W1-RC3 (`8d53c78` + `e62d8e6`, gates green, 88/88) failed re-review,
