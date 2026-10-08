@@ -42,7 +42,8 @@
 --  for the design rationale.
 --
 --  @note
---  Fixed_Point types are supported via Float conversion with range checking.
+--  Fixed_Point types are converted exactly (no Float intermediate) with
+--  range checking against the fixed-point bounds.
 --  Float and Long_Long_Integer conversions have reduced SPARK assurance.
 
 with Aclida.Results;
@@ -88,16 +89,23 @@ is
    ---------------------------------------------------------------------------
 
    --  Converts a String_Type to Standard.Integer
-   --  Returns Success with the value or Failure with error message
-   --  Supports: decimal digits, optional leading minus sign, underscores
+   --  Returns Success with the value or Failure with error message.
+   --  Accepts every Radix_Literals integer form (decimal, 0x/0o/0b, Ada
+   --  based literals with an optional exponent, a leading sign,
+   --  underscores) and ignores leading and trailing spaces, as T'Value
+   --  does.  @relation(FUNC-VAL-016)
    function To_Integer (Source : String_Type) return Integer_Results.Result;
 
    --  Converts a String_Type to Standard.Long_Integer
-   --  Returns Success with the value or Failure with error message
+   --  Returns Success with the value or Failure with error message.
+   --  Accepts the same integer forms and ignores surrounding spaces like
+   --  To_Integer.  @relation(FUNC-VAL-016)
    function To_Long_Integer (Source : String_Type) return Long_Integer_Results.Result;
 
    --  Converts a String_Type to Standard.Long_Long_Integer
    --  Returns Success with the value or Failure with error message
+   --  Accepts the same integer forms and ignores surrounding spaces like
+   --  To_Integer.
    --  Note: SPARK proofs are partial for this type
    function To_Long_Long_Integer (Source : String_Type) return Long_Long_Integer_Results.Result;
 
@@ -110,20 +118,22 @@ is
    --  Source is not a number or lies outside Float'First .. Float'Last
    --  (a value just above Float'Last is rejected, not rounded onto it)
    --  Supports: decimal digits, decimal point, exponent (e/E), signs
+   --  Ignores leading and trailing spaces, as T'Value does
    --  Note: SPARK proofs are partial for floating-point
    function To_Float (Source : String_Type) return Float_Results.Result;
 
    --  Converts a String_Type to Standard.Long_Float
    --  Returns Success with the value rounded to nearest, or Failure when
    --  Source is not a number or lies outside Long_Float'First ..
-   --  Long_Float'Last
+   --  Long_Float'Last.  Ignores leading and trailing spaces, as T'Value does
    --  Note: SPARK proofs are partial for floating-point
    function To_Long_Float (Source : String_Type) return Long_Float_Results.Result;
 
    --  Converts a String_Type to Standard.Long_Long_Float
    --  Returns Success with the value rounded to nearest, or Failure when
    --  Source is not a number or lies outside Long_Long_Float'First ..
-   --  Long_Long_Float'Last
+   --  Long_Long_Float'Last.  Ignores leading and trailing spaces, as T'Value
+   --  does
    --  Note: SPARK proofs are partial for floating-point
    function To_Long_Long_Float (Source : String_Type) return Long_Long_Float_Results.Result;
 
@@ -169,7 +179,8 @@ is
    ---------------------------------------------------------------------------
 
    --  Generic function for converting String_Type to fixed-point types
-   --  Converts via Long_Float and checks range constraints
+   --  Converts the numeral exactly (no Long_Float intermediate) and
+   --  range-checks it against Fixed_Type'First .. Fixed_Type'Last
    generic
       type Fixed_Type is delta <>;
    package Fixed_Point_Conversion is
@@ -180,8 +191,11 @@ is
 
       --  Converts a String_Type to the specified fixed-point type
       --  Returns Success with the value or Failure with error message
-      --  The value is first parsed as Long_Float, then converted to Fixed_Type
-      --  Range checking ensures the value fits in the fixed-point type
+      --  The numeral is converted exactly (no Long_Float intermediate) and
+      --  range-checked against Fixed_Type'First .. Fixed_Type'Last, so a
+      --  literal beyond Long_Float'Range yields the fixed-point range
+      --  failure (or succeeds for an in-range wide fixed type).
+      --  Ignores leading and trailing spaces, as T'Value does
       function To_Fixed (Source : String_Type) return Fixed_Results.Result;
 
    end Fixed_Point_Conversion;
