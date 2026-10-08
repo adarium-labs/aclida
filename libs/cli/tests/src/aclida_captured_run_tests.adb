@@ -68,6 +68,18 @@ package body Aclida_Captured_Run_Tests is
       Result := Hks.Hook_Continue;
    end Count_Finalize_Hook;
 
+   --  An On_Finalize hook that records its invocation and then raises
+   --  (RRD-F1): proves the original exception survives a failing finalizer
+   --  and the finalizer is never run twice.
+   procedure Raising_Finalize_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+   begin
+      Finalize_Calls := Finalize_Calls + 1;
+      raise Constraint_Error with "finalizer boom";
+   end Raising_Finalize_Hook;
+
    use type Root.Exit_Code;
 
    function "+" (S : String) return String_Type renames To_String_Type;
@@ -572,6 +584,157 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Other_Exception_Propagates_After_Finalize;
 
+   --  A failing On_Finalize hook during the loud re-raise of a handler
+   --  Program_Error must not replace it: the original exception propagates,
+   --  the finalizer failure is printed, and the hook ran exactly once
+   --  (RRD-F1, llr_3_hooks.8 / llr_7_exit_codes.17).
+   procedure Test_Failing_Finalizer_Keeps_Original_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
+      Replaced   : Boolean := False;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
+      Root.Set_Handler (App, Raising_Program_Handler'Access);
+      begin
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         begin
+            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+         end;
+      exception
+         when Program_Error =>
+            Propagated := True;
+         when others =>
+            Replaced := True;
+      end;
+      Assert (Propagated, "the original Program_Error must survive a failing finalizer");
+      Assert (not Replaced, "no other exception may replace the original");
+      Assert
+        (Finalize_Calls = 1,
+         "On_Finalize runs exactly once with a failing hook, got" & Natural'Image (Finalize_Calls));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
+         "stderr names the finalizer failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Failing_Finalizer_Keeps_Original_Exception;
+
+   --  A raising On_Finalize hook on the normal (handler success) path is
+   --  reported through the controlled Constraint_Error exit and runs exactly
+   --  once (RRD-F1, llr_3_hooks.8).
+   procedure Test_Failing_Finalizer_Normal_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert
+           (Finalize_Calls = 1,
+            "On_Finalize runs exactly once on the normal path, got" & Natural'Image (Finalize_Calls));
+         Assert
+           (R.Code = Root.Exit_Internal,
+            "the raising finalizer keeps the controlled Exit_Internal, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "finalizer boom"), "stderr carries the finalizer failure; got: " & R.Stderr);
+      end;
+   end Test_Failing_Finalizer_Normal_Path;
+
+   --  A subcommand-scoped On_Finalize hook runs exactly once on the success
+   --  path (RRD-F2 / T4, llr_3_hooks.8).
+   procedure Test_Subcommand_Finalize_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Success, "sub must succeed; stderr: " & R.Stderr);
+         Assert
+           (Finalize_Calls = 1,
+            "sub-scoped On_Finalize on success, got" & Natural'Image (Finalize_Calls));
+      end;
+   end Test_Subcommand_Finalize_Success;
+
+   --  A subcommand-scoped On_Finalize hook runs exactly once on a validation
+   --  error of that subcommand (RRD-F2 / T4, llr_3_hooks.8).
+   procedure Test_Subcommand_Finalize_Validation_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+   begin
+      Finalize_Calls := 0;
+      Root.Add_Option (App, Sub, New_Output (With_Default => False));
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "missing sub option is a usage error; stderr: " & R.Stderr);
+         Assert
+           (Finalize_Calls = 1,
+            "sub-scoped On_Finalize on a validation error, got" & Natural'Image (Finalize_Calls));
+      end;
+   end Test_Subcommand_Finalize_Validation_Error;
+
+   --  A subcommand-scoped On_Finalize hook runs exactly once on a handler
+   --  Constraint_Error (RRD-F2 / T4, llr_3_hooks.8).
+   procedure Test_Subcommand_Finalize_Constraint_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Constraint_Handler'Access);
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Internal, "handler Constraint_Error exits 3; stderr: " & R.Stderr);
+         Assert
+           (Finalize_Calls = 1,
+            "sub-scoped On_Finalize on Constraint_Error, got" & Natural'Image (Finalize_Calls));
+      end;
+   end Test_Subcommand_Finalize_Constraint_Error;
+
+   --  A subcommand-scoped On_Finalize hook runs exactly once on the handler
+   --  Program_Error loud re-raise path (RRD-F2 / T4, llr_3_hooks.8).
+   procedure Test_Subcommand_Finalize_Program_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Sub        : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Program_Handler'Access);
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
+      begin
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
+         begin
+            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+         end;
+      exception
+         when Program_Error =>
+            Propagated := True;
+      end;
+      Assert (Propagated, "Program_Error must propagate");
+      Assert
+        (Finalize_Calls = 1,
+         "sub-scoped On_Finalize on the re-raise path, got" & Natural'Image (Finalize_Calls));
+   end Test_Subcommand_Finalize_Program_Error;
+
    --  A flag declared without a value given an attached value from the same
    --  argv element ends the run with the usage-error status and a diagnostic
    --  naming the flag (W1-RB B8, llr_8_parse.51).
@@ -669,6 +832,30 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Other_Exception_Propagates_After_Finalize'Access,
           AUnit.Format ("017: any other exception names itself, finalizes, and propagates")));
+      Add_Routine
+        (T,
+         (Test_Failing_Finalizer_Keeps_Original_Exception'Access,
+          AUnit.Format ("017: a failing finalizer never replaces the original exception")));
+      Add_Routine
+        (T,
+         (Test_Failing_Finalizer_Normal_Path'Access,
+          AUnit.Format ("008: a raising finalizer on the normal path runs once")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Finalize_Success'Access,
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on success")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Finalize_Validation_Error'Access,
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on a validation error")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Finalize_Constraint_Error'Access,
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on a Constraint_Error")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Finalize_Program_Error'Access,
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on the re-raise path")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

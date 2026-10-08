@@ -149,6 +149,12 @@ package body Aclida.CLI.Commands.Root_Command is
    Run_Finalized     : Boolean := False;
    Run_Skip_Finalize : Boolean := False;
 
+   --  Resolved command of the current run, recorded as soon as resolution
+   --  succeeds (FUNC-HOOK-006): every On_Finalize path finalizes in that
+   --  command's scope.  No_Command means resolution had not happened yet and
+   --  the root scope applies.
+   Run_Finalize_Cmd_Id : Cmd.Command_Id_Extended := Cmd.No_Command;
+
    --  Text of the last error rendered by the run (the On_Finalize context).
    Run_Last_Error : String_Type := Empty_String;
 
@@ -5527,6 +5533,11 @@ package body Aclida.CLI.Commands.Root_Command is
                   Node_Target        : Node_Target_Array;
                   First_Out_Of_Scope : Natural;
                begin
+                  --  Resolution succeeded: record the resolved command so
+                  --  every finalizer — normal or exceptional — runs in its
+                  --  scope; the root id applies only before this point.
+                  Run_Finalize_Cmd_Id := Cmd.Path_Leaf (Resolution.Path);
+
                   --  Step 6.1: Level-scoped binding (FUNC-PARSE-027).  The
                   --  command path is known: bind every option/flag node to
                   --  the nearest visible declaration.  An occurrence with no
@@ -6348,6 +6359,10 @@ package body Aclida.CLI.Commands.Root_Command is
                         Aborted   : Boolean;
                         Error_Msg : String_Type;
                      begin
+                        --  Claim finalization before invoking the hooks
+                        --  (RRD-F1): a raising hook must not let Run_With_Argv
+                        --  run them a second time.
+                        Run_Finalized := True;
                         Hks.Execute_Hooks_At_Point
                           (Hooks      => Root_Cmd.Engine.Hooks,
                            Hook_Point => Hks.On_Finalize,
@@ -6358,7 +6373,6 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  Aborted is ignored for On_Finalize; it always runs
                         pragma Unreferenced (Aborted, Error_Msg);
                      end;
-                     Run_Finalized := True;
 
                      --  Diagnostics that the handler reported (FUNC-DIAG-009):
                      --  their handle points become spans, then they are
@@ -6522,8 +6536,15 @@ package body Aclida.CLI.Commands.Root_Command is
       --  run reports Exit_Internal and the process fails with the
       --  propagated exception instead.
       procedure Finalize_Run (Outcome : Exit_Code) is
+         --  The resolved command when resolution succeeded, the root scope
+         --  before that (RRD-F2 / T4).
+         Cmd_Id : constant Cmd.Command_Id :=
+           (if Run_Finalize_Cmd_Id = Cmd.No_Command then Root_Cmd.Root_Id else Run_Finalize_Cmd_Id);
       begin
          if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
+            --  Claim the finalization before invoking the hooks (RRD-F1): a
+            --  raising hook must not let another path run them again.
+            Run_Finalized := True;
             declare
                Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
                Aborted     : Boolean;
@@ -6539,7 +6560,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Hks.Execute_Hooks_At_Point
                  (Hooks      => Root_Cmd.Engine.Hooks,
                   Hook_Point => Hks.On_Finalize,
-                  Command_Id => Root_Cmd.Root_Id,
+                  Command_Id => Cmd_Id,
                   Context    => Fin_Context,
                   Aborted    => Aborted,
                   Error_Msg  => Error_Msg);
@@ -6551,13 +6572,33 @@ package body Aclida.CLI.Commands.Root_Command is
       Run_Initialized := False;
       Run_Finalized := False;
       Run_Skip_Finalize := False;
+      Run_Finalize_Cmd_Id := Cmd.No_Command;
       Run_Last_Error := Empty_String;
       begin
          Code := Run_Core (Root_Cmd, Raw_Argv);
       exception
-         when others =>
-            Finalize_Run (Exit_Internal);
-            raise;
+         when E : others =>
+            --  A defect on its way out (W2-RD): save the original
+            --  occurrence, run the finalizer without letting a failing
+            --  finalizer replace the original exception (RRD-F1), then
+            --  re-raise the ORIGINAL.
+            declare
+               Original : Ada.Exceptions.Exception_Occurrence;
+            begin
+               Ada.Exceptions.Save_Occurrence (Original, E);
+               begin
+                  Finalize_Run (Exit_Internal);
+               exception
+                  when F : others =>
+                     --  A failing finalizer is reported, never silent, and
+                     --  never masks the original exception.
+                     Emit_Diagnostic
+                       (Diag.Error
+                          ("internal-error",
+                           To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
+               end;
+               Ada.Exceptions.Reraise_Occurrence (Original);
+            end;
       end;
       Finalize_Run (Code);
       return Code;
