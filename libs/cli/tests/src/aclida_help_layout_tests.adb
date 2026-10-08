@@ -13,6 +13,7 @@
 --  passed explicitly to Generate_Help so the tests do not depend on the
 --  terminal the suite runs in.
 
+with Ada.Strings;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -20,6 +21,8 @@ with AUnit.Test_Cases;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Command.Serialization;
+with Aclida.CLI.Help;
+with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Parsing.Parser;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
@@ -32,6 +35,10 @@ package body Aclida_Help_Layout_Tests is
    package Strs renames Aclida_Occurrence_Test_Support.String_Args;
    package Ser renames Aclida.CLI.Command.Serialization;
    package Par renames Aclida.CLI.Parsing.Parser;
+   package Help renames Aclida.CLI.Help;
+   package Lay renames Aclida.CLI.Help.Layout;
+
+   use type Root.Exit_Code;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -40,6 +47,62 @@ package body Aclida_Help_Layout_Tests is
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
+
+   --  Decimal image of I without the leading space Image adds.
+   function Image_Of (I : Positive) return String
+   is (Ada.Strings.Fixed.Trim (Positive'Image (I), Ada.Strings.Both));
+
+   --  Number of non-overlapping occurrences of Pattern in S.
+   function Occurrences (S : String; Pattern : String) return Natural is
+      Result : Natural := 0;
+      From   : Positive := S'First;
+      Pos    : Natural;
+   begin
+      if S'Length = 0 or else Pattern'Length = 0 then
+         return 0;
+      end if;
+      loop
+         Pos := Ada.Strings.Fixed.Index (S, Pattern, From);
+         exit when Pos = 0;
+         Result := Result + 1;
+         exit when Pos >= S'Last;
+         From := Pos + 1;
+      end loop;
+      return Result;
+   end Occurrences;
+
+   --  Nine distinct categories, carried by long-lived aliased constants
+   --  (Category_Access must point at constants).  More than the pre-fix
+   --  Max_Groups_Per_Section default (8) to reproduce C12.
+   Cat_1 : aliased constant Args.Category_Description :=
+     (Name => +"Category 1:", Description => Empty_String);
+   Cat_2 : aliased constant Args.Category_Description :=
+     (Name => +"Category 2:", Description => Empty_String);
+   Cat_3 : aliased constant Args.Category_Description :=
+     (Name => +"Category 3:", Description => Empty_String);
+   Cat_4 : aliased constant Args.Category_Description :=
+     (Name => +"Category 4:", Description => Empty_String);
+   Cat_5 : aliased constant Args.Category_Description :=
+     (Name => +"Category 5:", Description => Empty_String);
+   Cat_6 : aliased constant Args.Category_Description :=
+     (Name => +"Category 6:", Description => Empty_String);
+   Cat_7 : aliased constant Args.Category_Description :=
+     (Name => +"Category 7:", Description => Empty_String);
+   Cat_8 : aliased constant Args.Category_Description :=
+     (Name => +"Category 8:", Description => Empty_String);
+   Cat_9 : aliased constant Args.Category_Description :=
+     (Name => +"Category 9:", Description => Empty_String);
+
+   Category_Of : constant array (1 .. 9) of Args.Category_Access :=
+     [1 => Cat_1'Access,
+      2 => Cat_2'Access,
+      3 => Cat_3'Access,
+      4 => Cat_4'Access,
+      5 => Cat_5'Access,
+      6 => Cat_6'Access,
+      7 => Cat_7'Access,
+      8 => Cat_8'Access,
+      9 => Cat_9'Access];
 
    --  Byte-exact comparison with both texts in the failure message.
    procedure Assert_Text (Actual : String; Expected : String; Label : String) is
@@ -393,6 +456,95 @@ package body Aclida_Help_Layout_Tests is
    end Test_IR_Counter_Has_No_Default;
 
    ---------------------------------------------------------------------------
+   --  C5: width arithmetic is overflow-safe at every legal width
+   ---------------------------------------------------------------------------
+
+   procedure Test_Measure_Definition_Width_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
+      pragma Unreferenced (T);
+      Entries  : Help.Definition_List (Help.Max_Entries_Per_Section);
+      Entry_1  : Help.Definition_Entry;
+      Measured : Natural;
+   begin
+      Entry_1.Left_Column := +"--verbose";
+      Entry_1.Right_Column := +"Enable verbose output";
+      Entry_1.Is_Deprecated := False;
+      Entry_1.Is_Hidden := False;
+      Help.Definition_Vectors.Append (Entries, Entry_1);
+
+      --  Pre-fix the measurement overflows at Width * 40 / 100 and raises
+      --  Constraint_Error before any assertion runs.
+      Measured := Lay.Measure_Definition_Width (Entries, Positive'Last);
+      Assert
+        (Measured = Length (Entry_1.Left_Column),
+         "measurement at Positive'Last must stay the natural column width");
+   end Test_Measure_Definition_Width_At_Positive_Last;
+
+   procedure Test_Configured_Renderer_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
+      pragma Unreferenced (T);
+      App    : constant Root.Root_Command_Access := New_App;
+      Config : Root.Options_Format_Config;
+   begin
+      --  A non-default config routes Options rendering through the configured
+      --  path (Measure_Configured_Left_Width), the renderer's C5 site.
+      Config.Length := 1;
+      Config.Fields (1) :=
+        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => +" ");
+      Root.Set_Options_Format_Config (App, Config);
+      Root.Add_Option (App, Strs.Create_Option (Long_Name => +"alpha", Description => +"Alpha option"));
+
+      declare
+         Output : constant String := Help_Of (App, Positive'Last);
+      begin
+         Assert (Output'Length > 0, "configured help at Positive'Last must render");
+         Assert (Has (Output, "--alpha"), "configured help must list the option");
+      end;
+   end Test_Configured_Renderer_At_Positive_Last;
+
+   ---------------------------------------------------------------------------
+   --  C12: a command at the declaration maximum with more than 8 categories
+   ---------------------------------------------------------------------------
+
+   procedure Test_Max_Options_And_Many_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      --  MAX_DECLARATIONS is the largest number of options a command can
+      --  legally declare (Root_Command enforces it); Max_Options only
+      --  sizes the parser storage.  The first MAX_DECLARATIONS - 8 options
+      --  share one category (so a single group must hold almost every
+      --  option); the last 8 spread over the remaining categories, giving
+      --  9 groups.
+      for I in 1 .. Root.MAX_DECLARATIONS loop
+         declare
+            Category : constant Args.Category_Access :=
+              (if I <= Root.MAX_DECLARATIONS - 8
+               then Category_Of (1)
+               else Category_Of (1 + (I - (Root.MAX_DECLARATIONS - 8))));
+            Option   : constant Args.Argument_Access :=
+              Strs.Create_Option (Long_Name => +("opt" & Image_Of (I)), Description => +"An option");
+         begin
+            Args.Set_Category (Option.all, Category);
+            Root.Add_Option (App, Option);
+         end;
+      end loop;
+
+      declare
+         Run : constant Captured_Run := Run_Captured (App, "--help");
+      begin
+         Assert
+           (Run.Code = Root.Exit_Success,
+            "help with MAX_DECLARATIONS options and 9 categories must exit 0");
+         Assert (Run.Stdout'Length > 0, "help must render");
+         Assert
+           (Occurrences (Run.Stdout, "--opt") = Root.MAX_DECLARATIONS,
+            "every option must be listed, got" & Natural'Image (Occurrences (Run.Stdout, "--opt")));
+      end;
+   end Test_Max_Options_And_Many_Categories;
+
+   ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
 
@@ -414,6 +566,15 @@ package body Aclida_Help_Layout_Tests is
       Add (Test_Builtin_Rows_Follow_Conflicts'Access, "FUNC-HELP-017: built-in rows follow the tree-wide conflicts");
       Add (Test_IR_Builtin_Help_Has_No_Negation'Access, "REQ-IRJSON-015: registry-only flag has no negation");
       Add (Test_IR_Counter_Has_No_Default'Access, "REQ-IRJSON-015: counter has no default");
+      Add
+        (Test_Measure_Definition_Width_At_Positive_Last'Access,
+         "C5: Measure_Definition_Width at Positive'Last");
+      Add
+        (Test_Configured_Renderer_At_Positive_Last'Access,
+         "C5: configured renderer measurement at Positive'Last");
+      Add
+        (Test_Max_Options_And_Many_Categories'Access,
+         "C12: MAX_DECLARATIONS options in one group with 9 categories");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

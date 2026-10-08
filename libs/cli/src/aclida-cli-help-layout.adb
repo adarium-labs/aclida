@@ -382,9 +382,12 @@ is
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
+   function Percent_Of (Width : Positive; Percent : Natural) return Natural
+   is (Width / 100 * Percent + Width mod 100 * Percent / 100);
+
    function Measure_Definition_Width (Entries : Aclida.CLI.Help.Definition_List; Width : Positive) return Natural is
       Max_Left : Natural := 0;
-      Cap      : constant Natural := Width * 40 / 100;
+      Cap      : constant Natural := Percent_Of (Width, 40);
       Count    : constant Natural := Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
    begin
       for I in 1 .. Count loop

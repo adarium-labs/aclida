@@ -231,6 +231,11 @@ is
       Description      : String_Type;       --  category description (FUNC-HELP-012)
       Display_Priority : Integer := 0;      --  group-ordering hint, lower = earlier
       Entries          : Definition_List (Max_Entries_Per_Section);
+      --  Entries dropped once Entries is at capacity.  The builder reserves
+      --  the last slot for a visible "... N more" marker and keeps this
+      --  count so the marker shows the exact number (C12).  Equality of
+      --  groups ignores it (Section_Groups_Equal).
+      Overflow_Count   : Natural := 0;
    end record;
 
    function Section_Groups_Equal (Left, Right : Section_Group) return Boolean

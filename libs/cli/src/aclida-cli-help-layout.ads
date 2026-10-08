@@ -53,12 +53,28 @@ is
    --  Measure Definition Width  @relation(FUNC-HELP-001)
    --
    --  Compute the natural maximum left-column width for the given definition
-   --  list, capped at Width * 40 / 100 to avoid pathological cases.
+   --  list, capped at Percent_Of (Width, 40) to avoid pathological cases.
    --
    --  @param Entries  The definition list to measure
    --  @param Width    Target rendering width (total)
    --  @return         Natural left-column width (<= Width)
    ---------------------------------------------------------------------------
+
+   ---------------------------------------------------------------------------
+   --  Percent Of  @relation(FUNC-HELP-001)
+   --
+   --  Compute Percent percent of Width without overflowing for any legal
+   --  Positive Width.  The naive Width * Percent / 100 overflows for Width
+   --  near Positive'Last; dividing first and adding the remainder's share
+   --  keeps every intermediate inside Natural.
+   --
+   --  @param Width    The base value (any Positive)
+   --  @param Percent  The percentage, 0 .. 100
+   --  @return         floor (Width * Percent / 100)
+   ---------------------------------------------------------------------------
+
+   function Percent_Of (Width : Positive; Percent : Natural) return Natural
+   with Pre => Percent <= 100;
 
    function Measure_Definition_Width (Entries : Aclida.CLI.Help.Definition_List; Width : Positive) return Natural
    with Post => Measure_Definition_Width'Result <= Width;

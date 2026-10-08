@@ -92,6 +92,53 @@ is
       end if;
    end Insert_Sorted_Group;
 
+   --  Maximum number of real entries a group may hold: the last slot is
+   --  reserved for the overflow marker so a full group can always report
+   --  what it dropped (C12).  Max_Entries_Per_Section is at least 1.
+   Max_Real_Entries : constant Natural :=
+     (if Max_Entries_Per_Section > 1 then Max_Entries_Per_Section - 1 else 0);
+
+   --  The final row of a saturated group: "... N more" (U+2026, or three
+   --  dots on a backend without it).
+   function Overflow_Marker (Count : Positive) return String_Type
+   is (Variadic_Ellipsis
+       & To_String_Type (" ")
+       & To_String_Type (Ada.Strings.Fixed.Trim (Positive'Image (Count), Ada.Strings.Both))
+       & To_String_Type (" more"));
+
+   --  Append Def_Entry to Group, or count it as dropped and keep a visible
+   --  marker as the last entry.  Never grows Group.Entries past its capacity.
+   procedure Add_Entry (Group : in out Section_Group; Def_Entry : Definition_Entry) is
+      Marker : Definition_Entry;
+   begin
+      if Group.Overflow_Count = 0
+        and then Natural (Definition_Vectors.Length (Group.Entries)) < Max_Real_Entries
+      then
+         Definition_Vectors.Append (Group.Entries, Def_Entry);
+         return;
+      end if;
+
+      Group.Overflow_Count := Group.Overflow_Count + 1;
+      Marker.Left_Column := Overflow_Marker (Group.Overflow_Count);
+      Marker.Right_Column := Empty_String;
+      Marker.Is_Hidden := False;
+      Marker.Is_Deprecated := False;
+
+      if Group.Overflow_Count = 1 then
+         --  The reserved slot is free: append the first marker.
+         if Natural (Definition_Vectors.Length (Group.Entries)) < Max_Entries_Per_Section then
+            Definition_Vectors.Append (Group.Entries, Marker);
+         end if;
+      elsif Natural (Definition_Vectors.Length (Group.Entries)) > 0 then
+         --  A marker is already the last entry: refresh its count in place.
+         Definition_Vectors.Replace_Element
+           (Group.Entries, Natural (Definition_Vectors.Length (Group.Entries)), Marker);
+      end if;
+   end Add_Entry;
+
+   --  Append a definition entry to the group named Title, creating the
+   --  group when needed.  Capacity is checked before every Append; an entry
+   --  that does not fit is reported through a "... N more" marker (C12).
    procedure Append_Group_Entry
      (Groups      : in out Group_List;
       Title       : String_Type;
@@ -99,23 +146,39 @@ is
       Priority    : Integer;
       Def_Entry   : Definition_Entry)
    is
-      Group_Index : constant Natural := Find_Group_Index (Groups, Title);
+      Group_Index : Natural := Find_Group_Index (Groups, Title);
    begin
       if Group_Index = 0 then
-         declare
-            Group : Section_Group;
-         begin
-            Group.Title := Title;
-            Group.Description := Description;
-            Group.Display_Priority := Priority;
-            Definition_Vectors.Append (Group.Entries, Def_Entry);
-            Group_Vectors.Append (Groups, Group);
-         end;
+         if Natural (Group_Vectors.Length (Groups)) < Max_Groups_Per_Section then
+            declare
+               Group : Section_Group;
+            begin
+               Group.Title := Title;
+               Group.Description := Description;
+               Group.Display_Priority := Priority;
+               Add_Entry (Group, Def_Entry);
+               Group_Vectors.Append (Groups, Group);
+            end;
+         else
+            --  No room for a new category: fold the entry into an existing
+            --  group (the uncategorised one when present) so it is never
+            --  lost to a bounded-container failure (C12).
+            Group_Index := Find_Group_Index (Groups, Empty_String);
+            if Group_Index = 0 then
+               Group_Index := 1;
+            end if;
+            declare
+               Group : Section_Group := Group_Vectors.Element (Groups, Group_Index);
+            begin
+               Add_Entry (Group, Def_Entry);
+               Group_Vectors.Replace_Element (Groups, Group_Index, Group);
+            end;
+         end if;
       else
          declare
             Group : Section_Group := Group_Vectors.Element (Groups, Group_Index);
          begin
-            Definition_Vectors.Append (Group.Entries, Def_Entry);
+            Add_Entry (Group, Def_Entry);
             Group_Vectors.Replace_Element (Groups, Group_Index, Group);
          end;
       end if;
