@@ -184,3 +184,145 @@ are the two intended re-raises. No `alire.toml` pin was changed (the backend
 script restored both manifests), no lockfile, `main`, `conops.md` or
 `config/*_config.*` was touched, and no `hooks`/`validation`/`help` unit was
 edited.
+
+---
+
+## W2-RD2 — finalization on the loud-failure path (Q9 / A8, absorbs T4)
+
+Branch `track2/w2-rd-run-core`, base `c2fef81` (W2-RD). Worker `codeur-pi`,
+one attempt. Tests were written and run FIRST against the unmodified library
+(source at `c2fef81`): 5 of the 6 new tests failed (4 failed assertions, 1
+unexpected error); the success-path scoped-finalizer test already passed.
+Then the fix made all 6 pass.
+
+### Fix
+
+`libs/cli/src/aclida-cli-commands-root_command.adb`:
+
+1. **One finalization per run (RRD-F1).** `Run_Finalized := True` is now set
+   *before* `Execute_Hooks_At_Point` on both `On_Finalize` call sites (the
+   inline post-handler site and `Finalize_Run`). A raising hook can no longer
+   let `Run_With_Argv` run the hooks a second time.
+2. **The original exception survives a failing finalizer (RRD-F1).** The
+   `when others` handler of `Run_With_Argv` saves the original occurrence
+   with `Ada.Exceptions.Save_Occurrence`, runs `Finalize_Run` in an inner
+   block whose handler emits the `internal-error` diagnostic
+   `"On_Finalize hook failed: <identity>"` (never silent) and does not
+   propagate it, then `Ada.Exceptions.Reraise_Occurrence (Original)`.
+3. **Resolved scope on every path (RRD-F2 / T4).** New run-level
+   `Run_Finalize_Cmd_Id : Cmd.Command_Id_Extended`, reset to `No_Command` at
+   the top of `Run_With_Argv` and set to `Cmd.Path_Leaf (Resolution.Path)` as
+   soon as the resolution succeeds. `Finalize_Run` finalizes with that id,
+   falling back to `Root_Cmd.Root_Id` only before resolution.
+
+No hook outcome-API change (`Execute_Hooks_At_Point` keeps its signature); no
+`Constraint_Error` / other-exception policy change from W2-RD.
+
+### Tests first (fail on `c2fef81`)
+
+`libs/cli/tests/src/aclida_captured_run_tests.adb` — 6 captured-run tests,
+`--@covers llr_3_hooks.8` and/or `llr_7_exit_codes.17`:
+
+- `Test_Failing_Finalizer_Keeps_Original_Exception` — handler
+  `Program_Error` + raising On_Finalize hook: original propagates (no
+  replacement), hook failure printed, hook ran once;
+- `Test_Failing_Finalizer_Normal_Path` — raising hook on the normal path:
+  controlled `Exit_Internal`, hook ran once;
+- `Test_Subcommand_Finalize_Success` — subcommand-scoped hook on success;
+- `Test_Subcommand_Finalize_Validation_Error` — missing required
+  sub-command option;
+- `Test_Subcommand_Finalize_Constraint_Error` — handler raising
+  `Constraint_Error`;
+- `Test_Subcommand_Finalize_Program_Error` — handler `Program_Error`
+  (re-raise path).
+
+Before the fix:
+
+```
+FAIL ... 017: a failing finalizer never replaces the original exception
+    the original Program_Error must survive a failing finalizer
+FAIL ... 008: a subcommand-scoped finalizer runs on a validation error
+    sub-scoped On_Finalize on a validation error, got 0
+FAIL ... 008: a subcommand-scoped finalizer runs on a Constraint_Error
+    sub-scoped On_Finalize on Constraint_Error, got 0
+FAIL ... 008: a subcommand-scoped finalizer runs on the re-raise path
+    sub-scoped On_Finalize on the re-raise path, got 0
+ERROR ... 008: a raising finalizer on the normal path runs once
+    CONSTRAINT_ERROR  Exception Message: finalizer boom
+
+Total Tests Run: 1988  Successful: 1983  Failed Assertions: 4  Unexpected Errors: 1
+```
+
+After the fix: 1988/1988, 0 failed, 0 unexpected (gate 2).
+
+### Gate results — W2-RD2
+
+#### 1. `cd libs/cli && alr build` — PASS, zero compiler messages
+
+```
+Note: Building aclida_cli=0.1.0-dev/aclida_cli.gpr...
+Success: Build finished successfully in 11.71 seconds.
+```
+
+(The only non-build line is the pinned external crate's `shared.gpr` warning;
+no aclida source line. Re-run and grep for `warning|error` left only the
+`Note:` line.)
+
+#### 2. `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` — PASS
+
+```
+Total Tests Run:   1988
+Successful Tests:  1988
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+#### 3. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` — PASS
+
+```
+Total Tests Run:   1988   Successful: 1988   Failed Assertions: 0   Unexpected Errors: 0
+ok: backend uxstring — 1988 tests passed
+Total Tests Run:   1988   Successful: 1988   Failed Assertions: 0   Unexpected Errors: 0
+ok: backend wide_wide_string — 1988 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+#### 4. `TERM=dumb tools/run_e2e.sh` — PASS
+
+```
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+28/28 scenario dirs `ok`, 0 FAIL.
+
+#### 5. `gmake validate-reqs` and `gmake trace-check` — PASS, 0 errors
+
+```
+legacy in scope: 478  1:1 377  split 72  merged 17  disposed 12  lost 0
+statements: 692 (hlr 117, llr 575)
+status: approved=15, draft=4, implemented=673
+violations: 0
+map written: …/docs/requirements-migration-map.md
+52 file(s): 0 error(s), 0 warning(s)
+
+/Users/heziode/.paseo/worktrees/17iq30tk/track2-w2-rd/obj/analysis/test_inventory.json: 122 packages, 2540 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)
+```
+
+(The `validate-reqs` map rewrite was byte-identical — `git status` shows only
+the two source files modified.)
+
+### DO NOT scan — W2-RD2
+
+`git diff -U0` contains no `pragma Assume`, `Annotate … Assume`, suppressed
+checks, `Warnings (Off)` or `Ada.Text_IO`; the hand-rolled `raise;` was
+replaced by `Reraise_Occurrence` (no new `raise;` in the diff, and no handler
+swallows the original exception). No `alire.toml` pin (`git status` clean
+after the backend script's trap), no lockfile, `main`, `conops.md`,
+`config/*_config.*`, `hooks`/`validation`/`help` unit, and no test was
+deleted, skipped or weakened. Requirement files were not touched; the tests
+cover the existing `llr_3_hooks.8` and `llr_7_exit_codes.17`.
