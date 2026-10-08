@@ -42,18 +42,20 @@ description:
     text: |-
       The style library shall provide a ``Hyperlink`` function that takes the
       URL, the human-visible label, a pre-resolved
-      ``Termicap.Capabilities.Terminal_Capabilities`` value and a
-      ``Fallback_Policy`` defaulting to ``Plain_Text``, returns
-      ``String_Types.String_Type``, performs no capability detection of its
-      own, and uses ``Fallback_Policy`` to control rendering when hyperlinks
-      are not emitted.
+      ``Termicap.Capabilities.Terminal_Capabilities`` value, a
+      ``Fallback_Policy`` defaulting to ``Plain_Text``, and the destination
+      ``Stream`` (a ``Termicap.TTY.Stream_Kind``) defaulting to
+      ``Termicap.TTY.Stdout``, returns ``String_Types.String_Type``, performs
+      no capability detection of its own, and uses ``Fallback_Policy`` to
+      control rendering when hyperlinks are not emitted.
 
       ```ada
       function Hyperlink
         (Url_Text : String_Types.String_Type;
          Label_Text : String_Types.String_Type;
          Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-         Fallback_Policy : Hyperlink_Fallback := Plain_Text)
+         Fallback_Policy : Hyperlink_Fallback := Plain_Text;
+         Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout)
          return String_Types.String_Type;
       ```
     parent_req:
@@ -70,28 +72,39 @@ description:
   # --- FUNC-STYLE-032 ---
   3:
     text: |-
-      The style library shall consult ``Capabilities`` — its ``TTY_Stdout``
-      field, which records whether the destination is a terminal, and its
-      ``Hyperlinks`` ``Termicap.Hyperlinks.Hyperlinks_Result`` — and emit the
-      OSC 8 sequence only when the destination is a TTY (``TTY_Stdout`` is
-      True) and the ``Support`` field (a ``Hyperlinks_Support``) is
-      ``Supported``, the positively detected capability. ``Likely_Supported``
+      The style library shall consult ``Capabilities`` — the TTY flag of the
+      destination ``Stream``, which records whether that destination is a
+      terminal, and its ``Hyperlinks``
+      ``Termicap.Hyperlinks.Hyperlinks_Result`` — and emit the OSC 8 sequence
+      only when that TTY flag is True and the ``Support`` field (a
+      ``Hyperlinks_Support``) is ``Supported``, the positively detected
+      capability. Because the base ``Termicap.Capabilities.Get`` path only
+      classifies passively, that confirmation is active: a passively
+      ``Likely_Supported`` TTY destination is confirmed with exactly one
+      bounded XTVERSION query (100 ms timeout) per stream per run, refining
+      ``Support`` through ``Termicap.Hyperlinks.Refine_With_XTVERSION`` before
+      emission; a non-TTY destination, or an ``Unsupported``/``Unknown``
+      passive state, issues no query, and
+      ``Termicap.Capabilities.Get_Full``/``Detect_Full`` are not called.
+      ``Likely_Supported``
       (a passive ``TERM``/``TERM_PROGRAM`` heuristic), ``Unknown`` and
-      ``Unsupported`` all apply the configured ``Fallback_Policy`` and never
-      emit OSC 8, whatever ``TERM`` says; no other support values exist. Both
-      ``Hyperlink`` and ``Try_Hyperlink`` branch through this single
-      destination-plus-detection decision.
+      ``Unsupported`` that remain unconfirmed all apply the configured
+      ``Fallback_Policy`` and never emit OSC 8, whatever ``TERM`` says; no
+      other support values exist. Both ``Hyperlink`` and ``Try_Hyperlink``
+      branch through this single destination-plus-detection decision.
     parent_req:
       - hlr_11_style.8
     verification: test
     implemented_by:
       - Aclida.Style
       - Aclida.Style.Hyperlink
+      - Aclida.Style.Hyperlink_Capabilities
+      - Aclida.Style.Refresh_Hyperlink_Cache
     meta:
       legacy: [FUNC-STYLE-032]
       priority: must
       status: implemented
-      decision: "gate tightened to the CONOPS 5.1 rule (TTY destination plus detected capability): only Supported on a TTY emits OSC 8; Likely_Supported/Unknown/Unsupported fall back (Track 2 W1 A1 (3))"
+      decision: "CONOPS 5.1 destination-plus-detection gate plus active confirmation: Hyperlink_Capabilities issues one bounded XTVERSION query (100 ms) per TTY stream per run only when the passive support is Likely_Supported, then Refine_With_XTVERSION promotes/demotes; Get_Full/Detect_Full are not called (Track 2 A1 (3), A3, W1-RE2)"
 
   # --- FUNC-STYLE-033 ---
   4:
@@ -195,11 +208,12 @@ description:
       ``Offending_Index : Natural`` — sharing the URL validation routine of
       llr_27_style_hyperlink.7, returning ``Ok (Output)`` byte-equal to the OSC 8
       sequence when validation passes and the emission gate of
-      llr_27_style_hyperlink.3 holds (the destination is a TTY and support is
-      ``Supported``), and ``Ok (Fallback_Output)`` with the same fallback
-      string when the gate does not hold — support is ``Likely_Supported``,
-      ``Unknown`` or ``Unsupported``, or the destination is not a TTY (a
-      missing capability is not a URL fault) — and ``Err`` with the
+      llr_27_style_hyperlink.3 holds (the destination stream's TTY flag is
+      True and support, after active confirmation, is ``Supported``), and
+      ``Ok (Fallback_Output)`` with the same fallback string when the gate
+      does not hold — support is ``Likely_Supported``, ``Unknown`` or
+      ``Unsupported``, or the destination stream is not a TTY (a missing
+      capability is not a URL fault) — and ``Err`` with the
       structured record only when validation fails, while the total
       ``Hyperlink`` remains unchanged in signature and silent-degradation
       semantics.

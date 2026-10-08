@@ -17,7 +17,8 @@
 --     * Print the detected Background_Mode for adaptive-colour context.
 --
 --  External Effects: Writes styled text (ANSI sequences on capable terminals)
---     to standard output.  Calls Termicap.Capabilities.Get once at startup.
+--     to standard output.  Calls Aclida.Style.Hyperlink_Capabilities once at
+--     startup (which may issue one bounded XTVERSION query on a likely TTY).
 --  Thread Safety: Not applicable — single-threaded main procedure.
 --  SPARK Status: Not applicable.
 
@@ -29,7 +30,9 @@ with Termicap.Capabilities;
 
 procedure Help_Styles_Demo_Main is
 
-   Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+   --  Active detection: stdout capabilities with hyperlink support refined by
+   --  one bounded XTVERSION query when the passive result is Likely_Supported.
+   Caps : constant Termicap.Capabilities.Terminal_Capabilities := Aclida.Style.Hyperlink_Capabilities;
 
    --  Render a style against a plain String sample and return a String for Put_Line.
    function Rendered (Style_Value : Aclida.Style.Style_Type; Sample : String) return String is

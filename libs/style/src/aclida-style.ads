@@ -26,9 +26,11 @@
 --     * Merge for parent/child style composition (FUNC-STYLE-016).
 --     * Render: capability-aware SGR emission (FUNC-STYLE-020 .. 028).
 --     * Hyperlink and Try_Hyperlink for OSC 8 emission (FUNC-STYLE-030 .. 037);
---       one destination-plus-detection gate emits OSC 8 only when
---       Capabilities.TTY_Stdout is True and hyperlink Support is
---       Supported (CONOPS 5.1, FUNC-STYLE-032).
+--       one destination-plus-detection gate emits OSC 8 only when the
+--       destination stream is a TTY and hyperlink Support is Supported
+--       (CONOPS 5.1, FUNC-STYLE-032).  Hyperlink_Capabilities actively
+--       confirms a passively Likely_Supported TTY destination with one
+--       bounded XTVERSION query per stream per run.
 --     * Strip_Ansi tolerant ANSI parser (FUNC-STYLE-040 .. 046).
 --     * Visible_Width Unicode-aware measurement (FUNC-STYLE-050 .. 052).
 --     * Hex convenience constructor for #RRGGBB / #RGB (FUNC-STYLE-005).
@@ -109,7 +111,9 @@
 --
 --  External Effects (v2 amendment): The detection cache lazily calls
 --     Termicap.Color.Dark_Light.Detect.Detect_Theme on the first adaptive
---     Render.  This is the only side-effecting surface beyond Refresh_*.
+--     Render.  Hyperlink_Capabilities may write one bounded XTVERSION query
+--     per likely TTY stream on first use (FUNC-STYLE-032).  Those are the
+--     only side-effecting surfaces beyond Refresh_*.
 --  Thread Safety: All immutable types are thread-safe.  The detection cache
 --     is body-private and guarded by a protected object — concurrent Render
 --     calls observe a consistent cache state (see tech-spec §4.4).
@@ -121,6 +125,9 @@ with Aclida.Results;
 with String_Types; use String_Types;
 with Termicap.Capabilities;
 with Termicap.Downsampling;
+with Termicap.TTY;
+with Termicap.XTVERSION;
+with Termicap.XTVERSION.IO;
 with Umwi;
 
 package Aclida.Style is
@@ -644,7 +651,8 @@ package Aclida.Style is
      (Url_Text        : String_Type;
       Label_Text      : String_Type;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
-      Fallback_Policy : Hyperlink_Fallback := Plain_Text) return String_Type;
+      Fallback_Policy : Hyperlink_Fallback := Plain_Text;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Try_Hyperlink — Diagnostic Result Form (FUNC-STYLE-037)
@@ -659,7 +667,48 @@ package Aclida.Style is
      (Url_Text        : String_Type;
       Label_Text      : String_Type;
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
-      Fallback_Policy : Hyperlink_Fallback := Plain_Text) return Hyperlink_Result;
+      Fallback_Policy : Hyperlink_Fallback := Plain_Text;
+      Stream          : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Hyperlink_Result;
+
+   ---------------------------------------------------------------------------
+   --  Active Hyperlink Detection (FUNC-STYLE-032, llr_27_style_hyperlink.3)
+   ---------------------------------------------------------------------------
+
+   --  Function access types make the active path injectable so tests never
+   --  open a terminal: XTVERSION_Query is the bounded query, and
+   --  Capabilities_Provider is the passive snapshot source.
+   type XTVERSION_Query is access function (Timeout_Ms : Natural) return Termicap.XTVERSION.XTVERSION_Result;
+
+   type Capabilities_Provider is
+     access function (Stream : Termicap.TTY.Stream_Kind) return Termicap.Capabilities.Terminal_Capabilities;
+
+   --  Return the hyperlink-refined capabilities for Stream.
+   --
+   --  Starts from the passive snapshot, and — only when the destination
+   --  stream is a TTY and the passive Support is Likely_Supported — issues
+   --  exactly one bounded XTVERSION query (100 ms) and refines the support
+   --  through Termicap.Hyperlinks.Refine_With_XTVERSION.  A non-TTY
+   --  destination, or Unsupported/Unknown passive state, returns without
+   --  querying.  The refined record is cached per stream for the process, so
+   --  at most one query runs per stream per run; Get_Full/Detect_Full are
+   --  never called.
+   --
+   --  Side_Effects: fills the per-stream hyperlink-refinement cache and may
+   --  write one XTVERSION query to the terminal on the first call for a
+   --  likely TTY stream.
+   --  @relation(FUNC-STYLE-032)
+   function Hyperlink_Capabilities
+     (Stream           : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout;
+      Query            : XTVERSION_Query := Termicap.XTVERSION.IO.Query_And_Identify'Access;
+      Passive_Provider : Capabilities_Provider := Termicap.Capabilities.Get'Access)
+      return Termicap.Capabilities.Terminal_Capabilities
+   with Side_Effects;
+
+   --  Clear the per-stream hyperlink-refinement cache; the next call to
+   --  Hyperlink_Capabilities re-runs the query decision.  Tests use it to
+   --  isolate the injected query; callers use it after an environment change.
+   --  @relation(FUNC-STYLE-032)
+   procedure Refresh_Hyperlink_Cache;
 
    ---------------------------------------------------------------------------
    --  Strip_Ansi (FUNC-STYLE-040 .. 046)

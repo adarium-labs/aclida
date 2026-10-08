@@ -3,7 +3,7 @@
 # Demonstrates:
 #   - Hyperlink (total form - never raises) (FUNC-STYLE-031)
 #   - Four-state Hyperlinks_Support policy (FUNC-STYLE-032)
-#   - OSC 8 emission when Supported / Likely_Supported (FUNC-STYLE-033)
+#   - OSC 8 emission only when Supported on a TTY (FUNC-STYLE-032)
 #   - Plain_Text fallback (FUNC-STYLE-034)
 #   - Text_Then_URL fallback (FUNC-STYLE-035)
 #   - URL validation rejection (FUNC-STYLE-036)

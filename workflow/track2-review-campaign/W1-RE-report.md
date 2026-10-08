@@ -278,3 +278,229 @@ exit=0
   style example already used it and only gained a capability row).
 - No test deleted, skipped or weakened; the Likely scenario was retargeted to
   the amended requirement, and a non-TTY assertion was added.
+
+---
+
+# W1-RE2 — active hyperlink detection (A3 "RE-Q1: do B")
+
+Packet: `workflow/track2-review-campaign/W1-RE2-packet.md`
+Branch: `track2/w1-re-hyperlinks` (on top of `4137dd5`)
+Status: **all gates green**.
+
+## 1. Layer chosen and why
+
+`Aclida.Style` (`libs/style`). It is the lowest Aclida crate that already
+depends on Termicap **and** already owns the OSC 8 emission policy
+(`Has_Detected_Hyperlinks`, `Hyperlink`, `Try_Hyperlink`). `Aclida.Terminal`
+sits at the same layer but is an output-buffer abstraction with no hyperlink
+knowledge; putting the refinement there would have meant a second
+hyperlink-policy seam. Keeping detection next to the gate also lets the active
+refinement feed straight into the single existing gate.
+
+## 2. Tests first (before the body existed)
+
+The eight new cases were written against the new seam and compiled against the
+unmodified `libs/style/src/aclida-style.{ads,adb}`. The build failed exactly on
+the missing API (the expected baseline failure):
+
+```
+aclida_style_hyperlink_tests.adb:676:12: error: "Refresh_Hyperlink_Cache" not declared in "Style"
+aclida_style_hyperlink_tests.adb:679:14: error: "Hyperlink_Capabilities" not declared in "Style"
+...
+aclida_style_hyperlink_tests.adb:803:14: error: "Hyperlink_Capabilities" not declared in "Style"
+aclida_style_hyperlink_tests.adb:831:55: error: unmatched actual "Stream" in call
+```
+
+After the body landed the same suite is 182/182 (174 before + 8 new).
+
+## 3. API and cache
+
+New public surface in `libs/style/src/aclida-style.ads`:
+
+```ada
+type XTVERSION_Query is access function (Timeout_Ms : Natural)
+  return Termicap.XTVERSION.XTVERSION_Result;
+type Capabilities_Provider is access function (Stream : Termicap.TTY.Stream_Kind)
+  return Termicap.Capabilities.Terminal_Capabilities;
+
+function Hyperlink_Capabilities
+  (Stream           : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout;
+   Query            : XTVERSION_Query := Termicap.XTVERSION.IO.Query_And_Identify'Access;
+   Passive_Provider : Capabilities_Provider := Termicap.Capabilities.Get'Access)
+   return Termicap.Capabilities.Terminal_Capabilities
+with Side_Effects;
+
+procedure Refresh_Hyperlink_Cache;
+```
+
+- Passive snapshot via `Termicap.Capabilities.Get (Stream)` (production
+  default), then, **only when the destination stream is a TTY and the passive
+  `Support` is `Likely_Supported`**, exactly one
+  `Termicap.XTVERSION.IO.Query_And_Identify (100)` and
+  `Termicap.Hyperlinks.Refine_With_XTVERSION`.
+- Non-TTY destination, `Unsupported`, and `Unknown` return the passive value
+  with **no query**.
+- The query and the passive provider are injected through function-access
+  parameters; the tests pass synthetic inputs and never open a terminal.
+- **Cache**: body-private `Protected_Hyperlink_Cache`, one slot per
+  `Termicap.TTY.Stream_Kind`, stores the refined
+  `Terminal_Capabilities`. The first call per stream performs the decision;
+  every later call returns the cached record, so the XTVERSION query runs at
+  most once per stream per run. `Refresh_Hyperlink_Cache` clears it.
+- `Get_Full` / `Detect_Full` are never referenced.
+
+The TTY flag used for the active decision is the one of the stream being
+resolved (`TTY_Stdout` / `TTY_Stderr` / `TTY_Stdin`), and the emission gate
+`Has_Detected_Hyperlinks` was made stream-aware (still the single gate). Both
+`Hyperlink` and `Try_Hyperlink` gained a trailing
+`Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout`, so every existing
+call site is source-compatible and stdout remains the default.
+
+## 4. Call sites switched
+
+| Site | Old | New |
+|---|---|---|
+| `libs/cli/src/aclida-cli-help-formatters.adb` `Forced_Color_Caps` (stdout; feeds `Aclida.Style.Hyperlink` in `Format_Terminal_Color`) | `Termicap.Capabilities.Get` | `Aclida.Style.Hyperlink_Capabilities` |
+| `libs/cli/examples/help_styles_demo/src/help_styles_demo_main.adb` `Caps` (feeds `Aclida.Style.Hyperlink`) | `Termicap.Capabilities.Get` | `Aclida.Style.Hyperlink_Capabilities` |
+
+`aclida-cli-errors.adb` (`Plain_Caps`, `Forced_Color_Caps`, `Format_Suggestions`)
+also calls `Get`, but it feeds only `Aclida.Terminal.Render_To_String_Type` —
+it emits no hyperlink. It was deliberately left on `Get`: switching it would
+issue a second XTVERSION query on stderr for output that can never contain
+OSC 8, against the one-query-per-run goal. `grep` confirms those are the only
+production/example `Capabilities.Get` paths that reach `Aclida.Style.Hyperlink`.
+
+`Has_Detected_Hyperlinks` remains the only emission gate (`Stream`-aware now).
+
+## 5. Requirement ids
+
+- `llr_27_style_hyperlink.3` (FUNC-STYLE-032): amended — destination-stream
+  TTY flag plus detected capability, active confirmation by exactly one
+  bounded XTVERSION query per stream per run only for a passively
+  `Likely_Supported` TTY destination, no query otherwise, no
+  `Get_Full`/`Detect_Full`. `meta.decision` cites CONOPS §5.1, Track 2 A1 (3)
+  and A3, W1-RE2. `implemented_by` gains `Aclida.Style.Hyperlink_Capabilities`
+  and `Aclida.Style.Refresh_Hyperlink_Cache`.
+- `llr_27_style_hyperlink.2` (FUNC-STYLE-031): signature amended for the
+  trailing `Stream` parameter.
+- `llr_27_style_hyperlink.8` (FUNC-STYLE-037): wording aligned to the
+  destination-stream TTY flag and active confirmation.
+- `docs/requirements-migration-map.md` regenerated by `gmake validate-reqs`.
+- `requirements/conops.md` untouched.
+
+## 6. RRE-N2
+
+`libs/style/examples/hyperlink_fallback/alire.toml:6` changed from
+`OSC 8 emission when Supported / Likely_Supported (FUNC-STYLE-033)` to
+`OSC 8 emission only when Supported on a TTY (FUNC-STYLE-032)`.
+
+## 7. Worst-case latency added per run
+
+**100 ms** — one XTVERSION query, bounded by `XTVERSION_TIMEOUT_MS = 100`
+in `Aclida.Style`. It is issued only for a TTY destination whose passive
+class is `Likely_Supported`, and only once per stream per run (cached). The
+underlying passive `Termicap.Capabilities.Get` cost is pre-existing. Two
+destination streams would be at most 2 × 100 ms; production currently only
+emits hyperlinks on stdout, so the observed ceiling is 100 ms.
+
+## 8. Gate tails
+
+### G1a — `cd libs/style && alr build`
+
+```
+   [archive]      libaclida_style.a
+   [index]        libaclida_style.a
+Success: Build finished successfully in 1.31 seconds.
+```
+
+Zero Ada compiler messages (only the pre-existing `shared.gpr` project
+warning, present on the base tree too).
+
+### G1b — `cd libs/cli && alr build`
+
+```
+   [archive]      libaclida_cli.a
+   [index]        libaclida_cli.a
+Success: Build finished successfully in 9.94 seconds.
+```
+
+### G2a — `libs/style` test suite
+
+```
+Total Tests Run:   182
+Successful Tests:  182
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+### G2b — `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests`
+
+```
+Total Tests Run:   1938
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+### G3 — `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`
+
+```
+Total Tests Run:   1938
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+ok: backend wide_wide_string — 1938 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+### G4a — `TERM=xterm-256color tools/run_e2e.sh`
+
+```
+exit=0, 28 scenario dirs ok, 0 FAIL
+ok    standard          libs/cli/examples/help_styles_demo/tests
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+### G4b — `TERM=dumb tools/run_e2e.sh`
+
+```
+exit=0, 28 scenario dirs ok, 0 FAIL
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+### G5a — `gmake validate-reqs`
+
+```
+57 file(s): 0 error(s), 0 warning(s)
+status undetermined (meta.status_note): 0
+violations: 0
+52 file(s): 0 error(s), 0 warning(s)
+exit=0
+```
+
+### G5b — `gmake trace-check`
+
+```
+obj/analysis/test_inventory.json: 122 packages, 2490 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)
+exit=0
+```
+
+## 9. Manual terminal note (G6)
+
+No interactive human TTY is available to this worker (stdout is captured), so
+the requested "real terminal" run cannot be observed directly. A pseudo-tty
+experiment (`pty.fork`, `TERM=xterm-256color`,
+`libs/cli/examples/help_styles_demo/bin/help_styles_demo_main`) showed
+`NO_OSC8` — correct, because the pty has no emulator to answer the XTVERSION
+query and the passive `Likely_Supported` therefore stays unconfirmed. Timing
+the same binary under the pty, `TERM=dumb` (no query) ran in ~1.21 s and
+`TERM=xterm-256color` (one 100 ms query) in ~1.37 s, consistent with the
+bounded 100 ms addition. On a real terminal whose XTVERSION reports a
+known-good emulator/version, `Refine_With_XTVERSION` promotes to `Supported`
+and `Has_Detected_Hyperlinks` admits OSC 8 on the stdout path.

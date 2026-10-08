@@ -32,13 +32,15 @@ package Aclida_Style_Test_Support is
    --    - Identity: Unknown, no multiplexer, empty strings
    --    - DA1: unsupported (Supported => False)
    --
-   --  TTY_Stdout models the destination: True means the styled output is
-   --  written to a terminal, False means it is piped or captured.  The
-   --  hyperlink emission gate requires both TTY_Stdout and Supported.
+   --  TTY_Stdout / TTY_Stderr model the destination stream: True means the
+   --  styled output is written to a terminal, False means it is piped or
+   --  captured.  The hyperlink emission gate requires both the destination
+   --  stream's TTY flag and Supported.
    function Make_Caps
      (Color_Level   : Termicap.Color.Color_Level := Termicap.Color.True_Color;
       Hyperlink_Sup : Termicap.Hyperlinks.Hyperlinks_Support := Termicap.Hyperlinks.Supported;
-      TTY_Stdout    : Boolean := True)
+      TTY_Stdout    : Boolean := True;
+      TTY_Stderr    : Boolean := False)
       return Termicap.Capabilities.Terminal_Capabilities;
 
 end Aclida_Style_Test_Support;
