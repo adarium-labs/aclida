@@ -142,31 +142,38 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Diagnostics of the current run (ADR-0030)
    ---------------------------------------------------------------------------
 
-   --  Hook bookkeeping of the current run (FUNC-HOOK-006, KI-025):
-   --  On_Initialize ran without abort, On_Finalize already fired, the run
-   --  ended in a topic dispatch (no On_Finalize, ADR-0022).
-   Run_Initialized   : Boolean := False;
-   Run_Finalized     : Boolean := False;
-   Run_Skip_Finalize : Boolean := False;
+   --  Hook bookkeeping of one run (FUNC-HOOK-006, KI-025): On_Initialize
+   --  ran without abort, On_Finalize already fired, the run ended in a topic
+   --  dispatch (no On_Finalize, ADR-0022), the resolved command (recorded as
+   --  soon as resolution succeeds), the last error and the diagnostic
+   --  argv/path of the invocation are all kept together so a nested Run can
+   --  save the outer run's state and restore it on every exit (RRD2-F1).
+   --  @relation(FUNC-HOOK-006) @relation(FUNC-DIAG-001)
+   type Run_State is record
+      Initialized     : Boolean;
+      Finalized       : Boolean;
+      Skip_Finalize   : Boolean;
+      Finalize_Cmd_Id : Cmd.Command_Id_Extended;
+      Last_Error      : String_Type;
+      Argv            : Diag.String_List;
+      Path            : Diag.String_List;
+   end record;
 
-   --  Resolved command of the current run, recorded as soon as resolution
-   --  succeeds (FUNC-HOOK-006): every On_Finalize path finalizes in that
-   --  command's scope.  No_Command means resolution had not happened yet and
-   --  the root scope applies.
-   Run_Finalize_Cmd_Id : Cmd.Command_Id_Extended := Cmd.No_Command;
-
-   --  Text of the last error rendered by the run (the On_Finalize context).
-   Run_Last_Error : String_Type := Empty_String;
+   --  The state of the innermost active Run.  Run_With_Argv replaces it with
+   --  a fresh record on entry and restores the saved one on every exit
+   --  (normal return AND exceptional), so a run nested in a handler or
+   --  middleware cannot disturb the outer run.
+   Current_Run : Run_State :=
+     (Initialized     => False,
+      Finalized       => False,
+      Skip_Finalize   => False,
+      Finalize_Cmd_Id => Cmd.No_Command,
+      Last_Error      => Empty_String,
+      Argv            => Diag.String_Lists.Empty_Vector,
+      Path            => Diag.String_Lists.Empty_Vector);
 
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
-
-   --  What a diagnostic of the current run shows: the program name then the
-   --  argv elements after shortcut expansion (token 0 is the program name,
-   --  token I the argv element I), and the names of the resolved command
-   --  path.  Set by Run_With_Argv.  @relation(FUNC-DIAG-001)
-   Run_Argv : Diag.String_List;
-   Run_Path : Diag.String_List;
 
    --  The width a diagnostic is fitted to (FUNC-DIAG-004): the terminal
    --  width, or the Termicap default for a Capture sink.
@@ -179,8 +186,8 @@ package body Aclida.CLI.Commands.Root_Command is
    function Completed (D : Diag.Diagnostic) return Diag.Diagnostic is
       Result : Diag.Diagnostic := D;
    begin
-      Diag.Set_Argv (Result, Run_Argv);
-      Diag.Set_Command_Path (Result, Run_Path);
+      Diag.Set_Argv (Result, Current_Run.Argv);
+      Diag.Set_Command_Path (Result, Current_Run.Path);
       return Result;
    end Completed;
 
@@ -188,7 +195,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
    begin
       if Diag."=" (Diag.Severity (D), Diag.Error) then
-         Run_Last_Error := Diag.Message (D).Text;
+         Current_Run.Last_Error := Diag.Message (D).Text;
       end if;
       Term.Emit (Active_Stderr.all, Diag_Render.Render (Completed (D), Diagnostic_Width));
    end Emit_Diagnostic;
@@ -201,7 +208,7 @@ package body Aclida.CLI.Commands.Root_Command is
       for K in 1 .. Diag.Length (Sorted) loop
          Diag.Replace_Element (Sorted, K, Completed (Diag.Element (Sorted, K)));
          if Diag."=" (Diag.Severity (Diag.Element (Sorted, K)), Diag.Error) then
-            Run_Last_Error := Diag.Message (Diag.Element (Sorted, K)).Text;
+            Current_Run.Last_Error := Diag.Message (Diag.Element (Sorted, K)).Text;
          end if;
       end loop;
       Diag.Sort_By_Position (Sorted);
@@ -3366,7 +3373,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The text of the argv token at Loc (the character range when set).
    function Loc_Text (Loc : Source_Loc) return String_Type is
       Whole : constant String_Type :=
-        (if Loc.Arg + 1 in 1 .. Natural (Run_Argv.Length) then Run_Argv.Element (Loc.Arg + 1) else Empty_String);
+        (if Loc.Arg + 1 in 1 .. Natural (Current_Run.Argv.Length)
+         then Current_Run.Argv.Element (Loc.Arg + 1)
+         else Empty_String);
       WW    : constant Wide_Wide_String := To_Wide_Wide_String (Whole);
    begin
       if Loc.First = 0 or else Loc.First > WW'Length then
@@ -3759,7 +3768,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Diag.Add_Span
            (D,
             Diag.Insertion_Span
-              (Natural (Run_Argv.Length) - 1,
+              (Natural (Current_Run.Argv.Length) - 1,
                (if N_Conds = 0 or else Condition_Shown then Diag.Primary else Diag.Secondary),
                (if Any_Of
                 then
@@ -5267,13 +5276,13 @@ package body Aclida.CLI.Commands.Root_Command is
       Current_Root := Root_Cmd;
 
       --  What the diagnostics of this run show (ADR-0030)
-      Run_Argv.Clear;
-      Run_Argv.Append (Get_Name (Root_Cmd));
+      Current_Run.Argv.Clear;
+      Current_Run.Argv.Append (Get_Name (Root_Cmd));
       for I in 1 .. Natural (Str_Vec.Length (Args_Vector)) loop
-         Run_Argv.Append (Str_Vec.Element (Args_Vector, I));
+         Current_Run.Argv.Append (Str_Vec.Element (Args_Vector, I));
       end loop;
-      Run_Path.Clear;
-      Run_Path.Append (Get_Name (Root_Cmd));
+      Current_Run.Path.Clear;
+      Current_Run.Path.Append (Get_Name (Root_Cmd));
       for J in Run_Locations'Range loop
          Run_Locations (J).Clear;
       end loop;
@@ -5351,7 +5360,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
-         Run_Initialized := True;
+         Current_Run.Initialized := True;
 
          --  On_Pre_Parse hooks (FUNC-HOOK-006 amended, KI-025): global hooks,
          --  before the early help / version exit and the classification; an
@@ -5398,9 +5407,10 @@ package body Aclida.CLI.Commands.Root_Command is
             Shape_Conflict);
 
          --  The names of the command path, for the diagnostics
-         Run_Path.Clear;
+         Current_Run.Path.Clear;
          for K in 1 .. Cmd.Path_Length (Classified_Path) loop
-            Run_Path.Append (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
+            Current_Run.Path.Append
+              (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
          end loop;
 
          --  Step 1-2: --version and --help early exit.  A sub-command
@@ -5536,7 +5546,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  Resolution succeeded: record the resolved command so
                   --  every finalizer — normal or exceptional — runs in its
                   --  scope; the root id applies only before this point.
-                  Run_Finalize_Cmd_Id := Cmd.Path_Leaf (Resolution.Path);
+                  Current_Run.Finalize_Cmd_Id := Cmd.Path_Leaf (Resolution.Path);
 
                   --  Step 6.1: Level-scoped binding (FUNC-PARSE-027).  The
                   --  command path is known: bind every option/flag node to
@@ -5587,7 +5597,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Topic_Id /= Root_Cmd.Root_Id
                        and then Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Topic_Id))
                      then
-                        Run_Skip_Finalize := True;
+                        Current_Run.Skip_Finalize := True;
                         Emit_Topic_Description (Root_Cmd, Topic_Id);
                         return Exit_Success;
                      end if;
@@ -6362,7 +6372,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         --  Claim finalization before invoking the hooks
                         --  (RRD-F1): a raising hook must not let Run_With_Argv
                         --  run them a second time.
-                        Run_Finalized := True;
+                        Current_Run.Finalized := True;
                         Hks.Execute_Hooks_At_Point
                           (Hooks      => Root_Cmd.Engine.Hooks,
                            Hook_Point => Hks.On_Finalize,
@@ -6528,6 +6538,16 @@ package body Aclida.CLI.Commands.Root_Command is
    function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       Code : Exit_Code;
 
+      --  Snapshot of the caller's run state (the empty state at the
+      --  outermost run).  It is restored on every exit below, so a nested
+      --  Run can never disturb the outer run's bookkeeping (RRD2-F1).
+      Saved : constant Run_State := Current_Run;
+
+      procedure Restore is
+      begin
+         Current_Run := Saved;
+      end Restore;
+
       --  The guaranteed teardown (FUNC-HOOK-006): run the On_Finalize hooks
       --  when On_Initialize ran and the run did not fire them already.  It
       --  is called on the normal return and, from the handler below, before
@@ -6539,12 +6559,17 @@ package body Aclida.CLI.Commands.Root_Command is
          --  The resolved command when resolution succeeded, the root scope
          --  before that (RRD-F2 / T4).
          Cmd_Id : constant Cmd.Command_Id :=
-           (if Run_Finalize_Cmd_Id = Cmd.No_Command then Root_Cmd.Root_Id else Run_Finalize_Cmd_Id);
+           (if Current_Run.Finalize_Cmd_Id = Cmd.No_Command
+            then Root_Cmd.Root_Id
+            else Current_Run.Finalize_Cmd_Id);
       begin
-         if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
+         if Current_Run.Initialized
+           and then not Current_Run.Finalized
+           and then not Current_Run.Skip_Finalize
+         then
             --  Claim the finalization before invoking the hooks (RRD-F1): a
             --  raising hook must not let another path run them again.
-            Run_Finalized := True;
+            Current_Run.Finalized := True;
             declare
                Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
                Aborted     : Boolean;
@@ -6553,8 +6578,8 @@ package body Aclida.CLI.Commands.Root_Command is
                Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
                --  The hooks see the outcome of the run: its exit code and the
                --  last error it reported.
-               if Length (Run_Last_Error) > 0 then
-                  Ctx.Set_Error (Fin_Context, Run_Last_Error);
+               if Length (Current_Run.Last_Error) > 0 then
+                  Ctx.Set_Error (Fin_Context, Current_Run.Last_Error);
                end if;
                Ctx.Set_Exit_Code (Fin_Context, Integer (Outcome));
                Hks.Execute_Hooks_At_Point
@@ -6569,11 +6594,14 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end Finalize_Run;
    begin
-      Run_Initialized := False;
-      Run_Finalized := False;
-      Run_Skip_Finalize := False;
-      Run_Finalize_Cmd_Id := Cmd.No_Command;
-      Run_Last_Error := Empty_String;
+      Current_Run :=
+        (Initialized     => False,
+         Finalized       => False,
+         Skip_Finalize   => False,
+         Finalize_Cmd_Id => Cmd.No_Command,
+         Last_Error      => Empty_String,
+         Argv            => Diag.String_Lists.Empty_Vector,
+         Path            => Diag.String_Lists.Empty_Vector);
       begin
          Code := Run_Core (Root_Cmd, Raw_Argv);
       exception
@@ -6591,17 +6619,29 @@ package body Aclida.CLI.Commands.Root_Command is
                exception
                   when F : others =>
                      --  A failing finalizer is reported, never silent, and
-                     --  never masks the original exception.
-                     Emit_Diagnostic
-                       (Diag.Error
-                          ("internal-error",
-                           To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
+                     --  never masks the original exception.  If building or
+                     --  emitting the report itself raises, the report is
+                     --  dropped and the ORIGINAL still wins (RRD2-F2).
+                     begin
+                        Emit_Diagnostic
+                          (Diag.Error
+                             ("internal-error",
+                              To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
+                     exception
+                        when others =>
+                           null;
+                     end;
                end;
                Ada.Exceptions.Reraise_Occurrence (Original);
             end;
       end;
       Finalize_Run (Code);
+      Restore;
       return Code;
+   exception
+      when others =>
+         Restore;
+         raise;
    end Run_With_Argv;
 
    --  Process-command-line entry point (FUNC-CMD-011): builds the user-token

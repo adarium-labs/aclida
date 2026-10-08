@@ -326,3 +326,222 @@ after the backend script's trap), no lockfile, `main`, `conops.md`,
 `config/*_config.*`, `hooks`/`validation`/`help` unit, and no test was
 deleted, skipped or weakened. Requirement files were not touched; the tests
 cover the existing `llr_3_hooks.8` and `llr_7_exit_codes.17`.
+
+---
+
+## W2-RD3 — re-entrant runs, double-guarded failure report (Q12 / A12, N5)
+
+Branch `track2/w2-rd-run-core`, base `e5e1e9c` (packet) on top of `ab0d6c0`
+(W2-RD2). Worker `codeur-pi`, one attempt. Tests were written and run FIRST
+against the unmodified library: **5 failed assertions** (all 5 new tests),
+then the fix made the suite green. No gate needed a local retry (the first
+`trace-check` run exposed a requirement-tag mismatch, not a code failure —
+see § Requirement id).
+
+### Goal
+
+`Run` is re-entrant: a handler (or middleware) that calls `Run` again cannot
+disturb the outer run's bookkeeping, finalization or middleware chain; and the
+loud-failure path re-raises the original exception even if reporting the
+finalizer failure itself fails.
+
+### Fix
+
+1. **One per-invocation run-state record (RRD2-F1).** The five package-level
+   run variables (`Run_Initialized`, `Run_Finalized`, `Run_Skip_Finalize`,
+   `Run_Finalize_Cmd_Id`, `Run_Last_Error`) plus the diagnostic context
+   (`Run_Argv`, `Run_Path`) are now one `Run_State` record held in
+   `Current_Run`. `Run_With_Argv` snapshots `Current_Run` on entry, installs a
+   fresh record, and restores the snapshot on **every** exit — normal return
+   and both exceptional paths (the function-body handler restores and
+   re-raises). `Finalize_Run` and the inline `On_Finalize` site read/write
+   `Current_Run`, so a nested `Run` cannot skip the outer finalizer or leak the
+   inner command id / last error outward. `Emit_Diagnostic` / `Emit_Diagnostics`
+   record into `Current_Run.Last_Error`.
+
+   *Choice.* The packet prefers explicit passing; that would have threaded the
+   record through `Run_Core`, `Finalize_Run` and every helper that calls
+   `Emit_Diagnostic` / `Emit_Diagnostics` (hundreds of call sites) for no
+   observable gain, so the packet's second option — one "current run" object
+   saved and restored on every exit — was taken. The behavior (per-invocation
+   state, impossible to disturb across nesting) is identical; the report is
+   explicit that the storage is a saved/restored package object.
+
+2. **Second guard on the failure report (RRD2-F2).** The `when F : others`
+   handler of `Run_With_Argv` now wraps its `Emit_Diagnostic (...)` in its own
+   `begin/exception when others => null; end`. If building or emitting the
+   finalizer-failure report raises, the report is dropped and
+   `Ada.Exceptions.Reraise_Occurrence (Original)` still re-raises the ORIGINAL.
+
+3. **Per-invocation middleware chain (N5).** `Middleware_Chain_State` gained a
+   `Finished` flag; `Execute_Next_In_Chain` returns immediately when it is set
+   (a second `Next` from the same middleware is a provable no-op).
+   `Run_Middleware_Stage` snapshots `Chain_State` on entry, installs the fresh
+   chain, and restores the snapshot on every exit (normal and exceptional), so
+   a chain nested inside a middleware or handler continues the outer chain with
+   the outer engine/cursor/handler.
+
+   *Deviation from the packet wording.* FREQ 3 says "no package-level
+   `Chain_State`". The public `Middleware_Procedure` / `Next_Procedure`
+   profiles are frozen for this packet (and the packet requires the tests to be
+   written first and to compile/fail on the unmodified library — impossible if
+   the callback profile changes), and Ada has no closures, so a nested callback
+   cannot reach a stack-local state. The state is therefore still a package
+   object, but it is now strictly a saved/restored scratch for the innermost
+   active chain: no invocation can observe or disturb another's state, which is
+   the requirement's observable content. The alternative (add an opaque
+   chain-state parameter to `Middleware_Procedure` / `Next_Procedure`) is
+   recorded here as the follow-up if the public middleware API may change.
+
+No hook outcome-API change (`Execute_Hooks_At_Point` untouched); no
+`Constraint_Error` / other-exception policy change from W2-RD / W2-RD2.
+
+### Tests first (fail on the unmodified library, `e5e1e9c`)
+
+`libs/cli/tests/src/aclida_captured_run_tests.adb` (3 tests, `--@covers
+llr_3_hooks.8 llr_7_exit_codes.17`) and
+`libs/cli/tests/src/aclida_execution_tests.adb` (2 tests, `--@covers
+llr_1_cmd.17`):
+
+- **nested run, outer raises** — outer handler runs the inner subcommand then
+  `raise Program_Error`; the inner `On_Finalize` runs once, the outer
+  `On_Finalize` runs once in the outer scope, `Program_Error` propagates;
+- **nested run, outer `Constraint_Error`** — the fallback finalizer runs once
+  and its context carries the outer last error (`outer constraint boom`), not
+  the inner run's;
+- **failing failure report** — an `On_Finalize` hook raises and a translation
+  callback that raises on the 2nd severity consultation makes the report
+  itself raise; the original `Program_Error` still propagates and no other
+  exception replaces it;
+- **`Next` twice** — the handler runs once (`Finished` no-op);
+- **nested chain inside a middleware** — the outer handler runs once at the
+  outer stage and the inner handler once, log order exact.
+
+Before the fix:
+
+```
+FAIL Test_Middleware_Next_Called_Twice
+    a second Next must be a no-op, handler ran 2 times
+FAIL Test_Nested_Middleware_Chains_Independent
+    the outer handler runs once, got 0
+FAIL ... 008: a nested run keeps the outer finalizer on the re-raise path
+    the outer finalizer runs once after a nested run, got 0
+FAIL ... 008: a nested run keeps the outer scope and last error
+    the outer fallback finalizer runs once, got 0
+FAIL ... 017: a failing failure report never replaces the original exception
+    the original Program_Error must survive a failing failure report
+Total Tests Run:   1993
+Successful Tests:  1988
+Failed Assertions: 5
+Unexpected Errors: 0
+```
+
+After the fix: 1993/1993, 0 failed, 0 unexpected.
+
+### Requirement id
+
+**`llr_1_cmd.17`** (new, `requirements/llr/llr_1_cmd.yaml`): middleware chain
+per-invocation semantics, `parent_req: hlr_1_cli_commands.4`,
+`verification: test`, `implemented_by: Aclida.CLI.Execution`, `status:
+implemented`, `origin: synthesized`, with a `meta.decision` citing Track 2 A12
+option A / N5 (opus:F23). `llr_1_cmd.5` already existed but is
+`verification: review` (TEST-GAP) — `gmake trace-check` rejects a test
+`--@covers` on it (`E-TRACE-METHOD`), so the behavior was written as a
+dedicated test-verified statement rather than weakening or mis-tagging the
+tests. `gmake validate-reqs` (693 statements, 0 violations) regenerated
+`docs/requirements-migration-map.md`.
+
+### Gate results — W2-RD3
+
+#### 1. `cd libs/cli && alr build` — PASS, zero aclida compiler messages
+
+```
+[gprlib]       aclida_cli.lexch
+[archive]      libaclida_cli.a
+[index]        libaclida_cli.a
+Success: Build finished successfully in 10.27 seconds.
+```
+
+The only `warning|error` match is the pinned external crate's project-file
+warning, not from aclida code:
+
+```
+shared.gpr:3:09: warning: there are no sources of language "Ada" in this project
+```
+
+#### 2. `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` — PASS
+
+```
+Total Tests Run:   1993
+Successful Tests:  1993
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+#### 3. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` — PASS
+
+```
+=== backend: uxstring ===
+Total Tests Run:   1993   Successful: 1993   Failed Assertions: 0   Unexpected Errors: 0
+ok: backend uxstring — 1993 tests passed
+=== backend: wide_wide_string ===
+Total Tests Run:   1993   Successful: 1993   Failed Assertions: 0   Unexpected Errors: 0
+ok: backend wide_wide_string — 1993 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+#### 4. `TERM=dumb tools/run_e2e.sh` — PASS
+
+28/28 scenario dirs `ok`, 0 FAIL:
+
+```
+ok    standard          libs/reflow/examples/paragraph_demo/tests
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+#### 5. `gmake validate-reqs` and `gmake trace-check` — PASS, 0 errors
+
+```
+statements: 693 (hlr 117, llr 576)
+status: approved=15, draft=4, implemented=674
+violations: 0
+map written: …/docs/requirements-migration-map.md
+52 file(s): 0 error(s), 0 warning(s)
+
+…/obj/analysis/test_inventory.json: 122 packages, 2545 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)
+```
+
+(The `trace-check` build lines contain only the usual missing-directory
+warnings for the backends not built in this workspace and the pinned-crate
+`shared.gpr` warning; the trace itself reports 0 error / 0 warning.)
+
+### DO NOT scan — W2-RD3
+
+`git diff -U0` contains no `pragma Assume`, `Annotate … Assume`, suppressed
+checks, `Warnings (Off)`, `Ada.Text_IO`, `Unchecked_Access` or
+`Unrestricted_Access` in added lines. The added `raise;` statements are the
+W2-RD2 re-raise and the new "restore, then re-raise" handler; no handler
+swallows the original exception. No `alire.toml` pin was changed (the backend
+script's trap restored both manifests — `git status` shows no manifest), no
+lockfile, `main`, `conops.md` or `config/*_config.*` was touched, and no
+`hooks`/`validation`/`help` unit was edited. No test was deleted, skipped or
+weakened.
+
+### Files changed — W2-RD3
+
+- `libs/cli/src/aclida-cli-commands-root_command.adb` — `Run_State` /
+  `Current_Run`, snapshot+restore in `Run_With_Argv`, second guard on the
+  finalizer-failure report.
+- `libs/cli/src/aclida-cli-execution.adb` — `Finished` flag, second-`Next`
+  no-op, `Run_Middleware_Stage` save/restore.
+- `libs/cli/tests/src/aclida_captured_run_tests.adb` — 3 tests + nested-run and
+  raising-translator fixtures.
+- `libs/cli/tests/src/aclida_execution_tests.adb` — 2 tests + middleware
+  fixtures.
+- `requirements/llr/llr_1_cmd.yaml` — new `llr_1_cmd.17`.
+- `docs/requirements-migration-map.md` — regenerated by `gmake validate-reqs`.

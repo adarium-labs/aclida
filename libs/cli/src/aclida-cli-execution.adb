@@ -263,9 +263,25 @@ is
       Handler     : Handler_Procedure;
       Chain_Index : Natural;
       Chain_Count : Natural;
+      Finished    : Boolean := False;
    end record;
 
-   Chain_State : Middleware_Chain_State;
+   --  N5 (RRD2): the storage of the innermost active middleware chain.  It is
+   --  NOT a shared chain: Run_Middleware_Stage snapshots it on entry and
+   --  restores it on every exit (normal and exceptional), so a chain nested
+   --  in a middleware or handler is independent of its caller.  The
+   --  `Finished` flag makes a second Next call from the same middleware a
+   --  no-op instead of running the handler again.  (Ada has no closures and
+   --  the public Middleware/Next profiles are frozen, so the state has to
+   --  live here; the save/restore makes it behave per invocation.)
+   Chain_State : Middleware_Chain_State :=
+     (Engine      => Create_Engine,
+      Command_Id  => Cmd.Command_Id'First,
+      Stage       => Stage_Handler,
+      Handler     => null,
+      Chain_Index => 0,
+      Chain_Count => 0,
+      Finished    => False);
 
    procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context);
 
@@ -337,9 +353,16 @@ is
 
    procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context) is
    begin
+      --  A second Next call from the same middleware is a no-op (N5): once
+      --  the chain reached its end (handler included) the state is Finished.
+      if Chain_State.Finished then
+         return;
+      end if;
+
       Chain_State.Chain_Index := Chain_State.Chain_Index + 1;
 
       if Chain_State.Chain_Index > Chain_State.Chain_Count then
+         Chain_State.Finished := True;
          if Chain_State.Handler /= null then
             Ctx.Set_Phase (Context, Ctx.Phase_Handler);
             Chain_State.Handler (Context);
@@ -370,14 +393,29 @@ is
       Mw_Count : constant Natural := Get_Applicable_Middleware_Count (Engine, Command_Id, Stage);
    begin
       if Mw_Count > 0 then
-         Chain_State :=
-           (Engine      => Engine,
-            Command_Id  => Command_Id,
-            Stage       => Stage,
-            Handler     => Handler,
-            Chain_Index => 0,
-            Chain_Count => Mw_Count);
-         Execute_Next_In_Chain (Context);
+         --  Save the caller's chain state and restore it on every exit (N5):
+         --  a chain run from inside a middleware (a nested Run) must not
+         --  disturb the outer chain's cursor, handler or engine.
+         declare
+            Saved : constant Middleware_Chain_State := Chain_State;
+         begin
+            Chain_State :=
+              (Engine      => Engine,
+               Command_Id  => Command_Id,
+               Stage       => Stage,
+               Handler     => Handler,
+               Chain_Index => 0,
+               Chain_Count => Mw_Count,
+               Finished    => False);
+            begin
+               Execute_Next_In_Chain (Context);
+            exception
+               when others =>
+                  Chain_State := Saved;
+                  raise;
+            end;
+            Chain_State := Saved;
+         end;
       elsif Handler /= null then
          Ctx.Set_Phase (Context, Ctx.Phase_Handler);
          Handler (Context);

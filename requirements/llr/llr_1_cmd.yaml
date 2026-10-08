@@ -315,3 +315,33 @@ description:
       legacy_parent: [FUNC-CMD-011]
       priority: should
       status: implemented
+  17:
+    text: |-
+      The framework shall execute a command's middleware chain as per-invocation
+      state: a handler or middleware that runs another command (a nested ``Run``
+      or a nested ``Execute_Command``) shall not disturb the outer chain, and
+      calling ``Next`` more than once from the same middleware shall not run the
+      handler again — the second call is a no-op.
+
+      * Each middleware stage snapshots the chain state on entry and restores it
+        on every exit, normal or exceptional, so a chain nested inside a
+        middleware continues the outer chain with the outer stage's engine,
+        command, cursor and handler.
+      * A middleware that calls ``Next`` twice runs the downstream chain once;
+        the second call returns without re-entering the handler.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A12 option A
+        (absorbing N5 / opus:F23) — the chain cursor was package-level state
+        shared by every invocation.  The public Middleware_Procedure /
+        Next_Procedure profiles stay unchanged (the tests derive from them), so
+        the per-invocation behaviour is realized by save/restore of the
+        innermost active chain plus a Finished guard.
