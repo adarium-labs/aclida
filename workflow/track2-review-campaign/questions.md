@@ -185,6 +185,27 @@ blocking operation inside a protected action). (F2) public API reduced to
 (the decision, testable without a terminal); query hook, provider and cache
 reset move into the body; once-per-run rests on the protocol and review.
 
+## W1-RE3 re-review (orchestrator, 2026-10-08) — OPEN
+
+Q6 — W1-RE3 (`9eb521d`: atomic Reserve / Wait / Publish cache, public seam
+removed; gates green — style 182/182, CLI 1938/1938, 2 backends, e2e 28/28
+under both `TERM`, validate-reqs, trace-check) got DO NOT SHIP, 1 P1:
+- RRE3-F1 (P1, tests): no test executes `Hyperlink_Capabilities` any more;
+  the W1-RE2 `Test_Active_Query_Once_Per_Stream` (`Query_Calls = 1` through
+  the injected hook) was retired with the hook; the rewrites exercise only
+  the pure `Refine_For_Destination` / `Needs_Confirmation`. Suggested fix:
+  black-box coverage through a controlled PTY / XTVERSION responder,
+  including concurrent first callers, without a public seam.
+The reviewer was asked to check the protocol for races, deadlocks and
+blocking calls inside the protected object and filed nothing on it.
+Orchestrator position: the finding is the trade-off A4 approved ("once-per-run
+rests on the protocol and review") — accurate, but not a defect of the
+remediation against its spec. Options: (a) accept W1-RE3, RRE3-F1 kept as a
+P2 test-infrastructure item for W4 (a PTY XTVERSION responder harness — also
+useful for the e2e `TERM` work); (b) one more batch now that builds the PTY
+responder and the black-box tests (larger: harness + concurrency test).
+Recommendation: (a).
+
 ## W1-RC3 re-review (orchestrator, 2026-10-08) — ANSWERED (A4)
 
 Q4 — W1-RC3 (`8d53c78` + `e62d8e6`, gates green, 88/88) failed re-review,
