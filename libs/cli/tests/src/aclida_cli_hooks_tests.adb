@@ -46,6 +46,7 @@ package body Aclida_CLI_Hooks_Tests is
    use type Hks.Hook_Procedure;
    use type Cmd.Command_Id_Extended;
    use type Cmd.Command_Id;
+   use type Cmd.Exit_Code_Declaration_Status;
    use type Root.Exit_Code;
    use type Exec.Pre_Run_Hook;
    use type Exec.Post_Run_Hook;
@@ -1007,6 +1008,95 @@ package body Aclida_CLI_Hooks_Tests is
       end;
    end Test_Hook_Rejection_Sysexits_Is_78;
 
+   procedure Test_Explicit_78_Then_Hook_Still_Exits_78 (T : in out Hooks_Test) is
+      --@covers llr_7_exit_codes.16 llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Set_Exit_Code_Style (App, Cmd.Style_Sysexits);
+      --  RR0-F1: the application tries to redeclare the framework's 78.
+      declare
+         Status : Cmd.Exit_Code_Declaration_Status;
+      begin
+         Root.Add_Exit_Code (App, 78, To_String_Type ("Custom config error"), Status);
+         Assert (Status = Cmd.Rejected_Reserved, "an explicit 78 must be rejected as reserved");
+      end;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Error_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = 78,
+            "an explicit 78 must not defeat the sysexits hook-rejection code, got" & Run.Code'Image);
+      end;
+   end Test_Explicit_78_Then_Hook_Still_Exits_78;
+
+   procedure Test_Explicit_64_Then_Usage_Still_Exits_64 (T : in out Hooks_Test) is
+      --@covers llr_7_exit_codes.16
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Set_Exit_Code_Style (App, Cmd.Style_Sysexits);
+      --  UC-F1: the application tries to redeclare the framework's 64.
+      declare
+         Status : Cmd.Exit_Code_Declaration_Status;
+      begin
+         Root.Add_Exit_Code (App, 64, To_String_Type ("Custom usage"), Status);
+         Assert (Status = Cmd.Rejected_Reserved, "an explicit 64 must be rejected as reserved");
+      end;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--bogus");
+      begin
+         Assert (Run.Code = 64, "an explicit 64 must not defeat the sysexits usage-error code, got" & Run.Code'Image);
+      end;
+   end Test_Explicit_64_Then_Usage_Still_Exits_64;
+
+   procedure Test_Style_Switch_Usage_And_Hook_Codes (T : in out Hooks_Test) is
+      --@covers llr_7_exit_codes.16 llr_3_hooks.14
+      pragma Unreferenced (T);
+      Hook_App : constant Root.Root_Command_Access := New_Rejection_App;
+      Use_App  : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (Hook_App, Hks.On_Pre_Parse, Error_Hook'Access);
+
+      Root.Set_Exit_Code_Style (Use_App, Cmd.Style_Plain);
+      Root.Set_Exit_Code_Style (Hook_App, Cmd.Style_Plain);
+      declare
+         Use_Run : constant Integ.Captured_Run := Integ.Run_Captured (Use_App, "--bogus");
+         Err_Run : constant Integ.Captured_Run := Integ.Run_Captured (Hook_App, "");
+      begin
+         Assert (Use_Run.Code = Root.Exit_Usage_Error, "Style_Plain usage error must be 2, got" & Use_Run.Code'Image);
+         Assert
+           (Err_Run.Code = Root.Exit_Hook_Rejected,
+            "Style_Plain hook rejection must be 4, got" & Err_Run.Code'Image);
+      end;
+
+      Root.Set_Exit_Code_Style (Use_App, Cmd.Style_Sysexits);
+      Root.Set_Exit_Code_Style (Hook_App, Cmd.Style_Sysexits);
+      declare
+         Use_Run : constant Integ.Captured_Run := Integ.Run_Captured (Use_App, "--bogus");
+         Err_Run : constant Integ.Captured_Run := Integ.Run_Captured (Hook_App, "");
+      begin
+         Assert (Use_Run.Code = 64, "Style_Sysexits usage error must be 64, got" & Use_Run.Code'Image);
+         Assert (Err_Run.Code = 78, "Style_Sysexits hook rejection must be 78, got" & Err_Run.Code'Image);
+      end;
+
+      Root.Set_Exit_Code_Style (Use_App, Cmd.Style_None);
+      Root.Set_Exit_Code_Style (Hook_App, Cmd.Style_None);
+      declare
+         Use_Run : constant Integ.Captured_Run := Integ.Run_Captured (Use_App, "--bogus");
+         Err_Run : constant Integ.Captured_Run := Integ.Run_Captured (Hook_App, "");
+      begin
+         Assert (Use_Run.Code = Root.Exit_Usage_Error, "Style_None usage error must be 2, got" & Use_Run.Code'Image);
+         Assert
+           (Err_Run.Code = Root.Exit_Hook_Rejected,
+            "Style_None hook rejection must be 4, got" & Err_Run.Code'Image);
+      end;
+   end Test_Style_Switch_Usage_And_Hook_Codes;
+
    procedure Test_Hook_Rejection_Short_Circuit_No_Message (T : in out Hooks_Test) is
       --@covers llr_3_hooks.14
       pragma Unreferenced (T);
@@ -1155,6 +1245,15 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Hook_Short_Circuit_Pre_Handler_Proceeds", Test_Hook_Short_Circuit_Pre_Handler_Proceeds'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Explicit_78_Then_Hook_Still_Exits_78", Test_Explicit_78_Then_Hook_Still_Exits_78'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Explicit_64_Then_Usage_Still_Exits_64", Test_Explicit_64_Then_Usage_Still_Exits_64'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Style_Switch_Usage_And_Hook_Codes", Test_Style_Switch_Usage_And_Hook_Codes'Access));
 
       return S;
    end Suite;

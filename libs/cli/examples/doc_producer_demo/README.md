@@ -82,11 +82,11 @@ doc_producer_demo/
 ## Command tree
 
 ```
-doc_producer_demo                     # root: 6 options, EXIT STATUS 0/2
+doc_producer_demo                     # root: 6 options, EXIT STATUS 0/1/2/3/4 (plain bundle)
 ├── config                            # parent: --store (inherited by children)
-│   ├── get <key>                     # EXIT STATUS 0/2/67
+│   ├── get <key>                     # EXIT STATUS 0/1/2/3/4/67
 │   └── set <key> <value>
-├── serve                             # long description, --bind, EXIT STATUS 0/69/74
+├── serve                             # long description, --bind, EXIT STATUS 0/1/2/3/4/69/74
 ├── collect <paths+> [--exclude ...]  # variadic positional + repeatable option
 ├── sync                              # prerequisites (directory + env var)
 ├── _introspect                       # hidden command — excluded from generated docs

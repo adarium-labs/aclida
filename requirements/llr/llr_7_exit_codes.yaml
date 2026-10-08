@@ -58,7 +58,9 @@ description:
       When the same numeric code is declared twice on the same command, the
       framework shall replace the previous description deterministically
       (last-write-wins) and keep the physical container ordering internal so that
-      it never leaks into rendered output.
+      it never leaks into rendered output.  The rule covers only
+      application-declarable codes: the reserved framework-class codes
+      (llr_7_exit_codes.16) are rejected before any replacement can occur.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -146,7 +148,10 @@ description:
       (then last-write-wins), codes declared explicitly after the bundle override
       the bundle descriptions, and the ordering rule is documented in the
       specification (the 64 (EX_USAGE) exit of usage errors under
-      ``Style_Sysexits`` is llr_15_diagnostics.11).
+      ``Style_Sysexits`` is llr_15_diagnostics.11).  The reserved
+      framework-class codes (llr_7_exit_codes.16) are exempt from both paths:
+      the bundle is their only writer and an explicit declaration is rejected,
+      so the framework's usage and hook-rejection codes stay guaranteed.
     parent_req:
       - hlr_1_cli_commands.9
     verification: test
@@ -336,3 +341,32 @@ description:
       legacy: [REQ-EXIT-009]
       priority: should
       status: implemented
+  16:
+    text: |-
+      The framework shall reserve its own exit-class codes — ``Exit_Usage_Error``
+      (2), ``Exit_Internal`` (3), ``Exit_Hook_Rejected`` (4), 64 (``EX_USAGE``)
+      and 78 (``EX_CONFIG``) — under every installed style: the existing
+      declaration procedures reject a reserved code by contract, and the
+      never-failing ``Add_Exit_Code`` overload with an
+      ``Exit_Code_Declaration_Status`` result reports ``Rejected_Reserved``
+      without changing the declaration set, so the framework can always return
+      its usage-error code (2, or 64 under ``Style_Sysexits``) and its
+      hook-rejection code (4, or 78 under ``Style_Sysexits``) for the installed
+      style; 0, 1 and 70 stay declarable and ``Set_Exit_Code_Style`` is the only
+      writer of the reserved entries.
+    parent_req:
+      - hlr_1_cli_commands.9
+    verification: test
+    implemented_by:
+      - Aclida.Defaults
+      - Aclida.CLI.Command
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A1 (2) — reserve
+        the framework-class codes so an application declaration can no longer
+        shadow them (RR0-F1 and UC-F1). 70 (EX_SOFTWARE) is not emitted by the
+        framework (internal errors stay 3) and therefore stays declarable.

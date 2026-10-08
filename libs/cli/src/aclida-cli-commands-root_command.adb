@@ -65,6 +65,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  preconditions @relation(REQ-TOPIC-003)).
    use type Args.Argument_Access;
    use type Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access;
+   use type Cmd.Exit_Code_Style;
+   use type Cmd.Exit_Code_Declaration_Status;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -212,31 +214,28 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  The exit code of a usage error of Root: 64 (EX_USAGE) when the BSD
    --  style is installed, Exit_Usage_Error otherwise, so that the declared
-   --  table is true (FUNC-DIAG-011, KI-033).  @relation(FUNC-DIAG-011)
+   --  table is true (FUNC-DIAG-011, KI-033, llr_15_diagnostics.11).  The
+   --  installed style is authoritative: an application can no longer
+   --  redeclare 64 and shadow this guarantee (llr_7_exit_codes.16).
+   --  @relation(FUNC-DIAG-011)
    function Usage_Code (Root : Root_Command_Access) return Exit_Code is
-      use type Cmd.Exit_Code;
       EX_USAGE : constant := 64;
    begin
-      for E of Get_Exit_Codes (Root) loop
-         if E.Code = EX_USAGE and then E.From_Style then
-            return EX_USAGE;
-         end if;
-      end loop;
+      if Get_Exit_Code_Style (Root) = Cmd.Style_Sysexits then
+         return EX_USAGE;
+      end if;
       return Exit_Usage_Error;
    end Usage_Code;
 
    --  The exit code of a hook rejection of Root: 78 (EX_CONFIG) when the BSD
    --  style is installed, Exit_Hook_Rejected otherwise, so that the declared
-   --  table is true (llr_3_hooks.14).
+   --  table is true (llr_3_hooks.14, llr_7_exit_codes.16).
    function Hook_Rejection_Code (Root : Root_Command_Access) return Exit_Code is
-      use type Cmd.Exit_Code;
       EX_CONFIG : constant := 78;
    begin
-      for E of Get_Exit_Codes (Root) loop
-         if E.Code = EX_CONFIG and then E.From_Style then
-            return EX_CONFIG;
-         end if;
-      end loop;
+      if Get_Exit_Code_Style (Root) = Cmd.Style_Sysexits then
+         return EX_CONFIG;
+      end if;
       return Exit_Hook_Rejected;
    end Hook_Rejection_Code;
 
@@ -1676,6 +1675,49 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Add_Exit_Code (Target_Cmd, Code, Description);
       Cmd.Update_Command (Root.Registry, Id, Target_Cmd);
    end Add_Exit_Code;
+
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status)
+   is
+      Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      Cmd.Add_Exit_Code (Root_Cmd, Code, Description, Status);
+      if Status = Cmd.Declared then
+         Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
+      end if;
+   end Add_Exit_Code;
+
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Id          : Aclida.CLI.Command.Command_Id;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status)
+   is
+      Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      Cmd.Add_Exit_Code (Target_Cmd, Code, Description, Status);
+      if Status = Cmd.Declared then
+         Cmd.Update_Command (Root.Registry, Id, Target_Cmd);
+      end if;
+   end Add_Exit_Code;
+
+   function Get_Exit_Code_Style (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Style is
+      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return Cmd.Get_Exit_Code_Style (Root_Cmd);
+   end Get_Exit_Code_Style;
+
+   function Get_Exit_Code_Style
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Style
+   is
+      Target_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      return Cmd.Get_Exit_Code_Style (Target_Cmd);
+   end Get_Exit_Code_Style;
 
    procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style) is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);

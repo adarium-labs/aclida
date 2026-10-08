@@ -44,6 +44,7 @@ is
          Subcommands                => Subcommand_Vectors.Empty_Vector (Max_Subcommands),
          Options                    => Par.Option_Vectors.Empty_Vector (Par.Max_Options),
          Exit_Codes                 => Exit_Code_Vectors.Empty_Vector (Max_Exit_Codes),
+         Exit_Code_Style_Installed  => Style_None,
          Prerequisites              =>
            Aclida.CLI.Prerequisites.Prerequisite_Vectors.Empty_Vector
              (Aclida.CLI.Prerequisites.Max_Prerequisites_Per_Command),
@@ -227,6 +228,18 @@ is
       Exit_Code_Vectors.Append (Cmd.Exit_Codes, (Code, Description, False));
    end Add_Exit_Code;
 
+   procedure Add_Exit_Code
+     (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status)
+   is
+   begin
+      if Aclida.Defaults.Is_Reserved_Exit_Code (Code) then
+         Status := Rejected_Reserved;
+         return;
+      end if;
+      Add_Exit_Code (Cmd, Code, Description);
+      Status := Declared;
+   end Add_Exit_Code;
+
    function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean is
       Idx  : Natural := Natural (Exit_Code_Vectors.First_Index (Cmd.Exit_Codes));
       Last : constant Natural := Natural (Exit_Code_Vectors.Last_Index (Cmd.Exit_Codes));
@@ -296,6 +309,7 @@ is
    procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style) is
    begin
       Remove_Style_Bundle (Cmd);
+      Cmd.Exit_Code_Style_Installed := Style;
       case Style is
          when Style_None     =>
             null;

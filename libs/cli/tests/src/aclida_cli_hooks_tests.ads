@@ -295,6 +295,18 @@ package Aclida_CLI_Hooks_Tests is
    --  A Short_Circuit at On_Pre_Handler is unchanged: the run proceeds
    procedure Test_Hook_Short_Circuit_Pre_Handler_Proceeds (T : in out Hooks_Test);
 
+   --  RR0-F1: an application declaration of 78 (a reserved framework code)
+   --  must not disable the sysexits hook-rejection code
+   procedure Test_Explicit_78_Then_Hook_Still_Exits_78 (T : in out Hooks_Test);
+
+   --  UC-F1: an application declaration of 64 (a reserved framework code)
+   --  must not disable the sysexits usage-error code
+   procedure Test_Explicit_64_Then_Usage_Still_Exits_64 (T : in out Hooks_Test);
+
+   --  Switching Plain -> Sysexits -> None re-selects the framework's own
+   --  usage and hook-rejection codes each time (llr_7_exit_codes.16)
+   procedure Test_Style_Switch_Usage_And_Hook_Codes (T : in out Hooks_Test);
+
    ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------

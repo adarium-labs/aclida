@@ -376,24 +376,22 @@ begin
    --  valid (declarations resolve against the registry via Command_Id).
    ---------------------------------------------------------------------------
 
-   --  Root: 0 / 2 pair (strict 0.1 profile: code, description); 2 is the
-   --  framework's usage-error code (Exit_Usage_Error), not EX_USAGE (64)
-   Root.Add_Exit_Code (App, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, 2, To_String_Type ("Usage error"));
+   --  Root: install the conventional plain bundle.  The framework reserves
+   --  0/1/2/3/4 (llr_7_exit_codes.16): 2 is the framework's usage-error
+   --  code (Exit_Usage_Error), not EX_USAGE (64), and is supplied by the
+   --  bundle, not redeclared.
+   Root.Set_Exit_Code_Style (App, Cmd.Style_Plain);
 
-   --  install: 0 / 2 / 69
-   Root.Add_Exit_Code (App, Install_Id, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, Install_Id, 2, To_String_Type ("Usage error"));
+   --  install: conventional 0/1/2/3/4 plus 69
+   Root.Set_Exit_Code_Style (App, Install_Id, Cmd.Style_Plain);
    Root.Add_Exit_Code (App, Install_Id, 69, To_String_Type ("Registry unavailable (EX_UNAVAILABLE)"));
 
-   --  remove: 0 / 2 / 66
-   Root.Add_Exit_Code (App, Remove_Id, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, Remove_Id, 2, To_String_Type ("Usage error"));
+   --  remove: conventional 0/1/2/3/4 plus 66
+   Root.Set_Exit_Code_Style (App, Remove_Id, Cmd.Style_Plain);
    Root.Add_Exit_Code (App, Remove_Id, 66, To_String_Type ("Package not found (EX_NOINPUT)"));
 
-   --  config get: 0 / 2 / 67
-   Root.Add_Exit_Code (App, Config_Get_Id, 0, To_String_Type ("Success"));
-   Root.Add_Exit_Code (App, Config_Get_Id, 2, To_String_Type ("Usage error"));
+   --  config get: conventional 0/1/2/3/4 plus 67
+   Root.Set_Exit_Code_Style (App, Config_Get_Id, Cmd.Style_Plain);
    Root.Add_Exit_Code (App, Config_Get_Id, 67, To_String_Type ("Key not found (EX_NOTFOUND)"));
 
    ---------------------------------------------------------------------------

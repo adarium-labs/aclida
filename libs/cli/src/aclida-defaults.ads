@@ -166,6 +166,7 @@ is
    ---------------------------------------------------------------------------
 
    subtype Exit_Code is String_Types.Command_Line.Exit_Status;
+   use type Exit_Code;
 
    Exit_Success       : constant Exit_Code := String_Types.Command_Line.Success;
    Exit_Failure       : constant Exit_Code := String_Types.Command_Line.Failure;
@@ -175,6 +176,24 @@ is
    --  from the usage-error status (llr_3_hooks.14).  Under Style_Sysexits
    --  the framework reports 78 (EX_CONFIG) instead.
    Exit_Hook_Rejected : constant Exit_Code := 4;
+
+   --  The framework-class exit codes are RESERVED: the run can emit them
+   --  for its own reasons under every style, so an application must not
+   --  redeclare them (they would silently shadow the guarantee
+   --  llr_7_exit_codes.16).  The reserved set is:
+   --    * 2  Exit_Usage_Error   (a usage error under the plain styles)
+   --    * 3  Exit_Internal      (an internal error under every style)
+   --    * 4  Exit_Hook_Rejected (a hook rejection under the plain styles)
+   --    * 64 EX_USAGE           (a usage error under Style_Sysexits)
+   --    * 78 EX_CONFIG          (a hook rejection under Style_Sysexits)
+   --  0, 1 and 70 stay declarable: handlers return 0/1, and the internal
+   --  error never maps to 70 (it stays Exit_Internal = 3).
+   function Is_Reserved_Exit_Code (Code : Exit_Code) return Boolean
+   is (Code = Exit_Usage_Error
+       or else Code = Exit_Internal
+       or else Code = Exit_Hook_Rejected
+       or else Code = 64
+       or else Code = 78);
 
    ---------------------------------------------------------------------------
    --  Runtime Configuration Surface  @relation(FUNC-CONF-003)

@@ -256,3 +256,219 @@ check_workflow: 12 tasks, thin agents for 3 harnesses, /dev twins in step, every
   suppression; no test deleted or skipped.
 - `gmake validate-reqs` regenerates `docs/requirements-migration-map.md`
   by design; the generated diff is committed.
+
+## R0-2
+
+Remediation of the exit-code reservation policy (human answer A1 (2),
+orchestrator rulings under it). Branch `track2/r0-r1-hooks`, on top of
+`1818258`; commit `fix(exit-codes): reserve framework-class codes`.
+
+### Findings reproduced → fixed
+
+* **RR0-F1 (P1)** — `Hook_Rejection_Code` returned 78 only while bundle
+  entry 78 carried `From_Style`; an explicit `Add_Exit_Code (78, …)` cleared
+  the flag and a hook rejection then exited 4 under `Style_Sysexits`.
+  Reproduced by a new AUnit test on the unmodified tree:
+  `Test_Explicit_78_Then_Hook_Still_Exits_78` → *"an explicit 78 must not
+  defeat the sysexits hook-rejection code, got 4"* (2 red assertions, 1949
+  tests, 2 failures). Fixed: 78 can no longer be declared (rejected cleanly),
+  and `Hook_Rejection_Code` now selects 78 from the recorded installed style.
+* **UC-F1 (P1, pre-existing)** — same defect for `Usage_Code` and 64.
+  Reproduced by `Test_Explicit_64_Then_Usage_Still_Exits_64` → *"an explicit
+  64 must not defeat the sysexits usage-error code, got 2"*. Fixed the same
+  way: `Usage_Code` selects 64 iff the installed style is `Style_Sysexits`.
+
+The two reproduction runs are the failing-first evidence requested; both
+tests then became the regression tests (rewritten to the never-failing
+status overload, below).
+
+### Final mapping
+
+The 78/4 ruling **stands**, and so does 64/2:
+
+* hook rejection → `78` (`EX_CONFIG`) under `Style_Sysexits`, `4`
+  (`Exit_Hook_Rejected`) otherwise;
+* usage error → `64` (`EX_USAGE`) under `Style_Sysexits`, `2`
+  (`Exit_Usage_Error`) otherwise;
+* internal error → `3` (`Exit_Internal`) under every style; **70 is not
+  emitted by the framework and stays declarable** (the internal-error mapping
+  is untouched, per the packet — reported as the requested observation).
+
+No code mapping changed; the mapping's *source of truth* changed from entry
+provenance to the recorded installed style.
+
+### Reserved set and API
+
+* `Aclida.Defaults.Is_Reserved_Exit_Code` is the single encoding of the set:
+  2/3/4/64/78. 0, 1 and 70 are not reserved.
+* `Aclida.CLI.Command` gained `Exit_Code_Declaration_Status`
+  (`Declared` / `Rejected_Reserved`), the status-carrying `Add_Exit_Code`
+  overload, the `Exit_Code_Style_Installed` component (default
+  `Style_None`) and `Get_Exit_Code_Style`.
+* The three existing `Add_Exit_Code` procedures and the two
+  `Root_Command.Add_Exit_Code` overloads gained
+  `Pre => not Is_Reserved_Exit_Code (Code)`; the new overloads with a
+  trailing `Status : out Exit_Code_Declaration_Status` never fail a contract.
+* `Set_Exit_Code_Style` records the style and remains the only writer of
+  reserved entries. `Usage_Code` / `Hook_Rejection_Code` read the style
+  (`Get_Exit_Code_Style`), not `From_Style` provenance.
+
+### Requirement side
+
+* New `llr_7_exit_codes.16` — the reservation: reserved set, clean rejection
+  (`Rejected_Reserved`), and the framework guarantee of its usage and
+  hook-rejection codes per installed style; `verification: test`,
+  `status: implemented`, `meta.decision` cites Track 2 A1 (2) and RR0-F1 /
+  UC-F1.
+* Amended `llr_7_exit_codes.3` — the last-write-wins rule now explicitly
+  excludes reserved codes.
+* Amended `llr_7_exit_codes.7` — the bundle/explicit ordering rule now states
+  reserved codes are exempt from both paths (bundle is their only writer).
+* `llr_3_hooks.14` (78/4) unchanged; `gmake validate-reqs` regenerated
+  `docs/requirements-migration-map.md` (689 statements, implemented 670).
+
+### Rewritten assertions (all explained; no test deleted or skipped)
+
+`libs/cli/tests/src/aclida_exit_code_tests.adb`:
+
+* `Test_Add_Exit_Code_Appends`: second declaration 64 → 5 (64 is reserved).
+* `Test_Redeclare_Replaces_Description`: 64/64 → 5/5 (64 reserved).
+* `Test_Has_Exit_Code_True_Only_After_Add`: 3 → 5 (3 reserved).
+* `Test_Get_Exit_Code_Entry_By_Index`: 2 → 5 (2 reserved).
+* `Test_Reuse_Default_Constants`: declares `Root.Exit_Success` (0) instead
+  of `Root.Exit_Usage_Error` (2) — the constant-reuse intent is kept with a
+  declarable constant; the reserved rejection is asserted in the new suite.
+* `Test_Explicit_After_Bundle_Overrides`: explicit override 2 → 0 (2
+  reserved; 0 is a non-reserved bundled code, so the override semantics are
+  unchanged).
+* `Test_Explicit_Survives_Style_Change`: explicit 64 → 69 (64 reserved; 69
+  is inside the sysexits range and exercises the same "explicit survives a
+  later bundle" rule).
+* `Test_Root_Get_Sorted_Ascending`: 64/0/2 → 69/0/5 with the ascending
+  assertion 0/5/69 (reserved inputs removed).
+* `Make_Exit_Root`: now installs `Style_Plain` instead of declaring
+  64/0/2; `Test_Render_Typed_Codes_In_Order` checks `Success` <
+  `Usage error` < `Rejected by a hook` (was `… < EX_USAGE`). Same observable
+  property (deterministic ascending rendering), sourced from the bundle.
+
+`libs/cli/tests/src/aclida_command_serialization_tests.adb`:
+
+* `Test_Exit_Codes_Declaration_Order`: declared 64 → 69 and the order
+  message updated (64 reserved).
+
+`libs/cli/tests/src/aclida_cli_hooks_tests.adb`:
+
+* `Test_Explicit_78_Then_Hook_Still_Exits_78` and
+  `Test_Explicit_64_Then_Usage_Still_Exits_64`: the reproduction's 3-arg
+  declarations (now contract-rejecting) became the status overload plus an
+  assertion that the result is `Rejected_Reserved`, followed by the 78/64
+  run assertions (RR0-F1 / UC-F1).
+* New `Test_Style_Switch_Usage_And_Hook_Codes`: Plain → Sysexits → None
+  re-selects 2/4, 64/78, 2/4.
+
+New suite `Reserved_Code_Test` in `aclida_exit_code_tests.adb`:
+`Test_Is_Reserved_Exit_Code`, `Test_Reserved_Declaration_Rejected`,
+`Test_Sysexits_Declaration_Status`, `Test_Style_Getter_Tracks_Installs`
+(all `--@covers llr_7_exit_codes.16`).
+
+### Callers of the API in examples
+
+`grep -rl Add_Exit_Code libs/cli/examples` found two declaring a reserved
+code — the packet's "none expected" was wrong: `showcase_app.adb` and
+`doc_producer_demo.adb` both declared 2. Both now install
+`Set_Exit_Code_Style (…, Cmd.Style_Plain)` (which supplies 0/1/2/3/4,
+matching the earlier 0/2 documentation plus the framework's other reserved
+codes) and only declare non-reserved application codes. `libs/docgen` does
+not call the API (nothing to fix). Example README exit-status lines updated.
+
+### Docs
+
+`docs/tech-specs/exit-code-declaration.md` §16 documents the reserved set,
+the API consequences and the style-provenance switch.
+`docs/guide/how-to/man-pages.md` (the only guide page documenting
+`Add_Exit_Code`; no dedicated exit-code guide page exists yet — the reference
+index lists "Error Codes (planned)") now states the reserved set and shows a
+non-reserved declaration example. The help exit-status section needed no
+change.
+
+### Gate results (final tree, worktree root)
+
+1. `cd libs/cli && alr build` — **PASS**, zero compiler messages.
+
+```
+Build Libraries
+   [gprlib]       aclida_cli.lexch
+   [archive]      libaclida_cli.a
+   [index]        libaclida_cli.a
+Success: Build finished successfully in 9.67 seconds.
+```
+
+2. `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` —
+**PASS**.
+
+```
+Total Tests Run:   1954
+Successful Tests:  1954
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+(1947 at base; +4 reservation tests, +1 style-switch, +2 reproduction tests
+rewritten into regressions.)
+
+3. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` —
+**PASS**.
+
+```
+Total Tests Run:   1954
+Successful Tests:  1954
+Failed Assertions: 0
+Unexpected Errors: 0
+ok: backend wide_wide_string — 1954 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+4. `TERM=dumb tools/run_e2e.sh` — **PASS**, 28 scenario directories ok
+(including `showcase_app/tests` and `doc_producer_demo/tests`).
+
+```
+ok    standard          libs/cli/examples/showcase_app/tests
+...
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+5. Examples declaring exit codes — **PASS**.
+
+```
+=== libs/cli/examples/doc_producer_demo ===
+   [link]         doc_producer_demo.adb
+Success: Build finished successfully in 19.53 seconds.
+=== libs/cli/examples/showcase_app ===
+   [link]         showcase_app.adb
+Success: Build finished successfully in 7.62 seconds.
+```
+
+6. `gmake validate-reqs`, `gmake trace-check`, `gmake check-workflow` —
+**PASS**, 0 errors.
+
+```
+statements: 689 (hlr 117, llr 572)
+status: approved=15, draft=4, implemented=670
+violations: 0
+52 file(s): 0 error(s), 0 warning(s)          # validate-reqs
+test_inventory.json: 122 packages, 2496 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)          # trace-check
+check_workflow: 12 tasks, thin agents for 3 harnesses, /dev twins in step, every cited gmake target resolves
+```
+
+### Constraints respected
+
+No merge/rebase/push; `main`, `requirements/conops.md`, `config/*_config.*`
+and Alire lockfiles untouched; no `pragma Assume` / `Annotations` /
+suppressed checks / `Warnings (Off)` / exception handlers / `Ada.Text_IO`;
+no test deleted or skipped; hook-point semantics and the internal-error
+mapping unchanged.
