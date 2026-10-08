@@ -107,6 +107,7 @@ private with Aclida.CLI.Command.Serialization;
 package Aclida.CLI.Commands.Root_Command is
 
    use type Aclida.CLI.Hooks.Hook_Procedure;
+   use type Aclida.CLI.Hooks.Hook_Outcome;
    use type Aclida.CLI.Value_Providers.Value_Provider_Access;
    use type Aclida.CLI.Execution.Handler_Procedure;
 

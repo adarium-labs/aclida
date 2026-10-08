@@ -23,22 +23,13 @@ package body Aclida.CLI.Hooks is
    --  Hook_Vector Operations
    ---------------------------------------------------------------------------
 
-   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
-   --  Register a hook in the vector, maintaining sorted order by:
+   --  Insert Entry_Obj keeping the vector sorted by:
    --  1. Priority (ascending, lower = runs first)
    --  2. Global before per-command at same priority
    --  3. Registration order (stable insertion for ties)
-   procedure Register_Hook_In_Vector
-     (Hooks      : in out Hook_Vector;
-      Hook_Point : Hook_Point_Name;
-      Hook       : Hook_Procedure;
-      Command_Id : Cmd.Command_Id_Extended;
-      Priority   : Natural := 100)
-   is
-      Entry_Obj  : constant Hook_Entry :=
-        (Hook => Hook, Command_Id => Command_Id, Priority => Priority, Hook_Point => Hook_Point);
-      --  Find insertion index to keep vector sorted by:
-      --  (Priority ASC, Is_Global, Registration_Order ASC)
+   --  The vector has no capacity precondition here; every caller checks
+   --  Max_Hooks_Per_Point / Max_Total_Hooks before calling.
+   procedure Insert_Hook_Entry (Hooks : in out Hook_Vector; Entry_Obj : Hook_Entry) is
       Insert_Pos : Positive := Natural (Hook_Vectors.Length (Hooks)) + 1;
    begin
       --  Scan for the first element that should come AFTER our new entry
@@ -46,13 +37,13 @@ package body Aclida.CLI.Hooks is
          declare
             Existing : constant Hook_Entry := Hook_Vectors.Element (Hooks, I);
          begin
-            if Priority < Existing.Priority then
+            if Entry_Obj.Priority < Existing.Priority then
                --  New hook has lower priority number (runs earlier)
                Insert_Pos := I;
                exit;
-            elsif Priority = Existing.Priority then
+            elsif Entry_Obj.Priority = Existing.Priority then
                --  Same priority: global (No_Command) before per-command
-               if Command_Id = Cmd.No_Command and then Existing.Command_Id /= Cmd.No_Command then
+               if Entry_Obj.Command_Id = Cmd.No_Command and then Existing.Command_Id /= Cmd.No_Command then
                   Insert_Pos := I;
                   exit;
                end if;
@@ -66,6 +57,25 @@ package body Aclida.CLI.Hooks is
       else
          Hook_Vectors.Insert (Hooks, Insert_Pos, Entry_Obj);
       end if;
+   end Insert_Hook_Entry;
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   procedure Register_Hook_In_Vector
+     (Hooks      : in out Hook_Vector;
+      Hook_Point : Hook_Point_Name;
+      Hook       : Hook_Procedure;
+      Command_Id : Cmd.Command_Id_Extended;
+      Priority   : Natural := 100)
+   is
+      Entry_Obj : constant Hook_Entry :=
+        (Hook        => Hook,
+         Legacy_Pre  => null,
+         Legacy_Post => null,
+         Command_Id  => Command_Id,
+         Priority    => Priority,
+         Hook_Point  => Hook_Point);
+   begin
+      Insert_Hook_Entry (Hooks, Entry_Obj);
    end Register_Hook_In_Vector;
 
    --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-007)
@@ -74,6 +84,42 @@ package body Aclida.CLI.Hooks is
    begin
       Register_Hook_In_Vector (Hooks, Hook_Point, Hook, Cmd.No_Command, Priority);
    end Register_Global_Hook_In_Vector;
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   procedure Register_Legacy_Pre_Hook_In_Vector
+     (Hooks      : in out Hook_Vector;
+      Hook       : Legacy_Pre_Run_Hook;
+      Command_Id : Cmd.Command_Id_Extended;
+      Priority   : Natural := 100)
+   is
+      Entry_Obj : constant Hook_Entry :=
+        (Hook        => null,
+         Legacy_Pre  => Hook,
+         Legacy_Post => null,
+         Command_Id  => Command_Id,
+         Priority    => Priority,
+         Hook_Point  => On_Pre_Handler);
+   begin
+      Insert_Hook_Entry (Hooks, Entry_Obj);
+   end Register_Legacy_Pre_Hook_In_Vector;
+
+   --  @relation(FUNC-HOOK-003) @relation(FUNC-HOOK-007)
+   procedure Register_Legacy_Post_Hook_In_Vector
+     (Hooks      : in out Hook_Vector;
+      Hook       : Legacy_Post_Run_Hook;
+      Command_Id : Cmd.Command_Id_Extended;
+      Priority   : Natural := 100)
+   is
+      Entry_Obj : constant Hook_Entry :=
+        (Hook        => null,
+         Legacy_Pre  => null,
+         Legacy_Post => Hook,
+         Command_Id  => Command_Id,
+         Priority    => Priority,
+         Hook_Point  => On_Post_Handler);
+   begin
+      Insert_Hook_Entry (Hooks, Entry_Obj);
+   end Register_Legacy_Post_Hook_In_Vector;
 
    ---------------------------------------------------------------------------
    --  Hook Execution
@@ -88,75 +134,148 @@ package body Aclida.CLI.Hooks is
    --    - Lifecycle: stop on Hook_Error or Hook_Short_Circuit
    --    - Event: run all hooks regardless of individual result
    --    - Guaranteed: stop only on Hook_Error; Short_Circuit = Continue
+   --  Invoke one registry entry.  A named entry calls its hook.  A legacy
+   --  entry keeps the legacy procedure profile and stop rule: a pre hook
+   --  that sets an error or requests an exit stops the point (the execution
+   --  engine classifies the already-set state), and a post hook always
+   --  continues (legacy post hooks run every entry).
+   procedure Invoke_Hook_Entry
+     (E : Hook_Entry; Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hook_Context; Result : out Hook_Result)
+   with SPARK_Mode => Off
+   is
+   begin
+      if E.Legacy_Pre /= null then
+         E.Legacy_Pre (Context);
+         if Ctx.Has_Error (Context) or else Ctx.Should_Exit (Context) then
+            Result := Hook_Short_Circuit;
+         else
+            Result := Hook_Continue;
+         end if;
+      elsif E.Legacy_Post /= null then
+         E.Legacy_Post (Context);
+         Result := Hook_Continue;
+      else
+         Invoke_Hook_Internal (E.Hook, Context, Hook_Ctx, Result);
+      end if;
+   end Invoke_Hook_Entry;
+
+   --  Mixed-case name of a point, for the generic rejection diagnostic.
+   function Hook_Point_Text (Point : Hook_Point_Name) return String is
+   begin
+      case Point is
+         when On_Initialize         => return "On_Initialize";
+         when On_Pre_Parse          => return "On_Pre_Parse";
+         when On_Post_Parse         => return "On_Post_Parse";
+         when On_Validation_Success => return "On_Validation_Success";
+         when On_Validation_Failure => return "On_Validation_Failure";
+         when On_Command_Not_Found  => return "On_Command_Not_Found";
+         when On_Parse_Error        => return "On_Parse_Error";
+         when On_Pre_Handler        => return "On_Pre_Handler";
+         when On_Post_Handler       => return "On_Post_Handler";
+         when On_Finalize           => return "On_Finalize";
+      end case;
+   end Hook_Point_Text;
+
+   --  Diagnostic for a Hook_Error that did not call Set_Error.  SPARK_Mode
+   --  Off: it builds an unbounded String_Type through the anystrings seam.
+   function Default_Hook_Error_Message (Point : Hook_Point_Name) return String_Type
+   with SPARK_Mode => Off;
+
+   function Default_Hook_Error_Message (Point : Hook_Point_Name) return String_Type is
+   begin
+      return To_String_Type ("hook rejected the run at " & Hook_Point_Text (Point));
+   end Default_Hook_Error_Message;
+
    procedure Execute_Hooks_At_Point
      (Hooks      : Hook_Vector;
       Hook_Point : Hook_Point_Name;
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
-      Aborted    : out Boolean;
-      Error_Msg  : out String_Type)
+      Outcome    : out Hook_Outcome;
+      Error_Msg  : out String_Type;
+      Scope      : Hook_Scope := All_Scopes)
    is
       Category : constant Hook_Point_Category := Hook_Point_Descriptors (Hook_Point).Category;
    begin
-      Aborted := False;
+      Outcome := Outcome_Continue;
       Error_Msg := Empty_String;
 
-      for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
-         declare
-            E : constant Hook_Entry := Hook_Vectors.Element (Hooks, I);
-         begin
-            --  Filter: only hooks at this Hook_Point that are global or
-            --  match the resolved command
-            if E.Hook_Point /= Hook_Point then
-               goto Continue;
-            end if;
-
-            if E.Command_Id /= Cmd.No_Command and then E.Command_Id /= Cmd.Command_Id_Extended (Command_Id) then
-               goto Continue;
-            end if;
-
-            --  Invoke the hook
+      --  One Hook_Context for the whole point, shared by every hook, and
+      --  discarded when the point completes (llr_3_hooks.5).
+      declare
+         Hook_Ctx : Hook_Context := Hook_Context_Vectors.Empty_Vector (Max_Hook_Context_Entries);
+         Result   : Hook_Result;
+      begin
+         for I in 1 .. Natural (Hook_Vectors.Length (Hooks)) loop
             declare
-               Hook_Ctx : Hook_Context := Hook_Context_Vectors.Empty_Vector (Max_Hook_Context_Entries);
-               Result   : Hook_Result;
+               E : constant Hook_Entry := Hook_Vectors.Element (Hooks, I);
             begin
-               Invoke_Hook_Internal (E.Hook, Context, Hook_Ctx, Result);
+               --  Filter by point and command scope
+               if E.Hook_Point /= Hook_Point then
+                  goto Continue;
+               end if;
+
+               if Scope = All_Scopes then
+                  if E.Command_Id /= Cmd.No_Command
+                    and then E.Command_Id /= Cmd.Command_Id_Extended (Command_Id)
+                  then
+                     goto Continue;
+                  end if;
+               else
+                  if E.Command_Id /= Cmd.Command_Id_Extended (Command_Id) then
+                     goto Continue;
+                  end if;
+               end if;
+
+               if E.Legacy_Pre = null and then E.Legacy_Post = null and then E.Hook = null then
+                  goto Continue;
+               end if;
+
+               Invoke_Hook_Entry (E, Context, Hook_Ctx, Result);
 
                --  Apply category-specific short-circuit logic
                case Category is
                   when Lifecycle  =>
                      --  Stop on Hook_Error or Hook_Short_Circuit
                      if Result = Hook_Error then
-                        Aborted := True;
+                        Outcome := Outcome_Error;
                         Error_Msg := Ctx.Get_Error_Message (Context);
+                        if Length (Error_Msg) = 0 then
+                           Error_Msg := Default_Hook_Error_Message (Hook_Point);
+                        end if;
                         return;
                      elsif Result = Hook_Short_Circuit then
-                        Aborted := True;
+                        Outcome := Outcome_Short_Circuit;
                         return;
                      end if;
 
                   when Event      =>
-                     --  Run all hooks regardless of result.
-                     --  Record first error but continue executing.
-                     if Result = Hook_Error and then not Aborted then
-                        Aborted := True;
+                     --  Run all hooks regardless of result.  Record the
+                     --  first Error but continue executing.
+                     if Result = Hook_Error and then Outcome = Outcome_Continue then
+                        Outcome := Outcome_Error;
                         Error_Msg := Ctx.Get_Error_Message (Context);
+                        if Length (Error_Msg) = 0 then
+                           Error_Msg := Default_Hook_Error_Message (Hook_Point);
+                        end if;
                      end if;
 
                   when Guaranteed =>
                      --  Stop only on Hook_Error; Short_Circuit = Continue
                      if Result = Hook_Error then
-                        Aborted := True;
+                        Outcome := Outcome_Error;
                         Error_Msg := Ctx.Get_Error_Message (Context);
+                        if Length (Error_Msg) = 0 then
+                           Error_Msg := Default_Hook_Error_Message (Hook_Point);
+                        end if;
                         return;
                      end if;
-                  --  Hook_Short_Circuit is treated as Hook_Continue
                end case;
-            end;
 
-            <<Continue>>
-         end;
-      end loop;
+               <<Continue>>
+            end;
+         end loop;
+      end;
    end Execute_Hooks_At_Point;
 
    ---------------------------------------------------------------------------
@@ -183,7 +302,11 @@ package body Aclida.CLI.Hooks is
          declare
             E : Hook_Entry renames Hook_Vectors.Element (Hooks, I);
          begin
-            if E.Hook_Point = Hook_Point and then E.Command_Id = Cmd.No_Command and then E.Hook = Hook then
+            if E.Hook_Point = Hook_Point
+              and then E.Command_Id = Cmd.No_Command
+              and then E.Hook /= null
+              and then E.Hook = Hook
+            then
                return True;
             end if;
          end;

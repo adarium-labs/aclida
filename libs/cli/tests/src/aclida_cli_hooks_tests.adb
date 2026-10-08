@@ -41,6 +41,7 @@ package body Aclida_CLI_Hooks_Tests is
    package Occ renames Aclida_Occurrence_Test_Support;
 
    use type Hks.Hook_Result;
+   use type Hks.Hook_Outcome;
    use type Hks.Hook_Point_Name;
    use type Hks.Hook_Point_Category;
    use type Hks.Hook_Procedure;
@@ -184,6 +185,119 @@ package body Aclida_CLI_Hooks_Tests is
       Cmd.Path_Vectors.Append (Path, 1);
       return Ctx.Create_Context (1, Path);
    end Create_Test_Context;
+
+   ---------------------------------------------------------------------------
+   --  Hook procedures for the W2-RA remediation tests
+   ---------------------------------------------------------------------------
+
+   --  C1 (llr_3_hooks.5): two hooks at one point communicate through the
+   --  single Hook_Context shared by the point.  The writer stores
+   --  "shared"/"payload"; the reader records what it found.
+   Hook_Context_Seen : String_Type := Empty_String;
+
+   procedure Shared_Context_Writer_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+   begin
+      Hks.Hook_Context_Vectors.Append
+        (Hook_Ctx, (Key => To_String_Type ("shared"), Value => To_String_Type ("payload")));
+      Result := Hks.Hook_Continue;
+   end Shared_Context_Writer_Hook;
+
+   procedure Shared_Context_Reader_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context);
+   begin
+      Hook_Context_Seen := Empty_String;
+      for I in 1 .. Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) loop
+         declare
+            Found_Entry : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
+         begin
+            if Found_Entry.Key = To_String_Type ("shared") then
+               Hook_Context_Seen := Found_Entry.Value;
+            end if;
+         end;
+      end loop;
+      Result := Hks.Hook_Continue;
+   end Shared_Context_Reader_Hook;
+
+   --  C4/C8: legacy-profile hooks and a handler, recording their order in
+   --  the shared Execution_Order_Log.
+   procedure Legacy_Order_Priority_Zero_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Order_Log ("legacy0");
+   end Legacy_Order_Priority_Zero_Hook;
+
+   procedure Legacy_Order_Priority_Last_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Order_Log ("legacy_last");
+   end Legacy_Order_Priority_Last_Hook;
+
+   procedure Legacy_Order_Priority_Tail_Hook (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Order_Log ("legacy_tail");
+   end Legacy_Order_Priority_Tail_Hook;
+
+   procedure Order_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Append_Order_Log ("handler");
+   end Order_Handler;
+
+   procedure Order_Middleware (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   begin
+      Append_Order_Log ("middleware");
+      Next (Context);
+   end Order_Middleware;
+
+   --  C11 (llr_3_hooks.14): a named hook that returns Hook_Error without
+   --  calling Set_Error.  The outcome channel must still classify it as an
+   --  Error (and not infer Short_Circuit from the empty message).
+   procedure Error_Without_Message_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Result := Hks.Hook_Error;
+   end Error_Without_Message_Hook;
+
+   --  C9 (llr_3_hooks.9): On_Initialize hooks scoped to global, root and a
+   --  subcommand, counting their invocations.
+   Global_Init_Count : Natural := 0;
+   Root_Init_Count   : Natural := 0;
+   Sub_Init_Count    : Natural := 0;
+
+   procedure Global_Init_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Global_Init_Count := Global_Init_Count + 1;
+      Result := Hks.Hook_Continue;
+   end Global_Init_Hook;
+
+   procedure Root_Init_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Root_Init_Count := Root_Init_Count + 1;
+      Result := Hks.Hook_Continue;
+   end Root_Init_Hook;
+
+   procedure Sub_Init_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Sub_Init_Count := Sub_Init_Count + 1;
+      Result := Hks.Hook_Continue;
+   end Sub_Init_Hook;
 
    ---------------------------------------------------------------------------
    --  Test Cases - Hook Point Enumeration (FUNC-HOOK-003)
@@ -535,7 +649,7 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
-      Aborted  : Boolean;
+      Outcome  : Hks.Hook_Outcome;
       Err_Msg  : String_Type;
    begin
       Clear_Order_Log;
@@ -552,13 +666,13 @@ package body Aclida_CLI_Hooks_Tests is
          Hook_Point => Hks.On_Pre_Handler,
          Command_Id => 1,
          Context    => Exec_Ctx,
-         Aborted    => Aborted,
+         Outcome    => Outcome,
          Error_Msg  => Err_Msg);
 
       Assert
         (Get_Order_Log = "p1,p10,p100",
          String'("Hooks should execute in ascending priority order,") & String'(" got: ") & Get_Order_Log);
-      Assert (not Aborted, "Should not be aborted on all Continue results");
+      Assert (Outcome = Hks.Outcome_Continue, "Should continue on all Continue results");
    end Test_Hook_Priority_Ordering;
 
    --  @relation(FUNC-HOOK-007)
@@ -567,7 +681,7 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
-      Aborted  : Boolean;
+      Outcome  : Hks.Hook_Outcome;
       Err_Msg  : String_Type;
    begin
       Clear_Order_Log;
@@ -581,7 +695,7 @@ package body Aclida_CLI_Hooks_Tests is
          Hook_Point => Hks.On_Post_Handler,
          Command_Id => 1,
          Context    => Exec_Ctx,
-         Aborted    => Aborted,
+         Outcome    => Outcome,
          Error_Msg  => Err_Msg);
 
       Assert
@@ -610,7 +724,7 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
-      Aborted  : Boolean;
+      Outcome  : Hks.Hook_Outcome;
       Err_Msg  : String_Type;
    begin
       Reset_Hook_Call_Count;
@@ -625,13 +739,13 @@ package body Aclida_CLI_Hooks_Tests is
          Hook_Point => Hks.On_Pre_Handler,
          Command_Id => 1,
          Context    => Exec_Ctx,
-         Aborted    => Aborted,
+         Outcome    => Outcome,
          Error_Msg  => Err_Msg);
 
       Assert
         (Hook_Call_Count = 1,
          String'("Lifecycle should stop after error hook; got ") & Natural'Image (Hook_Call_Count) & String'(" calls"));
-      Assert (Aborted, "Lifecycle point should be aborted on Hook_Error");
+      Assert (Outcome = Hks.Outcome_Error, "Lifecycle point should be in Error on Hook_Error");
    end Test_Lifecycle_Stops_On_Error;
 
    --  @relation(FUNC-HOOK-007)
@@ -640,7 +754,7 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
-      Aborted  : Boolean;
+      Outcome  : Hks.Hook_Outcome;
       Err_Msg  : String_Type;
    begin
       Reset_Hook_Call_Count;
@@ -654,7 +768,7 @@ package body Aclida_CLI_Hooks_Tests is
          Hook_Point => Hks.On_Post_Parse,
          Command_Id => 1,
          Context    => Exec_Ctx,
-         Aborted    => Aborted,
+         Outcome    => Outcome,
          Error_Msg  => Err_Msg);
 
       Assert
@@ -662,6 +776,9 @@ package body Aclida_CLI_Hooks_Tests is
          String'("Lifecycle should stop after Short_Circuit; got ")
          & Natural'Image (Hook_Call_Count)
          & String'(" calls"));
+      Assert
+        (Outcome = Hks.Outcome_Short_Circuit,
+         "Lifecycle point reports Short_Circuit on Hook_Short_Circuit");
    end Test_Lifecycle_Stops_On_Short_Circuit;
 
    --  @relation(FUNC-HOOK-007)
@@ -670,7 +787,7 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
-      Aborted  : Boolean;
+      Outcome  : Hks.Hook_Outcome;
       Err_Msg  : String_Type;
    begin
       Reset_Hook_Call_Count;
@@ -686,7 +803,7 @@ package body Aclida_CLI_Hooks_Tests is
          Hook_Point => Hks.On_Validation_Failure,
          Command_Id => 1,
          Context    => Exec_Ctx,
-         Aborted    => Aborted,
+         Outcome    => Outcome,
          Error_Msg  => Err_Msg);
 
       Assert
@@ -700,7 +817,7 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
       Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
       Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
-      Aborted  : Boolean;
+      Outcome  : Hks.Hook_Outcome;
       Err_Msg  : String_Type;
    begin
       Reset_Hook_Call_Count;
@@ -715,7 +832,7 @@ package body Aclida_CLI_Hooks_Tests is
          Hook_Point => Hks.On_Initialize,
          Command_Id => 1,
          Context    => Exec_Ctx,
-         Aborted    => Aborted,
+         Outcome    => Outcome,
          Error_Msg  => Err_Msg);
 
       Assert
@@ -724,7 +841,7 @@ package body Aclida_CLI_Hooks_Tests is
          & String'(" got ")
          & Natural'Image (Hook_Call_Count)
          & String'(" calls"));
-      Assert (not Aborted, "Guaranteed point should not abort on Short_Circuit");
+      Assert (Outcome = Hks.Outcome_Continue, "Guaranteed point stays Continue on Short_Circuit");
    end Test_Guaranteed_Stops_Only_On_Error;
 
    ---------------------------------------------------------------------------
@@ -820,17 +937,26 @@ package body Aclida_CLI_Hooks_Tests is
       --@covers none: BACKLOG, verifies FUNC-HOOK-005 migrated to llr_3_hooks_backlog.1
       pragma Unreferenced (T);
       Entry_A : constant Hks.Hook_Entry :=
-        (Hook => Continue_Hook'Access, Command_Id => Cmd.No_Command, Priority => 100, Hook_Point => Hks.On_Pre_Handler);
+        (Hook        => Continue_Hook'Access,
+         Legacy_Pre  => null,
+         Legacy_Post => null,
+         Command_Id  => Cmd.No_Command,
+         Priority    => 100,
+         Hook_Point  => Hks.On_Pre_Handler);
       Entry_B : constant Hks.Hook_Entry :=
-        (Hook       => Continue_Hook_2'Access,
-         Command_Id => Cmd.No_Command,
-         Priority   => 100,
-         Hook_Point => Hks.On_Pre_Handler);
+        (Hook        => Continue_Hook_2'Access,
+         Legacy_Pre  => null,
+         Legacy_Post => null,
+         Command_Id  => Cmd.No_Command,
+         Priority    => 100,
+         Hook_Point  => Hks.On_Pre_Handler);
       Entry_C : constant Hks.Hook_Entry :=
-        (Hook       => Continue_Hook'Access,
-         Command_Id => Cmd.Command_Id_Extended (1),
-         Priority   => 100,
-         Hook_Point => Hks.On_Pre_Handler);
+        (Hook        => Continue_Hook'Access,
+         Legacy_Pre  => null,
+         Legacy_Post => null,
+         Command_Id  => Cmd.Command_Id_Extended (1),
+         Priority    => 100,
+         Hook_Point  => Hks.On_Pre_Handler);
    begin
       Assert (Hks.Hooks_Equal (Entry_A, Entry_B), "Hooks_Equal should ignore the Hook access field");
       Assert (not Hks.Hooks_Equal (Entry_A, Entry_C), "Hooks_Equal should detect different Command_Id");
@@ -1226,6 +1352,208 @@ package body Aclida_CLI_Hooks_Tests is
    end Test_Hook_Short_Circuit_Pre_Handler_Proceeds;
 
    ---------------------------------------------------------------------------
+   --  W2-RA Remediation tests
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HOOK-004)
+   --  llr_3_hooks.5: the Hook_Context is created once per point, so the
+   --  second hook reads what the first stored.
+   procedure Test_Hook_Context_Shared_Per_Point (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.5
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Hook_Context_Seen := Empty_String;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Hook
+        (Engine, Hks.On_Pre_Handler, Shared_Context_Writer_Hook'Access, Cmd.No_Command, Priority => 10);
+      Exec.Register_Hook
+        (Engine, Hks.On_Pre_Handler, Shared_Context_Reader_Hook'Access, Cmd.No_Command, Priority => 20);
+
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "execution should succeed");
+      Assert
+        (Hook_Context_Seen = To_String_Type ("payload"),
+         "the second hook at a point must read what the first stored");
+   end Test_Hook_Context_Shared_Per_Point;
+
+   --  @relation(FUNC-HOOK-003)
+   --  llr_3_hooks.3/.11: a legacy Pre_Run_Hook is an On_Pre_Handler entry,
+   --  so its priority orders against the named hooks in one sequence.
+   procedure Test_Legacy_And_Named_Hooks_Compose_By_Priority (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.3 llr_3_hooks.11
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 0);
+      Exec.Register_Hook
+        (Engine, Hks.On_Pre_Handler, Priority_Hundred_Hook'Access, Cmd.No_Command, Priority => 100);
+
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "execution should succeed");
+      Assert
+        (Get_Order_Log = "legacy0,p100,handler",
+         "legacy priority 0 must run before named priority 100; got " & Get_Order_Log);
+   end Test_Legacy_And_Named_Hooks_Compose_By_Priority;
+
+   --  @relation(FUNC-HOOK-004)
+   --  llr_3_hooks.4/.11: a Short_Circuit at On_Pre_Handler stops the
+   --  remaining hooks (legacy ones included) at its position, then the
+   --  handler still runs.
+   procedure Test_Named_Short_Circuit_Stops_Merged_Chain (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.4 llr_3_hooks.11
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 0);
+      Exec.Register_Hook
+        (Engine, Hks.On_Pre_Handler, Short_Circuit_Hook'Access, Cmd.No_Command, Priority => 100);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Tail_Hook'Access, Priority => 200);
+
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "a pre-handler Short_Circuit still runs the handler");
+      Assert
+        (Get_Order_Log = "legacy0,handler",
+         "a Short_Circuit must stop the merged chain at its position; got " & Get_Order_Log);
+   end Test_Named_Short_Circuit_Stops_Merged_Chain;
+
+   --  @relation(FUNC-HOOK-007)
+   --  llr_3_hooks.11: mixed legacy/named priorities execute in one stable
+   --  ascending order; ties keep registration order.
+   procedure Test_Mixed_Priorities_Stable (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.11
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Priority_Ten_Hook'Access, Cmd.No_Command, Priority => 10);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 10);
+      Exec.Register_Hook
+        (Engine, Hks.On_Pre_Handler, Priority_Hundred_Hook'Access, Cmd.No_Command, Priority => 100);
+
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "execution should succeed");
+      Assert
+        (Get_Order_Log = "p10,legacy0,p100,handler",
+         "mixed priorities must be one stable ascending order; got " & Get_Order_Log);
+   end Test_Mixed_Priorities_Stable;
+
+   --  @relation(FUNC-HOOK-007)
+   --  llr_3_hooks.11: a legacy hook and a middleware registered at
+   --  Natural'Last run, and nothing overflows scanning for them.
+   procedure Test_Natural_Last_Priority_Does_Not_Overflow (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.11
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Order_Log;
+      Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
+      Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Last_Hook'Access, Priority => Natural'Last);
+      Exec.Register_Middleware (Engine, 1, Order_Middleware'Access, Priority => Natural'Last);
+
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "execution should succeed");
+      Assert
+        (Get_Order_Log = "legacy_last,middleware,handler",
+         "Natural'Last entries must run without an integer scan; got " & Get_Order_Log);
+   end Test_Natural_Last_Priority_Does_Not_Overflow;
+
+   --  @relation(FUNC-HOOK-006)
+   --  llr_3_hooks.14: a named Hook_Error without Set_Error is an Error, not
+   --  a Short_Circuit: the handler does not run, the declared hook-rejection
+   --  code is returned, and stderr carries a diagnostic naming the point.
+   procedure Test_Hook_Error_Without_Message_Rejects_Run (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.14
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Occ.Reset_Spies;
+      Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Error_Without_Message_Hook'Access);
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+      begin
+         Assert (not Occ.Root_Ran, "a Hook_Error without Set_Error must not run the handler");
+         Assert
+           (Run.Code = Root.Exit_Hook_Rejected,
+            "a Hook_Error without a message still rejects the run, got" & Run.Code'Image);
+         Assert
+           (Stderr_Contains (Run.Stderr, "hook rejected the run at On_Pre_Handler"),
+            "the rejection must name the hook point on stderr");
+      end;
+   end Test_Hook_Error_Without_Message_Rejects_Run;
+
+   --  A fresh rejection app with a handled `sub` subcommand.
+   function New_Sub_App_With_Handler (Sub_Id : out Cmd.Command_Id) return Root.Root_Command_Access is
+      App : constant Root.Root_Command_Access := New_Rejection_App;
+   begin
+      Sub_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      return App;
+   end New_Sub_App_With_Handler;
+
+   --  @relation(FUNC-HOOK-006)
+   --  llr_3_hooks.9: an On_Initialize hook registered on a subcommand runs
+   --  only when that subcommand is resolved; global and root-scoped hooks
+   --  run exactly once, before resolution.
+   procedure Test_Subcommand_On_Initialize_Scope (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.9
+      pragma Unreferenced (T);
+      Sub_Id : Cmd.Command_Id;
+      App    : constant Root.Root_Command_Access := New_Sub_App_With_Handler (Sub_Id);
+   begin
+      Occ.Reset_Spies;
+      Global_Init_Count := 0;
+      Root_Init_Count   := 0;
+      Sub_Init_Count    := 0;
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Global_Init_Hook'Access);
+      Root.Register_Hook (App, Hks.On_Initialize, Root_Init_Hook'Access, Root.Get_Command_Id (App));
+      Root.Register_Hook (App, Hks.On_Initialize, Sub_Init_Hook'Access, Sub_Id);
+
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub");
+         pragma Unreferenced (Run);
+      begin
+         Assert (Occ.Sub_Ran, "the subcommand handler must run");
+         Assert
+           (Sub_Init_Count = 1,
+            "the subcommand On_Initialize hook runs once when resolved, got" & Sub_Init_Count'Image);
+      end;
+      Assert (Global_Init_Count = 1, "the global On_Initialize hook runs exactly once");
+      Assert (Root_Init_Count = 1, "the root-scoped On_Initialize hook runs exactly once");
+
+      --  A root invocation does not resolve `sub`, so its hook must not run.
+      Sub_Init_Count := 0;
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
+         pragma Unreferenced (Run);
+      begin
+         Assert (Occ.Root_Ran, "the root handler must run");
+         Assert
+           (Sub_Init_Count = 0,
+            "the subcommand On_Initialize hook must not run for the root, got" & Sub_Init_Count'Image);
+      end;
+   end Test_Subcommand_On_Initialize_Scope;
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 
@@ -1367,6 +1695,36 @@ package body Aclida_CLI_Hooks_Tests is
         (Caller.Create
            ("Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2",
             Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2'Access));
+
+      --  W2-RA remediation tests (C1, C4, C8, C9, C11)
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Context_Shared_Per_Point",
+            Test_Hook_Context_Shared_Per_Point'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Legacy_And_Named_Hooks_Compose_By_Priority",
+            Test_Legacy_And_Named_Hooks_Compose_By_Priority'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Named_Short_Circuit_Stops_Merged_Chain",
+            Test_Named_Short_Circuit_Stops_Merged_Chain'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Mixed_Priorities_Stable", Test_Mixed_Priorities_Stable'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Error_Without_Message_Rejects_Run",
+            Test_Hook_Error_Without_Message_Rejects_Run'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Subcommand_On_Initialize_Scope",
+            Test_Subcommand_On_Initialize_Scope'Access));
+      --  Caution: hangs (and overflows) on the unfixed numeric priority
+      --  scan; kept last so the faster W2-RA tests still report first.
+      S.Add_Test
+        (Caller.Create
+           ("Test_Natural_Last_Priority_Does_Not_Overflow",
+            Test_Natural_Last_Priority_Does_Not_Overflow'Access));
 
       return S;
    end Suite;

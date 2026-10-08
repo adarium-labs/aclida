@@ -5132,7 +5132,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  (FUNC-HOOK-006 amended, KI-025).  @relation(FUNC-HOOK-006)
       procedure Fire_Error_Hooks (Point : Hks.Hook_Point_Name) is
          Hook_Context : Ctx.Execution_Context := Ctx.Create_Context;
-         Aborted      : Boolean;
+         Outcome      : Hks.Hook_Outcome;
          Error_Msg    : String_Type;
       begin
          Ctx.Set_Command_Name (Hook_Context, Get_Name (Root_Cmd));
@@ -5141,9 +5141,9 @@ package body Aclida.CLI.Commands.Root_Command is
             Hook_Point => Point,
             Command_Id => Root_Cmd.Root_Id,
             Context    => Hook_Context,
-            Aborted    => Aborted,
+            Outcome    => Outcome,
             Error_Msg  => Error_Msg);
-         pragma Unreferenced (Aborted, Error_Msg);
+         pragma Unreferenced (Outcome, Error_Msg);
       end Fire_Error_Hooks;
 
       --  The shortcut trace as a note of D (FUNC-SHELL-011-G).
@@ -5317,7 +5317,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Create a preliminary context with root info for lifecycle hooks
       declare
          Init_Context : aliased Ctx.Execution_Context := Ctx.Create_Context;
-         Aborted      : Boolean;
+         Outcome      : Hks.Hook_Outcome;
          Error_Msg    : String_Type;
       begin
          Ctx.Set_Command_Name (Init_Context, Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Root_Cmd.Root_Id)));
@@ -5326,10 +5326,11 @@ package body Aclida.CLI.Commands.Root_Command is
             Hook_Point => Hks.On_Initialize,
             Command_Id => Root_Cmd.Root_Id,
             Context    => Init_Context,
-            Aborted    => Aborted,
+            Outcome    => Outcome,
             Error_Msg  => Error_Msg);
 
-         if Aborted then
+         --  On_Initialize is Guaranteed: only an Error aborts.
+         if Outcome = Hks.Outcome_Error then
             Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
@@ -5337,16 +5338,16 @@ package body Aclida.CLI.Commands.Root_Command is
 
          --  On_Pre_Parse hooks (FUNC-HOOK-006 amended, KI-025): global hooks,
          --  before the early help / version exit and the classification; an
-         --  abort ends the run with the usage-error code.
+         --  Error or Short_Circuit ends the run with the hook-rejection code.
          --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
          Hks.Execute_Hooks_At_Point
            (Hooks      => Root_Cmd.Engine.Hooks,
             Hook_Point => Hks.On_Pre_Parse,
             Command_Id => Root_Cmd.Root_Id,
             Context    => Init_Context,
-            Aborted    => Aborted,
+            Outcome    => Outcome,
             Error_Msg  => Error_Msg);
-         if Aborted then
+         if Outcome /= Hks.Outcome_Continue then
             Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
@@ -5709,6 +5710,33 @@ package body Aclida.CLI.Commands.Root_Command is
                      Ctx.Set_Command_Name (Context, To_String_Type (Resolved_Name));
                      Context.Command_Definition := Resolved_Cmd;
 
+                     --  On_Initialize hooks scoped to the resolved subcommand
+                     --  (FUNC-HOOK-006, llr_3_hooks.9).  Global and root-scoped
+                     --  hooks already fired exactly once before resolution;
+                     --  here only the hooks registered on this resolved command
+                     --  fire (Exact_Command_Scope excludes global and every
+                     --  other command).  A root invocation is skipped because
+                     --  its On_Initialize dispatch already happened above.
+                     if Resolved_Cmd_Id /= Root_Cmd.Root_Id then
+                        declare
+                           Init_Outcome   : Hks.Hook_Outcome;
+                           Init_Error_Msg : String_Type;
+                        begin
+                           Hks.Execute_Hooks_At_Point
+                             (Hooks      => Root_Cmd.Engine.Hooks,
+                              Hook_Point => Hks.On_Initialize,
+                              Command_Id => Resolved_Cmd_Id,
+                              Context    => Context,
+                              Outcome    => Init_Outcome,
+                              Error_Msg  => Init_Error_Msg,
+                              Scope      => Hks.Exact_Command_Scope);
+                           if Init_Outcome = Hks.Outcome_Error then
+                              Emit_Hook_Rejection (Init_Error_Msg);
+                              return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
+                           end if;
+                        end;
+                     end if;
+
                      --  Copy conflict resolution strategy to context @relation(FUNC-PARSE-005)
                      Context.Conflict_Strategy := Root_Cmd.Conflict;
 
@@ -5843,7 +5871,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  ends the run with the usage-error code.
                      --  @relation(FUNC-HOOK-006) @relation(FUNC-HOOK-003)
                      declare
-                        Aborted   : Boolean;
+                        Outcome   : Hks.Hook_Outcome;
                         Error_Msg : String_Type;
                      begin
                         Hks.Execute_Hooks_At_Point
@@ -5851,9 +5879,9 @@ package body Aclida.CLI.Commands.Root_Command is
                            Hook_Point => Hks.On_Post_Parse,
                            Command_Id => Resolved_Cmd_Id,
                            Context    => Context,
-                           Aborted    => Aborted,
+                           Outcome    => Outcome,
                            Error_Msg  => Error_Msg);
-                        if Aborted then
+                        if Outcome /= Hks.Outcome_Continue then
                            Emit_Hook_Rejection (Error_Msg);
                            return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                         end if;
@@ -6292,7 +6320,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Diag.Has_Errors (Diags) then
                         --  On_Validation_Failure hooks (FUNC-HOOK-003)
                         declare
-                           Aborted   : Boolean;
+                           Outcome   : Hks.Hook_Outcome;
                            Error_Msg : String_Type;
                         begin
                            Hks.Execute_Hooks_At_Point
@@ -6300,8 +6328,9 @@ package body Aclida.CLI.Commands.Root_Command is
                               Hook_Point => Hks.On_Validation_Failure,
                               Command_Id => Resolved_Cmd_Id,
                               Context    => Context,
-                              Aborted    => Aborted,
+                              Outcome    => Outcome,
                               Error_Msg  => Error_Msg);
+                           pragma Unreferenced (Outcome, Error_Msg);
                         end;
 
                         Emit_Diagnostics (Diags);
@@ -6310,7 +6339,7 @@ package body Aclida.CLI.Commands.Root_Command is
 
                      --  On_Validation_Success hooks (FUNC-HOOK-002)
                      declare
-                        Aborted   : Boolean;
+                        Outcome   : Hks.Hook_Outcome;
                         Error_Msg : String_Type;
                      begin
                         Hks.Execute_Hooks_At_Point
@@ -6318,10 +6347,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            Hook_Point => Hks.On_Validation_Success,
                            Command_Id => Resolved_Cmd_Id,
                            Context    => Context,
-                           Aborted    => Aborted,
+                           Outcome    => Outcome,
                            Error_Msg  => Error_Msg);
 
-                        if Aborted then
+                        if Outcome /= Hks.Outcome_Continue then
                            Emit_Hook_Rejection (Error_Msg);
                            return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                         end if;
@@ -6333,7 +6362,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      --  On_Finalize hooks (FUNC-HOOK-006)
                      --  Fires on all paths after handler completes
                      declare
-                        Aborted   : Boolean;
+                        Outcome   : Hks.Hook_Outcome;
                         Error_Msg : String_Type;
                      begin
                         Hks.Execute_Hooks_At_Point
@@ -6341,10 +6370,10 @@ package body Aclida.CLI.Commands.Root_Command is
                            Hook_Point => Hks.On_Finalize,
                            Command_Id => Resolved_Cmd_Id,
                            Context    => Context,
-                           Aborted    => Aborted,
+                           Outcome    => Outcome,
                            Error_Msg  => Error_Msg);
-                        --  Aborted is ignored for On_Finalize; it always runs
-                        pragma Unreferenced (Aborted, Error_Msg);
+                        --  Outcome is ignored for On_Finalize; it always runs
+                        pragma Unreferenced (Outcome, Error_Msg);
                      end;
                      Run_Finalized := True;
 
@@ -6499,7 +6528,7 @@ package body Aclida.CLI.Commands.Root_Command is
       if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
          declare
             Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
-            Aborted     : Boolean;
+            Outcome     : Hks.Hook_Outcome;
             Error_Msg   : String_Type;
          begin
             Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
@@ -6514,9 +6543,9 @@ package body Aclida.CLI.Commands.Root_Command is
                Hook_Point => Hks.On_Finalize,
                Command_Id => Root_Cmd.Root_Id,
                Context    => Fin_Context,
-               Aborted    => Aborted,
+               Outcome    => Outcome,
                Error_Msg  => Error_Msg);
-            pragma Unreferenced (Aborted, Error_Msg);
+            pragma Unreferenced (Outcome, Error_Msg);
          end;
       end if;
       return Code;

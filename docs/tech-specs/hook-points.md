@@ -189,18 +189,32 @@ with
 **Execution:**
 
 ```ada
+type Hook_Outcome is (Outcome_Continue, Outcome_Short_Circuit, Outcome_Error);
+type Hook_Scope   is (All_Scopes, Exact_Command_Scope);
+
 procedure Execute_Hooks_At_Point
   (Engine     : Aclida.CLI.Execution.Execution_Engine;
    Hook_Point : Hook_Point_Name;
    Command_Id : Aclida.CLI.Command.Command_Id;
    Context    : in out Aclida.CLI.Context.Execution_Context;
-   Aborted    : out Boolean;
-   Error_Msg  : out String_Type)
+   Outcome    : out Hook_Outcome;
+   Error_Msg  : out String_Type;
+   Scope      : Hook_Scope := All_Scopes)
 with
   Pre => Aclida.CLI.Context.Has_Command (Context);
 ```
 
-Rationale: `Execute_Hooks_At_Point` is the primitive used by `Root_Command.Run` and by `Execution.Execute_Command`. It filters the unified `Hook_Vector` for the given point, sorts by priority (global before per-command at same priority), and applies the category-specific short-circuit logic.
+Rationale: `Execute_Hooks_At_Point` is the primitive used by
+`Root_Command.Run` and by `Execution.Execute_Command`. It filters the unified
+`Hook_Vector` for the given point, iterates the already sorted registrations
+(global before per-command at the same priority), and applies the
+category-specific short-circuit logic. It reports the effective `Hook_Outcome`
+instead of a boolean, so an `Error` is never inferred from message text; a
+`Hook_Error` without a context message gets a generic diagnostic naming the
+point. One `Hook_Context` is created per call and shared by every hook of the
+point. `Exact_Command_Scope` restricts the pass to the hooks of `Command_Id`
+(global hooks excluded), which is how the post-resolution `On_Initialize`
+dispatch fires only the resolved subcommand's hooks.
 
 **Introspection (FUNC-HOOK-007):**
 
@@ -224,23 +238,24 @@ function Is_Global_Hook_Registered
 The following legacy APIs are **retained as subprogram renames or thin wrappers**:
 
 ```ada
---  Legacy types preserved
-subtype Pre_Run_Hook  is Aclida.CLI.Hooks.Hook_Procedure;
-subtype Post_Run_Hook is Aclida.CLI.Hooks.Hook_Procedure;
+--  Legacy profiles are the Hooks package access types
+subtype Pre_Run_Hook  is Aclida.CLI.Hooks.Legacy_Pre_Run_Hook;
+subtype Post_Run_Hook is Aclida.CLI.Hooks.Legacy_Post_Run_Hook;
 
---  Legacy registration wrappers
+--  Legacy registration wrappers append to the named-point registry
 procedure Register_Pre_Hook
-  (Engine : in out Execution_Engine; ...)
-   renames Aclida.CLI.Hooks.Register_Hook
-     (Hook_Point => On_Pre_Handler, ...);
+  (Engine : in out Execution_Engine; ...);   --  On_Pre_Handler entry
 
 procedure Register_Post_Hook
-  (Engine : in out Execution_Engine; ...)
-   renames Aclida.CLI.Hooks.Register_Hook
-     (Hook_Point => On_Post_Handler, ...);
+  (Engine : in out Execution_Engine; ...);  --  On_Post_Handler entry
 ```
 
-Rationale: Existing user code compiles unchanged. The wrappers map old calls to the new unified registration with the appropriate `Hook_Point_Name`.
+Rationale: Existing user code compiles unchanged. The wrappers adapt the
+legacy procedure profile into the unified registry at `On_Pre_Handler` /
+`On_Post_Handler`, so legacy and named hooks share one priority order. The
+adapter keeps the legacy stop rule: a legacy pre hook that sets an error or
+requests an exit stops the point (classified by the engine's `Has_Error` /
+`Should_Exit` checks), while legacy post hooks always continue.
 
 ### 4.3 Hook Execution Pipeline
 
