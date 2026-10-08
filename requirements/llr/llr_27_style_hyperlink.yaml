@@ -70,13 +70,17 @@ description:
   # --- FUNC-STYLE-032 ---
   3:
     text: |-
-      The style library shall consult ``Capabilities.Hyperlinks`` as a
-      ``Termicap.Hyperlinks.Hyperlinks_Result`` and branch on its ``Support``
-      field (a ``Hyperlinks_Support``) according to an exhaustive four-state
-      policy: ``Supported`` and ``Likely_Supported`` emit the OSC 8 sequence,
-      while ``Unknown`` is treated as ``Unsupported`` (no OSC 8 emitted, the
-      configured ``Fallback_Policy`` applied) and ``Unsupported`` likewise
-      applies the fallback; no other support values exist.
+      The style library shall consult ``Capabilities`` — its ``TTY_Stdout``
+      field, which records whether the destination is a terminal, and its
+      ``Hyperlinks`` ``Termicap.Hyperlinks.Hyperlinks_Result`` — and emit the
+      OSC 8 sequence only when the destination is a TTY (``TTY_Stdout`` is
+      True) and the ``Support`` field (a ``Hyperlinks_Support``) is
+      ``Supported``, the positively detected capability. ``Likely_Supported``
+      (a passive ``TERM``/``TERM_PROGRAM`` heuristic), ``Unknown`` and
+      ``Unsupported`` all apply the configured ``Fallback_Policy`` and never
+      emit OSC 8, whatever ``TERM`` says; no other support values exist. Both
+      ``Hyperlink`` and ``Try_Hyperlink`` branch through this single
+      destination-plus-detection decision.
     parent_req:
       - hlr_11_style.8
     verification: test
@@ -87,6 +91,7 @@ description:
       legacy: [FUNC-STYLE-032]
       priority: must
       status: implemented
+      decision: "gate tightened to the CONOPS 5.1 rule (TTY destination plus detected capability): only Supported on a TTY emits OSC 8; Likely_Supported/Unknown/Unsupported fall back (Track 2 W1 A1 (3))"
 
   # --- FUNC-STYLE-033 ---
   4:
@@ -188,13 +193,16 @@ description:
       where ``Hyperlink_Error_Record`` has ``Kind : Hyperlink_Error_Kind``
       (``Url_Contains_Control_Char`` or ``Url_Contains_ST_Sequence``) and
       ``Offending_Index : Natural`` — sharing the URL validation routine of
-      llr_27_style_hyperlink.7 and returning ``Ok (Output)`` byte-equal to the OSC 8
-      sequence when validation passes and support is ``Supported`` or
-      ``Likely_Supported``, ``Ok (Fallback_Output)`` with the same fallback
-      string when support is ``Unknown`` or ``Unsupported`` (a missing
-      capability is not a URL fault), and ``Err`` with the structured record
-      only when validation fails, while the total ``Hyperlink`` remains
-      unchanged in signature and silent-degradation semantics.
+      llr_27_style_hyperlink.7, returning ``Ok (Output)`` byte-equal to the OSC 8
+      sequence when validation passes and the emission gate of
+      llr_27_style_hyperlink.3 holds (the destination is a TTY and support is
+      ``Supported``), and ``Ok (Fallback_Output)`` with the same fallback
+      string when the gate does not hold — support is ``Likely_Supported``,
+      ``Unknown`` or ``Unsupported``, or the destination is not a TTY (a
+      missing capability is not a URL fault) — and ``Err`` with the
+      structured record only when validation fails, while the total
+      ``Hyperlink`` remains unchanged in signature and silent-degradation
+      semantics.
     parent_req:
       - hlr_11_style.8
     verification: test

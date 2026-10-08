@@ -1,0 +1,280 @@
+# W1-RE report — hyperlinks only on detected capability
+
+Packet: `workflow/track2-review-campaign/W1-RE-packet.md`
+Branch: `track2/w1-re-hyperlinks` (base `f77671b`, from `c8af440`)
+Status: **all gates green** — commit `fix(style): ...` on this branch.
+
+---
+
+## 1. Root cause (investigated on the unmodified tree)
+
+Two independent defects combined on the help/demo path:
+
+**(a) The emission decision never consulted the destination TTY.**
+`Aclida.Style.Hyperlink` and `Aclida.Style.Try_Hyperlink`
+(`libs/style/src/aclida-style.adb`, old lines 971-997 and 1004-1033) decided
+from one expression only:
+
+```ada
+Support   : constant Termicap.Hyperlinks.Hyperlinks_Support := Capabilities.Hyperlinks.Support;
+Emit_OSC8 : constant Boolean :=
+  Support = Supported or else Support = Likely_Supported;
+```
+
+`Capabilities.TTY_Stdout` was never read. The capabilities record carries the
+destination TTY state, but the emission path ignored it, so any caller that
+handed in a capabilities record with a positive support value got OSC 8 even
+when stdout was a pipe.
+
+**(b) `Likely_Supported` counted as "the terminal supports hyperlinks".**
+`Likely_Supported` is Termicap's *passive heuristic* (a `TERM` /
+`TERM_PROGRAM` match). `../termicap/src/termicap-hyperlinks.ads` documents the
+four states, and `../termicap/src/posix/termicap-capabilities.adb` shows the
+base `Detect`/`Get` path calls only `Classify_Hyperlinks_Support`, which can
+return `Unsupported`, `Likely_Supported` or `Unknown` — never `Supported`.
+Only `Detect_Full`/`Get_Full` refines `Likely_Supported` through
+`Refine_With_XTVERSION` to `Supported` (positive, version-gated detection).
+Treating the passive guess as support is what made `TERM=xterm-256color`
+produce OSC 8 when stdout was captured.
+
+The demo `libs/cli/examples/help_styles_demo/src/help_styles_demo_main.adb`
+did call the framework path (`Capabilities := Termicap.Capabilities.Get`, a
+constant at program start), so it did **not** bypass detection — the gate was
+missing inside `Aclida.Style`, and `Get` returned `Likely_Supported` for the
+xterm identity. It needs no change.
+
+Direct reproduction (stdout piped, so not a TTY), **before** the fix:
+
+```
+$ TERM=xterm-256color ./bin/help_styles_demo_main | grep Hyperlink | cat -v
+Hyperlink:              ^[]8;;https://github.com/aclida-cli/aclida^[\aclida^[]8;;^[\
+$ TERM=dumb ./bin/help_styles_demo_main | grep Hyperlink | cat -v
+Hyperlink:              aclida
+```
+
+After the fix both `TERM` values give `Hyperlink:              aclida`.
+
+Why the e2e missed it: the non-terminal scenario in
+`libs/cli/examples/help_styles_demo/tests/help_styles_demo.md` only checks
+`does not contain ^[[` — an OSC 8 introducer is `ESC ]`, not `ESC [`, so the
+CSI filter never saw it. The defect's oracle is the default scenario's exact
+`Hyperlink:              aclida` match, which the OSC 8 bytes break.
+
+## 2. Fix (Aclida only)
+
+One decision function, used by both entry points — no duplicated
+`Support = ...` expression remains:
+
+```ada
+--  libs/style/src/aclida-style.adb
+function Has_Detected_Hyperlinks
+  (Capabilities : Termicap.Capabilities.Terminal_Capabilities) return Boolean is
+begin
+   return Capabilities.TTY_Stdout and then Capabilities.Hyperlinks.Support = Termicap.Hyperlinks.Supported;
+end Has_Detected_Hyperlinks;
+```
+
+`Hyperlink` and `Try_Hyperlink` now both set
+`Emit_OSC8 : constant Boolean := Has_Detected_Hyperlinks (Capabilities);`.
+The gate is: destination is a TTY (`TTY_Stdout`) **and** support is the
+positively detected `Supported`. `Likely_Supported`, `Unknown` and
+`Unsupported` render the fallback. The `TTY_Stdout` field is the destination
+indicator the framework already resolves: every live capability snapshot on
+these paths comes from `Termicap.Capabilities.Get` (stdout stream), including
+the `Forced_Color_Caps`/`Plain_Caps` rebuilds in
+`aclida-cli-help-formatters.adb` and `aclida-cli-errors.adb`, which copy
+`TTY_Stdout` through.
+
+No CLI call site changed: `aclida-cli-help-formatters.adb` (~365) calls
+`Aclida.Style.Hyperlink`, so it inherits the gate. The errors package builds
+capability snapshots but does not emit hyperlinks today; the demo uses the
+framework `Get` path.
+
+### Files changed
+
+| File | Change |
+|---|---|
+| `libs/style/src/aclida-style.adb` | new `Has_Detected_Hyperlinks` gate; both entry points use it |
+| `libs/style/src/aclida-style.ads` | package-header duty note for the gate |
+| `libs/style/tests/src/aclida_style_test_support.{ads,adb}` | `Make_Caps` gains `TTY_Stdout : Boolean := True` |
+| `libs/style/tests/src/aclida_style_builder_tests.adb` | local `renames` spec updated |
+| `libs/style/tests/src/aclida_style_hyperlink_tests.adb` | Likely now falls back; new Supported + non-TTY (total and Result); new tags |
+| `libs/style/examples/hyperlink_fallback/src/hyperlink_fallback.adb` | four-state demo gains a Supported-non-TTY row; Likely row now plain |
+| `libs/style/examples/hyperlink_fallback/tests/hyperlink_fallback.md` | scenario asserts the amended policy (see §5) |
+| `requirements/llr/llr_27_style_hyperlink.yaml` | FUNC-STYLE-032 and FUNC-STYLE-037 amended |
+| `docs/requirements-migration-map.md` | regenerated by `gmake validate-reqs` (shows the new `decision`) |
+
+### Requirement ids touched
+
+- `llr_27_style_hyperlink.3` (FUNC-STYLE-032): now specifies the
+  destination-plus-detection gate; `meta.decision` cites CONOPS §5.1 and
+  Track 2 W1 A1 (3).
+- `llr_27_style_hyperlink.8` (FUNC-STYLE-037): `Try_Hyperlink` follows the
+  same gate; a non-TTY destination is not a URL fault (still `Ok` fallback).
+- Parent HLR `hlr_11_style.8` already says "when the terminal supports
+  hyperlinks"; no LLR/HLR split or new statement was needed. `conops.md` was
+  not touched.
+
+## 3. Behavior change for real terminals (plainly)
+
+Only `Supported` emits OSC 8. `Supported` is produced **only** by the full
+detection path, `Termicap.Capabilities.Get_Full` / `Detect_Full`, after
+`Refine_With_XTVERSION` confirms the emulator and version. The base
+`Get`/`Detect` path used by the CLI today never returns `Supported`, so:
+
+> **Every terminal that was previously getting hyperlinks through the base
+> capability path now loses them.** That includes all the terminals Termicap
+> classifies `Likely_Supported` by passive heuristic: Alacritty, foot,
+> Ghostty, iTerm2, JediTerm, kitty, Konsole, mintty, VSCode, VTE, Warp,
+> Windows Terminal, WezTerm, and Xterm — plus any terminal whose XTVERSION
+> would have promoted it. They fall back to the plain label until the CLI
+> resolves capabilities through `Get_Full`/`Detect_Full` (the positive
+> `Supported` path), which is the human's "emit only on detected capability".
+
+This is the intended consequence of A1 (3), not a regression in the gate: the
+gate is correct, and the capability source is the next lever. No terminal is
+wrongly *receiving* OSC 8 after this change.
+
+## 4. Baseline reproduction (tests first)
+
+The new tests were written before the body change and run against the
+unmodified `libs/style/src/aclida-style.adb` (restored from `HEAD` for the
+log):
+
+```
+FAIL Style Hyperlink Tests : Hyperlink: Likely_Supported falls back (no OSC 8)
+FAIL Style Hyperlink Tests : Hyperlink: Supported on a non-TTY falls back (no OSC 8)
+FAIL Style Hyperlink Tests : Try_Hyperlink: Supported on a non-TTY returns Ok fallback
+
+Total Tests Run:   174
+Successful Tests:  171
+Failed Assertions: 3
+Unexpected Errors: 0
+```
+
+The same suite passes 174/174 with the fix. Tags: `llr_27_style_hyperlink.3`
+on the total-form tests, `llr_27_style_hyperlink.8` on the `Try_Hyperlink`
+tests.
+
+## 5. Note on `hyperlink_fallback` e2e
+
+The style example's scenario encoded the old policy ("LikelySupp … gets an
+OSC 8 hyperlink"). The packet forbids editing the *defect's* scenario
+(`help_styles_demo`, untouched) to make it pass. This is a different scenario
+that is itself a test of the amended LLR: it was updated to assert the new
+behavior (`LikelySupp` and `Supported-NoTTY` plain), and it gained a
+Supported-non-TTY assertion. No assertion was deleted or weakened; no `TERM`
+was forced anywhere; the emission decision is the only fix.
+
+## 6. Gates
+
+Command tails as run on the final tree. `shared.gpr:3:09: warning: there are
+no sources of language "Ada" in this project` is a pre-existing gprbuild
+project warning (it appears on the base tree too); it is not a compiler
+diagnostic on a compiled unit. `grep -iE "error|warning"` on G1 also matches
+the `[Ada] aclida-errors.adb` echo lines.
+
+### G1a — `cd libs/style && alr build`
+
+```
+   [archive]      libaclida_style.a
+   [index]        libaclida_style.a
+Success: Build finished successfully in 1.37 seconds.
+exit=0
+```
+
+Zero Ada compiler messages (only the pre-existing `shared.gpr` project warning).
+
+### G1b — `cd libs/cli && alr build`
+
+```
+   [archive]      libaclida_cli.a
+   [index]        libaclida_cli.a
+Success: Build finished successfully in 10.10 seconds.
+exit=0
+```
+
+### G2 — `libs/style` test suite
+
+```
+Total Tests Run:   174
+Successful Tests:  174
+Failed Assertions: 0
+Unexpected Errors: 0
+exit=0
+```
+
+### G3 — `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests`
+
+```
+Total Tests Run:   1938
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+exit=0
+```
+
+### G4 — `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`
+
+```
+Successful Tests:  1938
+Failed Assertions: 0
+Unexpected Errors: 0
+ok: backend wide_wide_string — 1938 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+exit=0
+```
+
+### G5a — `TERM=xterm-256color tools/run_e2e.sh`
+
+```
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+exit=0
+```
+
+28 scenario dirs `ok`, 0 `FAIL`.
+
+### G5b — `TERM=dumb tools/run_e2e.sh`
+
+```
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+exit=0
+```
+
+28 scenario dirs `ok`, 0 `FAIL`. The defect's own oracle is identical under
+both `TERM` values.
+
+### G6a — `gmake validate-reqs`
+
+```
+status undetermined (meta.status_note): 0
+violations: 0
+map written: …/docs/requirements-migration-map.md
+uv run … reqs trace --complete --layers CONOPS,HLR,LLR --chain …/requirements/trace_chain.yaml
+52 file(s): 0 error(s), 0 warning(s)
+exit=0
+```
+
+### G6b — `gmake trace-check`
+
+```
+/Users/…/obj/analysis/test_inventory.json: 122 packages, 2482 checks from 4 inventories
+uv run … reqs trace --complete --chain …/requirements/trace_chain.yaml
+52 file(s): 0 error(s), 0 warning(s)
+exit=0
+```
+
+## 7. DO NOT compliance
+
+- No merge/rebase/push, `main` untouched, `../termicap` untouched, no
+  `config/*_config.*`, lockfiles or `requirements/conops.md` edits.
+- No `pragma Assume`, `Annotate … Assume`, suppressed checks, `Warnings (Off)`,
+  new exception handlers, or `Ada.Text_IO` outside the ADR-0019 allowlist (the
+  style example already used it and only gained a capability row).
+- No test deleted, skipped or weakened; the Likely scenario was retargeted to
+  the amended requirement, and a non-TTY assertion was added.

@@ -25,7 +25,10 @@
 --     * Default_Style constant and New_Style constructor (FUNC-STYLE-011).
 --     * Merge for parent/child style composition (FUNC-STYLE-016).
 --     * Render: capability-aware SGR emission (FUNC-STYLE-020 .. 028).
---     * Hyperlink and Try_Hyperlink for OSC 8 emission (FUNC-STYLE-030 .. 037).
+--     * Hyperlink and Try_Hyperlink for OSC 8 emission (FUNC-STYLE-030 .. 037);
+--       one destination-plus-detection gate emits OSC 8 only when
+--       Capabilities.TTY_Stdout is True and hyperlink Support is
+--       Supported (CONOPS 5.1, FUNC-STYLE-032).
 --     * Strip_Ansi tolerant ANSI parser (FUNC-STYLE-040 .. 046).
 --     * Visible_Width Unicode-aware measurement (FUNC-STYLE-050 .. 052).
 --     * Hex convenience constructor for #RRGGBB / #RGB (FUNC-STYLE-005).

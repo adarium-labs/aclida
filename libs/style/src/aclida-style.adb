@@ -964,6 +964,24 @@ package body Aclida.Style is
    end Build_OSC8;
 
    ---------------------------------------------------------------------------
+   --  Hyperlink emission gate
+   ---------------------------------------------------------------------------
+
+   --  The single decision used by Hyperlink and Try_Hyperlink.  OSC 8 is
+   --  emitted only when the destination is a TTY (Capabilities.TTY_Stdout)
+   --  and the terminal is positively known to support hyperlinks
+   --  (Support = Supported).  A passive environment heuristic
+   --  (Likely_Supported), the absence of evidence (Unknown), and a known
+   --  absence of support (Unsupported) all render the plain fallback, so a
+   --  captured or piped destination never receives OSC 8 whatever TERM
+   --  says.  See llr_27_style_hyperlink.3 and CONOPS 5.1.
+   --  @relation(FUNC-STYLE-032)
+   function Has_Detected_Hyperlinks (Capabilities : Termicap.Capabilities.Terminal_Capabilities) return Boolean is
+   begin
+      return Capabilities.TTY_Stdout and then Capabilities.Hyperlinks.Support = Termicap.Hyperlinks.Supported;
+   end Has_Detected_Hyperlinks;
+
+   ---------------------------------------------------------------------------
    --  Hyperlink — Total Form
    --  @relation(FUNC-STYLE-031..036)
    ---------------------------------------------------------------------------
@@ -974,9 +992,7 @@ package body Aclida.Style is
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Fallback_Policy : Hyperlink_Fallback := Plain_Text) return String_Type
    is
-      Support   : constant Termicap.Hyperlinks.Hyperlinks_Support := Capabilities.Hyperlinks.Support;
-      Emit_OSC8 : constant Boolean :=
-        Support = Termicap.Hyperlinks.Supported or else Support = Termicap.Hyperlinks.Likely_Supported;
+      Emit_OSC8 : constant Boolean := Has_Detected_Hyperlinks (Capabilities);
 
       Kind      : Hyperlink_Error_Kind;
       Bad_Index : Natural;
@@ -1007,9 +1023,7 @@ package body Aclida.Style is
       Capabilities    : Termicap.Capabilities.Terminal_Capabilities;
       Fallback_Policy : Hyperlink_Fallback := Plain_Text) return Hyperlink_Result
    is
-      Support   : constant Termicap.Hyperlinks.Hyperlinks_Support := Capabilities.Hyperlinks.Support;
-      Emit_OSC8 : constant Boolean :=
-        Support = Termicap.Hyperlinks.Supported or else Support = Termicap.Hyperlinks.Likely_Supported;
+      Emit_OSC8 : constant Boolean := Has_Detected_Hyperlinks (Capabilities);
 
       Kind      : Hyperlink_Error_Kind;
       Bad_Index : Natural;
