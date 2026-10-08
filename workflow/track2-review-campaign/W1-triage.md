@@ -174,6 +174,26 @@ test red on base `e62d8e6`; common 89/89 (orchestrator re-run), CLI
 1938/1938, 2 backends, trace-check green; diff scan clean. Re-review
 **SHIPS**, 0 findings → RC2-N1 closed.
 
+W1-RC5 (A4, RRC3-F1/F2, orchestrator inline): `794c2da` + report `17f14ea`
+— `radix_literals` already accepts a leading sign on every form (no library
+change); new derived cross-width routine (12 values × decimal / signed hex /
+signed Ada-based × 3 entry points); common 90/90, trace-check clean, warning
+count unchanged. Re-review **SHIPS**, 0 findings → **conversion line closed**
+(W1-RC, RC2, RC3, RC4, RC5).
+
+Dry-run integration (`dryrun/track2-w1-integration`, worktree
+`~/.paseo/worktrees/17iq30tk/dryrun-w1-int`, NOT main): merged the
+lexer/parser line (`a1aaf5b`) and R0/R1 (`a91f597`). Conflicts: one hunk in
+`root_command.adb` (parse-error dispatch — kept the W1-RD dispatch with
+R0-3's `Usage_Code (Root_Cmd, Cmd.Path_Leaf (Classified_Path))`), plus a
+semantic one git did not flag (W1-RA2's collector overflow called the
+removed one-argument `Usage_Code (Root_Cmd)` → `Usage_Code (Root_Cmd,
+Resolved_Cmd_Id)`); migration map regenerated. Result: CLI 1980/1980,
+validate-reqs and trace-check 0 errors. Pre-existing on main (not touched by
+any branch, for W3/W4): `libs/cli/tests/src/aclida_error_tests.adb` emits
+`(style) two spaces required [-gnatyc]` warnings (test crate not built with
+-gnatwe).
+
 RRC2-F2 (P2, high, terra-rereview, CONFIRMED): `aclida-conversion.ads` ~180
 package comment "Converts via Long_Float and checks range constraints"
 contradicts the new exact-conversion contract under `To_Fixed`.
