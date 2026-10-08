@@ -177,7 +177,8 @@ is
    ---------------------------------------------------------------------------
 
    --  Generic function for converting String_Type to fixed-point types
-   --  Converts via Long_Float and checks range constraints
+   --  Converts the numeral exactly (no Long_Float intermediate) and
+   --  range-checks it against Fixed_Type'First .. Fixed_Type'Last
    generic
       type Fixed_Type is delta <>;
    package Fixed_Point_Conversion is

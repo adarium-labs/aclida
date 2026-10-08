@@ -314,3 +314,101 @@ Both manifests were restored on exit (`git status` shows no manifest change).
 ```
 52 file(s): 0 error(s), 0 warning(s)
 ```
+
+## W1-RC3
+
+Follow-up batch on top of `3161d1f` (W1-RC2): RRC2-F1 and RRC2-F2. Scope: the
+conversion tests and the conversion spec comment only; no library behavior
+change, no `alire.toml`/`config`/lockfile/`requirements` touch.
+
+### RRC2-F1 — boundary images derived from the target type (P2)
+
+`libs/common/tests/src/aclida_conversion_tests.adb`:
+
+- Removed the hard-coded 64-bit boundary literals (`HEX_LL_LAST_IMAGE`,
+  `HEX_LL_ABOVE_IMAGE`, `ADA_LL_LAST_IMAGE`, `ADA_LL_ABOVE_IMAGE`) and the
+  `Radix_Case` / `RADIX_BOUND_AND_ABOVE` / `RADIX_ALL_REJECTED` tables.
+- Removed `Long_Integer_Above_Last` / `Long_Integer_Below_First`, whose
+  `Long_Integer'Size < Long_Long_Integer'Size` branches (and 64-bit fallback
+  literals) decided the expectation, plus the `Long_Is_64` local in the
+  `Long_Integer` radix test.
+- Added a test-local base-16 renderer (`Base_16_Digits`, built on
+  `Big_Integers.To_String (Base => 16)`, exposed as `0x…` / `16#…#` through
+  `Hex_Image` / `Ada_Based_Image`) and a generic `Integer_Boundary_Images`
+  package instantiated for `Integer`, `Long_Integer` and `Long_Long_Integer`.
+  Every integer image (decimal, hex, Ada-based; bound and one past, lower
+  bound − 1) is now computed from the type's own `'First`/`'Last` with
+  `Ada.Numerics.Big_Numbers.Big_Integers`, so the tests follow any target
+  width; no `'Size` branching remains.
+
+Cases, before → after (none lost):
+
+| Entry point | Before (W1-RC2) | After |
+|---|---|---|
+| `To_Long_Long_Integer` decimal | `'Last`/`'First`/`'Last+1`/`'First−1` from 64-bit literals | same cases from `Long_Long_Images` |
+| `To_Long_Integer` decimal | `'Last`/`'First` from `'Image`; `±1` via `'Size` branching | same cases from `Long_Images` |
+| `To_Integer` decimal | `'Last`/`'First`/`±1` (`Long_Long_Integer` arithmetic) | same cases from `Integer_Images` |
+| hex / Ada-based through `Long_Long_Integer` | bound in, one past out (64-bit literals) | same cases from `Long_Long_Images` |
+| hex / Ada-based through `Long_Integer` | bound/one-past via `'Size` predicate | same cases from `Long_Images` |
+| hex / Ada-based through `Integer` | 64-bit literals all rejected | bound in, one past out from `Integer_Images` |
+| `To_Fixed` delta 2**-32 | `'Last` in, `2**31` out | unchanged |
+| `To_Fixed` Small 1.0 | `2**60−1` in, `2**60` out | unchanged |
+| `To_Fixed` Deci (Small 0.1) | `'First`/`'Last` in, one Small out | unchanged |
+| non-generic trim | regression guard | unchanged |
+
+Fixed-point inputs keep their exact decimal bounds: fixed point is exact and
+implementation-independent, unlike integer widths, and the expectations are
+still compared against `'First`/`'Last`.
+
+### RRC2-F2 — stale fixed-point comment (P3)
+
+`libs/common/src/aclida-conversion.ads`: the package-level fixed-point comment
+`--  Converts via Long_Float and checks range constraints` now states the exact
+behavior, consistent with the `To_Fixed` comment: "Converts the numeral
+exactly (no Long_Float intermediate) and range-checks it against
+`Fixed_Type'First .. Fixed_Type'Last`".
+
+### Gate outputs
+
+#### 1. `cd libs/common && alr build` and `alr build --release`
+
+```
+===== DEBUG BUILD =====
+Note: Building aclida_common=0.1.0-dev/aclida_common.gpr...
+Success: Build finished successfully in 0.60 seconds.
+===== RELEASE BUILD =====
+Note: Building aclida_common=0.1.0-dev/aclida_common.gpr...
+Success: Build finished successfully in 0.59 seconds.
+```
+
+Zero compiler messages (no warnings, no errors) in either mode.
+
+#### 2. libs/common tests
+
+```
+===== COMMON TESTS RUN =====
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Long_Long_Integer 'Last/'First and 'Last + 1
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Long_Integer 'Last/'First and 'Last + 1
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Integer 'Last/'First and 'Last +/- 1
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Fixed delta 2**-32: 'Last in, 2**31 out
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Fixed Small 1.0: 2**60-1 in, 2**60 out
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Long_Long_Integer: big hex/Ada-based bound and one past
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Long_Integer: big hex/Ada-based bound and one past
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Integer: hex/Ada-based bound and one past
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Fixed Small 0.1: 'First/'Last in, one Small out
+OK Exact Integer and Fixed-Point Boundaries (llr_9_val.20) : Non-generic integer conversions trim surrounding spaces
+
+Total Tests Run:   88
+Successful Tests:  88
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+88 tests, unchanged from W1-RC2 (the refactor derives images in place, it does
+not add routines).
+
+#### 3. `gmake trace-check`
+
+```
+52 file(s): 0 error(s), 0 warning(s)
+```
