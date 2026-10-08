@@ -8,6 +8,7 @@
 --  Requirements Verification:
 --    @relation(FUNC-VAL-012) @relation(FUNC-VAL-013)
 
+with Ada.Assertions;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Validation;
@@ -135,6 +136,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Condition_To_String (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Condition_Get_Primary_Option (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Condition_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Condition_Combinators_Reject_Null (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Condition_Test) return AUnit.Message_String is
@@ -170,6 +172,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
         (T, (Test_Condition_Get_Primary_Option'Access, AUnit.Format ("Get primary option name")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Condition_Argument_Access'Access, AUnit.Format ("Create conditions from Argument_Access")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Condition_Combinators_Reject_Null'Access,
+          AUnit.Format ("Condition combinators reject a null child (T9)")));
    end Register_Tests;
 
    procedure Test_Present_Condition_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -361,6 +367,55 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
          "Condition from Argument_Access should have correct name");
    end Test_Condition_Argument_Access;
 
+   --  T9: a combinator refuses a null child at the faulty call, through its
+   --  contract, instead of failing later inside evaluation.
+   procedure Test_Condition_Combinators_Reject_Null (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.14
+      pragma Unreferenced (T);
+      pragma Assertion_Policy (Pre => Check);
+      Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
+      Raised_And   : Boolean := False;
+      Raised_Or    : Boolean := False;
+      Raised_Not   : Boolean := False;
+   begin
+      begin
+         declare
+            Ignored : constant Cond_If.Condition_Interface_Ref := Cond.Make_And_Condition (null, Present_Cond);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_And := True;
+      end;
+      begin
+         declare
+            Ignored : constant Cond_If.Condition_Interface_Ref := Cond.Make_Or_Condition (Present_Cond, null);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_Or := True;
+      end;
+      begin
+         declare
+            Ignored : constant Cond_If.Condition_Interface_Ref := Cond.Make_Not_Condition (null);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_Not := True;
+      end;
+      Assert (Raised_And, "Make_And_Condition must reject a null child at the call");
+      Assert (Raised_Or, "Make_Or_Condition must reject a null child at the call");
+      Assert (Raised_Not, "Make_Not_Condition must reject a null child at the call");
+   end Test_Condition_Combinators_Reject_Null;
+
    ---------------------------------------------------------------------------
    --  Test Case: Concrete Effects
    ---------------------------------------------------------------------------
@@ -406,6 +461,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    procedure Test_Or_Effect_To_String (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Or_Effect_Get_Refs (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Effects_Of_Any_Size (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Effect_Combinators_Reject_Null (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Effect_Test) return AUnit.Message_String is
@@ -474,6 +530,10 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Or_Effect_To_String'Access, AUnit.Format ("OR effect To_String")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Or_Effect_Get_Refs'Access, AUnit.Format ("OR effect Get_Referenced_Arguments")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Effect_Combinators_Reject_Null'Access,
+          AUnit.Format ("Effect combinators reject a null child (T9)")));
    end Register_Tests;
 
    procedure Test_Must_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -891,6 +951,42 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    begin
       Assert (Refs'Length = 2, "OR effect should reference both arguments");
    end Test_Or_Effect_Get_Refs;
+
+   --  T9: an effect combinator refuses a null child at the faulty call.
+   procedure Test_Effect_Combinators_Reject_Null (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.15
+      pragma Unreferenced (T);
+      pragma Assertion_Policy (Pre => Check);
+      Left       : constant Eff_If.Effect_Interface_Ref :=
+        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Raised_And : Boolean := False;
+      Raised_Or  : Boolean := False;
+   begin
+      begin
+         declare
+            Ignored : constant Eff_If.Effect_Interface_Ref := Eff.Make_And_Effect (null, Left);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_And := True;
+      end;
+      begin
+         declare
+            Ignored : constant Eff_If.Effect_Interface_Ref := Eff.Make_Or_Effect (Left, null);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised_Or := True;
+      end;
+      Assert (Raised_And, "Make_And_Effect must reject a null child at the call");
+      Assert (Raised_Or, "Make_Or_Effect must reject a null child at the call");
+   end Test_Effect_Combinators_Reject_Null;
 
    ---------------------------------------------------------------------------
    --  Test Case: Typed Rules

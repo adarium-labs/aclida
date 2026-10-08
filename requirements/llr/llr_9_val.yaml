@@ -316,9 +316,7 @@ description:
       example ``Present (Age_Option) and Age_Constraints.Less_Than (18)``.
     parent_req:
       - hlr_3_cli_validation.6
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Validation.Concrete_Conditions
     meta:
@@ -337,9 +335,7 @@ description:
       composite effects combining several effects with the AND operator.
     parent_req:
       - hlr_3_cli_validation.6
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Validation.Concrete_Effects
     meta:

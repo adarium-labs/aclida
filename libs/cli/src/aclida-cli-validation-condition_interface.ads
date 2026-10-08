@@ -81,7 +81,12 @@ package Aclida.CLI.Validation.Condition_Interface is
    --
    --     Condition : Condition_Interface_Ref := Make_Less_Than_Condition(...);
    --     Result    : Boolean := Evaluate(Condition.all, Is_Present'Access, Get_Value'Access);
-   type Condition_Interface is interface;
+   --
+   --  This is an abstract tagged type (not an Ada interface) so that the
+   --  obsolescent intermediate primitives below can carry neutral defaults:
+   --  an Ada interface function primitive must be abstract, which would force
+   --  every application type to implement primitives the framework never calls.
+   type Condition_Interface is abstract tagged null record;
 
    --  Pointer to condition interface for polymorphic storage
    type Condition_Interface_Ref is access all Condition_Interface'Class;
@@ -117,13 +122,16 @@ package Aclida.CLI.Validation.Condition_Interface is
 
    --  Returns the primary option name this condition checks.
    --
-   --  Used for error message generation to identify which option triggered
-   --  a constraint violation. For compound conditions (And/Or), returns
-   --  the name of the first/primary option.
+   --  OBSOLESCENT: not used by the framework; kept for source compatibility.
+   --  Diagnostics now go through Describe / Collect_Involved (ADR-0030,
+   --  ADR-0033), and this primitive has no consumer outside its own
+   --  overrides.  The default returns Empty_String, so an application-defined
+   --  condition that does not override it compiles unchanged.  Existing
+   --  concrete overrides keep dispatching.
    --
    --  @param Self The condition instance
-   --  @return The option name, or empty string for complex conditions
-   function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type is abstract;
+   --  @return The option name, or empty string
+   function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Involved Arguments (ADR-0030, FUNC-DIAG-007)

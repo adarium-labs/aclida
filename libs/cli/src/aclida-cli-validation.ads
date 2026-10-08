@@ -140,7 +140,18 @@ is
    --  Validator Chain
    ---------------------------------------------------------------------------
 
-   --  A chain of validators to be applied in sequence
+   --  A chain of validators to be applied in sequence.
+   --
+   --  Relation to Add_Validator: a chain is the explicit, reusable form of
+   --  custom value validation.  Add_Validator (on an argument) attaches one
+   --  validator to one argument; Validator_Chain bundles several string
+   --  validators that can be run together with Validate_All (collect every
+   --  error) or Validate_First_Failure, decoupled from any argument.  Use
+   --  Add_Validator for a single per-argument rule; use a chain when the same
+   --  set of value checks is applied in several places or unit-tested on its
+   --  own.  A chain is not attached to an argument directly: the framework's
+   --  arguments take validators through Add_Validator, so build the chain and
+   --  either call Validate_All yourself or add its validators individually.
    type Validator_Chain is private;
 
    --  Creates an empty validator chain
@@ -211,13 +222,22 @@ is
    --  Adds a parameterized validator to the chain
    procedure Add_String_Validator (Chain : in out Validator_Chain; Validator : Parameterized_Validator);
 
-   --  Creates a Max_Length validator with specified maximum
+   --  Creates a Max_Length validator with specified maximum.
+   --
+   --  Migration (RRB-F1): these factories used to return a
+   --  String_Validator_Function (``V := Make_Max_Length_Validator (10);
+   --  V.all (S)``); they now return a self-contained
+   --  Parameterized_Validator.  Apply it with ``Apply (V, S)`` or add it to a
+   --  chain with ``Add_String_Validator (Chain, V)``.  This removes the
+   --  shared-slot aliasing of the old form.
    function Make_Max_Length_Validator (Max : Positive) return Parameterized_Validator;
 
-   --  Creates a Min_Length validator with specified minimum
+   --  Creates a Min_Length validator with specified minimum (same migration
+   --  as Make_Max_Length_Validator: use Apply or Add_String_Validator).
    function Make_Min_Length_Validator (Min : Positive) return Parameterized_Validator;
 
-   --  Creates a pattern validator with specified pattern
+   --  Creates a pattern validator with specified pattern (same migration as
+   --  Make_Max_Length_Validator: use Apply or Add_String_Validator).
    function Make_Pattern_Validator (Pattern : String_Type) return Parameterized_Validator;
 
 private

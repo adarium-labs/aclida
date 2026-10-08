@@ -208,18 +208,10 @@ package body Aclida.CLI.Validation.Typed_Rules is
          return Validation_Success;
       end if;
 
-      --  Evaluate the effect
-      --  Note: Effect.Evaluate takes Effect_Interface.Argument_Value_Function
-      --  but we have Condition_Interface.Argument_Value_Function.
-      --  Since both types are identical (access to function returning String),
-      --  we can safely convert through null check.
+      --  Evaluate the effect.  Effect_Interface.Argument_Value_Function is the
+      --  same type as the condition's (N3), so the callbacks forward directly.
       declare
-         use type Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function;
-         Effect_Get_Value : constant Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function :=
-           (if Get_Value /= null
-            then Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function (Get_Value)
-            else null);
-         Effect_Result    : constant Validation_Result := R.Effect.Evaluate (Is_Present, Effect_Get_Value);
+         Effect_Result : constant Validation_Result := R.Effect.Evaluate (Is_Present, Get_Value);
       begin
          if Single_Results.Is_Success (Effect_Result) then
             return Validation_Success;

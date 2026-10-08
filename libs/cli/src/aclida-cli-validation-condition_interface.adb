@@ -12,6 +12,19 @@ package body Aclida.CLI.Validation.Condition_Interface is
 
    use type Aclida.CLI.Arguments.Nullable_Argument_Access;
 
+   ---------------------------------------------------------------------------
+   --  Obsolescent interface defaults (T8)
+   ---------------------------------------------------------------------------
+
+   --  Not used by the framework; the neutral default saves application
+   --  condition types from implementing it.  The concrete conditions still
+   --  override it for source compatibility.
+   function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return Empty_String;
+   end Get_Primary_Option_Name;
+
    procedure Add (List : in out Involvement_List; Arg : Argument_Access; Role : Involvement_Role) is
       Handle : constant Aclida.CLI.Arguments.Nullable_Argument_Access :=
         Aclida.CLI.Arguments.Nullable_Argument_Access (Arg);

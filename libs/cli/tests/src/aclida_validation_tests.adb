@@ -11,7 +11,12 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
+with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation;
+with Aclida.CLI.Validation.Condition_Interface;
+with Aclida.CLI.Validation.Concrete_Conditions;
+with Aclida.CLI.Validation.Concrete_Effects;
+with Aclida.CLI.Validation.Effect_Interface;
 
 package body Aclida_Validation_Tests is
 
@@ -642,6 +647,111 @@ package body Aclida_Validation_Tests is
    end Test_Five_Max_Length_Validators_Independent;
 
    ---------------------------------------------------------------------------
+   --  Application-defined conditions and effects (T8)
+   --
+   --  The obsolescent primitives (Get_Primary_Option_Name and
+   --  Get_Referenced_Arguments) carry neutral defaults, so an application type
+   --  that overrides neither still compiles and evaluates.  This section
+   --  compiles only under that contract.
+   ---------------------------------------------------------------------------
+
+   package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+   package Cond    renames Aclida.CLI.Validation.Concrete_Conditions;
+   package Eff_If  renames Aclida.CLI.Validation.Effect_Interface;
+   package Eff     renames Aclida.CLI.Validation.Concrete_Effects;
+   package Args    renames Aclida.CLI.Arguments;
+
+   --  An application condition that implements only the live contract.
+   type Application_Condition is new Cond_If.Condition_Interface with null record;
+
+   overriding
+   function Evaluate
+     (Self       : Application_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is (True);
+
+   overriding
+   function To_String (Self : Application_Condition) return String_Type
+   is (To_String_Type ("application condition"));
+
+   --  An application effect that implements only the live contract.
+   type Application_Effect is new Eff_If.Effect_Interface with null record;
+
+   overriding
+   function Evaluate
+     (Self       : Application_Effect;
+      Is_Present : not null Eff_If.Argument_Present_Function;
+      Get_Value  : Eff_If.Argument_Value_Function := null) return Validation_Result
+   is (Validation_Success);
+
+   overriding
+   function To_String (Self : Application_Effect) return String_Type
+   is (To_String_Type ("application effect"));
+
+   function Always_Absent (Argument_Ref : Args.Argument_Access) return Boolean is
+      pragma Unreferenced (Argument_Ref);
+   begin
+      return False;
+   end Always_Absent;
+
+   type Application_Interface_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Application_Interface_Test) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Application_Interface_Test);
+
+   procedure Test_Application_Condition_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Application_Effect_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Application_Interface_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Application Interface Defaults Tests");
+   end Name;
+
+   overriding
+   procedure Register_Tests (T : in out Application_Interface_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Application_Condition_Compiles_And_Evaluates'Access,
+          AUnit.Format ("Application condition compiles without obsolescent primitive (T8)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Application_Effect_Compiles_And_Evaluates'Access,
+          AUnit.Format ("Application effect compiles without obsolescent primitive (T8)")));
+   end Register_Tests;
+
+   procedure Test_Application_Condition_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.14
+      pragma Unreferenced (T);
+      Condition : constant Cond_If.Condition_Interface_Ref := new Application_Condition;
+      Present_Fn : constant Cond_If.Argument_Present_Function := Always_Absent'Access;
+   begin
+      Assert (Condition.Evaluate (Present_Fn, null), "application condition evaluates");
+      Assert
+        (Length (Condition.Get_Primary_Option_Name) = 0,
+         "the obsolescent Get_Primary_Option_Name has a neutral default");
+   end Test_Application_Condition_Compiles_And_Evaluates;
+
+   procedure Test_Application_Effect_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.15
+      pragma Unreferenced (T);
+      Effect     : constant Eff_If.Effect_Interface_Ref := new Application_Effect;
+      Present_Fn : constant Eff_If.Argument_Present_Function := Always_Absent'Access;
+      Result     : constant Validation_Result := Effect.Evaluate (Present_Fn, null);
+   begin
+      Assert (Single_Results.Is_Success (Result), "application effect evaluates");
+      Assert
+        (Effect.Get_Referenced_Arguments'Length = 0,
+         "the obsolescent Get_Referenced_Arguments has a neutral default");
+   end Test_Application_Effect_Compiles_And_Evaluates;
+
+   ---------------------------------------------------------------------------
    --  Suite Construction
    ---------------------------------------------------------------------------
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -651,6 +761,7 @@ package body Aclida_Validation_Tests is
       Result.Add_Test (new Chain_Test_Case);
       Result.Add_Test (new String_Validator_Test_Case);
       Result.Add_Test (new Factory_Test_Case);
+      Result.Add_Test (new Application_Interface_Test);
       return Result;
    end Suite;
 
