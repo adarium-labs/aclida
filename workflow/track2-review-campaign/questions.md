@@ -185,7 +185,7 @@ blocking operation inside a protected action). (F2) public API reduced to
 (the decision, testable without a terminal); query hook, provider and cache
 reset move into the body; once-per-run rests on the protocol and review.
 
-## W1-RE3 re-review (orchestrator, 2026-10-08) — OPEN
+## W1-RE3 re-review (orchestrator, 2026-10-08) — ANSWERED (A6)
 
 Q6 — W1-RE3 (`9eb521d`: atomic Reserve / Wait / Publish cache, public seam
 removed; gates green — style 182/182, CLI 1938/1938, 2 backends, e2e 28/28
@@ -205,6 +205,18 @@ P2 test-infrastructure item for W4 (a PTY XTVERSION responder harness — also
 useful for the e2e `TERM` work); (b) one more batch now that builds the PTY
 responder and the black-box tests (larger: harness + concurrency test).
 Recommendation: (a).
+
+A6 (human, 2026-10-08) — (a): ACCEPT W1-RE3. RRE3-F1 becomes a P2
+test-infrastructure item owned by W4, sharpened: W4's scripted
+pseudo-terminal harness (answers XTVERSION) has as its FIRST customer the
+black-box concurrency test with two simultaneous callers of
+`Hyperlink_Capabilities` — the once-per-run guarantee then goes from
+"protocol and review" to "exercised by test", closing the P1. Until then the
+guarantee stays review-exercised per A4/Q5 (noted in the W4 item). Proceed:
+finish the W1 checks (CLI suite on all five backends, e2e under
+`TERM=xterm-256color` and `TERM=dumb` across backends), turn the dry run into
+the W1 integration branch (not main), close W1 in `plan.md`, start W2 with its
+three reviewers. Nothing merges to main; next stop: the W2 P2/P3 triage gate.
 
 ## W1-RC3 re-review (orchestrator, 2026-10-08) — ANSWERED (A4)
 

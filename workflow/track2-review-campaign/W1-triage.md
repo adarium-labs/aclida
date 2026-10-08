@@ -174,6 +174,23 @@ test red on base `e62d8e6`; common 89/89 (orchestrator re-run), CLI
 1938/1938, 2 backends, trace-check green; diff scan clean. Re-review
 **SHIPS**, 0 findings → RC2-N1 closed.
 
+W1-RE3 (A4 Q5): `9eb521d` on `track2/w1-re-hyperlinks` — atomic Reserve /
+Wait / Publish cache, public API = `Hyperlink_Capabilities` +
+`Refine_For_Destination` + `Needs_Confirmation`; style 182/182, CLI
+1938/1938, 2 backends, e2e 28/28 under both `TERM`, validate-reqs,
+trace-check green; diff scan clean. Re-review DO NOT SHIP (RRE3-F1, P1:
+`Hyperlink_Capabilities` no longer executed by any test) → human A6: ACCEPT
+→ **hyperlink line closed** (W1-RE, RE2, RE3).
+
+**W4 item W4-T1 (P2, test infrastructure, from RRE3-F1 / A6):** build a
+scripted pseudo-terminal harness that answers XTVERSION. Its FIRST customer
+is the black-box concurrency test with two simultaneous callers of
+`Aclida.Style.Hyperlink_Capabilities` (one query per stream asserted), which
+moves the once-per-run guarantee from "protocol and review" to "exercised by
+test" and closes RRE3-F1. Until it lands, the guarantee stays
+review-exercised per A4/Q5. Second customer: the `TERM`-dependent e2e
+scenarios.
+
 W1-RC5 (A4, RRC3-F1/F2, orchestrator inline): `794c2da` + report `17f14ea`
 — `radix_literals` already accepts a leading sign on every form (no library
 change); new derived cross-width routine (12 values × decimal / signed hex /
