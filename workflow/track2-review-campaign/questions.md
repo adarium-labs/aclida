@@ -342,3 +342,38 @@ context "help"); regenerate the `.pot`; tests: more categories than
 `Max_Groups_Per_Section` → the extra entries appear under the overflow
 group, marker translated through a test translation function. The C5 part
 (already correct) stays.
+
+## W2-RA re-review (orchestrator, 2026-10-08) — OPEN
+
+Q11 — W2-RA (`509490b` on `track2/w2-ra-hooks`; C1, C4, C8, C9, C11 fixed,
+CLI 1987/1987, 2 backends, e2e, validate-reqs, trace-check green) got DO NOT
+SHIP, 3 P1 (single attempt → escalated):
+- RRA2-F1 (P1): a terminating `Short_Circuit` at On_Pre_Parse / On_Post_Parse
+  / On_Validation_Success still exits 78/4 silently (`Emit_Hook_Rejection`
+  prints only when the message is non-empty, `root_command.adb` ~255). The W2-RA
+  packet asked "a rejection always prints a diagnostic", but R1's packet (and
+  its test) ruled "a Short_Circuit carries no message and prints nothing" —
+  the two orchestrator rulings contradict; the human decides which holds.
+- RRA2-F2 (P1): `Execution` / `Root_Command` hook-registration contracts check
+  the per-point bound but not `Total_Hook_Count < Max_Total_Hooks`, which the
+  vector routine requires (`execution.ads` ~158 vs `hooks.ads` ~345-348) — the
+  taken P2 T5, now filed as P1.
+- RRA2-F3 (P1): event / finalizer points discard the new outcome
+  (`pragma Unreferenced (Outcome, Error_Msg)` in `Fire_Error_Hooks` ~5146,
+  On_Validation_Failure ~6333, both On_Finalize sites ~6376, ~6548) — a hook
+  `Error` there is silently lost.
+Recommendation — one follow-up **W2-RA2** on the same branch that also
+absorbs the queued W2-RF (T3 + T5; T4 already moved to W2-RD2), since all of
+it is the hook files:
+- F1: a terminating Short_Circuit prints a deterministic diagnostic naming the
+  hook point ("a hook stopped the run at On_Pre_Parse"), i.e. diagnosability
+  wins over R1's "prints nothing" (update R1's test and the hook LLR text).
+  Alternative: keep R1 (silent Short_Circuit) and amend the W2 expectation.
+- F3: event points (On_Parse_Error, On_Command_Not_Found,
+  On_Validation_Failure) and On_Finalize keep running every hook and do not
+  change the exit code, but an `Outcome_Error` is reported as a warning
+  diagnostic naming the point; documented in the hook LLRs and tested.
+- F2 + T5: add the total-capacity term to every public registration
+  contract (or a checked rejection result).
+- T3: On_Parse_Error / On_Command_Not_Found hooks receive the diagnostic,
+  argv and command context instead of an empty context.
