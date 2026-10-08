@@ -320,3 +320,25 @@ a Program_Error unwind (original propagates, hook failure printed, finalize
 once), subcommand-scoped On_Finalize on the success, error and re-raise
 paths. Note: W2-RA changes `Execute_Hooks_At_Point`'s outcome parameter —
 the wave merge reconciles the call sites.
+
+## W2-RC re-review (orchestrator, 2026-10-08) — OPEN
+
+Q10 — W2-RC (`dd83044` on `track2/w2-rc-help`; C5 overflow fixed with one
+`Percent_Of` helper, C12 capacity checks + "… N more" marker, defaults
+`Max_Entries_Per_Section` 32→128, `Max_Groups_Per_Section` 8→16; CLI
+1983/1983, 2 backends, e2e both `TERM`, validate-reqs, trace-check green) got
+DO NOT SHIP, 2 P1 (single attempt → escalated), both in its new overflow
+fallback:
+- RRC-F1 (P1): with the group list full, entries of a new category are folded
+  into the uncategorised group or group 1 (`help-builder.adb` ~163) under
+  that group's title — silently shown under an unrelated category.
+- RRC-F2 (P1): the overflow marker is built in English
+  (`... & To_String_Type (" more")`, ~103), bypassing `I18n_Calls`.
+Recommendation — one follow-up **W2-RC2** on the same branch: reserve the
+last group slot for an explicitly labelled overflow group (i18n title, e.g.
+"Other options"), so no entry ever appears under another category's title;
+build the marker with `I18n_Calls.Tr_Template` ("… {0} more", count param,
+context "help"); regenerate the `.pot`; tests: more categories than
+`Max_Groups_Per_Section` → the extra entries appear under the overflow
+group, marker translated through a test translation function. The C5 part
+(already correct) stays.
