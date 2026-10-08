@@ -100,6 +100,7 @@ it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).
 | Batch | Commit | Gate (worker) | Orchestrator check | Re-review (Terra, fix diff only) |
 |---|---|---|---|---|
 | W1-RC (B4, B5) | `e4aa1ba` on `track2/w1-rc-conversion` | all 5 green; baseline reproduced (3 failed assertions + 2 unexpected errors) | common suite re-run 83/83; diff scan clean (the only `when others` is a case choice) | **SHIPS** — 0 blocking |
+| W1-RC2 (T5, RC-T1, RC-N1) | `81d3413` + `3161d1f` on `track2/w1-rc-conversion` | all 5 green (common 88/88, CLI 1938/1938, 2 backends, trace-check) | common suite re-run 88/88; diff scan clean, no assertion removed | **DO NOT SHIP** — 1 blocking (RRC2-F1) → **escalated** (one-attempt cap) |
 | R0+R1 (pre-loaded) | `86c867e` + `744de8a` on `track2/r0-r1-hooks`; `llr_3_hooks_backlog.2` → `llr_3_hooks.14` | build, CLI 1947/1947, uxstring + wide_wide_string, validate-reqs, trace-check, check-workflow green; **e2e red: 1 scenario** (`help_styles_demo.md:32`, OSC 8 hyperlink emitted under `TERM=xterm-256color`), worker reproduced it on the base tree; `TERM=dumb` → 28/28 green | diff scan clean; touches no hyperlink/style file; exit-code test changes strengthen (count 4→5 + new description assert) | **DO NOT SHIP** — 1 blocking (RR0-F1) → **escalated** (one-attempt cap) |
 
 | W1-RA (B1-B3) | `8ee452b` on `track2/w1-ra-capacity`; new `llr_8_parse.50` | build, CLI 1944/1944 (6 new tests red on baseline: CAPACITY_ERROR, ASSERTION_ERROR parser.ads:370 ×2, ast.ads:420, Exit_Internal), uxstring + wide_wide_string, e2e (`TERM=dumb`), validate-reqs, trace-check green; gnatprove check red — the pre-existing `(1 .. 0 => <>)` legality error (KI-039) | diff scan clean, no assertion removed; gnatprove error confirmed on base (`lexer.adb:523`) | **DO NOT SHIP** — 2 blocking (RRA-F1, RRA-F2) → **escalated** (one-attempt cap) |
@@ -124,6 +125,24 @@ branches; regression tests for 65 surplus positionals after `--` in Collector
 mode, 65 out-of-scope occurrences, and exactly `Max_Nodes` arguments +
 sentinel through both parser entry points. W1-RB stays held (it branches off
 W1-RA's head).
+
+RRC2-F1 (P1 as filed, high, terra-rereview, CONFIRMED): the new boundary
+tests hard-code 64-bit literals (`aclida_conversion_tests.adb:816-818`
+`"0x7FFF_FFFF_FFFF_FFFF"`, `"16#7FFF_FFFF_FFFF_FFFF#"`, ~900/919
+`"-9223372036854775809"`) and infer `Long_Integer`'s range from `'Size`
+(~1050 `Long_Is_64 := Long_Integer'Size = Long_Long_Integer'Size`). Correct
+on every GNAT target the project builds (Long_Long_Integer is 64-bit), but not
+portable Ada (RM leaves the ranges to the implementation; `hlr_13_nfr` bans
+compiler-specific packages). Orchestrator recommendation: take it at P2 —
+derive every bound image from the type attributes with
+`Ada.Numerics.Big_Numbers` (decimal and radix), so the tests hold on any
+target; one small follow-up **W1-RC3** with RRC2-F2.
+RRC2-F2 (P2, high, terra-rereview, CONFIRMED): `aclida-conversion.ads` ~180
+package comment "Converts via Long_Float and checks range constraints"
+contradicts the new exact-conversion contract under `To_Fixed`.
+New note (W1-RC2 worker, not changed): `To_Float` / `To_Long_Float` /
+`To_Long_Long_Float` / `To_Fixed` still reject surrounding spaces while every
+integer entry point now trims — **RC2-N1** (P3, for the triage gate).
 
 Pre-existing noted by W1-RA: `Run_Core` has a `when others` that turned the
 lexer's capacity failure into `Exit_Internal` (the e2e caller test saw it) —
