@@ -5,6 +5,7 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
+with Ada.Numerics.Big_Numbers.Big_Integers;
 with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
@@ -805,30 +806,75 @@ package body Aclida_Conversion_Tests is
    DECI_BELOW_FIRST : constant String := "-1000000000000000.1";
    DECI_ABOVE_LAST  : constant String := "1000000000000000.1";
 
-   --  RC-T1: hexadecimal and Ada-based literals at the 64-bit signed bound
-   --  and one past it, driven through each integer entry point.
-   type Radix_Expectation is (Rejected, Accepted);
-   type Radix_Case is record
-      Image       : access constant String;
-      Expectation : Radix_Expectation;
-   end record;
+   --  RC-T1 (RRC2-F1): every integer boundary image is derived from the
+   --  target type's own 'First/'Last through Big_Integers, so the tests follow
+   --  the target on any architecture: no 64-bit literal and no 'Size
+   --  branching.  The fixed-point cases keep their exact decimal bounds: fixed
+   --  point is exact and implementation-independent, and the expectations are
+   --  still compared against 'First/'Last.
+   package Big_Integers renames Ada.Numerics.Big_Numbers.Big_Integers;
+   use type Big_Integers.Big_Integer;
 
-   HEX_LL_LAST_IMAGE  : aliased constant String := "0x7FFF_FFFF_FFFF_FFFF";
-   HEX_LL_ABOVE_IMAGE : aliased constant String := "0x8000_0000_0000_0000";
-   ADA_LL_LAST_IMAGE  : aliased constant String := "16#7FFF_FFFF_FFFF_FFFF#";
-   ADA_LL_ABOVE_IMAGE : aliased constant String := "16#8000_0000_0000_0000#";
+   --  Decimal image without the leading blank Big_Integer'Image inserts.
+   function Decimal_Image (Value : Big_Integers.Big_Integer) return String
+   is (Ada.Strings.Fixed.Trim (Big_Integers.To_String (Value), Ada.Strings.Both));
 
-   RADIX_BOUND_AND_ABOVE : constant array (1 .. 4) of Radix_Case :=
-     [(HEX_LL_LAST_IMAGE'Access, Accepted),
-      (HEX_LL_ABOVE_IMAGE'Access, Rejected),
-      (ADA_LL_LAST_IMAGE'Access, Accepted),
-      (ADA_LL_ABOVE_IMAGE'Access, Rejected)];
+   --  Uppercase base-16 digits of a non-negative Big_Integer, no prefix.
+   --  Big_Integers.To_String (Base => 16) yields the Ada-based image
+   --  "16#…#", so the "16#" prefix and the trailing "#" are stripped.
+   function Base_16_Digits (Value : Big_Integers.Big_Integer) return String is
+      Raw : constant String :=
+        Ada.Strings.Fixed.Trim (Big_Integers.To_String (Value, Base => 16), Ada.Strings.Both);
+   begin
+      return Raw (Raw'First + 3 .. Raw'Last - 1);
+   end Base_16_Digits;
 
-   RADIX_ALL_REJECTED : constant array (1 .. 4) of Radix_Case :=
-     [(HEX_LL_LAST_IMAGE'Access, Rejected),
-      (HEX_LL_ABOVE_IMAGE'Access, Rejected),
-      (ADA_LL_LAST_IMAGE'Access, Rejected),
-      (ADA_LL_ABOVE_IMAGE'Access, Rejected)];
+   --  C-style and Ada-based hexadecimal images of a non-negative value.
+   function Hex_Image (Value : Big_Integers.Big_Integer) return String
+   is ("0x" & Base_16_Digits (Value));
+
+   function Ada_Based_Image (Value : Big_Integers.Big_Integer) return String
+   is ("16#" & Base_16_Digits (Value) & "#");
+
+   --  Boundary images of a signed integer type, all derived from its bounds.
+   generic
+      type Int is range <>;
+   package Integer_Boundary_Images is
+
+      function At_Last_Decimal return String;
+      function At_First_Decimal return String;
+      function Above_Last_Decimal return String;
+      function Below_First_Decimal return String;
+      function At_Last_Hex return String;
+      function Above_Last_Hex return String;
+      function At_Last_Ada return String;
+      function Above_Last_Ada return String;
+
+   end Integer_Boundary_Images;
+
+   package body Integer_Boundary_Images is
+
+      package Conversions is new Big_Integers.Signed_Conversions (Int);
+
+      Last_Value  : constant Big_Integers.Big_Integer := Conversions.To_Big_Integer (Int'Last);
+      First_Value : constant Big_Integers.Big_Integer := Conversions.To_Big_Integer (Int'First);
+
+      function At_Last_Decimal return String is (Decimal_Image (Last_Value));
+      function At_First_Decimal return String is (Decimal_Image (First_Value));
+      function Above_Last_Decimal return String is (Decimal_Image (Last_Value + 1));
+      function Below_First_Decimal return String is (Decimal_Image (First_Value - 1));
+
+      function At_Last_Hex return String is (Hex_Image (Last_Value));
+      function Above_Last_Hex return String is (Hex_Image (Last_Value + 1));
+
+      function At_Last_Ada return String is (Ada_Based_Image (Last_Value));
+      function Above_Last_Ada return String is (Ada_Based_Image (Last_Value + 1));
+
+   end Integer_Boundary_Images;
+
+   package Long_Long_Images is new Integer_Boundary_Images (Long_Long_Integer);
+   package Long_Images is new Integer_Boundary_Images (Long_Integer);
+   package Integer_Images is new Integer_Boundary_Images (Integer);
 
    type Exact_Boundary_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
@@ -866,70 +912,37 @@ package body Aclida_Conversion_Tests is
         (T, Test_Long_Long_Integer_Radix_Boundaries'Access, "Long_Long_Integer: big hex/Ada-based bound and one past");
       Register_Routine
         (T, Test_Long_Integer_Radix_Boundaries'Access, "Long_Integer: big hex/Ada-based bound and one past");
-      Register_Routine (T, Test_Integer_Radix_Boundaries'Access, "Integer: big hex/Ada-based literals rejected");
+      Register_Routine (T, Test_Integer_Radix_Boundaries'Access, "Integer: hex/Ada-based bound and one past");
       Register_Routine
         (T, Test_Decimal_Small_Fixed_Boundaries'Access, "Fixed Small 0.1: 'First/'Last in, one Small out");
       Register_Routine
         (T, Test_Non_Generic_Surrounding_Spaces'Access, "Non-generic integer conversions trim surrounding spaces");
    end Register_Tests;
 
-   --  Decimal image one above Long_Integer'Last, portable across 32- and
-   --  64-bit Long_Integer targets (the literal is the 64-bit value).
-   function Long_Integer_Above_Last return String is
-      Next : Long_Long_Integer;
-   begin
-      if Long_Integer'Size < Long_Long_Integer'Size then
-         Next := Long_Long_Integer (Long_Integer'Last);
-         Next := Next + 1;
-         return Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (Next), Ada.Strings.Both);
-      else
-         return "9223372036854775808";
-      end if;
-   end Long_Integer_Above_Last;
-
-   --  Decimal image one below Long_Integer'First, portable across 32- and
-   --  64-bit Long_Integer targets (the literal is the 64-bit value).
-   function Long_Integer_Below_First return String is
-      Prev : Long_Long_Integer;
-   begin
-      if Long_Integer'Size < Long_Long_Integer'Size then
-         Prev := Long_Long_Integer (Long_Integer'First);
-         Prev := Prev - 1;
-         return Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (Prev), Ada.Strings.Both);
-      else
-         return "-9223372036854775809";
-      end if;
-   end Long_Integer_Below_First;
-
-   --  Decimal image without the leading blank 'Image puts before non-negative
-   --  values.
-   function Trimmed_Image (Value : Long_Long_Integer) return String
-   is (Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (Value), Ada.Strings.Both));
-
    procedure Test_Long_Long_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
       At_Last  : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Integer (To_String_Type ("9223372036854775807"));
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Long_Long_Images.At_Last_Decimal));
       At_First : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Integer (To_String_Type ("-9223372036854775808"));
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Long_Long_Images.At_First_Decimal));
       Above    : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Integer (To_String_Type ("9223372036854775808"));
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Long_Long_Images.Above_Last_Decimal));
       Below    : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
-        Aclida.Conversion.To_Long_Long_Integer (To_String_Type ("-9223372036854775809"));
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Long_Long_Images.Below_First_Decimal));
    begin
       Assert
         (Aclida.Conversion.Long_Long_Integer_Results.Is_Success (At_Last),
          "Long_Long_Integer'Last must convert (sol F1)");
       Assert
         (Aclida.Conversion.Long_Long_Integer_Results.Get_Value (At_Last) = Long_Long_Integer'Last,
-         "9223372036854775807 must equal Long_Long_Integer'Last");
+         "Long_Long_Integer'Last image must equal 'Last");
       Assert
         (Aclida.Conversion.Long_Long_Integer_Results.Is_Success (At_First),
          "Long_Long_Integer'First must convert (sol F1)");
       Assert
         (Aclida.Conversion.Long_Long_Integer_Results.Get_Value (At_First) = Long_Long_Integer'First,
-         "-9223372036854775808 must equal Long_Long_Integer'First");
+         "Long_Long_Integer'First image must equal 'First");
       Assert
         (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure (Above), "Long_Long_Integer'Last + 1 must fail");
       Assert
@@ -940,15 +953,13 @@ package body Aclida_Conversion_Tests is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
       At_Last  : constant Aclida.Conversion.Long_Integer_Results.Result :=
-        Aclida.Conversion.To_Long_Integer
-          (To_String_Type (Ada.Strings.Fixed.Trim (Long_Integer'Image (Long_Integer'Last), Ada.Strings.Both)));
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Images.At_Last_Decimal));
       At_First : constant Aclida.Conversion.Long_Integer_Results.Result :=
-        Aclida.Conversion.To_Long_Integer
-          (To_String_Type (Ada.Strings.Fixed.Trim (Long_Integer'Image (Long_Integer'First), Ada.Strings.Both)));
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Images.At_First_Decimal));
       Above    : constant Aclida.Conversion.Long_Integer_Results.Result :=
-        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Integer_Above_Last));
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Images.Above_Last_Decimal));
       Below    : constant Aclida.Conversion.Long_Integer_Results.Result :=
-        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Integer_Below_First));
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Images.Below_First_Decimal));
    begin
       Assert (Aclida.Conversion.Long_Integer_Results.Is_Success (At_Last), "Long_Integer'Last must convert (sol F1)");
       Assert
@@ -969,13 +980,13 @@ package body Aclida_Conversion_Tests is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
       Above : constant Aclida.Conversion.Integer_Results.Result :=
-        Aclida.Conversion.To_Integer (To_String_Type (Trimmed_Image (Long_Long_Integer (Integer'Last) + 1)));
+        Aclida.Conversion.To_Integer (To_String_Type (Integer_Images.Above_Last_Decimal));
       Below : constant Aclida.Conversion.Integer_Results.Result :=
-        Aclida.Conversion.To_Integer (To_String_Type (Trimmed_Image (Long_Long_Integer (Integer'First) - 1)));
+        Aclida.Conversion.To_Integer (To_String_Type (Integer_Images.Below_First_Decimal));
       At_Last  : constant Aclida.Conversion.Integer_Results.Result :=
-        Aclida.Conversion.To_Integer (To_String_Type (Trimmed_Image (Long_Long_Integer (Integer'Last))));
+        Aclida.Conversion.To_Integer (To_String_Type (Integer_Images.At_Last_Decimal));
       At_First : constant Aclida.Conversion.Integer_Results.Result :=
-        Aclida.Conversion.To_Integer (To_String_Type (Trimmed_Image (Long_Long_Integer (Integer'First))));
+        Aclida.Conversion.To_Integer (To_String_Type (Integer_Images.At_First_Decimal));
    begin
       Assert (Aclida.Conversion.Integer_Results.Is_Success (At_Last), "Integer'Last must convert");
       Assert (Aclida.Conversion.Integer_Results.Get_Value (At_Last) = Integer'Last, "Integer'Last exact");
@@ -1024,64 +1035,73 @@ package body Aclida_Conversion_Tests is
    procedure Test_Long_Long_Integer_Radix_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
+      At_Last_Hex : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Long_Long_Images.At_Last_Hex));
+      Above_Hex : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Long_Long_Images.Above_Last_Hex));
+      At_Last_Ada : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Long_Long_Images.At_Last_Ada));
+      Above_Ada : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Long_Long_Images.Above_Last_Ada));
    begin
-      for Case_Of of RADIX_BOUND_AND_ABOVE loop
-         declare
-            R : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
-              Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Case_Of.Image.all));
-         begin
-            if Case_Of.Expectation = Accepted then
-               Assert
-                 (Aclida.Conversion.Long_Long_Integer_Results.Is_Success (R), Case_Of.Image.all & " must convert");
-               Assert
-                 (Aclida.Conversion.Long_Long_Integer_Results.Get_Value (R) = Long_Long_Integer'Last,
-                  Case_Of.Image.all & " must equal Long_Long_Integer'Last");
-            else
-               Assert
-                 (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure (R), Case_Of.Image.all & " must fail");
-            end if;
-         end;
-      end loop;
+      Assert (Aclida.Conversion.Long_Long_Integer_Results.Is_Success (At_Last_Hex), "hex 'Last must convert");
+      Assert
+        (Aclida.Conversion.Long_Long_Integer_Results.Get_Value (At_Last_Hex) = Long_Long_Integer'Last,
+         "hex 'Last must equal Long_Long_Integer'Last");
+      Assert (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure (Above_Hex), "hex 'Last + 1 must fail");
+      Assert (Aclida.Conversion.Long_Long_Integer_Results.Is_Success (At_Last_Ada), "Ada-based 'Last must convert");
+      Assert
+        (Aclida.Conversion.Long_Long_Integer_Results.Get_Value (At_Last_Ada) = Long_Long_Integer'Last,
+         "Ada-based 'Last must equal Long_Long_Integer'Last");
+      Assert (Aclida.Conversion.Long_Long_Integer_Results.Is_Failure (Above_Ada), "Ada-based 'Last + 1 must fail");
    end Test_Long_Long_Integer_Radix_Boundaries;
 
    procedure Test_Long_Integer_Radix_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
-      Long_Is_64 : constant Boolean := Long_Integer'Size = Long_Long_Integer'Size;
+      At_Last_Hex : constant Aclida.Conversion.Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Images.At_Last_Hex));
+      Above_Hex : constant Aclida.Conversion.Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Images.Above_Last_Hex));
+      At_Last_Ada : constant Aclida.Conversion.Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Images.At_Last_Ada));
+      Above_Ada : constant Aclida.Conversion.Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Long_Images.Above_Last_Ada));
    begin
-      for Case_Of of RADIX_BOUND_AND_ABOVE loop
-         declare
-            R              : constant Aclida.Conversion.Long_Integer_Results.Result :=
-              Aclida.Conversion.To_Long_Integer (To_String_Type (Case_Of.Image.all));
-            Expect_Success : constant Boolean := Case_Of.Expectation = Accepted and then Long_Is_64;
-         begin
-            if Expect_Success then
-               Assert
-                 (Aclida.Conversion.Long_Integer_Results.Is_Success (R), Case_Of.Image.all & " must convert");
-               Assert
-                 (Aclida.Conversion.Long_Integer_Results.Get_Value (R) = Long_Integer'Last,
-                  Case_Of.Image.all & " must equal Long_Integer'Last");
-            else
-               Assert (Aclida.Conversion.Long_Integer_Results.Is_Failure (R), Case_Of.Image.all & " must fail");
-            end if;
-         end;
-      end loop;
+      Assert (Aclida.Conversion.Long_Integer_Results.Is_Success (At_Last_Hex), "hex 'Last must convert");
+      Assert
+        (Aclida.Conversion.Long_Integer_Results.Get_Value (At_Last_Hex) = Long_Integer'Last,
+         "hex 'Last must equal Long_Integer'Last");
+      Assert (Aclida.Conversion.Long_Integer_Results.Is_Failure (Above_Hex), "hex 'Last + 1 must fail");
+      Assert (Aclida.Conversion.Long_Integer_Results.Is_Success (At_Last_Ada), "Ada-based 'Last must convert");
+      Assert
+        (Aclida.Conversion.Long_Integer_Results.Get_Value (At_Last_Ada) = Long_Integer'Last,
+         "Ada-based 'Last must equal Long_Integer'Last");
+      Assert (Aclida.Conversion.Long_Integer_Results.Is_Failure (Above_Ada), "Ada-based 'Last + 1 must fail");
    end Test_Long_Integer_Radix_Boundaries;
 
    procedure Test_Integer_Radix_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
       pragma Unreferenced (T);
+      At_Last_Hex : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type (Integer_Images.At_Last_Hex));
+      Above_Hex : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type (Integer_Images.Above_Last_Hex));
+      At_Last_Ada : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type (Integer_Images.At_Last_Ada));
+      Above_Ada : constant Aclida.Conversion.Integer_Results.Result :=
+        Aclida.Conversion.To_Integer (To_String_Type (Integer_Images.Above_Last_Ada));
    begin
-      --  Standard.Integer is 32-bit on every supported target: these 64-bit
-      --  literals must be range-checked, never truncated.
-      for Case_Of of RADIX_ALL_REJECTED loop
-         declare
-            R : constant Aclida.Conversion.Integer_Results.Result :=
-              Aclida.Conversion.To_Integer (To_String_Type (Case_Of.Image.all));
-         begin
-            Assert (Aclida.Conversion.Integer_Results.Is_Failure (R), Case_Of.Image.all & " must fail for Integer");
-         end;
-      end loop;
+      Assert (Aclida.Conversion.Integer_Results.Is_Success (At_Last_Hex), "hex 'Last must convert");
+      Assert
+        (Aclida.Conversion.Integer_Results.Get_Value (At_Last_Hex) = Integer'Last,
+         "hex 'Last must equal Integer'Last");
+      Assert (Aclida.Conversion.Integer_Results.Is_Failure (Above_Hex), "hex 'Last + 1 must fail");
+      Assert (Aclida.Conversion.Integer_Results.Is_Success (At_Last_Ada), "Ada-based 'Last must convert");
+      Assert
+        (Aclida.Conversion.Integer_Results.Get_Value (At_Last_Ada) = Integer'Last,
+         "Ada-based 'Last must equal Integer'Last");
+      Assert (Aclida.Conversion.Integer_Results.Is_Failure (Above_Ada), "Ada-based 'Last + 1 must fail");
    end Test_Integer_Radix_Boundaries;
 
    procedure Test_Decimal_Small_Fixed_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
