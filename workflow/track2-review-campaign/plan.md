@@ -22,8 +22,12 @@ the Track 1 gate decisions (questions.md). Status per line:
   `Run_Core` handler → W2; W4-T1 PTY harness; post-release encapsulation item
   (`Command`, `Parse_Tree`); N2 → Track 3; N7 → W5; test-crate style warnings
   → W3/W4.
-- [ ] W2 — validation, hooks, help/help-generation review — in-progress
-  (`W2-scope.md`, `W2-packet-review.md`; baseline `track2/w1-integration`)
+- [ ] W2 — validation, hooks, help/help-generation review — gate: 3/3
+  reviewers DO NOT SHIP (baseline `3810de6`), 39 findings → `W2-triage.md`
+  (12 clusters C1-C12). P1 batches in-progress: W2-RA (C1, C4, C8, C9, C11
+  hooks), W2-RB (C2, C6, C7, C10 validation), W2-RC (C5, C12 help), W2-RD
+  (`Run_Core` handler, A1 (3)). Human gate: Q7 (C3 — llr_9_val.17 vs
+  ADR-0030) + P2 T1-T11 + P3 N1-N6.
 - [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on W2 merge
 - [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
 - [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) — blocked on W4 merge
