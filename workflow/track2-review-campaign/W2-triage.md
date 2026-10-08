@@ -100,3 +100,32 @@ chain API), T7 (delete the legacy help surface or make it real), T3 + T4 +
 T5 (hook API completeness), T8 + T9 + N3 (validation interface hygiene),
 T10 → X3 / Track 3, T1 + T2 + N4 (help rendering), T11, N1 (error-shape story,
 like W1-RD), N5, N6.
+
+## Human gate decisions (A7, 2026-10-08 — full text in `questions.md`)
+
+- Q7 (C3) → AMEND `llr_9_val.17` to ADR-0030. Done inline by the
+  orchestrator on `track2/w2-q7-llr` (`7fc607f`): statement reworded
+  (collect every failure, report together, any error-severity failure keeps
+  the handler from running) + `meta.decision`; new Run-level test
+  `Test_Collects_Every_Failure` (`--@covers llr_9_val.17`, two independent
+  failing rules both reported, exit 2, no handler); CLI 1981/1981,
+  validate-reqs and trace-check clean. Terra re-review running.
+- P2/P3 → the suggested grouping is taken. Rulings: T6 ENCAPSULATE (chain API
+  is advertised user API, `docs/features.md:89`); T7 MAKE REAL (correct the
+  false header, document as the legacy renderer; deletion = post-release
+  decision); T10 → X3 / Track 3; N2 note.
+
+| Batch | Items | Base | State |
+|---|---|---|---|
+| W2-RE | T11 (prerequisite msgids keep the expected value) | `track2/w2-review` | running (`track2/w2-re-prereq-i18n`) |
+| W2-RF | T3 + T4 + T5 (hook API completeness) | after W2-RA closes | queued |
+| W2-RG | T6 + T8 + T9 + N3 (validation interface) | after W2-RB closes | queued |
+| W2-RH | T1 + T2 + N4 + T7 (+ N2 if same file) (help rendering) | after W2-RC closes | queued |
+| W2-RI | N1 + N5 + N6 (outcome shapes, re-entrant middleware, container equality) | after W2-RA and W2-RE close | queued |
+
+**W3 pre-loaded finding W3-P1 (test integrity, found by the orchestrator
+while amending `llr_9_val.17`):** the five routines of
+`libs/cli/tests/src/aclida_typed_relationships_tests.adb` that cite
+`llr_9_val.16 llr_9_val.17` (~lines 81-132) only `Assert (True, "... rule
+created successfully")` — vacuous evidence for two `must` statements. W3
+audits them (and searches the suite for the same pattern).
