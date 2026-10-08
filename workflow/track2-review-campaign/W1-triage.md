@@ -102,6 +102,7 @@ it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).
 | W1-RC (B4, B5) | `e4aa1ba` on `track2/w1-rc-conversion` | all 5 green; baseline reproduced (3 failed assertions + 2 unexpected errors) | common suite re-run 83/83; diff scan clean (the only `when others` is a case choice) | **SHIPS** — 0 blocking |
 | W1-RA2 (RRA-F1/F2, A1 (1)) | `7457427` + report `b47f574` on `track2/w1-ra-capacity` | build, CLI 1950/1950 (3 new tests red on base `9c27c62`), 2 backends, `TERM=dumb` e2e, validate-reqs, trace-check green | diff scan clean, both silent `exit when`s gone, no assertion removed | **SHIPS** — 0 findings → **W1-RA closed** (B1-B3) |
 | W1-RB (B6-B8, T4, T6) | branch `track2/w1-rb-lexer-semantics` off `b47f574`, packet `0f026af` | in-progress | — | — |
+| W1-RE (OSC 8, A1 (3)) | `4137dd5` on `track2/w1-re-hyperlinks`; `llr_27_style_hyperlink.3`, `.8` amended | style 174/174 (3 new tests red on base), CLI 1938/1938, 2 backends, e2e 28/28 under BOTH `TERM=xterm-256color` and `TERM=dumb`, validate-reqs, trace-check green | diff scan clean; the one flipped assertion is the intended change (`Likely_Supported` no longer emits); the `hyperlink_fallback` scenario edit documents the new four-state policy (not the scenario the defect broke) | running |
 | W1-RC2 (T5, RC-T1, RC-N1) | `81d3413` + `3161d1f` on `track2/w1-rc-conversion` | all 5 green (common 88/88, CLI 1938/1938, 2 backends, trace-check) | common suite re-run 88/88; diff scan clean, no assertion removed | **DO NOT SHIP** — 1 blocking (RRC2-F1) → **escalated** (one-attempt cap) |
 | R0+R1 (pre-loaded) | `86c867e` + `744de8a` on `track2/r0-r1-hooks`; `llr_3_hooks_backlog.2` → `llr_3_hooks.14` | build, CLI 1947/1947, uxstring + wide_wide_string, validate-reqs, trace-check, check-workflow green; **e2e red: 1 scenario** (`help_styles_demo.md:32`, OSC 8 hyperlink emitted under `TERM=xterm-256color`), worker reproduced it on the base tree; `TERM=dumb` → 28/28 green | diff scan clean; touches no hyperlink/style file; exit-code test changes strengthen (count 4→5 + new description assert) | **DO NOT SHIP** — 1 blocking (RR0-F1) → **escalated** (one-attempt cap) |
 
@@ -127,6 +128,20 @@ branches; regression tests for 65 surplus positionals after `--` in Collector
 mode, 65 out-of-scope occurrences, and exactly `Max_Nodes` arguments +
 sentinel through both parser entry points. W1-RB stays held (it branches off
 W1-RA's head).
+
+RE-Q1 (product consequence of W1-RE, for the human): root cause was double —
+`Aclida.Style.Hyperlink`/`Try_Hyperlink` ignored `TTY_Stdout`, and treated the
+passive `Likely_Supported` heuristic as support. After the fix only
+`Supported` emits, and `Supported` comes only from Termicap's active
+detection (`Get_Full` / `Detect_Full`, XTVERSION query). Orchestrator check:
+NO `libs/*/src` path calls `Get_Full`/`Detect_Full`, so hyperlinks no longer
+appear in any real terminal (Alacritty, foot, Ghostty, iTerm2, JediTerm,
+kitty, Konsole, mintty, VSCode, VTE, Warp, Windows Terminal, WezTerm, Xterm
+were all `Likely_Supported`). Options: (a) accept — hyperlinks stay off until
+a feature wires active detection into the CLI capability path (TTY-only,
+bounded timeout); (b) wire `Get_Full` now (new batch, W2/W4 scope);
+(c) keep `Likely_Supported` emitting but only on a TTY (TTY gate alone fixes
+the e2e defect; deviates from "detected").
 
 RRC2-F1 (P1 as filed, high, terra-rereview, CONFIRMED): the new boundary
 tests hard-code 64-bit literals (`aclida_conversion_tests.adb:816-818`
