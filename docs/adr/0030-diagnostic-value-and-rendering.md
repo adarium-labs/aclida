@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-09-30; amended 2026-10-01 (highlights, names and values, condition-first constraint text)
+* Date: 2026-09-30; amended 2026-10-01 (highlights, names and values, condition-first constraint text); amended 2026-10-08 (parsing error channel, W1-RD)
 * Supersedes: ADR-0029 (§2 error-message wording)
 * Amends: ADR-0007 (per-level argv classification, token spans), ADR-0012 (per-level tokenization mode), ADR-0028 (point 5)
 * Extends: ADR-0027 (`Tr_Text`, severity and label msgctxt)
@@ -218,6 +218,25 @@ help` runs the `help` command, and `hello_world -- help` passes the word.
 This amends ADR-0007 (the lexer classifies argv per command level and its
 tokens carry spans) and ADR-0012 (a third, per-level tokenization,
 `Tokenize_Args_Leveled` in `libs/cli/src/aclida-cli-parsing-lexer.ads`).
+
+### Amendment (Track 2 W1-RD, 2026-10-08)
+
+The parsing error channel of the lexer and the parser is a **discriminated
+result carrying one `Parse_Diagnostic`**, built only on failure:
+`Tokenize_Result (Status)` exposes `Error` in its `Status_Error` variant and
+`Parse_Result (Status)` exposes `Error` in its `Parse_Error` variant; the
+diagnostic is a record of kind, message, faulty token, its argv location and
+the token index, and the kind enumeration holds only literals with a
+producer.  Callers reach the diagnostic through `Error_Of` (with a
+`Pre => Is_Error`), never by reading a field of the wrong variant.  This is
+the shape the Track 3 X3 check-then-add design extends: a conversion failure
+becomes a value returned before the add, not an exception caught at the
+source boundary, so the same «built only on failure, read only on failure»
+contract spreads to value conversion.  The declaration-free short-option
+pipeline also adopts one cluster rule with the declaration-aware pipeline
+(every valid short-option character is a short option; `=` separates an
+attached value), and the internal lexer/parser state types leave the public
+API.
 
 ### Positive Consequences
 
