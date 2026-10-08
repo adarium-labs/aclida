@@ -164,6 +164,12 @@ radix bounds untested, new scope) and RRC3-F2 (LLI-bound radix cases through
 the narrower entry points dropped — regression) → escalated, `questions.md`
 Q4.
 
+W1-RC4 (RC2-N1, A3): `50f447b` on `track2/w1-rc-conversion` — `Parse_String`
+is the single trimming point for integer, float and fixed entry points; new
+test red on base `e62d8e6`; common 89/89 (orchestrator re-run), CLI
+1938/1938, 2 backends, trace-check green; diff scan clean. Re-review
+**SHIPS**, 0 findings → RC2-N1 closed.
+
 RRC2-F2 (P2, high, terra-rereview, CONFIRMED): `aclida-conversion.ads` ~180
 package comment "Converts via Long_Float and checks range constraints"
 contradicts the new exact-conversion contract under `To_Fixed`.
