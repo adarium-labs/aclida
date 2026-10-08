@@ -132,6 +132,8 @@ W1-RA's head).
 
 | R0-2 (reservation, A1 (2)) | `0a2b2c7` on `track2/r0-r1-hooks`; `llr_7_exit_codes` amended + new `.16` | build, CLI 1954/1954 (2 repro tests red on base), 2 backends, `TERM=dumb` e2e 28/28, examples, validate-reqs, trace-check, check-workflow green | diff scan clean; 10 rewritten assertions moved from reserved codes to 5/69/0 with intent kept (report § R0-2) | **DO NOT SHIP** — 3 blocking (RR02-F1..F3) + F4 P2 → **escalated** (`questions.md` Q3) |
 
+| R0-3 (A3: RR02-F1, F3, F4) | `a91f597` on `track2/r0-r1-hooks`; `llr_7_exit_codes.7` reworded, `.16` amended | build, CLI 1959/1959 (3 failed assertions + 1 error on base `0a2b2c7`), 2 backends, `TERM=dumb` e2e 28/28, examples, validate-reqs, trace-check, check-workflow green | diff scan clean, no assertion removed | **SHIPS** — 0 findings → **R0/R1 line closed** (RR02-F2 deferred: post-release encapsulation item with N4) |
+
 RE-Q1 (product consequence of W1-RE, for the human): root cause was double —
 `Aclida.Style.Hyperlink`/`Try_Hyperlink` ignored `TTY_Stdout`, and treated the
 passive `Likely_Supported` heuristic as support. After the fix only
