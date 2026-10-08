@@ -174,7 +174,7 @@ blocking operation inside a protected action). (F2) public API reduced to
 (the decision, testable without a terminal); query hook, provider and cache
 reset move into the body; once-per-run rests on the protocol and review.
 
-## W1-RC3 re-review (orchestrator, 2026-10-08) — OPEN
+## W1-RC3 re-review (orchestrator, 2026-10-08) — ANSWERED (A4)
 
 Q4 — W1-RC3 (`8d53c78` + `e62d8e6`, gates green, 88/88) failed re-review,
 2 P1 (tests), both CONFIRMED; third attempt on the RC test line → escalated:
