@@ -271,3 +271,22 @@ triage suggestion.":
 - Sequencing (same files as the running P1 batches): T11 starts now; T3 + T4
   + T5 after W2-RA; T6 + T8 + T9 + N3 after W2-RB; T1 + T2 + N4 + T7 after
   W2-RC; N1 + N5 + N6 after W2-RA and T11.
+
+## W2-Q7 re-review (orchestrator, 2026-10-08) — OPEN
+
+Q8 — The orchestrator's inline Q7 amendment (`7fc607f` on
+`track2/w2-q7-llr`) got DO NOT SHIP from Terra, both CONFIRMED:
+- RQ7-F1 (P1): the parent `hlr_3_cli_validation.6` (line ~118-122) still says
+  "executed in declaration order with short-circuiting on the first error" —
+  the amended `llr_9_val.17` now contradicts its parent. It is the only
+  remaining short-circuit statement for validation (grep of requirements/hlr,
+  requirements/llr, ADR-0030); CONOPS (§3.1, §3.2, signed) says nothing about
+  first-error vs collect-all, so amending the HLR conflicts with nothing
+  signed.
+- RQ7-F2 (P2): the new test asserts the two messages by substring, weaker
+  than the suite's exact `Assert_Text` rendering checks.
+Recommendation (one follow-up, orchestrator inline, same branch): apply A7 to
+the parent — amend `hlr_3_cli_validation.6` to "evaluated in declaration
+order, every failure collected and reported together (ADR-0030)" through the
+hlr task spec with a `meta.decision` citing A7 — and assert the exact
+two-diagnostic stderr in the test; then Terra re-review.
