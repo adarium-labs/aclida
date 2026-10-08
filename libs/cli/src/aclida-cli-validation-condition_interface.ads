@@ -122,15 +122,18 @@ package Aclida.CLI.Validation.Condition_Interface is
 
    --  Returns the primary option name this condition checks.
    --
-   --  OBSOLESCENT: not used by the framework; kept for source compatibility.
-   --  Diagnostics now go through Describe / Collect_Involved (ADR-0030,
-   --  ADR-0033), and this primitive has no consumer outside its own
-   --  overrides.  The default returns Empty_String, so an application-defined
-   --  condition that does not override it compiles unchanged.  Existing
-   --  concrete overrides keep dispatching.
+   --  OBSOLESCENT: its only remaining consumer is
+   --  `Concrete_Conditions.Rule_Text`, which uses it to elide the redundant
+   --  presence half of a value condition ("present P and value V" becomes just
+   --  "value V"; root_command's constraint diagnostics, ADR-0030, ADR-0033).
+   --  Diagnostics otherwise go through Describe / Collect_Involved, and no
+   --  framework code calls it directly.  The default returns `To_String (Self)`
+   --  so an application-defined condition that does not override it still
+   --  contributes its description, not the empty string, to that elision
+   --  check.  Existing concrete overrides keep dispatching.
    --
    --  @param Self The condition instance
-   --  @return The option name, or empty string
+   --  @return The primary option name, or the condition's To_String
    function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type;
 
    ---------------------------------------------------------------------------

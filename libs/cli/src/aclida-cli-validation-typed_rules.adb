@@ -136,6 +136,13 @@ package body Aclida.CLI.Validation.Typed_Rules is
       return Result;
    end As_Warning;
 
+   function As_Fatal (R : Typed_Rule) return Typed_Rule is
+      Result : Typed_Rule := R;
+   begin
+      Result.Severity := Fatal;
+      return Result;
+   end As_Fatal;
+
    function With_Origin (R : Typed_Rule; Origin : Rule_Origin; Members : Argument_Access_Array) return Typed_Rule is
       Result : Typed_Rule := R;
    begin

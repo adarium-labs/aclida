@@ -63,7 +63,12 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  Severity Level
    ---------------------------------------------------------------------------
 
-   type Severity_Level is (Error, Warning);
+   --  Severity of a rule, weakest first.  Warning is reported but never
+   --  blocks.  Error blocks the handler and is collected with the other
+   --  failures.  Fatal blocks AND stops evaluation at the first one: the
+   --  failures collected so far plus the fatal one are reported together
+   --  (Track 2 A8, llr_9_val.17).
+   type Severity_Level is (Warning, Error, Fatal);
 
    ---------------------------------------------------------------------------
    --  Rule Origin (ADR-0033 §9)
@@ -179,6 +184,17 @@ package Aclida.CLI.Validation.Typed_Rules is
    --  @param R The rule to customize
    --  @return Modified rule marked as warning
    function As_Warning (R : Typed_Rule) return Typed_Rule;
+
+   --  Marks the rule as fatal instead of an error.
+   --
+   --  A fatal failure stops constraint evaluation at the first one: it is
+   --  reported together with the failures collected before it, and the
+   --  rules declared after it are not evaluated (Track 2 A8,
+   --  llr_9_val.17).  It blocks the handler like an error.
+   --
+   --  @param R The rule to customize
+   --  @return Modified rule marked as fatal
+   function As_Fatal (R : Typed_Rule) return Typed_Rule;
 
    --  Records the helper that built the rule and its argument handles.
    --  Called by the relationship and value-driven helpers; it changes no

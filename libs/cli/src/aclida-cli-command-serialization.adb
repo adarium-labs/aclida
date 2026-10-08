@@ -1411,7 +1411,13 @@ is
       if not String_Types.Is_Empty (R.Id) then
          Emit_Str (Level, "id", R.Id);
       end if;
-      Emit_Image (Level, "severity", (if R.Severity = Rules.Warning then "warning" else "error"));
+      Emit_Image
+        (Level,
+         "severity",
+         (case R.Severity is
+            when Rules.Warning => "warning",
+            when Rules.Error   => "error",
+            when Rules.Fatal   => "fatal"));
       if not String_Types.Is_Empty (R.Message) then
          Emit_Str (Level, "message", R.Message);
       end if;

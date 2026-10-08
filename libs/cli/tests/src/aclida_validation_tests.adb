@@ -733,9 +733,11 @@ package body Aclida_Validation_Tests is
       Present_Fn : constant Cond_If.Argument_Present_Function := Always_Absent'Access;
    begin
       Assert (Condition.Evaluate (Present_Fn, null), "application condition evaluates");
+      --  RRG-F1: the default derives from To_String, not the empty string,
+      --  so a non-overriding application condition still names itself.
       Assert
-        (Length (Condition.Get_Primary_Option_Name) = 0,
-         "the obsolescent Get_Primary_Option_Name has a neutral default");
+        (To_Latin_1 (Condition.Get_Primary_Option_Name) = "application condition",
+         "Get_Primary_Option_Name derives from To_String");
    end Test_Application_Condition_Compiles_And_Evaluates;
 
    procedure Test_Application_Effect_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class) is

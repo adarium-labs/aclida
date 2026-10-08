@@ -17,6 +17,7 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Types.Constrained.Integers;
+with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Typed_Constraints;
@@ -33,9 +34,51 @@ package body Aclida_Constraint_Diagnostics_Tests is
    package Effects renames Aclida.CLI.Validation.Concrete_Effects;
    package Rel renames Aclida.CLI.Validation.Typed_Relationships;
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
+   package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
    package Integ renames Aclida_Integration_Support;
 
    use type Root.Exit_Code;
+
+   --  A rule condition that records that it was evaluated, so a test can
+   --  prove that a short-circuit skipped a later rule.
+   Evaluation_Count : Natural := 0;
+
+   type Recording_Condition is new Cond_If.Condition_Interface with null record;
+
+   overriding
+   function Evaluate
+     (Self       : Recording_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function To_String (Self : Recording_Condition) return String_Type;
+
+   overriding
+   function Evaluate
+     (Self       : Recording_Condition;
+      Is_Present : not null Cond_If.Argument_Present_Function;
+      Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean
+   is
+      pragma Unreferenced (Self, Is_Present, Get_Value);
+   begin
+      Evaluation_Count := Evaluation_Count + 1;
+      return True;
+   end Evaluate;
+
+   overriding
+   function To_String (Self : Recording_Condition) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return To_String_Type ("recording condition");
+   end To_String;
+
+   --  Allocator lifted to a function: a type conversion cannot take an
+   --  allocator directly.
+   function New_Recording_Condition return Cond_If.Condition_Interface_Ref is
+   begin
+      return new Recording_Condition;
+   end New_Recording_Condition;
 
    LF : constant String := Integ.LF;
 
@@ -498,9 +541,10 @@ package body Aclida_Constraint_Diagnostics_Tests is
          "--json --toml");
    end Test_Exactly_One;
 
-   --  llr_9_val.17 (amended, Track 2 A7 / ADR-0030): validation evaluates
-   --  every in-scope constraint and reports every failure together; any
-   --  error-severity failure keeps the handler from running.
+   --  llr_9_val.17 (amended, Track 2 A7 / A8 / ADR-0030): validation
+   --  evaluates every in-scope constraint and reports every failure
+   --  together; any error-severity failure keeps the handler from running.
+   --  The exact rendering is asserted (RQ7-F2).
    procedure Test_Collects_Every_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.17
       pragma Unreferenced (T);
@@ -517,19 +561,106 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Constraint
         (App, Rel.Mutually_Exclusive ([Args.To_Argument_Access (Json_F), Args.To_Argument_Access (Yaml_F)]));
       Root.Add_Constraint (App, Rel.Requires (Output, Format));
-      declare
-         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--json --yaml --output x");
-      begin
-         Assert (Run.Code = Root.Exit_Usage_Error, "two failing rules: exit code 2, got" & Run.Code'Image);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "error: options '--json', '--yaml' cannot be used together") > 0,
-            "the first failing rule is reported: " & Run.Stderr);
-         Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "error: '--output' requires '--format'") > 0,
-            "the second failing rule is reported too (no short-circuit): " & Run.Stderr);
-         Assert (No_Handler_Ran, "no handler runs when a rule fails");
-      end;
+      Assert_Usage_Error
+        (Integ.Run_Captured (App, "--json --yaml --output x"),
+         "error: options '--json', '--yaml' cannot be used together"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --json --yaml --output x"
+         & LF
+         & "  |     ------ ^^^^^^"
+         & LF
+         & "  |     |"
+         & LF
+         & "  |     cannot be used with this"
+         & LF
+         & LF
+         & "error: '--output' requires '--format'"
+         & LF
+         & "  |"
+         & LF
+         & "  | app --json --yaml --output x"
+         & LF
+         & "  |                   ^^^^^^^^  - add it here"
+         & LF
+         & "  = help: add '--format'"
+         & LF,
+         "two failing rules are reported together");
    end Test_Collects_Every_Failure;
+
+   --  llr_9_val.17 (amended, Track 2 A8): the first blocking failure stops
+   --  evaluation.  A declared Fatal rule is blocking: the earlier error is
+   --  reported, the Fatal one is reported, and the later rule is never
+   --  evaluated.
+   procedure Test_Fatal_Short_Circuits (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      A_F   : constant Args.Flag_Access := Switch ("alpha");
+      B_F   : constant Args.Flag_Access := Switch ("bravo");
+   begin
+      Root.Add_Flag (App, A_F);
+      Root.Add_Flag (App, B_F);
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule (Conds.Present (Args.To_Argument_Access (A_F)), Effects.Fail), +"first error"));
+      Root.Add_Constraint
+        (App,
+         Rules.As_Fatal
+           (Rules.With_Message
+              (Rules.Rule (Conds.Present (Args.To_Argument_Access (B_F)), Effects.Fail), +"blocking error")));
+      Evaluation_Count := 0;
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule (New_Recording_Condition, Effects.Fail), +"third error"));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--alpha --bravo");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "fatal: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "first error") > 0, "the earlier error is reported: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "blocking error") > 0,
+            "the Fatal error is reported: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "third error") = 0,
+            "the rule after the Fatal is not reported: " & Run.Stderr);
+         Assert (Evaluation_Count = 0, "the rule after the Fatal is not evaluated");
+         Assert (No_Handler_Ran, "fatal: no handler runs");
+      end;
+   end Test_Fatal_Short_Circuits;
+
+   --  llr_9_val.17 (amended, Track 2 A8): a rule failure that cannot be
+   --  evaluated soundly -- a referenced argument whose value failed
+   --  conversion is unusable -- is framework-classified blocking.  The rules
+   --  collected so far are reported and the later rule is never evaluated.
+   procedure Test_Conversion_Failure_Short_Circuits (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rules.Rule (Conds.Always, Effects.Must_Have ([Age])));
+      Evaluation_Count := 0;
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule (New_Recording_Condition, Effects.Fail), +"third error"));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "conversion failure: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "third error") = 0,
+            "the rule after the blocking conversion failure is not reported: " & Run.Stderr);
+         Assert (Evaluation_Count = 0, "the rule after the blocking conversion failure is not evaluated");
+         Assert (No_Handler_Ran, "conversion failure: no handler runs");
+      end;
+   end Test_Conversion_Failure_Short_Circuits;
 
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
@@ -537,6 +668,9 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Register_Routine
         (T, Test_Collects_Every_Failure'Access, "Every failing rule is reported together (VAL-015, ADR-0030)");
+      Register_Routine (T, Test_Fatal_Short_Circuits'Access, "A Fatal rule short-circuits (VAL-015 amended)");
+      Register_Routine
+        (T, Test_Conversion_Failure_Short_Circuits'Access, "A blocking conversion failure short-circuits");
       Register_Routine (T, Test_Mutually_Exclusive'Access, "Mutual exclusion (DIAG-007 AC1)");
       Register_Routine (T, Test_Requires'Access, "Requires, help for the missing option");
       Register_Routine (T, Test_Value_Condition'Access, "Condition on a value, With_Message (DIAG-007 AC2-3)");

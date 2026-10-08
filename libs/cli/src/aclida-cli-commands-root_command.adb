@@ -3462,6 +3462,43 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Point_At_Word;
 
+   --  True when the rule references an argument whose value failed
+   --  conversion during this run.  Such a rule cannot be evaluated soundly,
+   --  so its failure is framework-classified blocking: evaluation stops
+   --  there and the failures collected so far are reported with it (Track 2
+   --  A8, llr_9_val.17).  Both condition and effect trees and the helper
+   --  member list are inspected.
+   function Rule_References_Unusable_Argument
+     (Root_Cmd : Root_Command_Access;
+      Rule     : Aclida.CLI.Validation.Typed_Rules.Typed_Rule) return Boolean
+   is
+      package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
+
+      function Any_Conversion_Failed (Handles : Cond_If.Handle_Vectors.Vector) return Boolean is
+      begin
+         for Handle of Handles loop
+            declare
+               J : constant Natural := Index_Of (Root_Cmd, Handle);
+            begin
+               if J > 0 and then Run_Conversion_Failed (J) then
+                  return True;
+               end if;
+            end;
+         end loop;
+         return False;
+      end Any_Conversion_Failed;
+
+      Nodes     : Cond_If.Rule_Node_List;
+      Cond_Root : Positive;
+      Eff_Root  : Positive;
+   begin
+      Aclida.CLI.Validation.Typed_Rules.Describe_Condition (Rule, Nodes, Cond_Root);
+      Aclida.CLI.Validation.Typed_Rules.Describe_Effect (Rule, Nodes, Eff_Root);
+      return
+        Any_Conversion_Failed (Rule.Members)
+        or else (for some Node of Nodes => Any_Conversion_Failed (Node.Args));
+   end Rule_References_Unusable_Argument;
+
    --  An error of a relationship or typed rule (FUNC-DIAG-007): one span
    --  per argument involved.  Exclusion: the primary span on the last
    --  occurrence; requires: on the option that requires, with a help line
@@ -6284,12 +6321,24 @@ package body Aclida.CLI.Commands.Root_Command is
                      for Reg of Root_Cmd.Typed_Rules loop
                         if In_Scope (Root_Cmd, Reg.Owner, Reg.Inheritable, Resolved_Cmd_Id) then
                            declare
+                              use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
                               Typed_Result : constant Val.Validation_Result :=
                                 Aclida.CLI.Validation.Typed_Rules.Evaluate
                                   (Reg.Rule, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
                                  Diag.Append (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result));
+                                 --  A declared Fatal rule, or a rule whose
+                                 --  referenced value is unusable, is blocking:
+                                 --  stop evaluating and report what is
+                                 --  collected so far with it (Track 2 A8).
+                                 if Reg.Rule.Severity = Aclida.CLI.Validation.Typed_Rules.Fatal
+                                   or else
+                                     (Reg.Rule.Severity /= Aclida.CLI.Validation.Typed_Rules.Warning
+                                      and then Rule_References_Unusable_Argument (Root_Cmd, Reg.Rule))
+                                 then
+                                    exit;
+                                 end if;
                               end if;
                            end;
                         end if;

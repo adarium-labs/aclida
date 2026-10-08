@@ -16,13 +16,17 @@ package body Aclida.CLI.Validation.Condition_Interface is
    --  Obsolescent interface defaults (T8)
    ---------------------------------------------------------------------------
 
-   --  Not used by the framework; the neutral default saves application
-   --  condition types from implementing it.  The concrete conditions still
-   --  override it for source compatibility.
+   --  The neutral default saves application condition types from implementing
+   --  it.  It returns the condition's own description instead of the empty
+   --  string, so a non-overriding application condition still contributes a
+   --  usable name to Concrete_Conditions.Rule_Text's presence elision
+   --  (RRG-F1).  The concrete conditions override it for source compatibility.
    function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type is
-      pragma Unreferenced (Self);
    begin
-      return Empty_String;
+      --  The view conversion to the class-wide type makes the call
+      --  dispatching: a direct call on the abstract type is static and
+      --  illegal (RM 3.9.3).
+      return To_String (Condition_Interface'Class (Self));
    end Get_Primary_Option_Name;
 
    procedure Add (List : in out Involvement_List; Arg : Argument_Access; Role : Involvement_Role) is

@@ -375,7 +375,13 @@ description:
       collecting every failure, with clear error messages that indicate which
       constraint failed and display both auto-generated and custom messages;
       the collected failures are reported together (ADR-0030) and any
-      error-severity failure prevents the handler from running.
+      error-severity failure prevents the handler from running.  Evaluation
+      stops at the first blocking failure — a rule marked fatal, or one that
+      cannot be evaluated soundly because a referenced argument present on the
+      command line has no usable value (a conversion failure) — and the
+      failures collected so far plus the blocking failure are reported
+      together; warnings alone neither stop evaluation at a blocking point nor
+      prevent the handler.
     parent_req:
       - hlr_3_cli_validation.6
     verification: test
@@ -387,11 +393,15 @@ description:
       priority: must
       status: implemented
       decision: >-
-        amended: Track 2 W2 C3 (terra F3, opus F17), human answer A7 — the
-        statement said "short-circuiting on the first error"; ADR-0030 (lines
-        90-91, "Validation collects every error") and the implementation
-        collect every failing rule and render them together. The requirement
-        follows the ADR; no code change.
+        amended: Track 2 A7 (Q7 / C3) — the statement said "short-circuiting
+        on the first error"; ADR-0030 (lines 90-91, "Validation collects every
+        error") and the implementation collect every failing rule and render
+        them together.  amended again: Track 2 A8 (Q8) — validation collects
+        by default but stops at the first blocking failure, a rule declared
+        fatal or one the framework cannot evaluate soundly because a
+        referenced value is unusable (a conversion failure); the failures
+        collected so far are reported with the blocking one, and a declared
+        fatal severity plus the As_Fatal builder implement it.
 
   # --- FUNC-VAL-016 split ---
   18:
