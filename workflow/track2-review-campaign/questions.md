@@ -127,3 +127,21 @@ escalated, no retry):
   explicit declaration ("last-write-wins"); the code keeps the explicit entry
   and a test asserts it. Recommendation: reword `.7` to the implemented rule.
 Proposed: one batch **R0-3** = F1 + F3 + F4 (F2 recorded as P2 design item).
+
+## W1-RC3 re-review (orchestrator, 2026-10-08) — OPEN
+
+Q4 — W1-RC3 (`8d53c78` + `e62d8e6`, gates green, 88/88) failed re-review,
+2 P1 (tests), both CONFIRMED; third attempt on the RC test line → escalated:
+- RRC3-F2 (P1, regression introduced by RC3): the `RADIX_ALL_REJECTED` /
+  `RADIX_BOUND_AND_ABOVE` loops of RC2 (Long_Long_Integer-sized `0x…` /
+  `16#…#` literals through the `Integer` / `Long_Integer` entry points) were
+  dropped, not re-derived; the worker's "none lost" claim was wrong.
+- RRC3-F1 (P1 as filed; new scope — RC-T1 never asked for it): no negative
+  radix boundary (`'First`, `'First − 1` as `-0x…` / `-16#…#`) is tested.
+Library code is untouched and its fix (B4/B5) SHIPPED; only test coverage
+is at stake. The remaining work is one test file, ~100 lines (below the
+delegation floor). Options: (a) orchestrator fixes both inline (re-derive the
+LLI-bound radix cases through every entry point with Big_Integer range
+expectations; add negative radix bounds if the library grammar accepts a
+sign before `0x` / `16#` — else record that) → Terra re-review; (b) restore
+F2 only, F1 as a P2 note; (c) accept as is, both as P2 notes.

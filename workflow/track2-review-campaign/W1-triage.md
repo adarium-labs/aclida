@@ -156,6 +156,13 @@ compiler-specific packages). Orchestrator recommendation: take it at P2 —
 derive every bound image from the type attributes with
 `Ada.Numerics.Big_Numbers` (decimal and radix), so the tests hold on any
 target; one small follow-up **W1-RC3** with RRC2-F2.
+W1-RC3 (`8d53c78` + `e62d8e6`, A2): gates green (common 88/88,
+trace-check); orchestrator re-run 88/88, no 64-bit literal or `'Size` left,
+library change comment-only. Re-review **DO NOT SHIP** — RRC3-F1 (negative
+radix bounds untested, new scope) and RRC3-F2 (LLI-bound radix cases through
+the narrower entry points dropped — regression) → escalated, `questions.md`
+Q4.
+
 RRC2-F2 (P2, high, terra-rereview, CONFIRMED): `aclida-conversion.ads` ~180
 package comment "Converts via Long_Float and checks range constraints"
 contradicts the new exact-conversion contract under `To_Fixed`.
