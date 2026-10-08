@@ -155,3 +155,131 @@ The same single error is present on the unmodified bodies (baseline run on the
 stashed sources): `aclida-cli-parsing-lexer.adb:523:69`, same message. The line
 number moved because this batch added code earlier in the file; no new
 obligation or legality error was introduced. Not chased (KI-039).
+
+## W1-RA2
+
+Follow-up on the two blocking re-review findings of W1-RA: RRA-F1 (the two
+silent `exit when` collector exits) and RRA-F2 (the `End_Of_Input` sentinel
+failing the node-capacity guard). Human decision A1 (1), one attempt.
+Branch `track2/w1-ra-capacity`, base `9c27c62`.
+
+Tests were written and run **first, against the unmodified bodies**; the three
+new regression tests failed on `9c27c62` exactly as the findings predict. The
+fix then made them pass. Existing capacity tests were neither deleted nor
+weakened; two of them gained the second entry point.
+
+### Findings: reproduced? fixed?
+
+| Finding | Repro test | Baseline result (unmodified bodies) | Fixed? |
+|---|---|---|---|
+| RRA-F2 | `Test_Exactly_Max_Nodes_Succeeds` (parser suite): `Max_Nodes` positional tokens + `End_Of_Input`, through `Parse` and `Parse_With_Options` | FAIL: `exactly Max_Nodes node-producing tokens plus the sentinel must parse` (`aclida_cli_parsing_parser_tests.adb:1024`) — the top-of-`Process_Token` guard fired on the sentinel | yes |
+| RRA-F1 surplus | `Test_Collector_Surplus_Overflow_Is_Usage_Error` (captured-run suite): 65 operands after `--`, Collector mode | FAIL: `a surplus load past the collector capacity is a usage error` (`aclida_captured_run_tests.adb:421`) — the run succeeded, the 65th was silently dropped | yes |
+| RRA-F1 out-of-scope | `Test_Collector_Out_Of_Scope_Overflow_Is_Usage_Error` (captured-run suite): 65 out-of-scope occurrences, Collector mode | FAIL: `an out-of-scope load past the collector capacity is a usage error` (`aclida_captured_run_tests.adb:451`) — same silent drop | yes |
+
+Baseline run of the whole suite with the new tests:
+`Total Tests Run: 1950 / Successful: 1947 / Failed Assertions: 3 /
+Unexpected Errors: 0`.
+
+Boundary stays valid (both already green on the baseline and still green):
+`Test_Collector_At_Capacity_Succeeds` (parser, 64 unknown options) and
+`Test_Collector_Surplus_At_Capacity_Succeeds` (captured run, 64 operands).
+`Test_Max_Nodes_Plus_One_Errors_Through_Both` now asserts
+`Error_Too_Many_Arguments` through both `Parse` and `Parse_With_Options`.
+
+Fixed run: `1950 / 1950 / 0 / 0`.
+
+### What changed
+
+- RRA-F1 — `Root_Command` Step 7.4.1 computes the total collector load
+  (`AST.Unknown_Count` + surplus positionals + out-of-scope occurrences) *before*
+  adding anything; when it exceeds `AST.MAX_UNKNOWN_PARAMETERS` the run fires
+  `On_Parse_Error`, emits the limit-naming diagnostic through the existing
+  parse-error path and returns `Usage_Code (Root_Cmd)`. Both silent
+  `exit when`s are removed. The diagnostic reuses
+  `Par.Too_Many_Unknown_Message` (now public) so the collector/parser texts are
+  identical: `too many unknown parameters (limit 64)`.
+- RRA-F2 — the single top-of-`Process_Token` capacity guard became local
+  `Fits`/`Reject_Overflow` helpers checked only in the node-producing branches.
+  `End_Of_Input` and tokens that append nothing never fail. `Mark_Delimiter`
+  and `Mark_Stdio` are guarded only on their first (appending) call.
+  `Parse_With_Options` keeps its `Room_For_Node` guards on its own `Add_*` and
+  now inherits the same sentinel rule through `Process_Token`.
+
+### Files changed
+
+- `libs/cli/src/aclida-cli-commands-root_command.adb` — total collector-load
+  check at Step 7.4.1; silent exits removed.
+- `libs/cli/src/aclida-cli-parsing-parser.adb` — per-branch capacity guards in
+  `Process_Token`; no capacity failure for append-less tokens.
+- `libs/cli/src/aclida-cli-parsing-parser.ads` — public
+  `Too_Many_Unknown_Message` (reused by `Root_Command`).
+- `libs/cli/tests/src/aclida_cli_parsing_parser_tests.{ads,adb}` — 3 tests.
+- `libs/cli/tests/src/aclida_captured_run_tests.adb` — 3 tests.
+
+### Gate results
+
+#### 1. `cd libs/cli && alr build` — PASS, no compiler messages
+
+```
+   [Ada]          aclida-cli-completion-shells-arguments.adb
+Build Libraries
+   [gprlib]       aclida_cli.lexch
+   [archive]      libaclida_cli.a
+   [index]        libaclida_cli.a
+Success: Build finished successfully in 9.31 seconds.
+```
+
+#### 2. `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` — PASS
+
+```
+Total Tests Run:   1950
+Successful Tests:  1950
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+The new tests:
+
+```
+OK 050: exactly Max_Nodes + sentinel parses through both
+OK 050: Max_Nodes + 1 errors through both entry points
+OK 050: 64 unknown options is the valid boundary
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 050: 65 surplus operands overflow the collector (usage error)
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 050: 65 out-of-scope occurrences overflow the collector (usage error)
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 050: 64 surplus operands fill the collector exactly
+```
+
+#### 3. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` — PASS
+
+```
+ok: backend wide_wide_string — 1950 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+#### 4. `TERM=dumb tools/run_e2e.sh` — PASS
+
+```
+ok    standard          libs/reflow/examples/paragraph_demo/tests
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+(every preceding scenario is `ok`, as in the W1-RA section.)
+
+#### 5. `gmake validate-reqs` and `gmake trace-check` — PASS
+
+```
+violations: 0
+map written: .../docs/requirements-migration-map.md
+52 file(s): 0 error(s), 0 warning(s)
+```
+
+```
+.../obj/analysis/test_inventory.json: 122 packages, 2492 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)
+```
+
+`gmake trace-check-code` (implementation oracle) is also clean:
+`107 packages, 0 checks from 6 inventories`; `0 error(s), 0 warning(s)`.
