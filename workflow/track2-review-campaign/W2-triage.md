@@ -117,7 +117,7 @@ like W1-RD), N5, N6.
 
 | Batch | Items | Base | State |
 |---|---|---|---|
-| W2-RE | T11 (prerequisite msgids keep the expected value) | `track2/w2-review` | running (`track2/w2-re-prereq-i18n`) |
+| W2-RE | T11 (prerequisite msgids keep the expected value) | `track2/w2-review` | **SHIPS** (`5768dde` on `track2/w2-re-prereq-i18n`; new i18n test red on base; CLI 1981/1981, 2 backends, lint_messages, validate-reqs, trace-check green; `.pot` regenerated incl. W1-RB drift) → closed |
 | W2-RF | T3 + T4 + T5 (hook API completeness) | after W2-RA closes | queued |
 | W2-RG | T6 + T8 + T9 + N3 (validation interface) | after W2-RB closes | queued |
 | W2-RH | T1 + T2 + N4 + T7 (+ N2 if same file) (help rendering) | after W2-RC closes | queued |
