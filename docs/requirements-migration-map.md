@@ -592,7 +592,7 @@ violations: 0
 |---|---|---|---|---|---|---|
 | FUNC-STYLE-030 | Approved | Must | 1:1 | `llr_27_style_hyperlink.1` | implemented |  |
 | FUNC-STYLE-031 | Approved | Must | 1:1 | `llr_27_style_hyperlink.2` | implemented |  |
-| FUNC-STYLE-032 | Approved | Must | 1:1 | `llr_27_style_hyperlink.3` | implemented |  |
+| FUNC-STYLE-032 | Approved | Must | 1:1 | `llr_27_style_hyperlink.3` | implemented | CONOPS 5.1 destination-plus-detection gate plus active confirmation: Hyperlink_Capabilities issues one bounded XTVERSION query (100 ms) per TTY stream per run only when the passive support is Likely_Supported, then Refine_For_Destination promotes/demotes through Refine_With_XTVERSION; the per-stream cache is an atomic Reserve/Wait/Publish protocol with no public test seam, and Get_Full/Detect_Full are not called (Track 2 A1 (3), A3, W1-RE2, W1-RE3) |
 | FUNC-STYLE-033 | Approved | Must | 1:1 | `llr_27_style_hyperlink.4` | implemented |  |
 | FUNC-STYLE-034 | Approved | Must | 1:1 | `llr_27_style_hyperlink.5` | implemented |  |
 | FUNC-STYLE-035 | Approved | Must | 1:1 | `llr_27_style_hyperlink.6` | implemented |  |

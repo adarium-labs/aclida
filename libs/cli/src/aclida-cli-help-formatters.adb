@@ -42,15 +42,18 @@ is
    --  Terminal_Buffer helpers (T8c)
    ---------------------------------------------------------------------------
 
-   --  Live Termicap snapshot with Color forced to True_Color so the
-   --  _Color entry point always emits ANSI escapes, matching the
+   --  Live Termicap snapshot for stdout with Color forced to True_Color so
+   --  the _Color entry point always emits ANSI escapes, matching the
    --  historical behaviour of Format_Terminal_Color (which ignored TTY
-   --  detection).
-   --  Side_Effects: Termicap.Capabilities.Get fills Termicap's cache.
+   --  detection).  Capabilities come from Aclida.Style.Hyperlink_Capabilities
+   --  so a passively Likely_Supported TTY stdout is actively confirmed with
+   --  one bounded XTVERSION query before OSC 8 may be emitted.
+   --  Side_Effects: fills Termicap's capability cache and may write one
+   --  XTVERSION query on the first run for a likely TTY stdout.
    function Forced_Color_Caps return Termicap.Capabilities.Terminal_Capabilities with Side_Effects is
       Live : Termicap.Capabilities.Terminal_Capabilities;
    begin
-      Live := Termicap.Capabilities.Get;
+      Live := Aclida.Style.Hyperlink_Capabilities;
       return
         Termicap.Capabilities.Assemble
           (TTY_Stdin  => Live.TTY_Stdin,

@@ -1,0 +1,84 @@
+# Track 2 — questions to the human (append-only)
+
+Format: `Q<n>` (asker, date) — question; `A<n>` — the human's answer, written
+back by the orchestrator. An unanswered question blocks the task that raised
+it. Track 1 decisions live in `workflow/track1-docs-cleanup/questions.md` and
+are not re-asked.
+
+## W1 gate (orchestrator, 2026-10-08) — ANSWERED
+
+Q1 — W1 escalations and triage (`W1-triage.md`):
+- (1) RRA-F1/F2: W1-RA's single attempt failed re-review (Collector mode still
+  drops unknown parameters past 64 in root_command; `Process_Token` rejects an
+  exactly full tree at the sentinel). Run the proposed follow-up batch?
+- (2) RR0-F1 + UC-F1: R0's single attempt failed re-review (78 lost when the
+  application declares its own 78 under `Style_Sysexits`; `Usage_Code` has the
+  same pre-existing defect for 64). Run the combined fix?
+- (3) Which P2/P3 findings to take (T1-T6, N1-N7, RC-T1, RC-N1, the
+  `TERM`-dependent e2e defect, the `Run_Core` `when others` handler)?
+- (4) Ratify rulings R-0 (hook code 78 under sysexits / 4 plain), R-1
+  (capacity overflow = checked usage error + new LLR), R-2 (`--flag=value` on a
+  flag = parse error)?
+
+A1 (human, 2026-10-08):
+- (1) GO for the follow-up batch on `track2/w1-ra-capacity`: both root_command
+  silent exits become the `Error_Too_Many_Arguments` usage failure BEFORE
+  anything is dropped; `Process_Token` guards only the node-producing
+  branches; the three regression tests as scoped (65 surplus positionals after
+  `--`, 65 out-of-scope occurrences, exactly `Max_Nodes` + sentinel through
+  both parser entry points). Then Terra re-review of the fix diff, then W1-RB
+  starts.
+- (2) GO for the combined exit-code fix on `track2/r0-r1-hooks`, WITH a
+  reservation policy for framework exit-class codes: framework-class codes (78
+  and any other the class uses) are RESERVED; `Add_Exit_Code` on a reserved
+  code fails cleanly with a documented Result (no silent shadowing, no
+  `From_Style` clearing); the hook-rejection and `Usage_Code` helpers then
+  guarantee their codes. Document the reserved set in the exit-code docs and
+  help. The 78/4 ruling stands (78 = EX_CONFIG rejection class, 4 plain)
+  unless the reservation work shows a better mapping — report any change.
+- (3) TAKE: T1+T2 as ONE diagnostics-channel unification batch (wire or delete
+  the unreachable channels, one error-shape story, feeds the Track 3 X3
+  design); T4 (quoted fragments, align the string tokenizer with argv
+  semantics); T5 (`To_Integer` trim consistency + stale comment); T6 (explicit
+  declaration beats the auto-negation synthesis for `--no-color` ties,
+  deterministic); RC-T1 (boundary tests: lower-bound−1, Big_Integer hex/Ada
+  literals, non-binary Small); RC-N1 (one-line documentation of the
+  `To_Fixed` behavior); the `TERM=xterm-256color` OSC 8 defect (tighten
+  capability detection — CONOPS §5.1: emit only on detected capability); the
+  `Run_Core` `when others` handler (narrow to expected exceptions, print and
+  fail loudly otherwise; Track 3 removes the exception path later).
+  T3 PARTIAL — do NOT delete the string pipeline (public API, just fixed by
+  RRA-F2, B7 rides on it): take the consistency part (unify the `-n5` cluster
+  rules across both pipelines, delete only provably dead helpers, encapsulate
+  the public internal state types); merging the two pipelines is a
+  post-release design decision — recorded.
+  N1-N7 — notes, no action now; N2 (tautological Post, incomplete constructor
+  Posts) → Track 3 queue (proof quality); N7 (stale package headers) → W5.
+- (4) R-1 RATIFIED as ruled. R-2 RATIFIED with a clarification: CONOPS §2.2
+  stays intact — `--name=value` remains valid for options declared with a
+  value; only a flag declared WITHOUT a value rejects an attached value (GNU
+  convention). B7's fix stays in W1-RB regardless of the T3 partial take.
+- Continue W1: the two follow-up batches, re-reviews, then W1-RB, merge the
+  wave per the loop, then W2. Nothing merges to main.
+
+### Orchestrator rulings under A1 (2) — reportable, the human may override
+
+- Reserved set = every code the framework itself returns for its own
+  reasons, under both styles: plain `Exit_Usage_Error` (2), `Exit_Internal`
+  (3), `Exit_Hook_Rejected` (4); sysexits 64 (EX_USAGE), 78 (EX_CONFIG), plus
+  70 (EX_SOFTWARE) only if the run maps internal errors to 70 under sysexits
+  (the worker verifies and reports). Reserved regardless of the installed
+  style, since the run can emit them under any style. 0 and 1 stay
+  declarable (handlers return them).
+- API: the existing three-argument `Add_Exit_Code` procedures gain
+  `Pre => not Is_Reserved_Exit_Code (Code)` (a contract callers prove — AoRTE
+  style, no run-time branch to hide), and an overload with an
+  `out Exit_Code_Declaration_Status` parameter (`Declared`,
+  `Rejected_Reserved`) is the never-failing form that reports the rejection.
+  Bundle installation (`Set_Exit_Code_Style`) is the only writer of reserved
+  entries.
+- "Help" documentation = the help exit-status section already lists the
+  reserved codes whenever a style is installed (bundle entries); the docs
+  (exit-code guide + `docs/tech-specs/exit-code-declaration.md`) and the
+  `Add_Exit_Code` spec comments state the reserved set. The help table for
+  `Style_None` is unchanged (lists declared codes only).

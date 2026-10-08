@@ -94,3 +94,100 @@ P3 (notes):
 Suggested grouping if taken: T1+T2+N2+N4 (error-channel/API shape, one
 design batch — likely an ADR touch), T3+T4 (decide the string pipeline: delete
 it and T4 disappears), T5+N5 (common cleanup), T6, N1+N3+N6+N7 (small).
+
+## Remediation results
+
+| Batch | Commit | Gate (worker) | Orchestrator check | Re-review (Terra, fix diff only) |
+|---|---|---|---|---|
+| W1-RC (B4, B5) | `e4aa1ba` on `track2/w1-rc-conversion` | all 5 green; baseline reproduced (3 failed assertions + 2 unexpected errors) | common suite re-run 83/83; diff scan clean (the only `when others` is a case choice) | **SHIPS** — 0 blocking |
+| R0+R1 (pre-loaded) | `86c867e` + `744de8a` on `track2/r0-r1-hooks`; `llr_3_hooks_backlog.2` → `llr_3_hooks.14` | build, CLI 1947/1947, uxstring + wide_wide_string, validate-reqs, trace-check, check-workflow green; **e2e red: 1 scenario** (`help_styles_demo.md:32`, OSC 8 hyperlink emitted under `TERM=xterm-256color`), worker reproduced it on the base tree; `TERM=dumb` → 28/28 green | diff scan clean; touches no hyperlink/style file; exit-code test changes strengthen (count 4→5 + new description assert) | **DO NOT SHIP** — 1 blocking (RR0-F1) → **escalated** (one-attempt cap) |
+
+| W1-RA (B1-B3) | `8ee452b` on `track2/w1-ra-capacity`; new `llr_8_parse.50` | build, CLI 1944/1944 (6 new tests red on baseline: CAPACITY_ERROR, ASSERTION_ERROR parser.ads:370 ×2, ast.ads:420, Exit_Internal), uxstring + wide_wide_string, e2e (`TERM=dumb`), validate-reqs, trace-check green; gnatprove check red — the pre-existing `(1 .. 0 => <>)` legality error (KI-039) | diff scan clean, no assertion removed; gnatprove error confirmed on base (`lexer.adb:523`) | **DO NOT SHIP** — 2 blocking (RRA-F1, RRA-F2) → **escalated** (one-attempt cap) |
+
+RRA-F1 (P1, high, terra-rereview, CONFIRMED): Collector mode still silently
+drops unknown parameters past 64 in `root_command.adb` (`8ee452b`) ~5647
+(surplus positionals) and ~5665 (out-of-scope occurrences):
+`exit when Ctx.Unknown_Parameter_Count (Context) >= AST.MAX_UNKNOWN_PARAMETERS;`
+then normal execution. Those loops pre-date W1-RA (the packet pointed only at
+the parser's `Add_Unknown`), but W1-RA's new `llr_8_parse.50` promises a usage
+error, so code and requirement now disagree.
+RRA-F2 (P1, high, terra-rereview, CONFIRMED): `Process_Token`
+(`parser.adb:256` on `8ee452b`) checks `Length (Tree.Nodes) >= Max_Nodes`
+before the token-kind case, so a stream that exactly fills the tree is
+rejected at the `End_Of_Input` sentinel (which adds no node); the
+`Parse_With_Options` path has no such check at its sentinel — the two entry
+points disagree. Off-by-one introduced by the fix.
+Proposed single follow-up batch (needs the human's go): replace both
+root_command silent exits with the `Error_Too_Many_Arguments` usage failure
+(before dropping anything); in `Process_Token` guard only the node-producing
+branches; regression tests for 65 surplus positionals after `--` in Collector
+mode, 65 out-of-scope occurrences, and exactly `Max_Nodes` arguments +
+sentinel through both parser entry points. W1-RB stays held (it branches off
+W1-RA's head).
+
+Pre-existing noted by W1-RA: `Run_Core` has a `when others` that turned the
+lexer's capacity failure into `Exit_Internal` (the e2e caller test saw it) —
+a swallowed-error pattern for W2's scope.
+
+RR0-F1 (P1, high, terra-rereview, CONFIRMED by orchestrator read):
+`Hook_Rejection_Code` (`root_command.adb:228-240` on `744de8a`) returns 78 only
+when entry 78 is `From_Style`; an explicit `Add_Exit_Code (78, ...)` clears
+`From_Style` (`command.adb:220`) and `Set_Exit_Code_Style` keeps explicit
+entries (`command.adb:276-277`), so an application that customizes 78 and
+installs `Style_Sysexits` gets hook rejections exiting 4. Root cause is the
+packet's own instruction ("mirror `Usage_Code`"): the pre-existing
+`Usage_Code` (`root_command.adb:216-226`) has the SAME defect for 64 (a
+customized EX_USAGE under `Style_Sysexits` makes usage errors exit 2) — a new
+pre-existing finding, **UC-F1** (P1, same file, outside W1 scope; W2 territory).
+Proposed single fix for both (needs the human's go, since R0's one attempt is
+spent): record the installed `Exit_Code_Style` on the command (set by
+`Set_Exit_Code_Style`) and have `Usage_Code` and `Hook_Rejection_Code` select
+64/78 from that style instead of entry provenance; tests: customized 64 and 78
+under `Style_Sysexits`.
+
+Pre-existing defect surfaced by the R0+R1 gate (not caused by the batch, not
+remediated — for the human gate / W4 scope): the e2e suite depends on the
+caller's `TERM` (hyperlink capability detection), so `tools/run_e2e.sh` is
+red in an xterm-256color terminal and green under `TERM=dumb` (CI).
+
+New findings from the W1-RC re-review (human gate):
+
+| Id | Pri. | Finding | Reviewer |
+|---|---|---|---|
+| RC-T1 | P2 | Boundary tests incomplete: no lower-bound−1 for Long_Integer / Long_Long_Integer, no Big_Integer-sized hex / Ada-based literals through the three entry points, no fixed type with a non-binary Small (e.g. `delta 0.1`) | terra-rereview:F1 (high) |
+| RC-N1 | P3 | `To_Fixed` no longer propagates `To_Long_Float`'s diagnostic for literals beyond Long_Float range (it now reports the fixed-point range error, or succeeds for a wide in-range fixed type) — document as intended | terra-rereview:F2 (high) |
+
+## Human gate decisions (A1, 2026-10-08 — full text in `questions.md`)
+
+Escalations:
+- RRA-F1/F2 → GO, follow-up batch **W1-RA2** on `track2/w1-ra-capacity`
+  (root_command silent exits → `Error_Too_Many_Arguments` usage failure before
+  dropping; `Process_Token` guards node-producing branches only; 3 regression
+  tests). Then Terra re-review, then W1-RB.
+- RR0-F1 + UC-F1 → GO, follow-up batch **R0-2** on `track2/r0-r1-hooks` with
+  the exit-code reservation policy (reserved framework-class codes,
+  `Add_Exit_Code` fails cleanly with a documented result, helpers guarantee
+  their codes, reserved set documented). 78/4 stands unless the work shows a
+  better mapping. Orchestrator rulings on the reserved set and the API shape
+  in `questions.md` § "Orchestrator rulings under A1 (2)".
+
+Rulings: R-1 RATIFIED. R-2 RATIFIED — `--name=value` stays valid for options
+declared with a value (CONOPS §2.2); only a flag declared without a value
+rejects an attached value (GNU). B7 stays in W1-RB.
+
+P2/P3:
+
+| Id | Decision | Destination |
+|---|---|---|
+| T1 + T2 | TAKE as one batch: diagnostics-channel unification (wire or delete the unreachable channels; one error-shape story; input to the Track 3 X3 design) | W1 batch **W1-RD** (after W1-RB, same files) |
+| T3 | PARTIAL: unify the `-n5` cluster rules across both pipelines, delete only provably dead helpers, encapsulate the public internal state types; do NOT delete the string pipeline; merging the pipelines = post-release design decision (recorded) | W1-RD |
+| T4 | TAKE: quoted fragments — align the string tokenizer with argv semantics | W1-RB (same file as B7) |
+| T5 | TAKE: `To_Integer` trim consistency + stale comment | **W1-RC2** (libs/common) |
+| T6 | TAKE: explicit declaration beats the auto-negation synthesis for `--no-color` ties, deterministically | W1-RB |
+| RC-T1 | TAKE: boundary tests (lower-bound−1, Big_Integer hex/Ada literals, non-binary Small) | W1-RC2 |
+| RC-N1 | TAKE: one-line documentation of the `To_Fixed` behavior | W1-RC2 |
+| e2e `TERM` / OSC 8 | TAKE: tighten hyperlink capability detection — emit only on detected capability (CONOPS §5.1) | **W1-RE** (libs/style / termicap use; W4 scope pulled forward) |
+| `Run_Core` `when others` | TAKE: narrow to expected exceptions, print and fail loudly otherwise (Track 3 removes the exception path later) | W2 batch (root_command run path, W2 scope) |
+| N1, N3, N4, N5, N6 | NOTE — no action now | — |
+| N2 | NOTE → Track 3 queue (proof quality) | Track 3 |
+| N7 | NOTE → folds into W5 (docs) | W5 |
