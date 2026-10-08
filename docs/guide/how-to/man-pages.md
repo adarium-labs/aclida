@@ -28,8 +28,17 @@ Root.Set_Version (App, To_String_Type ("1.2.0"));      --  .TH source field
 Root.Set_Authors (App, [To_String_Type ("Your Name")]); --  AUTHORS section
 Root.Set_Long_Description (App, ...);                   --  DESCRIPTION body
 Root.Set_Env_Prefix (App, To_String_Type ("MYAPP"));    --  ENVIRONMENT names
-Root.Add_Exit_Code (App, 64, To_String_Type ("Usage error")); --  EXIT STATUS
+Root.Add_Exit_Code (App, 69, To_String_Type ("Service unavailable (EX_UNAVAILABLE)")); --  EXIT STATUS
 ```
+
+**Reserved exit codes.** The framework reserves the codes it emits for its own
+reasons — `2` (`Exit_Usage_Error`), `3` (`Exit_Internal`), `4`
+(`Exit_Hook_Rejected`), `64` (`EX_USAGE`) and `78` (`EX_CONFIG`) — under every
+style. Declaring one is rejected: the `Add_Exit_Code` overload carrying an
+`Exit_Code_Declaration_Status` result reports `Rejected_Reserved`, and the
+plain form fails its precondition. Install a bundle with
+`Set_Exit_Code_Style` to document the conventional codes; `0`, `1` and `70`
+stay declarable.
 
 Every option description becomes the text under `OPTIONS`; categories
 (`Category =>` on a factory or `Set_Category` on a command) become `.SS`

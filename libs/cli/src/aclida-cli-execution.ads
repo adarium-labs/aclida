@@ -277,9 +277,11 @@ is
       Exec_No_Handler,
       Exec_Prerequisite_Error,
       Exec_Pre_Hook_Error,
+      Exec_Pre_Hook_Rejected,
       Exec_Handler_Error,
       Exec_Middleware_Error,
-      Exec_Post_Hook_Error);
+      Exec_Post_Hook_Error,
+      Exec_Post_Hook_Rejected);
 
    type Execution_Result is record
       Status    : Execution_Status;

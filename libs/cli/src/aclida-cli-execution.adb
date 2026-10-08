@@ -445,7 +445,7 @@ is
          Short_Circuit := Aborted and then Error_Msg = Empty_String;
 
          if Aborted and then not Short_Circuit then
-            Result := (Status => Exec_Pre_Hook_Error, Exit_Code => 1, Error_Msg => Error_Msg);
+            Result := (Status => Exec_Pre_Hook_Rejected, Exit_Code => 1, Error_Msg => Error_Msg);
             return;
          end if;
 
@@ -489,7 +489,7 @@ is
             Short_Circuit := Aborted and then Error_Msg = Empty_String;
 
             if Aborted and then not Short_Circuit then
-               Result := (Status => Exec_Post_Hook_Error, Exit_Code => 1, Error_Msg => Error_Msg);
+               Result := (Status => Exec_Post_Hook_Rejected, Exit_Code => 1, Error_Msg => Error_Msg);
                return;
             end if;
 

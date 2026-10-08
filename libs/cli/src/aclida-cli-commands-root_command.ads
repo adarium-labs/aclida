@@ -125,10 +125,11 @@ package Aclida.CLI.Commands.Root_Command is
    subtype Exit_Code is String_Types.Command_Line.Exit_Status;
 
    --  Standard exit codes
-   Exit_Success     : constant Exit_Code := Aclida.Defaults.Exit_Success;
-   Exit_Failure     : constant Exit_Code := Aclida.Defaults.Exit_Failure;
-   Exit_Usage_Error : constant Exit_Code := Aclida.Defaults.Exit_Usage_Error;
-   Exit_Internal    : constant Exit_Code := Aclida.Defaults.Exit_Internal;
+   Exit_Success       : constant Exit_Code := Aclida.Defaults.Exit_Success;
+   Exit_Failure       : constant Exit_Code := Aclida.Defaults.Exit_Failure;
+   Exit_Usage_Error   : constant Exit_Code := Aclida.Defaults.Exit_Usage_Error;
+   Exit_Internal      : constant Exit_Code := Aclida.Defaults.Exit_Internal;
+   Exit_Hook_Rejected : constant Exit_Code := Aclida.Defaults.Exit_Hook_Rejected;
 
    ---------------------------------------------------------------------------
    --  Root Command Creation
@@ -1337,14 +1338,29 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Declare an exit code with a description on the ROOT command itself.
-   --  Redeclaring an existing Code replaces its description
-   --  (last-write-wins).  @relation(REQ-EXIT-002)
+   --  Redeclaring an existing non-reserved Code replaces its description
+   --  (last-write-wins).  The reserved framework-class set (2, 3, 4, 64,
+   --  78) is rejected by the caller-proved precondition; use the
+   --  Status-carrying overload for an application-chosen code
+   --  (llr_7_exit_codes.16).  @relation(REQ-EXIT-002)
    --
    --  @param Root The root command
    --  @param Code The exit status value
    --  @param Description One-line documentation of the code's meaning
    procedure Add_Exit_Code
-     (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type);  --  @relation(REQ-EXIT-002)
+     (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type)
+   with
+     Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
+
+   --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
+   --  framework-class code changes nothing and reports Rejected_Reserved; a
+   --  new code on a full table changes nothing and reports Rejected_Capacity;
+   --  every other code is declared and reports Declared.
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);  --  @relation(REQ-EXIT-002)
 
    --  Declare an exit code with a description on a SUBCOMMAND (identified by
    --  its registry Command_Id, e.g. the Id returned by Add_Subcommand).
@@ -1354,10 +1370,22 @@ package Aclida.CLI.Commands.Root_Command is
      (Root        : Root_Command_Access;
       Id          : Aclida.CLI.Command.Command_Id;
       Code        : Exit_Code;
-      Description : String_Type);  --  @relation(REQ-EXIT-002)
+      Description : String_Type)
+   with
+     Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
+
+   --  Never-failing declaration form on a SUBCOMMAND (llr_7_exit_codes.16):
+   --  same reports as the root overload (Declared, Rejected_Reserved,
+   --  Rejected_Capacity).
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Id          : Aclida.CLI.Command.Command_Id;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status);  --  @relation(REQ-EXIT-002)
 
    --  Install a conventional exit-code bundle on the ROOT command
-   --  (Style_Plain: conventional 0/1/2/3; Style_Sysexits: BSD sysexits
+   --  (Style_Plain: conventional 0/1/2/3/4; Style_Sysexits: BSD sysexits
    --  64..78; Style_None: clear bundle entries).  @relation(REQ-EXIT-004)
    procedure Set_Exit_Code_Style
      (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
@@ -1368,6 +1396,15 @@ package Aclida.CLI.Commands.Root_Command is
      (Root  : Root_Command_Access;
       Id    : Aclida.CLI.Command.Command_Id;
       Style : Aclida.CLI.Command.Exit_Code_Style);  --  @relation(REQ-EXIT-004)
+
+   --  Get the conventional bundle flavour installed on the ROOT command
+   --  (llr_7_exit_codes.16); Style_None until Set_Exit_Code_Style runs.
+   function Get_Exit_Code_Style (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Style;
+
+   --  Get the conventional bundle flavour installed on a SUBCOMMAND.
+   function Get_Exit_Code_Style
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id)
+      return Aclida.CLI.Command.Exit_Code_Style;
 
    --  Get the declared exit codes of the ROOT command, ascending by Code.
    --  @relation(REQ-EXIT-002)

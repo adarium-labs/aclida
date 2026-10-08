@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 377  split 72  merged 17  disposed 12  lost 0
-statements: 690 (hlr 117, llr 573)
-status: approved=16, draft=4, implemented=670
+statements: 691 (hlr 117, llr 574)
+status: approved=15, draft=4, implemented=672
 status transitions (legacy -> new): Approved -> approved: 11, Approved -> implemented: 337, Draft -> draft: 3, Draft -> implemented: 125, Implemented -> implemented: 106, Verified -> implemented: 9
 status undetermined (meta.status_note): 0
 violations: 0
@@ -861,6 +861,8 @@ violations: 0
 | `hlr_9_docgen_man.8` | implemented | umbrella: groups REQ-MAN-017 |
 | `hlr_9_docgen_man.9` | implemented | umbrella: groups FUNC-MAN-023, FUNC-MAN-024 |
 | `llr_36_reflow_ansi.8` | implemented | synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4; promoted from llr_36_reflow_ansi_backlog.1 after the merge of fix/ci-green-code-findings (16a53e1), questions.md A3 |
+| `llr_3_hooks.14` | implemented | synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS §4.2 (usage errors are distinguished from other failures; the embedder declares the status vocabulary, plain or sysexits). A hook rejection is not a usage error of the declared interface. Track 2 ruling: 78 (EX_CONFIG) under Style_Sysexits, 4 (Exit_Hook_Rejected) under the other styles; promoted from llr_3_hooks_backlog.2. |
+| `llr_7_exit_codes.16` | implemented | synthesized: Track 2 review remediation, human answer A1 (2) — reserve the framework-class codes so an application declaration can no longer shadow them (RR0-F1 and UC-F1). Follow-up human answer A3 (R0-3, RR02-F1/F3): after resolution the resolved leaf command's installed style selects the framework's usage and hook-rejection codes (the root's before resolution; no inheritance), and a full table reports Rejected_Capacity instead of violating the declaration procedure's contract. 70 (EX_SOFTWARE) is not emitted by the framework (internal errors stay 3) and therefore stays declarable. |
 | `llr_8_parse.50` | implemented | W1 triage B1-B3 / ruling R-1: a capacity overflow is a defined, checked usage error (lexer Status_Error, parser Error_Too_Many_Arguments), never a run-time error |
 | `llr_8_parse.51` | implemented | W1 triage B8 / ruling R-2 / A1 (4): a flag given an attached value is a usage error, not boolean syntax; --name=value stays valid for options declared with a value |
 | `hlr_13_nfr_backlog.1` | approved | umbrella: groups NFR-PERF-001, NFR-PERF-002, NFR-PERF-003 |
@@ -868,4 +870,3 @@ violations: 0
 | `hlr_13_nfr_backlog.3` | approved | umbrella: groups NFR-QUAL-001, NFR-QUAL-002, NFR-QUAL-004 (NFR-QUAL-003 retired in pass-3: zero CVEs is not a software property, see legacy_dispositions.yaml) |
 | `hlr_13_nfr_backlog.4` | draft | umbrella: groups NFR-SPARK-001, NFR-SPARK-002 |
 | `hlr_9_docgen_man_backlog.1` | approved | umbrella: groups FUNC-MAN-022, FUNC-MAN-023, FUNC-MAN-027 |
-| `llr_3_hooks_backlog.2` | approved | synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS §4.2 (usage errors are distinguished from other failures; the embedder declares the status vocabulary, plain or sysexits). A hook rejection is not a usage error of the declared interface. Today the run ends with the usage-error code at On_Initialize, On_Pre_Parse, On_Post_Parse and On_Validation_Success, and with the general failure status 1 at On_Pre_Handler and On_Post_Handler; the exact code is fixed by the Track 2 remediation. |

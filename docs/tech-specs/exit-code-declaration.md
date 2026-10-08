@@ -126,7 +126,7 @@ function Get_Exit_Code_Entry (Cmd : Command; Index : Positive) return Exit_Code_
   with Pre => Index <= Get_Exit_Code_Count (Cmd);
 
 procedure Set_Exit_Code_Style (Cmd : in out Command; Style : Exit_Code_Style);
---  Style_Plain installs 0/1/2/3 with conventional short descriptions;
+--  Style_Plain installs 0/1/2/3/4 with conventional short descriptions;
 --  Style_Sysexits installs 64..78 with conventional one-line descriptions;
 --  Style_None removes bundle entries only. @relation(REQ-EXIT-004)
 ```
@@ -350,3 +350,56 @@ All in new `libs/cli/tests/src/test_exit_codes*.adb` (+ suite registration):
 * **Phase 5 (example-update)**: showcase_app declarations per §13-7.
 * **Phase 6 (ada-implement)**: bodies per §3–§8, then full battery + gnatprove.
 * **Phase 7 (validate)**: format, prove, battery, roadmap complete + `deps`.
+
+## 16. Reserved Framework-Class Codes (Track 2 A1 (2))
+
+The framework itself emits a small set of exit codes for its own reasons. Those
+codes are **reserved**: an application declaration can no longer shadow them
+(remediation of review findings RR0-F1 and UC-F1).
+
+The reserved set, under **every** installed style:
+
+| Code | Name | Emitted when |
+|------|------|--------------|
+| `2`  | `Aclida.Defaults.Exit_Usage_Error` | usage error, plain styles |
+| `3`  | `Aclida.Defaults.Exit_Internal` | internal error, every style |
+| `4`  | `Aclida.Defaults.Exit_Hook_Rejected` | hook rejection, plain styles |
+| `64` | `EX_USAGE` | usage error, `Style_Sysexits` |
+| `78` | `EX_CONFIG` | hook rejection, `Style_Sysexits` |
+
+`0`, `1` and `70` stay declarable: handlers return `0`/`1`, and the framework
+never maps internal errors to `70` (they stay `3`), so `70` is an ordinary
+application code. `Aclida.Defaults.Is_Reserved_Exit_Code` is the single
+predicate that encodes the set.
+
+API consequences (`Aclida.CLI.Command`, `Aclida.CLI.Commands.Root_Command`):
+
+* the existing `Add_Exit_Code` procedures gain
+  `Pre => not Is_Reserved_Exit_Code (Code)` — a caller-proved contract, no
+  run-time branch hiding the failure (AoRTE style);
+* a never-failing overload with a trailing
+  `Status : out Exit_Code_Declaration_Status` (`Declared` / `Rejected_Reserved`
+  / `Rejected_Capacity`) is the form for application-chosen codes: on a
+  reserved code it changes nothing and reports `Rejected_Reserved`, and a new
+  code on a table already filled to `Max_Exit_Codes` changes nothing and
+  reports `Rejected_Capacity` (redeclaring an already declared non-reserved
+  code on a full table still reports `Declared`);
+* `Set_Exit_Code_Style` is the only writer of reserved entries — the plain
+  bundle installs `2`/`3`/`4`, the sysexits bundle installs `64`/`78` (and the
+  rest of `64..78`, all conventional descriptions);
+* `Set_Exit_Code_Style` also records the installed style on the command
+  (`Get_Exit_Code_Style`), and the framework selects its own usage and
+  hook-rejection codes from that style instead of from entry provenance.
+  The command whose style applies is the resolved leaf command once the
+  command path is known (a parse or validation error, `On_Post_Parse`,
+  `On_Validation_Success`, the handler hook points) and the root before
+  resolution (`On_Initialize`, `On_Pre_Parse`, an error raised before the path
+  is known).  Codes are per command with no inheritance, so a subcommand left
+  at `Style_None` uses its own plain codes even under a sysexits root.
+
+The help exit-status section is unchanged in shape: when a style is installed
+the bundle entries (including the reserved codes) are listed there as before.
+For `Style_None`, the table lists only the explicitly declared codes.
+
+The user-facing statement of the reserved set lives in the exit-code section
+of the man-page how-to (`docs/guide/how-to/man-pages.md`).

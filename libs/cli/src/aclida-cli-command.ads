@@ -184,8 +184,19 @@ is
    --  @relation(REQ-EXIT-004)
    type Exit_Code_Style is
      (Style_None,      --  clear previously installed bundle entries
-      Style_Plain,     --  conventional 0/1/2/3 set (Exit_Success .. Exit_Internal)
+      Style_Plain,     --  conventional 0/1/2/3/4 set (Exit_Success .. Exit_Hook_Rejected)
       Style_Sysexits); --  BSD sysexits 64..78 conventional description set
+
+   --  Outcome of the never-failing declaration overload (llr_7_exit_codes.16):
+   --  Declared when the code was stored; Rejected_Reserved when the code is
+   --  part of the reserved framework set; Rejected_Capacity when the table is
+   --  full and the code is not already declared.  A rejection changes nothing:
+   --  redeclaring an existing non-reserved code on a full table still reports
+   --  Declared (last-write-wins consumes no capacity).
+   type Exit_Code_Declaration_Status is
+     (Declared,
+      Rejected_Reserved,
+      Rejected_Capacity);
 
    --  Contiguous result array (ascending by Code) returned by accessors
    type Exit_Code_Entry_Array is array (Natural range <>) of Exit_Code_Entry;
@@ -217,6 +228,12 @@ is
       --  command's help shows ONLY its own declared codes (no inheritance
       --  from ancestors).  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
       Exit_Codes : Exit_Code_Vector (Max_Exit_Codes);
+
+      --  Installed conventional bundle flavour (llr_7_exit_codes.16).
+      --  Set_Exit_Code_Style is its only writer; the framework reads it to
+      --  pick its own usage/hook-rejection codes under the installed style
+      --  instead of trusting entry provenance.
+      Exit_Code_Style_Installed : Exit_Code_Style := Style_None;
 
       --  Declarative prerequisite chain evaluated before handler execution.
       --  @relation(FUNC-CMD-016)
@@ -398,14 +415,30 @@ is
    ---------------------------------------------------------------------------
 
    --  Declare an exit code with a description for this command.
-   --  Redeclaring an existing Code replaces its Description
+   --  Redeclaring an existing non-reserved Code replaces its Description
    --  (last-write-wins) and clears the bundle flag: explicit declarations
-   --  take over bundle entries deterministically.
+   --  take over bundle entries deterministically.  Reserved framework-class
+   --  codes are rejected by the caller-proved precondition; use the
+   --  Status-carrying overload instead when the code is application-chosen
+   --  (llr_7_exit_codes.16).  The capacity precondition (length below
+   --  Max_Exit_Codes or the code already declared) is also the overload's
+   --  Rejected_Capacity path.
    --  @relation(REQ-EXIT-002)
    procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
    with
-     Pre  => Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) < Max_Exit_Codes or else Has_Exit_Code (Cmd, Code),
+     Pre  =>
+       (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) < Max_Exit_Codes
+        or else Has_Exit_Code (Cmd, Code))
+       and then not Aclida.Defaults.Is_Reserved_Exit_Code (Code),
      Post => Has_Exit_Code (Cmd, Code);
+
+   --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
+   --  framework-class code changes nothing and reports Rejected_Reserved; a
+   --  new code on a full table changes nothing and reports Rejected_Capacity;
+   --  every other code is declared as by the procedure above and reports
+   --  Declared (including a redeclaration on a full table).
+   procedure Add_Exit_Code
+     (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status);
 
    --  True if Code is declared on this command.  @relation(REQ-EXIT-002)
    function Has_Exit_Code (Cmd : Command; Code : Exit_Code) return Boolean;
@@ -421,7 +454,16 @@ is
    function Get_Exit_Code_Entry (Cmd : Command; Index : Positive) return Exit_Code_Entry
    with Pre => Index <= Get_Exit_Code_Count (Cmd);
 
+   --  The installed conventional bundle flavour (llr_7_exit_codes.16).
+   --  Style_None until Set_Exit_Code_Style installs one.  The framework
+   --  reads it to select its own usage and hook-rejection codes, so the
+   --  guarantee does not depend on which entries happen to be declared.
+   function Get_Exit_Code_Style (Cmd : Command) return Exit_Code_Style
+   is (Cmd.Exit_Code_Style_Installed);
+
    --  Install a conventional exit-code bundle (or clear the previous one).
+   --  This is the only writer of reserved framework-class entries
+   --  (2/3/4 under Style_Plain, 64/78 under Style_Sysexits).
    --  * Style_Plain installs the conventional codes from Aclida.Defaults
    --    (Exit_Success/Exit_Failure/Exit_Usage_Error/Exit_Internal) with
    --    conventional short descriptions.

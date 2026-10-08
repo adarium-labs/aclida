@@ -65,6 +65,8 @@ package body Aclida.CLI.Commands.Root_Command is
    --  preconditions @relation(REQ-TOPIC-003)).
    use type Args.Argument_Access;
    use type Aclida.CLI.Shortcuts.Nullable_Shortcut_Provider_Access;
+   use type Cmd.Exit_Code_Style;
+   use type Cmd.Exit_Code_Declaration_Status;
    package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
    package AST renames Aclida.CLI.Parsing.AST;
@@ -212,20 +214,52 @@ package body Aclida.CLI.Commands.Root_Command is
    function Quoted (S : String_Type) return String_Type
    is (To_String_Type ("'") & S & To_String_Type ("'"));
 
-   --  The exit code of a usage error of Root: 64 (EX_USAGE) when the BSD
-   --  style is installed, Exit_Usage_Error otherwise, so that the declared
-   --  table is true (FUNC-DIAG-011, KI-033).  @relation(FUNC-DIAG-011)
-   function Usage_Code (Root : Root_Command_Access) return Exit_Code is
-      use type Cmd.Exit_Code;
+   --  The exit code of a usage error of the command Id: 64 (EX_USAGE) when
+   --  the command's installed style is Style_Sysexits, Exit_Usage_Error
+   --  otherwise, so that the declared table is true (FUNC-DIAG-011, KI-033,
+   --  llr_15_diagnostics.11).  The style of the command whose help/declared
+   --  table applies is authoritative (llr_7_exit_codes.16):
+   --    * before the command path is resolved (On_Initialize, On_Pre_Parse,
+   --      an error raised before the path is known) Id is the root's;
+   --    * once resolved (a parse error, a validation error, a handler hook
+   --      point) Id is the leaf of the resolved command path.
+   --  Codes are per command with no inheritance, so a subcommand left at
+   --  Style_None returns the plain Exit_Usage_Error even under a sysexits
+   --  root.  An application can no longer redeclare 64 and shadow this
+   --  guarantee (llr_7_exit_codes.16).
+   --  @relation(FUNC-DIAG-011)
+   function Usage_Code (Root : Root_Command_Access; Id : Cmd.Command_Id) return Exit_Code is
       EX_USAGE : constant := 64;
    begin
-      for E of Get_Exit_Codes (Root) loop
-         if E.Code = EX_USAGE and then E.From_Style then
-            return EX_USAGE;
-         end if;
-      end loop;
+      if Get_Exit_Code_Style (Root, Id) = Cmd.Style_Sysexits then
+         return EX_USAGE;
+      end if;
       return Exit_Usage_Error;
    end Usage_Code;
+
+   --  The exit code of a hook rejection of the command Id: 78 (EX_CONFIG)
+   --  when the command's installed style is Style_Sysexits, otherwise
+   --  Exit_Hook_Rejected, so that the declared table is true
+   --  (llr_3_hooks.14, llr_7_exit_codes.16).  The same root-before-resolution /
+   --  resolved-command-after rule as Usage_Code applies; no inheritance, so a
+   --  Style_None subcommand keeps the plain 4 under a sysexits root.
+   function Hook_Rejection_Code (Root : Root_Command_Access; Id : Cmd.Command_Id) return Exit_Code is
+      EX_CONFIG : constant := 78;
+   begin
+      if Get_Exit_Code_Style (Root, Id) = Cmd.Style_Sysexits then
+         return EX_CONFIG;
+      end if;
+      return Exit_Hook_Rejected;
+   end Hook_Rejection_Code;
+
+   --  Surface the message of a hook Error on stderr; a Short_Circuit carries
+   --  no message and prints nothing (llr_3_hooks.14).
+   procedure Emit_Hook_Rejection (Error_Msg : String_Type) is
+   begin
+      if Length (Error_Msg) > 0 then
+         Emit_Diagnostic (Diag.Error ("hook-error", Error_Msg));
+      end if;
+   end Emit_Hook_Rejection;
 
    function Find_Category_Priority_Index
      (Priorities : Category_Priority_Vectors.Vector; Category : String_Type) return Natural
@@ -1654,6 +1688,49 @@ package body Aclida.CLI.Commands.Root_Command is
       Cmd.Add_Exit_Code (Target_Cmd, Code, Description);
       Cmd.Update_Command (Root.Registry, Id, Target_Cmd);
    end Add_Exit_Code;
+
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status)
+   is
+      Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      Cmd.Add_Exit_Code (Root_Cmd, Code, Description, Status);
+      if Status = Cmd.Declared then
+         Cmd.Update_Command (Root.Registry, Root.Root_Id, Root_Cmd);
+      end if;
+   end Add_Exit_Code;
+
+   procedure Add_Exit_Code
+     (Root        : Root_Command_Access;
+      Id          : Aclida.CLI.Command.Command_Id;
+      Code        : Exit_Code;
+      Description : String_Type;
+      Status      : out Aclida.CLI.Command.Exit_Code_Declaration_Status)
+   is
+      Target_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      Cmd.Add_Exit_Code (Target_Cmd, Code, Description, Status);
+      if Status = Cmd.Declared then
+         Cmd.Update_Command (Root.Registry, Id, Target_Cmd);
+      end if;
+   end Add_Exit_Code;
+
+   function Get_Exit_Code_Style (Root : Root_Command_Access) return Aclida.CLI.Command.Exit_Code_Style is
+      Root_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
+   begin
+      return Cmd.Get_Exit_Code_Style (Root_Cmd);
+   end Get_Exit_Code_Style;
+
+   function Get_Exit_Code_Style
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Style
+   is
+      Target_Cmd : constant Cmd.Command := Cmd.Get_Command (Root.Registry, Id);
+   begin
+      return Cmd.Get_Exit_Code_Style (Target_Cmd);
+   end Get_Exit_Code_Style;
 
    procedure Set_Exit_Code_Style (Root : Root_Command_Access; Style : Aclida.CLI.Command.Exit_Code_Style) is
       Root_Cmd : Cmd.Command := Cmd.Get_Command (Root.Registry, Root.Root_Id);
@@ -5253,7 +5330,8 @@ package body Aclida.CLI.Commands.Root_Command is
             Error_Msg  => Error_Msg);
 
          if Aborted then
-            return Usage_Code (Root_Cmd);
+            Emit_Hook_Rejection (Error_Msg);
+            return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
          Run_Initialized := True;
 
@@ -5269,7 +5347,8 @@ package body Aclida.CLI.Commands.Root_Command is
             Aborted    => Aborted,
             Error_Msg  => Error_Msg);
          if Aborted then
-            return Usage_Code (Root_Cmd);
+            Emit_Hook_Rejection (Error_Msg);
+            return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
       end;
 
@@ -5422,7 +5501,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Emit_Diagnostic (D);
                      end;
                   end if;
-                  return Usage_Code (Root_Cmd);
+                  return Usage_Code (Root_Cmd, Cmd.Path_Leaf (Classified_Path));
                end;
             end if;
 
@@ -5467,7 +5546,7 @@ package body Aclida.CLI.Commands.Root_Command is
                            Resolution.Path,
                            Level_Of (Loc.Arg));
                      end;
-                     return Usage_Code (Root_Cmd);
+                     return Usage_Code (Root_Cmd, Cmd.Path_Leaf (Resolution.Path));
                   end if;
 
                   --  Step 6.2: Declared-topic dispatch bypass.
@@ -5586,7 +5665,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     end if;
                                     Add_Shortcut_Note (D);
                                     Emit_Diagnostic (D);
-                                    return Usage_Code (Root_Cmd);
+                                    return Usage_Code (Root_Cmd, Cmd.Path_Leaf (Resolution.Path));
                                  end;
                               end if;
                            end;
@@ -5686,7 +5765,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Add_Shortcut_Note (D);
                                  Emit_Diagnostic (D);
                               end;
-                              return Usage_Code (Root_Cmd);
+                              return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
                            end if;
                         end;
 
@@ -5775,7 +5854,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            Aborted    => Aborted,
                            Error_Msg  => Error_Msg);
                         if Aborted then
-                           return Usage_Code (Root_Cmd);
+                           Emit_Hook_Rejection (Error_Msg);
+                           return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                         end if;
                      end;
 
@@ -5847,7 +5927,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if First_Surplus_Index > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
                         Fire_Error_Hooks (Hks.On_Parse_Error);
                         Emit_Unexpected_Argument (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
-                        return Usage_Code (Root_Cmd);
+                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
                      end if;
 
                      --  Collector collected the surplus arguments at Step
@@ -5914,7 +5994,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if First_Repeat_Node > 0 then
                         Fire_Error_Hooks (Hks.On_Parse_Error);
                         Emit_Repeated_Option (Parse_Result.Tree, First_Of_Repeat, First_Repeat_Node);
-                        return Usage_Code (Root_Cmd);
+                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
                      end if;
 
                      --  Deprecation warnings (FUNC-DIAG-012, KI-034): a
@@ -6225,7 +6305,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         end;
 
                         Emit_Diagnostics (Diags);
-                        return Usage_Code (Root_Cmd);
+                        return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
                      end if;
 
                      --  On_Validation_Success hooks (FUNC-HOOK-002)
@@ -6242,7 +6322,8 @@ package body Aclida.CLI.Commands.Root_Command is
                            Error_Msg  => Error_Msg);
 
                         if Aborted then
-                           return Usage_Code (Root_Cmd);
+                           Emit_Hook_Rejection (Error_Msg);
+                           return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                         end if;
                      end;
 
@@ -6306,7 +6387,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                  return
                                    (if Diag.Has_Explicit_Exit_Code (D)
                                     then Exit_Code (Diag.Exit_Code (D))
-                                    else Usage_Code (Root_Cmd));
+                                    else Usage_Code (Root_Cmd, Resolved_Cmd_Id));
                               end;
                            end if;
                         end if;
@@ -6372,13 +6453,21 @@ package body Aclida.CLI.Commands.Root_Command is
                                             & "or declare a help topic with Make_Topic")));
                                  Emit_Diagnostic (D);
                               end;
-                              return Usage_Code (Root_Cmd);
+                              return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
 
                            when others               =>
                               --  A handler, hook or prerequisite error set with
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
                               Emit_Diagnostic (Diag.Error ("handler-error", Exec_Result.Error_Msg));
+                              --  A pre/post-handler hook Error ends the run
+                              --  with the declared hook-rejection status
+                              --  (llr_3_hooks.14); a legacy hook that only set
+                              --  error state keeps its own exit code.
+                              if Exec_Result.Status in Exec.Exec_Pre_Hook_Rejected | Exec.Exec_Post_Hook_Rejected
+                              then
+                                 return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
+                              end if;
                               return Exit_Code (Exec_Result.Exit_Code);
                         end case;
                      end if;

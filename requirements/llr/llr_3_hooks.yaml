@@ -22,7 +22,7 @@ description:
         status before parsing, and no subsequent hook of that point, no
         validation and no command handler executes (``On_Finalize`` still runs,
         llr_3_hooks.10). The exit status of a hook rejection is the subject of
-        llr_3_hooks_backlog.2.
+        llr_3_hooks.14.
       * They run in priority order (lower number first) before entering the
         pre-run phase.
 
@@ -106,7 +106,7 @@ description:
         per-point consequence of llr_3_hooks.12 (at ``On_Pre_Handler`` and
         ``On_Post_Handler`` the run proceeds to the next phase; at
         ``On_Pre_Parse``, ``On_Post_Parse`` and ``On_Validation_Success`` the
-        run ends with a non-zero exit status, llr_3_hooks_backlog.2);
+        run ends with a non-zero exit status, llr_3_hooks.14);
       * ``Error`` — abort execution with a diagnostic message.
     parent_req:
       - hlr_1_cli_commands.4
@@ -239,7 +239,7 @@ description:
       * ``On_Pre_Parse``: after ``On_Initialize``, before the early help/version
         exit and before tokenisation (global hooks; the context names the root
         command); an abort ends the run with a non-zero exit status
-        (llr_3_hooks_backlog.2).
+        (llr_3_hooks.14).
       * ``On_Parse_Error``: when parsing fails (unknown option, missing value,
         out-of-scope option, unexpected argument, repeated option), before the
         diagnostic is printed.
@@ -349,3 +349,34 @@ description:
       decision: >-
         split: deterministic ordering/composition, per-point short-circuit
         semantics and introspection APIs are independent observable behaviors.
+  14:
+    text: |-
+      When a hook rejection ends the run, the framework shall end the run with a
+      declared hook-rejection exit status that is distinct from the usage-error
+      status and drawn from the ``sysexits(3)`` vocabulary (``EX_CONFIG`` or
+      ``EX_SOFTWARE`` class).
+
+      * It applies at every point where a hook rejection ends the run:
+        ``On_Initialize`` (``Error``); ``On_Pre_Parse``, ``On_Post_Parse`` and
+        ``On_Validation_Success`` (``Short_Circuit`` or ``Error``);
+        ``On_Pre_Handler`` and ``On_Post_Handler`` (``Error``).
+      * The status is declared like every other exit status, so it appears in
+        the exit-status section of the help and in the manual page
+        (llr_7_exit_codes).
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Hooks
+    meta:
+      priority: should
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS
+        §4.2 (usage errors are distinguished from other failures; the embedder
+        declares the status vocabulary, plain or sysexits). A hook rejection
+        is not a usage error of the declared interface. Track 2 ruling: 78
+        (EX_CONFIG) under Style_Sysexits, 4 (Exit_Hook_Rejected) under the
+        other styles; promoted from llr_3_hooks_backlog.2.

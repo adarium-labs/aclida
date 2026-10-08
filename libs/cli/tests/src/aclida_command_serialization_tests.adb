@@ -682,7 +682,7 @@ package body Aclida_Command_Serialization_Tests is
       Doc      : String_Type;
    begin
       Cmd.Add_Exit_Code (Root_C, 0, +"Success");
-      Cmd.Add_Exit_Code (Root_C, 64, +"Usage error");
+      Cmd.Add_Exit_Code (Root_C, 69, +"Usage error");
       Cmd.Add_Command (Reg, Root_C, Root_Id);
       Cmd.Add_Subcommand (Reg, Root_Id, Plain_C, Plain_Id);
 
@@ -693,7 +693,7 @@ package body Aclida_Command_Serialization_Tests is
       Assert (Position_Of (Doc, """Usage error""") > 0, "Second declared description must be carried");
       Assert
         (Position_Of (Doc, """Success""") < Position_Of (Doc, """Usage error"""),
-         "Entries must follow declaration order (0/Success before 64/Usage error)");
+         "Entries must follow declaration order (0/Success before 69/Usage error)");
       --  The first declared code is emitted as the JSON number 0.
       Assert_Key_Value (Doc, "code", "0", "The declared code must be emitted as a JSON number");
 
