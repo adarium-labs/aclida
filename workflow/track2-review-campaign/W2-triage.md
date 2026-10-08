@@ -123,6 +123,15 @@ like W1-RD), N5, N6.
 | W2-RH | T1 + T2 + N4 + T7 (+ N2 if same file) (help rendering) | after W2-RC closes | queued |
 | W2-RI | N1 + N5 + N6 (outcome shapes, re-entrant middleware, container equality) | after W2-RA and W2-RE close | queued |
 
+**W4 item W4-T2 (build system, found by W2-RE):** `tools/i18n_extract` and
+`ada_tracer` cannot be rebuilt from scratch on this host — their lockfiles pin
+`gnat_native=15.1.2`, whose gcc passes `-mmacosx-version-min=18.0`, rejected
+by Xcode 27 clang; a failed build leaves corrupt objects in the shared
+libadalang / langkit_support / libgpr2 caches. Workarounds used (no lockfile
+touched): `regen_pot.sh --no-build`, `MACOSX_DEPLOYMENT_TARGET=26.0` for the
+tracer. W4 owns the fix (toolchain pin / deployment target in the tool
+manifests).
+
 **W3 pre-loaded finding W3-P1 (test integrity, found by the orchestrator
 while amending `llr_9_val.17`):** the five routines of
 `libs/cli/tests/src/aclida_typed_relationships_tests.adb` that cite
