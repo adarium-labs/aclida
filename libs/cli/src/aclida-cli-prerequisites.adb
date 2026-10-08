@@ -124,11 +124,14 @@ is
 
       --  I18N-LOCALIZATION (§4.6.O, D4): the requirement templates travel
       --  (command name, requirement) in that fixed order; the structural
-      --  "command " prefix and the equals-value tail stay OUTSIDE the
-      --  template slots (untranslated structural text, like identifiers).
-      --  With no callback the Default composition below is returned
-      --  byte-identical (FUNC-I18N-003).  The literal msgid is written at
-      --  each seam call (FUNC-I18N-006: static, source-extractable).
+      --  "command " prefix stays OUTSIDE the template slots (untranslated
+      --  structural text, like identifiers).  The value-comparing kinds
+      --  carry the expected value as a third slot -- a translator must be
+      --  able to see (and tell apart) both the checked requirement and the
+      --  value it is compared against.  With no callback the Default
+      --  composition below is returned byte-identical (FUNC-I18N-003).
+      --  The literal msgid is written at each seam call (FUNC-I18N-006:
+      --  static, source-extractable).
    begin
       case Item.Kind is
          when Metadata_Key_Present         =>
@@ -147,9 +150,9 @@ is
          when Metadata_Key_Equals          =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' requires the metadata '{1}'",
+                (Msgid   => "the command '{0}' requires the metadata '{1}' = '{2}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Metadata_Equals_Key],
+                 Params  => [Command_Name, Item.Metadata_Equals_Key, Item.Metadata_Equals_Value],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name
@@ -201,9 +204,9 @@ is
          when Environment_Variable_Equals  =>
             return
               I18n_Calls.Tr_Template
-                (Msgid   => "the command '{0}' requires the environment variable '{1}'",
+                (Msgid   => "the command '{0}' requires the environment variable '{1}' = '{2}'",
                  Ctxt    => "error",
-                 Params  => [Command_Name, Item.Environment_Equals_Name],
+                 Params  => [Command_Name, Item.Environment_Equals_Name, Item.Environment_Equals_Value],
                  Default =>
                    To_String_Type ("the command '")
                    & Command_Name

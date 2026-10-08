@@ -250,6 +250,13 @@ package Aclida_I18n_Tests is
    --  @relation(FUNC-I18N-004)
    procedure Test_Prerequisite_Callback_Params_In_Documented_Order (T : in out I18n_Test);
 
+   --  Test that the two value-comparison prerequisite kinds carry the
+   --  expected value as a third template parameter under their own msgid
+   --  (distinct from the presence kind's), so a translation names the
+   --  expected value and a translator can tell the kinds apart
+   --  @relation(FUNC-I18N-004)
+   procedure Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value (T : in out I18n_Test);
+
    --  Test that the built-in value validators keep their exact current
    --  en-US failure-message bytes @relation(FUNC-I18N-001)
    procedure Test_Validation_Value_Check_Messages_Identity_Exact (T : in out I18n_Test);
