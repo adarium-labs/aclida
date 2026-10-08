@@ -83,4 +83,7 @@ DO NOT
 
 ## Baseline
 
-(filled in when the W2 review workspace is created)
+`3810de6` on `track2/w1-integration` (W1 closed and integrated: lexer/parser,
+conversion, hyperlink and hook-exit-status lines + run state; NOT main).
+Review workspace branch `track2/w2-review` starts at that commit; use
+`W2 scope @ 3810de6` as the JSON `target`.

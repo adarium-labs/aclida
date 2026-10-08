@@ -1,8 +1,7 @@
 # W2 — frozen scope (validation, hooks, help / help generation)
 
 - Baseline: the W1 integration branch `track2/w1-integration` (main 193bce1 +
-  every W1 remediation line + run state; NOT main). The exact commit is
-  recorded in `W2-packet-review.md` when the review workspace is created.
+  every W1 remediation line + run state; NOT main), commit `3810de6`.
 - Review workspace: `~/.paseo/worktrees/17iq30tk/track2-w2-review`
   (branch `track2/w2-review`, read-only intent).
 - Mode: whole-file review of the scope at that baseline (pre-release audit).
