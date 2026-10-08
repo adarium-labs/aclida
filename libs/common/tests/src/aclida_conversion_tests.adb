@@ -836,6 +836,14 @@ package body Aclida_Conversion_Tests is
    function Ada_Based_Image (Value : Big_Integers.Big_Integer) return String
    is ("16#" & Base_16_Digits (Value) & "#");
 
+   --  Signed C-style and Ada-based images: the sign precedes the prefix
+   --  ("-0x8000...", "-16#8000...#"), the form Radix_Literals accepts.
+   function Signed_Hex_Image (Value : Big_Integers.Big_Integer) return String
+   is (if Value < 0 then "-" & Hex_Image (-Value) else Hex_Image (Value));
+
+   function Signed_Ada_Based_Image (Value : Big_Integers.Big_Integer) return String
+   is (if Value < 0 then "-" & Ada_Based_Image (-Value) else Ada_Based_Image (Value));
+
    --  Boundary images of a signed integer type, all derived from its bounds.
    generic
       type Int is range <>;
@@ -876,6 +884,58 @@ package body Aclida_Conversion_Tests is
    package Long_Images is new Integer_Boundary_Images (Long_Integer);
    package Integer_Images is new Integer_Boundary_Images (Integer);
 
+   --  RRC3-F1/F2: one image through one integer entry point, the expectation
+   --  derived by comparing the value with the destination type's own bounds
+   --  (in range: converts to exactly that value; out of range: Failure).
+   generic
+      type Int is range <>;
+      with procedure Convert (Image : String; Ok : out Boolean; Value : out Int);
+   procedure Check_Converts (Image : String; Expected : Big_Integers.Big_Integer; Label : String);
+
+   procedure Check_Converts (Image : String; Expected : Big_Integers.Big_Integer; Label : String) is
+      package Conversions is new Big_Integers.Signed_Conversions (Int);
+      In_Range : constant Boolean :=
+        Big_Integers.In_Range
+          (Expected, Conversions.To_Big_Integer (Int'First), Conversions.To_Big_Integer (Int'Last));
+      Ok       : Boolean;
+      Value    : Int;
+   begin
+      Convert (Image, Ok, Value);
+      if In_Range then
+         Assert (Ok, Label & ": in-range " & Image & " must convert");
+         Assert (Conversions.To_Big_Integer (Value) = Expected, Label & ": " & Image & " must convert exactly");
+      else
+         Assert (not Ok, Label & ": out-of-range " & Image & " must fail");
+      end if;
+   end Check_Converts;
+
+   procedure Convert_Integer (Image : String; Ok : out Boolean; Value : out Integer) is
+      R : constant Aclida.Conversion.Integer_Results.Result := Aclida.Conversion.To_Integer (To_String_Type (Image));
+   begin
+      Ok := Aclida.Conversion.Integer_Results.Is_Success (R);
+      Value := (if Ok then Aclida.Conversion.Integer_Results.Get_Value (R) else Integer'First);
+   end Convert_Integer;
+
+   procedure Convert_Long_Integer (Image : String; Ok : out Boolean; Value : out Long_Integer) is
+      R : constant Aclida.Conversion.Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Integer (To_String_Type (Image));
+   begin
+      Ok := Aclida.Conversion.Long_Integer_Results.Is_Success (R);
+      Value := (if Ok then Aclida.Conversion.Long_Integer_Results.Get_Value (R) else Long_Integer'First);
+   end Convert_Long_Integer;
+
+   procedure Convert_Long_Long_Integer (Image : String; Ok : out Boolean; Value : out Long_Long_Integer) is
+      R : constant Aclida.Conversion.Long_Long_Integer_Results.Result :=
+        Aclida.Conversion.To_Long_Long_Integer (To_String_Type (Image));
+   begin
+      Ok := Aclida.Conversion.Long_Long_Integer_Results.Is_Success (R);
+      Value := (if Ok then Aclida.Conversion.Long_Long_Integer_Results.Get_Value (R) else Long_Long_Integer'First);
+   end Convert_Long_Long_Integer;
+
+   procedure Check_Integer is new Check_Converts (Integer, Convert_Integer);
+   procedure Check_Long_Integer is new Check_Converts (Long_Integer, Convert_Long_Integer);
+   procedure Check_Long_Long_Integer is new Check_Converts (Long_Long_Integer, Convert_Long_Long_Integer);
+
    type Exact_Boundary_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
    overriding
@@ -895,6 +955,7 @@ package body Aclida_Conversion_Tests is
    procedure Test_Decimal_Small_Fixed_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_Generic_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Float_Fixed_Surrounding_Spaces (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Cross_Width_Signed_Radix_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    function Name (T : Exact_Boundary_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -920,7 +981,49 @@ package body Aclida_Conversion_Tests is
         (T, Test_Non_Generic_Surrounding_Spaces'Access, "Non-generic integer conversions trim surrounding spaces");
       Register_Routine
         (T, Test_Float_Fixed_Surrounding_Spaces'Access, "Float and fixed conversions trim surrounding spaces");
+      Register_Routine
+        (T,
+         Test_Cross_Width_Signed_Radix_Boundaries'Access,
+         "Every width's bounds +/- 1, decimal and signed hex/Ada-based, through every integer entry point");
    end Register_Tests;
+
+   procedure Test_Cross_Width_Signed_Radix_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.20
+      pragma Unreferenced (T);
+      package Int_Big is new Big_Integers.Signed_Conversions (Integer);
+      package Long_Big is new Big_Integers.Signed_Conversions (Long_Integer);
+      package Long_Long_Big is new Big_Integers.Signed_Conversions (Long_Long_Integer);
+
+      --  'First - 1, 'First, 'Last, 'Last + 1 of each predefined width: the
+      --  wider bounds exercise the narrower entry points (RRC3-F2), the
+      --  'First values the signed radix forms (RRC3-F1).
+      Values : constant array (Positive range <>) of Big_Integers.Big_Integer :=
+        [Int_Big.To_Big_Integer (Integer'First) - 1,
+         Int_Big.To_Big_Integer (Integer'First),
+         Int_Big.To_Big_Integer (Integer'Last),
+         Int_Big.To_Big_Integer (Integer'Last) + 1,
+         Long_Big.To_Big_Integer (Long_Integer'First) - 1,
+         Long_Big.To_Big_Integer (Long_Integer'First),
+         Long_Big.To_Big_Integer (Long_Integer'Last),
+         Long_Big.To_Big_Integer (Long_Integer'Last) + 1,
+         Long_Long_Big.To_Big_Integer (Long_Long_Integer'First) - 1,
+         Long_Long_Big.To_Big_Integer (Long_Long_Integer'First),
+         Long_Long_Big.To_Big_Integer (Long_Long_Integer'Last),
+         Long_Long_Big.To_Big_Integer (Long_Long_Integer'Last) + 1];
+
+      procedure Check_All_Entry_Points (Image : String; Expected : Big_Integers.Big_Integer) is
+      begin
+         Check_Integer (Image, Expected, "To_Integer");
+         Check_Long_Integer (Image, Expected, "To_Long_Integer");
+         Check_Long_Long_Integer (Image, Expected, "To_Long_Long_Integer");
+      end Check_All_Entry_Points;
+   begin
+      for V of Values loop
+         Check_All_Entry_Points (Decimal_Image (V), V);
+         Check_All_Entry_Points (Signed_Hex_Image (V), V);
+         Check_All_Entry_Points (Signed_Ada_Based_Image (V), V);
+      end loop;
+   end Test_Cross_Width_Signed_Radix_Boundaries;
 
    procedure Test_Long_Long_Integer_Boundaries (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.20
