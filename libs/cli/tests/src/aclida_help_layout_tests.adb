@@ -1059,6 +1059,8 @@ package body Aclida_Help_Layout_Tests is
       App_Group      := Group_Containing (Doc, "--cat1 ");
       Overflow_Group := Group_Containing (Doc, "--cat16 ");
 
+      Assert (not App_Group.Is_Overflow, "the application category is a normal (non-overflow) group");
+      Assert (Overflow_Group.Is_Overflow, "the overflowing category is the overflow group");
       Assert_Text
         (To_UTF_8 (App_Group.Title), "Other options", "the application category keeps its title");
       Assert
@@ -1092,9 +1094,6 @@ package body Aclida_Help_Layout_Tests is
       App_Group      : Help.Section_Group;
       Overflow_Group : Help.Section_Group;
    begin
-      --  "Weird" translates (app-text) to "Other options", the overflow
-      --  title.  The translated application category must still be a normal
-      --  category and must not collect the overflowing entries.
       I18n.Deactivate;
       for I in 1 .. 18 loop
          declare
@@ -1114,6 +1113,8 @@ package body Aclida_Help_Layout_Tests is
       App_Group      := Group_Containing (Doc, "--cat1 ");
       Overflow_Group := Group_Containing (Doc, "--cat16 ");
 
+      Assert (not App_Group.Is_Overflow, "the application category is a normal (non-overflow) group");
+      Assert (Overflow_Group.Is_Overflow, "the overflowing category is the overflow group");
       Assert_Text
         (To_UTF_8 (App_Group.Title),
          "Other options",
@@ -1138,6 +1139,91 @@ package body Aclida_Help_Layout_Tests is
         (not Group_Contains_Token (Overflow_Group, "--cat1 "),
          "the overflow group must not hold the translated application category's entry");
    end Test_Overflow_Category_Translated_To_Overflow_Title;
+
+   ---------------------------------------------------------------------------
+   --  A16: the overflow policy at the group-capacity boundary.  When no real
+   --  category slot is left, every new category overflows into the explicit
+   --  overflow group, whatever its (literal or translated) title -- including
+   --  a category named like the overflow group.  The routine is written over
+   --  the compiled capacity so the same code covers Max_Groups_Per_Section
+   --  = 1 and = 2 as well as the default 16; the standard suite fixes 16.
+   ---------------------------------------------------------------------------
+
+   --  Real category slots before the reserved overflow slot (mirrors
+   --  Help.Builder's Max_Real_Groups: capacity 1 has one retitle slot).
+   function Real_Group_Slots return Natural
+   is (Natural'Max (1, Help.Max_Groups_Per_Section - 1));
+
+   --  Add one option per category Category_Of (1 .. Count) to fill and then
+   --  exhaust the real slots (Count = slots + 1 forces the overflow group to
+   --  exist), followed by a late "collision" category.
+   procedure Add_Categories_Then_Collision
+     (App : Root.Root_Command_Access; Count : Natural; Collision_Of : Args.Category_Access)
+   is
+   begin
+      for I in 1 .. Count loop
+         declare
+            Option : constant Args.Argument_Access :=
+              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+         begin
+            Args.Set_Category (Option.all, Category_Of (I));
+            Root.Add_Option (App, Option);
+         end;
+      end loop;
+      declare
+         Late_Option : constant Args.Argument_Access :=
+           Strs.Create_Option (Long_Name => +"late", Description => +"Late option");
+      begin
+         Args.Set_Category (Late_Option.all, Collision_Of);
+         Root.Add_Option (App, Late_Option);
+      end;
+   end Add_Categories_Then_Collision;
+
+   procedure Test_Overflow_Late_Literal_Collision (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Doc      : Help.Help_Document;
+      Late_Grp : Help.Section_Group;
+   begin
+      I18n.Deactivate;
+      Add_Categories_Then_Collision
+        (App, Real_Group_Slots + 1, Cat_Other_Options'Access);
+      Doc := Build_Doc (App);
+      Late_Grp := Group_Containing (Doc, "--late ");
+      Assert
+        (Late_Grp.Is_Overflow,
+         "a late category literally titled 'Other options' must route into the overflow group");
+      Assert_Text (To_UTF_8 (Late_Grp.Title), "Other options", "the overflow group carries its title");
+      Assert
+        (Group_Contains_Token (Late_Grp, "--cat" & Image_Of (Real_Group_Slots + 1) & " "),
+         "the overflow group keeps the earlier overflowing entry alongside the late category");
+   end Test_Overflow_Late_Literal_Collision;
+
+   procedure Test_Overflow_Late_Translated_Collision (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Doc      : Help.Help_Document;
+      Late_Grp : Help.Section_Group;
+   begin
+      I18n.Deactivate;
+      Add_Categories_Then_Collision (App, Real_Group_Slots + 1, Cat_Weird'Access);
+      I18n.Activate (Collision_Spy'Access, Empty_String);
+      Doc := Build_Doc (App);
+      I18n.Deactivate;
+      Late_Grp := Group_Containing (Doc, "--late ");
+      Assert
+        (Late_Grp.Is_Overflow,
+         "a late category translated to 'Other options' must route into the overflow group");
+      Assert_Text
+        (To_UTF_8 (Late_Grp.Title),
+         "Other options",
+         "the overflow group carries the translated overflow title");
+      Assert
+        (Group_Contains_Token (Late_Grp, "--cat" & Image_Of (Real_Group_Slots + 1) & " "),
+         "the overflow group keeps the earlier overflowing entry alongside the late category");
+   end Test_Overflow_Late_Translated_Collision;
 
    ---------------------------------------------------------------------------
    --  Registration
@@ -1194,6 +1280,12 @@ package body Aclida_Help_Layout_Tests is
       Add
         (Test_Overflow_Category_Translated_To_Overflow_Title'Access,
          "Q13: an application category translated to the overflow title keeps its own entries");
+      Add
+        (Test_Overflow_Late_Literal_Collision'Access,
+         "A16: a late literal 'Other options' category overflows into the overflow group");
+      Add
+        (Test_Overflow_Late_Translated_Collision'Access,
+         "A16: a late translated 'Other options' category overflows into the overflow group");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
