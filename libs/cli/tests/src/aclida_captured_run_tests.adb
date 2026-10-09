@@ -14,11 +14,14 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
+with Aclida.Containers.String_Vectors;
+
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Context;
+with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.I18n;
@@ -36,6 +39,7 @@ package body Aclida_Captured_Run_Tests is
    package AST renames Aclida.CLI.Parsing.AST;
    package Cmd renames Aclida.CLI.Command;
    package Ctx renames Aclida.CLI.Context;
+   package Diag renames Aclida.CLI.Diagnostics;
    package Exec renames Aclida.CLI.Execution;
    package Hks renames Aclida.CLI.Hooks;
    package Occ renames Aclida_Occurrence_Test_Support;
@@ -204,6 +208,37 @@ package body Aclida_Captured_Run_Tests is
       Exec.Execute_Command (Mw_Engine, Mw_Context, Result);
    end Handler_Runs_Middleware;
 
+   --  The inner sinks of the injected-sink nested Run (A17 / RRD4-F1): a
+   --  rejected nested call must write nothing there.  Aliased so they can be
+   --  passed to the aliased in out sink parameters.
+   Inner_Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+   Inner_Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+
+   --  A handler that runs a nested Run on OTHER sinks (A17): the rejection
+   --  must land on the outer run's already-active stderr, leave the inner
+   --  sinks untouched, and the outer sinks must still be active afterwards.
+   --  The post-nested-call warning probe makes that observable on stderr:
+   --  with a wrong sink it would land in Inner_Err_Sink.
+   procedure Handler_Calls_Nested_Injected_Run (Context : in out Ctx.Execution_Context) is
+   begin
+      Capture_Outer_Before;
+      Nested_Inner_Code := Root.Run (Nested_App, Occ.Argv ("inner"), Inner_Out_Sink, Inner_Err_Sink);
+      Capture_Outer_After;
+      Ctx.Report
+        (Context, Diag.Warning ("nested-sink-probe", To_String_Type ("outer stderr still active")));
+   end Handler_Calls_Nested_Injected_Run;
+
+   --  A handler that runs a nested Run while the active translation callback
+   --  raises (A17 / RRD4-F2): the fixed rejection must not consult the seam,
+   --  so no exception may escape the nested call.
+   procedure Handler_Calls_Nested_Run_Under_Raising_Translation (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Capture_Outer_Before;
+      Nested_Inner_Code := Root.Run (Nested_App, Occ.Argv ("inner"));
+      Capture_Outer_After;
+   end Handler_Calls_Nested_Run_Under_Raising_Translation;
+
    --  A translation callback that raises on the Nth consultation (RRD2-F2):
    --  used to make the failing-finalizer report itself fail.
    Raising_Translation_At : Natural := 0;
@@ -261,6 +296,27 @@ package body Aclida_Captured_Run_Tests is
       Args.Set_Required (Args.Option'Class (Opt.all), True);
       return Opt;
    end New_Output;
+
+   --  Run_Captured with caller-owned sinks (A17): the tests below need to
+   --  inspect both the outer sinks and the inner sinks a rejected nested Run
+   --  must leave untouched.
+   function Run_Captured
+     (App      : Root.Root_Command_Access;
+      Argv     : Aclida.Containers.String_Vectors.Vector;
+      Out_Sink : aliased in out Term.Terminal;
+      Err_Sink : aliased in out Term.Terminal) return Captured_Run
+   is
+      Code     : constant Root.Exit_Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+      Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+   begin
+      return
+        (Out_Length => Out_Text'Length,
+         Err_Length => Err_Text'Length,
+         Code       => Code,
+         Stdout     => Out_Text,
+         Stderr     => Err_Text);
+   end Run_Captured;
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -1068,6 +1124,122 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Nested_Run_Outer_Constraint_Keeps_Outer_Scope;
 
+   --  A nested Run through the injected-sink overload with OTHER sinks is
+   --  rejected before it can swap the active sinks (A17 / RRD4-F1): the
+   --  inner sinks stay empty, the rejection lands on the outer stderr, the
+   --  outer sinks are still active after the call, and the outer run
+   --  completes normally.
+   procedure Test_Nested_Run_Injected_Sinks_Untouched (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Outer    : constant Cmd.Command_Id := Occ.Add_Sub (App, "outer", Handler_Calls_Nested_Injected_Run'Access);
+      Inner    : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt      : constant Args.Argument_Access := New_Output;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+   begin
+      Outer_Value_Handle := Opt;
+      Root.Add_Option (App, Outer, Opt);
+      Nested_App := App;
+      Outer_Finalize_Calls := 0;
+      Inner_Finalize_Calls := 0;
+      Nested_Inner_Code := Root.Exit_Success;
+      Outer_Read_Before := Empty_String;
+      Outer_Read_After := Empty_String;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
+      declare
+         R : constant Captured_Run :=
+           Run_Captured (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
+      begin
+         Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
+         Assert
+           (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+         Assert
+           (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
+            "the rejection must land on the outer stderr; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
+         Assert_Text (As_UTF_8 (Term.Captured (Inner_Out_Sink)), "", "inner stdout sink");
+         Assert_Text (As_UTF_8 (Term.Captured (Inner_Err_Sink)), "", "inner stderr sink");
+         Assert_Text (R.Stdout, "", "outer stdout sink");
+         Assert
+           (Has (R.Stderr, "outer stderr still active"),
+            "the outer stderr sink is still active; stderr: " & R.Stderr);
+         Assert
+           (Outer_Read_After = To_String_Type ("outer-value"),
+            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+         Assert
+           (Inner_Finalize_Calls = 0,
+            "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
+         Assert
+           (Outer_Finalize_Calls = 1,
+            "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+      end;
+   end Test_Nested_Run_Injected_Sinks_Untouched;
+
+   --  A nested Run while the active translation callback raises is still
+   --  rejected cleanly (A17 / RRD4-F2): the fixed untranslated line never
+   --  consults the seam, so the nested call returns Exit_Internal, no
+   --  exception escapes, and the outer run's finalization / last error are
+   --  intact.
+   procedure Test_Nested_Run_Raising_Translation_Still_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Outer    : constant Cmd.Command_Id :=
+        Occ.Add_Sub (App, "outer", Handler_Calls_Nested_Run_Under_Raising_Translation'Access);
+      Inner    : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt      : constant Args.Argument_Access := New_Output;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Escaped  : Boolean := False;
+      Code     : Root.Exit_Code := Root.Exit_Internal;
+   begin
+      Outer_Value_Handle := Opt;
+      Root.Add_Option (App, Outer, Opt);
+      Nested_App := App;
+      Outer_Finalize_Calls := 0;
+      Inner_Finalize_Calls := 0;
+      Outer_Finalize_Had_Error := False;
+      Outer_Finalize_Error := Empty_String;
+      Nested_Inner_Code := Root.Exit_Success;
+      Outer_Read_Before := Empty_String;
+      Outer_Read_After := Empty_String;
+      Translation_Calls := 0;
+      Raising_Translation_At := 1;
+      Root.Set_Translation_Function (App, Raising_Translation'Access);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
+      begin
+         Code := Root.Run (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
+      exception
+         when others =>
+            Escaped := True;
+      end;
+      Raising_Translation_At := 0;
+      Aclida.CLI.I18n.Deactivate;
+      Root.Clear_Translation_Function (App);
+      Assert (not Escaped, "the raising translation callback must not escape the nested Run");
+      Assert (Code = Root.Exit_Success, "the outer run completes normally, got" & Code'Image);
+      Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+      Assert
+        (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
+         "the rejection line must be present; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Translation_Calls = 0,
+         "the fixed rejection must not consult the translation seam, calls:" & Natural'Image (Translation_Calls));
+      Assert
+        (Inner_Finalize_Calls = 0,
+         "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
+      Assert
+        (Outer_Finalize_Calls = 1,
+         "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+      Assert (not Outer_Finalize_Had_Error, "the rejection must not set the outer last error");
+      Assert
+        (Outer_Read_After = To_String_Type ("outer-value"),
+         "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+   end Test_Nested_Run_Raising_Translation_Still_Rejected;
+
    --  If reporting the finalizer failure itself raises, the report is dropped
    --  and the ORIGINAL exception still propagates (RRD2-F2).  The failing
    --  report is injected with a translation callback that raises on the
@@ -1248,6 +1420,14 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Nested_Run_Outer_Constraint_Keeps_Outer_Scope'Access,
           AUnit.Format ("018: a nested run keeps the outer scope and last error")));
+      Add_Routine
+        (T,
+         (Test_Nested_Run_Injected_Sinks_Untouched'Access,
+          AUnit.Format ("018: a nested injected-sink run leaves the inner and outer sinks intact")));
+      Add_Routine
+        (T,
+         (Test_Nested_Run_Raising_Translation_Still_Rejected'Access,
+          AUnit.Format ("018: a nested run is rejected even under a raising translation callback")));
       Add_Routine
         (T,
          (Test_Failure_Report_Raise_Keeps_Original'Access,

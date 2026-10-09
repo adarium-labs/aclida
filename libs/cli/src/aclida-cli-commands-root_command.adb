@@ -223,17 +223,34 @@ package body Aclida.CLI.Commands.Root_Command is
       Term.Emit (Active_Stderr.all, Diag_Render.Render_All (Sorted, Diagnostic_Width));
    end Emit_Diagnostics;
 
-   --  The loud, state-free failure of a nested Run (A15, llr_1_cmd.18): the
-   --  diagnostic goes straight to the active stderr sink, without recording
-   --  it in Current_Run.Last_Error or otherwise touching the outer run's
-   --  bookkeeping.
+   --  The loud, state-free failure of a nested Run (A15 / A17,
+   --  llr_1_cmd.18): a FIXED, untranslated line goes straight to the
+   --  already-active stderr sink of the outer run, without recording it in
+   --  Current_Run.Last_Error, without consulting the translation seam
+   --  (Diag_Render.Render calls Calls.Tr, which a host callback could make
+   --  raise) and without otherwise touching the outer run's bookkeeping.
+   --  The text is byte-identical to the previous Render output; the
+   --  diagnostic code is still internal-error at the source level.
    procedure Emit_Nested_Run_Rejection is
    begin
       Term.Emit
         (Active_Stderr.all,
-         Diag_Render.Render
-           (Diag.Error ("internal-error", To_String_Type ("nested Run is not supported")), Diagnostic_Width));
+         Term.Append_Newline (Term.Plain (To_String_Type ("error: nested Run is not supported"))));
    end Emit_Nested_Run_Rejection;
+
+   --  The one nested-Run gate every public Run overload calls before it
+   --  reads or changes any state (A17): True means a Run is already in
+   --  progress, the rejection has been emitted on the outer run's stderr
+   --  sink, and the caller must return Exit_Internal.  Factored so no
+   --  overload can diverge from the shared Run_With_Argv contract.
+   function Nested_Run_Rejected return Boolean is
+   begin
+      if not Run_In_Progress then
+         return False;
+      end if;
+      Emit_Nested_Run_Rejection;
+      return True;
+   end Nested_Run_Rejected;
 
    --  A span over the token at Loc.
    function Span_Of
@@ -6608,9 +6625,10 @@ package body Aclida.CLI.Commands.Root_Command is
       --  detect it before touching any state, fail loudly and return the
       --  defined internal error.  This is the whole detection contract; a
       --  handler, hook or middleware that calls Run gets Exit_Internal and
-      --  an internal-error diagnostic, never silent corruption.
-      if Run_In_Progress then
-         Emit_Nested_Run_Rejection;
+      --  an internal-error diagnostic, never silent corruption.  Every
+      --  public overload gates on the same helper before anything else so
+      --  no call path can diverge.
+      if Nested_Run_Rejected then
          return Exit_Internal;
       end if;
       Run_In_Progress := True;
@@ -6670,13 +6688,22 @@ package body Aclida.CLI.Commands.Root_Command is
    --  vector from Ada.Command_Line (via the backend-portable Command_Line
    --  abstraction) and threads it through the shared Run_With_Argv core.
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
-      Arg_Count : constant Natural := OS_Args.Argument_Count;
-      Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
    begin
-      for I in 1 .. Arg_Count loop
-         Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
-      end loop;
-      return Run_With_Argv (Root_Cmd, Raw_Argv);
+      --  Nested gate FIRST (A17): a nested call must not even read the OS
+      --  command line before it is rejected.
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
+      declare
+         Arg_Count : constant Natural := OS_Args.Argument_Count;
+         Raw_Argv  : Str_Vec.Vector :=
+           Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+      begin
+         for I in 1 .. Arg_Count loop
+            Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
+         end loop;
+         return Run_With_Argv (Root_Cmd, Raw_Argv);
+      end;
    end Run;
 
    --  Explicit-argv entry point (FUNC-CMD-011 / REQ-TOPIC-004 / REQ-TOPIC-009).
@@ -6691,33 +6718,50 @@ package body Aclida.CLI.Commands.Root_Command is
    --  in-process.
    function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code is
    begin
+      --  Nested gate FIRST (A17), before any state access.
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
       return Run_With_Argv (Root_Cmd, Argv);
    end Run;
 
    --  Injected-sink entry point (FUNC-CMD-022): the active sinks denote the
    --  actuals for this call only. The previous sinks (not the defaults) are
-   --  put back, so a run nested in a handler restores its caller's sinks.
-   --  The unchecked accesses never outlive the call.
+   --  put back when the call returns or propagates, so the caller's sinks
+   --  are intact afterwards. The unchecked accesses never outlive the call.
+   --
+   --  A17: the nested gate runs BEFORE the sinks are saved or changed, so a
+   --  nested injected call is rejected on the OUTER run's stderr and never
+   --  touches the sinks it was handed.
    function Run
      (Root_Cmd : Root_Command_Access;
       Argv     : Aclida.Containers.String_Vectors.Vector;
       Stdout   : aliased in out Aclida.Terminal.Terminal;
       Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
    is
-      Saved_Stdout : constant Terminal_Ptr := Active_Stdout;
-      Saved_Stderr : constant Terminal_Ptr := Active_Stderr;
    begin
-      Active_Stdout := Stdout'Unchecked_Access;
-      Active_Stderr := Stderr'Unchecked_Access;
-      return Code : constant Exit_Code := Run_With_Argv (Root_Cmd, Argv) do
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
+      declare
+         Saved_Stdout : constant Terminal_Ptr := Active_Stdout;
+         Saved_Stderr : constant Terminal_Ptr := Active_Stderr;
+         Code         : Exit_Code;
+      begin
+         Active_Stdout := Stdout'Unchecked_Access;
+         Active_Stderr := Stderr'Unchecked_Access;
+         begin
+            Code := Run_With_Argv (Root_Cmd, Argv);
+         exception
+            when others =>
+               Active_Stdout := Saved_Stdout;
+               Active_Stderr := Saved_Stderr;
+               raise;
+         end;
          Active_Stdout := Saved_Stdout;
          Active_Stderr := Saved_Stderr;
-      end return;
-   exception
-      when others =>
-         Active_Stdout := Saved_Stdout;
-         Active_Stderr := Saved_Stderr;
-         raise;
+         return Code;
+      end;
    end Run;
 
    ---------------------------------------------------------------------------

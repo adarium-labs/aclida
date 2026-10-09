@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads); amended 2026-10-09 (nested Run unsupported)
+* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads); amended 2026-10-09 (nested Run unsupported); amended 2026-10-09 (nested rejection state-free and untranslated, A17)
 * Supersedes: ADR-0002 (command definition)
 
 ## Context and Problem Statement
@@ -116,9 +116,13 @@ Handles:
 `Run` is not re-entrant. A `Run` invoked from a handler, hook or middleware
 while another `Run` is in progress on any root is detected by a process-wide
 "run in progress" flag set at the start of `Run_With_Argv` and cleared on every
-exit. The nested call touches none of the outer run's state, returns
-`Exit_Internal` and emits the `internal-error` diagnostic `nested Run is not
-supported` on the active stderr sink.
+exit. Every public `Run` overload checks the flag FIRST, before any sink change
+or other framework-state access, so the nested call touches none of the outer
+run's state — its injected sinks included — and returns `Exit_Internal`. The
+rejection is a fixed, untranslated `error: nested Run is not supported` line
+written directly to the already-active outer stderr sink, deliberately not
+through the diagnostic renderer or the translation seam: a raising host
+translation callback must not be able to break the clean rejection.
 
 The limitation is structural, not incidental: a run writes parsed values into
 the declaration objects (`Reset_Run_State (Root_Cmd)`) and mutates process-wide

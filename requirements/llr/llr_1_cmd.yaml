@@ -360,10 +360,15 @@ description:
       * ``Run_With_Argv`` sets a process-wide "run in progress" flag at the
         very start and clears it on every exit, normal or exceptional; the
         outermost run is unaffected.
+      * Every public ``Run`` overload checks the flag FIRST, before any sink
+        change or any other framework-state access, so a nested call cannot
+        swap the active sinks or otherwise touch the outer run's state.
       * A nested ``Run`` (any overload, any root) returns the defined
-        ``Exit_Internal`` and emits the ``internal-error`` diagnostic
-        ``nested Run is not supported`` straight to the active stderr sink,
-        without recording it in the outer run's last error.
+        ``Exit_Internal`` and writes a FIXED, untranslated line
+        (``error: nested Run is not supported``) directly to the already
+        active outer stderr sink, without going through the diagnostic
+        renderer or the translation seam, and without recording it in the
+        outer run's last error.
       * The outer run's parsed values, its ``On_Finalize`` hooks and its last
         error are left intact; the rejected nested call never runs its own
         ``On_Finalize`` hooks.
@@ -386,3 +391,13 @@ description:
         outer run is over and the detection must be loud and testable; the
         contract variant would turn a configuration mistake into an
         `Assertion_Error` or UB instead of a documented exit code.
+        A17 (RRD4-F1 / RRD4-F2) tightens the contract: the injected-sink
+        overload previously installed its sinks before the flag check, so a
+        nested injected call printed its rejection on the nested call's
+        stderr, and the rejection text was rendered through
+        ``Diag_Render.Render``, whose translation-seam consultation a raising
+        host callback could turn into an escaping exception.  The gate is now
+        a single factored helper called first by every overload, and the line
+        is a fixed untranslated buffer written straight to the outer stderr
+        sink (choosing the fixed text over the diagnostic renderer preserves
+        the previous rendered wording byte-for-byte).
