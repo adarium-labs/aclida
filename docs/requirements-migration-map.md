@@ -59,8 +59,8 @@ existed. All seven are dispositioned below.
 
 ```
 legacy in scope: 478  1:1 377  split 72  merged 17  disposed 12  lost 0
-statements: 693 (hlr 117, llr 576)
-status: approved=15, draft=4, implemented=674
+statements: 694 (hlr 117, llr 577)
+status: approved=15, draft=4, implemented=675
 status transitions (legacy -> new): Approved -> approved: 11, Approved -> implemented: 337, Draft -> draft: 3, Draft -> implemented: 125, Implemented -> implemented: 106, Verified -> implemented: 9
 status undetermined (meta.status_note): 0
 violations: 0
@@ -860,7 +860,8 @@ violations: 0
 | `hlr_9_docgen_man.7` | implemented | umbrella: groups REQ-MAN-009, REQ-MAN-010, REQ-MAN-011, REQ-MAN-012, REQ-MAN-013, REQ-MAN-014, REQ-MAN-015, REQ-MAN-016 |
 | `hlr_9_docgen_man.8` | implemented | umbrella: groups REQ-MAN-017 |
 | `hlr_9_docgen_man.9` | implemented | umbrella: groups FUNC-MAN-023, FUNC-MAN-024 |
-| `llr_1_cmd.17` | implemented | synthesized: Track 2 review remediation, human answer A12 option A (absorbing N5 / opus:F23) — the chain cursor was package-level state shared by every invocation.  The public Middleware_Procedure / Next_Procedure profiles stay unchanged (the tests derive from them), so the per-invocation behaviour is realized by save/restore of the innermost active chain plus a Finished guard. |
+| `llr_1_cmd.17` | implemented | synthesized: Track 2 review remediation, human answer A12 option A (absorbing N5 / opus:F23) — the chain cursor was package-level state shared by every invocation.  The public Middleware_Procedure / Next_Procedure profiles stay unchanged (the tests derive from them), so the per-invocation behaviour is realized by save/restore of the innermost active chain plus a Finished guard. A15 (RRD3-F3) sharpens the guard: the `Finished` flag only covered the case where the first Next reached the handler, so consumption is now tracked per middleware invocation by a continuation flag, covering a short-circuiting downstream middleware too. |
+| `llr_1_cmd.18` | implemented | synthesized: Track 2 review remediation, human answer A15 option B — full re-entrancy is impossible without moving per-run argument storage out of the command declarations (a post-release architecture item), so nested Run is explicitly unsupported and detected.  The defined error exit was chosen over a `Pre => not Run_In_Progress` contract because the caller (a handler, hook or middleware) cannot reasonably prove the outer run is over and the detection must be loud and testable; the contract variant would turn a configuration mistake into an `Assertion_Error` or UB instead of a documented exit code. |
 | `llr_36_reflow_ansi.8` | implemented | synthesized: pass-1 contradiction K12, human answer A1 Q-R3 (b); the introducers and terminators are those of llr_28_style_ansi.3 and llr_28_style_ansi.4; promoted from llr_36_reflow_ansi_backlog.1 after the merge of fix/ci-green-code-findings (16a53e1), questions.md A3 |
 | `llr_3_hooks.14` | implemented | synthesized: Track 1 pass-3 gate, human answer A3 (b), source CONOPS §4.2 (usage errors are distinguished from other failures; the embedder declares the status vocabulary, plain or sysexits). A hook rejection is not a usage error of the declared interface. Track 2 ruling: 78 (EX_CONFIG) under Style_Sysexits, 4 (Exit_Hook_Rejected) under the other styles; promoted from llr_3_hooks_backlog.2. |
 | `llr_7_exit_codes.16` | implemented | synthesized: Track 2 review remediation, human answer A1 (2) — reserve the framework-class codes so an application declaration can no longer shadow them (RR0-F1 and UC-F1). Follow-up human answer A3 (R0-3, RR02-F1/F3): after resolution the resolved leaf command's installed style selects the framework's usage and hook-rejection codes (the root's before resolution; no inheritance), and a full table reports Rejected_Capacity instead of violating the declaration procedure's contract. 70 (EX_SOFTWARE) is not emitted by the framework (internal errors stay 3) and therefore stays declarable. |

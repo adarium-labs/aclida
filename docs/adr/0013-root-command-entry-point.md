@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads)
+* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads); amended 2026-10-09 (nested Run unsupported)
 * Supersedes: ADR-0002 (command definition)
 
 ## Context and Problem Statement
@@ -110,6 +110,28 @@ Handles:
 7. Dispatch to appropriate handler
 8. Handle exceptions with formatted error messages
 9. Return appropriate exit code
+
+### Nested Runs Are Not Supported (2026-10-09)
+
+`Run` is not re-entrant. A `Run` invoked from a handler, hook or middleware
+while another `Run` is in progress on any root is detected by a process-wide
+"run in progress" flag set at the start of `Run_With_Argv` and cleared on every
+exit. The nested call touches none of the outer run's state, returns
+`Exit_Internal` and emits the `internal-error` diagnostic `nested Run is not
+supported` on the active stderr sink.
+
+The limitation is structural, not incidental: a run writes parsed values into
+the declaration objects (`Reset_Run_State (Root_Cmd)`) and mutates process-wide
+state (`Current_Root`, the reported diagnostics, the translation seam), none of
+which can be saved and restored safely for a second concurrent run.
+
+Full re-entrancy — moving per-run argument storage out of the command
+declarations into a per-run frame — is recorded as a **post-release
+architecture item**, next to the `Command` / `Parse_Tree` encapsulation item.
+A `Pre => not Run_In_Progress` contract was considered and rejected: a handler,
+hook or middleware cannot reasonably prove the outer run is over, and the
+detection must be a loud, defined, testable failure rather than an assertion or
+undefined behaviour.
 
 ### Component Access
 

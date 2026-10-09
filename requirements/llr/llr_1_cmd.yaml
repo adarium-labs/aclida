@@ -327,8 +327,10 @@ description:
         on every exit, normal or exceptional, so a chain nested inside a
         middleware continues the outer chain with the outer stage's engine,
         command, cursor and handler.
-      * A middleware that calls ``Next`` twice runs the downstream chain once;
-        the second call returns without re-entering the handler.
+      * The continuation a middleware receives is consumed by its first call:
+        a middleware that calls ``Next`` twice runs the downstream chain once,
+        and the second call is a no-op even when a downstream middleware
+        short-circuits and the handler is never reached.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -345,3 +347,42 @@ description:
         Next_Procedure profiles stay unchanged (the tests derive from them), so
         the per-invocation behaviour is realized by save/restore of the
         innermost active chain plus a Finished guard.
+        A15 (RRD3-F3) sharpens the guard: the `Finished` flag only covered the
+        case where the first Next reached the handler, so consumption is now
+        tracked per middleware invocation by a continuation flag, covering a
+        short-circuiting downstream middleware too.
+  18:
+    text: |-
+      The framework shall reject a nested ``Run``: a ``Run`` invoked from a
+      handler, hook or middleware while another ``Run`` is in progress (on any
+      root) fails cleanly and loudly without touching the outer run's state.
+
+      * ``Run_With_Argv`` sets a process-wide "run in progress" flag at the
+        very start and clears it on every exit, normal or exceptional; the
+        outermost run is unaffected.
+      * A nested ``Run`` (any overload, any root) returns the defined
+        ``Exit_Internal`` and emits the ``internal-error`` diagnostic
+        ``nested Run is not supported`` straight to the active stderr sink,
+        without recording it in the outer run's last error.
+      * The outer run's parsed values, its ``On_Finalize`` hooks and its last
+        error are left intact; the rejected nested call never runs its own
+        ``On_Finalize`` hooks.
+    parent_req:
+      - hlr_1_cli_commands.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A15 option B —
+        full re-entrancy is impossible without moving per-run argument storage
+        out of the command declarations (a post-release architecture item), so
+        nested Run is explicitly unsupported and detected.  The defined error
+        exit was chosen over a `Pre => not Run_In_Progress` contract because
+        the caller (a handler, hook or middleware) cannot reasonably prove the
+        outer run is over and the detection must be loud and testable; the
+        contract variant would turn a configuration mistake into an
+        `Assertion_Error` or UB instead of a documented exit code.

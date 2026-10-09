@@ -241,6 +241,32 @@ package body Aclida_Execution_Tests is
       Append_Log ("inner_handler");
    end Nested_Inner_Handler;
 
+   --  RRD3-F3 fixtures (A15): the downstream middleware short-circuits
+   --  (never calls Next), so the handler must not run even though the outer
+   --  middleware calls Next again after the short-circuit returns.
+   Short_Circuit_Handler_Calls : Natural := 0;
+
+   procedure Middleware_A_Next_Twice (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   begin
+      Append_Log ("mw_a_before");
+      Next (Context);
+      Next (Context);
+      Append_Log ("mw_a_after");
+   end Middleware_A_Next_Twice;
+
+   procedure Middleware_B_Short_Circuit (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+      pragma Unreferenced (Context, Next);
+   begin
+      Append_Log ("mw_b_only");
+   end Middleware_B_Short_Circuit;
+
+   procedure Count_Short_Circuit_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Short_Circuit_Handler_Calls := Short_Circuit_Handler_Calls + 1;
+      Append_Log ("handler");
+   end Count_Short_Circuit_Handler;
+
    ---------------------------------------------------------------------------
    --  Helper Functions
    ---------------------------------------------------------------------------
@@ -960,6 +986,34 @@ package body Aclida_Execution_Tests is
          "nested chains must be independent; log: " & Get_Log);
    end Test_Nested_Middleware_Chains_Independent;
 
+   --  The continuation a middleware received is consumed by its first call:
+   --  when a downstream middleware short-circuits, a second Next from the
+   --  outer middleware must not run the handler (RRD3-F3, A15, llr_1_cmd.17).
+   procedure Test_Second_Next_After_Short_Circuit_Is_No_Op (T : in out Execution_Test) is
+      --@covers llr_1_cmd.17
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Short_Circuit_Handler_Calls := 0;
+      Exec.Attach_Handler (Engine, 1, Count_Short_Circuit_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Middleware_A_Next_Twice'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Middleware_B_Short_Circuit'Access, Priority => 200);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "Execution should succeed");
+      Assert
+        (Short_Circuit_Handler_Calls = 0,
+         "the handler must not run after a short-circuiting inner middleware, ran"
+         & Natural'Image (Short_Circuit_Handler_Calls)
+         & " times");
+      Assert
+        (Get_Log = "mw_a_before,mw_b_only,mw_a_after",
+         "the second Next must not re-dispatch past the short-circuit; log: " & Get_Log);
+   end Test_Second_Next_After_Short_Circuit_Is_No_Op;
+
    procedure Test_Error_From_Handler (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
       --  (covers inherited from the suite banner above; review)
@@ -1115,6 +1169,7 @@ package body Aclida_Execution_Tests is
       S.Add_Test (Caller.Create ("Test_Middleware_Priority", Test_Middleware_Priority'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Next_Called_Twice", Test_Middleware_Next_Called_Twice'Access));
       S.Add_Test (Caller.Create ("Test_Nested_Middleware_Chains_Independent", Test_Nested_Middleware_Chains_Independent'Access));
+      S.Add_Test (Caller.Create ("Test_Second_Next_After_Short_Circuit_Is_No_Op", Test_Second_Next_After_Short_Circuit_Is_No_Op'Access));
 
       --  Error propagation tests
       S.Add_Test (Caller.Create ("Test_Error_From_Handler", Test_Error_From_Handler'Access));

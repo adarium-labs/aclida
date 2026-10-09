@@ -159,10 +159,10 @@ package body Aclida.CLI.Commands.Root_Command is
       Path            : Diag.String_List;
    end record;
 
-   --  The state of the innermost active Run.  Run_With_Argv replaces it with
-   --  a fresh record on entry and restores the saved one on every exit
-   --  (normal return AND exceptional), so a run nested in a handler or
-   --  middleware cannot disturb the outer run.
+   --  The state of the active Run.  Run_With_Argv installs a fresh record on
+   --  entry; because a nested Run is rejected outright (A15, see
+   --  Run_In_Progress) there is never a second record to reconcile, so this
+   --  is the only run state the code has to keep.
    Current_Run : Run_State :=
      (Initialized     => False,
       Finalized       => False,
@@ -171,6 +171,14 @@ package body Aclida.CLI.Commands.Root_Command is
       Last_Error      => Empty_String,
       Argv            => Diag.String_Lists.Empty_Vector,
       Path            => Diag.String_Lists.Empty_Vector);
+
+   --  The process-wide "run in progress" flag (A15, llr_1_cmd.18): set at the
+   --  very start of Run_With_Argv and cleared on every exit.  A nested Run
+   --  (any overload, any root) is not supported: it would corrupt the outer
+   --  run's parsed values and process-wide state (Current_Root, the reported
+   --  diagnostics, the translation seam).  It is detected here and fails
+   --  loudly without touching any of the outer run's state.
+   Run_In_Progress : Boolean := False;
 
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
@@ -214,6 +222,18 @@ package body Aclida.CLI.Commands.Root_Command is
       Diag.Sort_By_Position (Sorted);
       Term.Emit (Active_Stderr.all, Diag_Render.Render_All (Sorted, Diagnostic_Width));
    end Emit_Diagnostics;
+
+   --  The loud, state-free failure of a nested Run (A15, llr_1_cmd.18): the
+   --  diagnostic goes straight to the active stderr sink, without recording
+   --  it in Current_Run.Last_Error or otherwise touching the outer run's
+   --  bookkeeping.
+   procedure Emit_Nested_Run_Rejection is
+   begin
+      Term.Emit
+        (Active_Stderr.all,
+         Diag_Render.Render
+           (Diag.Error ("internal-error", To_String_Type ("nested Run is not supported")), Diagnostic_Width));
+   end Emit_Nested_Run_Rejection;
 
    --  A span over the token at Loc.
    function Span_Of
@@ -6538,16 +6558,6 @@ package body Aclida.CLI.Commands.Root_Command is
    function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       Code : Exit_Code;
 
-      --  Snapshot of the caller's run state (the empty state at the
-      --  outermost run).  It is restored on every exit below, so a nested
-      --  Run can never disturb the outer run's bookkeeping (RRD2-F1).
-      Saved : constant Run_State := Current_Run;
-
-      procedure Restore is
-      begin
-         Current_Run := Saved;
-      end Restore;
-
       --  The guaranteed teardown (FUNC-HOOK-006): run the On_Finalize hooks
       --  when On_Initialize ran and the run did not fire them already.  It
       --  is called on the normal return and, from the handler below, before
@@ -6594,54 +6604,66 @@ package body Aclida.CLI.Commands.Root_Command is
          end if;
       end Finalize_Run;
    begin
-      Current_Run :=
-        (Initialized     => False,
-         Finalized       => False,
-         Skip_Finalize   => False,
-         Finalize_Cmd_Id => Cmd.No_Command,
-         Last_Error      => Empty_String,
-         Argv            => Diag.String_Lists.Empty_Vector,
-         Path            => Diag.String_Lists.Empty_Vector);
+      --  A nested Run (any overload, any root) is not supported (A15):
+      --  detect it before touching any state, fail loudly and return the
+      --  defined internal error.  This is the whole detection contract; a
+      --  handler, hook or middleware that calls Run gets Exit_Internal and
+      --  an internal-error diagnostic, never silent corruption.
+      if Run_In_Progress then
+         Emit_Nested_Run_Rejection;
+         return Exit_Internal;
+      end if;
+      Run_In_Progress := True;
       begin
-         Code := Run_Core (Root_Cmd, Raw_Argv);
-      exception
-         when E : others =>
-            --  A defect on its way out (W2-RD): save the original
-            --  occurrence, run the finalizer without letting a failing
-            --  finalizer replace the original exception (RRD-F1), then
-            --  re-raise the ORIGINAL.
-            declare
-               Original : Ada.Exceptions.Exception_Occurrence;
-            begin
-               Ada.Exceptions.Save_Occurrence (Original, E);
+         Current_Run :=
+           (Initialized     => False,
+            Finalized       => False,
+            Skip_Finalize   => False,
+            Finalize_Cmd_Id => Cmd.No_Command,
+            Last_Error      => Empty_String,
+            Argv            => Diag.String_Lists.Empty_Vector,
+            Path            => Diag.String_Lists.Empty_Vector);
+         begin
+            Code := Run_Core (Root_Cmd, Raw_Argv);
+         exception
+            when E : others =>
+               --  A defect on its way out (W2-RD): save the original
+               --  occurrence, run the finalizer without letting a failing
+               --  finalizer replace the original exception (RRD-F1), then
+               --  re-raise the ORIGINAL.
+               declare
+                  Original : Ada.Exceptions.Exception_Occurrence;
                begin
-                  Finalize_Run (Exit_Internal);
-               exception
-                  when F : others =>
-                     --  A failing finalizer is reported, never silent, and
-                     --  never masks the original exception.  If building or
-                     --  emitting the report itself raises, the report is
-                     --  dropped and the ORIGINAL still wins (RRD2-F2).
-                     begin
-                        Emit_Diagnostic
-                          (Diag.Error
-                             ("internal-error",
-                              To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
-                     exception
-                        when others =>
-                           null;
-                     end;
+                  Ada.Exceptions.Save_Occurrence (Original, E);
+                  begin
+                     Finalize_Run (Exit_Internal);
+                  exception
+                     when F : others =>
+                        --  A failing finalizer is reported, never silent, and
+                        --  never masks the original exception.  If building or
+                        --  emitting the report itself raises, the report is
+                        --  dropped and the ORIGINAL still wins (RRD2-F2).
+                        begin
+                           Emit_Diagnostic
+                             (Diag.Error
+                                ("internal-error",
+                                 To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
+                        exception
+                           when others =>
+                              null;
+                        end;
+                  end;
+                  Ada.Exceptions.Reraise_Occurrence (Original);
                end;
-               Ada.Exceptions.Reraise_Occurrence (Original);
-            end;
+         end;
+         Finalize_Run (Code);
+         Run_In_Progress := False;
+         return Code;
+      exception
+         when others =>
+            Run_In_Progress := False;
+            raise;
       end;
-      Finalize_Run (Code);
-      Restore;
-      return Code;
-   exception
-      when others =>
-         Restore;
-         raise;
    end Run_With_Argv;
 
    --  Process-command-line entry point (FUNC-CMD-011): builds the user-token

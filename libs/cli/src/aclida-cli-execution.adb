@@ -256,6 +256,13 @@ is
       end loop;
    end Run_Post_Hooks;
 
+   --  One continuation flag per active middleware invocation (index 0 is the
+   --  stage entry point): the continuation a middleware received is consumed
+   --  by its first Next call, so a second call from the same invocation is a
+   --  no-op even when a downstream middleware short-circuits and the handler
+   --  is never reached (RRD3-F3, A15).
+   type Continuation_Flags is array (Natural range 0 .. Max_Middleware) of Boolean;
+
    type Middleware_Chain_State is record
       Engine      : Execution_Engine;
       Command_Id  : Cmd.Command_Id;
@@ -264,16 +271,19 @@ is
       Chain_Index : Natural;
       Chain_Count : Natural;
       Finished    : Boolean := False;
+      Consumed    : Continuation_Flags := [others => False];
+      Activation  : Natural := 0;
    end record;
 
-   --  N5 (RRD2): the storage of the innermost active middleware chain.  It is
-   --  NOT a shared chain: Run_Middleware_Stage snapshots it on entry and
-   --  restores it on every exit (normal and exceptional), so a chain nested
-   --  in a middleware or handler is independent of its caller.  The
-   --  `Finished` flag makes a second Next call from the same middleware a
-   --  no-op instead of running the handler again.  (Ada has no closures and
-   --  the public Middleware/Next profiles are frozen, so the state has to
-   --  live here; the save/restore makes it behave per invocation.)
+   --  A15: the storage of the innermost active middleware chain.  It is NOT a
+   --  shared chain: Run_Middleware_Stage snapshots it on entry and restores it
+   --  on every exit (normal and exceptional), so a chain nested in a
+   --  middleware or handler is independent of its caller.  `Finished` makes a
+   --  second Next a no-op once the handler was reached; `Consumed` makes it a
+   --  no-op per middleware invocation, including when a downstream middleware
+   --  short-circuits before the handler.  (Ada has no closures and the public
+   --  Middleware/Next profiles are frozen, so the state has to live here; the
+   --  save/restore makes it behave per invocation.)
    Chain_State : Middleware_Chain_State :=
      (Engine      => Create_Engine,
       Command_Id  => Cmd.Command_Id'First,
@@ -281,7 +291,9 @@ is
       Handler     => null,
       Chain_Index => 0,
       Chain_Count => 0,
-      Finished    => False);
+      Finished    => False,
+      Consumed    => [others => False],
+      Activation  => 0);
 
    procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context);
 
@@ -353,11 +365,16 @@ is
 
    procedure Execute_Next_In_Chain (Context : in out Ctx.Execution_Context) is
    begin
-      --  A second Next call from the same middleware is a no-op (N5): once
-      --  the chain reached its end (handler included) the state is Finished.
+      --  A second Next call from the same middleware invocation is a no-op
+      --  (RRD3-F3, A15): the continuation is consumed by its first call,
+      --  whether or not the downstream chain reached the handler.
       if Chain_State.Finished then
          return;
       end if;
+      if Chain_State.Consumed (Chain_State.Activation) then
+         return;
+      end if;
+      Chain_State.Consumed (Chain_State.Activation) := True;
 
       Chain_State.Chain_Index := Chain_State.Chain_Index + 1;
 
@@ -375,7 +392,9 @@ is
                 (Chain_State.Engine, Chain_State.Command_Id, Chain_State.Stage, Chain_State.Chain_Index);
          begin
             if Mw /= null then
+               Chain_State.Activation := Chain_State.Activation + 1;
                Mw (Context, Execute_Next_In_Chain'Access);
+               Chain_State.Activation := Chain_State.Activation - 1;
             else
                Execute_Next_In_Chain (Context);
             end if;
@@ -406,7 +425,9 @@ is
                Handler     => Handler,
                Chain_Index => 0,
                Chain_Count => Mw_Count,
-               Finished    => False);
+               Finished    => False,
+               Consumed    => [others => False],
+               Activation  => 0);
             begin
                Execute_Next_In_Chain (Context);
             exception
