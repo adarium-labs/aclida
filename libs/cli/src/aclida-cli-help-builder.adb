@@ -385,8 +385,15 @@ is
    begin
       if Optional then
          if Length (Long_Name) = 0 then
-            --  Short only: the docgen fallback name (tech spec Q5)
-            return To_String_Type ("-") & Short_ST & To_String_Type ("[=<VALUE>]");
+            --  Short only: the docgen fallback name (tech spec Q5), with the
+            --  same repeatable / variadic suffix as the long and non-optional
+            --  short-only forms.
+            return
+              To_String_Type ("-")
+              & Short_ST
+              & To_String_Type ("[=<VALUE")
+              & Suffix_ST
+              & To_String_Type (">]");
          elsif Has_Short then
             return To_String_Type ("-") & Short_ST & To_String_Type (", --") & Long_Name & Opt_Tail;
          else

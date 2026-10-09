@@ -645,6 +645,45 @@ package body Aclida_Help_Layout_Tests is
    end Test_Detailed_Allowed_Renderer_Wide_Labels;
 
    ---------------------------------------------------------------------------
+   --  R1 / W2RH-R1: the legacy registry/format renderer
+   --  (Render_Allowed_Block, reached through the public Help.Format_Argument)
+   --  must measure its allowed-value labels in display columns too.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Legacy_Allowed_Block_Wide_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
+      pragma Unreferenced (T);
+      Opt : constant Args.Argument_Access := Axis_Enums.Create_Option (Long_Name => +"axis");
+   begin
+      Axis_Enums.Reset_Descriptions;
+      Axis_Enums.Reset_Representation_Configuration;
+      Axis_Enums.Set_Value_Representation (Horizontal, U8 ("a"));
+      Axis_Enums.Set_Value_Representation (Vertical, U8 (CJK_WIDE));
+      Axis_Enums.Set_Value_Representation (Diagonal, U8 (COMBINING));
+      Axis_Enums.Set_Value_Description (Horizontal, +"desc-one");
+      Axis_Enums.Set_Value_Description (Vertical, +"desc-two");
+      Axis_Enums.Set_Value_Description (Diagonal, +"desc-three");
+
+      declare
+         Text  : constant String := To_UTF_8 (Help.Format_Argument (Opt, 80));
+         Col_1 : constant Natural := Column_Of (Text, "desc-one");
+         Col_2 : constant Natural := Column_Of (Text, "desc-two");
+         Col_3 : constant Natural := Column_Of (Text, "desc-three");
+      begin
+         Axis_Enums.Reset_Descriptions;
+         Axis_Enums.Reset_Representation_Configuration;
+         Assert
+           (Col_1 = Col_2 and then Col_2 = Col_3,
+            "legacy Render_Allowed_Block: wide/combining labels must align with ASCII, got"
+            & Natural'Image (Col_1)
+            & "/"
+            & Natural'Image (Col_2)
+            & "/"
+            & Natural'Image (Col_3));
+      end;
+   end Test_Legacy_Allowed_Block_Wide_Labels;
+
+   ---------------------------------------------------------------------------
    --  T2 / sol:F9: a value-taking option that has only a short name keeps
    --  its <VALUE> placeholder (and the repeatable suffix) in terminal help.
    ---------------------------------------------------------------------------
@@ -669,6 +708,39 @@ package body Aclida_Help_Layout_Tests is
             "a short-only repeatable option must keep its placeholder and suffix: " & Text);
       end;
    end Test_Short_Only_Option_Keeps_Placeholder;
+
+   ---------------------------------------------------------------------------
+   --  R2 / W2RH-R2: a short-only OPTIONAL-value option keeps the <VALUE>
+   --  fallback name (tech spec Q5) and, when repeatable/variadic, the same
+   --  ellipsis suffix the long form carries.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Short_Only_Optional_Value_Keeps_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Single  : constant Args.Argument_Access :=
+        Strs.Create_Optional_Value_Option (Short_Name => 'x', Implicit_Value => +"auto", Description => +"Xray");
+      Repeat  : constant Args.Argument_Access :=
+        Strs.Create_Optional_Value_Option
+          (Short_Name  => 'y',
+           Implicit_Value => +"auto",
+           Description => +"Yank",
+           Occurrences => Args.Repeatable);
+   begin
+      Root.Add_Option (App, Single);
+      Root.Add_Option (App, Repeat);
+      declare
+         Text : constant String := Help_Of (App, 80);
+      begin
+         Assert
+           (Has (Text, "-x[=<VALUE>]"),
+            "a short-only optional-value option must keep its <VALUE> placeholder: " & Text);
+         Assert
+           (Has (Text, "-y[=<VALUE" & ELLIPSIS & ">]"),
+            "a short-only repeatable optional-value option must keep its placeholder and suffix: " & Text);
+      end;
+   end Test_Short_Only_Optional_Value_Keeps_Placeholder;
 
    ---------------------------------------------------------------------------
    --  FUNC-HELP-017: constrained-string allowed text
@@ -1251,6 +1323,12 @@ package body Aclida_Help_Layout_Tests is
       Add
         (Test_Short_Only_Option_Keeps_Placeholder'Access,
          "T2: short-only value option keeps its <VALUE> placeholder");
+      Add
+        (Test_Legacy_Allowed_Block_Wide_Labels'Access,
+         "R1: legacy Render_Allowed_Block aligns wide/combining labels");
+      Add
+        (Test_Short_Only_Optional_Value_Keeps_Placeholder'Access,
+         "R2: short-only optional-value option keeps its <VALUE> placeholder");
       Add (Test_Constrained_String_Allowed_Text'Access, "FUNC-HELP-017: constrained-string allowed text");
       Add (Test_Counter_Shows_No_Default'Access, "FUNC-HELP-017: counter shows no default");
       Add (Test_Builtin_Rows_Follow_Conflicts'Access, "FUNC-HELP-017: built-in rows follow the tree-wide conflicts");
