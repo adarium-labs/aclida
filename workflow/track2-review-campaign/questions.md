@@ -764,7 +764,7 @@ Recommendation: (A) as W2-RI2.
   of `Execution_Result` for the code-bearing statuses only; `Requested_Exit_Code`
   removed; `Has_Exit_Code` is a function of `Status`.
 
-## W2-RL re-review (orchestrator, 2026-10-09) — OPEN
+## W2-RL re-review (orchestrator, 2026-10-09) — ANSWERED (A22)
 
 Q22 — W2-RL (`152fe08`, `47a5961`, report `005af7d` + `fab9c42` on
 `track2/w2-rl-legacy-help`; legacy help surface deleted, 39 legacy tests
@@ -800,3 +800,6 @@ internal seam — same effort, less flexible; (C) keep the public type,
 document heap-only, P2 / post-release item.
 Recommendation: W2-RL2 = R1 (exception-safe free, factored helper, test with
 a raising section renderer) + R2 option (A) + R3 + R4.
+
+- A22 (Q22, 2026-10-09): R2 → (A) opaque owning handle; with R1, R3, R4 →
+  W2-RL2.
