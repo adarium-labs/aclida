@@ -733,3 +733,29 @@ Recommendation: (A).
   path on every backend, `Build_Help_Document` heap-safe (no giant by-value
   result on the caller's stack), revert the `d842caa` runner-stack bump when
   no longer needed.
+
+## W2-RI re-review (orchestrator, 2026-10-09) — OPEN
+
+Q21 — W2-RI (`5038ce5` + report `b2eb0fa` on `track2/w2-ri-outcomes`; 2052/2052
+x3 backends, e2e 28/28, validate-reqs, trace-check green, proof error set
+unchanged) got DO NOT SHIP, 1 P1 (verified by the orchestrator in the code).
+PASS: prerequisite `Evaluation_Result` (discriminated, guarded accessors),
+`Error_Msg` only on failures, every observable exit code unchanged (base /
+head `Run_Core` mapping compared), mutable defaulted discriminants safe, N6
+full-payload equality (equivalence relation), tests red on base, LLRs, proof.
+- W2-RI-R1 (P1): the exit code is NOT tied to the status. `Execution_Result`
+  carries an always-present public component `Requested_Code :
+  Requested_Exit_Code (Present : Boolean)` and `Has_Exit_Code` is just
+  `Requested_Code.Present` (`execution.ads` ~284-320): any client aggregate
+  can build `Exec_No_Handler` WITH a code, or `Exec_Success` WITHOUT one, and
+  `Exit_Code_Of` accepts it. The engine itself builds them correctly; the
+  type does not enforce the invariant that `llr_1_cmd.19` and the migration
+  note claim.
+Options: (A) put the code in the variant part itself (code-bearing statuses:
+Success, Prerequisite / Pre-hook / Handler / Middleware / Post-hook error;
+none for No_Handler and the two Rejected), drop `Requested_Exit_Code`,
+`Has_Exit_Code` becomes a function of `Status` — the type then cannot
+represent an invalid state (small, same shape as `Parse_Result`); (B) make
+`Execution_Result` private with constructors + accessors (more API churn);
+(C) accept, P2.
+Recommendation: (A) as W2-RI2.
