@@ -659,6 +659,49 @@ package body Aclida_Execution_Tests is
       end;
    end Test_Result_Accessors_Guard_By_Status;
 
+   procedure Test_Has_Exit_Code_Follows_Status (T : in out Execution_Test) is
+      --@covers llr_1_cmd.19
+      pragma Unreferenced (T);
+      --  The exit code is a component of the variant part, so its presence is
+      --  a function of Status alone.  It cannot be built any other way: a
+      --  code-bearing status cannot be aggregated without Success_Exit_Code /
+      --  Error_Exit_Code, and a non-code status cannot carry one (no aggregate
+      --  below supplies a code to Exec_No_Handler or a Rejected status).
+      Results : constant array (Exec.Execution_Status) of Exec.Execution_Result :=
+        [Exec.Exec_Success =>
+           (Status => Exec.Exec_Success, Success_Exit_Code => 0),
+         Exec.Exec_Prerequisite_Error =>
+           (Status => Exec.Exec_Prerequisite_Error, Error_Exit_Code => 1, Error_Msg => To_String_Type ("prerequisite")),
+         Exec.Exec_Pre_Hook_Error =>
+           (Status => Exec.Exec_Pre_Hook_Error, Error_Exit_Code => 2, Error_Msg => To_String_Type ("pre hook")),
+         Exec.Exec_Pre_Hook_Rejected =>
+           (Status => Exec.Exec_Pre_Hook_Rejected, Error_Msg => To_String_Type ("pre rejected")),
+         Exec.Exec_Handler_Error =>
+           (Status => Exec.Exec_Handler_Error, Error_Exit_Code => 3, Error_Msg => To_String_Type ("handler")),
+         Exec.Exec_Middleware_Error =>
+           (Status => Exec.Exec_Middleware_Error, Error_Exit_Code => 4, Error_Msg => To_String_Type ("middleware")),
+         Exec.Exec_Post_Hook_Error =>
+           (Status => Exec.Exec_Post_Hook_Error, Error_Exit_Code => 5, Error_Msg => To_String_Type ("post hook")),
+         Exec.Exec_No_Handler =>
+           (Status => Exec.Exec_No_Handler, Error_Msg => To_String_Type ("no handler")),
+         Exec.Exec_Post_Hook_Rejected =>
+           (Status => Exec.Exec_Post_Hook_Rejected, Error_Msg => To_String_Type ("post rejected"))];
+
+      function Is_Code_Bearing (Status : Exec.Execution_Status) return Boolean
+      is (Status = Exec.Exec_Success
+          or else Status = Exec.Exec_Prerequisite_Error
+          or else Status = Exec.Exec_Pre_Hook_Error
+          or else Status = Exec.Exec_Handler_Error
+          or else Status = Exec.Exec_Middleware_Error
+          or else Status = Exec.Exec_Post_Hook_Error);
+   begin
+      for Status in Exec.Execution_Status loop
+         Assert
+           (Exec.Has_Exit_Code (Results (Status)) = Is_Code_Bearing (Status),
+            "Has_Exit_Code must follow Status alone for " & Exec.Execution_Status'Image (Status));
+      end loop;
+   end Test_Has_Exit_Code_Follows_Status;
+
    procedure Test_Handler_Error (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
       --  (covers inherited from the suite banner above; review)
@@ -1200,6 +1243,9 @@ package body Aclida_Execution_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Result_Accessors_Guard_By_Status", Test_Result_Accessors_Guard_By_Status'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Has_Exit_Code_Follows_Status", Test_Has_Exit_Code_Follows_Status'Access));
       S.Add_Test (Caller.Create ("Test_Handler_Error", Test_Handler_Error'Access));
 
       --  Pre-hook tests

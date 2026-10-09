@@ -404,15 +404,17 @@ description:
   19:
     text: |-
       The framework shall represent the outcome of executing a command as a
-      discriminated result: the failure message exists only on the failure
-      statuses, and the requested exit code exists only where a code is
-      meaningful (success and the middleware, prerequisite, handler and
-      pre-/post-hook error statuses, where it is the handler's or the
-      context's code).  The no-handler and hook-rejection statuses carry no
-      exit code, because ``Root_Command`` decides their process exit code;
-      the message and the requested code are read only through accessors
-      guarded by preconditions.  The process exit code of every status is
-      unchanged.
+      discriminated result whose exit code is a component of the variant
+      part: the exit code exists exactly for the code-bearing statuses
+      (success and the middleware, prerequisite, handler and pre-/post-hook
+      errors, where it is the handler's or the context's code) and is
+      structurally absent for the no-handler and hook-rejection statuses,
+      whose process exit code ``Root_Command`` decides.  The failure message
+      exists only on the failure statuses.  Whether a result carries an exit
+      code is a function of its status alone, so the type cannot represent a
+      code-bearing status without a code or a non-code status with one; the
+      message and the exit code are read only through accessors guarded by
+      preconditions.  The process exit code of every status is unchanged.
     parent_req:
       - hlr_1_cli_commands.4
     verification: test
@@ -429,4 +431,9 @@ description:
         success and a hard-coded ``Exit_Code => 1`` on the no-handler and
         hook-rejection statuses.  The discriminated shape removes the
         meaningless code; Root_Command's mapping keeps every observable exit
-        code identical.
+        code identical.  A21 (W2-RI-R1 / W2-RI2) tightens the shape further:
+        the exit code sits in the variant part itself (``Success_Exit_Code``
+        / ``Error_Exit_Code``, the distinct names Ada requires) and
+        ``Has_Exit_Code`` is a function of ``Status``, so the type cannot
+        represent a code-bearing status without a code or a non-code status
+        with one.

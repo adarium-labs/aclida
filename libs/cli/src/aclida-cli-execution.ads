@@ -281,34 +281,28 @@ is
       Exec_Post_Hook_Error,
       Exec_Post_Hook_Rejected);
 
-   --  A requested exit code that is meaningful only for some statuses: on
-   --  success and on a middleware / prerequisite / handler / pre- or post-hook
-   --  error it carries the handler's or the context's code; the no-handler and
-   --  hook-rejection statuses leave it absent, because Root_Command decides
-   --  their process exit code.  (Track 2 A7 N1 / opus:F19.)
-   type Requested_Exit_Code (Present : Boolean := False) is record
-      case Present is
-         when True  =>
-            Value : Integer;
-         when False =>
-            null;
-      end case;
-   end record;
-
    --  Discriminated execution outcome (ADR-0030 amendment, Track 2 A7 N1 /
-   --  opus:F19): Error_Msg exists on every failure status and nowhere else,
-   --  and the requested code exists only where it is meaningful.  The three
-   --  statuses whose process exit code the caller decides (Exec_No_Handler,
-   --  Exec_Pre_Hook_Rejected, Exec_Post_Hook_Rejected) no longer carry the
-   --  meaningless hard-coded 1.  The defaulted discriminant keeps the object
-   --  mutable for the engine's variant switches.
+   --  opus:F19; A21 / W2-RI2): the exit code is a component of the variant
+   --  part, present exactly for the code-bearing statuses -- success and the
+   --  prerequisite / pre-hook / handler / middleware / post-hook errors -- and
+   --  absent for Exec_No_Handler, Exec_Pre_Hook_Rejected and
+   --  Exec_Post_Hook_Rejected, whose process exit code Root_Command decides.
+   --  Error_Msg stays on every failure status.  Ada forbids reusing one
+   --  component name across variants, hence the two distinct code components
+   --  (Success_Exit_Code / Error_Exit_Code) and the nested case; the defaulted
+   --  discriminant keeps the object mutable for the engine's variant switches.
    type Execution_Result (Status : Execution_Status := Exec_Success) is record
-      Requested_Code : Requested_Exit_Code := (Present => False);
       case Status is
          when Exec_Success =>
-            null;
+            Success_Exit_Code : Integer;
          when others       =>
             Error_Msg : String_Type;
+            case Status is
+               when Exec_No_Handler | Exec_Pre_Hook_Rejected | Exec_Post_Hook_Rejected =>
+                  null;
+               when others =>
+                  Error_Exit_Code : Integer;
+            end case;
       end case;
    end record;
 
@@ -316,10 +310,12 @@ is
    is (Result.Status = Exec_Success);
 
    --  Accessor guards: a caller must not read a field the active variant does
-   --  not carry.  Has_Exit_Code is true exactly for the statuses that report
-   --  the handler's or context's code.
+   --  not carry.  Has_Exit_Code is true exactly for the code-bearing statuses,
+   --  so it is a function of Status alone and the type cannot represent a
+   --  code-bearing status without a code or a non-code status with one.
    function Has_Exit_Code (Result : Execution_Result) return Boolean
-   is (Result.Requested_Code.Present);
+   is (Result.Status in Exec_Success | Exec_Prerequisite_Error | Exec_Pre_Hook_Error
+         | Exec_Handler_Error | Exec_Middleware_Error | Exec_Post_Hook_Error);
 
    function Exit_Code_Of (Result : Execution_Result) return Integer
    with Pre => Has_Exit_Code (Result);
