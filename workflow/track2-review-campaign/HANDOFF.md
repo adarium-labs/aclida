@@ -37,16 +37,21 @@ asked for detailed facts, in French, before deciding).
 
 ## Queued (W2)
 
-- W2-RI: N1 (prerequisite / execution outcome records → discriminated shape like W1-RD),
-  N6 (container equality ignores payload) — packet `W2-RI-packet.md` on `track2/w2-review`;
-  starts on a new branch `track2/w2-ri-outcomes` off `track2/w2-integration` once merge 5 is
-  green (Paseo worktree `track2-w2-ri`). N5 moved into W2-RD3/RD4.
-- Terra review of the W2-INT merge resolutions (RA × RD in `root_command.adb`, the `.pot`
-  regeneration, merge 5) — read-only, `git show --remerge-diff` of the merge commits.
+State 2026-10-09 (later):
+- W2-INT Terra review (138c6732): every merge resolution PASSES; DO NOT SHIP on W2-INT-001
+  (P1 AoRTE: legacy help IR 12-31 MB by value → `Storage_Error` on an 8 MiB stack; production
+  `--help` safe, heap) → Q20 → A20: delete the legacy help surface → W2-RL running on
+  `track2/w2-rl-legacy-help` off `482a8bd` (worktree `track2-w2-rl`, workspace
+  `wks_ede8576042128bf4`, packet `W2-RL-packet.md` on `track2/w2-review`): agent
+  ffb2de67-c2f0-4889-a0f0-7982a4a194c2.
+- W2-RI done on `track2/w2-ri-outcomes` (`5038ce5` + report `b2eb0fa`; 2052/2052 x3, e2e 28/28,
+  proof error set unchanged) — Terra re-review running: 53524c9a-d05b-4b33-8863-f48ecf15d399.
+- Next: when both SHIP, merge W2-RI and W2-RL into `track2/w2-integration` (expect conflicts
+  only if both touched `docs/features.md` / migration map / `.pot`), full session-close gate,
+  short Terra review of those merges, close W2 in `plan.md`; start W3.
 - P2 for the next gate: RRA3-F1 (total-capacity test does not evidence the strengthened
   public contract → LLR on public preconditions + contract inventory check); RRG-F1
   (`Get_Primary_Option_Name` obsolescence comment); W-RS3 warning on `llr_1_cmd.17`.
-- Then: merge W2-RI into `track2/w2-integration`, full gate, close W2 in `plan.md`; start W3.
 
 ## Carried items
 
