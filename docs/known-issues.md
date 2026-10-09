@@ -12,6 +12,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
+| KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | open, post-release (W2-RL-007) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -414,3 +415,48 @@ Point 2 is deferred by decision (2026-10-04): `tools/prove.sh cli` stays
 red until each unit gets either a real SPARK port or an explicit,
 documented SPARK_Mode Off boundary. A CI proof step is still missing
 (docs/improvement-backlog.md).
+
+---
+
+## KI-040 — Help extension contracts pass document-sized records by value
+
+**Found:** 2026-10-09, Track 2 W2-RL re-review (W2-RL-007; Q23 / A23).
+
+**Symptom.** Two public help contracts pass large records *by value*:
+
+* `Aclida.CLI.Help.Renderer_Func` (the custom-section-renderer callback) takes
+  `Section : Help_Section`.  `Help_Section` is 754,624 bytes on the `standard`
+  backend and 1,936,448 bytes on `vss` (it carries the largest
+  `Section_Content` variant, a `Group_List`).
+* `Aclida.CLI.Help.Layout` primitives (`Measure_Definition_Width`,
+  `Render_Definition_List`) take `Entries : Definition_List`: 47,112 bytes on
+  `standard`, 120,840 bytes on `vss`.
+
+GNAT implements these `in` parameters by reference, so no runtime copy is
+performed in practice, and the shipped 8 MiB stack probes pass on all five
+backends.  But *by-reference is a GNAT implementation choice, not a language
+guarantee*: an Ada compiler is free to copy an `in` parameter of a definite
+record type, and a future compiler or an optimization change could overflow
+an application stack.
+
+**Reproduce.**  `libs/cli/tests/probe_help_surface/help_surface_probe` prints
+the sizes per backend:
+
+```
+standard: Help_Section=754624  Group_List=754568  Definition_List=47112
+vss:      Help_Section=1936448 Group_List=1936264 Definition_List=120840
+```
+
+**Status: recorded, not changed.**  Converting the contracts to an explicit
+by-reference mode (access-to-constant parameters, or a new opaque section
+handle) would change the frozen custom-section-renderer contract and the
+Layout API, which Track 2 deliberately kept stable.  The document-sized
+`Section_Vector`/`Section_Vectors` types *were* moved to the private part of
+`Aclida.CLI.Help` under the same review (W2-RL-005/A23), so an application can
+no longer declare a 12-31 MB help document; the remaining exposure is bounded
+to one section/group.
+
+**Follow-up.**  A help-extension-contract v2 design episode is scheduled after
+W2 closes and before W3: an architecture task producing a tech-spec amendment
+plus an ADR, with a human gate, covering by-reference section/definition
+access and any custom-renderer signature change.

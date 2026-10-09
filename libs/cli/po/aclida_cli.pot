@@ -4,112 +4,112 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: src/aclida-cli-help.adb:236
+#: src/aclida-cli-help.adb:256
 msgctxt "annotation"
 msgid "(1 or more values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:239
+#: src/aclida-cli-help.adb:259
 msgctxt "annotation"
 msgid "(at least {0} values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:228
+#: src/aclida-cli-help.adb:248
 msgctxt "annotation"
 msgid "(exactly {0} values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:123 src/aclida-cli-help.adb:169 src/aclida-cli-help.adb:184
+#: src/aclida-cli-help.adb:143 src/aclida-cli-help.adb:189 src/aclida-cli-help.adb:204
 msgctxt "annotation"
 msgid "(optional)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:126
+#: src/aclida-cli-help.adb:146
 msgctxt "annotation"
 msgid "(optional, multiple values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:172
+#: src/aclida-cli-help.adb:192
 msgctxt "annotation"
 msgid "(optional, up to {0} values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:136 src/aclida-cli-help.adb:189
+#: src/aclida-cli-help.adb:156 src/aclida-cli-help.adb:209
 msgctxt "annotation"
 msgid "(required)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:129 src/aclida-cli-help.adb:152
+#: src/aclida-cli-help.adb:149 src/aclida-cli-help.adb:172
 msgctxt "annotation"
 msgid "(required, 1 or more values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:155
+#: src/aclida-cli-help.adb:175
 msgctxt "annotation"
 msgid "(required, at least {0} values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:140
+#: src/aclida-cli-help.adb:160
 msgctxt "annotation"
 msgid "(required, exactly {0} values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:193
+#: src/aclida-cli-help.adb:213
 msgctxt "annotation"
 msgid "(required, {0} to {1} values)"
 msgstr ""
 
-#: src/aclida-cli-help.adb:247
+#: src/aclida-cli-help.adb:267
 msgctxt "annotation"
 msgid "({0} to {1} values)"
 msgstr ""
 
-#: src/aclida-cli-help-builder.adb:1130 src/aclida-cli-help-renderer.adb:368
+#: src/aclida-cli-help-builder.adb:1130 src/aclida-cli-help-renderer.adb:369
 msgctxt "annotation"
 msgid "({0})"
 msgstr ""
 
-#: src/aclida-cli-help-renderer.adb:330
+#: src/aclida-cli-help-renderer.adb:331
 msgctxt "annotation"
 msgid ", empty value accepted"
 msgstr ""
 
-#: src/aclida-cli-help-renderer.adb:327
+#: src/aclida-cli-help-renderer.adb:328
 msgctxt "annotation"
 msgid ", sensitive"
 msgstr ""
 
-#: src/aclida-cli-help-layout.adb:211 src/aclida-cli-help-renderer.adb:440
+#: src/aclida-cli-help-layout.adb:211 src/aclida-cli-help-renderer.adb:441
 msgctxt "annotation"
 msgid "Allowed:"
 msgstr ""
 
-#: src/aclida-cli-help-renderer.adb:315
+#: src/aclida-cli-help-renderer.adb:316
 msgctxt "annotation"
 msgid "[empty value accepted]"
 msgstr ""
 
-#: src/aclida-cli-help-renderer.adb:311
+#: src/aclida-cli-help-renderer.adb:312
 msgctxt "annotation"
 msgid "[sensitive, empty value accepted]"
 msgstr ""
 
-#: src/aclida-cli-help-renderer.adb:313 src/aclida-cli-help-renderer.adb:379
+#: src/aclida-cli-help-renderer.adb:314 src/aclida-cli-help-renderer.adb:380
 msgctxt "annotation"
 msgid "[sensitive]"
 msgstr ""
 
-#: src/aclida-cli-help-layout.adb:281 src/aclida-cli-help-renderer.adb:212
+#: src/aclida-cli-help-layout.adb:281 src/aclida-cli-help-renderer.adb:213
 msgctxt "annotation"
 msgid "values separated by {0}"
 msgstr ""
 
-#: src/aclida-cli-help-layout.adb:272 src/aclida-cli-help-renderer.adb:203
+#: src/aclida-cli-help-layout.adb:272 src/aclida-cli-help-renderer.adb:204
 msgctxt "annotation"
 msgid "{0} or {1}"
 msgstr ""
 
-#: src/aclida-cli-help-layout.adb:265 src/aclida-cli-help-renderer.adb:196
+#: src/aclida-cli-help-layout.adb:265 src/aclida-cli-help-renderer.adb:197
 msgctxt "annotation"
 msgid "{0}, {1}"
 msgstr ""
@@ -1129,12 +1129,12 @@ msgstr[1] ""
 #  #: src/aclida-cli-help-layout.adb:231
 #  #: src/aclida-cli-help-layout.adb:232
 #  #: src/aclida-cli-help-layout.adb:303
-#  #: src/aclida-cli-help-renderer.adb:239
-#  #: src/aclida-cli-help-renderer.adb:255
-#  #: src/aclida-cli-help-renderer.adb:285
-#  #: src/aclida-cli-help-renderer.adb:337
-#  #: src/aclida-cli-help-renderer.adb:360
-#  #: src/aclida-cli-help-renderer.adb:450
-#  #: src/aclida-cli-help-renderer.adb:461
+#  #: src/aclida-cli-help-renderer.adb:240
+#  #: src/aclida-cli-help-renderer.adb:256
+#  #: src/aclida-cli-help-renderer.adb:286
+#  #: src/aclida-cli-help-renderer.adb:338
+#  #: src/aclida-cli-help-renderer.adb:361
+#  #: src/aclida-cli-help-renderer.adb:451
 #  #: src/aclida-cli-help-renderer.adb:462
+#  #: src/aclida-cli-help-renderer.adb:463
 

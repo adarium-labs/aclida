@@ -247,7 +247,8 @@ Aclida
     │   ├── Aclida.CLI.Help.Builder    # Command IR -> help IR (owns the heap document)
     │   ├── Aclida.CLI.Help.Renderer   # Help IR -> plain text
     │   ├── Aclida.CLI.Help.Layout     # Layout primitives (measure, wrap, pad)
-    │   └── Aclida.CLI.Help.Test_Seam  # Internal full-IR view for the test suite
+    │   └── Aclida.CLI.Help.Test_Seam  # Internal full-IR view, TEST PROJECT ONLY (libs/cli/tests/src; not shipped)
+    │                                  # Help.Builder.Test_Seam: same, for the overflow-routing tests
     │
     ├── Aclida.CLI.Errors            # CLI-specific error types
     │

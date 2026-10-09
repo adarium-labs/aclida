@@ -28,7 +28,7 @@ description:
       legacy: [FUNC-HELP-001]
       priority: must
       status: implemented
-      decision: "amended (Track 2 A22): the help document is now an opaque limited owning handle (Aclida.CLI.Help.Help_Document) over a heap IR. The builder allocates the IR and fills the handle; Help.Free releases it exactly once on every path (normal and exceptional), so the 12-31 MB IR can never be placed on an application stack. The full IR view is reachable only by the framework and the internal test seam; tests use Aclida.CLI.Help.Test_Seam."
+      decision: "amended (Track 2 A22): the help document is now an opaque limited owning handle (Aclida.CLI.Help.Help_Document) over a heap IR. The builder allocates the IR and fills the handle; Help.Free releases it exactly once on every path (normal and exceptional), so the 12-31 MB IR can never be placed on an application stack. The full IR view is reachable only by the framework and the internal test seam; tests use Aclida.CLI.Help.Test_Seam. amended (Track 2 A23 / W2-RL3): Section_Vector and its formal-vector instance moved to the private part of Aclida.CLI.Help, so an application can no longer declare a document-sized help object; both test seams (Help.Test_Seam, Help.Builder.Test_Seam) are compiled by the test project (libs/cli/tests/src), not shipped; Help.Renderer.Render gained the Is_Built handle precondition; the renderer releases its temporary merged Definition_List on every path."
   2:
     text: |-
       The framework shall support exporting the generated help in the terminal
