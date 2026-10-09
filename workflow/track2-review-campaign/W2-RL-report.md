@@ -229,3 +229,239 @@ None. No expected-output file, e2e scenario or `.pot` msgid changed.
   (heap when the caller's stack is small). `Root_Command` and the tests do so.
 - The `tools/i18n_extract/bin/i18n_extract-main` used to regenerate the POT is
   a local, gitignored build aid (copied from `track2-w2-ra`), not committed.
+
+## W2-RL2
+
+Branch `track2/w2-rl-legacy-help`, base `fab9c42` (W2-RL). Worker: codeur-pi,
+one attempt. Closes W2-RL-001 (P1 leak), W2-RL-002 (P1 AoRTE), W2-RL-003 (P2
+docs) and W2-RL-004 (P3 builder header) under Q22 / A22.
+
+### Commits
+
+| Commit | Subject |
+|---|---|
+| `df1ecfc` | `refactor(cli): make the help document an opaque owning handle` |
+| `742996d` | `docs: retire the legacy help units and document the owning handle` |
+
+### Handle design and ownership choice (R2 / A22 option A)
+
+`Aclida.CLI.Help.Help_Document` is now `limited private`.  Its full body is a
+single access value:
+
+```ada
+type Help_Document is limited private;                     --  public
+procedure Free (Document : in out Help_Document) with SPARK_Mode => Off;
+
+private
+   type Help_Document_IR is record
+      Sections : aliased Section_Vector (Max_Sections);
+      Width    : Positive;
+      App_Name : String_Type;
+   end record;
+   type Help_Document_IR_Access is access Help_Document_IR;
+   type Help_Document is limited record
+      IR : Help_Document_IR_Access := null;
+   end record;
+   Live_Help_Documents : Natural := 0;
+   procedure Note_Document_Allocated with SPARK_Mode => Off;
+   procedure Note_Document_Freed     with SPARK_Mode => Off;
+```
+
+* The IR (12-31 MB) lives only on the heap.  An application cannot declare,
+  copy, return or pass it: `limited` removes copying/returning, and the
+  components are invisible outside the package private part and its child
+  bodies.  A stack overflow from the document type is impossible by
+  construction (AoRTE fix for W2-RL-002).
+* Allocation happens in `Help.Builder.Build_Help_Document` (body is
+  `SPARK_Mode => Off`); it frees a recycled handle first, then allocates and
+  increments the live counter.
+* `Help.Free` deallocates and decrements; it is idempotent (a null handle is a
+  no-op), so a handle is released at most once and a double call cannot
+  dangle (W2-RL-001 fix).
+
+**Why explicit `Free` rather than limited-controlled finalization.**  The
+`Aclida.CLI.Help` package spec (the IR types and their contracts) is
+`SPARK_Mode => On`; a controlled type is not SPARK-legal and would force the
+whole IR model out of SPARK.  With explicit `Free`, only the deallocator
+(`Help.Free`) and the allocation (`Help.Builder` body, already
+`SPARK_Mode => Off`) are outside SPARK, and the IR types remain in the proof
+surface.  The ownership contract is documented on the type and on `Free`.
+Exception safety comes from the one factored `Root_Command` helper (below),
+whose handler releases the handle and re-raises; the builder's own body frees
+nothing on the way out, so the handle is left to the caller's helper and no
+path double-frees.
+
+**R1 — exception-safe release in one helper.**  The three `Generate_Help`
+overloads now delegate to `Generate_Help_Core`, which wraps build + `I18n.
+Activate` + render in a single `begin/exception` block:
+
+```ada
+begin
+   Builder.Build_Help_Document (... Document => Document);
+   Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
+   Result := Renderer.Render (Document, Root_Cmd);
+exception
+   when others =>
+      Aclida.CLI.Help.Free (Document);
+      raise;                                 --  original exception unchanged
+end;
+Aclida.CLI.Help.Free (Document);
+return Result;
+```
+
+Release happens exactly once on the build, `Activate`, render and
+application-section-renderer raise paths, and once on the normal path.
+
+**By-value IR audit (R2 last clause).**  No public subprogram passes
+`Help_Document` by value any more: `Renderer.Render (Doc : Help_Document; …)`
+takes the `limited` handle, guaranteed by reference.  The remaining by-value
+IR objects are `Help_Section` in the custom renderer contract
+(`Renderer_Func`) and `Definition_List` in the layout primitives; both are
+bounded to a single section/list (≤ 754 KB) and GNAT passes them by
+reference.  Changing them to a guaranteed by-reference mode would alter the
+custom-section-renderer contract the packet freezes, so they are left as is
+and recorded here.
+
+### Internal test seam and migrated tests
+
+New `Aclida.CLI.Help.Test_Seam` (child of `Help`, `SPARK_Mode => Off`,
+undocumented) exposes the full IR by reference — `Section_Vector_Access`,
+`Width`, `App_Name` — and the live-document counter.  Tests never need the
+private record shape.
+
+| File | Migration |
+|---|---|
+| `aclida_exit_code_tests.adb` | `Doc.Sections` → `Doc_Seam.Sections (Doc).all` (3 sites) |
+| `aclida_help_layout_tests.adb` | same (3 loops, 6 sites); keeps its existing `Seam` = `Builder.Test_Seam` rename for the overflow routing |
+| `aclida_help_pipeline_tests.adb` | `Doc.Sections` → seam (11 sites) and `Doc.Width` → `Doc_Seam.Width (Doc)`; new Suite J |
+| `aclida_help_topic_tests.adb` | `Doc.Sections` → seam (5 sites) |
+| `aclida_unicode_help_tests.adb`, `aclida_command_serialization_tests.adb` | unchanged (declared the handle and passed it to Builder; no field access) |
+
+No assertion was weakened; the vector element comparisons are byte-identical
+before/after.  New tests in `aclida_help_pipeline_tests` (Suite J):
+`Test_Generate_Help_Releases_On_Normal_Path` and
+`Test_Generate_Help_Releases_On_Raising_Renderer`.  The latter installs a
+library-level renderer that raises, asserts the exception propagates and that
+`Test_Seam.Live_Document_Count` is unchanged (no live document).
+
+### 8 MiB probes (every backend)
+
+`Aclida_Help_Stack_Probe_Tests` keeps the production `Run --help` probe and
+adds `Test_Builder_Renderer_Handle_Fits_8MiB_Stack`: it drives the public
+Builder + Renderer handle API (root, two option categories, one sub-command)
+inside a `task … with Storage_Size => 8 * 1024 * 1024`, renders non-empty and
+`Free`s.  A `Storage_Error` is captured and fails the assertion.
+
+| Backend | Suite total | Probes (Run --help, Builder/Renderer handle) |
+|---|---|---|
+| standard | 2014 passed | pass / pass |
+| wide_string | 2014 passed | pass / pass |
+| wide_wide_string | 2014 passed | pass / pass |
+| vss | 2014 passed | pass / pass |
+| uxstring | 2014 passed | pass / pass |
+
+### Docs touched (R3) and builder header (R4)
+
+* `docs/architecture/03-building-blocks.md` — help tree now lists Builder /
+  Renderer / Layout / Test_Seam; the `Help.Formatters` tree entry and the
+  `Generate_Help` / `Format_Argument` API snippet replaced by the handle API
+  plus a dated deletion note.
+* `docs/adr/0011-polymorphic-argument-hierarchy.md` — dated historical note on
+  the `Format_Argument` snippet.
+* `docs/adr/0019-terminal-output-abstraction.md` — status line records the
+  `Help.Formatters` deletion.
+* `docs/tech-specs/help-pipeline-redesign.md` — top amendment; §1 baseline
+  labelled historical; §2 Formatters row struck through/deleted; §3.6 and
+  §4.2 updated to the handle; §6 graph, §7, R1/R6 risks and §11.3 Part-2 item
+  marked resolved/historical.
+* `docs/tech-specs/environment-variable-mapping.md` — env help rows/§4.4 now
+  name Builder (`Annot_Env`) + Renderer.
+* `docs/tech-specs/option-value-surface.md` — legacy formatter rows labelled
+  deleted (A20).
+* `docs/tech-specs/exit-code-declaration.md` — `Help_Template` proof note
+  labelled deleted.
+* `docs/tech-specs/enum-value-descriptions.md` — top amendment labelling the
+  legacy formatter references historical.
+* `docs/features.md` — migration note now describes the opaque limited owning
+  handle and `Help.Free`.
+* `libs/cli/src/aclida-cli-help-builder.ads` (R4) — package purpose and
+  `Build_Help_Document` documentation now state that the builder allocates the
+  heap IR and fills a caller-provided owning handle, and that the handle is
+  `limited` (no by-value result); External Effects changed from "None (pure
+  transformation)" to the allocation.
+
+The grep for `Help.Formatters`, `Format_Argument`, `Format_Option_Or_Flag`,
+`Help_Template`, `Help_Config`, `Help_Text`, `Generate_Help (Registry` in
+`docs/` now returns only clearly-labelled historical or unrelated matches
+(`docs/requirements/markdown-docs.sdoc` already marks its references "NULL AND
+VOID" / "superseded").
+
+### Requirements
+
+`requirements/llr/llr_12_help.yaml` statements 1 and 2 carry a
+`meta.decision` amending them for A22 (opaque limited owning handle; builder
+allocates, `Help.Free` releases on every path; test seam).  Statement 2 keeps
+its A20 decision and appends the A22 note.  `gmake validate-reqs` regenerated
+`docs/requirements-migration-map.md`.
+
+### Gate results (final tree)
+
+1. **Builds** — `libs/cli alr build` Success, zero aclida errors/warnings;
+   `alr build --release` Success.  Every example and every library crate
+   builds (driven by `run_e2e.sh --all-backends`).
+
+2. **Tests, all backends** — `libs/cli/tests/scripts/run-all-backends.sh`:
+   ```
+   ok: backend standard         — 2014 tests passed
+   ok: backend wide_string      — 2014 tests passed
+   ok: backend wide_wide_string — 2014 tests passed
+   ok: backend vss              — 2014 tests passed
+   ok: backend uxstring         — 2014 tests passed
+   ```
+   (W2-RL ended at 2011; +2 release tests +1 Builder/Renderer probe = 2014.)
+
+3. **E2E** — `tools/run_e2e.sh --all-backends`:
+   - `TERM=dumb`: exit 0 — 136 `ok`, 4 `skip` (backend-pinned), 0 `FAIL`.
+   - `TERM=xterm-256color`: exit 0 — 136 `ok`, 4 `skip`, 0 `FAIL`.
+   - No golden changed.
+
+4. **`gmake test`, `gmake validate-reqs`, `gmake trace-check`, `gmake check-workflow`**
+   - `gmake test`: exit 0 — cli 2014 / docgen 311 / style 182 / reflow 87 /
+     common 90 / terminal 28, all `Failed Assertions: 0`,
+     `Unexpected Errors: 0`.
+   - `gmake validate-reqs`: exit 0 — `57 file(s): 0 error(s), 1 warning(s)`
+     (pre-existing `W-RS3` on `llr_1_cmd.yaml:319`); migration `violations: 0`,
+     `statements: 694 (hlr 117, llr 577)`; `reqs trace: 52 file(s): 0 error(s),
+     0 warning(s)`.
+   - `gmake trace-check`: exit 0 — `code_inventory.json: 108 packages, 0
+     checks`; `test_inventory.json: 123 packages, 2567 checks` (W2-RL: 2564;
+     +3 new routines); `52 file(s): 0 error(s), 0 warning(s)`.
+   - `gmake check-workflow`: exit 0 — `12 tasks, thin agents for 3 harnesses,
+     /dev twins in step, every cited gmake target resolves`.
+
+5. **POT** — `tools/i18n_extract/scripts/regen_pot.sh --check --no-build`:
+   "up to date" after regeneration.  Only `#:` source-line references moved
+   (92 insertions / 92 deletions); **no msgid/msgctxt changed**.
+
+6. **`tools/prove.sh cli` (vs `fab9c42`)** — still red, as KI-039.  The run
+   reports exactly two errors, both pre-existing `E0005` on `Aclida.CLI.Help.
+   Get_Arity_Description` and `Get_Option_Arity_Description` (the live
+   `Style.Render` style-cache globals), the same two the W2-RL report recorded
+   for `fab9c42`.  **No new unproved check was introduced**; GNATprove's unit
+   dispatch stops at those spec errors, so the new `SPARK_Mode => Off`
+   `Help.Free`, the allocation and the test seam are not additional proof
+   obligations.
+
+### Open points
+
+* `Help_Section` (custom renderer callback) and `Definition_List` (layout
+  primitives) remain by-value public parameters; GNAT passes them by
+  reference, and converting them to a guaranteed mode would change the frozen
+  custom-section-renderer contract.  Recorded, not changed.
+* Applications that call `Help.Builder.Build_Help_Document` directly own the
+  handle and must call `Help.Free`; this is documented on the type, the
+  builder header and the `docs/features.md` migration note.
+* `libs/cli` still does not pass GNATprove (KI-039): the retained arity
+  composers keep the pre-existing `E0005` style-cache finding.
+* The `tools/i18n_extract/bin/i18n_extract-main` build aid is still local and
+  gitignored, not committed.
