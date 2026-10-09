@@ -804,7 +804,7 @@ a raising section renderer) + R2 option (A) + R3 + R4.
 - A22 (Q22, 2026-10-09): R2 → (A) opaque owning handle; with R1, R3, R4 →
   W2-RL2.
 
-## W2-RL2 re-review (orchestrator, 2026-10-09) — OPEN
+## W2-RL2 re-review (orchestrator, 2026-10-09) — ANSWERED (A23)
 
 Q23 — W2-RL2 (`df1ecfc`, `742996d`, report `4ac2109`; `Help_Document` is now a
 64-bit `limited private` owning handle, one exception-safe
@@ -841,3 +841,35 @@ W2-RL-006; record W2-RL-007 in `docs/known-issues.md` as a post-release item;
 an application declaring a 12 MB object itself is its own choice; record
 W2-RL-005 and W2-RL-007 as P2, fix only the docs and the Render precondition.
 Recommendation: (A).
+
+- A23 (Q23, 2026-10-10): (A) → W2-RL3 (packet `46a114d` on
+  `track2/w2-rl-legacy-help`; also moves the W2-RH2 `Help.Builder.Test_Seam`
+  out of the shipped library). Human rationale: "invalid states impossible"
+  design philosophy + CONOPS 7.1 signed; consistency with A22; the seam hole is
+  closed by the child-unit-in-test-project technique. Post-consent decisions
+  already validated by the human: handle disposition, debug output changes,
+  signature changes.
+- Human finding folded into W2-RL3 (validated by the orchestrator in the
+  code): `Render_Entries_With_Annotations` (`help-renderer.adb` ~944-998)
+  allocates `new Definition_List (Max_Entries_Per_Section)` through a local
+  access type and never frees it — a leak on every entries section / group
+  render; fix + live-object tests (`Live_Help_Documents` pattern). Plus one
+  look at the per-iteration 754 KB `Help_Section` copies of the renderer's
+  `Section_Vectors.Element` loops.
+- Human-scheduled DESIGN EPISODE (after W2 closes and its merge gate passes,
+  BEFORE W3): architecture task → tech-spec amendment + ADR for a help
+  custom-renderer contract v2. Option B, pull facade à la picocli: the callback
+  receives the `Help_Document` handle + `Section_Kind` and pulls content
+  through SPARK traversal-function accessors, copies never exceed ~8 KB;
+  optionally composed with streaming emission into an `aliased in out
+  Terminal` sink (Run-injected-sinks pattern; `Terminal_Buffer` is the
+  styled-ready path). Evidence: cross-framework survey — none of clap, cobra,
+  click, picocli, optparse-applicative passes a full section by value to an
+  extension; the two converging patterns are facade-over-live-model and
+  incremental emission. Goal: replace the W2-RL-007 known issue with a real
+  contract before release (pre-release breaking is free; W3's test audit must
+  target the final API shape). HUMAN GATE on the ADR before implementation.
+  Root causes for the record: inline bounded formal vectors nested in value
+  records (32768 Annotations inline-encoded), discriminated records paying the
+  heaviest variant, the backend x16 factor multiplying through nesting,
+  by-value contracts, shipped test seams.

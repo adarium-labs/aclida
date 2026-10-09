@@ -1,7 +1,7 @@
 # Track 2 — orchestrator handoff (2026-10-09)
 
 Read this first in a NEW orchestrator session (the previous session exceeded its context
-budget). Authoritative run state: `plan.md`, `questions.md` (A1-A22), `W1-triage.md`,
+budget). Authoritative run state: `plan.md`, `questions.md` (A1-A23), `W1-triage.md`,
 `W2-triage.md` on branch `track2/w2-review`. Nothing is merged to `main`.
 
 ## Done
@@ -42,13 +42,13 @@ State 2026-10-09 (later):
   (P1 AoRTE: legacy help IR 12-31 MB by value → `Storage_Error` on an 8 MiB stack; production
   `--help` safe, heap) → Q20 → A20: delete the legacy help surface → W2-RL running on
   `track2/w2-rl-legacy-help` off `482a8bd` (worktree `track2-w2-rl`, workspace
-  `wks_ede8576042128bf4`, packet `W2-RL-packet.md` on `track2/w2-review`) — done: `152fe08` code, `47a5961` reqs, report `005af7d` + `fab9c42` (gate green: 5 backends 2011 each, e2e 136 ok / 4 skip both TERM, runner stack back to 64 MiB, 8 MiB `--help` probe on every backend); Terra re-review 9a9409a0 DO NOT SHIP (Q22: leak on exception, public 12 MB Help_Document) → A22 opaque owning handle → W2-RL2 packet `a42cf1a`, agent 8d668709 — done: `df1ecfc` code, `742996d` docs, report `4ac2109` (2014 x5, e2e 136 ok / 4 skip both TERM, proof unchanged); Terra re-review running ac87a94a-2a2a-4ec1-bc03-8fbced58cdc9; W2-RL worker
+  `wks_ede8576042128bf4`, packet `W2-RL-packet.md` on `track2/w2-review`) — done: `152fe08` code, `47a5961` reqs, report `005af7d` + `fab9c42` (gate green: 5 backends 2011 each, e2e 136 ok / 4 skip both TERM, runner stack back to 64 MiB, 8 MiB `--help` probe on every backend); Terra re-review 9a9409a0 DO NOT SHIP (Q22: leak on exception, public 12 MB Help_Document) → A22 opaque owning handle → W2-RL2 packet `a42cf1a`, agent 8d668709 — done: `df1ecfc` code, `742996d` docs, report `4ac2109` (2014 x5, e2e 136 ok / 4 skip both TERM, proof unchanged); Terra re-review ac87a94a DO NOT SHIP (Q23: public Section_Vector, shipped test seam) → A23 → W2-RL3 packet `46a114d` (+ human-found renderer Definition_List leak), agent 672a2031-3696-4f2c-a162-199820607f93; W2-RL worker
   ffb2de67-c2f0-4889-a0f0-7982a4a194c2.
 - W2-RI on `track2/w2-ri-outcomes` (`5038ce5` + report `b2eb0fa`) re-review DO NOT SHIP (Q21: exit code not tied to status) → A21 → W2-RI2 `f521992` + report `232b377` Terra re-review SHIPS, no finding → **W2-RI line closed** (head `232b377`; W2-RI gate was: 2052/2052 x3, e2e 28/28,
   proof error set unchanged) — Terra re-review running: 53524c9a-d05b-4b33-8863-f48ecf15d399.
-- Next: when both SHIP, merge W2-RI and W2-RL into `track2/w2-integration` (expect conflicts
+- Next: when W2-RL ships, merge W2-RI and W2-RL into `track2/w2-integration` (expect conflicts
   only if both touched `docs/features.md` / migration map / `.pot`), full session-close gate,
-  short Terra review of those merges, close W2 in `plan.md`; start W3.
+  short Terra review of those merges, close W2 in `plan.md`; then the human-scheduled DESIGN EPISODE (help custom-renderer contract v2: architecture task → tech-spec amendment + ADR, Option B pull facade, HUMAN GATE on the ADR — see A23 in `questions.md`) BEFORE W3.
 - P2 for the next gate: RRA3-F1 (total-capacity test does not evidence the strengthened
   public contract → LLR on public preconditions + contract inventory check); RRG-F1
   (`Get_Primary_Option_Name` obsolescence comment); W-RS3 warning on `llr_1_cmd.17`.
