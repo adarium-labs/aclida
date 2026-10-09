@@ -565,3 +565,28 @@ Orchestrator recommendation: (B).
   the limitation; full re-entrancy (per-run argument storage) recorded as a
   post-release architecture item next to the `Command` / `Parse_Tree`
   encapsulation item.
+
+## W2-RC3 re-review (orchestrator, 2026-10-09) — OPEN
+
+Q16 — W2-RC3 (`74bda9f` on `track2/w2-rc-help`; `Is_Overflow` flag, lookup by
+flag; 2 collision tests red on base; CLI 1988/1988, 2 backends, e2e,
+validate-reqs, trace-check green) got DO NOT SHIP, 1 P1 (third attempt on the
+W2-RC line):
+- RRC3-F1 (P1): an application category titled (or translated to) "Other
+  options" that first arrives AFTER the overflow group exists — e.g. with
+  `Max_Groups_Per_Section` = 1 or 2 — is appended to the overflow group
+  instead of becoming a normal category (`help-builder.adb` ~235-239, ~253-264);
+  the tests cover only the collision category arriving first, at default
+  capacity.
+Orchestrator assessment: this is the overflow policy A10 accepted — when no
+group slot is left, EVERY new category overflows into the overflow group,
+whatever its name; the late "Other options" category is not shown under
+another category's title (its entries sit under a title equal to its own
+name). The Q13 defect (an existing category absorbing other categories'
+overflow) is fixed and tested.
+Options: (A) accept W2-RC3 and close the W2-RC line; add the reviewer's
+boundary cases (capacity 1 and 2, late literal and translated collision) as
+tests that pin the documented policy (small, can ride with W2-RH); (B) define
+a new policy where a collision category always gets its own slot (would need
+to evict / re-route entries already placed — more design, low value).
+Recommendation: (A).
