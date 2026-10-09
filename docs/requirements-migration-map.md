@@ -292,7 +292,7 @@ violations: 0
 | Legacy UID | Legacy status | Priority | Disposition | Target(s) | New status | Decision |
 |---|---|---|---|---|---|---|
 | FUNC-HELP-001 | Implemented | Must | 1:1 | `llr_12_help.1` | implemented |  |
-| FUNC-HELP-002 | Implemented | Should | 1:1 | `llr_12_help.2` | implemented |  |
+| FUNC-HELP-002 | Implemented | Should | 1:1 | `llr_12_help.2` | implemented | amended (Track 2 A20): the legacy Aclida.CLI.Help.Formatters exporter was deleted because its by-value 12-31 MB IR temporaries overflowed an 8 MiB caller stack. The terminal format is produced by Aclida.CLI.Help.Renderer from the Help IR; the man(7) and Markdown exporters live in aclida-doc (ADR-0024/0025). |
 | FUNC-HELP-003 | Implemented | Should | merge | `llr_12_help.18` | implemented | merged (pass-3): FUNC-HELP-003 (an application defines usage examples rendered in the help) is the umbrella this statement details |
 | FUNC-HELP-004 | Implemented | Could | 1:1 | `llr_12_help.3` | implemented |  |
 | FUNC-HELP-005 | Draft | Should | 1:1 | `llr_12_help.4` | implemented |  |

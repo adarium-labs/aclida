@@ -374,9 +374,9 @@ OSC 11 probe). In termicap a `pragma SPARK_Mode (Off)` meant for the
   `Needs_Background_Mode (B, Caps)` and `Resolve_Background_Mode (B, Caps)`
   (`Side_Effects`) added; `Open` is `Side_Effects`; `Emit` resolves the mode
   once per call, only for an adaptive span emitted in color.
-* `Aclida.CLI.Help.Formatters.Format_Terminal_Color` is `Side_Effects` (it
-  reads the live snapshot and may detect the background);
-  `Aclida.CLI.Errors` resolves the mode before rendering.
+* `Aclida.CLI.Errors` resolves the mode before rendering.  (The legacy
+  `Aclida.CLI.Help.Formatters.Format_Terminal_Color` path was deleted by
+  Track 2 / W2-RL, A20.)
 
 Rendered bytes are unchanged (goldens, unit suites on the five backends,
 `tools/run_e2e.sh --all-backends`). Only the number of background probes
@@ -397,9 +397,10 @@ failures, and `gnatprove.out` keeps stale per-unit results):
    legality errors in SPARK_Mode On units: `aclida-cli-execution` (450,
    records with access-to-subprogram components "whose primitive equality is
    not in SPARK"), `-prerequisites` (38, limited views), `-command` (27),
-   `-hooks` (24), `-context` (17), `-help` (38: `Generate_Help`,
-   `Format_Flag`, … write the style detection cache through live
-   `Style.Render`; `Resolved_Terminal_Width` reads termicap's cache),
+   `-hooks` (24), `-context` (17), `-help` (the retained
+   `Get_Arity_Description` / `Get_Option_Arity_Description` write the style
+   detection cache through live `Style.Render`; `Resolved_Terminal_Width`
+   reads termicap's cache),
    `-help-renderer`, `-parsing-parser` (calls SPARK_Mode Off functions),
    `-parsing-lexer` (box aggregate).
 

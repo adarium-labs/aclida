@@ -40,13 +40,13 @@ description:
       - method: review
         justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
     implemented_by:
-      - Aclida.CLI.Help.Formatters
       - Aclida.CLI.Help.Renderer
       - Aclida.CLI.Help
     meta:
       legacy: [FUNC-HELP-002]
       priority: should
       status: implemented
+      decision: "amended (Track 2 A20): the legacy Aclida.CLI.Help.Formatters exporter was deleted because its by-value 12-31 MB IR temporaries overflowed an 8 MiB caller stack. The terminal format is produced by Aclida.CLI.Help.Renderer from the Help IR; the man(7) and Markdown exporters live in aclida-doc (ADR-0024/0025)."
   3:
     text: |-
       The framework shall let an application customize the structure of the
