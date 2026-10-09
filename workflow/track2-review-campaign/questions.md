@@ -590,3 +590,25 @@ tests that pin the documented policy (small, can ride with W2-RH); (B) define
 a new policy where a collision category always gets its own slot (would need
 to evict / re-route entries already placed — more design, low value).
 Recommendation: (A).
+
+## W2-RD4 re-review (orchestrator, 2026-10-09) — OPEN
+
+Q17 — W2-RD4 (`527633f` on `track2/w2-rd-run-core`; nested Run detected via
+`Run_In_Progress` → "nested Run is not supported" + `Exit_Internal`;
+Run_State snapshot removed; middleware `Consumed` / `Activation`; new
+llr_1_cmd.18, ADR-0013 note; CLI 1996/1996, 2 backends, e2e 28/28,
+validate-reqs, trace-check green) got DO NOT SHIP, 2 P1, both small and in
+the rejection path:
+- RRD4-F1 (P1): the injected-sink `Run` overload sets `Active_Stdout` /
+  `Active_Stderr` (~6710) BEFORE `Run_With_Argv` detects the nesting (~6612)
+  → a nested injected Run touches state and prints its rejection to the
+  nested call's stderr, not the outer run's.
+- RRD4-F2 (P1): the rejection is rendered via `Diag_Render.Render` (~239),
+  which calls the translation seam (`Calls.Tr ("error", "severity")`) → a
+  raising translation callback breaks the clean rejection.
+Recommendation (A): a small W2-RD5 — check `Run_In_Progress` first in every
+`Run` overload (before any sink change) and emit a fixed, untranslated text
+buffer directly on the already-active outer stderr (no `Render`, no I18n);
+tests: nested injected-sink Run → outer sinks untouched, message on the outer
+stderr; nested Run with a raising translation callback → clean
+`Exit_Internal`. (B) accept as is, both as P2 notes.
