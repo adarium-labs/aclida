@@ -612,3 +612,20 @@ buffer directly on the already-active outer stderr (no `Render`, no I18n);
 tests: nested injected-sink Run → outer sinks untouched, message on the outer
 stderr; nested Run with a raising translation callback → clean
 `Exit_Internal`. (B) accept as is, both as P2 notes.
+
+## W2-RJ2 re-review (orchestrator, 2026-10-09) — OPEN
+
+Q18 — W2-RJ2 (`c296a62` on `track2/w2-rj-validation-fatal`; exact Kleene
+`Unknown` blocking classification, docgen `fatal`, IR / ADR-0033 /
+llr_9_val texts; CLI 1997/1997, docgen 311/311, 2 backends, e2e 28/28,
+validate-reqs, trace-check green) got DO NOT SHIP, 1 P1 — TEXT ONLY, the code
+was not faulted:
+- RRJ2-F1 (P1): `requirements/llr/llr_22_man_pages.yaml` ~804 still says the
+  man-page constraint text is ``[<id>: ]<sentence>[ (warning)]`` with "the
+  warning marker only for warning severity" — the renderer now also emits
+  `(fatal)` (and llr_23 was updated).
+Recommendation (A): a one-statement text amendment (`[ (warning)| (fatal)]`,
+each marker only for its severity, `meta.decision` citing A14), done inline by
+the next orchestrator on the same branch, then `gmake validate-reqs` /
+`trace-check`, then a quick Terra re-review of that text diff → closes the
+W2-RJ line. (B) accept and carry it as a P2 text item.
