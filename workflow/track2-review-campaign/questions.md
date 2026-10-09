@@ -693,7 +693,7 @@ branch, one attempt, then Terra.
   normal suite); R4 → (a) `Root_Cmd : not null` + the comment states the
   unregistered-`Command_Id` precondition. With R1, R2, R5 → W2-RH2.
 
-## W2-INT review (orchestrator, 2026-10-09) — OPEN
+## W2-INT review (orchestrator, 2026-10-09) — ANSWERED (A20)
 
 Q20 — the Terra review of `track2/w2-integration` (`482a8bd`) PASSES every
 merge resolution (RA × RD `Run_With_Argv` / `Finalize_Run`, Outcome API at
@@ -727,3 +727,9 @@ Builder / Renderer pipeline with an indirect representation of
 32 / 8 — standard / wide_wide legacy safe again, VSS still overflows
 (pre-existing), not AoRTE; (D) accept, document a stack requirement, P2.
 Recommendation: (A).
+
+- A20 (Q20, 2026-10-09): (A) → W2-RL: delete the legacy help surface now
+  (reverses the A7 T7 ruling), 8 MiB stack probes of the production `--help`
+  path on every backend, `Build_Help_Document` heap-safe (no giant by-value
+  result on the caller's stack), revert the `d842caa` runner-stack bump when
+  no longer needed.
