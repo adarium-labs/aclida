@@ -14,8 +14,10 @@ budget). Authoritative run state: `plan.md`, `questions.md` (A1-A19), `W1-triage
   - validation: `track2/w2-rb-validation` (`b2da2b6`) → `track2/w2-rg-validation-api`
     (`d1a834b`; T6, T8, T9, N3, RRB-F1);
   - prerequisite i18n: `track2/w2-re-prereq-i18n` (`5768dde`; T11);
-  - help overflow: `track2/w2-rc-help` (`74bda9f`; C5, C12, Q10, Q13) — accepted by A16
-    (RRC3-F1 is the accepted overflow policy; its boundary tests ride with W2-RH);
+  - help: `track2/w2-rc-help` (`74bda9f` RC3 accepted by A16; W2-RH `a7fd355` DO NOT SHIP →
+    Q19 / A19 → W2-RH2 `8ca7eeb`..`7340239` SHIPS, no finding; T1, T2, N4, T7, N2, A16
+    capacities 1/2 through the `Help.Builder.Test_Seam` child);
+  - run core: `track2/w2-rd-run-core` (`09815a5` + report `27efefb`, W2-RD5 SHIPS, A17);
   - validation fatal / exact blocking: `track2/w2-rj-validation-fatal` (`c296a62` code +
     `e89fc7a` llr_22 text, A14 / A18) — W2-RJ3 Terra re-review SHIPS, no finding (note:
     warning-only marker prose remains in legacy StrictDoc inputs under `docs/requirements/`
@@ -25,9 +27,7 @@ budget). Authoritative run state: `plan.md`, `questions.md` (A1-A19), `W1-triage
 
 | Batch | Branch / worktree (`~/.paseo/worktrees/17iq30tk/`) | Decision | Agent id |
 |---|---|---|---|
-| W2-RH (T1, T2, N4, T7, N2 + A16 overflow boundary tests) | `track2/w2-rc-help` / `track2-w2-rc`, packet `0f6c499`, commits `948dfca` `596aa3e` `de34314` + report `a7fd355` (gate green: 1993/1993 x3, e2e 28/28; A16 capacity 1/2 not buildable — compile-time config) — Terra re-review DO NOT SHIP (Q19, 3 P1 + P2 + P3) → A19 → W2-RH2 packet `b686475` running | A7, A16, A19 | W2-RH worker cee0a79e, re-review 920416f1; W2-RH2 worker a9b227cb-f954-4dd6-a22f-141b12302070 |
-| W2-RD5 (nested Run checked before any sink change; fixed untranslated rejection on outer stderr) | `track2/w2-rd-run-core` / `track2-w2-rd`, packet `1677341`, fix `09815a5` + report `27efefb` — Terra re-review SHIPS, no finding → **W2-RD line closed** | A17 | worker 8327bca9-4952-455c-97b1-c0d8e2bc745b, re-review e5166e6d-a4ca-4dca-8469-f1573f04e2ad |
-| W2-INT (merge RJ, RA, RE, RD now; RC after W2-RH ships; full session-close gate). Orchestrator choice: W2-RI (N1, N6) runs on top of the integration branch, because it touches files changed by RA (hooks / execution), RD (execution) and RE (prerequisites) | `track2/w2-integration` / `track2-w2-int` (workspace `wks_fe8ddc0b051044ab`), packet `W2-INT-packet.md` on `track2/w2-review` | — | see below |
+| W2-INT — merges 1-4 done (`83f96a7` RJ, `bfdf7f6` RA, `49f6f1c` RE `.pot` regenerated, `d865cd7` RD with the RA × RD semantic merge in `root_command.adb`; report `1a580ed`; full gate green: 5 backends 2030 each, e2e all backends 136 ok / 4 skip under both TERM, `gmake test`, validate-reqs (1 warning W-RS3 on `llr_1_cmd.17`, pre-existing RD text), trace-check, check-workflow). Merge 5 (`track2/w2-rc-help`) + full gate running. Orchestrator choice: W2-RI runs on top of the integration branch (touches files changed by RA, RD and RE). The merge resolutions still need a Terra review | `track2/w2-integration` / `track2-w2-int` (workspace `wks_fe8ddc0b051044ab`), packet `W2-INT-packet.md` on `track2/w2-review` | — | 15b46244-2d1b-4fea-a78a-b975b5c84079 |
 
 Re-review prompt pattern: read-only Terra (`pi/openai/gpt-5.6-terra`) in the review
 workspace `wks_2db81ecd876cb6c5` (`track2-w2-review`), "review ONLY `git diff <packet
@@ -38,16 +38,15 @@ asked for detailed facts, in French, before deciding).
 ## Queued (W2)
 
 - W2-RI: N1 (prerequisite / execution outcome records → discriminated shape like W1-RD),
-  N6 (container equality ignores payload) — after W2-RD5 closes (execution files). N5 moved
-  into W2-RD3/RD4.
+  N6 (container equality ignores payload) — packet `W2-RI-packet.md` on `track2/w2-review`;
+  starts on a new branch `track2/w2-ri-outcomes` off `track2/w2-integration` once merge 5 is
+  green (Paseo worktree `track2-w2-ri`). N5 moved into W2-RD3/RD4.
+- Terra review of the W2-INT merge resolutions (RA × RD in `root_command.adb`, the `.pot`
+  regeneration, merge 5) — read-only, `git show --remerge-diff` of the merge commits.
 - P2 for the next gate: RRA3-F1 (total-capacity test does not evidence the strengthened
-  public contract → LLR on public preconditions + contract inventory check).
-- Then: merge the W2 lines onto `track2/w2-integration` from `track2/w1-integration`
-  (dry-run first; expect conflicts in `aclida-cli-commands-root_command.adb`,
-  `aclida-cli-execution.adb`, `libs/cli/po/aclida_cli.pot`, `docs/requirements-migration-map.md`
-  (regenerate with `gmake validate-reqs`), and the `Execute_Hooks_At_Point` signature change
-  of W2-RA vs W2-RD call sites); full gate (5 backends, e2e both TERM, style/common suites,
-  validate-reqs, trace-check, check-workflow); close W2 in `plan.md`; start W3.
+  public contract → LLR on public preconditions + contract inventory check); RRG-F1
+  (`Get_Primary_Option_Name` obsolescence comment); W-RS3 warning on `llr_1_cmd.17`.
+- Then: merge W2-RI into `track2/w2-integration`, full gate, close W2 in `plan.md`; start W3.
 
 ## Carried items
 
