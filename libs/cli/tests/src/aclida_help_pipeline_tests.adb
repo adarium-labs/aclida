@@ -127,10 +127,15 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
-      Doc  : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+      Doc  : Help.Help_Document;
    begin
+        Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       Assert
         (Help.Help_Sections_Equal
            (Help.Section_Vectors.First_Element (Doc.Sections), Help.Section_Vectors.First_Element (Doc.Sections)),
@@ -143,10 +148,15 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Test_Root;
       Path : constant Cmd.Command_Path := Root_Path (R);
-      Doc  : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 100);
+      Doc  : Help.Help_Document;
    begin
+        Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 100,
+         Document   => Doc);
       Assert (Doc.Width = 100, "Width parameter should be propagated into Help_Document");
    end Test_Build_Width_Propagated;
 
@@ -156,11 +166,16 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Path  : constant Cmd.Command_Path := Root_Path (R);
-      Doc   : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+      Doc   : Help.Help_Document;
       Found : Boolean := False;
    begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
          if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Help.Section_Usage then
             Found := True;
@@ -175,11 +190,16 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R     : constant Root.Root_Command_Access := Make_Test_Root;
       Path  : constant Cmd.Command_Path := Root_Path (R);
-      Doc   : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+      Doc   : Help.Help_Document;
       Found : Boolean := False;
    begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
          if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Help.Section_Options then
             Found := True;
@@ -198,11 +218,16 @@ package body Aclida_Help_Pipeline_Tests is
       --  Hide the Examples section, then build and verify it is not visible.
       Root.Hide_Section (R, Help.Section_Examples);
       declare
-         Doc           : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+         Doc           : Help.Help_Document;
          Found_Visible : Boolean := False;
       begin
+         Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
          for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
             declare
                Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Index);
@@ -238,10 +263,15 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Order (R, Order);
       declare
-         Doc : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+         Doc : Help.Help_Document;
       begin
+           Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
          --  The first visible section should be Section_Usage (placed first in Order).
          Assert
            (Natural (Help.Section_Vectors.Length (Doc.Sections)) > 0,
@@ -262,11 +292,17 @@ package body Aclida_Help_Pipeline_Tests is
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-      Output : constant String_Type := Renderer.Render (Doc);
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
+        Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
       Assert (Length (Output) > 0, "Render must return non-empty String_Type for a populated Help_Document");
    end Test_Render_Non_Empty_Output;
 
@@ -277,17 +313,26 @@ package body Aclida_Help_Pipeline_Tests is
       --  Build with width 40 (very narrow) and verify each line fits.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
+      Doc    : Help.Help_Document;
+      Output : String_Type;
+   begin
         Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 40);
-      Output : constant String := To_Latin_1 (Renderer.Render (Doc));
-      Start  : Positive := Output'First;
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 40,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
+      --  Walk lines and check none exceed 40 chars (unless it's a single token).
+      declare
+         Text  : constant String := To_Latin_1 (Output);
+         Start : Positive := Text'First;
       Len    : Natural := 0;
    begin
-      --  Walk lines and check none exceed 40 chars (unless it's a single token).
-      for Pos in Output'Range loop
-         if Output (Pos) = ASCII.LF or else Pos = Output'Last then
-            if Output (Pos) /= ASCII.LF then
+         for Pos in Text'Range loop
+            if Text (Pos) = ASCII.LF or else Pos = Text'Last then
+               if Text (Pos) /= ASCII.LF then
                Len := Pos - Start + 1;
             else
                Len := Pos - Start;
@@ -298,6 +343,7 @@ package body Aclida_Help_Pipeline_Tests is
             Len := 0;
          end if;
       end loop;
+      end;
    end Test_Render_Width_Respected;
 
    --  @relation(FUNC-HELP-004)
@@ -311,13 +357,19 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Renderer (R, Help.Section_Usage, Custom_Usage_Renderer'Access);
       declare
-         Doc    : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-         Output : constant String := To_Latin_1 (Renderer.Render (Doc, R));
+         Doc    : Help.Help_Document;
+         Output : String_Type;
       begin
+           Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
+         Output := Renderer.Render (Doc, R);
          Assert
-           (Contains (Output, Custom_Usage_Sentinel),
+           (Contains (To_Latin_1 (Output), Custom_Usage_Sentinel),
             "Custom renderer for Section_Usage must be invoked and produce sentinel output");
       end;
    end Test_Render_Custom_Renderer_Invoked;
@@ -331,14 +383,20 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Hide_Section (R, Help.Section_Examples);
       declare
-         Doc    : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-         Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+         Doc    : Help.Help_Document;
+         Output : String_Type;
       begin
+           Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
+         Output := Renderer.Render (Doc);
          --  "Examples:" should not appear in the rendered output.
          Assert
-           (not Contains (Output, "Examples:"),
+           (not Contains (To_Latin_1 (Output), "Examples:"),
             "Render must not emit the Examples section header when section is hidden");
       end;
    end Test_Render_Hidden_Section_Absent;
@@ -893,13 +951,19 @@ package body Aclida_Help_Pipeline_Tests is
       --  with "Usage: " & Get_Name (Root_Cmd) per §4.2.1 (no double space).
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => False, Width => 80);
-      Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
+        Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => False,
+         Width      => 80,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
       Assert
-        (Contains (Output, "Usage: testapp"),
+        (Contains (To_Latin_1 (Output), "Usage: testapp"),
          "Usage line must begin with 'Usage: testapp' when Use_Path=False (no double-space)");
    end Test_Usage_Line_Starts_With_Program_Name;
 
@@ -911,12 +975,20 @@ package body Aclida_Help_Pipeline_Tests is
       --  begin with "Usage: testapp" (program name included in path).
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-      Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
-      Assert (Contains (Output, "Usage: testapp"), "Usage line must begin with 'Usage: testapp' when Use_Path=True");
+        Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
+      Assert
+        (Contains (To_Latin_1 (Output), "Usage: testapp"),
+         "Usage line must begin with 'Usage: testapp' when Use_Path=True");
    end Test_Usage_Line_With_Path_Starts_With_Program_Name;
 
    --  @relation(FUNC-HELP-001)
@@ -929,13 +1001,20 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Authors (R, [To_String_Type ("Alice"), To_String_Type ("Bob")]);
       declare
-         Doc    : constant Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-         Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+         Doc    : Help.Help_Document;
+         Output : String_Type;
       begin
+           Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 80,
+            Document   => Doc);
+         Output := Renderer.Render (Doc);
          Assert
-           (Contains (Output, "authors: Alice, Bob"), "Two authors must render as a single line 'authors: Alice, Bob'");
+           (Contains (To_Latin_1 (Output), "authors: Alice, Bob"),
+            "Two authors must render as a single line 'authors: Alice, Bob'");
       end;
    end Test_Authors_Single_Line_Two_Authors;
 
@@ -946,13 +1025,20 @@ package body Aclida_Help_Pipeline_Tests is
       --  §4.2.1 Pass A: empty authors list → no "authors:" line at all.
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
-      Doc    : constant Help.Help_Document :=
-        Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
-      Output : constant String := To_Latin_1 (Renderer.Render (Doc));
+      Doc    : Help.Help_Document;
+      Output : String_Type;
    begin
+        Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
+      Output := Renderer.Render (Doc);
       Assert
-        (not Contains (Output, "authors:"), "No authors set -- 'authors:' line must not appear in rendered output");
+        (not Contains (To_Latin_1 (Output), "authors:"),
+         "No authors set -- 'authors:' line must not appear in rendered output");
    end Test_Authors_Empty_No_Authors_Line;
 
    --  @relation(FUNC-HELP-007)
@@ -1696,9 +1782,16 @@ package body Aclida_Help_Pipeline_Tests is
       return 0;
    end Annotation_Index;
 
-   function Build_Doc (R : Root.Root_Command_Access) return Help.Help_Document
-   is (Builder.Build_Help_Document
-         (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Root_Path (R), Use_Path => True, Width => 120));
+   procedure Build_Doc (R : Root.Root_Command_Access; Doc : in out Help.Help_Document) is
+   begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Root_Path (R),
+         Use_Path   => True,
+         Width      => 120,
+         Document   => Doc);
+   end Build_Doc;
 
    --  Translation spy for FUNC-HELP-020 "the hint is never passed to the
    --  catalogue": records every msgid and returns the host-substituted
@@ -2119,9 +2212,11 @@ package body Aclida_Help_Pipeline_Tests is
             Env_Is_Explicit     => True,
             Default_Hint        => "<auto>"));
       declare
-         Doc    : constant Help.Help_Document := Build_Doc (App);
-         Lookup : constant Entry_Lookup := Find_Option_Entry (Doc, "--ports");
+         Doc    : Help.Help_Document;
+         Lookup : Entry_Lookup;
       begin
+         Build_Doc (App, Doc);
+         Lookup := Find_Option_Entry (Doc, "--ports");
          Assert (Lookup.Found, "021: the --ports entry must be in the Options section of the help IR");
          if not Lookup.Found then
             return;
@@ -2190,8 +2285,13 @@ package body Aclida_Help_Pipeline_Tests is
       Variadic  : constant Root.Root_Command_Access := Make_Variadic_Option_Root;
       Text_A    : constant String := Help_Bytes (Annotated);
       Text_V    : constant String := Help_Bytes (Variadic);
-      Lookup    : constant Entry_Lookup := Find_Option_Entry (Build_Doc (Variadic), "--files");
+      Lookup    : Entry_Lookup;
    begin
+      declare
+         Variadic_Doc : Help.Help_Document;
+      begin
+         Build_Doc (Variadic, Variadic_Doc);
+         Lookup := Find_Option_Entry (Variadic_Doc, "--files");
       Assert
         (not Contains (Text_A, "[=") and then not Contains (Text_V, "[="),
          "021-AC5: no bracketed optional-value placeholder without the declaration");
@@ -2202,6 +2302,7 @@ package body Aclida_Help_Pipeline_Tests is
       Assert
         (not Lookup.Found or else Annotation_Index (Lookup.Item, Help.Annot_Delimiters) = 0,
          "021-AC5: no Annot_Delimiters annotation without declared delimiters");
+      end;
    end Test_Value_Surface_Absent_Renders_As_Before;
 
    ---------------------------------------------------------------------------

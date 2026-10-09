@@ -18,7 +18,7 @@ project Help_Demo is
 
    package Binder is
       for Default_Switches ("Ada") use ("-Es",  --  Symbolic traceback
-                                         "-D8m"); --  8 MB secondary stack (help builder copies large registries)
+                                         "-D8m"); --  8 MB secondary stack for the example's string temporaries
    end Binder;
 
    package Format is

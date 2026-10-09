@@ -150,8 +150,7 @@ package body Aclida_Help_Layout_Tests is
    Cat_Other_Options : aliased constant Args.Category_Description :=
      (Name => +"Other options", Description => Empty_String);
    --  Application category whose host translation is the overflow title (Q13).
-   Cat_Weird : aliased constant Args.Category_Description :=
-     (Name => +"Weird", Description => Empty_String);
+   Cat_Weird         : aliased constant Args.Category_Description := (Name => +"Weird", Description => Empty_String);
 
    Category_Of : constant array (1 .. 18) of Args.Category_Access :=
      [1 => Cat_1'Access,
@@ -216,13 +215,16 @@ package body Aclida_Help_Layout_Tests is
 
    --  Build the Help IR for App with 120 columns (the group structure is
    --  independent of the width).
-   function Build_Doc (App : Root.Root_Command_Access) return Help.Help_Document
-   is (Builder.Build_Help_Document
+   procedure Build_Doc (App : Root.Root_Command_Access; Doc : in out Help.Help_Document) is
+   begin
+      Builder.Build_Help_Document
          (Root_Cmd   => App,
           Command_Id => Root.Get_Command_Id (App),
           Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
           Use_Path   => False,
-          Width      => 120));
+         Width      => 120,
+         Document   => Doc);
+   end Build_Doc;
 
    --  Title of the Options-section group whose entries contain Token
    --  ("" when no entry matches).
@@ -239,7 +241,8 @@ package body Aclida_Help_Layout_Tests is
                   begin
                      for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
                         if Ada.Strings.Fixed.Index
-                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token)
+                          > 0
                         then
                            return To_UTF_8 (Grp.Title);
                         end if;
@@ -267,7 +270,8 @@ package body Aclida_Help_Layout_Tests is
                   begin
                      for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
                         if Ada.Strings.Fixed.Index
-                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token)
+                          > 0
                         then
                            return True;
                         end if;
@@ -297,7 +301,8 @@ package body Aclida_Help_Layout_Tests is
                   begin
                      for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
                         if Ada.Strings.Fixed.Index
-                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token)
+                          > 0
                         then
                            return Grp;
                         end if;
@@ -314,8 +319,7 @@ package body Aclida_Help_Layout_Tests is
    function Group_Contains_Token (Grp : Help.Section_Group; Token : String) return Boolean is
    begin
       for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
-         if Ada.Strings.Fixed.Index
-              (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+         if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
          then
             return True;
          end if;
@@ -647,45 +651,6 @@ package body Aclida_Help_Layout_Tests is
    end Test_Detailed_Allowed_Renderer_Wide_Labels;
 
    ---------------------------------------------------------------------------
-   --  R1 / W2RH-R1: the legacy registry/format renderer
-   --  (Render_Allowed_Block, reached through the public Help.Format_Argument)
-   --  must measure its allowed-value labels in display columns too.
-   ---------------------------------------------------------------------------
-
-   procedure Test_Legacy_Allowed_Block_Wide_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.15
-      pragma Unreferenced (T);
-      Opt : constant Args.Argument_Access := Axis_Enums.Create_Option (Long_Name => +"axis");
-   begin
-      Axis_Enums.Reset_Descriptions;
-      Axis_Enums.Reset_Representation_Configuration;
-      Axis_Enums.Set_Value_Representation (Horizontal, U8 ("a"));
-      Axis_Enums.Set_Value_Representation (Vertical, U8 (CJK_WIDE));
-      Axis_Enums.Set_Value_Representation (Diagonal, U8 (COMBINING));
-      Axis_Enums.Set_Value_Description (Horizontal, +"desc-one");
-      Axis_Enums.Set_Value_Description (Vertical, +"desc-two");
-      Axis_Enums.Set_Value_Description (Diagonal, +"desc-three");
-
-      declare
-         Text  : constant String := To_UTF_8 (Help.Format_Argument (Opt, 80));
-         Col_1 : constant Natural := Column_Of (Text, "desc-one");
-         Col_2 : constant Natural := Column_Of (Text, "desc-two");
-         Col_3 : constant Natural := Column_Of (Text, "desc-three");
-      begin
-         Axis_Enums.Reset_Descriptions;
-         Axis_Enums.Reset_Representation_Configuration;
-         Assert
-           (Col_1 = Col_2 and then Col_2 = Col_3,
-            "legacy Render_Allowed_Block: wide/combining labels must align with ASCII, got"
-            & Natural'Image (Col_1)
-            & "/"
-            & Natural'Image (Col_2)
-            & "/"
-            & Natural'Image (Col_3));
-      end;
-   end Test_Legacy_Allowed_Block_Wide_Labels;
-
-   ---------------------------------------------------------------------------
    --  T2 / sol:F9: a value-taking option that has only a short name keeps
    --  its <VALUE> placeholder (and the repeatable suffix) in terminal help.
    ---------------------------------------------------------------------------
@@ -694,8 +659,7 @@ package body Aclida_Help_Layout_Tests is
       --@covers llr_12_help.15
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
-      Single  : constant Args.Argument_Access :=
-        Strs.Create_Option (Short_Name => 'x', Description => +"Xray");
+      Single : constant Args.Argument_Access := Strs.Create_Option (Short_Name => 'x', Description => +"Xray");
       Repeat  : constant Args.Argument_Access :=
         Strs.Create_Option (Short_Name => 'y', Description => +"Yank", Occurrences => Args.Repeatable);
    begin
@@ -725,10 +689,7 @@ package body Aclida_Help_Layout_Tests is
         Strs.Create_Optional_Value_Option (Short_Name => 'x', Implicit_Value => +"auto", Description => +"Xray");
       Repeat  : constant Args.Argument_Access :=
         Strs.Create_Optional_Value_Option
-          (Short_Name  => 'y',
-           Implicit_Value => +"auto",
-           Description => +"Yank",
-           Occurrences => Args.Repeatable);
+          (Short_Name => 'y', Implicit_Value => +"auto", Description => +"Yank", Occurrences => Args.Repeatable);
    begin
       Root.Add_Option (App, Single);
       Root.Add_Option (App, Repeat);
@@ -913,8 +874,7 @@ package body Aclida_Help_Layout_Tests is
       --  Constraint_Error before any assertion runs.
       Measured := Lay.Measure_Definition_Width (Entries, Positive'Last);
       Assert
-        (Measured = Length (Entry_1.Left_Column),
-         "measurement at Positive'Last must stay the natural column width");
+        (Measured = Length (Entry_1.Left_Column), "measurement at Positive'Last must stay the natural column width");
    end Test_Measure_Definition_Width_At_Positive_Last;
 
    procedure Test_Configured_Renderer_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -926,8 +886,7 @@ package body Aclida_Help_Layout_Tests is
       --  A non-default config routes Options rendering through the configured
       --  path (Measure_Configured_Left_Width), the renderer's C5 site.
       Config.Length := 1;
-      Config.Fields (1) :=
-        (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => +" ");
+      Config.Fields (1) := (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => +" ");
       Root.Set_Options_Format_Config (App, Config);
       Root.Add_Option (App, Strs.Create_Option (Long_Name => +"alpha", Description => +"Alpha option"));
 
@@ -971,9 +930,7 @@ package body Aclida_Help_Layout_Tests is
       declare
          Run : constant Captured_Run := Run_Captured (App, "--help");
       begin
-         Assert
-           (Run.Code = Root.Exit_Success,
-            "help with MAX_DECLARATIONS options and 9 categories must exit 0");
+         Assert (Run.Code = Root.Exit_Success, "help with MAX_DECLARATIONS options and 9 categories must exit 0");
          Assert (Run.Stdout'Length > 0, "help must render");
          Assert
            (Occurrences (Run.Stdout, "--opt") = Root.MAX_DECLARATIONS,
@@ -1005,7 +962,7 @@ package body Aclida_Help_Layout_Tests is
             Root.Add_Option (App, Option);
          end;
       end loop;
-      Doc := Build_Doc (App);
+      Build_Doc (App, Doc);
 
       for I in 1 .. 15 loop
          Assert_Text
@@ -1052,7 +1009,7 @@ package body Aclida_Help_Layout_Tests is
          end;
       end loop;
       I18n.Activate (Marker_Spy'Access, Empty_String);
-      Doc := Build_Doc (App);
+      Build_Doc (App, Doc);
       I18n.Deactivate;
 
       Assert_Text
@@ -1080,11 +1037,10 @@ package body Aclida_Help_Layout_Tests is
       Root.Set_Env_Section_In_Help (App, True);
       Root.Set_Show_Option_Env_In_Env_Section (App, False);
       for I in 1 .. Entities loop
-         Root.Add_Environment_Variable
-           (App, Strs.Create_Environment_Variable (Name => +("APP_VAR_" & Image_Of (I))));
+         Root.Add_Environment_Variable (App, Strs.Create_Environment_Variable (Name => +("APP_VAR_" & Image_Of (I))));
       end loop;
       I18n.Activate (Marker_Spy'Access, Empty_String);
-      Doc := Build_Doc (App);
+      Build_Doc (App, Doc);
       I18n.Deactivate;
 
       Assert
@@ -1102,9 +1058,7 @@ package body Aclida_Help_Layout_Tests is
    --  carry the overflow title stays a normal category.
    ---------------------------------------------------------------------------
 
-   procedure Test_Overflow_App_Category_Named_Overflow_Title
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Overflow_App_Category_Named_Overflow_Title (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.8 llr_12_help.15
       pragma Unreferenced (T);
       App            : constant Root.Root_Command_Access := New_App;
@@ -1128,15 +1082,14 @@ package body Aclida_Help_Layout_Tests is
             Root.Add_Option (App, Option);
          end;
       end loop;
-      Doc := Build_Doc (App);
+      Build_Doc (App, Doc);
 
       App_Group      := Group_Containing (Doc, "--cat1 ");
       Overflow_Group := Group_Containing (Doc, "--cat16 ");
 
       Assert (not App_Group.Is_Overflow, "the application category is a normal (non-overflow) group");
       Assert (Overflow_Group.Is_Overflow, "the overflowing category is the overflow group");
-      Assert_Text
-        (To_UTF_8 (App_Group.Title), "Other options", "the application category keeps its title");
+      Assert_Text (To_UTF_8 (App_Group.Title), "Other options", "the application category keeps its title");
       Assert
         (Natural (Help.Definition_Vectors.Length (App_Group.Entries)) = 1,
          "the application category titled 'Other options' must hold only its own entry, got"
@@ -1150,17 +1103,14 @@ package body Aclida_Help_Layout_Tests is
          "Other options",
          "the overflowing entries sit under the overflow group title");
       Assert
-        (Group_Contains_Token (Overflow_Group, "--cat17 ")
-         and then Group_Contains_Token (Overflow_Group, "--cat18 "),
+        (Group_Contains_Token (Overflow_Group, "--cat17 ") and then Group_Contains_Token (Overflow_Group, "--cat18 "),
          "the overflow group must hold every overflowing category entry");
       Assert
         (not Group_Contains_Token (Overflow_Group, "--cat1 "),
          "the overflow group must not hold the application category's entry");
    end Test_Overflow_App_Category_Named_Overflow_Title;
 
-   procedure Test_Overflow_Category_Translated_To_Overflow_Title
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Overflow_Category_Translated_To_Overflow_Title (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.8 llr_12_help.15
       pragma Unreferenced (T);
       App            : constant Root.Root_Command_Access := New_App;
@@ -1171,8 +1121,7 @@ package body Aclida_Help_Layout_Tests is
       I18n.Deactivate;
       for I in 1 .. 18 loop
          declare
-            Category : constant Args.Category_Access :=
-              (if I = 1 then Cat_Weird'Access else Category_Of (I - 1));
+            Category : constant Args.Category_Access := (if I = 1 then Cat_Weird'Access else Category_Of (I - 1));
             Option   : constant Args.Argument_Access :=
               Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
          begin
@@ -1181,7 +1130,7 @@ package body Aclida_Help_Layout_Tests is
          end;
       end loop;
       I18n.Activate (Collision_Spy'Access, Empty_String);
-      Doc := Build_Doc (App);
+      Build_Doc (App, Doc);
       I18n.Deactivate;
 
       App_Group      := Group_Containing (Doc, "--cat1 ");
@@ -1206,8 +1155,7 @@ package body Aclida_Help_Layout_Tests is
          "Other options",
          "the overflowing entries sit under the overflow group title");
       Assert
-        (Group_Contains_Token (Overflow_Group, "--cat17 ")
-         and then Group_Contains_Token (Overflow_Group, "--cat18 "),
+        (Group_Contains_Token (Overflow_Group, "--cat17 ") and then Group_Contains_Token (Overflow_Group, "--cat18 "),
          "the overflow group must hold every overflowing category entry");
       Assert
         (not Group_Contains_Token (Overflow_Group, "--cat1 "),
@@ -1232,8 +1180,7 @@ package body Aclida_Help_Layout_Tests is
    --  exhaust the real slots (Count = slots + 1 forces the overflow group to
    --  exist), followed by a late "collision" category.
    procedure Add_Categories_Then_Collision
-     (App : Root.Root_Command_Access; Count : Natural; Collision_Of : Args.Category_Access)
-   is
+     (App : Root.Root_Command_Access; Count : Natural; Collision_Of : Args.Category_Access) is
    begin
       for I in 1 .. Count loop
          declare
@@ -1261,13 +1208,11 @@ package body Aclida_Help_Layout_Tests is
       Late_Grp : Help.Section_Group;
    begin
       I18n.Deactivate;
-      Add_Categories_Then_Collision
-        (App, Real_Group_Slots + 1, Cat_Other_Options'Access);
-      Doc := Build_Doc (App);
+      Add_Categories_Then_Collision (App, Real_Group_Slots + 1, Cat_Other_Options'Access);
+      Build_Doc (App, Doc);
       Late_Grp := Group_Containing (Doc, "--late ");
       Assert
-        (Late_Grp.Is_Overflow,
-         "a late category literally titled 'Other options' must route into the overflow group");
+        (Late_Grp.Is_Overflow, "a late category literally titled 'Other options' must route into the overflow group");
       Assert_Text (To_UTF_8 (Late_Grp.Title), "Other options", "the overflow group carries its title");
       Assert
         (Group_Contains_Token (Late_Grp, "--cat" & Image_Of (Real_Group_Slots + 1) & " "),
@@ -1284,16 +1229,12 @@ package body Aclida_Help_Layout_Tests is
       I18n.Deactivate;
       Add_Categories_Then_Collision (App, Real_Group_Slots + 1, Cat_Weird'Access);
       I18n.Activate (Collision_Spy'Access, Empty_String);
-      Doc := Build_Doc (App);
+      Build_Doc (App, Doc);
       I18n.Deactivate;
       Late_Grp := Group_Containing (Doc, "--late ");
-      Assert
-        (Late_Grp.Is_Overflow,
-         "a late category translated to 'Other options' must route into the overflow group");
+      Assert (Late_Grp.Is_Overflow, "a late category translated to 'Other options' must route into the overflow group");
       Assert_Text
-        (To_UTF_8 (Late_Grp.Title),
-         "Other options",
-         "the overflow group carries the translated overflow title");
+        (To_UTF_8 (Late_Grp.Title), "Other options", "the overflow group carries the translated overflow title");
       Assert
         (Group_Contains_Token (Late_Grp, "--cat" & Image_Of (Real_Group_Slots + 1) & " "),
          "the overflow group keeps the earlier overflowing entry alongside the late category");
@@ -1307,11 +1248,7 @@ package body Aclida_Help_Layout_Tests is
 
    --  Append one entry whose left column is Token to Groups at an explicit
    --  group limit.
-   procedure Seam_Append
-     (Groups : in out Help.Group_List;
-      Title  : String_Type;
-      Token  : String_Type;
-      Limit  : Positive)
+   procedure Seam_Append (Groups : in out Help.Group_List; Title : String_Type; Token : String_Type; Limit : Positive)
    is
       E : Help.Definition_Entry;
    begin
@@ -1418,9 +1355,7 @@ package body Aclida_Help_Layout_Tests is
       Assert (not First.Is_Overflow, "the early overflow-titled category is a normal group");
       Assert_Text (To_UTF_8 (First.Title), "Other options", "the early category keeps its own title");
       Assert (Group_Contains_Token (First, "--first "), "the early category holds its own entry");
-      Assert
-        (not Group_Contains_Token (First, "--cat2 "),
-         "the early category must not receive the overflowing entry");
+      Assert (not Group_Contains_Token (First, "--cat2 "), "the early category must not receive the overflowing entry");
       Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
       Assert (Group_Contains_Token (Overflow, "--cat2 "), "the overflow group holds the late entry");
       Assert
@@ -1428,9 +1363,7 @@ package body Aclida_Help_Layout_Tests is
          "the overflow group must not absorb the early category's entry");
    end Test_Overflow_Seam_Collision_Before_Overflow;
 
-   procedure Test_Overflow_Seam_Collision_Before_Overflow_Translated
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Overflow_Seam_Collision_Before_Overflow_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.8 llr_12_help.15
       pragma Unreferenced (T);
       Groups   : Help.Group_List (Help.Max_Groups_Per_Section);
@@ -1480,11 +1413,7 @@ package body Aclida_Help_Layout_Tests is
         (Test_Detailed_Allowed_Renderer_Wide_Labels'Access,
          "T1: renderer detailed allowed labels align with wide/combining Unicode");
       Add
-        (Test_Short_Only_Option_Keeps_Placeholder'Access,
-         "T2: short-only value option keeps its <VALUE> placeholder");
-      Add
-        (Test_Legacy_Allowed_Block_Wide_Labels'Access,
-         "R1: legacy Render_Allowed_Block aligns wide/combining labels");
+        (Test_Short_Only_Option_Keeps_Placeholder'Access, "T2: short-only value option keeps its <VALUE> placeholder");
       Add
         (Test_Short_Only_Optional_Value_Keeps_Placeholder'Access,
          "R2: short-only optional-value option keeps its <VALUE> placeholder");
@@ -1493,24 +1422,14 @@ package body Aclida_Help_Layout_Tests is
       Add (Test_Builtin_Rows_Follow_Conflicts'Access, "FUNC-HELP-017: built-in rows follow the tree-wide conflicts");
       Add (Test_IR_Builtin_Help_Has_No_Negation'Access, "REQ-IRJSON-015: registry-only flag has no negation");
       Add (Test_IR_Counter_Has_No_Default'Access, "REQ-IRJSON-015: counter has no default");
-      Add
-        (Test_Measure_Definition_Width_At_Positive_Last'Access,
-         "C5: Measure_Definition_Width at Positive'Last");
-      Add
-        (Test_Configured_Renderer_At_Positive_Last'Access,
-         "C5: configured renderer measurement at Positive'Last");
-      Add
-        (Test_Max_Options_And_Many_Categories'Access,
-         "C12: MAX_DECLARATIONS options in one group with 9 categories");
+      Add (Test_Measure_Definition_Width_At_Positive_Last'Access, "C5: Measure_Definition_Width at Positive'Last");
+      Add (Test_Configured_Renderer_At_Positive_Last'Access, "C5: configured renderer measurement at Positive'Last");
+      Add (Test_Max_Options_And_Many_Categories'Access, "C12: MAX_DECLARATIONS options in one group with 9 categories");
       Add
         (Test_Overflow_Group_Holds_New_Categories'Access,
          "RRC-F1: a new category beyond the group capacity goes to the overflow group");
-      Add
-        (Test_Overflow_Group_Title_Translated'Access,
-         "RRC-F2: the overflow group title is translated");
-      Add
-        (Test_Overflow_Marker_Translated'Access,
-         "RRC-F2: the overflow marker is translated");
+      Add (Test_Overflow_Group_Title_Translated'Access, "RRC-F2: the overflow group title is translated");
+      Add (Test_Overflow_Marker_Translated'Access, "RRC-F2: the overflow marker is translated");
       Add
         (Test_Overflow_App_Category_Named_Overflow_Title'Access,
          "Q13: an application category titled 'Other options' keeps its own entries");
@@ -1526,9 +1445,7 @@ package body Aclida_Help_Layout_Tests is
       Add
         (Test_Overflow_Seam_Limit_Two'Access,
          "R3: limit 2 creates the overflow group and routes later categories into it");
-      Add
-        (Test_Overflow_Seam_Limit_One'Access,
-         "R3: limit 1 retitles the single group to the overflow group");
+      Add (Test_Overflow_Seam_Limit_One'Access, "R3: limit 1 retitles the single group to the overflow group");
       Add
         (Test_Overflow_Seam_Collision_Before_Overflow'Access,
          "R3: an early overflow-titled category stays a normal group");

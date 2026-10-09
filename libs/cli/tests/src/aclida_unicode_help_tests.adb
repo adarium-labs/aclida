@@ -82,10 +82,15 @@ package body Aclida_Unicode_Help_Tests is
       Root.Add_Flag (R, Truncate_Flag);
       Cmd.Path_Vectors.Append (Path, Root.Get_Command_Id (R));
       declare
-         Doc : constant Aclida.CLI.Help.Help_Document :=
-           Builder.Build_Help_Document
-             (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 120);
+         Doc : Aclida.CLI.Help.Help_Document;
       begin
+           Builder.Build_Help_Document
+           (Root_Cmd   => R,
+            Command_Id => Root.Get_Command_Id (R),
+            Path       => Path,
+            Use_Path   => True,
+            Width      => 120,
+            Document   => Doc);
          return Renderer.Render (Doc, R);
       end;
    end Render_Unicode_Help;

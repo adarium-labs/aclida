@@ -80,7 +80,13 @@ is
    ---------------------------------------------------------------------------
    --  Build_Help_Document  @relation(FUNC-HELP-001)
    --
-   --  Assemble a fully self-contained Help_Document for the given command.
+   --  Assemble a fully self-contained Help_Document for the given command
+   --  into a caller-provided object.
+   --
+   --  The document is filled in place so the 12-31 MB IR is never returned
+   --  by value onto the caller's stack (Track 2 / W2-RL A20).  The caller
+   --  owns Document and may heap-allocate it; the builder always clears it
+   --  first, so a recycled object is valid.
    --
    --  The spec `with`s Root_Command directly (no circular dependency:
    --  Root_Command only `with`s Aclida.CLI.Help, never Builder), so the
@@ -92,7 +98,7 @@ is
    --  @param Path       The full command path (for usage line)
    --  @param Use_Path   True: use Path in usage line; False: use command name only
    --  @param Width      Target rendering width (default 80)
-   --  @return           A fully populated Help_Document
+   --  @param Document   The object to fill (cleared first)
    --
    --  Option value surface (ADR-0031): an optional-value option renders
    --  [-c, ]--color[=<COLOR>] (short only: -c[=<VALUE>]); a delimited option
@@ -100,12 +106,13 @@ is
    --  default annotation reads Args.Get_Default_Display (FUNC-HELP-020).
    ---------------------------------------------------------------------------
 
-   function Build_Help_Document
+   procedure Build_Help_Document
      (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.CLI.Help.Help_Document;
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width;
+      Document   : in out Aclida.CLI.Help.Help_Document);
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
 
 private

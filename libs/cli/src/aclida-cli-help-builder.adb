@@ -1601,22 +1601,21 @@ is
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
-   function Build_Help_Document
+   procedure Build_Help_Document
      (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.CLI.Help.Help_Document
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width;
+      Document   : in out Aclida.CLI.Help.Help_Document)
    is
       pragma Unreferenced (Use_Path);
 
-      type Help_Document_Ptr is access Help_Document;
       type Command_Registry_Ptr is access Cmd.Command_Registry;
       type Command_Ptr is access Cmd.Command;
-      Doc_Ptr  : constant Help_Document_Ptr := new Help_Document;
       Reg_Ptr  : constant Command_Registry_Ptr := new Cmd.Command_Registry'(Root.Get_Registry (Root_Cmd));
       Cmd_Ptr  : constant Command_Ptr := new Cmd.Command'(Cmd.Get_Command (Reg_Ptr.all, Command_Id));
-      Doc      : Help_Document renames Doc_Ptr.all;
+      Doc      : Help_Document renames Document;
       Registry : Cmd.Command_Registry renames Reg_Ptr.all;
       The_Cmd  : Cmd.Command renames Cmd_Ptr.all;
       Is_Root  : constant Boolean := Cmd.Is_Root_Command (The_Cmd);
@@ -1639,6 +1638,7 @@ is
       end Add_Section;
 
    begin
+      Section_Vectors.Clear (Doc.Sections);
       Doc.Width := Width;
       Doc.App_Name := Root.Get_Name (Root_Cmd);
 
@@ -1656,8 +1656,6 @@ is
             Add_Section (Kind);
          end loop;
       end if;
-
-      return Doc;
    end Build_Help_Document;
 
 end Aclida.CLI.Help.Builder;

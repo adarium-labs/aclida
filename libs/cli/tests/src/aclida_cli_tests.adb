@@ -88,6 +88,7 @@ with Aclida_Help_Layout_Tests;
 with Aclida_Inherited_Help_Tests;
 with Aclida_Completion_Runtime_Tests;
 with Aclida_Help_Examples_Tests;
+with Aclida_Help_Stack_Probe_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -174,6 +175,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Inherited_Help_Tests.Suite);
       Result.Add_Test (Aclida_Completion_Runtime_Tests.Suite);
       Result.Add_Test (Aclida_Help_Examples_Tests.Suite);
+      Result.Add_Test (Aclida_Help_Stack_Probe_Tests.Suite);
       Result.Add_Test (Aclida_Constraint_Introspection_Tests.Suite);
       Result.Add_Test (Aclida_Type_Info_Tests.Suite);
       return Result;
@@ -193,16 +195,8 @@ procedure Aclida_Cli_Tests is
    --  through Make_*_Root. Running the harness on a dedicated task with an
    --  explicit Storage_Size shields the binary from the system rlimit and
    --  keeps the suite green regardless of the chosen backend.
-   --
-   --  W2-INT: the W2-RC capacity defaults (Max_Entries_Per_Section 32 -> 128,
-   --  Max_Groups_Per_Section 8 -> 16) grow the legacy Help_Template, whose
-   --  Section_Vector(16) inlines the largest Section_Content variant
-   --  (Group_List(16) of Definition_List(128)), about 8x. A by-value
-   --  Help_Template/Help_Config return in the legacy formatter path no longer
-   --  fits the former 64 MiB budget under VSS; the task stack is enlarged to
-   --  keep the same back-end-independent shield.
    task Test_Runner_Task
-     with Storage_Size => 512 * 1024 * 1024;
+     with Storage_Size => 64 * 1024 * 1024;
    task body Test_Runner_Task is
    begin
       Run (Reporter);

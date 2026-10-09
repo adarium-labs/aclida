@@ -1,0 +1,160 @@
+-------------------------------------------------------------------------------
+--  Aclida_Help_Stack_Probe_Tests - Production --help path on an 8 MiB stack
+--  (Body)
+--
+--  Copyright (c) 2026 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Requirements Verification:
+--    @relation(FUNC-HELP-001)
+
+with Ada.Strings.Fixed;
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.CLI.Types.Constrained.Strings;
+with Aclida_Integration_Support; use Aclida_Integration_Support;
+with Aclida_Occurrence_Test_Support;
+
+package body Aclida_Help_Stack_Probe_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Cmd renames Aclida_Occurrence_Test_Support.Cmd;
+   package Strings is new Aclida.CLI.Types.Constrained.Strings;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   use type Root.Exit_Code;
+
+   function Has (S : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
+
+   --  Fixture with two option categories (so the Options section carries
+   --  groups and entries) and one sub-command.
+   Connection_Cat : aliased constant Args.Category_Description :=
+     (Name => +"Connection", Description => +"Options controlling the network endpoint.");
+   Output_Cat     : aliased constant Args.Category_Description :=
+     (Name => +"Output", Description => +"Options that control output verbosity.");
+
+   function New_App return Root.Root_Command_Access is
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"probe", +"Stack probe application");
+      Serve : Cmd.Command := Cmd.Make_Command (+"serve", +"Start the server");
+      Id    : Cmd.Command_Id;
+   begin
+      Root.Clear_Translation_Function (App);
+      Root.Add_Option
+        (App,
+         Strings.Create_Option
+           (Long_Name => +"host", Short_Name => 'H', Description => +"Host", Category => Connection_Cat'Access));
+      Root.Add_Option
+        (App,
+         Strings.Create_Option
+           (Long_Name => +"port", Short_Name => 'p', Description => +"Port", Category => Connection_Cat'Access));
+      Root.Add_Flag
+        (App,
+         Args.New_Flag
+           (Long_Name   => +"verbose",
+            Short_Name  => 'v',
+            Description => +"Verbose output",
+            Category    => Output_Cat'Access));
+      Root.Add_Subcommand (App, Serve, Id);
+      return App;
+   end New_App;
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Stack_Probe_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Stack_Probe_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Stack_Probe_Test);
+
+   overriding
+   function Name (T : Stack_Probe_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Help pipeline: production --help on an 8 MiB stack (A20)");
+   end Name;
+
+   ---------------------------------------------------------------------------
+   --  Tests
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Production_Help_Fits_8MiB_Stack (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.1
+      pragma Unreferenced (T);
+      App         : constant Root.Root_Command_Access := New_App;
+      Ok          : Boolean := False;
+      Root_Code   : Root.Exit_Code := Root.Exit_Failure;
+      Sub_Code    : Root.Exit_Code := Root.Exit_Failure;
+      Root_Output : Boolean := False;
+      Sub_Output  : Boolean := False;
+   begin
+      --  The task's 8 MiB stack is the probe: any by-value Help_Document
+      --  (12-31 MB) on this path raises Storage_Error, recorded as Ok =
+      --  False.  The block waits for the task before the assertions run.
+      declare
+         task Probe
+           with Storage_Size => 8 * 1024 * 1024;
+         task body Probe is
+         begin
+            declare
+               R : constant Captured_Run := Run_Captured (App, "--help");
+            begin
+               Root_Code := R.Code;
+               Root_Output := Has (R.Stdout, "Usage: probe") and then Has (R.Stdout, "Connection");
+            end;
+            declare
+               R : constant Captured_Run := Run_Captured (App, "serve --help");
+            begin
+               Sub_Code := R.Code;
+               Sub_Output := Has (R.Stdout, "Usage: probe serve");
+            end;
+            Ok := True;
+         exception
+            when Storage_Error =>
+               Ok := False;
+         end Probe;
+      begin
+         null;
+      end;
+
+      Assert (Ok, "the production --help path must not overflow an 8 MiB task stack (A20)");
+      Assert
+        (Root_Code = Root.Exit_Success and then Root_Output,
+         "root --help must succeed on an 8 MiB stack and render Usage + option categories; ok=" & Boolean'Image (Ok));
+      Assert
+        (Sub_Code = Root.Exit_Success and then Sub_Output,
+         "sub-command --help must succeed on an 8 MiB stack and render its own Usage line");
+   end Test_Production_Help_Fits_8MiB_Stack;
+
+   ---------------------------------------------------------------------------
+   --  Registration
+   ---------------------------------------------------------------------------
+
+   overriding
+   procedure Register_Tests (T : in out Stack_Probe_Test) is
+      use AUnit.Test_Cases;
+   begin
+      Add_Routine
+        (T, (Test_Production_Help_Fits_8MiB_Stack'Access, AUnit.Format ("A20: production --help fits an 8 MiB stack")));
+   end Register_Tests;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Stack_Probe_Test);
+      return Result;
+   end Suite;
+
+end Aclida_Help_Stack_Probe_Tests;
