@@ -803,3 +803,41 @@ a raising section renderer) + R2 option (A) + R3 + R4.
 
 - A22 (Q22, 2026-10-09): R2 → (A) opaque owning handle; with R1, R3, R4 →
   W2-RL2.
+
+## W2-RL2 re-review (orchestrator, 2026-10-09) — OPEN
+
+Q23 — W2-RL2 (`df1ecfc`, `742996d`, report `4ac2109`; `Help_Document` is now a
+64-bit `limited private` owning handle, one exception-safe
+`Generate_Help_Core`, live-document counter tests, 8 MiB probes for
+`Run --help` and the Builder / Renderer handle API, 2014 x5, e2e green) got
+DO NOT SHIP, 1 P1 + 2 P2. PASS: handle, ownership (idempotent `Free`, no
+aliasing, no use-after-free), exception release, probes, migrated tests,
+LLRs, gate.
+- W2-RL-005 (P1): the bulk IR is still publicly declarable — `Section_Vector`
+  (public subtype of the formal vector of public `Help_Section`):
+  `S : Help.Section_Vector (Help.Max_Sections);` is 12.07 MB (standard) /
+  30.98 MB (vss) → overflows 8 MiB. Also: `Help.Test_Seam` is a public,
+  shipped child — any application can `with` it (it hands out an access to the
+  full section vector and a global live counter).
+- Side note (no finding id): `Renderer.Render` on an unbuilt / freed handle
+  raises `Constraint_Error` (null dereference) — defined, but no documented
+  precondition.
+- W2-RL-006 (P2): `docs/tech-specs/enum-value-descriptions.md` (~79, 278,
+  442, 532, 554) still gives present-tense instructions on the deleted
+  `Format_Argument` / `Format_Option_Or_Flag`.
+- W2-RL-007 (P2): the custom-renderer contract passes `Help_Section`
+  (754 KB / 1.9 MB vss) and `Help.Layout` passes `Definition_List` by value —
+  by-reference is GNAT behavior, not a language guarantee; acceptable as P2
+  only if recorded durably (known-issues / backlog), post-release fix.
+Options: (A) W2-RL3 — `Section_Vector` and its vector instance move to the
+private part of `Help` (only the handle and `Help_Section` stay public); the
+test seam moves OUT of the shipped library into the test project as a child
+unit compiled from `libs/cli/tests/src` (a child unit in another project still
+sees the parent's private part — not shippable, not `with`-able by
+applications); public probe proving an application cannot declare a
+document-sized object; `Is_Built (Handle)` precondition on Render; fix
+W2-RL-006; record W2-RL-007 in `docs/known-issues.md` as a post-release item;
+(B) accept: the framework no longer forces any large object onto the stack;
+an application declaring a 12 MB object itself is its own choice; record
+W2-RL-005 and W2-RL-007 as P2, fix only the docs and the Render precondition.
+Recommendation: (A).
