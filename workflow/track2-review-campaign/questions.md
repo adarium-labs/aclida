@@ -544,3 +544,24 @@ limitation; record full re-entrancy as a post-release architecture item
 (per-run argument storage), next to the `Command` / `Parse_Tree`
 encapsulation item.
 Orchestrator recommendation: (B).
+
+## Q13 / Q14 / Q15 — ANSWERED (2026-10-09)
+
+- A13 (Q13): A → W2-RC3 — the overflow group gets a non-display identity
+  (`Is_Overflow`), looked up by that flag, never by title; collision test.
+- A14 (Q14): A → W2-RJ2 — make the framework's blocking classification
+  EXACT: a failure is blocking only if a value-dependent leaf actually
+  evaluated on the failing path read a conversion-failed argument (an
+  "unknown" evaluation state for such a leaf); regressions for the
+  short-circuited branch and the presence-only relationship; plus RRJ-F2
+  (docgen accepts / renders "fatal") and RRJ-F3 (IR requirement, ADR-0033,
+  llr_9_val.16 list fatal / As_Fatal). `Run_Conversion_Failed` is process-wide
+  state — it stays as is (nested runs become unsupported by A15).
+- A15 (Q15): B → W2-RD4 — nested `Run` (any root) is NOT supported: a
+  process-wide "run in progress" flag makes a nested call fail cleanly and
+  loudly (defined error, never silent corruption); remove the partial
+  `Run_State` snapshot; fix the middleware double-`Next` per invocation
+  (RRD3-F3) with a short-circuiting inner-middleware test; LLR + ADR note on
+  the limitation; full re-entrancy (per-run argument storage) recorded as a
+  post-release architecture item next to the `Command` / `Parse_Tree`
+  encapsulation item.
