@@ -692,3 +692,38 @@ branch, one attempt, then Terra.
   defaulting to `Max_Groups_Per_Section`, capacities 1 and 2 tested in the
   normal suite); R4 → (a) `Root_Cmd : not null` + the comment states the
   unregistered-`Command_Id` precondition. With R1, R2, R5 → W2-RH2.
+
+## W2-INT review (orchestrator, 2026-10-09) — OPEN
+
+Q20 — the Terra review of `track2/w2-integration` (`482a8bd`) PASSES every
+merge resolution (RA × RD `Run_With_Argv` / `Finalize_Run`, Outcome API at
+every hook call site on both finalize paths, original exception preserved,
+execution / prerequisites / Root_Command interactions, no elaboration cycle,
+`.pot` fresh and complete) but is DO NOT SHIP on one P1:
+- W2-INT-001 (P1, AoRTE): the fixed-capacity help IR is huge and the public
+  legacy help API (`Help.Formatters.Format_Terminal`, legacy `Generate_Help`,
+  by-value `Help_Template` / `Help_Config`) raises `Storage_Error` on a
+  normal 8 MiB main-thread stack. Measured with /tmp probes, `ulimit -s 8192`:
+  sizes (bytes) Help_Template / Help_Config / Help_Document —
+  base `3810de6` (32 entries, 8 groups): standard and wide_wide 1.51 M each,
+  vss 3.89 M each; HEAD (W2-RC defaults 128 entries, 16 groups): standard and
+  wide_wide 12.07 M each, vss 30.98 M each. Legacy `Format_Terminal` at 8 MiB:
+  base standard / wide_wide OK, vss Storage_Error (pre-existing); HEAD
+  Storage_Error on all three. The production `--help` path is SAFE on all
+  three (Root_Command heap-allocates `Help_Document`). Integration fix
+  `d842caa` only raised the AUnit runner stack 64 → 512 MiB: it hides the
+  defect in tests. Note: `Help_Document` itself is 12-31 MB and the public
+  `Build_Help_Document` returns it by value — any application calling the
+  public builder directly on its stack is at the same risk.
+Options: (A) delete the legacy help surface now (reverses the A7 T7 "make
+real" ruling; breaking changes are free pre-release; its tests go, including
+the W2-RH2 R1 legacy test) + 8 MiB stack probes of the production `--help`
+path on every backend + `Build_Help_Document` made heap-safe (returns an
+access / limited handle, or becomes private to the framework); (B) keep the
+legacy surface but reimplement it as an adapter on the heap-backed
+Builder / Renderer pipeline with an indirect representation of
+`Help_Template` / `Help_Config` (no by-value giant), same probes and
+`Build_Help_Document` fix — larger; (C) revert the W2-RC capacity defaults to
+32 / 8 — standard / wide_wide legacy safe again, VSS still overflows
+(pre-existing), not AoRTE; (D) accept, document a stack requirement, P2.
+Recommendation: (A).
