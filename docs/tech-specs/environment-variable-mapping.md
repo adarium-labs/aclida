@@ -37,7 +37,7 @@ sensitivity flag.
 | `Aclida.CLI.Commands.Root_Command` (.ads/.adb) | Add `Env_Prefix : String_Type` field. Add prefix management subprograms. | The prefix is application-level state owned by the root command. |
 | `Aclida.CLI.Parsing.Parser` (.adb) | Integrate environment resolution into the value binding phase. When a CLI value is missing for an argument, the parser consults `Aclida.CLI.Environment` to resolve and decode environment values before moving to defaults. | Integrating into the parser ensures environment values undergo identical validation and arity checks as CLI tokens. |
 | `Aclida.CLI.Errors` (.ads/.adb) | Add error-kind constructors that identify the environment variable as the value source. | FUNC-SHELL-002-D and FUNC-SHELL-002-F require source identification in errors. |
-| `Aclida.CLI.Help.Formatters` (.adb) | Update to append `[env: NAME]` for both options and positional arguments. Respect sensitivity flags. | FUNC-SHELL-002-E and FUNC-SHELL-002-G. |
+| `Aclida.CLI.Help.Builder` (.adb) | Emit an `Annot_Env` annotation for both options and positional arguments when an environment mapping exists; `Aclida.CLI.Help.Renderer` renders `[env: NAME]` and respects sensitivity flags. | FUNC-SHELL-002-E and FUNC-SHELL-002-G. |
 | `Aclida.CLI.Completion` (.adb) | Suppress sensitive values in completion expansion. | FUNC-SHELL-002-G. |
 | `Aclida.Logging` (Existing) | Update log formatters to redact sensitive values sourced from environment variables. | FUNC-SHELL-002-G. |
 
@@ -167,8 +167,9 @@ unsatisfied, the error message includes the environment variable name as a hint.
 
 ### 4.4 Help rendering (FUNC-SHELL-002-E)
 
-`Aclida.CLI.Help.Formatters` appends `  [env: NAME]` to the description of
-**both options and positional arguments** when an environment mapping exists.
+`Aclida.CLI.Help.Builder` emits an `Annot_Env` annotation for **both options
+and positional arguments** when an environment mapping exists, and
+`Aclida.CLI.Help.Renderer` renders it as `  [env: NAME]`.
 For sensitive arguments, the name is shown but the value is never accessed or
 displayed.
 

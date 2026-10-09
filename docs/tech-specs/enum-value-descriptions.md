@@ -4,6 +4,14 @@
 **Date:** 2026-07-04
 **Status:** Draft
 
+> **Amendment 2026-10-09 (Track 2 A20).** The legacy help formatters
+> (`Format_Argument` / `Format_Option_Or_Flag` in `Aclida.CLI.Help`) that this
+> specification modifies were deleted by W2-RL.  The enumeration-description
+> behaviour now lives in `Aclida.CLI.Help.Builder` (it emits
+> `Annot_Allowed_Values_Detailed`) and `Aclida.CLI.Help.Renderer` / `Layout`
+> (they render the aligned per-value block).  References to the legacy
+> formatters below are historical.
+
 ## 1. Overview
 
 FUNC-CE-002 adds a **third per-value metadata facet** to the

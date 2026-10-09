@@ -274,8 +274,8 @@ No production-code changes. The contract is documented in:
 * Phase-3 reconciliation (measured): `Aclida.CLI.Command` is ALREADY
   non-SPARK-legal at baseline (first violation at the pre-existing
   `Prerequisites` component: "record component type whose primitive equality
-  is not in SPARK"; `Aclida.CLI.Help` likewise fails on `Help_Template`
-  volatile-global-inputs). Measured gnatprove outputs (unit-limited runs):
+  is not in SPARK"; `Aclida.CLI.Help` likewise fails on the `Help_Template`
+  volatile-global-inputs, a type since deleted by Track 2 A20). Measured gnatprove outputs (unit-limited runs):
   `-u aclida-cli-help.ads -u aclida-defaults.ads` → Initialization 3/3
   unproved IDENTICAL before and after; `-u aclida-cli-command.ads` → same
   violation class before (236) and after (286 — more instances of the same

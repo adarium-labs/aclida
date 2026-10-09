@@ -122,6 +122,11 @@ for Arg of Args loop
 end loop;
 ```
 
+> **Historical note (2026-10-09, Track 2 A22):** the snippet above documents the
+type's polymorphic-dispatch intent. `Format_Argument` itself was deleted by
+W2-RL (A20): help is now produced by `Aclida.CLI.Help.Builder` into an opaque
+owning `Help_Document` handle and rendered by `Aclida.CLI.Help.Renderer`.
+
 ## Links
 
 * Related to: FUNC-PARSE-016, FUNC-VAL-008, FUNC-HELP-005, FUNC-HELP-006
