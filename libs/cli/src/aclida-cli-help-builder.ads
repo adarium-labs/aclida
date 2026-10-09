@@ -104,4 +104,21 @@ is
       Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.CLI.Help.Help_Document;
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
 
+private
+
+   --  Internal test seam (Track 2 A19 option A / W2RH-R3).  Not advertised
+   --  user API: reachable only from the test suite through
+   --  Aclida.CLI.Help.Builder.Test_Seam, so the overflow routing can be
+   --  pinned at group limits 1 and 2 without changing the compile-time
+   --  Max_Groups_Per_Section configuration constant (the Group_List capacity
+   --  stays that constant).  Production callers use the default Limit.
+   procedure Append_Group_Entry
+     (Groups      : in out Aclida.CLI.Help.Group_List;
+      Title       : String_Type;
+      Description : String_Type;
+      Priority    : Integer;
+      Def_Entry   : Aclida.CLI.Help.Definition_Entry;
+      Limit       : Positive := Aclida.CLI.Help.Max_Groups_Per_Section)
+   with Pre => Limit <= Aclida.CLI.Help.Max_Groups_Per_Section;
+
 end Aclida.CLI.Help.Builder;

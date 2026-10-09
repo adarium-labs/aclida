@@ -23,6 +23,7 @@ with String_Types; use String_Types;
 with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
+with Aclida.CLI.Help.Builder.Test_Seam;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.Parser;
@@ -41,6 +42,7 @@ package body Aclida_Help_Layout_Tests is
    package Par renames Aclida.CLI.Parsing.Parser;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
+   package Seam renames Aclida.CLI.Help.Builder.Test_Seam;
    package Lay renames Aclida.CLI.Help.Layout;
    package I18n renames Aclida.CLI.I18n;
 
@@ -1298,6 +1300,163 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Late_Translated_Collision;
 
    ---------------------------------------------------------------------------
+   --  R3 / W2RH-R3: overflow routing at group limits 1 and 2 through the
+   --  internal test seam (Track 2 A19 option A).  The Group_List capacity
+   --  stays the compile-time constant; only the routing limit varies.
+   ---------------------------------------------------------------------------
+
+   --  Append one entry whose left column is Token to Groups at an explicit
+   --  group limit.
+   procedure Seam_Append
+     (Groups : in out Help.Group_List;
+      Title  : String_Type;
+      Token  : String_Type;
+      Limit  : Positive)
+   is
+      E : Help.Definition_Entry;
+   begin
+      E.Left_Column := Token;
+      E.Right_Column := Empty_String;
+      E.Is_Deprecated := False;
+      E.Is_Hidden := False;
+      Seam.Append_Group_Entry (Groups, Title, Empty_String, 0, E, Limit);
+   end Seam_Append;
+
+   procedure Test_Overflow_Seam_Limit_Two (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      Groups   : Help.Group_List (Help.Max_Groups_Per_Section);
+      First    : Help.Section_Group;
+      Overflow : Help.Section_Group;
+   begin
+      --  Limit 2: one real category slot plus the reserved overflow slot.
+      Seam_Append (Groups, +"Category 1:", +"--cat1 ", 2);
+      Seam_Append (Groups, +"Category 2:", +"--cat2 ", 2);
+      Seam_Append (Groups, +"Category 3:", +"--cat3 ", 2);
+      --  A late category whose resolved title (literal or translated) equals
+      --  the overflow title; routing keys on Is_Overflow, not the title.
+      Seam_Append (Groups, +"Other options", +"--late1 ", 2);
+      I18n.Activate (Collision_Spy'Access, Empty_String);
+      declare
+         Translated : constant String_Type :=
+           I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));
+      begin
+         Seam_Append (Groups, Translated, +"--late2 ", 2);
+      end;
+      I18n.Deactivate;
+
+      Assert
+        (Natural (Help.Group_Vectors.Length (Groups)) = 2,
+         "limit 2 must keep one normal group and one overflow group, got"
+         & Natural'Image (Natural (Help.Group_Vectors.Length (Groups))));
+      First    := Help.Group_Vectors.Element (Groups, 1);
+      Overflow := Help.Group_Vectors.Element (Groups, 2);
+      Assert (not First.Is_Overflow, "the first group is a normal category");
+      Assert_Text (To_UTF_8 (First.Title), "Category 1:", "the first group keeps its title");
+      Assert (Group_Contains_Token (First, "--cat1 "), "the first group holds its own entry");
+      Assert
+        (not Group_Contains_Token (First, "--cat2 "),
+         "the first group must be untouched when the overflow group is created");
+      Assert (Overflow.Is_Overflow, "the second group is the explicit overflow group");
+      Assert_Text (To_UTF_8 (Overflow.Title), "Other options", "the overflow group carries its title");
+      Assert
+        (Group_Contains_Token (Overflow, "--cat2 ")
+         and then Group_Contains_Token (Overflow, "--cat3 ")
+         and then Group_Contains_Token (Overflow, "--late1 ")
+         and then Group_Contains_Token (Overflow, "--late2 "),
+         "every overflowing category, literal or translated, lands in the overflow group");
+   end Test_Overflow_Seam_Limit_Two;
+
+   procedure Test_Overflow_Seam_Limit_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      Groups : Help.Group_List (Help.Max_Groups_Per_Section);
+      Only   : Help.Section_Group;
+   begin
+      Seam_Append (Groups, +"Category 1:", +"--cat1 ", 1);
+      Seam_Append (Groups, +"Category 2:", +"--cat2 ", 1);
+      --  Accepted behavior at limit 1 (Track 2 A16/A19): the single normal
+      --  group is retitled to the overflow title and flagged Is_Overflow,
+      --  keeping the entries of both categories under the overflow header.
+      Assert
+        (Natural (Help.Group_Vectors.Length (Groups)) = 1,
+         "limit 1 keeps a single group, got" & Natural'Image (Natural (Help.Group_Vectors.Length (Groups))));
+      Only := Help.Group_Vectors.Element (Groups, 1);
+      Assert (Only.Is_Overflow, "limit 1 retitles and flags the single group as the overflow group");
+      Assert_Text (To_UTF_8 (Only.Title), "Other options", "the retitled group carries the overflow title");
+      Assert
+        (Group_Contains_Token (Only, "--cat1 ") and then Group_Contains_Token (Only, "--cat2 "),
+         "the retitled group keeps both categories' entries");
+
+      --  A late overflow-titled category routes into the retitled group.
+      Seam_Append (Groups, +"Other options", +"--late1 ", 1);
+      Only := Help.Group_Vectors.Element (Groups, 1);
+      Assert
+        (Group_Contains_Token (Only, "--late1 "),
+         "a late overflow-titled category at limit 1 lands in the retitled group");
+   end Test_Overflow_Seam_Limit_One;
+
+   procedure Test_Overflow_Seam_Collision_Before_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      Groups   : Help.Group_List (Help.Max_Groups_Per_Section);
+      First    : Help.Section_Group;
+      Overflow : Help.Section_Group;
+   begin
+      --  At limit 2 a single "Other options" category arriving before the
+      --  overflow group exists is a normal group (Is_Overflow = False),
+      --  distinct from the overflow group created later.
+      Seam_Append (Groups, +"Other options", +"--first ", 2);
+      Seam_Append (Groups, +"Category 2:", +"--cat2 ", 2);
+
+      Assert
+        (Natural (Help.Group_Vectors.Length (Groups)) = 2,
+         "an early overflow-titled category and a later category are two groups, got"
+         & Natural'Image (Natural (Help.Group_Vectors.Length (Groups))));
+      First    := Help.Group_Vectors.Element (Groups, 1);
+      Overflow := Help.Group_Vectors.Element (Groups, 2);
+      Assert (not First.Is_Overflow, "the early overflow-titled category is a normal group");
+      Assert_Text (To_UTF_8 (First.Title), "Other options", "the early category keeps its own title");
+      Assert (Group_Contains_Token (First, "--first "), "the early category holds its own entry");
+      Assert
+        (not Group_Contains_Token (First, "--cat2 "),
+         "the early category must not receive the overflowing entry");
+      Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
+      Assert (Group_Contains_Token (Overflow, "--cat2 "), "the overflow group holds the late entry");
+      Assert
+        (not Group_Contains_Token (Overflow, "--first "),
+         "the overflow group must not absorb the early category's entry");
+   end Test_Overflow_Seam_Collision_Before_Overflow;
+
+   procedure Test_Overflow_Seam_Collision_Before_Overflow_Translated
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      Groups   : Help.Group_List (Help.Max_Groups_Per_Section);
+      First    : Help.Section_Group;
+      Overflow : Help.Section_Group;
+   begin
+      I18n.Activate (Collision_Spy'Access, Empty_String);
+      declare
+         Translated : constant String_Type :=
+           I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));
+      begin
+         Seam_Append (Groups, Translated, +"--first ", 2);
+      end;
+      Seam_Append (Groups, +"Category 2:", +"--cat2 ", 2);
+      I18n.Deactivate;
+
+      First    := Help.Group_Vectors.Element (Groups, 1);
+      Overflow := Help.Group_Vectors.Element (Groups, 2);
+      Assert (not First.Is_Overflow, "the translated early category is a normal group");
+      Assert_Text (To_UTF_8 (First.Title), "Other options", "the translation resolves to the overflow title");
+      Assert (Group_Contains_Token (First, "--first "), "the translated early category holds its own entry");
+      Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
+      Assert (Group_Contains_Token (Overflow, "--cat2 "), "the overflow group holds the late entry");
+   end Test_Overflow_Seam_Collision_Before_Overflow_Translated;
+
+   ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
 
@@ -1364,6 +1523,18 @@ package body Aclida_Help_Layout_Tests is
       Add
         (Test_Overflow_Late_Translated_Collision'Access,
          "A16: a late translated 'Other options' category overflows into the overflow group");
+      Add
+        (Test_Overflow_Seam_Limit_Two'Access,
+         "R3: limit 2 creates the overflow group and routes later categories into it");
+      Add
+        (Test_Overflow_Seam_Limit_One'Access,
+         "R3: limit 1 retitles the single group to the overflow group");
+      Add
+        (Test_Overflow_Seam_Collision_Before_Overflow'Access,
+         "R3: an early overflow-titled category stays a normal group");
+      Add
+        (Test_Overflow_Seam_Collision_Before_Overflow_Translated'Access,
+         "R3: an early translated overflow-title category stays a normal group");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

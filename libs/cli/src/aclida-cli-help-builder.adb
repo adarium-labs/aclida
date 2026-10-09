@@ -123,14 +123,13 @@ is
    --  overflow group (RRC-F1): when the group list is one entry short of
    --  its capacity, a new category no longer folds into an unrelated group
    --  -- every further new-category entry lands under the overflow title.
-   --  With Max_Groups_Per_Section = 1 there is no spare slot: the single
-   --  group is the only category while exactly one category exists, and it
-   --  is retitled to the overflow title as soon as a second category
-   --  arrives, so an entry is never shown under another category's title.
-   --  Max_Real_Groups counts the category slots available before the
-   --  reservation.
-   Max_Real_Groups : constant Natural :=
-     (if Max_Groups_Per_Section > 1 then Max_Groups_Per_Section - 1 else 1);
+   --  With a group limit of 1 there is no spare slot: the single group is
+   --  the only category while exactly one category exists, and it is
+   --  retitled to the overflow title as soon as a second category arrives,
+   --  so an entry is never shown under another category's title.  The
+   --  routing routine derives the real-category slot count from its Limit
+   --  parameter (default Max_Groups_Per_Section; the internal test seam
+   --  passes 1 or 2 to exercise the boundary branches).
 
    --  Translatable title of the explicit overflow group (ctxt "help").
    function Overflow_Group_Title return String_Type
@@ -204,8 +203,12 @@ is
       Title       : String_Type;
       Description : String_Type;
       Priority    : Integer;
-      Def_Entry   : Definition_Entry)
+      Def_Entry   : Definition_Entry;
+      Limit       : Positive := Aclida.CLI.Help.Max_Groups_Per_Section)
    is
+      --  Category slots available before the reserved overflow slot.  A
+      --  limit of 1 has one retitle slot (see below).
+      Real_Limit  : constant Natural := (if Limit > 1 then Limit - 1 else 1);
       Group_Index : constant Natural := Find_Group_Index (Groups, Title);
    begin
       if Group_Index /= 0 then
@@ -215,7 +218,7 @@ is
 
       --  A new group.  While a real category slot is free, open the
       --  category (or the uncategorised) group.
-      if Natural (Group_Vectors.Length (Groups)) < Max_Real_Groups then
+      if Natural (Group_Vectors.Length (Groups)) < Real_Limit then
          declare
             Group : Section_Group;
          begin
@@ -237,7 +240,7 @@ is
       begin
          if Overflow_Index /= 0 then
             Append_To_Group (Groups, Overflow_Index, Def_Entry);
-         elsif Natural (Group_Vectors.Length (Groups)) < Max_Groups_Per_Section then
+         elsif Natural (Group_Vectors.Length (Groups)) < Limit then
             --  The reserved slot is free: create the overflow group.
             declare
                Group : Section_Group;
@@ -250,8 +253,8 @@ is
                Group_Vectors.Append (Groups, Group);
             end;
          else
-            --  Max_Groups_Per_Section = 1: the single group already holds
-            --  the only category.  Retitle it to the overflow group so the
+            --  Limit = 1: the single group already holds the only
+            --  category.  Retitle it to the overflow group so the
             --  new-category entry is not shown under that category's title.
             declare
                Group : Section_Group := Group_Vectors.Element (Groups, 1);
