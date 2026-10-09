@@ -32,6 +32,10 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-HELP-001)
+   function Is_Built (Document : Help_Document) return Boolean
+   is (Document.IR /= null);
+
+   --  @relation(FUNC-HELP-001)
    procedure Free (Document : in out Help_Document)
      with SPARK_Mode => Off
    is
@@ -58,6 +62,22 @@ is
          Live_Help_Documents := Live_Help_Documents - 1;
       end if;
    end Note_Document_Freed;
+
+   procedure Note_Merged_List_Allocated
+     with SPARK_Mode => Off
+   is
+   begin
+      Live_Merged_Lists := Live_Merged_Lists + 1;
+   end Note_Merged_List_Allocated;
+
+   procedure Note_Merged_List_Freed
+     with SPARK_Mode => Off
+   is
+   begin
+      if Live_Merged_Lists > 0 then
+         Live_Merged_Lists := Live_Merged_Lists - 1;
+      end if;
+   end Note_Merged_List_Freed;
 
    --  Element-by-element equality of two Allowed_Value_Details vectors:
    --  same length, and matching Label + Description at every index.

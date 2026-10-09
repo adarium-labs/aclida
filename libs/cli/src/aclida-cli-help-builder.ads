@@ -119,7 +119,8 @@ is
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
       Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width;
-      Document   : in out Aclida.CLI.Help.Help_Document);
+      Document   : in out Aclida.CLI.Help.Help_Document)
+   with Post => Aclida.CLI.Help.Is_Built (Document);
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
 
 private

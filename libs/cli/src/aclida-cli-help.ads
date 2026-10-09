@@ -310,11 +310,6 @@ is
 
    Max_Sections : constant := Aclida_Cli_Config.Max_Sections;
 
-   package Section_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Help_Sections_Equal);
-
-   subtype Section_Vector is Section_Vectors.Vector;
-
    ---------------------------------------------------------------------------
    --  Help Document Handle (opaque)  @relation(FUNC-HELP-001)
    --
@@ -333,13 +328,29 @@ is
    --
    --  The full IR view (Help_Document_IR) is reachable only inside this
    --  package's body, its child bodies (Builder, Renderer) and the internal
-   --  test seam Aclida.CLI.Help.Test_Seam.
+   --  test seam Aclida.CLI.Help.Test_Seam, which is compiled by the test
+   --  project (libs/cli/tests/src) and is never shipped in the library.
+   --
+   --  The document-sized Section_Vector and its formal-vector instance are
+   --  declared in the private part below (Track 2 / A23, W2-RL-005): an
+   --  application can neither declare nor name them, so a 12-31 MB help
+   --  document cannot be placed on an application stack by accident.
    ---------------------------------------------------------------------------
 
    type Help_Document is limited private;
 
+   --  True when Document owns a built help IR; False for a never-built or
+   --  already-freed handle.  Operations that read the IR (Help.Renderer.
+   --  Render first) declare `Pre => Is_Built (Document)` so an invalid
+   --  handle fails an assertion instead of dereferencing null.
+   --
+   --  @param Document The handle to inspect
+   --  @return True when the handle owns a built IR
+   function Is_Built (Document : Help_Document) return Boolean;
+
    --  Release the heap IR owned by Document.  Idempotent: a handle with no
-   --  IR (never built, or already freed) is left unchanged.
+   --  IR (never built, or already freed) is left unchanged, and after the
+   --  call Is_Built (Document) is False (asserted by the release tests).
    --
    --  @param Document The owning handle to release
    procedure Free (Document : in out Help_Document)
@@ -428,6 +439,22 @@ is
 private
 
    ---------------------------------------------------------------------------
+   --  Section vector (private)
+   --
+   --  A Section_Vector holds Max_Sections full Help_Section records: 12 MB on
+   --  the standard backend, 31 MB on vss.  It is the document-sized object
+   --  that must never be declarable by an application, so the formal-vector
+   --  instance and its subtype live here, not in the visible part (Track 2 /
+   --  A23, W2-RL-005).  Only the owning handle, Help.Builder, Help.Renderer
+   --  and the test-project seam can name it.
+   ---------------------------------------------------------------------------
+
+   package Section_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Help_Sections_Equal);
+
+   subtype Section_Vector is Section_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
    --  Full IR (private)
    --
    --  The actual document record.  Its size is 12-31 MB depending on the
@@ -454,7 +481,17 @@ private
    --  section renderer (W2-RL2 R1).
    Live_Help_Documents : Natural := 0;
 
+   --  Live merged-definition-list counter (Track 2 / A23).  The renderer
+   --  builds one temporary Definition_List per entries section / group to
+   --  merge annotations into the right column; the seam observes the counter
+   --  so the tests can prove the list is released on the normal path and on
+   --  a raising custom section renderer.  The list object is document-group
+   --  sized (tens of KB), so it is heap-allocated and released explicitly.
+   Live_Merged_Lists : Natural := 0;
+
    procedure Note_Document_Allocated with SPARK_Mode => Off;
    procedure Note_Document_Freed with SPARK_Mode => Off;
+   procedure Note_Merged_List_Allocated with SPARK_Mode => Off;
+   procedure Note_Merged_List_Freed with SPARK_Mode => Off;
 
 end Aclida.CLI.Help;
