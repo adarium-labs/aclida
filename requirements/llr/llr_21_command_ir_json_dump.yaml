@@ -1049,7 +1049,9 @@ description:
           (the value-driven ``When_*`` helpers), ``rule`` (the generic
           ``Rule``);
         * ``id`` — the rule id, omitted when empty;
-        * ``severity`` — always: ``error`` | ``warning``;
+        * ``severity`` — always: ``error`` | ``warning`` | ``fatal`` (the
+          three framework levels, ``Error`` the default; ADR-0030, Track 2
+          A8);
         * ``message`` — the custom message, omitted when empty;
         * ``members`` — the argument references of the rule, for every kind
           except ``rule``, the source first for the directional kinds;
@@ -1105,6 +1107,11 @@ description:
       legacy_parent: [REQ-IRJSON-003, REQ-IRJSON-007]
       priority: must
       status: implemented
+      decision: >-
+        amended: Track 2 A14 (Q14 / RRJ-F3) — the severity member lists all
+        three framework levels (``error`` | ``warning`` | ``fatal``), matching
+        the serializer's three-level emission since the Track 2 A8 Fatal
+        severity.
 
   # --- REQ-IRJSON-022 ---
   25:

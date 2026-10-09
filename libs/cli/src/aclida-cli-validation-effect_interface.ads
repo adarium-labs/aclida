@@ -62,7 +62,11 @@ package Aclida.CLI.Validation.Effect_Interface is
    --                       Must not be null.
    --  @return True if the argument was provided by the user
    --  @relation(FUNC-VCAR-001)
-   type Argument_Present_Function is access function (Argument_Ref : Argument_Access) return Boolean;
+   --
+   --  One callback type per concept (N3): the effect interface reuses the
+   --  condition interface's types instead of redeclaring identical profiles,
+   --  so no conversion is needed when a typed rule forwards its callbacks.
+   subtype Argument_Present_Function is Condition_Interface.Argument_Present_Function;
 
    --  Retrieves the parsed value of a registered argument as a String_Type.
    --
@@ -72,7 +76,7 @@ package Aclida.CLI.Validation.Effect_Interface is
    --                       Must not be null.
    --  @return The argument value as String_Type, or Empty_String if absent
    --  @relation(FUNC-VCAR-001)
-   type Argument_Value_Function is access function (Argument_Ref : Argument_Access) return String_Type;
+   subtype Argument_Value_Function is Condition_Interface.Argument_Value_Function;
 
    ---------------------------------------------------------------------------
    --  Abstract Effect Interface
@@ -88,7 +92,11 @@ package Aclida.CLI.Validation.Effect_Interface is
    --
    --     Effect : Effect_Interface_Ref := Make_Must_Have_Effect(["username", "password"]);
    --     Result : Validation_Result := Evaluate(Effect.all, Is_Present'Access, Get_Value'Access);
-   type Effect_Interface is interface;
+   --
+   --  This is an abstract tagged type (not an Ada interface) so that the
+   --  obsolescent Get_Referenced_Arguments can carry a neutral default: an Ada
+   --  interface function primitive must be abstract.
+   type Effect_Interface is abstract tagged null record;
 
    --  Pointer to effect interface for polymorphic storage
    type Effect_Interface_Ref is access all Effect_Interface'Class;
@@ -128,9 +136,16 @@ package Aclida.CLI.Validation.Effect_Interface is
    --  Used for error message generation to show which arguments are
    --  involved in the constraint violation.
    --
+   --  OBSOLESCENT: not used by the framework; kept for source compatibility.
+   --  Diagnostics now go through Describe / Collect_Involved (ADR-0030,
+   --  ADR-0033), and this primitive has no consumer outside its own
+   --  overrides.  The default returns an empty array, so an application-
+   --  defined effect that does not override it compiles unchanged.  Existing
+   --  concrete overrides keep dispatching.
+   --
    --  @param Self The effect instance
-   --  @return Array of argument names, or empty array for Fail effect
-   function Get_Referenced_Arguments (Self : Effect_Interface) return String_Type_Array is abstract;
+   --  @return Array of argument names, empty by default
+   function Get_Referenced_Arguments (Self : Effect_Interface) return String_Type_Array;
 
    --  Add to Into the arguments that make this effect fail: the required
    --  arguments that are absent, the forbidden arguments that are present

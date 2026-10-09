@@ -67,6 +67,17 @@ package Aclida.CLI.Validation.Condition_Interface is
    --  @relation(FUNC-VCAR-001)
    type Argument_Value_Function is access function (Argument_Ref : Argument_Access) return String_Type;
 
+   --  Reports whether the value of a registered argument present on the
+   --  command line failed conversion to its declared type during this run.
+   --  A value-dependent leaf that reads such an argument cannot be decided
+   --  soundly: its evaluation outcome is Unknown (Track 2 A14).
+   --
+   --  @param Argument_Ref Captured handle obtained at registration time.
+   --                       Must not be null.
+   --  @return True when the argument was on the command line but its value
+   --          could not be converted
+   type Argument_Conversion_Failed_Function is access function (Argument_Ref : Argument_Access) return Boolean;
+
    ---------------------------------------------------------------------------
    --  Abstract Condition Interface
    ---------------------------------------------------------------------------
@@ -81,7 +92,12 @@ package Aclida.CLI.Validation.Condition_Interface is
    --
    --     Condition : Condition_Interface_Ref := Make_Less_Than_Condition(...);
    --     Result    : Boolean := Evaluate(Condition.all, Is_Present'Access, Get_Value'Access);
-   type Condition_Interface is interface;
+   --
+   --  This is an abstract tagged type (not an Ada interface) so that the
+   --  obsolescent intermediate primitives below can carry neutral defaults:
+   --  an Ada interface function primitive must be abstract, which would force
+   --  every application type to implement primitives the framework never calls.
+   type Condition_Interface is abstract tagged null record;
 
    --  Pointer to condition interface for polymorphic storage
    type Condition_Interface_Ref is access all Condition_Interface'Class;
@@ -101,6 +117,50 @@ package Aclida.CLI.Validation.Condition_Interface is
       Get_Value  : Argument_Value_Function := null) return Boolean
    is abstract;
 
+   --  The three-valued result of a condition evaluation (Track 2 A14).
+   --
+   --    Condition_False   the condition is definitely not satisfied;
+   --    Condition_True    the condition is definitely satisfied;
+   --    Condition_Unknown the condition depends on a value that could not
+   --                      be converted, so neither answer is sound.
+   --
+   --  Only value-dependent leaves (typed comparisons and ranges) ever return
+   --  Unknown, and only when the argument they read failed conversion;
+   --  presence-only leaves never read a value.  The combinators propagate it
+   --  with short-circuit (Kleene) semantics:
+   --
+   --    not Unknown            = Unknown
+   --    True  and then Unknown = Unknown      Unknown and then True  = Unknown
+   --    False and then Unknown = False        Unknown and then False = False
+   --    True  or else  Unknown = True         Unknown or else  True  = True
+   --    False or else  Unknown = Unknown      Unknown or else  False = Unknown
+   --    Unknown and then Unknown = Unknown    Unknown or else  Unknown = Unknown
+   --
+   --  A branch that is not evaluated (``and then`` after False, ``or else``
+   --  after True) contributes nothing, so a short-circuited branch naming an
+   --  unusable value does not make the outcome Unknown.
+   type Condition_Outcome is (Condition_False, Condition_True, Condition_Unknown);
+
+   --  Evaluates the condition to its three-valued outcome.
+   --
+   --  The default implementation maps the boolean Evaluate result to
+   --  Condition_True / Condition_False, so an application-defined condition
+   --  that overrides only Evaluate keeps working; a condition that reads a
+   --  value must override this primitive to report Unknown (tracked via
+   --  Conversion_Failed) when that value is unusable.
+   --
+   --  @param Self The condition instance
+   --  @param Is_Present Callback to check argument presence
+   --  @param Get_Value Callback to retrieve argument values
+   --  @param Conversion_Failed Callback to check whether a value failed
+   --         conversion; null means "never failed"
+   --  @return The three-valued outcome
+   function Evaluate_Outcome
+     (Self              : Condition_Interface;
+      Is_Present        : not null Argument_Present_Function;
+      Get_Value         : Argument_Value_Function := null;
+      Conversion_Failed : Argument_Conversion_Failed_Function := null) return Condition_Outcome;
+
    --  Generates a human-readable description of the condition.
    --
    --  Used for error message generation and debugging. Should describe
@@ -117,13 +177,19 @@ package Aclida.CLI.Validation.Condition_Interface is
 
    --  Returns the primary option name this condition checks.
    --
-   --  Used for error message generation to identify which option triggered
-   --  a constraint violation. For compound conditions (And/Or), returns
-   --  the name of the first/primary option.
+   --  OBSOLESCENT: its only remaining consumer is
+   --  `Concrete_Conditions.Rule_Text`, which uses it to elide the redundant
+   --  presence half of a value condition ("present P and value V" becomes just
+   --  "value V"; root_command's constraint diagnostics, ADR-0030, ADR-0033).
+   --  Diagnostics otherwise go through Describe / Collect_Involved, and no
+   --  framework code calls it directly.  The default returns `To_String (Self)`
+   --  so an application-defined condition that does not override it still
+   --  contributes its description, not the empty string, to that elision
+   --  check.  Existing concrete overrides keep dispatching.
    --
    --  @param Self The condition instance
-   --  @return The option name, or empty string for complex conditions
-   function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type is abstract;
+   --  @return The primary option name, or the condition's To_String
+   function Get_Primary_Option_Name (Self : Condition_Interface) return String_Type;
 
    ---------------------------------------------------------------------------
    --  Involved Arguments (ADR-0030, FUNC-DIAG-007)

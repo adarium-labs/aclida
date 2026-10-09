@@ -25,6 +25,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
    use Ada.Strings.Unbounded;
    use type Ada.Containers.Count_Type;
    use type Aclida_Docgen.Model.Tree_Ptr;
+   use type Aclida_Docgen.Model.Constraint_Severity;
 
    package Model renames Aclida_Docgen.Model;
    package Reader renames Aclida_Docgen.Json_Reader;
@@ -312,6 +313,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    procedure Test_Reader_Facets (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Reader_Constraint_Errors (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Fatal_Severity (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Describe_Sentences (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Man_Constraints (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Markdown_Constraints (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -338,6 +340,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
    begin
       Register_Routine (T, Test_Reader_Facets'Access, "reader: constraints, providers, shortcuts, type facts");
       Register_Routine (T, Test_Reader_Constraint_Errors'Access, "reader: constraint errors are path-precise");
+      Register_Routine (T, Test_Fatal_Severity'Access, "fatal severity: a known severity, rendered as (fatal)");
       Register_Routine (T, Test_Describe_Sentences'Access, "Describe: the English reading of every kind");
       Register_Routine (T, Test_Man_Constraints'Access, "man: CONSTRAINTS scope, layout, hidden omission");
       Register_Routine (T, Test_Markdown_Constraints'Access, "Markdown: Constraints scope, layout, hidden omission");
@@ -391,10 +394,10 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
             "ADR-0034: a nested node carries its own constraints");
       end;
       Assert
-        (Items.Element (9).Is_Warning
+        (Items.Element (9).Severity = Model.Severity_Warning
          and then To_String (Items.Element (9).Id) = "old-flag"
          and then To_String (Items.Element (9).Message) = "--old is deprecated"
-         and then not Items.First_Element.Is_Warning,
+         and then Items.First_Element.Severity = Model.Severity_Error,
          "severity warning, id and message are read");
       Assert
         (Items.Element (8).When_Tree /= null
@@ -466,20 +469,48 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
       Fails (Wrap ("{ 'kind': 'rule', 'when': " & Deep (40) & " }"), "nested too deeply", "a tree deeper than the cap");
       declare
          R : constant Reader.Parser_Results.Result :=
-           Reader.Read (Wrap ("{ 'kind': 'requires', 'severity': 'fatal', 'members': [] }"));
+           Reader.Read (Wrap ("{ 'kind': 'requires', 'severity': 'panic', 'members': [] }"));
       begin
          Assert (Reader.Parser_Results.Is_Success (R), "an unknown severity is tolerated");
          Assert
            (Reader.Parser_Results.Is_Success (R)
             and then Has
                        (To_String (Reader.Parser_Results.Get_Value (R).Unknown_Member_Warnings.First_Element),
-                        "unknown value ""fatal"""),
+                        "unknown value ""panic"""),
             "an unknown severity is surfaced as a warning");
       end;
       Assert
         (Reader.Parser_Results.Is_Success (Reader.Read (Wrap ("{ 'kind': 'rule', 'when': " & Deep (30) & " }"))),
          "30 levels read");
    end Test_Reader_Constraint_Errors;
+
+   ---------------------------------------------------------------------------
+   --  Fatal severity (Track 2 A14 / RRJ-F2)
+   ---------------------------------------------------------------------------
+
+   --  The IR serializer emits severity "fatal"; docgen must treat it as a
+   --  known severity (no unknown-value warning) and render it.
+   procedure Test_Fatal_Severity (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_22_man_pages.34 llr_23_markdown_docs.52
+      pragma Unreferenced (T);
+      Dump : constant String :=
+        Q
+          ("{ 'opencli': '0.1', 'schema': 'aclida-2', 'info': { 'title': 't', 'version': '' },"
+           & " 'command': { 'name': 'a', 'description': 'A', 'x-aclida-constraints': ["
+           & " { 'kind': 'requires', 'id': 'blocker', 'severity': 'fatal',"
+           & " 'members': [ { 'name': '--ssl' }, { 'name': '--cert' } ] } ] } }");
+      D : constant Model.Document := Read_Ok (Dump);
+   begin
+      Assert (D.Root.all.Constraints.First_Element.Severity = Model.Severity_Fatal, "severity fatal is read");
+      Assert (D.Unknown_Member_Warnings.Is_Empty, "fatal is a known severity: no warning");
+      declare
+         Root : constant String := Page (Man_Pages (Dump), "a.1");
+         Md   : constant String := Page (Md_Pages (Dump), "a.md");
+      begin
+         Assert (Has (Root, "requires \fB\-\-cert\fR. (fatal)"), "man renders (fatal): " & Root);
+         Assert (Has (Md, "requires `--cert`. (fatal)"), "Markdown renders (fatal): " & Md);
+      end;
+   end Test_Fatal_Severity;
 
    ---------------------------------------------------------------------------
    --  The English reading

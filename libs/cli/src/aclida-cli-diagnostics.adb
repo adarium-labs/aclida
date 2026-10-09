@@ -40,6 +40,11 @@ package body Aclida.CLI.Diagnostics is
       D.Message := Message;
    end Set_Message;
 
+   procedure Set_Severity (D : in out Diagnostic; Severity : Severity_Level) is
+   begin
+      D.Severity := Severity;
+   end Set_Severity;
+
    procedure Add_Span (D : in out Diagnostic; S : Span) is
    begin
       D.Spans.Append (S);

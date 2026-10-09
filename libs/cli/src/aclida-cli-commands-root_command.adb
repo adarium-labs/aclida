@@ -3462,6 +3462,16 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
    end Point_At_Word;
 
+   --  Callback: true when the argument's value failed conversion during
+   --  this run.  A value-dependent condition leaf that reads such an
+   --  argument reports an Unknown outcome (Track 2 A14); a presence-only
+   --  leaf never calls this.
+   function Rel_Conversion_Failed (Argument_Ref : Args.Argument_Access) return Boolean is
+      J : constant Natural := Index_Of (Current_Root, Argument_Ref);
+   begin
+      return J > 0 and then Run_Conversion_Failed (J);
+   end Rel_Conversion_Failed;
+
    --  An error of a relationship or typed rule (FUNC-DIAG-007): one span
    --  per argument involved.  Exclusion: the primary span on the last
    --  occurrence; requires: on the option that requires, with a help line
@@ -3477,6 +3487,7 @@ package body Aclida.CLI.Commands.Root_Command is
       package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
       use type Cond_If.Condition_Interface_Ref;
       use type Aclida.CLI.Validation.Effect_Interface.Effect_Interface_Ref;
+      use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
       use type Cond_If.Involvement_Role;
 
       Involved : Cond_If.Involvement_List;
@@ -3816,6 +3827,12 @@ package body Aclida.CLI.Commands.Root_Command is
                end if;
             end loop;
          end;
+      end if;
+
+      --  A warning rule keeps the same message and spans but is not an
+      --  error: it is reported and the run proceeds (llr_9_val.16).
+      if Rule.Severity = Aclida.CLI.Validation.Typed_Rules.Warning then
+         Diag.Set_Severity (D, Diag.Warning);
       end if;
       return D;
    end Constraint_Diagnostic;
@@ -6277,12 +6294,31 @@ package body Aclida.CLI.Commands.Root_Command is
                      for Reg of Root_Cmd.Typed_Rules loop
                         if In_Scope (Root_Cmd, Reg.Owner, Reg.Inheritable, Resolved_Cmd_Id) then
                            declare
+                              use type Aclida.CLI.Validation.Typed_Rules.Severity_Level;
+                              Blocking     : Boolean;
                               Typed_Result : constant Val.Validation_Result :=
-                                Aclida.CLI.Validation.Typed_Rules.Evaluate
-                                  (Reg.Rule, Rel_Is_Argument_Present'Access, Rel_Get_Argument_Value'Access);
+                                Aclida.CLI.Validation.Typed_Rules.Evaluate_With_Blocking
+                                  (Reg.Rule,
+                                   Rel_Is_Argument_Present'Access,
+                                   Blocking,
+                                   Rel_Get_Argument_Value'Access,
+                                   Rel_Conversion_Failed'Access);
                            begin
                               if Val.Single_Results.Is_Failure (Typed_Result) then
                                  Diag.Append (Diags, Constraint_Diagnostic (Root_Cmd, Reg.Rule, Typed_Result));
+                                 --  A declared Fatal rule, or a rule whose
+                                 --  evaluated condition was Unknown (a
+                                 --  value-dependent leaf actually read a
+                                 --  conversion-failed value), is blocking:
+                                 --  stop evaluating and report what is
+                                 --  collected so far with it (Track 2 A14).
+                                 if Reg.Rule.Severity = Aclida.CLI.Validation.Typed_Rules.Fatal
+                                   or else
+                                     (Reg.Rule.Severity /= Aclida.CLI.Validation.Typed_Rules.Warning
+                                      and then Blocking)
+                                 then
+                                    exit;
+                                 end if;
                               end if;
                            end;
                         end if;
@@ -6306,6 +6342,10 @@ package body Aclida.CLI.Commands.Root_Command is
 
                         Emit_Diagnostics (Diags);
                         return Usage_Code (Root_Cmd, Resolved_Cmd_Id);
+                     elsif Diag.Length (Diags) > 0 then
+                        --  Warnings only: report them, then run the handler
+                        --  (llr_9_val.16).
+                        Emit_Diagnostics (Diags);
                      end if;
 
                      --  On_Validation_Success hooks (FUNC-HOOK-002)

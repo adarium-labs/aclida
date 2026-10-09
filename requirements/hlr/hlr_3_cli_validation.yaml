@@ -118,8 +118,13 @@ description:
       The framework shall expose a fully typed constraint API whose conditions
       compose with AND, OR and NOT and whose effects (must-have, at-least-one,
       must-not-have and unconditional failure) form rules carrying messages,
-      severity and identifiers, executed in declaration order with
-      short-circuiting on the first error.
+      severity and identifiers, evaluated in declaration order.  Every failure
+      is collected and reported together, except that evaluation stops at the
+      first blocking failure — a rule declared fatal, or one whose evaluated
+      condition outcome was unknown because a value-dependent leaf actually
+      evaluated on the failing path read a conversion-failed value; a
+      presence-only leaf never reads a value and a short-circuited branch is
+      not evaluated (ADR-0030).
     source:
       - CONOPS §3.1
       - CONOPS §3.2
@@ -127,7 +132,17 @@ description:
       priority: must
       status: implemented
       origin: synthesized
-      decision: "umbrella: groups FUNC-VAL-010, FUNC-VAL-012, FUNC-VAL-013, FUNC-VAL-014, FUNC-VAL-015"
+      decision: >-
+        umbrella: groups FUNC-VAL-010, FUNC-VAL-012, FUNC-VAL-013,
+        FUNC-VAL-014, FUNC-VAL-015.  amended: Track 2 A8 (Q8) — the statement
+        said "short-circuiting on the first error"; the human ruled that
+        validation collects by default but stops at the first blocking failure
+        (a declared fatal rule, or a rule that cannot be evaluated soundly
+        because a referenced value is unusable).  amended: Track 2 A14 (Q14) —
+        the blocking classification is exact: only a value-dependent leaf
+        actually evaluated on the failing path reading a conversion-failed
+        value blocks; a presence-only leaf and a short-circuited branch do
+        not.
 
   # --- Umbrella: validation before the handler and typed value delivery ---
   7:

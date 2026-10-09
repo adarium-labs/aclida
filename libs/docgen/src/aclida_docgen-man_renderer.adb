@@ -707,9 +707,14 @@ is
                end case;
             end;
          end loop;
-         if Item.Is_Warning then
-            Append (Line, " (warning)");
-         end if;
+         case Item.Severity is
+            when Aclida_Docgen.Model.Severity_Warning =>
+               Append (Line, " (warning)");
+            when Aclida_Docgen.Model.Severity_Error   =>
+               null;
+            when Aclida_Docgen.Model.Severity_Fatal   =>
+               Append (Line, " (fatal)");
+         end case;
          Append_Ip_Bullet (B);
          Append_Text_Line (B, To_String (Line));
          if Length (Item.Message) > 0 then

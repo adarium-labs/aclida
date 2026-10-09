@@ -136,6 +136,13 @@ package body Aclida.CLI.Validation.Typed_Rules is
       return Result;
    end As_Warning;
 
+   function As_Fatal (R : Typed_Rule) return Typed_Rule is
+      Result : Typed_Rule := R;
+   begin
+      Result.Severity := Fatal;
+      return Result;
+   end As_Fatal;
+
    function With_Origin (R : Typed_Rule; Origin : Rule_Origin; Members : Argument_Access_Array) return Typed_Rule is
       Result : Typed_Rule := R;
    begin
@@ -193,35 +200,54 @@ package body Aclida.CLI.Validation.Typed_Rules is
       Get_Value  : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null)
       return Aclida.CLI.Validation.Validation_Result
    is
+      Blocking : Boolean;
+   begin
+      return Evaluate_With_Blocking (R, Is_Present, Blocking, Get_Value, null);
+   end Evaluate;
+
+   function Evaluate_With_Blocking
+     (R                 : Typed_Rule;
+      Is_Present        : not null Aclida.CLI.Validation.Condition_Interface.Argument_Present_Function;
+      Blocking          : out Boolean;
+      Get_Value         : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null;
+      Conversion_Failed : Aclida.CLI.Validation.Condition_Interface.Argument_Conversion_Failed_Function := null)
+      return Aclida.CLI.Validation.Validation_Result
+   is
       use type Condition_Interface_Ref;
       use type Effect_Interface_Ref;
+      use type Cond_If.Condition_Outcome;
+      Cond_Outcome : Cond_If.Condition_Outcome;
    begin
-      --  First, evaluate the condition
-      if R.Condition = null or else not R.Condition.Evaluate (Is_Present, Get_Value) then
+      Blocking := False;
+
+      --  A null condition never applies (never true).
+      if R.Condition = null then
+         return Validation_Success;
+      end if;
+
+      Cond_Outcome := R.Condition.Evaluate_Outcome (Is_Present, Get_Value, Conversion_Failed);
+      if Cond_Outcome = Cond_If.Condition_False then
          --  Condition is false, rule doesn't apply
          return Validation_Success;
       end if;
 
-      --  Condition is true, check the effect
+      --  True or Unknown: the rule is checked.  Unknown only becomes a
+      --  blocking failure if the effect fails (the failing path).
+      Blocking := Cond_Outcome = Cond_If.Condition_Unknown;
+
       if R.Effect = null then
          --  No effect means success
+         Blocking := False;
          return Validation_Success;
       end if;
 
-      --  Evaluate the effect
-      --  Note: Effect.Evaluate takes Effect_Interface.Argument_Value_Function
-      --  but we have Condition_Interface.Argument_Value_Function.
-      --  Since both types are identical (access to function returning String),
-      --  we can safely convert through null check.
+      --  Evaluate the effect.  Effect_Interface.Argument_Value_Function is the
+      --  same type as the condition's (N3), so the callbacks forward directly.
       declare
-         use type Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function;
-         Effect_Get_Value : constant Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function :=
-           (if Get_Value /= null
-            then Aclida.CLI.Validation.Effect_Interface.Argument_Value_Function (Get_Value)
-            else null);
-         Effect_Result    : constant Validation_Result := R.Effect.Evaluate (Is_Present, Effect_Get_Value);
+         Effect_Result : constant Validation_Result := R.Effect.Evaluate (Is_Present, Get_Value);
       begin
          if Single_Results.Is_Success (Effect_Result) then
+            Blocking := False;
             return Validation_Success;
          end if;
 
@@ -256,6 +282,6 @@ package body Aclida.CLI.Validation.Typed_Rules is
             end;
          end if;
       end;
-   end Evaluate;
+   end Evaluate_With_Blocking;
 
 end Aclida.CLI.Validation.Typed_Rules;

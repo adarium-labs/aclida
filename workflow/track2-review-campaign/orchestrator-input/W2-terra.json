@@ -1,0 +1,68 @@
+{
+  "reviewer": "pi/gpt-5.6-terra",
+  "status": "ok",
+  "summary": "VERDICT: DO NOT SHIP (blocking findings: 5)",
+  "error": null,
+  "findings": [
+    {
+      "title": "Hook_Context is recreated for every hook invocation, so hooks at the same point cannot communicate through it as required.",
+      "summary": "P1 — Hook_Context is recreated for every hook invocation, so hooks at the same point cannot communicate through it as required.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-hooks.adb",
+      "line": 116,
+      "recommendation": "Create one Hook_Context before iterating the applicable hooks, pass that same object to each invocation, and let it leave scope after the point completes.",
+      "evidence": "Inside the per-hook loop, the implementation declares `Hook_Ctx : Hook_Context := Hook_Context_Vectors.Empty_Vector (Max_Hook_Context_Entries);` immediately before `Invoke_Hook_Internal (E.Hook, Context, Hook_Ctx, Result);`; therefore the next hook always receives a new empty vector, contrary to llr_3_hooks.5's requirement that it \"carries data from one hook to the next within the same hook point.\"",
+      "source_id": "terra:F1:P1"
+    },
+    {
+      "title": "Typed comparison and range conditions can evaluate declared defaults as though the argument were present, violating the defined relationship-presence semantics.",
+      "summary": "P1 — Typed comparison and range conditions can evaluate declared defaults as though the argument were present, violating the defined relationship-presence semantics.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-validation-typed_constraints.adb",
+      "line": 30,
+      "recommendation": "Require `Is_Present (Option_Ref)` before retrieving a typed value in Try_Get_Value, so typed value conditions share the root command's CLI/environment/provider-only presence definition.",
+      "evidence": "`Try_Get_Value` explicitly marks both callbacks unreferenced (`pragma Unreferenced (Is_Present, Get_Value);`) and tests only `Has_Typed_Value`; the integer implementation makes that true for defaults: `Value_Vectors.Length (Int_Opt.Typed_Values) > 0 or else Value_Vectors.Length (Int_Opt.Default_Values) > 0` in `aclida-cli-types-constrained-integers.adb:538-539`. llr_9_val.4 requires defaults never make an argument present when evaluating a relationship or typed rule.",
+      "source_id": "terra:F2:P1"
+    },
+    {
+      "title": "Constraint validation evaluates and reports every in-scope failing rule rather than stopping at the first error as the requirement mandates.",
+      "summary": "P1 — Constraint validation evaluates and reports every in-scope failing rule rather than stopping at the first error as the requirement mandates.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-commands-root_command.adb",
+      "line": 6277,
+      "recommendation": "Exit the constraint-registration loop after appending the first error-severity failed rule, while continuing past warnings if warnings are intended to remain non-blocking.",
+      "evidence": "The loop `for Reg of Root_Cmd.Typed_Rules loop` evaluates every in-scope rule and, on failure, only performs `Diag.Append (Diags, Constraint_Diagnostic (...));` at lines 6281-6285; it has no exit or error guard. llr_9_val.17 requires constraints to execute in registration order while \"short-circuiting on the first error so that failures do not cascade.\"",
+      "source_id": "terra:F3:P1"
+    },
+    {
+      "title": "Legacy Pre_Run_Hook and Post_Run_Hook registrations are not internally mapped into their named hook points, so their priority order cannot compose with named hooks.",
+      "summary": "P1 — Legacy Pre_Run_Hook and Post_Run_Hook registrations are not internally mapped into their named hook points, so their priority order cannot compose with named hooks.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-execution.adb",
+      "line": 434,
+      "recommendation": "Adapt legacy registrations into the named-hook vector at registration time, or merge both registries into one priority-sorted execution sequence for each mapped point.",
+      "evidence": "For the pre-handler point, the engine first calls `Hks.Execute_Hooks_At_Point (... Hook_Point => Hks.On_Pre_Handler, ...)` and only afterwards calls `Run_Pre_Hooks (Engine, Command_Id, Context)` at lines 437-454; legacy registration itself merely appends to `Engine.Pre_Hooks` at lines 78-87. The post-handler path has the same separate named-then-legacy sequence at lines 481-498. Consequently a legacy hook with priority 0 runs after a named hook with priority 100, despite llr_3_hooks.3 requiring legacy registrations to map internally to On_Pre_Handler/On_Post_Handler and llr_3_hooks.11 requiring priority ordering at each named point.",
+      "source_id": "terra:F4:P1"
+    },
+    {
+      "title": "The public Positive Width input can overflow while calculating the help-column cap, producing a run-time exception for a valid caller-supplied width.",
+      "summary": "P1 — The public Positive Width input can overflow while calculating the help-column cap, producing a run-time exception for a valid caller-supplied width.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-help-layout.adb",
+      "line": 387,
+      "recommendation": "Compute the percentage without an overflow-prone multiplication, for example as `(Width / 100) * 40 + ((Width mod 100) * 40) / 100`, and use the same safe helper in both layout and renderer paths.",
+      "evidence": "`Measure_Definition_Width` accepts `Width : Positive` but computes `Cap : constant Natural := Width * 40 / 100;`; with `Width = Natural'Last`, the multiplication overflows before division. The same unchecked expression occurs in `aclida-cli-help-renderer.adb:694`.",
+      "source_id": "terra:F5:P1"
+    }
+  ]
+}

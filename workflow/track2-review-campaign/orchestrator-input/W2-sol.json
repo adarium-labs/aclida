@@ -1,0 +1,116 @@
+{
+  "reviewer": "codex/gpt-6.1-sol",
+  "status": "ok",
+  "summary": "VERDICT: DO NOT SHIP (blocking findings: 6)",
+  "error": null,
+  "findings": [
+    {
+      "title": "Hook_Context is recreated for every hook, preventing communication between hooks registered at the same point.",
+      "summary": "P1 — Hook_Context is recreated for every hook, preventing communication between hooks registered at the same point.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-hooks.adb",
+      "line": 120,
+      "recommendation": "Create one Hook_Context per Execute_Hooks_At_Point invocation and reuse it across all applicable hooks.",
+      "evidence": "Inside the per-hook loop, lines 119–123 declare 'Hook_Ctx : Hook_Context := Hook_Context_Vectors.Empty_Vector (Max_Hook_Context_Entries)' and pass it to 'Invoke_Hook_Internal (E.Hook, Context, Hook_Ctx, Result)'; the object leaves scope after that invocation, so the next hook receives an empty vector, contrary to llr_3_hooks.5.",
+      "source_id": "sol:F1:P1"
+    },
+    {
+      "title": "Creating a fifth parameterized validator silently changes the behavior of previously returned validators.",
+      "summary": "P1 — Creating a fifth parameterized validator silently changes the behavior of previously returned validators.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-validation.adb",
+      "line": 431,
+      "recommendation": "Give each validator immutable parameter storage and report capacity exhaustion explicitly instead of overwriting live validators.",
+      "evidence": "Make_Max_Length_Validator limits allocation with 'if Max_Length_Count < 4' at line 425, then executes 'Max_Length_Storage (1) := Max' and 'return Max_Length_Validators (1)' at lines 431–432; creating limits 1, 2, 3, 4, then 100 makes the original limit-1 validator accept longer strings. The same overwrite occurs for minimum-length validators at lines 469–470 and pattern validators at lines 507–508.",
+      "source_id": "sol:F2:P1"
+    },
+    {
+      "title": "An aggregate created with Max_Errors above Max_Collected_Errors raises Constraint_Error when repeated errors exceed the fixed storage.",
+      "summary": "P1 — An aggregate created with Max_Errors above Max_Collected_Errors raises Constraint_Error when repeated errors exceed the fixed storage.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-validation.adb",
+      "line": 54,
+      "recommendation": "Size Errors by the Max_Errors discriminant or constrain the public capacity argument to the actual storage bound.",
+      "evidence": "Create_Aggregate accepts unrestricted Positive Max_Errors at line 43; Add_Error checks only 'Result.Error_Count < Result.Max_Errors', increments the count, and writes 'Result.Errors (Result.Error_Count) := Error' at lines 52–54. In validation.ads:200–204, Error_Storage is fixed to '1 .. Max_Collected_Errors' independently of the discriminant, so Create_Aggregate(Max_Collected_Errors + 1) followed by that many additions indexes beyond the array.",
+      "source_id": "sol:F3:P1"
+    },
+    {
+      "title": "Legal large hook priorities cause execution to scan enormous unused ranges, and Natural'Last causes overflow after the hook runs.",
+      "summary": "P1 — Legal large hook priorities cause execution to scan enormous unused ranges, and Natural'Last causes overflow after the hook runs.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-execution.adb",
+      "line": 255,
+      "recommendation": "Traverse registered entries in sorted priority order instead of enumerating every possible priority.",
+      "evidence": "Run_Post_Hooks uses 'while Current_Priority <= Max_Priority loop' at line 241 and unconditionally performs 'Current_Priority := Current_Priority + 1' at line 255. Register_Post_Hook accepts any Natural priority without an upper-bound precondition in execution.ads:190–194; Priority => Natural'Last therefore requires scanning the entire range and then overflows. Run_Pre_Hooks uses the same increment at line 216, and middleware ordering uses the same numeric scan.",
+      "source_id": "sol:F4:P1"
+    },
+    {
+      "title": "Typed comparison and range conditions ignore relationship presence, allowing declared defaults to activate conditional rules.",
+      "summary": "P1 — Typed comparison and range conditions ignore relationship presence, allowing declared defaults to activate conditional rules.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-validation-typed_constraints.adb",
+      "line": 32,
+      "recommendation": "Require Is_Present(Option_Ref) before retrieving and comparing a typed value.",
+      "evidence": "Try_Get_Value declares 'pragma Unreferenced (Is_Present, Get_Value)' at line 32, checks only 'Has_Typed_Value (Option_Ref)' at line 35, and returns the stored typed value at lines 40–41. Consequently, when Is_Present returns False but a default supplies a typed value, both comparison and range Evaluate functions can return True; Root_Command applies defaults before rule evaluation at lines 5837 and 6281–6282, contrary to llr_9_val.4.",
+      "source_id": "sol:F5:P1"
+    },
+    {
+      "title": "On_Initialize hooks registered on a subcommand never execute when that subcommand is resolved.",
+      "summary": "P1 — On_Initialize hooks registered on a subcommand never execute when that subcommand is resolved.",
+      "severity": "high",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-commands-root_command.adb",
+      "line": 5327,
+      "recommendation": "Dispatch the resolved subcommand's initialization hooks once while preserving the once-per-invocation execution of global and root initialization hooks.",
+      "evidence": "The sole On_Initialize dispatch passes 'Hook_Point => Hks.On_Initialize' and 'Command_Id => Root_Cmd.Root_Id' at lines 5326–5327. Hooks.adb:114–115 skips every per-command registration whose identifier differs from that argument, and there is no subsequent On_Initialize dispatch for Resolved_Cmd_Id; this violates the subcommand initialization behavior required by llr_3_hooks.9.",
+      "source_id": "sol:F6:P1"
+    },
+    {
+      "title": "The help column measurement overflows for very large legal widths, even with an empty definition list.",
+      "summary": "P2 — The help column measurement overflows for very large legal widths, even with an empty definition list.",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-help-layout.adb",
+      "line": 387,
+      "recommendation": "Calculate the percentage using overflow-safe quotient and remainder arithmetic in both measurement functions.",
+      "evidence": "Measure_Definition_Width accepts Width : Positive at line 385 and initializes 'Cap : constant Natural := Width * 40 / 100' at line 387 before inspecting Entries; Width => Positive'Last overflows the multiplication although the final mathematical result fits. Help.Renderer repeats the expression at line 694.",
+      "source_id": "sol:F7:P2"
+    },
+    {
+      "title": "Detailed allowed-value descriptions are misaligned when labels contain wide or combining Unicode characters.",
+      "summary": "P2 — Detailed allowed-value descriptions are misaligned when labels contain wide or combining Unicode characters.",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-help-renderer.adb",
+      "line": 450,
+      "recommendation": "Use Visible_Width for label measurement and padding in every detailed allowed-values renderer.",
+      "evidence": "Render_Detailed_Block measures labels with 'Length (I18n_Calls.Tr (Detail.Label, \"app-text\"))' at line 450 and 'Length (Label)' at line 463, then pads with 'Spaces (Label_Col - Lbl_Len + 3)' at line 470. Labels '界' and 'a' both have length one on code-point backends but occupy different display widths, placing their descriptions in different columns contrary to llr_12_help.15; Help.Layout repeats this calculation at lines 226 and 244.",
+      "source_id": "sol:F8:P2"
+    },
+    {
+      "title": "Terminal help omits the value placeholder for a required-value option that has only a short name.",
+      "summary": "P2 — Terminal help omits the value placeholder for a required-value option that has only a short name.",
+      "severity": "medium",
+      "confidence": "high",
+      "category": "correctness",
+      "file": "libs/cli/src/aclida-cli-help-builder.adb",
+      "line": 252,
+      "recommendation": "Append a value placeholder for short-only value-taking options, including their variadic or repeatable suffix when applicable.",
+      "evidence": "After the optional-value branch, Build_Left_Column handles 'if Has_Short then' and 'if Length (Long_Name) = 0 then' by returning only 'To_String_Type (\"-\") & Short_ST' at lines 250–252, without distinguishing an option from a flag; the corresponding option with a long name receives its '<META>' placeholder at lines 256–264.",
+      "source_id": "sol:F9:P2"
+    }
+  ]
+}

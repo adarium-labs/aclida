@@ -144,4 +144,6 @@ package Aclida.CLI.Validation.Constraints is
 
    function As_Warning (R : Typed_Rule) return Typed_Rule renames Aclida.CLI.Validation.Typed_Rules.As_Warning;
 
+   function As_Fatal (R : Typed_Rule) return Typed_Rule renames Aclida.CLI.Validation.Typed_Rules.As_Fatal;
+
 end Aclida.CLI.Validation.Constraints;

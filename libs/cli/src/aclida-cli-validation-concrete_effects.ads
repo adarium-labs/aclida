@@ -37,6 +37,10 @@ package Aclida.CLI.Validation.Concrete_Effects is
    package Args renames Aclida.CLI.Arguments;
 
    subtype Effect_Interface_Ref is Eff_If.Effect_Interface_Ref;
+
+   --  Make access-type equality directly visible for the null guards below.
+   use type Effect_Interface_Ref;
+
    subtype String_Type_Array is Eff_If.String_Type_Array;
    subtype Validation_Result is Aclida.CLI.Validation.Validation_Result;
    subtype Argument_Access is Args.Argument_Access;
@@ -129,20 +133,22 @@ package Aclida.CLI.Validation.Concrete_Effects is
    --
    --  Both effects are evaluated, and all violations are collected.
    --
-   --  @param Left First effect
-   --  @param Right Second effect
+   --  @param Left First effect (must not be null)
+   --  @param Right Second effect (must not be null)
    --  @return A composite effect representing (Left AND Right)
-   function Make_And_Effect (Left : Effect_Interface_Ref; Right : Effect_Interface_Ref) return Effect_Interface_Ref;
+   function Make_And_Effect (Left : Effect_Interface_Ref; Right : Effect_Interface_Ref) return Effect_Interface_Ref
+   with Pre => Left /= null and then Right /= null;
 
    --  Creates a composite effect requiring at least one effect to be satisfied.
    --
    --  Both effects are evaluated. If at least one succeeds, the composite succeeds.
    --  If both fail, violations from both are collected.
    --
-   --  @param Left First effect
-   --  @param Right Second effect
+   --  @param Left First effect (must not be null)
+   --  @param Right Second effect (must not be null)
    --  @return A composite effect representing (Left OR Right)
-   function Make_Or_Effect (Left : Effect_Interface_Ref; Right : Effect_Interface_Ref) return Effect_Interface_Ref;
+   function Make_Or_Effect (Left : Effect_Interface_Ref; Right : Effect_Interface_Ref) return Effect_Interface_Ref
+   with Pre => Left /= null and then Right /= null;
 
    ---------------------------------------------------------------------------
    --  Effect Operator Overload (for natural syntax)

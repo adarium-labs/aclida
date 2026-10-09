@@ -7,6 +7,8 @@
 
 package body Aclida.CLI.Validation.Typed_Constraints is
 
+   use type Cond_If.Argument_Conversion_Failed_Function;
+
    ---------------------------------------------------------------------------
    --  Helper: Get Option Name
    ---------------------------------------------------------------------------
@@ -29,8 +31,18 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       Get_Value  : Cond_If.Argument_Value_Function;
       Result     : out T) return Boolean
    is
-      pragma Unreferenced (Is_Present, Get_Value);
+      --  Get_Value is part of the generic callback contract but the typed
+      --  value is read through the generic formal Get_Typed_Value below, so
+      --  the string accessor is genuinely unused here.
+      pragma Unreferenced (Get_Value);
    begin
+      --  Presence first (llr_9_val.4): a declared default makes
+      --  Has_Typed_Value true, but it is not presence, so a value-indexed
+      --  condition must not fire on it.
+      if not Is_Present (Option_Ref) then
+         return False;
+      end if;
+
       --  Check if the option has a typed value using the generic formal accessor
       if not Has_Typed_Value (Option_Ref) then
          return False;
@@ -81,6 +93,45 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       end case;
    end Evaluate;
 
+   --  A comparison reads the option's value.  When that value failed
+   --  conversion the outcome is Unknown, never a definite False: presence
+   --  is not what is compared (Track 2 A14).
+   overriding
+   function Evaluate_Outcome
+     (Self              : Typed_Comparison_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome
+   is
+      Actual_Value : T;
+      Satisfied    : Boolean;
+   begin
+      if Conversion_Failed /= null and then Conversion_Failed (Self.Option_Ref) then
+         return Cond_If.Condition_Unknown;
+      end if;
+
+      if not Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value) then
+         return Cond_If.Condition_False;
+      end if;
+
+      case Self.Comparison is
+         when Lt =>
+            Satisfied := Actual_Value < Self.Value;
+         when Le =>
+            Satisfied := Actual_Value <= Self.Value;
+         when Gt =>
+            Satisfied := Actual_Value > Self.Value;
+         when Ge =>
+            Satisfied := Actual_Value >= Self.Value;
+         when Eq =>
+            Satisfied := Actual_Value = Self.Value;
+         when Ne =>
+            Satisfied := Actual_Value /= Self.Value;
+      end case;
+
+      return (if Satisfied then Cond_If.Condition_True else Cond_If.Condition_False);
+   end Evaluate_Outcome;
+
    overriding
    function To_String (Self : Typed_Comparison_Condition) return String_Type is
       Option_Name : constant String_Type := Get_Option_Name (Self.Option_Ref);
@@ -128,6 +179,31 @@ package body Aclida.CLI.Validation.Typed_Constraints is
 
       return Actual_Value >= Self.Min_Value and then Actual_Value <= Self.Max_Value;
    end Evaluate;
+
+   --  A range check reads the option's value: a conversion failure makes the
+   --  outcome Unknown (Track 2 A14).
+   overriding
+   function Evaluate_Outcome
+     (Self              : Typed_Range_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome
+   is
+      Actual_Value : T;
+   begin
+      if Conversion_Failed /= null and then Conversion_Failed (Self.Option_Ref) then
+         return Cond_If.Condition_Unknown;
+      end if;
+
+      if not Try_Get_Value (Self.Option_Ref, Is_Present, Get_Value, Actual_Value) then
+         return Cond_If.Condition_False;
+      end if;
+
+      return
+        (if Actual_Value >= Self.Min_Value and then Actual_Value <= Self.Max_Value
+         then Cond_If.Condition_True
+         else Cond_If.Condition_False);
+   end Evaluate_Outcome;
 
    overriding
    function To_String (Self : Typed_Range_Condition) return String_Type is

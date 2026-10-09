@@ -99,6 +99,17 @@
 | **Type-safe handler value access** — `Has_Value` / `Get_Value` on typed constrained packages. | Implemented | `FUNC-VAL-008`, constrained-type packages |
 | **Typo correction / suggestions** — Levenshtein-distance based suggestions for misspelled commands/options. | Implemented | `FUNC-VAL-004`, `Aclida.CLI.Suggestions` |
 
+> **Validator migration (RRB-F1).** `Make_Max_Length_Validator`,
+> `Make_Min_Length_Validator` and `Make_Pattern_Validator` now return a
+> self-contained `Parameterized_Validator`, not a `String_Validator_Function`.
+> The old form `V : String_Validator_Function := Make_Max_Length_Validator (10);
+> V.all (S)` becomes `V : constant Parameterized_Validator := ...;
+> Apply (V, S)` (or `Add_String_Validator (Chain, V)`).  `Validator_Chain`
+> bundles several string validators; `Add_Validator` attaches one validator
+> to one argument.  A chain is not attached to an argument directly — run it
+> with `Validate_All` / `Validate_First_Failure`, or add its validators with
+> `Add_Validator`.
+
 ---
 
 ## 5. Help Generation & Formatting
