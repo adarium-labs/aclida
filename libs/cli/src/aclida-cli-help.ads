@@ -236,6 +236,11 @@ is
       --  count so the marker shows the exact number (C12).  Equality of
       --  groups ignores it (Section_Groups_Equal).
       Overflow_Count   : Natural := 0;
+      --  Non-display identity of the explicit overflow group (Q13).  The
+      --  builder looks the overflow group up by this flag, never by its
+      --  (translated) title, so an application category whose title equals
+      --  the overflow title stays a normal category.
+      Is_Overflow      : Boolean := False;
    end record;
 
    function Section_Groups_Equal (Left, Right : Section_Group) return Boolean

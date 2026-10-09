@@ -116,6 +116,12 @@ package body Aclida_Help_Layout_Tests is
      (Name => +"Category 17:", Description => Empty_String);
    Cat_18 : aliased constant Args.Category_Description :=
      (Name => +"Category 18:", Description => Empty_String);
+   --  Application category whose title is exactly the overflow title (Q13).
+   Cat_Other_Options : aliased constant Args.Category_Description :=
+     (Name => +"Other options", Description => Empty_String);
+   --  Application category whose host translation is the overflow title (Q13).
+   Cat_Weird : aliased constant Args.Category_Description :=
+     (Name => +"Weird", Description => Empty_String);
 
    Category_Of : constant array (1 .. 18) of Args.Category_Access :=
      [1 => Cat_1'Access,
@@ -244,6 +250,49 @@ package body Aclida_Help_Layout_Tests is
       return False;
    end Doc_Has_Group_Entry;
 
+   --  The first Options-section group whose entries contain Token; its Title
+   --  is "" when no group matches.  Used by the overflow-collision tests to
+   --  identify a group by content, never by title alone (Q13).
+   function Group_Containing (Doc : Help.Help_Document; Token : String) return Help.Section_Group is
+      Empty_Group : Help.Section_Group;
+   begin
+      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+         declare
+            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
+         begin
+            if Sec.Kind = Help.Section_Options and then Sec.Content.Kind = Help.Content_Group_List then
+               for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
+                  declare
+                     Grp : constant Help.Section_Group := Help.Group_Vectors.Element (Sec.Content.Groups, G);
+                  begin
+                     for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
+                        if Ada.Strings.Fixed.Index
+                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+                        then
+                           return Grp;
+                        end if;
+                     end loop;
+                  end;
+               end loop;
+            end if;
+         end;
+      end loop;
+      return Empty_Group;
+   end Group_Containing;
+
+   --  True when Grp has an entry whose left column contains Token.
+   function Group_Contains_Token (Grp : Help.Section_Group; Token : String) return Boolean is
+   begin
+      for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
+         if Ada.Strings.Fixed.Index
+              (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+         then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Group_Contains_Token;
+
    ---------------------------------------------------------------------------
    --  Test translation function: records every request and returns a
    --  recognisable host translation (T(...), with {0} substituted).
@@ -307,6 +356,17 @@ package body Aclida_Help_Layout_Tests is
       end loop;
       return To_Latin_1 (Result);
    end Spy_Marker_Param;
+
+   --  Translation seam for the Q13 collision test: the application category
+   --  "Weird" translates to the overflow title, everything else passes
+   --  through unchanged.
+   function Collision_Spy (Request : I18n.Translation_Request) return String_Type is
+   begin
+      if To_Latin_1 (Request.Msgctxt) = "app-text" and then To_Latin_1 (Request.Msgid) = "Weird" then
+         return +"Other options";
+      end if;
+      return Request.Msgid;
+   end Collision_Spy;
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -824,6 +884,123 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Marker_Translated;
 
    ---------------------------------------------------------------------------
+   --  Q13: the overflow group is identified by a non-display flag, never
+   --  by its (translated) title.  An application category that happens to
+   --  carry the overflow title stays a normal category.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Overflow_App_Category_Named_Overflow_Title
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      App            : constant Root.Root_Command_Access := New_App;
+      Doc            : Help.Help_Document;
+      App_Group      : Help.Section_Group;
+      Overflow_Group : Help.Section_Group;
+   begin
+      --  The first application category is literally titled "Other options"
+      --  (the overflow title); enough further categories overflow the group
+      --  list.  The application category must keep only its own entry and
+      --  the overflowing entries must go to a distinct overflow group.
+      I18n.Deactivate;
+      for I in 1 .. 18 loop
+         declare
+            Category : constant Args.Category_Access :=
+              (if I = 1 then Cat_Other_Options'Access else Category_Of (I - 1));
+            Option   : constant Args.Argument_Access :=
+              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+         begin
+            Args.Set_Category (Option.all, Category);
+            Root.Add_Option (App, Option);
+         end;
+      end loop;
+      Doc := Build_Doc (App);
+
+      App_Group      := Group_Containing (Doc, "--cat1 ");
+      Overflow_Group := Group_Containing (Doc, "--cat16 ");
+
+      Assert_Text
+        (To_UTF_8 (App_Group.Title), "Other options", "the application category keeps its title");
+      Assert
+        (Natural (Help.Definition_Vectors.Length (App_Group.Entries)) = 1,
+         "the application category titled 'Other options' must hold only its own entry, got"
+         & Natural'Image (Natural (Help.Definition_Vectors.Length (App_Group.Entries))));
+      Assert
+        (not Group_Contains_Token (App_Group, "--cat16 "),
+         "the application category must not receive an overflowing category's entry");
+
+      Assert_Text
+        (To_UTF_8 (Overflow_Group.Title),
+         "Other options",
+         "the overflowing entries sit under the overflow group title");
+      Assert
+        (Group_Contains_Token (Overflow_Group, "--cat17 ")
+         and then Group_Contains_Token (Overflow_Group, "--cat18 "),
+         "the overflow group must hold every overflowing category entry");
+      Assert
+        (not Group_Contains_Token (Overflow_Group, "--cat1 "),
+         "the overflow group must not hold the application category's entry");
+   end Test_Overflow_App_Category_Named_Overflow_Title;
+
+   procedure Test_Overflow_Category_Translated_To_Overflow_Title
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_12_help.8 llr_12_help.15
+      pragma Unreferenced (T);
+      App            : constant Root.Root_Command_Access := New_App;
+      Doc            : Help.Help_Document;
+      App_Group      : Help.Section_Group;
+      Overflow_Group : Help.Section_Group;
+   begin
+      --  "Weird" translates (app-text) to "Other options", the overflow
+      --  title.  The translated application category must still be a normal
+      --  category and must not collect the overflowing entries.
+      I18n.Deactivate;
+      for I in 1 .. 18 loop
+         declare
+            Category : constant Args.Category_Access :=
+              (if I = 1 then Cat_Weird'Access else Category_Of (I - 1));
+            Option   : constant Args.Argument_Access :=
+              Strs.Create_Option (Long_Name => +("cat" & Image_Of (I)), Description => +"An option");
+         begin
+            Args.Set_Category (Option.all, Category);
+            Root.Add_Option (App, Option);
+         end;
+      end loop;
+      I18n.Activate (Collision_Spy'Access, Empty_String);
+      Doc := Build_Doc (App);
+      I18n.Deactivate;
+
+      App_Group      := Group_Containing (Doc, "--cat1 ");
+      Overflow_Group := Group_Containing (Doc, "--cat16 ");
+
+      Assert_Text
+        (To_UTF_8 (App_Group.Title),
+         "Other options",
+         "the translated application category keeps the overflow title as its own");
+      Assert
+        (Natural (Help.Definition_Vectors.Length (App_Group.Entries)) = 1,
+         "the translated application category must hold only its own entry, got"
+         & Natural'Image (Natural (Help.Definition_Vectors.Length (App_Group.Entries))));
+      Assert
+        (not Group_Contains_Token (App_Group, "--cat16 "),
+         "the translated application category must not receive an overflowing category's entry");
+
+      Assert_Text
+        (To_UTF_8 (Overflow_Group.Title),
+         "Other options",
+         "the overflowing entries sit under the overflow group title");
+      Assert
+        (Group_Contains_Token (Overflow_Group, "--cat17 ")
+         and then Group_Contains_Token (Overflow_Group, "--cat18 "),
+         "the overflow group must hold every overflowing category entry");
+      Assert
+        (not Group_Contains_Token (Overflow_Group, "--cat1 "),
+         "the overflow group must not hold the translated application category's entry");
+   end Test_Overflow_Category_Translated_To_Overflow_Title;
+
+   ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
 
@@ -863,6 +1040,12 @@ package body Aclida_Help_Layout_Tests is
       Add
         (Test_Overflow_Marker_Translated'Access,
          "RRC-F2: the overflow marker is translated");
+      Add
+        (Test_Overflow_App_Category_Named_Overflow_Title'Access,
+         "Q13: an application category titled 'Other options' keeps its own entries");
+      Add
+        (Test_Overflow_Category_Translated_To_Overflow_Title'Access,
+         "Q13: an application category translated to the overflow title keeps its own entries");
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

@@ -52,16 +52,37 @@ is
        (Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
         To_String_Type ("..."));
 
+   --  Index of the normal category group named Title, or 0.  The overflow
+   --  group is skipped: it is identified by Is_Overflow, never by title
+   --  (Q13), so an application category that happens to carry the overflow
+   --  title is still found as a normal category.
    function Find_Group_Index (Groups : Group_List; Title : String_Type) return Natural is
       Count : constant Natural := Natural (Group_Vectors.Length (Groups));
    begin
       for I in 1 .. Count loop
-         if Group_Vectors.Element (Groups, I).Title = Title then
+         declare
+            Group : constant Section_Group := Group_Vectors.Element (Groups, I);
+         begin
+            if not Group.Is_Overflow and then Group.Title = Title then
+               return I;
+            end if;
+         end;
+      end loop;
+      return 0;
+   end Find_Group_Index;
+
+   --  Index of the explicit overflow group (Is_Overflow = True), or 0 when
+   --  it has not been created yet (Q13).
+   function Find_Overflow_Group (Groups : Group_List) return Natural is
+      Count : constant Natural := Natural (Group_Vectors.Length (Groups));
+   begin
+      for I in 1 .. Count loop
+         if Group_Vectors.Element (Groups, I).Is_Overflow then
             return I;
          end if;
       end loop;
       return 0;
-   end Find_Group_Index;
+   end Find_Overflow_Group;
 
    function Comes_Before (Left, Right : Section_Group) return Boolean is
    begin
@@ -208,10 +229,11 @@ is
       end if;
 
       --  No real category slot left: route the entry to the reserved
-      --  overflow group (created once), never to an unrelated category.
+      --  overflow group (created once, looked up by its flag), never to an
+      --  unrelated category.
       declare
          Overflow_Title : constant String_Type := Overflow_Group_Title;
-         Overflow_Index : constant Natural := Find_Group_Index (Groups, Overflow_Title);
+         Overflow_Index : constant Natural := Find_Overflow_Group (Groups);
       begin
          if Overflow_Index /= 0 then
             Append_To_Group (Groups, Overflow_Index, Def_Entry);
@@ -223,6 +245,7 @@ is
                Group.Title := Overflow_Title;
                Group.Description := Empty_String;
                Group.Display_Priority := 0;
+               Group.Is_Overflow := True;
                Add_Entry (Group, Def_Entry);
                Group_Vectors.Append (Groups, Group);
             end;
@@ -236,6 +259,7 @@ is
                Group.Title := Overflow_Title;
                Group.Description := Empty_String;
                Group.Display_Priority := 0;
+               Group.Is_Overflow := True;
                Add_Entry (Group, Def_Entry);
                Group_Vectors.Replace_Element (Groups, 1, Group);
             end;

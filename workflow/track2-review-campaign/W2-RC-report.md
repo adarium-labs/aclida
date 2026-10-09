@@ -357,3 +357,143 @@ obj/analysis/test_inventory.json: 122 packages, 2538 checks from 4 inventories
   or `Ada.Text_IO`.
 - No test deleted, skipped or weakened; the three new routines were shown
   red on the unmodified body first.
+
+---
+
+## W2-RC3
+
+Remediation packet W2-RC3 for Q13 / A13 (RRC2-F1). Branch `track2/w2-rc-help`,
+base `557807e` (W2-RC2). Worker: codeur-pi. One attempt; tests written first
+and shown red on the unmodified builder, then fixed.
+
+- RRC2-F1 `aclida-cli-help.ads` / `aclida-cli-help-builder.adb` — **fixed**
+- Goal: the help overflow group carries a non-display identity and is looked
+  up by it, never by its (translated) title, so an application category whose
+  title equals the overflow title stays a normal category.
+
+### Files changed
+
+| File | Change |
+|---|---|
+| `libs/cli/src/aclida-cli-help.ads` | `Section_Group.Is_Overflow : Boolean := False` |
+| `libs/cli/src/aclida-cli-help-builder.adb` | `Find_Group_Index` skips overflow groups; new `Find_Overflow_Group` by flag; overflow routing and the two overflow-group creations set `Is_Overflow` |
+| `libs/cli/tests/src/aclida_help_layout_tests.adb` | two Q13 regression tests + `Group_Containing` / `Group_Contains_Token` helpers + `Collision_Spy` |
+
+### RRC2-F1 — flag identity, not title
+
+`Append_Group_Entry`'s new-category lookup (`Find_Group_Index`) now ignores
+groups whose `Is_Overflow` is set, and the overflow slot is found with
+`Find_Overflow_Group` (first group whose flag is set), never via
+`Find_Group_Index (Groups, Overflow_Title)`. `Is_Overflow` is set only when
+the overflow group is created (both the ordinary branch and the
+`Max_Groups_Per_Section = 1` retitle branch); every application category is
+created with the default `False`. An incoming category titled "Other options"
+therefore either joins the real category of that title or opens a new normal
+group, while the overflow group and the application category can share a
+title without being confused. Normal (non-overflow) output is unchanged.
+
+### Tests first (red on `557807e`, unmodified body)
+
+Two routines added to `libs/cli/tests/src/aclida_help_layout_tests.adb`,
+tagged `--@covers llr_12_help.8 llr_12_help.15`. Both use eighteen categories
+(overflow at the default `Max_Groups_Per_Section = 16`, fifteen real slots),
+identify groups by content (never by title), and assert:
+
+- `Test_Overflow_App_Category_Named_Overflow_Title` — the first application
+  category is literally titled `"Other options"`. The category containing
+  `--cat1` must hold exactly its own entry, must not contain `--cat16`, and
+  the overflowing entries (`--cat16`..`--cat18`) must sit in another group
+  under the overflow title that does not contain `--cat1`.
+- `Test_Overflow_Category_Translated_To_Overflow_Title` — `"Weird"` is
+  translated (ctxt `app-text`) to `"Other options"` by a recording-hook-free
+  translation seam; the same assertions hold for the translated category.
+
+Baseline run of the rebuilt suite on the unmodified library
+(`/tmp/w2rc3_baseline.log`):
+
+```
+FAIL Help layout: ... : Q13: an application category titled 'Other options' keeps its own entries
+    the application category titled 'Other options' must hold only its own entry, got 6
+    at aclida_help_layout_tests.adb:925
+FAIL Help layout: ... : Q13: an application category translated to the overflow title keeps its own entries
+    the translated application category must hold only its own entry, got 6
+    at aclida_help_layout_tests.adb:982
+
+Total Tests Run:   1988
+Successful Tests:  1986
+Failed Assertions: 2
+Unexpected Errors: 0
+```
+
+(The `6` is the application category collecting the three overflowing
+categories plus the built-in help/version rows, exactly the RRC2-F1 defect.)
+
+Both routines pass after the fix; no test was deleted, skipped or weakened.
+
+### GATE 1 — `cd libs/cli && alr build`
+
+```
+shared.gpr:3:09: warning: there are no sources of language "Ada" in this project
+Success: Build finished successfully in 0.75 seconds.
+```
+
+Zero compiler messages from the changed units (only the pre-existing
+`shared.gpr` project warning).
+
+### GATE 2 — `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests`
+
+```
+Total Tests Run:   1988
+Successful Tests:  1988
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+### GATE 3 — `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string`
+
+```
+ok: backend wide_wide_string — 1988 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+The runner restored `libs/cli/alire.toml` and `libs/cli/tests/alire.toml`
+(`git status` shows only the three source/test files).
+
+### GATE 4 — `TERM=dumb tools/run_e2e.sh`
+
+Exit 0, all scenarios green, e.g.:
+
+```
+ok    standard          libs/cli/examples/showcase_app/tests
+ok    standard          libs/reflow/examples/paragraph_demo/tests
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+### GATE 5 — `gmake validate-reqs`; `gmake trace-check`
+
+```
+violations: 0
+52 file(s): 0 error(s), 0 warning(s)   (validate-reqs trace)
+52 file(s): 0 error(s), 0 warning(s)   (trace-check)
+```
+
+`trace-check` rebuilt the inventories: `test_inventory.json: 122 packages,
+2540 checks` (2538 + the two new routines), `code_inventory.json: 107
+packages, 0 checks`.
+
+### DO NOT compliance
+
+- Normal help output is untouched on the no-overflow path; every existing
+  help test and both e2e suites are unchanged.
+- The C5 `Percent_Of` fix, the W2-RC2 translated overflow group/marker, and
+  T1 / T2 / N4 / T7 are untouched.
+- No merge/rebase/push; `main`, `config/*_config.*`, lockfiles and every pin
+  are untouched; nothing outside the repository was modified.
+- No `pragma Assume`, suppressed checks, `Warnings (Off)`, masking handlers
+  or `Ada.Text_IO`.
+- No test deleted, skipped or weakened; the two new routines were shown red
+  on the unmodified body first.
