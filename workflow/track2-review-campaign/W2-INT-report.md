@@ -182,3 +182,92 @@ Both `alire.toml` manifests were restored by the script (tree clean).
   `llr_1_cmd.yaml` / `llr_7_exit_codes.yaml`).
 - No behavior was added beyond a correct merge of the two sides; no SPARK
   proof or coverage run was part of this packet.
+
+---
+
+## Merge 5 — W2-RC/RH
+
+`track2/w2-rc-help` (W2-RC help capacity/arithmetic, W2-RH/W2-RH2 help
+layout re-review R1–R5) merged after W2-RH2 shipped at `7340239`. Merge
+commit **`4c45651`** (`git merge --no-ff`), plus one forced integration fix
+commit **`d842caa`** (see "forced test edit" below).
+
+### Conflict and resolution
+
+- **`libs/cli/po/aclida_cli.pot` (W2-RC/RH × the RA/RE/RD catalogue):** never
+  hand-merged. Took the `ours` side to unblock, regenerated the whole
+  catalogue with the same pre-built extractor as before
+  (`tools/i18n_extract/scripts/regen_pot.sh --no-build`, binary copied from
+  the `track2-w2-ra` worktree). Regeneration emitted
+  `214 framework entries, 44 application-catalogue sites` (was 212);
+  `--check` confirms the committed `.pot` is stable. It carries the W2-RC/RH
+  help msgids (`"Other options"`, `"{0} more"`) alongside the earlier
+  RA/RE/RD msgids.
+- **`docs/requirements-migration-map.md`:** auto-merged then regenerated with
+  `gmake validate-reqs` (never hand-merged); committed with the merge.
+- No other conflict. `libs/cli/src/aclida-cli-commands-root_command.ads`
+  auto-merged (see below).
+
+### Multi-line / cross-line files reviewed
+
+- `libs/cli/src/aclida-cli-commands-root_command.ads` (W2-RA × W2-RC/RH):
+  diffed against both parents — W2-RA's `use type Hook_Outcome`, the
+  `Register_Hook`/`Register_Global_Hook` capacity `Pre` terms and
+  `Total_Hook_Count` are intact, and W2-RC/RH's comment correction
+  (uncategorised group is first, not last) is present; no source line lost.
+- **`Build_Help_Document` `not null` + full `with Root_Command`
+  (`aclida-cli-help-builder.ads`):** verified no elaboration or
+  circular dependency in the merged tree. `Root_Command.ads` only `with`s
+  `Aclida.CLI.Help` (never `Help.Builder`); the `Aclida.CLI.Help.Builder`
+  dependence is body-only in `Root_Command.adb`. Both the library build and
+  the binder/link of every back-end test binary succeeded, so the `not null`
+  parameter and the former `limited with` removal introduce no spec-level
+  cycle.
+- `libs/cli/alire.toml` (W2-RC capacity defaults `Max_Entries_Per_Section`
+  32→128, `Max_Groups_Per_Section` 8→16): intended by the W2-RC packet; the
+  change is merged as-is (no `config/*_config.*` or pin touched).
+- The remaining cross-line files are the shared workflow-review artefacts
+  (identical content across the lines).
+
+### Forced test edit (reason)
+
+`libs/cli/tests/src/aclida_cli_tests.adb`, committed as `d842caa`: the
+pre-existing AUnit task shield (`Storage_Size => 64 MiB`, added by
+`c4b65d3`) was raised to `512 MiB`. The W2-RC capacity defaults grow the
+legacy `Help_Template` (`Section_Vector(16)` inlining
+`Group_List(16)` of `Definition_List(128)`) about 8x; its by-value return in
+the legacy formatter path (`Help.Default_Template` → `Make_Config` →
+`Formatters.Format_Terminal`) overflowed the 64 MiB task stack on VSS only
+(the W2-RC line never ran VSS). No test assertion, fixture or expectation
+was changed; the comment records the reason. This is the only test edit.
+
+### GATE results (full re-run after the fix)
+
+1. Builds — `libs/cli` debug `alr build -- -f` and `alr build --release -- -f`:
+   both `Success`, **0 aclida compiler messages** (all warnings are
+   third-party deps + the pre-existing `shared.gpr` note); `libs/docgen`,
+   `libs/style`, `libs/reflow`, `libs/common`, `libs/aclida_terminal`: all
+   `Success`, 0 aclida warnings/errors.
+2. `run-all-backends.sh`: `ok` on all five — standard / wide_string /
+   wide_wide_string / vss / uxstring, **2049 tests each, 0 failed / 0
+   errors** (exit 0); both manifests restored.
+3. `run_e2e.sh --all-backends`: `TERM=dumb` — 136 `ok`, 4 `skip`, 0 `FAIL`;
+   `TERM=xterm-256color` — 136 `ok`, 4 `skip`, 0 `FAIL`; both exit 0.
+4. `gmake test`: cli **2049**, docgen 311, style 182, reflow 87, common 90,
+   terminal 28 — 0 failures / 0 errors (exit 0).
+5. `gmake validate-reqs`: exit 0 — `57 file(s): 0 error(s), 1 warning(s)`
+   then `0 error(s), 0 warning(s)`; `violations: 0`, 694 statements, map
+   regenerated; `gmake trace-check`: exit 0 — `code_inventory.json: 108
+   packages`, `test_inventory.json: 122 packages, 2602 checks`,
+   `52 file(s): 0 error(s), 0 warning(s)`; `gmake check-workflow`: exit 0.
+   The single validate warning remains the pre-existing `[W-RS3]` on
+   W2-RD's `llr_1_cmd.yaml:319`.
+
+### Open points
+
+- All five closed W2 lines are now integrated; no `track2/w2-*` line branch
+  remains to merge.
+- The production `Help_Template`/`Help_Config` by-value returns stay large
+  under the new capacities; only the AUnit harness stack was enlarged. A
+  future help redesign could shrink the legacy IR, but that is out of this
+  integration's scope.
