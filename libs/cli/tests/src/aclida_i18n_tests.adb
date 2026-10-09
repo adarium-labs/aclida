@@ -1377,6 +1377,103 @@ package body Aclida_I18n_Tests is
       I18n.Deactivate;
    end Test_Prerequisite_Callback_Params_In_Documented_Order;
 
+   --  @relation(FUNC-I18N-004)
+   --  The two value-comparison prerequisite kinds (metadata and environment
+   --  variable "equals") must carry the expected value as a THIRD template
+   --  parameter and must use their own msgid, distinct from the matching
+   --  presence-kind msgid.  Together this lets a translation name the
+   --  expected value and lets a translator tell the present check from the
+   --  equals check.  Tagged with the prerequisites default-message LLR
+   --  (llr_2_cmd_prerequisites.4).
+   procedure Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value (T : in out I18n_Test) is
+      --@covers llr_2_cmd_prerequisites.4 llr_16_i18n.4
+      pragma Unreferenced (T);
+      Command_Definition : Cmd.Command :=
+        Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context            : Ctx.Execution_Context := Make_Prereq_Context (Command_Definition);
+      Result             : Pri.Evaluation_Result;
+   begin
+      I18n.Deactivate;
+      I18n.Activate (Substituting_Translate'Access, To_String_Type ("fr"));
+
+      --  Metadata_Key_Equals: the expected value is the third parameter and
+      --  the msgid is the equals-specific template.
+      Reset_Recording;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Metadata_Value
+           (Key            => To_String_Type ("profile"),
+            Expected_Value => To_String_Type ("release")));
+      Context.Command_Definition := Command_Definition;
+      Result := Pri.Evaluate_All (Command_Definition, Context);
+
+      Assert (not Result.Satisfied, "A missing metadata value shall fail the prerequisite chain");
+      Assert
+        (To_Latin_1 (Last_Msgid) = "the command '{0}' requires the metadata '{1}' = '{2}'",
+         String'("The metadata-equals msgid shall be the value-bearing template, got '")
+         & To_Latin_1 (Last_Msgid)
+         & String'("'"));
+      Assert
+        (To_Latin_1 (Last_Msgid) /= "the command '{0}' requires the metadata key '{1}'",
+         "The metadata-equals msgid shall differ from the metadata-present msgid");
+      Assert (Last_Param_Count = 3, "The metadata-equals template shall carry exactly three parameters");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "deploy",
+         "Parameter 1 (command name) shall arrive first, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (2)) = "profile",
+         "Parameter 2 (metadata key) shall arrive second, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (3)) = "release",
+         "Parameter 3 (expected value) shall arrive third, AS-IS and unformatted");
+      Assert
+        (Ada.Strings.Fixed.Index (To_Latin_1 (Result.Error_Message), "release") > 0,
+         String'("The rendered metadata-equals failure shall name the expected value, got '")
+         & To_Latin_1 (Result.Error_Message)
+         & String'("'"));
+
+      --  Environment_Variable_Equals: same shape, its own msgid.  The name
+      --  is deliberately absent from any sane environment so the check
+      --  fails deterministically.
+      Command_Definition := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
+      Context := Make_Prereq_Context (Command_Definition);
+      Reset_Recording;
+      Cmd.Add_Prerequisite
+        (Command_Definition,
+         Pri.Require_Environment_Value
+           (Variable_Name  => To_String_Type ("ACLIDA_W2RE_ABSENT_MODE"),
+            Expected_Value => To_String_Type ("release")));
+      Context.Command_Definition := Command_Definition;
+      Result := Pri.Evaluate_All (Command_Definition, Context);
+
+      Assert (not Result.Satisfied, "A missing environment variable shall fail the prerequisite chain");
+      Assert
+        (To_Latin_1 (Last_Msgid) = "the command '{0}' requires the environment variable '{1}' = '{2}'",
+         String'("The environment-equals msgid shall be the value-bearing template, got '")
+         & To_Latin_1 (Last_Msgid)
+         & String'("'"));
+      Assert
+        (To_Latin_1 (Last_Msgid) /= "the command '{0}' requires the environment variable '{1}'",
+         "The environment-equals msgid shall differ from the environment-present msgid");
+      Assert (Last_Param_Count = 3, "The environment-equals template shall carry exactly three parameters");
+      Assert
+        (To_Latin_1 (Last_Params (1)) = "deploy",
+         "Parameter 1 (command name) shall arrive first, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (2)) = "ACLIDA_W2RE_ABSENT_MODE",
+         "Parameter 2 (variable name) shall arrive second, AS-IS and unformatted");
+      Assert
+        (To_Latin_1 (Last_Params (3)) = "release",
+         "Parameter 3 (expected value) shall arrive third, AS-IS and unformatted");
+      Assert
+        (Ada.Strings.Fixed.Index (To_Latin_1 (Result.Error_Message), "release") > 0,
+         String'("The rendered environment-equals failure shall name the expected value, got '")
+         & To_Latin_1 (Result.Error_Message)
+         & String'("'"));
+
+      I18n.Deactivate;
+   end Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value;
+
    --  @relation(FUNC-I18N-001)
    --  Identity goldens for the built-in value validators.  NOTE: the
    --  Max_Length golden has exactly one space before the 5 — the current
@@ -2058,6 +2155,10 @@ package body Aclida_I18n_Tests is
         (Caller.Create
            ("Test_Prerequisite_Callback_Params_In_Documented_Order",
             Test_Prerequisite_Callback_Params_In_Documented_Order'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value",
+            Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value'Access));
       S.Add_Test
         (Caller.Create ("Test_Validation_Pattern_Callback_Params", Test_Validation_Pattern_Callback_Params'Access));
 
