@@ -1,0 +1,184 @@
+# W2-INT report — integration of the closed W2 lines
+
+Branch `track2/w2-integration`, base `3810de6` (`track2/w1-integration`,
+W1 closed). Worker: codeur-pi, one attempt. Merges 1–4 in order, then the
+session-close gate. All gates green. No test was edited; no `track2/w2-*`
+line branch, `main`, lockfile or `config/*_config.*` was touched; nothing
+was rebased, squashed or pushed.
+
+`track2/w2-rc-help` is intentionally **not** merged (W2-RH re-review still
+running); its expected `.pot`-only conflict is deferred to a follow-up.
+
+## Merge commits (each `git merge --no-ff`)
+
+| # | Line | Commit | Conflict |
+|---|------|--------|----------|
+| 1 | `track2/w2-rj-validation-fatal` (W2-Q7, W2-RB, W2-RG, W2-RJ/RJ2/RJ3) | `83f96a7` | none (clean) |
+| 2 | `track2/w2-ra-hooks` (hook outcome API, C1/C4/C8/C9/C11 + Q11) | `bfdf7f6` | none (clean) |
+| 3 | `track2/w2-re-prereq-i18n` (prerequisite `*_Equals` value) | `49f6f1c` | `libs/cli/po/aclida_cli.pot` |
+| 4 | `track2/w2-rd-run-core` (finalization, nested Run, middleware) | `d865cd7` | `libs/cli/src/aclida-cli-commands-root_command.adb` |
+
+Each merge was built (`cd libs/cli && alr build`) before the next one
+started; merges 1, 2 and 3 compiled clean, merge 4 needed the semantic
+resolution below.
+
+## Conflicts and resolutions
+
+### 3. `libs/cli/po/aclida_cli.pot` (W2-RA × W2-RE)
+
+Never hand-merged. Took the `ours` side (the W2-RA catalogue) to unblock,
+then regenerated the whole catalogue after the last merge with
+`tools/i18n_extract/scripts/regen_pot.sh --no-build`. The extractor is not
+buildable in this environment (`tools/i18n_extract` fails linking the cached
+`langkit_support` object under `~/.local/share/alire`, outside the
+repository), so the already-built binary from the sibling worktree
+`/Users/heziode/.paseo/worktrees/17iq30tk/track2-w2-ra/tools/i18n_extract/bin/i18n_extract-main`
+was copied into the gitignored `tools/i18n_extract/bin/` (the same workaround
+the W2-RA report documents). Regeneration emitted
+`212 framework entries, 44 application-catalogue sites`; `--check` confirms
+the committed `.pot` is stable.
+
+The regenerated catalogue carries both lines' msgids:
+- W2-RA: `"a hook stopped the run at {0}"`, `"a hook at {0} reported an error: {1}"`;
+- W2-RE with the expected value: `"the command '{0}' requires the metadata '{1}' = '{2}'"`
+  and `"the command '{0}' requires the environment variable '{1}' = '{2}'"`
+  (the presence msgids stay, reachable from the present branches).
+
+### 4. `libs/cli/src/aclida-cli-commands-root_command.adb` (W2-RA × W2-RD) — SEMANTIC merge
+
+One overlapping region, in `Run_With_Argv`:
+- HEAD (W2-RA) had the pre-W2-RD globals-based body (`Run_Initialized` /
+  `Run_Finalized` / `Run_Skip_Finalize` / `Run_Last_Error`) with the new
+  `Outcome : Hks.Hook_Outcome` finalization;
+- W2-RD replaced that with the nested-Run gate and the `Current_Run` record.
+
+Resolution kept **W2-RD's structure** and applied **W2-RA's outcome API**:
+
+- kept the `Current_Run` record (no `Run_*` globals), the nested-Run gate
+  first in every `Run` overload, `Finalize_Run` on the normal path and
+  before the loud re-raise, the finalization claim before invoking the hooks
+  (exactly once), and the original-exception-wins rule;
+- changed `Finalize_Run`'s parameter `Outcome : Exit_Code` to
+  `Run_Outcome : Exit_Code` and the local to `Outcome : Hks.Hook_Outcome`;
+  `Execute_Hooks_At_Point` now takes `Outcome =>` instead of
+  `Aborted =>`, and an `Outcome_Error` is reported with
+  `Emit_Hook_Point_Warning (Hks.On_Finalize, Error_Msg)` while the exit code
+  is kept — so the warning fires on **both** finalize paths (it lives inside
+  `Finalize_Run`, which the re-raise handler also calls);
+- W2-RD's handler-path `On_Finalize` call site (inside `Run_Core`, before
+  diagnostics) already came through the merge with W2-RA's
+  `Outcome = Outcome_Error` → warning handling;
+- W2-RA's helper `Argument_Vector_Text` still referenced the global
+  `Run_Argv` that W2-RD removed; repointed it to `Current_Run.Argv` (same
+  value, W2-RD populated the record's `Argv`).
+
+A tree-wide grep found no remaining `Aborted`, `Run_Argv`,
+`Run_Pre_Hooks`/`Run_Post_Hooks`, `Pre_Hook_Vectors`/`Post_Hook_Vectors`
+or `*_Hook_Entry` symbol. The only `Aborted` hits are unrelated exit-code
+name strings in serialization/docgen tests.
+
+## Non-conflicting multi-line files reviewed (semantic check)
+
+Clean textual merges can still be semantically wrong; each file changed by
+more than one line was diffed against both parents and read:
+
+- `libs/cli/src/aclida-cli-execution.adb` (W2-RA × W2-RD): kept W2-RA's
+  `Hook_Outcome` wrapper/`Execute_Hooks_At_Point` signature, legacy-hook
+  registration through `Hks.Register_Legacy_*_Hook_In_Vector`, the
+  `On_Pre_Handler`/`On_Post_Handler` outcome classification and the
+  post-hook phase ordering, **and** W2-RD's sorted middleware registry
+  (`Insert_Middleware_Entry`), continuation flags (`Consumed`/`Activation`)
+  and save/restore of the nested `Chain_State`. Both sides present, no
+  `Run_Pre_Hooks`/`Run_Post_Hooks` residue.
+- `libs/cli/src/aclida-cli-commands-root_command.adb` (W2-RJ × W2-RA × W2-RD):
+  confirmed the W2-RJ validation/diagnostic additions
+  (`Rel_Conversion_Failed`, severity-routed diagnostics,
+  `Build_Unexpected_Argument` / `Build_Repeated_Option`), the W2-RA hook
+  call sites and the W2-RD `Current_Run` bookkeeping coexist.
+- `docs/requirements-migration-map.md` (W2-RA × W2-RD, auto-merged): not
+  hand-trusted — regenerated with `gmake validate-reqs` (see gate 5).
+- `libs/cli/po/aclida_cli.pot` (W2-RA × W2-RE): regenerated (above).
+- `libs/cli/src/aclida-cli-hooks.ads` / `hooks.adb` (W2-RA only) and
+  `libs/cli/src/aclida-cli-prerequisites.ads`/`adb` (W2-RE only): single-line
+  files, checked against their sole parent.
+
+## Tests touched
+
+None. The merge required no test edit: the W2-RA test assertions
+(`Hook_Outcome`) and the W2-RD tests (`aclida_captured_run_tests.adb`,
+`aclida_execution_tests.adb`) both build and pass unchanged on all five
+backends. No test was deleted, skipped or weakened.
+
+## GATE results
+
+### 1. Builds — zero compiler messages from aclida sources
+
+- `cd libs/cli && alr build -- -f`: `Success`, exit 0. 71 `warning:` lines,
+  all from dependency crates (`strings_edit`, `uxstrings`) plus the
+  pre-existing `shared.gpr:3:09: warning: there are no sources of language
+  "Ada" in this project` project-structure note; **none** matches
+  `aclida*.*warning:`/`error:`.
+- `cd libs/cli && alr build --release -- -f`: `Success`, same picture.
+- Other libraries built clean: `libs/docgen` (W2-RJ touched it), `libs/style`,
+  `libs/reflow`, `libs/common`, `libs/aclida_terminal` — all `Success`,
+  zero aclida warnings/errors.
+
+### 2. `libs/cli/tests/scripts/run-all-backends.sh` (5 backends)
+
+```
+ok: backend standard         — 2030 tests passed
+ok: backend wide_string      — 2030 tests passed
+ok: backend wide_wide_string — 2030 tests passed
+ok: backend vss              — 2030 tests passed
+ok: backend uxstring         — 2030 tests passed
+```
+
+0 failed assertions, 0 unexpected errors on every backend (exit 0).
+Both `alire.toml` manifests were restored by the script (tree clean).
+
+### 3. `tools/run_e2e.sh --all-backends`
+
+- `TERM=dumb`: exit 0 — 136 `ok`, 4 `skip` (scenarios pinned to a backend),
+  0 `FAIL`.
+- `TERM=xterm-256color`: exit 0 — 136 `ok`, 4 `skip`, 0 `FAIL`.
+
+### 4. Other test suites (`gmake test`, standard backend)
+
+| Crate | Tests | Failed | Errors |
+|---|---|---|---|
+| `libs/cli/tests` | 2030 | 0 | 0 |
+| `libs/docgen/tests` | 311 | 0 | 0 |
+| `libs/style/tests` | 182 | 0 | 0 |
+| `libs/reflow/tests` | 87 | 0 | 0 |
+| `libs/common/tests` | 90 | 0 | 0 |
+| `libs/aclida_terminal/tests` | 28 | 0 | 0 |
+
+`gmake test` exit 0.
+
+### 5. Requirements, traceability, workflow
+
+- `gmake validate-reqs`: exit 0 — `57 file(s): 0 error(s), 1 warning(s)`
+  then `0 error(s), 0 warning(s)`; `migration-check`: `violations: 0`,
+  `statements: 694 (hlr 117, llr 577)`, map regenerated;
+  `reqs trace`: `52 file(s): 0 error(s), 0 warning(s)`. The single warning
+  is `[W-RS3]` on `requirements/llr/llr_1_cmd.yaml:319` (statement 17 uses
+  three "shall"), new requirement text from W2-RD — a warning, not an error;
+  left as found per the "do not fix other waves' findings" rule.
+- `gmake trace-check`: exit 0 — `code_inventory.json: 107 packages, 0 checks
+  from 6 inventories`; `test_inventory.json: 122 packages, 2583 checks from
+  4 inventories`; `52 file(s): 0 error(s), 0 warning(s)`.
+- `gmake check-workflow`: exit 0 — `12 tasks, thin agents for 3 harnesses,
+  /dev twins in step, every cited gmake target resolves`.
+
+## Notes / open points
+
+- `track2/w2-rc-help` not merged by design; when asked, expect the `.pot`
+  conflict only and regenerate the catalogue again after that merge.
+- The regenerated `.pot` and `docs/requirements-migration-map.md` are
+  committed with merge 4 (`d865cd7`), not hand-merged.
+- The local, gitignored `tools/i18n_extract/bin/i18n_extract-main` (copied
+  from the `track2/w2-ra` worktree) is a build aid only and is not committed.
+- `gmake validate-reqs` grows the corpus to 694 statements (W2-RD's
+  `llr_1_cmd.yaml` / `llr_7_exit_codes.yaml`).
+- No behavior was added beyond a correct merge of the two sides; no SPARK
+  proof or coverage run was part of this packet.
