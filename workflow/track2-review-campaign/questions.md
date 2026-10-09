@@ -734,7 +734,7 @@ Recommendation: (A).
   result on the caller's stack), revert the `d842caa` runner-stack bump when
   no longer needed.
 
-## W2-RI re-review (orchestrator, 2026-10-09) — OPEN
+## W2-RI re-review (orchestrator, 2026-10-09) — ANSWERED (A21)
 
 Q21 — W2-RI (`5038ce5` + report `b2eb0fa` on `track2/w2-ri-outcomes`; 2052/2052
 x3 backends, e2e 28/28, validate-reqs, trace-check green, proof error set
@@ -759,3 +759,7 @@ represent an invalid state (small, same shape as `Parse_Result`); (B) make
 `Execution_Result` private with constructors + accessors (more API churn);
 (C) accept, P2.
 Recommendation: (A) as W2-RI2.
+
+- A21 (Q21, 2026-10-09): (A) → W2-RI2: the exit code lives in the variant part
+  of `Execution_Result` for the code-bearing statuses only; `Requested_Exit_Code`
+  removed; `Has_Exit_Code` is a function of `Status`.
