@@ -873,3 +873,22 @@ Recommendation: (A).
   records (32768 Annotations inline-encoded), discriminated records paying the
   heaviest variant, the backend x16 factor multiplying through nesting,
   by-value contracts, shipped test seams.
+
+## W2-RL3 re-review (orchestrator, 2026-10-10) — OPEN
+
+Q24 — W2-RL3 (`4c6566b`, `0cbb87b`, `46549e4`, report `2f5f919`; 2018 x5,
+e2e green) got DO NOT SHIP, 1 P1 — everything else PASSES (Terra re-ran the
+public-API probes in /tmp: `Section_Vector` not visible, seam file not found,
+positive build OK; merged-list release exactly once incl. exceptions, counter
+private; three `Constant_Reference` loops, no alias / lifetime risk;
+`Is_Built` lifecycle; docs and KI-040 accurate; standard suite 2018/2018).
+- W2-RL3-001 (P1, gate wiring): the compile probes
+  (`libs/cli/tests/scripts/check_help_surface.sh`, `tests/probe_help_surface`,
+  one positive + two negative) are MANUAL ONLY — not called by
+  `run-all-backends.sh`, `gmake test` or any gate; a future re-exposure of
+  `Section_Vector` or a shipped seam would pass the normal gate.
+Options: (A) a tiny W2-RL4: `run-all-backends.sh` calls
+`check_help_surface.sh <backend>` after each successful AUnit run (positive and
+both negatives mandatory), so the five-backend gate enforces it; re-run
+`run-all-backends.sh`; quick Terra check; (B) accept, P2.
+Recommendation: (A).
