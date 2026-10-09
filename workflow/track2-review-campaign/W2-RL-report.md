@@ -465,3 +465,262 @@ its A20 decision and appends the A22 note.  `gmake validate-reqs` regenerated
   composers keep the pre-existing `E0005` style-cache finding.
 * The `tools/i18n_extract/bin/i18n_extract-main` build aid is still local and
   gitignored, not committed.
+
+## W2-RL3
+
+Branch `track2/w2-rl-legacy-help`, base `4ac2109` (W2-RL2), packet `46a114d`.
+Worker: codeur-pi, one attempt.  Closes W2-RL-005 (P1, document-sized help
+types + shipped seams), W2-RL-006 (P2, enum-description docs) and W2-RL-007
+(P2, by-value custom-renderer/Layout contracts recorded), plus the human
+finding on `Render_Entries_With_Annotations` (per-render leak) and the
+by-value `Help_Section` copies in the renderer loops.
+
+### Commits
+
+| Commit | Subject |
+|---|---|
+| `4c6566b` | `refactor(cli): make the help section vector private; release the renderer merged list` |
+| `0cbb87b` | `test(cli): compile the help test seams in the test project; add release and precondition probes` |
+| `46549e4` | `docs: record the private help IR types, the by-value contracts and the A23 decisions` |
+
+The first commit also carries the already-staged `git mv` of the two seam
+units (old content) because `git mv` had staged the rename; the second commit
+rewrites their content.
+
+### 1. W2-RL-005 — the IR is fully private; the seams are not shipped
+
+`libs/cli/src/aclida-cli-help.ads`:
+
+* `Section_Vectors` (the formal-vector instance of `Help_Section`) and the
+  `Section_Vector` subtype moved from the visible part to the private part.
+  An application can no longer write
+  `S : Help.Section_Vector (Help.Max_Sections)` (12.07 MB standard / 30.98 MB
+  vss).  `Max_Sections` (a small constant) stays public.
+* The public custom-renderer view is unchanged: `Help_Section`,
+  `Section_Content`, `Section_Group`, `Definition_Entry`,
+  `Definition_List`, `Group_List`, `Annotation`, the enums and the arity
+  composers all stay public, because `Help_Section` (the frozen callback
+  parameter) is a public record whose components name them.  Moving
+  `Group_List`/`Definition_List` private would either break the full view of
+  the public `Help_Section` or change the frozen contract, so they stay and
+  the sizes are reported below (W2-RL-007).
+
+`libs/cli/src/aclida-cli-help-test_seam.{ads,adb}` and
+`libs/cli/src/aclida-cli-help-builder-test_seam.{ads,adb}` moved to
+`libs/cli/tests/src/` (same child-unit names).  A child unit compiled in the
+test project still sees its parent's private part, so both seams keep working,
+but `libs/cli/src` no longer contains them and the shipped library does not
+export them.  The tests grep and the trace inventories confirm the move (code
+inventory 108 -> 106 packages, test inventory 123 -> 125).
+
+`Help.Test_Seam` no longer exposes the private `Section_Vector`: its visible
+part names only public types and now offers `Section_Count`,
+`Section_Reference` (a `Help_Section_Access`), `Width`, `App_Name`,
+`Live_Document_Count` and the new `Live_Merged_List_Count`.  The four test
+files that read sections (`aclida_exit_code_tests`,
+`aclida_help_layout_tests`, `aclida_help_pipeline_tests`,
+`aclida_help_topic_tests`) were migrated (`Section_Vectors.Length/Element/
+First_Element` -> `Section_Count` / `Section_Reference (...).all`); no
+assertion changed.  Nothing in `libs/cli/src` referred to either seam, and no
+`implemented_by` / `--@covers` entry named them, so no trace reference needed
+fixing.
+
+### Largest remaining public help type per backend
+
+Measured by `libs/cli/tests/probe_help_surface` (byte sizes from `'Size`, on
+objects that are heap-allocated so the probe itself stays 8 MiB-safe):
+
+| backend | Help_Section | Group_List | Definition_List |
+|---|---:|---:|---:|
+| standard | 754,624 | 754,568 | 47,112 |
+| wide_string | 754,624 | 754,568 | 47,112 |
+| wide_wide_string | 754,624 | 754,568 | 47,112 |
+| uxstring | 951,776 | 951,688 | 59,400 |
+| vss | 1,936,448 | 1,936,264 | 120,840 |
+
+`Help_Section` (and its `Content_Group_List` component, `Group_List`) are the
+largest remaining public types; both exceed 1 MiB only on `vss`.
+`Help_Section` is the frozen custom-renderer parameter and `Group_List` is
+required to read `Help_Section.Content` in a custom renderer, so both stay
+public; the exposure is recorded as KI-040 (W2-RL-007).  `Definition_List`
+stays below 1 MiB on every backend.  No other public help / Root_Command /
+Command type is document-sized (the only document-sized type was the now
+private `Section_Vector`).
+
+### 3. W2-RL3 R3 — the merged-list leak is fixed and tested
+
+`Render_Entries_With_Annotations` (`aclida-cli-help-renderer.adb`) allocated
+`new Definition_List (Max_Entries_Per_Section)` through a local access type
+and never freed it: one leak per rendered entries section / group.  The list
+is now a non-constant local pointer released by a nested
+`Ada.Unchecked_Deallocation` instantiation exactly once on the normal path
+and in a `when others` handler that re-raises; a `Live_Merged_Lists` counter
+(private in `Help`, observed through the seam) is incremented on allocation
+and decremented on release.
+
+New tests in `aclida_help_pipeline_tests` (the seam's
+`Live_Merged_List_Count` pattern extended from `Live_Document_Count`):
+
+* `Test_Render_Releases_Merged_List_On_Normal_Path` — builds an example
+  section (the merged path), renders through `Generate_Help`, asserts the
+  counter is back to its baseline.
+* `Test_Render_Releases_Merged_List_On_Raising_Renderer` — adds an example,
+  sets an epilogue so a later section exists, installs the raising renderer
+  on `Section_Epilogue`, asserts the exception propagates and the counter is
+  back to its baseline.
+
+**Red-on-base evidence.**  On the exact `4ac2109` tree the new counter/seam do
+not exist (the migrated tests would not compile), so the red evidence uses
+the same code path as base: with the two `Free_Merged_List` calls disabled
+(the `4ac2109` behaviour) and the counter in place, both tests fail:
+
+```
+FAIL Test_Render_Releases_Merged_List_On_Normal_Path
+    Generate_Help must release the merged definition list (normal path)
+FAIL Test_Render_Releases_Merged_List_On_Raising_Renderer
+    Generate_Help must release the merged definition list when a later section renderer raises
+Failed Assertions: 2
+```
+
+Restoring the release turns both green (2018/2018 standard).
+
+### 4. W2-RL3 R4 — by-reference section access in the renderer
+
+The three loops over `Section_Vectors.Element (Doc.IR.Sections, I)` in
+`Shared_Options_Left_Width` and both `Render` overloads now bind
+`Section_Vectors.Constant_Reference (Doc.IR.all.Sections, I)` (the formal
+vector's `aliased Vector` API; `Help_Document_IR.Sections` is already
+`aliased`).  `Render_Section`'s internal `Sec` parameter is now
+`not null access constant Help_Section`, so a section is no longer copied
+per iteration (previously `Element` copied 754 KB / 1.9 MB, then the call
+copied again).  The custom-renderer callback still receives `Help_Section` by
+value, per the frozen contract.
+
+Other per-element copies reviewed and deliberately left: `Group_Vectors.
+Element` copies a `Section_Group` (~47 KB / 121 KB) per group — not a
+`Help_Section`/`Definition_List`; making it `Constant_Reference` would need
+`Section_Content.Groups` declared `aliased` (a public-view change) and the
+Layout primitives still take `Definition_List` by value (KI-040, W2-RL-007).
+
+### 5. W2-RL3 R5 — public compile-time probe
+
+`libs/cli/tests/probe_help_surface/`:
+
+* `help_surface_probe.gpr` + `src/help_surface_probe.adb` — an
+  application-style program that `with`s only the shipped library, drives the
+  public Builder/Renderer handle API (build + render + `Free`) and prints the
+  public type sizes.  All measurement objects are heap-allocated so the probe
+  runs on the default stack; the 8 MiB task probes in the AUnit suite remain
+  the stack guarantee on every backend (`Test_Production_Help_Fits_8MiB_Stack`,
+  `Test_Builder_Renderer_Handle_Fits_8MiB_Stack`, both green in the 2018).
+* `help_surface_negative.gpr` with two sources selected by the
+  `NEGATIVE_MAIN` scenario variable:
+  * `help_surface_negative_section.adb` -> `"Section_Vector" is not a visible
+    entity of "Help"`;
+  * `help_surface_negative_seam.adb` -> `file
+    "aclida-cli-help-test_seam.ads" not found` (the unit is not shipped).
+* `tests/scripts/check_help_surface.sh` builds/runs the positive probe and
+  asserts both negative probes fail with the expected markers.
+
+Result on all five backends: positive build + render (`rendered_bytes=173`)
+and both negative rejections pass (see the size table above).
+
+### 6. W2-RL3 R6 — `Is_Built` precondition on Render
+
+* `Help.Is_Built (Document)` is a new public query (`Document.IR /= null`).
+* `Help.Free` documents that `Is_Built` is False afterwards (a postcondition
+  on the `SPARK_Mode => Off` deallocator is rejected by GNAT, so the release
+  tests assert it instead).
+* `Help.Builder.Build_Help_Document` carries
+  `with Post => Aclida.CLI.Help.Is_Built (Document)`.
+* Both `Help.Renderer.Render` overloads carry
+  `with Pre => Aclida.CLI.Help.Is_Built (Doc)`.
+* Tests `Test_Render_Unbuilt_Handle_Assertion` and
+  `Test_Render_Freed_Handle_Assertion` assert `Is_Built` before/after `Free`
+  and that `Render` raises `Assertion_Error` on an unbuilt and on a freed
+  handle.
+
+### 7. W2-RL-006 — enum-value-descriptions docs
+
+`docs/tech-specs/enum-value-descriptions.md`: the affected-package row, the
+section-5.1 transport paragraph, the section-5.3 layout block and the
+implementation table now name `Help.Builder` / `Help.Renderer` (and
+`Renderer.Render_Detailed_Block`) as the pipeline that renders the detailed
+allowed-values block; the deleted `Format_Argument` / `Format_Option_Or_Flag`
+excerpts are explicitly labelled the historical baseline.  The grep for
+`Format_Argument`, `Format_Option_Or_Flag`, `Help.Formatters`, `Help_Template`,
+`Help_Config`, `Help_Text`, `Generate_Help (Registry` in `docs/` now returns
+only locally-historical matches (the `Help.Formatters` deletion rows in
+`help-pipeline-redesign.md`, the dated notes in ADR-0011/ADR-0019 and the
+explicit addendum in `enum-value-descriptions.md`), plus unrelated
+`Default_Help_Config` / `Diagnostics.Add_Help` occurrences.
+
+### 8. W2-RL-007 — known issue
+
+`docs/known-issues.md` gains KI-040: the custom-renderer contract passes
+`Help_Section` and `Help.Layout` passes `Definition_List` by value (sizes per
+backend), GNAT passes `in` parameters by reference but that is not a language
+guarantee, the document-sized `Section_Vector` was made private under the same
+review, and a help-extension-contract v2 design episode (tech-spec amendment
++ ADR, human gate) is scheduled after W2 and before W3.
+
+### Gate results (final tree)
+
+1. **Builds**
+   * `libs/cli`: `alr build` -> Success, zero aclida warnings/errors;
+     `ACLIDA_BUILD_MODE=release alr build --release` -> Success.
+   * Every example and every other library crate builds (driven by
+     `run_e2e.sh --all-backends`).
+
+2. **Tests, all backends** — `libs/cli/tests/scripts/run-all-backends.sh`:
+   ```
+   ok  standard
+   ok  wide_string
+   ok  wide_wide_string
+   ok  vss
+   ok  uxstring
+   ```
+   each `2018` tests, `Failed Assertions: 0`, `Unexpected Errors: 0`
+   (W2-RL2: 2014; +4 new tests).
+
+3. **E2E** — `TERM=dumb tools/run_e2e.sh --all-backends`: exit 0 —
+   136 `ok`, 4 `skip` (backend-pinned), 0 `FAIL`.  No output change, so no
+   golden changed.
+
+4. **`gmake test`, `gmake validate-reqs`, `gmake trace-check`, `gmake check-workflow`**
+   * `gmake test`: exit 0 — cli 2018 / docgen 311 / style 182 / reflow 87 /
+     common 90 / terminal 28, all `Failed Assertions: 0`, `Unexpected
+     Errors: 0`.
+   * `gmake validate-reqs`: exit 0 — `57 file(s): 0 error(s), 1 warning(s)`
+     (pre-existing `W-RS3` on `llr_1_cmd.yaml:319`); migration
+     `violations: 0`, `statements: 694 (hlr 117, llr 577)`;
+     `reqs trace: 52 file(s): 0 error(s), 0 warning(s)`.
+   * `gmake trace-check`: exit 0 — `code_inventory.json: 106 packages, 0
+     checks` (W2-RL2: 108 — the two seam packages left the library);
+     `test_inventory.json: 125 packages, 2571 checks` (W2-RL2: 123/2567 — the
+     two seam packages plus four new test routines); 52 files, 0 errors.
+   * `gmake check-workflow`: exit 0 — `12 tasks, thin agents for 3 harnesses,
+     /dev twins in step, every cited gmake target resolves`.
+   * `.pot` — `tools/i18n_extract/scripts/regen_pot.sh --check --no-build`:
+     "up to date".  29 insertions / 29 deletions, all `#:` source-line
+     references; no msgid/msgctxt changed.
+
+5. **`tools/prove.sh cli`** — still red, as KI-039, with exactly the two
+   pre-existing `E0005` errors on `aclida-cli-help.ads:416`
+   (`Get_Arity_Description`) and `:437` (`Get_Option_Arity_Description`), the
+   same two W2-RL2 recorded for `fab9c42`.  **No new unproved check is
+   reported**: the run stops dispatching at those two spec errors, and the new
+   `SPARK_Mode => On` `Is_Built` query adds no error of its own (it reads only
+   the private access component); `Free`, the merged-list allocation and the
+   seams carry `SPARK_Mode => Off`.
+
+### Open points
+
+* `Group_List` (and therefore `Help_Section`) still exceeds 1 MiB on `vss`
+  (1.94 MB): it is part of the frozen custom-renderer view of
+  `Help_Section.Content`; recorded as KI-040.  Making it private would change
+  the contract.
+* `Help.Layout` still takes `Definition_List` by value and the custom-renderer
+  callback still takes `Help_Section` by value; the v2 design episode covers
+  by-reference access (KI-040).
+* `libs/cli` still does not pass GNATprove (KI-039).
