@@ -801,11 +801,12 @@ description:
   34:
     text: |-
       The documentation tool shall render one bullet (``.IP \(bu 2``) per
-      constraint whose text is ``[<id>: ]<sentence>[ (warning)]`` derived from
-      the constraint's kind, members and condition/effect trees only — with
-      argument references in bold, literal values in italic, the list
-      connectors ``A, B and C`` and ``A, B, C``, the warning marker only for
-      ``warning`` severity, and a custom message on a second ``Reported as:``
+      constraint whose text is ``[<id>: ]<sentence>[ (warning)| (fatal)]``
+      derived from the constraint's kind, members and condition/effect trees
+      only — with argument references in bold, literal values in italic, the
+      list connectors ``A, B and C`` and ``A, B, C``, the ``(warning)`` marker
+      only for ``warning`` severity and the ``(fatal)`` marker only for
+      ``fatal`` severity, and a custom message on a second ``Reported as:``
       line — and read an undescribable node as ``(not describable)``
       without making the renderer fail.
 
@@ -824,7 +825,7 @@ description:
       legacy_parent: [FUNC-MAN-008, REQ-IRJSON-021]
       priority: should
       status: implemented
-      decision: "split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors; amended: Track 2 A14 (Q14 / RRJ-F3) — the severity marker covers the fatal level next to warning"
+      decision: "split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors; amended: Track 2 A14 (Q14 / RRJ-F3) — the severity marker covers the fatal level next to warning; amended: Track 2 A18 (Q18 / RRJ2-F1) — the text pattern names the (fatal) marker"
 
   # --- REQ-MAN-013 (split: reader) ---
   35:
