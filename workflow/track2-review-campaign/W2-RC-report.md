@@ -725,3 +725,168 @@ obj/analysis/code_inventory.json: 107 packages, 0 checks from 6 inventories
   `Warnings (Off)`, masking handlers or `Ada.Text_IO`.
 - No test deleted, skipped or weakened; the T1/T2 routines were shown red on
   `74bda9f` before the fix.
+
+## W2-RH2
+
+Remediation packet W2-RH2 (A19), branch `track2/w2-rc-help`, base `a7fd355`
+(W2-RH) + the packet commit `b686475`. Worker: codeur-pi, fresh context, ONE
+attempt. Tests first for R1/R2 (red on `a7fd355`, then fixed); the R3 tests pin
+current behavior through the new seam; R4/R5 text and contract only.
+
+- R1 (sol:F8 incomplete / W2RH-R1) legacy display-width labels — **fixed**
+- R2 (sol:F9 incomplete / W2RH-R2) short-only optional suffix — **fixed**
+- R3 (A16 / W2RH-R3) overflow-routing seam, limits 1 and 2 — **tested**
+- R4 (N2 / W2RH-R4) `not null` root + truthful contract — **fixed**
+- R5 (W2RH-R5) `llr_17_env.20` decision citation — **fixed**
+
+### Commits
+
+| Commit | Item |
+|---|---|
+| `8ca7eeb` | `fix(help): display-width legacy labels and short-only optional suffix (R1/R2)` |
+| `9ab2c7c` | `test(help): overflow-routing seam with group limits 1 and 2 (R3)` |
+| `1f873ab` | `docs(help): non-null Build_Help_Document root and truthful contract (R4)` |
+| `acad5c0` | `docs(req): cite Track 2 A7 in llr_17_env.20 meta.decision (R5)` |
+
+### R1 — every legacy help label gutter uses display width
+
+`Render_Allowed_Block` still measured its allowed-value label gutter and pad
+with `Length`; the same byte/code-unit measurement remained in the public
+legacy formatters.  All label measurements now use
+`Aclida.Style.Visible_Width`:
+
+| File | Measurement fixed |
+|---|---|
+| `libs/cli/src/aclida-cli-help.adb` | `Render_Allowed_Block` gutter + pad (2x); `Format_Argument` left column; `Format_Option_Or_Flag` and `Format_Flag` `Unstyled_Len`; registry `Generate_Help` option `Col` and subcommand gutter |
+| `libs/cli/src/aclida-cli-help-formatters.adb` | `Build_Option_Column` `Plain_Len`; `Build_Subcommands_Section_Buffer` subcommand gutter |
+
+A fresh grep of the help paths leaves `Length` only in emptiness checks
+(`Length (X) > 0`) and structural parsing/word-wrap (`Wrap_Text`,
+`Parse_Left_Column`, `Style_Placeholder_Token`), not in any label gutter.
+
+Test (`aclida_help_layout_tests.adb`, tag `llr_12_help.15`):
+
+- `Test_Legacy_Allowed_Block_Wide_Labels` — a constrained-enumeration
+  argument with labels `a`, U+754C (CJK, width 2) and `e`+U+0301 (combining,
+  width 1) is rendered through the public legacy `Help.Format_Argument`; the
+  three descriptions must start at the same display column.
+
+Red on `a7fd355` (the current base for these paths, before the fix):
+
+```
+FAIL Help layout: ... : R1: legacy Render_Allowed_Block aligns wide/combining labels
+    legacy Render_Allowed_Block: wide/combining labels must align with ASCII, got 88/ 87/ 86
+    at aclida_help_layout_tests.adb:675
+```
+
+### R2 — short-only optional-value option keeps its suffix
+
+`Build_Left_Column`'s optional-value, short-only branch returned the
+hard-coded `-x[=<VALUE>]`, dropping the `Suffix_ST` that the long form and
+the non-optional short-only form carry.  It now returns
+`-x[=<VALUE` & `Suffix_ST` & `>]`, keeping the `VALUE` fallback name
+(tech spec Q5).
+
+Test (`aclida_help_layout_tests.adb`, tag `llr_12_help.15`):
+
+- `Test_Short_Only_Optional_Value_Keeps_Placeholder` — a short-only
+  optional-value option renders `-x[=<VALUE>]`; a short-only repeatable one
+  renders `-y[=<VALUE…>]`.
+
+Red on `a7fd355`:
+
+```
+FAIL Help layout: ... : R2: short-only optional-value option keeps its <VALUE> placeholder
+    a short-only repeatable optional-value option must keep its placeholder and suffix: ...
+  -y[=<VALUE>]   Yank  (repeatable)
+    at aclida_help_layout_tests.adb:739
+```
+
+### R3 — overflow routing at group limits 1 and 2
+
+`Append_Group_Entry` now takes `Limit : Positive` defaulting to
+`Max_Groups_Per_Section` (`with Pre => Limit <= Max_Groups_Per_Section`); the
+`Group_List` capacity stays the compile-time configuration constant.  All
+routing comparisons derive from `Limit`; every production caller keeps the
+default, so production behavior is unchanged.
+
+**Seam design choice.**  The packet offered a child package, a body-visible
+test hook, or two config-only test crates.  The seam is a **private**
+declaration in `aclida-cli-help-builder.ads` re-exported by the internal child
+package `Aclida.CLI.Help.Builder.Test_Seam` (spec + body, `SPARK_Mode => Off`)
+with the same profile and precondition.  This keeps the parent's advertised
+public surface free of the seam (option A) and avoids a second build
+configuration (option B) or an untested P2 note (option C).  The extra unit is
+two tiny files; `Test_Seam` always passes `Limit` explicitly.
+
+Tests (`aclida_help_layout_tests.adb`, tags `llr_12_help.8 llr_12_help.15`),
+green once the seam exists (they exercise the existing routing):
+
+- `Test_Overflow_Seam_Limit_Two` — one normal category, then a second →
+  overflow group created (`Is_Overflow`, overflow title), the first group
+  untouched; a third category and a late literal / I18n-translated
+  `Other options` category are routed into that overflow group.
+- `Test_Overflow_Seam_Limit_One` — the single group is retitled to the
+  overflow title and flagged `Is_Overflow`, documented in the test as the
+  accepted behavior; a late overflow-titled category lands in it.
+- `Test_Overflow_Seam_Collision_Before_Overflow` — at limit 2 an early
+  `Other options` category is a normal group (`Is_Overflow = False`), distinct
+  from the overflow group created later.
+- `Test_Overflow_Seam_Collision_Before_Overflow_Translated` — the same, with
+  `Weird` resolved to `Other options` through the test translation seam.
+
+### R4 — non-null build root, truthful contract
+
+`Build_Help_Document`'s `Root_Cmd` is now `not null Root_Command_Access`, so a
+public call can no longer dereference a null root.  The comment states the
+real flow: `Command_Id` must be a registered command, otherwise the body's
+`Cmd.Get_Command` precondition (`Natural (Id) <= Command_Count (Registry)`)
+fails with `Assertion_Error`; the production caller always passes a registered
+Id.  No `Pre` aspect is claimed.
+
+Deviation: the packet said `not null` is expressible through the existing
+`limited with`, but GNAT rejects `not null` on a type seen only through a
+limited view (`"not null" allowed only for an access type`).  The spec now
+`with`s `Aclida.CLI.Commands.Root_Command` directly — no cycle, since
+Root_Command only `with`s `Aclida.CLI.Help`, never Builder — and the body's
+now-redundant with clause was removed.  No behavior change; the whole library
+and suite still build and pass.
+
+### R5 — `llr_17_env.20` decision citation
+
+The `meta.decision` keeps its `split:` rationale and appends
+`Track 2 W2-RH N4 (A7): the uncategorised group renders first (clap-like
+order), the text corrected to match Sort_Groups`.  The regenerated
+`docs/requirements-migration-map.md` is committed with it.
+
+### GATE
+
+1. `cd libs/cli && alr build` — **PASS** (`Success: Build finished in 9.81
+   seconds`).  Only the pre-existing `shared.gpr: ... no sources of language
+   "Ada"` project warning; no compiler message from the changed units
+   (forced recompile of the six touched sources + dependents).
+2. `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` —
+   **PASS** (`Total Tests Run: 1999`, `Successful Tests: 1999`,
+   `Failed Assertions: 0`, `Unexpected Errors: 0`; 1995 on the pre-R1/R2 base
+   + 4 new routines).
+3. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` —
+   **PASS** (`ok: backend uxstring — 1999 tests passed`; `ok: backend
+   wide_wide_string — 1999 tests passed`).
+4. `TERM=dumb tools/run_e2e.sh` — **PASS** 28/28 scenarios `ok`; no golden
+   updated (R1/R2 produce identical ASCII output; the seam is test-only).
+5. `gmake validate-reqs` — **PASS** (`57 file(s): 0 error(s), 0 warning(s)`;
+   migration `violations: 0`; trace chain `52 file(s): 0 error(s), 0
+   warning(s)`).  `gmake trace-check` — **PASS** (`52 file(s): 0 error(s), 0
+   warning(s)`; test inventory 122 packages / 2551 checks).
+
+### DO NOT compliance
+
+- Overflow policy, `Is_Overflow` identity, group order, hooks, validation,
+  execution/Run untouched; every production `Append_Group_Entry` caller keeps
+  the default limit.
+- Legacy help surface kept; no config/`alire`/lockfile changed; the
+  run-all-backends script restored both manifests (`git status` clean).
+- No merge/rebase/push; nothing outside the repository modified.
+- No `pragma Assume`, `Annotate ... Assume`, suppressed checks,
+  `Warnings (Off)`, masking handlers or `Ada.Text_IO`.
+- No test deleted, skipped or weakened; R1/R2 were shown red before the fix.
