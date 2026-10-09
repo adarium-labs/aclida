@@ -1,7 +1,7 @@
 # Track 2 — orchestrator handoff (2026-10-09)
 
 Read this first in a NEW orchestrator session (the previous session exceeded its context
-budget). Authoritative run state: `plan.md`, `questions.md` (A1-A20), `W1-triage.md`,
+budget). Authoritative run state: `plan.md`, `questions.md` (A1-A21), `W1-triage.md`,
 `W2-triage.md` on branch `track2/w2-review`. Nothing is merged to `main`.
 
 ## Done
@@ -44,7 +44,7 @@ State 2026-10-09 (later):
   `track2/w2-rl-legacy-help` off `482a8bd` (worktree `track2-w2-rl`, workspace
   `wks_ede8576042128bf4`, packet `W2-RL-packet.md` on `track2/w2-review`): agent
   ffb2de67-c2f0-4889-a0f0-7982a4a194c2.
-- W2-RI done on `track2/w2-ri-outcomes` (`5038ce5` + report `b2eb0fa`; 2052/2052 x3, e2e 28/28,
+- W2-RI on `track2/w2-ri-outcomes` (`5038ce5` + report `b2eb0fa`) re-review DO NOT SHIP (Q21: exit code not tied to status) → A21 → W2-RI2 packet `fb99b4d`, agent 7e05d914-e6d1-4f14-8ef3-c10a5448e271 (W2-RI gate was: 2052/2052 x3, e2e 28/28,
   proof error set unchanged) — Terra re-review running: 53524c9a-d05b-4b33-8863-f48ecf15d399.
 - Next: when both SHIP, merge W2-RI and W2-RL into `track2/w2-integration` (expect conflicts
   only if both touched `docs/features.md` / migration map / `.pot`), full session-close gate,
