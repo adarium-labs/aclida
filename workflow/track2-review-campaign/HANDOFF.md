@@ -1,7 +1,7 @@
 # Track 2 — orchestrator handoff (2026-10-09)
 
 Read this first in a NEW orchestrator session (the previous session exceeded its context
-budget). Authoritative run state: `plan.md`, `questions.md` (A1-A21), `W1-triage.md`,
+budget). Authoritative run state: `plan.md`, `questions.md` (A1-A22), `W1-triage.md`,
 `W2-triage.md` on branch `track2/w2-review`. Nothing is merged to `main`.
 
 ## Done
@@ -42,7 +42,7 @@ State 2026-10-09 (later):
   (P1 AoRTE: legacy help IR 12-31 MB by value → `Storage_Error` on an 8 MiB stack; production
   `--help` safe, heap) → Q20 → A20: delete the legacy help surface → W2-RL running on
   `track2/w2-rl-legacy-help` off `482a8bd` (worktree `track2-w2-rl`, workspace
-  `wks_ede8576042128bf4`, packet `W2-RL-packet.md` on `track2/w2-review`) — done: `152fe08` code, `47a5961` reqs, report `005af7d` + `fab9c42` (gate green: 5 backends 2011 each, e2e 136 ok / 4 skip both TERM, runner stack back to 64 MiB, 8 MiB `--help` probe on every backend); Terra re-review running 9a9409a0-d36e-4bb8-88cd-66c0a8bf8d58; worker
+  `wks_ede8576042128bf4`, packet `W2-RL-packet.md` on `track2/w2-review`) — done: `152fe08` code, `47a5961` reqs, report `005af7d` + `fab9c42` (gate green: 5 backends 2011 each, e2e 136 ok / 4 skip both TERM, runner stack back to 64 MiB, 8 MiB `--help` probe on every backend); Terra re-review 9a9409a0 DO NOT SHIP (Q22: leak on exception, public 12 MB Help_Document) → A22 opaque owning handle → W2-RL2 packet `a42cf1a`, agent 8d668709-f0ea-4f3d-ae3f-c9a8363c5edb; W2-RL worker
   ffb2de67-c2f0-4889-a0f0-7982a4a194c2.
 - W2-RI on `track2/w2-ri-outcomes` (`5038ce5` + report `b2eb0fa`) re-review DO NOT SHIP (Q21: exit code not tied to status) → A21 → W2-RI2 `f521992` + report `232b377` Terra re-review SHIPS, no finding → **W2-RI line closed** (head `232b377`; W2-RI gate was: 2052/2052 x3, e2e 28/28,
   proof error set unchanged) — Terra re-review running: 53524c9a-d05b-4b33-8863-f48ecf15d399.
