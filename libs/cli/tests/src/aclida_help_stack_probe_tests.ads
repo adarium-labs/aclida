@@ -8,13 +8,15 @@
 --  Package: Aclida_Help_Stack_Probe_Tests
 --
 --  Purpose:
---    Guard the AoRTE regression that Track 2 / W2-RL fixed (A20): the help
---    IR is 12-31 MB, so the production --help path must never place it on
---    the caller's stack.  This suite runs the full Run (Root, Argv) path for
---    the root and for a sub-command inside a task whose stack is limited to
---    8 MiB (the default main-thread stack on macOS and the reviewer's probe
---    budget), with categories so the Options section carries groups and
---    entries.
+--    Guard the AoRTE regression that Track 2 / W2-RL fixed (A20) and the
+--    opaque-handle design of W2-RL2 (A22): the help IR is 12-31 MB, so
+--    neither the production --help path nor the public Builder / Renderer
+--    handle API may place it on the caller's stack.  This suite runs the
+--    full Run (Root, Argv) path for the root and for a sub-command inside a
+--    task whose stack is limited to 8 MiB (the default main-thread stack on
+--    macOS and the reviewer's probe budget), with categories so the Options
+--    section carries groups and entries, and drives Help.Builder +
+--    Help.Renderer over an owning handle on the same 8 MiB budget.
 --
 --  Design Notes:
 --    A task with Storage_Size => 8 * 1024 * 1024 is used rather than an

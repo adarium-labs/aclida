@@ -20,6 +20,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
+with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Context;
@@ -33,6 +34,7 @@ package body Aclida_Help_Topic_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
+   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Hks renames Aclida.CLI.Hooks;
    package Ctx renames Aclida.CLI.Context;
@@ -127,10 +129,10 @@ package body Aclida_Help_Topic_Tests is
    --  Helper: find the position (1-based) of a section kind in a built
    --  document; 0 when the section is absent.
    function Find_Section (Doc : Help.Help_Document; Kind : Help.Section_Kind) return Natural is
-      Count : constant Natural := Natural (Help.Section_Vectors.Length (Doc.Sections));
+      Count : constant Natural := Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all));
    begin
       for Index in 1 .. Count loop
-         if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Kind then
+         if Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Index).Kind = Kind then
             return Index;
          end if;
       end loop;
@@ -706,7 +708,7 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before content checks");
       declare
-         Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
+         Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Pos);
       begin
          Assert
            (Sec.Content.Kind = Help.Content_Definition_List,
@@ -745,7 +747,7 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before order checking");
       declare
-         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
+         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Pos);
          Entry1 : Help.Definition_Entry;
          Entry2 : Help.Definition_Entry;
       begin
@@ -818,7 +820,7 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "A visible topic must keep the section present");
       declare
-         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
+         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Pos);
          Entry1 : Help.Definition_Entry;
       begin
          Assert

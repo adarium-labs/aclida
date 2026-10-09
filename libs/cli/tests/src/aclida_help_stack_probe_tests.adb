@@ -17,6 +17,9 @@ with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Help;
+with Aclida.CLI.Help.Builder;
+with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
@@ -137,6 +140,47 @@ package body Aclida_Help_Stack_Probe_Tests is
          "sub-command --help must succeed on an 8 MiB stack and render its own Usage line");
    end Test_Production_Help_Fits_8MiB_Stack;
 
+   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-002)
+   procedure Test_Builder_Renderer_Handle_Fits_8MiB_Stack (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.1
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := New_App;
+      Ok        : Boolean := False;
+      Non_Empty : Boolean := False;
+   begin
+      --  The public Builder / Renderer handle API, driven directly on an
+      --  8 MiB task stack.  The handle is small; the 12-31 MB IR lives on
+      --  the heap, so no Storage_Error may be raised (A22).
+      declare
+         task Probe
+           with Storage_Size => 8 * 1024 * 1024;
+         task body Probe is
+            Document : Aclida.CLI.Help.Help_Document;
+            Text     : String_Type;
+         begin
+            Aclida.CLI.Help.Builder.Build_Help_Document
+              (Root_Cmd   => App,
+               Command_Id => Root.Get_Command_Id (App),
+               Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+               Use_Path   => False,
+               Width      => 80,
+               Document   => Document);
+            Text := Aclida.CLI.Help.Renderer.Render (Document);
+            Non_Empty := Length (Text) > 0;
+            Aclida.CLI.Help.Free (Document);
+            Ok := True;
+         exception
+            when Storage_Error =>
+               Ok := False;
+         end Probe;
+      begin
+         null;
+      end;
+
+      Assert (Ok, "the public Builder/Renderer handle API must not overflow an 8 MiB task stack (A22)");
+      Assert (Non_Empty, "the Builder/Renderer handle probe must render non-empty help");
+   end Test_Builder_Renderer_Handle_Fits_8MiB_Stack;
+
    ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
@@ -147,6 +191,10 @@ package body Aclida_Help_Stack_Probe_Tests is
    begin
       Add_Routine
         (T, (Test_Production_Help_Fits_8MiB_Stack'Access, AUnit.Format ("A20: production --help fits an 8 MiB stack")));
+      Add_Routine
+        (T,
+         (Test_Builder_Renderer_Handle_Fits_8MiB_Stack'Access,
+          AUnit.Format ("A22: public Builder/Renderer handle fits an 8 MiB stack")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

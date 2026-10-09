@@ -24,6 +24,7 @@ with Aclida.CLI.Command.Serialization;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Builder.Test_Seam;
+with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.Parser;
@@ -38,6 +39,7 @@ package body Aclida_Help_Layout_Tests is
    package Args renames Aclida_Occurrence_Test_Support.Args;
    package Cmd renames Aclida_Occurrence_Test_Support.Cmd;
    package Strs renames Aclida_Occurrence_Test_Support.String_Args;
+   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Ser renames Aclida.CLI.Command.Serialization;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Help renames Aclida.CLI.Help;
@@ -230,9 +232,9 @@ package body Aclida_Help_Layout_Tests is
    --  ("" when no entry matches).
    function Group_Title_Of_Option (Doc : Help.Help_Document; Token : String) return String is
    begin
-      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
          declare
-            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
+            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, S);
          begin
             if Sec.Kind = Help.Section_Options and then Sec.Content.Kind = Help.Content_Group_List then
                for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
@@ -259,9 +261,9 @@ package body Aclida_Help_Layout_Tests is
    --  column (used for the Environment variables overflow marker).
    function Doc_Has_Group_Entry (Doc : Help.Help_Document; Token : String) return Boolean is
    begin
-      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
          declare
-            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
+            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, S);
          begin
             if Sec.Content.Kind = Help.Content_Group_List then
                for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
@@ -290,9 +292,9 @@ package body Aclida_Help_Layout_Tests is
    function Group_Containing (Doc : Help.Help_Document; Token : String) return Help.Section_Group is
       Empty_Group : Help.Section_Group;
    begin
-      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
          declare
-            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
+            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, S);
          begin
             if Sec.Kind = Help.Section_Options and then Sec.Content.Kind = Help.Content_Group_List then
                for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop

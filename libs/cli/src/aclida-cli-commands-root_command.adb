@@ -26,7 +26,6 @@ with Ada.Containers.Vectors;
 with Ada.Directories;
 with Ada.Exceptions;
 with Ada.Streams.Stream_IO;
-with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.AST;
@@ -76,13 +75,6 @@ package body Aclida.CLI.Commands.Root_Command is
    package Ser renames Aclida.CLI.Command.Serialization;
    package Ari renames Aclida.CLI.Arity;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
-
-   --  Heap ownership for the help IR: the document is 12-31 MB, so it is
-   --  allocated here (never returned by value) and freed after rendering
-   --  (Track 2 / W2-RL A20).
-   type Help_Document_Access is access Aclida.CLI.Help.Help_Document;
-   procedure Free_Help_Document is new
-     Ada.Unchecked_Deallocation (Aclida.CLI.Help.Help_Document, Help_Document_Access);
 
    use type Ada.Containers.Count_Type;
    use type AST.AST_Node_Kind;
@@ -2534,28 +2526,56 @@ package body Aclida.CLI.Commands.Root_Command is
 
    --  String_Type overloads (new pipeline — thin wrappers)
 
+   --  One factored pipeline for every Generate_Help overload: build into an
+   --  owning handle, activate the I18n seam, render, and release the heap IR
+   --  on every path — normal and exceptional (build, Activate, render, or an
+   --  application section renderer that raises).  The original exception
+   --  propagates unchanged after the release, and Free is idempotent so no
+   --  path releases twice (Track 2 / A22, W2-RL2 R1).
+   function Generate_Help_Core
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path;
+      Use_Path   : Boolean;
+      Width      : Positive) return String_Type
+   is
+      Document : Aclida.CLI.Help.Help_Document;
+      Result   : String_Type;
+   begin
+      begin
+         Aclida.CLI.Help.Builder.Build_Help_Document
+           (Root_Cmd   => Root_Cmd,
+            Command_Id => Command_Id,
+            Path       => Path,
+            Use_Path   => Use_Path,
+            Width      => Width,
+            Document   => Document);
+         --  Pipeline-entry seam activation (FUNC-I18N-003): the root's
+         --  callback + effective locale become the process-wide active seam
+         --  (null Translator = identity, byte-identical default).
+         --  @relation(FUNC-I18N-003)
+         Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
+         Result := Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd);
+      exception
+         when others =>
+            Aclida.CLI.Help.Free (Document);
+            raise;
+      end;
+      Aclida.CLI.Help.Free (Document);
+      return Result;
+   end Generate_Help_Core;
+
    function Generate_Help
      (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
    is
-      Doc    : Help_Document_Access;
-      Result : String_Type;
    begin
-      Doc := new Aclida.CLI.Help.Help_Document;
-      Aclida.CLI.Help.Builder.Build_Help_Document
-        (Root_Cmd   => Root_Cmd,
-         Command_Id => Root_Cmd.Root_Id,
-         Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-         Use_Path   => False,
-         Width      => Width,
-         Document   => Doc.all);
-      --  Pipeline-entry seam activation (FUNC-I18N-003): the root's
-      --  callback + effective locale become the process-wide active seam
-      --  (null Translator = identity, byte-identical default).
-      --  @relation(FUNC-I18N-003)
-      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
-      Result := Aclida.CLI.Help.Renderer.Render (Doc.all, Root_Cmd);
-      Free_Help_Document (Doc);
-      return Result;
+      return
+        Generate_Help_Core
+          (Root_Cmd   => Root_Cmd,
+           Command_Id => Root_Cmd.Root_Id,
+           Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+           Use_Path   => False,
+           Width      => Width);
    end Generate_Help;
 
    function Generate_Help
@@ -2563,23 +2583,14 @@ package body Aclida.CLI.Commands.Root_Command is
       Command_Id : Cmd.Command_Id;
       Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
    is
-      Doc    : Help_Document_Access;
-      Result : String_Type;
    begin
-      Doc := new Aclida.CLI.Help.Help_Document;
-      Aclida.CLI.Help.Builder.Build_Help_Document
-        (Root_Cmd   => Root_Cmd,
-         Command_Id => Command_Id,
-         Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-         Use_Path   => False,
-         Width      => Width,
-         Document   => Doc.all);
-      --  Pipeline-entry seam activation (FUNC-I18N-003).
-      --  @relation(FUNC-I18N-003)
-      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
-      Result := Aclida.CLI.Help.Renderer.Render (Doc.all, Root_Cmd);
-      Free_Help_Document (Doc);
-      return Result;
+      return
+        Generate_Help_Core
+          (Root_Cmd   => Root_Cmd,
+           Command_Id => Command_Id,
+           Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+           Use_Path   => False,
+           Width      => Width);
    end Generate_Help;
 
    function Generate_Help
@@ -2588,23 +2599,14 @@ package body Aclida.CLI.Commands.Root_Command is
       Path       : Cmd.Command_Path;
       Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
    is
-      Doc    : Help_Document_Access;
-      Result : String_Type;
    begin
-      Doc := new Aclida.CLI.Help.Help_Document;
-      Aclida.CLI.Help.Builder.Build_Help_Document
-        (Root_Cmd   => Root_Cmd,
-         Command_Id => Command_Id,
-         Path       => Path,
-         Use_Path   => True,
-         Width      => Width,
-         Document   => Doc.all);
-      --  Pipeline-entry seam activation (FUNC-I18N-003).
-      --  @relation(FUNC-I18N-003)
-      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
-      Result := Aclida.CLI.Help.Renderer.Render (Doc.all, Root_Cmd);
-      Free_Help_Document (Doc);
-      return Result;
+      return
+        Generate_Help_Core
+          (Root_Cmd   => Root_Cmd,
+           Command_Id => Command_Id,
+           Path       => Path,
+           Use_Path   => True,
+           Width      => Width);
    end Generate_Help;
 
    ---------------------------------------------------------------------------

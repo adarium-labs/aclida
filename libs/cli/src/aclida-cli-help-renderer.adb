@@ -1213,13 +1213,13 @@ is
    --  (each group keeps its own width).
    --  @relation(FUNC-HELP-018)
    function Shared_Options_Left_Width (Doc : Aclida.CLI.Help.Help_Document) return Natural is
-      Count       : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Count       : constant Natural := Natural (Section_Vectors.Length (Doc.IR.Sections));
       Has_Section : Boolean := False;
       Result      : Natural := 0;
    begin
       for I in 1 .. Count loop
          declare
-            Sec : constant Help_Section := Section_Vectors.Element (Doc.Sections, I);
+            Sec : constant Help_Section := Section_Vectors.Element (Doc.IR.Sections, I);
          begin
             if Sec.Visible and then Sec.Kind = Section_Inherited_Options then
                Has_Section := True;
@@ -1233,7 +1233,7 @@ is
                     Natural'Max
                       (Result,
                        Lay.Measure_Definition_Width
-                         (Group_Vectors.Element (Sec.Content.Groups, GI).Entries, Doc.Width));
+                         (Group_Vectors.Element (Sec.Content.Groups, GI).Entries, Doc.IR.Width));
                end loop;
             end if;
          end;
@@ -1246,19 +1246,19 @@ is
       return String_Type
    is
       Acc          : String_Type := Empty_String;
-      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.IR.Sections));
       Options_Left : constant Natural := Shared_Options_Left_Width (Doc);
    begin
       for I in 1 .. Count loop
          declare
-            Sec      : constant Help_Section := Section_Vectors.Element (Doc.Sections, I);
+            Sec      : constant Help_Section := Section_Vectors.Element (Doc.IR.Sections, I);
             Override : constant Renderer_Func := Root_RC.Get_Section_Renderer (Root, Sec.Kind);
          begin
             if Sec.Visible then
                if Override /= null then
-                  Acc := Acc & Override (Sec, Doc.Width);
+                  Acc := Acc & Override (Sec, Doc.IR.Width);
                else
-                  Render_Section (Acc, Sec, Doc.Width, Root, Options_Left);
+                  Render_Section (Acc, Sec, Doc.IR.Width, Root, Options_Left);
                end if;
             end if;
          end;
@@ -1273,14 +1273,14 @@ is
 
    function Render (Doc : Aclida.CLI.Help.Help_Document) return String_Type is
       Acc          : String_Type := Empty_String;
-      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.IR.Sections));
       Options_Left : constant Natural := Shared_Options_Left_Width (Doc);
    begin
       for I in 1 .. Count loop
          declare
-            Sec : constant Help_Section := Section_Vectors.Element (Doc.Sections, I);
+            Sec : constant Help_Section := Section_Vectors.Element (Doc.IR.Sections, I);
          begin
-            Render_Section (Acc, Sec, Doc.Width, null, Options_Left);
+            Render_Section (Acc, Sec, Doc.IR.Width, null, Options_Left);
          end;
       end loop;
       return Acc;

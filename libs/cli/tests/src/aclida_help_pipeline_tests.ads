@@ -268,6 +268,17 @@ package Aclida_Help_Pipeline_Tests is
    procedure Test_Generate_Help_Subcommand (T : in out Help_Pipeline_Test);
 
    ---------------------------------------------------------------------------
+   --  Suite J: Owning-handle release (W2-RL2 R1)
+   --  @relation(FUNC-HELP-001)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Generate_Help_Releases_On_Normal_Path (T : in out Help_Pipeline_Test);
+
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Generate_Help_Releases_On_Raising_Renderer (T : in out Help_Pipeline_Test);
+
+   ---------------------------------------------------------------------------
    --  Test Suite Registration
    ---------------------------------------------------------------------------
 

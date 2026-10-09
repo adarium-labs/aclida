@@ -18,6 +18,7 @@
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Defaults;
 with Aclida.Style;
+with Ada.Unchecked_Deallocation;
 with Termicap.Capabilities;
 
 package body Aclida.CLI.Help
@@ -25,6 +26,38 @@ package body Aclida.CLI.Help
 is
 
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+
+   ---------------------------------------------------------------------------
+   --  Owning-handle lifecycle (Track 2 / A22, W2-RL2 R1/R2)
+   ---------------------------------------------------------------------------
+
+   --  @relation(FUNC-HELP-001)
+   procedure Free (Document : in out Help_Document)
+     with SPARK_Mode => Off
+   is
+      procedure Free_IR is new Ada.Unchecked_Deallocation (Help_Document_IR, Help_Document_IR_Access);
+   begin
+      if Document.IR /= null then
+         Free_IR (Document.IR);
+         Note_Document_Freed;
+      end if;
+   end Free;
+
+   procedure Note_Document_Allocated
+     with SPARK_Mode => Off
+   is
+   begin
+      Live_Help_Documents := Live_Help_Documents + 1;
+   end Note_Document_Allocated;
+
+   procedure Note_Document_Freed
+     with SPARK_Mode => Off
+   is
+   begin
+      if Live_Help_Documents > 0 then
+         Live_Help_Documents := Live_Help_Documents - 1;
+      end if;
+   end Note_Document_Freed;
 
    --  Element-by-element equality of two Allowed_Value_Details vectors:
    --  same length, and matching Label + Description at every index.

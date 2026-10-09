@@ -25,6 +25,7 @@ with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.Renderer;
+with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -40,6 +41,7 @@ package body Aclida_Help_Pipeline_Tests is
    package Builder renames Aclida.CLI.Help.Builder;
    package Layout renames Aclida.CLI.Help.Layout;
    package Renderer renames Aclida.CLI.Help.Renderer;
+   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Help renames Aclida.CLI.Help;
    package Ari renames Aclida.CLI.Arity;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
@@ -117,6 +119,17 @@ package body Aclida_Help_Pipeline_Tests is
       return To_String_Type (Cleared_Desc_Sentinel & ASCII.LF);
    end Cleared_Desc_Renderer;
 
+   --  W2-RL2 R1: a section renderer that raises, to prove the Generate_Help
+   --  pipeline releases the heap help IR on the exception path.
+   Failure_Renderer_Error : exception;
+
+   function Raising_Renderer (Section : Help.Help_Section; Width : Positive) return String_Type is
+      pragma Unreferenced (Section, Width);
+   begin
+      raise Failure_Renderer_Error;
+      return Empty_String;  --  unreachable: silences the missing-return check
+   end Raising_Renderer;
+
    ---------------------------------------------------------------------------
    --  Suite A: Help IR Construction via Build_Help_Document
    ---------------------------------------------------------------------------
@@ -138,7 +151,8 @@ package body Aclida_Help_Pipeline_Tests is
          Document   => Doc);
       Assert
         (Help.Help_Sections_Equal
-           (Help.Section_Vectors.First_Element (Doc.Sections), Help.Section_Vectors.First_Element (Doc.Sections)),
+           (Help.Section_Vectors.First_Element (Doc_Seam.Sections (Doc).all),
+            Help.Section_Vectors.First_Element (Doc_Seam.Sections (Doc).all)),
          "Build_Help_Document should return a valid Help_Document with at least one section");
    end Test_Build_Returns_Document;
 
@@ -157,7 +171,7 @@ package body Aclida_Help_Pipeline_Tests is
          Use_Path   => True,
          Width      => 100,
          Document   => Doc);
-      Assert (Doc.Width = 100, "Width parameter should be propagated into Help_Document");
+      Assert (Doc_Seam.Width (Doc) = 100, "Width parameter should be propagated into Help_Document");
    end Test_Build_Width_Propagated;
 
    --  @relation(FUNC-HELP-001)
@@ -176,8 +190,8 @@ package body Aclida_Help_Pipeline_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
-         if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Help.Section_Usage then
+      for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
+         if Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Index).Kind = Help.Section_Usage then
             Found := True;
          end if;
       end loop;
@@ -200,8 +214,8 @@ package body Aclida_Help_Pipeline_Tests is
          Use_Path   => True,
          Width      => 80,
          Document   => Doc);
-      for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
-         if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Help.Section_Options then
+      for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
+         if Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Index).Kind = Help.Section_Options then
             Found := True;
          end if;
       end loop;
@@ -228,9 +242,9 @@ package body Aclida_Help_Pipeline_Tests is
             Use_Path   => True,
             Width      => 80,
             Document   => Doc);
-         for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+         for Index in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
             declare
-               Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Index);
+               Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Index);
             begin
                if Sec.Kind = Help.Section_Examples and then Sec.Visible then
                   Found_Visible := True;
@@ -274,10 +288,10 @@ package body Aclida_Help_Pipeline_Tests is
             Document   => Doc);
          --  The first visible section should be Section_Usage (placed first in Order).
          Assert
-           (Natural (Help.Section_Vectors.Length (Doc.Sections)) > 0,
+           (Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) > 0,
             "Document must have sections after Set_Section_Order");
          Assert
-           (Help.Section_Vectors.First_Element (Doc.Sections).Kind = Help.Section_Usage,
+           (Help.Section_Vectors.First_Element (Doc_Seam.Sections (Doc).all).Kind = Help.Section_Usage,
             "First section should be Section_Usage per custom order");
       end;
    end Test_Build_Custom_Section_Order;
@@ -1740,9 +1754,9 @@ package body Aclida_Help_Pipeline_Tests is
          end if;
       end Check;
    begin
-      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc.Sections)) loop
+      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
          declare
-            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, S);
+            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, S);
          begin
             if Sec.Kind = Help.Section_Options then
                case Sec.Content.Kind is
@@ -2306,6 +2320,47 @@ package body Aclida_Help_Pipeline_Tests is
    end Test_Value_Surface_Absent_Renders_As_Before;
 
    ---------------------------------------------------------------------------
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Generate_Help_Releases_On_Normal_Path (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Test_Root;
+      Before : constant Natural := Doc_Seam.Live_Document_Count;
+      Output : String_Type;
+   begin
+      Output := Root.Generate_Help (R, Width => 80);
+      Assert (Length (Output) > 0, "normal Generate_Help must produce output");
+      Assert
+        (Doc_Seam.Live_Document_Count = Before,
+         "Generate_Help must leave no live help document (normal path)");
+   end Test_Generate_Help_Releases_On_Normal_Path;
+
+   --  @relation(FUNC-HELP-001)
+   procedure Test_Generate_Help_Releases_On_Raising_Renderer (T : in out Help_Pipeline_Test) is
+      --@covers llr_12_help.1
+      pragma Unreferenced (T);
+      R      : constant Root.Root_Command_Access := Make_Test_Root;
+      Before : constant Natural := Doc_Seam.Live_Document_Count;
+      Raised : Boolean := False;
+   begin
+      Root.Set_Section_Renderer (R, Help.Section_Usage, Raising_Renderer'Access);
+      begin
+         declare
+            Output : constant String_Type := Root.Generate_Help (R, Width => 80);
+            pragma Unreferenced (Output);
+         begin
+            null;
+         end;
+      exception
+         when Failure_Renderer_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "the section-renderer exception must propagate unchanged");
+      Assert
+        (Doc_Seam.Live_Document_Count = Before,
+         "Generate_Help must release the help IR when a section renderer raises");
+   end Test_Generate_Help_Releases_On_Raising_Renderer;
+
    --  Test Suite Registration
    ---------------------------------------------------------------------------
 
@@ -2486,6 +2541,13 @@ package body Aclida_Help_Pipeline_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Value_Surface_Absent_Renders_As_Before", Test_Value_Surface_Absent_Renders_As_Before'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Generate_Help_Releases_On_Normal_Path", Test_Generate_Help_Releases_On_Normal_Path'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Generate_Help_Releases_On_Raising_Renderer",
+            Test_Generate_Help_Releases_On_Raising_Renderer'Access));
 
       return S;
    end Suite;

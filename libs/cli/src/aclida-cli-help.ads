@@ -15,7 +15,8 @@
 --  Responsibilities:
 --    * Define Section_Kind enum (14 canonical values - new pipeline IR)
 --    * Define Annotation, Definition_Entry, Section_Content IR records
---    * Define Section_Group, Help_Section, Help_Document IR records
+--    * Define Section_Group, Help_Section IR records and the opaque,
+--      heap-owning Help_Document handle
 --    * Define Renderer_Func access type (shared by Root_Command and Renderer)
 --    * Define Example_Entry and the example vector shared with Root_Command
 --    * Define Get_Arity_Description and Get_Option_Arity_Description, the
@@ -30,13 +31,20 @@
 --    Root_Command.Generate_Help -> Help.Builder + Help.Renderer, and the
 --    man-page / Markdown exporters live in aclida-doc (ADR-0024/0025).
 --
---    SPARK note: access types (Renderer_Func) are declared in this package
---    spec.  The SPARK_Mode aspect is applied at the package level; individual
---    declarations that are incompatible with SPARK are isolated in the private
---    section or omitted from proof goals per tech-spec section 5.
+--    The document type is an opaque limited owning handle (Track 2 / A22):
+--    the 12-31 MB IR lives on the heap behind it, `Help.Free` releases it
+--    exactly once, and the full IR is reachable only from this package's
+--    private part, its child bodies and Aclida.CLI.Help.Test_Seam.
 --
---  External Effects: None (pure type / constant definitions)
---  Thread Safety: Not applicable (type definitions only)
+--    SPARK note: access types (Renderer_Func, the handle's IR pointer) are
+--    declared in this package spec.  The SPARK_Mode aspect is applied at the
+--    package level; individual declarations that are incompatible with SPARK
+--    (Help.Free, the allocation in Help.Builder) are isolated with
+--    SPARK_Mode => Off per tech-spec section 5.
+--
+--  External Effects: Help.Free deallocates the owned IR; type definitions
+--    otherwise have none.
+--  Thread Safety: Not applicable (single-owner handle, type definitions)
 --  SPARK Status: SPARK_Mode => On; Renderer_Func access type is a SPARK_Mode
 --    island Off in callers (Help.Renderer) per tech-spec section 5.
 --
@@ -307,11 +315,35 @@ is
 
    subtype Section_Vector is Section_Vectors.Vector;
 
-   type Help_Document is record
-      Sections : Section_Vector (Max_Sections);  --  ordered
-      Width    : Positive;                       --  target rendering width
-      App_Name : String_Type;                    --  carried for renderer convenience
-   end record;
+   ---------------------------------------------------------------------------
+   --  Help Document Handle (opaque)  @relation(FUNC-HELP-001)
+   --
+   --  Application-visible type for a help document.  It is a SMALL limited
+   --  handle that owns the heap-allocated IR: an application can neither
+   --  copy it (limited) nor see its components, and cannot declare the
+   --  12-31 MB IR on its stack by accident.  The builder allocates the IR,
+   --  and exactly one Free releases it (Track 2 / A22, W2-RL2).
+   --
+   --  Ownership contract:
+   --    * Build_Help_Document fills the handle and allocates its IR;
+   --    * Free (Document) deallocates the IR and leaves the handle empty,
+   --      so calling it twice is harmless (idempotent);
+   --    * copying a handle is impossible by construction; passing it to
+   --      Builder / Renderer passes the handle, never the IR by copy.
+   --
+   --  The full IR view (Help_Document_IR) is reachable only inside this
+   --  package's body, its child bodies (Builder, Renderer) and the internal
+   --  test seam Aclida.CLI.Help.Test_Seam.
+   ---------------------------------------------------------------------------
+
+   type Help_Document is limited private;
+
+   --  Release the heap IR owned by Document.  Idempotent: a handle with no
+   --  IR (never built, or already freed) is left unchanged.
+   --
+   --  @param Document The owning handle to release
+   procedure Free (Document : in out Help_Document)
+     with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
    --  Renderer Function Type  @relation(FUNC-HELP-004)
@@ -392,5 +424,37 @@ is
    --  @return The annotation text, or Empty_String when none applies
    --  @relation(FUNC-HELP-005)
    function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type;
+
+private
+
+   ---------------------------------------------------------------------------
+   --  Full IR (private)
+   --
+   --  The actual document record.  Its size is 12-31 MB depending on the
+   --  anystrings backend, so it only ever lives on the heap; the handle is
+   --  the only application-visible part.  Sections is aliased so the internal
+   --  test seam can hand the public vector type to the tests by reference.
+   ---------------------------------------------------------------------------
+
+   type Help_Document_IR is record
+      Sections : aliased Section_Vector (Max_Sections);  --  ordered
+      Width    : Positive;                               --  target rendering width
+      App_Name : String_Type;                            --  carried for renderer convenience
+   end record;
+
+   type Help_Document_IR_Access is access Help_Document_IR;
+
+   type Help_Document is limited record
+      IR : Help_Document_IR_Access := null;
+   end record;
+
+   --  Live-document counter observed by the internal test seam.  It is
+   --  incremented when the builder allocates an IR and decremented by Free,
+   --  so the exception-safety test can prove no document survives a raising
+   --  section renderer (W2-RL2 R1).
+   Live_Help_Documents : Natural := 0;
+
+   procedure Note_Document_Allocated with SPARK_Mode => Off;
+   procedure Note_Document_Freed with SPARK_Mode => Off;
 
 end Aclida.CLI.Help;

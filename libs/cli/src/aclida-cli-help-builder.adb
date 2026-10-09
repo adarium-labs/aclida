@@ -292,7 +292,7 @@ is
    end Sort_Groups;
 
    --  Append a section to the document (capacity guarded).
-   procedure Append_Sec (Doc : in out Help_Document; Sec : Help_Section) is
+   procedure Append_Sec (Doc : in out Help_Document_IR; Sec : Help_Section) is
    begin
       if Natural (Section_Vectors.Length (Doc.Sections)) < Max_Sections then
          Section_Vectors.Append (Doc.Sections, Sec);
@@ -1615,7 +1615,6 @@ is
       type Command_Ptr is access Cmd.Command;
       Reg_Ptr  : constant Command_Registry_Ptr := new Cmd.Command_Registry'(Root.Get_Registry (Root_Cmd));
       Cmd_Ptr  : constant Command_Ptr := new Cmd.Command'(Cmd.Get_Command (Reg_Ptr.all, Command_Id));
-      Doc      : Help_Document renames Document;
       Registry : Cmd.Command_Registry renames Reg_Ptr.all;
       The_Cmd  : Cmd.Command renames Cmd_Ptr.all;
       Is_Root  : constant Boolean := Cmd.Is_Root_Command (The_Cmd);
@@ -1633,29 +1632,42 @@ is
             Ptr.Visible := False;
          end if;
          if Ptr.Visible then
-            Append_Sec (Doc, Ptr.all);
+            Append_Sec (Document.IR.all, Ptr.all);
          end if;
       end Add_Section;
 
    begin
-      Section_Vectors.Clear (Doc.Sections);
-      Doc.Width := Width;
-      Doc.App_Name := Root.Get_Name (Root_Cmd);
+      --  Own the IR on the heap: release any previous document, allocate a
+      --  fresh one, then fill it.  The handle never carries the IR by value
+      --  (Track 2 / A22).
+      if Document.IR /= null then
+         Aclida.CLI.Help.Free (Document);
+      end if;
+      Document.IR := new Help_Document_IR;
+      Aclida.CLI.Help.Note_Document_Allocated;
 
-      if Use_Custom_Order then
-         declare
-            Order_Raw : constant Aclida.CLI.Commands.Root_Command.Section_Order_Array :=
-              Root.Get_Section_Order_Array (Root_Cmd);
-         begin
-            for Kind of Order_Raw loop
+      declare
+         IR : Help_Document_IR renames Document.IR.all;
+      begin
+         Section_Vectors.Clear (IR.Sections);
+         IR.Width := Width;
+         IR.App_Name := Root.Get_Name (Root_Cmd);
+
+         if Use_Custom_Order then
+            declare
+               Order_Raw : constant Aclida.CLI.Commands.Root_Command.Section_Order_Array :=
+                 Root.Get_Section_Order_Array (Root_Cmd);
+            begin
+               for Kind of Order_Raw loop
+                  Add_Section (Kind);
+               end loop;
+            end;
+         else
+            for Kind of Default_Order loop
                Add_Section (Kind);
             end loop;
-         end;
-      else
-         for Kind of Default_Order loop
-            Add_Section (Kind);
-         end loop;
-      end if;
+         end if;
+      end;
    end Build_Help_Document;
 
 end Aclida.CLI.Help.Builder;
