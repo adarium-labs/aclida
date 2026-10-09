@@ -15,7 +15,11 @@ budget). Authoritative run state: `plan.md`, `questions.md` (A1-A18), `W1-triage
     (`d1a834b`; T6, T8, T9, N3, RRB-F1);
   - prerequisite i18n: `track2/w2-re-prereq-i18n` (`5768dde`; T11);
   - help overflow: `track2/w2-rc-help` (`74bda9f`; C5, C12, Q10, Q13) — accepted by A16
-    (RRC3-F1 is the accepted overflow policy; its boundary tests ride with W2-RH).
+    (RRC3-F1 is the accepted overflow policy; its boundary tests ride with W2-RH);
+  - validation fatal / exact blocking: `track2/w2-rj-validation-fatal` (`c296a62` code +
+    `e89fc7a` llr_22 text, A14 / A18) — W2-RJ3 Terra re-review SHIPS, no finding (note:
+    warning-only marker prose remains in legacy StrictDoc inputs under `docs/requirements/`
+    and older tech-spec prose — non-canonical, out of scope).
 
 ## In flight (Paseo agents; one attempt each, then a fresh Terra re-review)
 
@@ -23,7 +27,6 @@ budget). Authoritative run state: `plan.md`, `questions.md` (A1-A18), `W1-triage
 |---|---|---|---|
 | W2-RH (T1, T2, N4, T7, N2 + A16 overflow boundary tests) | `track2/w2-rc-help` / `track2-w2-rc`, packet `0f6c499` | A7, A16 | cee0a79e-161c-4204-89ea-c93090300531 |
 | W2-RD5 (nested Run checked before any sink change; fixed untranslated rejection on outer stderr) | `track2/w2-rd-run-core` / `track2-w2-rd`, packet `1677341` | A17 | 8327bca9-4952-455c-97b1-c0d8e2bc745b |
-| W2-RJ3 re-review (Terra) of the llr_22 text amendment `c296a62..e89fc7a` (done inline by the orchestrator) | `track2/w2-rj-validation-fatal` / `track2-w2-rj` | A18 | 070a7f08-da81-4deb-b232-2e323395a3b7 |
 
 Re-review prompt pattern: read-only Terra (`pi/openai/gpt-5.6-terra`) in the review
 workspace `wks_2db81ecd876cb6c5` (`track2-w2-review`), "review ONLY `git diff <packet
@@ -33,11 +36,8 @@ asked for detailed facts, in French, before deciding).
 
 ## Queued (W2)
 
-- W2-RH: T1 (Unicode label alignment), T2 (short-only option placeholder), N4 (IR group
-  order), T7 (legacy help surface: correct the false header, document as legacy; deletion
-  is a post-release decision), N2 if same file — after W2-RC3 closes (same help files).
 - W2-RI: N1 (prerequisite / execution outcome records → discriminated shape like W1-RD),
-  N6 (container equality ignores payload) — after W2-RD4 closes (execution files). N5 moved
+  N6 (container equality ignores payload) — after W2-RD5 closes (execution files). N5 moved
   into W2-RD3/RD4.
 - P2 for the next gate: RRA3-F1 (total-capacity test does not evidence the strengthened
   public contract → LLR on public preconditions + contract inventory check).
