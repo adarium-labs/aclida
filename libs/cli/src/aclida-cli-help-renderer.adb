@@ -447,7 +447,7 @@ is
       for I in 1 .. Count loop
          declare
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
-            Lbl_Len : constant Natural := Length (I18n_Calls.Tr (Detail.Label, "app-text"));
+            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (I18n_Calls.Tr (Detail.Label, "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -460,7 +460,7 @@ is
             Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
             Label   : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
             Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
-            Lbl_Len : constant Natural := Length (Label);
+            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Label);
          begin
             Result :=
               Result & Spaces (Indent + 2) & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Label, Caps);

@@ -395,7 +395,19 @@ is
       end if;
       if Has_Short then
          if Length (Long_Name) = 0 then
-            return To_String_Type ("-") & Short_ST;
+            --  Short-only.  A flag is just the switch; a value-taking option
+            --  keeps its <VALUE> placeholder (with the variadic / repeatable
+            --  suffix), mirroring the optional-value and long-name forms.
+            if Is_Flg then
+               return To_String_Type ("-") & Short_ST;
+            else
+               return
+                 To_String_Type ("-")
+                 & Short_ST
+                 & To_String_Type (" <VALUE")
+                 & Suffix_ST
+                 & To_String_Type (">");
+            end if;
          elsif Is_Flg then
             return To_String_Type ("-") & Short_ST & To_String_Type (", ") & Long_Pfx & Long_Name;
          else

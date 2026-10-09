@@ -26,6 +26,8 @@ with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Types.Constrained.Enumerations;
+with Aclida.Style;
 
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
@@ -50,6 +52,32 @@ package body Aclida_Help_Layout_Tests is
 
    --  U+2026 HORIZONTAL ELLIPSIS as UTF-8 bytes.
    ELLIPSIS : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
+
+   --  U+754C CJK "world", display width 2 (multi-byte in every backend).
+   CJK_WIDE : constant String := Character'Val (16#E7#) & Character'Val (16#95#) & Character'Val (16#8C#);
+   --  "e" followed by U+0301 COMBINING ACUTE ACCENT: one display column.
+   COMBINING : constant String := "e" & Character'Val (16#CC#) & Character'Val (16#81#);
+
+   --  Decode UTF-8 bytes portably; fall back to the raw bytes on a backend
+   --  that cannot carry them (the widths exercised below are UTF-8 input).
+   function U8 (Bytes : String) return String_Type
+   is (Get_Value_Or (From_UTF_8 (Bytes), To_String_Type (Bytes)));
+
+   --  Display column at which Token starts in Text (0 when absent).  Uses
+   --  Visible_Width so the assertion itself is independent of byte length.
+   function Column_Of (Text : String; Token : String) return Natural is
+      Position   : constant Natural := Ada.Strings.Fixed.Index (Text, Token);
+      Line_First : Positive;
+   begin
+      if Position = 0 then
+         return 0;
+      end if;
+      Line_First := Position;
+      while Line_First > Text'First and then Text (Line_First - 1) /= ASCII.LF loop
+         Line_First := Line_First - 1;
+      end loop;
+      return Aclida.Style.Visible_Width (U8 (Text (Line_First .. Position - 1)));
+   end Column_Of;
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -530,6 +558,117 @@ package body Aclida_Help_Layout_Tests is
          & LF,
          "ellipsis aligned");
    end Test_Ellipsis_Counts_One_Column;
+
+   ---------------------------------------------------------------------------
+   --  T1 / sol:F8: detailed allowed-value labels are measured in display
+   --  columns, so a wide (CJK) or combining label lines up with ASCII.
+   ---------------------------------------------------------------------------
+
+   --  One (label, description) pair for the structured allowed-value block.
+   function Detail (Label : String_Type; Description : String_Type) return Args.Allowed_Value_Detail
+   is ((Label => Label, Description => Description));
+
+   procedure Test_Detailed_Allowed_Layout_Wide_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
+      pragma Unreferenced (T);
+      Details : Args.Allowed_Value_Details;
+      Ann     : Help.Annotation (Help.Annot_Allowed_Values_Detailed);
+      Def_Entry : Help.Definition_Entry;
+      List    : Help.Definition_List (Help.Max_Entries_Per_Section);
+      Text    : String_Type;
+      Col_1   : Natural;
+      Col_2   : Natural;
+      Col_3   : Natural;
+   begin
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 ("a"), +"desc-one"));
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 (CJK_WIDE), +"desc-two"));
+      Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 (COMBINING), +"desc-three"));
+      Ann.Details := Details;
+      Def_Entry.Left_Column := +"-a";
+      Def_Entry.Right_Column := +"Alpha";
+      Def_Entry.Is_Deprecated := False;
+      Def_Entry.Is_Hidden := False;
+      Help.Annotation_Vectors.Append (Def_Entry.Annotations, Ann);
+      Help.Definition_Vectors.Append (List, Def_Entry);
+
+      Text := Lay.Render_Definition_List (List, 10, 80);
+      Col_1 := Column_Of (To_UTF_8 (Text), "desc-one");
+      Col_2 := Column_Of (To_UTF_8 (Text), "desc-two");
+      Col_3 := Column_Of (To_UTF_8 (Text), "desc-three");
+      Assert
+        (Col_1 = Col_2 and then Col_2 = Col_3,
+         "layout detailed block: wide/combining labels must align with ASCII, got"
+         & Natural'Image (Col_1)
+         & "/"
+         & Natural'Image (Col_2)
+         & "/"
+         & Natural'Image (Col_3));
+   end Test_Detailed_Allowed_Layout_Wide_Labels;
+
+   --  The renderer's own detailed block (high-level help path).
+   type Axis is (Horizontal, Vertical, Diagonal);
+   package Axis_Enums is new Aclida.CLI.Types.Constrained.Enumerations (T => Axis);
+
+   procedure Test_Detailed_Allowed_Renderer_Wide_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Opt  : constant Args.Argument_Access := Axis_Enums.Create_Option (Long_Name => +"axis");
+   begin
+      Axis_Enums.Reset_Descriptions;
+      Axis_Enums.Reset_Representation_Configuration;
+      Axis_Enums.Set_Value_Representation (Horizontal, U8 ("a"));
+      Axis_Enums.Set_Value_Representation (Vertical, U8 (CJK_WIDE));
+      Axis_Enums.Set_Value_Representation (Diagonal, U8 (COMBINING));
+      Axis_Enums.Set_Value_Description (Horizontal, +"desc-one");
+      Axis_Enums.Set_Value_Description (Vertical, +"desc-two");
+      Axis_Enums.Set_Value_Description (Diagonal, +"desc-three");
+      Root.Add_Option (App, Opt);
+
+      declare
+         Text  : constant String := Help_Of (App, 80);
+         Col_1 : constant Natural := Column_Of (Text, "desc-one");
+         Col_2 : constant Natural := Column_Of (Text, "desc-two");
+         Col_3 : constant Natural := Column_Of (Text, "desc-three");
+      begin
+         Axis_Enums.Reset_Descriptions;
+         Axis_Enums.Reset_Representation_Configuration;
+         Assert
+           (Col_1 = Col_2 and then Col_2 = Col_3,
+            "renderer detailed block: wide/combining labels must align with ASCII, got"
+            & Natural'Image (Col_1)
+            & "/"
+            & Natural'Image (Col_2)
+            & "/"
+            & Natural'Image (Col_3));
+      end;
+   end Test_Detailed_Allowed_Renderer_Wide_Labels;
+
+   ---------------------------------------------------------------------------
+   --  T2 / sol:F9: a value-taking option that has only a short name keeps
+   --  its <VALUE> placeholder (and the repeatable suffix) in terminal help.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Short_Only_Option_Keeps_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.15
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Single  : constant Args.Argument_Access :=
+        Strs.Create_Option (Short_Name => 'x', Description => +"Xray");
+      Repeat  : constant Args.Argument_Access :=
+        Strs.Create_Option (Short_Name => 'y', Description => +"Yank", Occurrences => Args.Repeatable);
+   begin
+      Root.Add_Option (App, Single);
+      Root.Add_Option (App, Repeat);
+      declare
+         Text : constant String := Help_Of (App, 80);
+      begin
+         Assert (Has (Text, "-x <VALUE>"), "a short-only value option must keep its <VALUE> placeholder: " & Text);
+         Assert
+           (Has (Text, "-y <VALUE" & ELLIPSIS & ">"),
+            "a short-only repeatable option must keep its placeholder and suffix: " & Text);
+      end;
+   end Test_Short_Only_Option_Keeps_Placeholder;
 
    ---------------------------------------------------------------------------
    --  FUNC-HELP-017: constrained-string allowed text
@@ -1017,6 +1156,15 @@ package body Aclida_Help_Layout_Tests is
       Add (Test_Annotations_Wrap_At_Description_Column'Access, "FUNC-HELP-016: Allowed list wraps like the text");
       Add (Test_Epilogue_Wrapped_Line_By_Line'Access, "FUNC-HELP-016: epilogue wrapped line by line");
       Add (Test_Ellipsis_Counts_One_Column'Access, "FUNC-HELP-016: ellipsis is one display column");
+      Add
+        (Test_Detailed_Allowed_Layout_Wide_Labels'Access,
+         "T1: layout detailed allowed labels align with wide/combining Unicode");
+      Add
+        (Test_Detailed_Allowed_Renderer_Wide_Labels'Access,
+         "T1: renderer detailed allowed labels align with wide/combining Unicode");
+      Add
+        (Test_Short_Only_Option_Keeps_Placeholder'Access,
+         "T2: short-only value option keeps its <VALUE> placeholder");
       Add (Test_Constrained_String_Allowed_Text'Access, "FUNC-HELP-017: constrained-string allowed text");
       Add (Test_Counter_Shows_No_Default'Access, "FUNC-HELP-017: counter shows no default");
       Add (Test_Builtin_Rows_Follow_Conflicts'Access, "FUNC-HELP-017: built-in rows follow the tree-wide conflicts");
