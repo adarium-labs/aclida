@@ -26,7 +26,7 @@ budget). Authoritative run state: `plan.md`, `questions.md` (A1-A18), `W1-triage
 | Batch | Branch / worktree (`~/.paseo/worktrees/17iq30tk/`) | Decision | Agent id |
 |---|---|---|---|
 | W2-RH (T1, T2, N4, T7, N2 + A16 overflow boundary tests) | `track2/w2-rc-help` / `track2-w2-rc`, packet `0f6c499` | A7, A16 | cee0a79e-161c-4204-89ea-c93090300531 |
-| W2-RD5 (nested Run checked before any sink change; fixed untranslated rejection on outer stderr) | `track2/w2-rd-run-core` / `track2-w2-rd`, packet `1677341` | A17 | 8327bca9-4952-455c-97b1-c0d8e2bc745b |
+| W2-RD5 (nested Run checked before any sink change; fixed untranslated rejection on outer stderr) | `track2/w2-rd-run-core` / `track2-w2-rd`, packet `1677341`, fix `09815a5` + report `27efefb` (gate green: 1998/1998, 2 backends, e2e 28/28) — Terra re-review running | A17 | worker 8327bca9-4952-455c-97b1-c0d8e2bc745b, re-review e5166e6d-a4ca-4dca-8469-f1573f04e2ad |
 
 Re-review prompt pattern: read-only Terra (`pi/openai/gpt-5.6-terra`) in the review
 workspace `wks_2db81ecd876cb6c5` (`track2-w2-review`), "review ONLY `git diff <packet
