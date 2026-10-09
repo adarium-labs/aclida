@@ -497,3 +497,231 @@ packages, 0 checks`.
   or `Ada.Text_IO`.
 - No test deleted, skipped or weakened; the two new routines were shown red
   on the unmodified body first.
+
+---
+
+## W2-RH
+
+Remediation packet W2-RH (A7 / Q16 / A16), branch `track2/w2-rc-help`, base
+`74bda9f` (W2-RC3) + the packet commit `0f6c499`. Worker: codeur-pi, fresh
+context, ONE attempt. Tests first for T1/T2 (red on the unmodified body),
+then fixed; the A16 tests pin the W2-RC3 behavior (green on `74bda9f`).
+
+- T1 (sol:F8) `aclida-cli-help-renderer.adb`, `aclida-cli-help-layout.adb` — **fixed**
+- T2 (sol:F9) `aclida-cli-help-builder.adb` — **fixed**
+- N4 (opus:F22) source comments / tech specs / requirement — **text corrected**
+- T7 (opus:F13) `aclida-cli-help.ads` header — **made truthful**
+- N2 (opus:F20) `aclida-cli-help-builder.ads` comment — **corrected**
+- A16 (Q16 / A16) `aclida_help_layout_tests.adb` — **boundary tests added**
+
+### Commits
+
+| Commit | Item |
+|---|---|
+| `948dfca` | `fix(help): display-width detailed labels and short-only value placeholders (T1/T2)` |
+| `596aa3e` | `docs(help): align group order, legacy surface and builder contract text (N4/T7/N2)` |
+| `de34314` | `test(help): pin the overflow-group boundary policy (A16)` |
+
+### T1 — detailed allowed-value labels measured by display width
+
+`Render_Detailed_Block` (`help-renderer.adb`) and `Render_Allowed_Detailed`
+(`help-layout.adb`) measured the label gutter and the per-label padding with
+`Length` (bytes on `standard`/`uxstring`, code units on `wide_*`).  Both now
+use `Aclida.Style.Visible_Width` for the gutter (`Lbl_Len` in the measuring
+loop) and for the per-label pad.  No other change.
+
+Tests (`aclida_help_layout_tests.adb`, tag `llr_12_help.15`):
+
+- `Test_Detailed_Allowed_Layout_Wide_Labels` — builds a `Definition_Entry`
+  with an `Annot_Allowed_Values_Detailed` annotation whose labels are `a`,
+  U+754C (CJK, width 2) and `e`+U+0301 (combining, width 1), renders it with
+  `Help.Layout.Render_Definition_List` and asserts the three descriptions
+  start at the same display column.
+- `Test_Detailed_Allowed_Renderer_Wide_Labels` — the same three labels through
+  the high-level help path (constrained-enum descriptions +
+  `Generate_Help`), asserting the same alignment.
+
+Red on `74bda9f` (`/tmp/w2rh_base` run before the fix):
+
+```
+FAIL Help layout: ... : T1: layout detailed allowed labels align with wide/combining Unicode
+    layout detailed block: wide/combining labels must align with ASCII, got 22/ 21/ 20
+FAIL Help layout: ... : T1: renderer detailed allowed labels align with wide/combining Unicode
+    renderer detailed block: wide/combining labels must align with ASCII, got 25/ 24/ 23
+```
+
+### T2 — short-only value-taking option keeps its placeholder
+
+`Build_Left_Column` (`help-builder.adb`) returned only `-x` for an option with
+a short name and no long name.  It now distinguishes a flag (still `-x`) from
+a value-taking option, which gets `-x <VALUE>` plus the variadic/repeatable
+suffix (`-x <VALUE…>`), matching the optional-value form, the long-name form
+and the legacy formatter (`help-formatters.adb`).  Flags are unchanged.
+
+Test (`aclida_help_layout_tests.adb`, tag `llr_12_help.15`):
+
+- `Test_Short_Only_Option_Keeps_Placeholder` — a short-only single-value
+  option renders `-x <VALUE>`; a short-only repeatable option renders
+  `-y <VALUE…>`.
+
+Red on `74bda9f`:
+
+```
+FAIL Help layout: ... : T2: short-only value option keeps its <VALUE> placeholder
+    a short-only value option must keep its <VALUE> placeholder: app: Demo
+    Usage: app [OPTIONS]
+    Options:
+    ... (no "-x <VALUE>")
+```
+
+### N4 — uncategorised group first (code kept, text corrected)
+
+`Sort_Groups` prepends the uncategorised group (clap-like), so the code is
+right and every text that called it "last" was corrected:
+
+| File | Change |
+|---|---|
+| `libs/cli/src/aclida-cli-help.ads` | `Section_Group` ordering comment: "placed first (clap-like order)" |
+| `libs/cli/src/aclida-cli-help-builder.ads` | package Responsibilities: "place the uncategorised group first" |
+| `libs/cli/src/aclida-cli-commands-root_command.ads` | category-priority API comment: "always first" |
+| `requirements/llr/llr_17_env.yaml` | `llr_17_env.20`: "uncategorised group first" |
+| `docs/tech-specs/help-pipeline-redesign.md` | §3.4, §4.2 (Options), §4.3.1, §8.4, §15 row: first |
+| `docs/tech-specs/typed-env-vars.md` | group-ordering note: first |
+| `docs/requirements/02-functional/cli/env.sdoc` | legacy lineage text: renders first |
+
+Justification: no requirement, golden or test pins "last" — `Sort_Groups`
+prepends and the docgen contract (`docs/tech-specs/markdown-doc-generation.md`
+§449) already says "uncategorised group first".  The packet default (keep the
+code order) is applied.  No behavior change, no golden change.
+
+### T7 — legacy help surface documented truthfully
+
+`aclida-cli-help.ads` no longer claims the legacy types have stub bodies that
+`raise Program_Error`.  The package header and the registry `Generate_Help`
+block now say it is a live plain-text/terminal/markdown compatibility
+renderer retained for `Help.Formatters` and the legacy test suites, with no
+production caller (the active path is `Help.Builder` + `Help.Renderer`;
+aclida-doc owns man/markdown per ADR-0024/0025), and that deletion is a
+post-release decision.  `Get_Arity_Description` / `Format_*` are documented
+as live helpers.  No behavior change.
+
+### N2 — `Build_Help_Document` contract comment corrected
+
+The comment promised a `Pre` on `Command_Id` that is not declared.  It now
+states the real contract: `Root_Cmd` must be a valid root and `Command_Id` a
+registered command (guaranteed by the production caller
+`Root_Command.Generate_Help`), and explains why no `Pre` aspect is declared —
+the spec sees only `Root_Command`'s limited view, which cannot name
+`Is_Registered_Command`.  Correcting the comment was chosen over declaring
+the precondition because the promised predicate is not expressible in the
+current (limited-view, SPARK `On`) spec without widening the dependency.
+
+### A16 — overflow-group boundary tests
+
+Two routines added (`aclida_help_layout_tests.adb`, tags
+`llr_12_help.8 llr_12_help.15`), plus explicit `Is_Overflow` assertions in the
+two Q13 routines:
+
+- `Test_Overflow_Late_Literal_Collision` — fill every real category slot and
+  force the overflow group to exist, then add a late category literally
+  titled `Other options`; assert its entry sits in the overflow group
+  (`Is_Overflow`) alongside the earlier overflow entry, never in a fresh
+  normal category.
+- `Test_Overflow_Late_Translated_Collision` — the same, with `Weird`
+  translated to `Other options` through a test translation function.
+
+These pin the policy accepted in A16: once no slot is left, every new
+category overflows, whatever its name.  They are green on `74bda9f` (they
+exercise only the W2-RC3 `Is_Overflow` routing; T1/T2 do not touch that path).
+
+**Deviation from the packet wording — capacities 1 and 2.**
+`Max_Groups_Per_Section` is a compile-time Alire config constant
+(`libs/cli/alire.toml` -> generated `config/aclida_cli_config.ads`, default
+16), and `config/*_config.*` is on the DO NOT list, so the standard suite
+cannot be built at capacities 1 or 2 in the same binary.  The routines are
+written over `Help.Max_Groups_Per_Section` (`Real_Group_Slots` mirrors the
+builder's `Max_Real_Groups`), so the same code covers capacity 1 (single-group
+retitle), capacity 2 (overflow group created at the second category) and the
+default 16; the reviewer's late-arrival branch (`Find_Overflow_Group /= 0`) is
+the one exercised at 16.  Building at 1/2 would require a config-only variant
+build, which the packet forbids.  Flagged as an open point for re-review.
+
+### GATE 1 — `cd libs/cli && alr build` — PASS
+
+`Success: Build finished successfully in 9.49 seconds.`  No compiler warning
+or error from the changed units (only the pre-existing
+`shared.gpr: ... no sources of language "Ada"` project warning).
+
+### GATE 2 — `cd libs/cli/tests && alr build && ./bin/standard/aclida_cli_tests` — PASS
+
+```
+Total Tests Run:   1993
+Successful Tests:  1993
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+(1988 on the base + 3 T1/T2 routines + 2 A16 routines.)
+
+### GATE 3 — `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` — PASS
+
+```
+Total Tests Run:   1993   (uxstring)
+Successful Tests:  1993
+Failed Assertions: 0
+Unexpected Errors: 0
+
+Total Tests Run:   1993   (wide_wide_string)
+Successful Tests:  1993
+Failed Assertions: 0
+Unexpected Errors: 0
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+The runner restored both manifests (`git status` clean afterwards).  T1 is the
+string-handling change this step covers.
+
+### GATE 4 — `TERM=dumb tools/run_e2e.sh` — PASS
+
+28/28 scenarios `ok` (also re-run with `TERM=xterm-256color`: 28/28).
+
+```
+ok    standard          libs/cli/examples/showcase_app/tests
+ok    standard          libs/reflow/examples/paragraph_demo/tests
+ok    standard          libs/style/examples/hyperlink_fallback/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+No golden updated: T2 changes the left column only for a short-only
+value-taking option, and no e2e scenario/golden declares one; N4 changed no
+rendered byte.
+
+### GATE 5 — docgen suite; `gmake validate-reqs`; `gmake trace-check` — PASS
+
+N4 does not touch docgen (`markdown-doc-generation.md` already documents the
+uncategorised group first), so no docgen unit suite was run; the docgen e2e
+rides in GATE 4.
+
+```
+violations: 0                                             (validate-reqs migration)
+57 file(s): 0 error(s), 0 warning(s)                      (validate-reqs schema/ears)
+52 file(s): 0 error(s), 0 warning(s)                      (validate-reqs CONOPS/HLR/LLR trace)
+obj/analysis/test_inventory.json: 122 packages, 2545 checks from 4 inventories   (trace-check)
+obj/analysis/code_inventory.json: 107 packages, 0 checks from 6 inventories
+52 file(s): 0 error(s), 0 warning(s)                      (trace-check)
+```
+
+### DO NOT compliance
+
+- Overflow policy, `Is_Overflow` identity, hooks, validation, execution/Run
+  untouched.
+- Legacy help surface kept (T7 only corrected its documentation).
+- No merge/rebase/push; `main`, `config/*_config.*`, lockfiles and every pin
+  untouched; nothing outside the repository was modified.
+- No `pragma Assume`, `Annotate ... Assume`, suppressed checks,
+  `Warnings (Off)`, masking handlers or `Ada.Text_IO`.
+- No test deleted, skipped or weakened; the T1/T2 routines were shown red on
+  `74bda9f` before the fix.
