@@ -17,7 +17,6 @@
 --    @relation(FUNC-HELP-015)
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Environment;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Occurrences;
@@ -1603,7 +1602,7 @@ is
    ---------------------------------------------------------------------------
 
    function Build_Help_Document
-     (Root_Cmd   : Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+     (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
