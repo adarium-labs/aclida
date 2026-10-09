@@ -763,3 +763,40 @@ Recommendation: (A) as W2-RI2.
 - A21 (Q21, 2026-10-09): (A) → W2-RI2: the exit code lives in the variant part
   of `Execution_Result` for the code-bearing statuses only; `Requested_Exit_Code`
   removed; `Has_Exit_Code` is a function of `Status`.
+
+## W2-RL re-review (orchestrator, 2026-10-09) — OPEN
+
+Q22 — W2-RL (`152fe08`, `47a5961`, report `005af7d` + `fab9c42` on
+`track2/w2-rl-legacy-help`; legacy help surface deleted, 39 legacy tests
+removed with production coverage mapped, 8 MiB `--help` stack probe green on
+5 backends, runner stack back to 64 MiB, gate green) got DO NOT SHIP, 2 P1 +
+1 P2 + 1 P3. PASS: deletion in src / tests / examples, probe non-vacuous,
+deleted-test coverage, `help_demo`, requirements, `.pot`.
+- W2-RL-001 (P1): the three `Root_Command.Generate_Help` overloads leak the
+  heap `Help_Document` when building, `I18n.Activate` or rendering raises (an
+  application section renderer can raise) — no cleanup on the exception path.
+- W2-RL-002 (P1, AoRTE): `Help_Document` is still a PUBLIC ordinary record of
+  12.07 MB (standard) / 31 MB (vss); any application can write
+  `Doc : Help_Document;` and overflow an 8 MiB stack; `Build_Help_Document
+  (Document : in out)` and `Renderer.Render (Doc : in)` rely on GNAT passing a
+  by-copy type by reference (true today — /tmp probe — but not guaranteed by
+  the language). Only the framework and its tests use `Help_Document` /
+  Builder / Renderer; applications only see `Help_Section` (754 KB, custom
+  section renderers) and `Root_Command.Generate_Help`.
+- W2-RL-003 (P2): docs still describe deleted units as live
+  (`docs/architecture/03-building-blocks.md` 247 / 410, ADR-0011 121,
+  tech specs `environment-variable-mapping.md`, `help-pipeline-redesign.md`).
+- W2-RL-004 (P3): `help-builder.ads` header still says "pure function,
+  produces a Help_Document value, no external effects".
+Options for R2: (A) opaque owning handle — `Help_Document` becomes a small
+private handle that owns the heap IR (allocated by the builder, freed by
+finalization / explicit `Free`, exactly once), Builder / Renderer take the
+handle, the IR full view is only reachable by the framework and an internal
+test-seam child (like `Help.Builder.Test_Seam`) → a 12 MB object on a stack is
+impossible by construction; public Builder / Renderer kept; (B) remove
+Builder / Renderer / `Help_Document` from the public surface (private
+children), only `Root_Command.Generate_Help` remains, tests through an
+internal seam — same effort, less flexible; (C) keep the public type,
+document heap-only, P2 / post-release item.
+Recommendation: W2-RL2 = R1 (exception-safe free, factored helper, test with
+a raising section renderer) + R2 option (A) + R3 + R4.
