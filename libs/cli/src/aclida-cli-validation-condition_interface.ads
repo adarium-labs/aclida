@@ -67,6 +67,17 @@ package Aclida.CLI.Validation.Condition_Interface is
    --  @relation(FUNC-VCAR-001)
    type Argument_Value_Function is access function (Argument_Ref : Argument_Access) return String_Type;
 
+   --  Reports whether the value of a registered argument present on the
+   --  command line failed conversion to its declared type during this run.
+   --  A value-dependent leaf that reads such an argument cannot be decided
+   --  soundly: its evaluation outcome is Unknown (Track 2 A14).
+   --
+   --  @param Argument_Ref Captured handle obtained at registration time.
+   --                       Must not be null.
+   --  @return True when the argument was on the command line but its value
+   --          could not be converted
+   type Argument_Conversion_Failed_Function is access function (Argument_Ref : Argument_Access) return Boolean;
+
    ---------------------------------------------------------------------------
    --  Abstract Condition Interface
    ---------------------------------------------------------------------------
@@ -105,6 +116,50 @@ package Aclida.CLI.Validation.Condition_Interface is
       Is_Present : not null Argument_Present_Function;
       Get_Value  : Argument_Value_Function := null) return Boolean
    is abstract;
+
+   --  The three-valued result of a condition evaluation (Track 2 A14).
+   --
+   --    Condition_False   the condition is definitely not satisfied;
+   --    Condition_True    the condition is definitely satisfied;
+   --    Condition_Unknown the condition depends on a value that could not
+   --                      be converted, so neither answer is sound.
+   --
+   --  Only value-dependent leaves (typed comparisons and ranges) ever return
+   --  Unknown, and only when the argument they read failed conversion;
+   --  presence-only leaves never read a value.  The combinators propagate it
+   --  with short-circuit (Kleene) semantics:
+   --
+   --    not Unknown            = Unknown
+   --    True  and then Unknown = Unknown      Unknown and then True  = Unknown
+   --    False and then Unknown = False        Unknown and then False = False
+   --    True  or else  Unknown = True         Unknown or else  True  = True
+   --    False or else  Unknown = Unknown      Unknown or else  False = Unknown
+   --    Unknown and then Unknown = Unknown    Unknown or else  Unknown = Unknown
+   --
+   --  A branch that is not evaluated (``and then`` after False, ``or else``
+   --  after True) contributes nothing, so a short-circuited branch naming an
+   --  unusable value does not make the outcome Unknown.
+   type Condition_Outcome is (Condition_False, Condition_True, Condition_Unknown);
+
+   --  Evaluates the condition to its three-valued outcome.
+   --
+   --  The default implementation maps the boolean Evaluate result to
+   --  Condition_True / Condition_False, so an application-defined condition
+   --  that overrides only Evaluate keeps working; a condition that reads a
+   --  value must override this primitive to report Unknown (tracked via
+   --  Conversion_Failed) when that value is unusable.
+   --
+   --  @param Self The condition instance
+   --  @param Is_Present Callback to check argument presence
+   --  @param Get_Value Callback to retrieve argument values
+   --  @param Conversion_Failed Callback to check whether a value failed
+   --         conversion; null means "never failed"
+   --  @return The three-valued outcome
+   function Evaluate_Outcome
+     (Self              : Condition_Interface;
+      Is_Present        : not null Argument_Present_Function;
+      Get_Value         : Argument_Value_Function := null;
+      Conversion_Failed : Argument_Conversion_Failed_Function := null) return Condition_Outcome;
 
    --  Generates a human-readable description of the condition.
    --

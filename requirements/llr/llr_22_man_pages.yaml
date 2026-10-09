@@ -824,7 +824,7 @@ description:
       legacy_parent: [FUNC-MAN-008, REQ-IRJSON-021]
       priority: should
       status: implemented
-      decision: "split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors"
+      decision: "split: strict-reader acceptance with section placement, in-scope and hidden resolution, and entry layout with English reading are independent behaviors; amended: Track 2 A14 (Q14 / RRJ-F3) — the severity marker covers the fatal level next to warning"
 
   # --- REQ-MAN-013 (split: reader) ---
   35:

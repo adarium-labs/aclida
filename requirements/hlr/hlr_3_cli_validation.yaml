@@ -120,8 +120,11 @@ description:
       must-not-have and unconditional failure) form rules carrying messages,
       severity and identifiers, evaluated in declaration order.  Every failure
       is collected and reported together, except that evaluation stops at the
-      first blocking failure — a rule declared fatal, or one that cannot be
-      evaluated soundly because a referenced value is unusable (ADR-0030).
+      first blocking failure — a rule declared fatal, or one whose evaluated
+      condition outcome was unknown because a value-dependent leaf actually
+      evaluated on the failing path read a conversion-failed value; a
+      presence-only leaf never reads a value and a short-circuited branch is
+      not evaluated (ADR-0030).
     source:
       - CONOPS §3.1
       - CONOPS §3.2
@@ -135,7 +138,11 @@ description:
         said "short-circuiting on the first error"; the human ruled that
         validation collects by default but stops at the first blocking failure
         (a declared fatal rule, or a rule that cannot be evaluated soundly
-        because a referenced value is unusable).
+        because a referenced value is unusable).  amended: Track 2 A14 (Q14) —
+        the blocking classification is exact: only a value-dependent leaf
+        actually evaluated on the failing path reading a conversion-failed
+        value blocks; a presence-only leaf and a short-circuited branch do
+        not.
 
   # --- Umbrella: validation before the handler and typed value delivery ---
   7:

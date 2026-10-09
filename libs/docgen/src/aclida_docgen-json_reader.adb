@@ -1132,10 +1132,20 @@ is
                begin
                   Parse_String_Value (V);
                   if not Fail then
-                     Read_Constraint.Is_Warning := To_String (V) = "warning";
-                     if To_String (V) /= "warning" and then To_String (V) /= "error" then
-                        Add_Warning ("unknown value """ & To_String (V) & """ at " & Path_Bytes (1 .. Path_Length));
-                     end if;
+                     declare
+                        Text : constant String := To_String (V);
+                     begin
+                        if Text = "warning" then
+                           Read_Constraint.Severity := Model.Severity_Warning;
+                        elsif Text = "fatal" then
+                           Read_Constraint.Severity := Model.Severity_Fatal;
+                        elsif Text = "error" then
+                           Read_Constraint.Severity := Model.Severity_Error;
+                        else
+                           Read_Constraint.Severity := Model.Severity_Error;
+                           Add_Warning ("unknown value """ & Text & """ at " & Path_Bytes (1 .. Path_Length));
+                        end if;
+                     end;
                   end if;
                end;
             elsif Key_Text = "recursive" then

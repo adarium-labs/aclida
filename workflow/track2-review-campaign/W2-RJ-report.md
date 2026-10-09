@@ -250,3 +250,231 @@ statement and the new `Fatal` / blocking text with 0 errors.
 - `docs/adr/0030-diagnostic-value-and-rendering.md`
 - `docs/requirements-migration-map.md` (regenerated)
 - `workflow/track2-review-campaign/W2-RJ-report.md`
+
+## W2-RJ2
+
+Remediation of Q14 / A14 (option A): exact framework-classified blocking, docgen
+`fatal`, and the severity texts. Branch `track2/w2-rj-validation-fatal`, base
+`141e20d` (W2-RJ). One attempt; all gates green.
+
+### Tests first (baseline `141e20d`, before any fix)
+
+Three new routines in `libs/cli/tests/src/aclida_constraint_diagnostics_tests.adb`
+and one in `libs/docgen/tests/src/aclida_docgen_aclida2_facets_tests.adb` were
+written and run against the unmodified code.
+
+CLI suite (built and run on the baseline; exactly the new routines failed):
+
+```
+FAIL Diagnostics: constraint errors (FUNC-DIAG-007) : A short-circuited conversion-failed branch does not stop
+    the later rule is still reported: ...
+  |     ----- ^^^^^^^^^^^^
+error: first error
+
+    at aclida_constraint_diagnostics_tests.adb:659
+FAIL Diagnostics: constraint errors (FUNC-DIAG-007) : A presence-only relationship does not stop on a conversion failure
+    a presence-only failure does not stop validation: ...
+error: '--vip' requires '--age'
+...
+    at aclida_constraint_diagnostics_tests.adb:686
+FAIL Diagnostics: constraint errors (FUNC-DIAG-007) : A value comparison reading a conversion failure stops
+    the rule after the blocking value comparison is not reported: ...
+error: after value comparison
+
+    at aclida_constraint_diagnostics_tests.adb:720
+
+Total Tests Run:   1995
+Successful Tests:  1992
+Failed Assertions: 3
+Unexpected Errors: 0
+```
+
+The first two are RRJ-F1's false stops (the structural
+`Rule_References_Unusable_Argument` stopped validation on a short-circuited
+branch and on a presence-only relationship); the third is the inverse: the old
+boolean condition returned False for the unusable value, so the blocking
+failure was missed. Two further routines were added after the fix to pin the
+mixed three-valued table (`Unknown or else True` = True, no stop; `Unknown and
+then True` = Unknown, stop); both are red on the baseline logic for the same
+structural reason.
+
+docgen suite (baseline reader accepted only `warning` / `error`):
+
+```
+FAIL aclida-2 facets: constraints, typed values, entry parity, root information : fatal severity: a known severity, rendered as (fatal)
+    fatal is a known severity: no warning
+Total Tests Run:   311
+Successful Tests:  310
+Failed Assertions: 1
+Unexpected Errors: 0
+```
+
+### Design: three-valued condition evaluation (Track 2 A14)
+
+`Aclida.CLI.Validation.Condition_Interface` gains
+`Argument_Conversion_Failed_Function`, the outcome type
+
+```
+type Condition_Outcome is (Condition_False, Condition_True, Condition_Unknown);
+```
+
+and the primitive
+
+```
+function Evaluate_Outcome
+  (Self : Condition_Interface;
+   Is_Present : not null Argument_Present_Function;
+   Get_Value : Argument_Value_Function := null;
+   Conversion_Failed : Argument_Conversion_Failed_Function := null)
+  return Condition_Outcome;
+```
+
+The default body maps the existing boolean `Evaluate` to a definite outcome, so
+an application-defined condition that overrides only `Evaluate` keeps working.
+The value-dependent leaves override it:
+
+- `Typed_Comparison_Condition` / `Typed_Range_Condition` return Unknown when
+  `Conversion_Failed (Option_Ref)` is true, else a definite True / False through
+  the unchanged value read.
+- Presence-only leaves (`Present`, `Absent`, `Always`, `Never`) never call the
+  callback and stay Boolean.
+- `And` / `Or` / `Not` propagate with short-circuit (Kleene) semantics; the
+  truth table is documented on `Evaluate_Outcome`. A branch not evaluated
+  contributes nothing, so `Always or else Value_Comparison (Bad)` is True and
+  never touches the unusable value.
+
+`Aclida.CLI.Validation.Typed_Rules.Evaluate_With_Blocking` runs the rule with
+the tri-state condition and sets `Blocking` True exactly when the effect failed
+on a path whose condition outcome was Unknown. The public `Evaluate` keeps its
+signature and behavior (it passes a null conversion predicate). The loop in
+`Root_Command` drops the structural `Rule_References_Unusable_Argument` test and
+uses the callback `Rel_Conversion_Failed` (mapping the captured handle through
+`Index_Of` to `Run_Conversion_Failed`); a declared `Fatal` still blocks as
+before, and `Warning` never blocks.
+
+### docgen `fatal` (RRJ-F2)
+
+`Aclida_Docgen.Model.Constraint_Node.Is_Warning` becomes
+`Severity : Constraint_Severity := Severity_Error` with
+`Severity_Warning | Severity_Error | Severity_Fatal`. The strict reader maps
+`warning` / `error` / `fatal` (any other value is still tolerated with the
+unknown-value warning); the man and Markdown renderers append ` (warning)` or
+` (fatal)` for those two levels and nothing for `error`. The regression test
+reads a dump with `"fatal"`: no `Unknown_Member_Warnings`, `Severity_Fatal`,
+and both renderers state `(fatal)`.
+
+### Requirement / ADR text (RRJ-F3)
+
+Every list of rule severities now names `fatal` / `As_Fatal`, each change with a
+`meta.decision` citing Track 2 A14:
+
+- `requirements/llr/llr_21_command_ir_json_dump.yaml` REQ-IRJSON-021:
+  `severity — always: error | warning | fatal`.
+- `docs/adr/0033-ir-dialect-alignment-aclida-2.md` §9: example severity
+  `error|warning|fatal` plus a dated amendment.
+- `requirements/llr/llr_9_val.yaml` key 16: severity / fluent API list
+  `As_Warning` and `As_Fatal`; key 17 and
+  `requirements/hlr/hlr_3_cli_validation.yaml` key 6 restate the exact rule
+  (a value-dependent leaf actually evaluated on the failing path; a
+  presence-only leaf and a short-circuited branch do not block).
+- `requirements/llr/llr_22_man_pages.yaml` key 34 and
+  `requirements/llr/llr_23_markdown_docs.yaml` key 52: the `(warning)` /
+  `(fatal)` marker.
+- `docs/requirements-migration-map.md` regenerated by `gmake validate-reqs`.
+
+### Gate tails
+
+#### Gate 1 — `cd libs/cli && alr build` / `cd libs/docgen && alr build` — PASS
+
+```
+shared.gpr:3:09: warning: there are no sources of language "Ada" in this project
+   [archive]      libaclida_cli.a
+   [index]        libaclida_cli.a
+Success: Build finished successfully in 12.34 seconds.
+```
+
+```
+   [link]         aclida_docgen_main.adb
+Success: Build finished successfully in 7.45 seconds.
+```
+
+No compiler message on the changed units; the `shared.gpr` line is the
+pre-existing environment warning present on the untouched baseline.
+
+#### Gate 2 — CLI and docgen AUnit suites — PASS
+
+```
+Total Tests Run:   1997
+Successful Tests:  1997
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+```
+Total Tests Run:   311
+Successful Tests:  311
+Failed Assertions: 0
+Unexpected Errors: 0
+```
+
+#### Gate 3 — `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` — PASS
+
+```
+ok: backend wide_wide_string — 1997 tests passed
+
+=== summary ===
+ok  uxstring
+ok  wide_wide_string
+```
+
+#### Gate 4 — `TERM=dumb tools/run_e2e.sh` — PASS
+
+```
+ok    standard          libs/cli/examples/validation_app/tests
+ok    standard          libs/cli/examples/relationships_demo/tests
+ok    standard          libs/docgen/tests/e2e
+```
+
+All 28 scenarios green (`validation_app` and `relationships_demo` included);
+the first run hit a transient `alr` "file 'alire' not found" in
+`validation_app`, which did not reproduce (the manual build and the rerun are
+green).
+
+#### Gate 5 — `gmake validate-reqs` and `gmake trace-check` — PASS (0 errors)
+
+```
+violations: 0
+map written: .../docs/requirements-migration-map.md
+52 file(s): 0 error(s), 0 warning(s)
+```
+
+```
+obj/analysis/test_inventory.json: 122 packages, 2550 checks from 4 inventories
+52 file(s): 0 error(s), 0 warning(s)
+```
+
+The five validation regressions and the docgen regression cite
+`--@covers llr_9_val.17` and `llr_22_man_pages.34 llr_23_markdown_docs.52`
+respectively; the gate resolves the amended statements with 0 errors.
+
+### Files changed
+
+- `libs/cli/src/aclida-cli-validation-condition_interface.ads` / `.adb`
+- `libs/cli/src/aclida-cli-validation-concrete_conditions.ads` / `.adb`
+- `libs/cli/src/aclida-cli-validation-typed_constraints.ads` / `.adb`
+- `libs/cli/src/aclida-cli-validation-typed_rules.ads` / `.adb`
+- `libs/cli/src/aclida-cli-commands-root_command.adb`
+- `libs/cli/tests/src/aclida_constraint_diagnostics_tests.adb`
+- `libs/docgen/src/aclida_docgen-model.ads`
+- `libs/docgen/src/aclida_docgen-json_reader.adb`
+- `libs/docgen/src/aclida_docgen-man_renderer.adb`
+- `libs/docgen/src/aclida_docgen-markdown_renderer.adb`
+- `libs/docgen/tests/src/aclida_docgen_aclida2_facets_tests.adb`
+- `requirements/hlr/hlr_3_cli_validation.yaml`
+- `requirements/llr/llr_9_val.yaml`
+- `requirements/llr/llr_21_command_ir_json_dump.yaml`
+- `requirements/llr/llr_22_man_pages.yaml`
+- `requirements/llr/llr_23_markdown_docs.yaml`
+- `docs/adr/0033-ir-dialect-alignment-aclida-2.md`
+- `docs/requirements-migration-map.md` (regenerated)
+- `workflow/track2-review-campaign/W2-RJ-report.md`

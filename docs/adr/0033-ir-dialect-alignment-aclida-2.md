@@ -205,7 +205,7 @@ array sits on the root command:
 
 ```json
 { "kind": "mutually-exclusive|at-least-one|exactly-one|co-occurring|requires|implies|conflicts|value|rule",
-  "id": "…", "severity": "error|warning", "message": "…", "recursive": true,
+  "id": "…", "severity": "error|warning|fatal", "message": "…", "recursive": true,
   "members": [ { "name": "--a" }, { "name": "--b", "command": "config get" } ],
   "when": { "op": "and", "of": [ { "op": "present", "arg": { "name": "--level" } },
                                  { "op": "gt", "arg": { "name": "--level" }, "value": "3" } ] },
@@ -227,6 +227,11 @@ must-have-one, must-not-have, exactly-one, fail, and, or). The facts come from a
 `To_String` (translated, lossy) is never used as structure. The annex
 Contribution 2 is amended to this vocabulary and to root scope (to
 command scope since ADR-0034).
+
+**Amended 2026-10-09 (Track 2 A14 / RRJ-F3).** The `severity` member
+carries all three framework levels: `error` (the default), `warning`, and
+`fatal` (the blocking severity of ADR-0030, Track 2 A8). A consumer must
+accept `fatal` as a known value, never as unknown content.
 
 ### 10. Clarifications (settled while aligning the annex, 2026-10-03)
 

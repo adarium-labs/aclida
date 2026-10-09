@@ -877,9 +877,14 @@ is
                         Append (Line, Code_Span (To_String (Sentence_Part.Text)));
                   end case;
                end loop;
-               if Item.Is_Warning then
-                  Append (Line, " (warning)");
-               end if;
+               case Item.Severity is
+                  when Aclida_Docgen.Model.Severity_Warning =>
+                     Append (Line, " (warning)");
+                  when Aclida_Docgen.Model.Severity_Error   =>
+                     null;
+                  when Aclida_Docgen.Model.Severity_Fatal   =>
+                     Append (Line, " (fatal)");
+               end case;
                if Length (Item.Message) > 0 then
                   Append (Line, " " & Escape_Text ("Reported as: " & One_Line (To_String (Item.Message))));
                end if;

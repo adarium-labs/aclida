@@ -149,6 +149,13 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
+   function Evaluate_Outcome
+     (Self              : Typed_Comparison_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
+
+   overriding
    function To_String (Self : Typed_Comparison_Condition) return String_Type;
 
    overriding
@@ -180,6 +187,13 @@ private
      (Self       : Typed_Range_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function Evaluate_Outcome
+     (Self              : Typed_Range_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
 
    overriding
    function To_String (Self : Typed_Range_Condition) return String_Type;

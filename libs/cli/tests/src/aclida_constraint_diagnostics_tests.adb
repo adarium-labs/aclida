@@ -633,34 +633,148 @@ package body Aclida_Constraint_Diagnostics_Tests is
       end;
    end Test_Fatal_Short_Circuits;
 
-   --  llr_9_val.17 (amended, Track 2 A8): a rule failure that cannot be
-   --  evaluated soundly -- a referenced argument whose value failed
-   --  conversion is unusable -- is framework-classified blocking.  The rules
-   --  collected so far are reported and the later rule is never evaluated.
-   procedure Test_Conversion_Failure_Short_Circuits (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   --  llr_9_val.17 (amended, Track 2 A14): a short-circuited branch that
+   --  names a conversion-failed argument is not evaluated, so it contributes
+   --  nothing: ``Always or else Value_Comparison (Bad)`` evaluates to True
+   --  without reading the unusable value and does not stop validation.
+   procedure Test_Short_Circuit_Conversion_No_Stop (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Cond : constant Conds.Condition_Interface_Ref :=
+        Conds."or" (Conds.Always, Age_Rules.Make_Less_Than_Condition (Age, 18));
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"first error"));
+      Root.Add_Constraint
+        (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"second error"));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "short-circuit: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "first error") > 0,
+            "the short-circuited rule is reported: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "second error") > 0,
+            "the later rule is still reported: " & Run.Stderr);
+         Assert (No_Handler_Ran, "short-circuit: no handler runs");
+      end;
+   end Test_Short_Circuit_Conversion_No_Stop;
+
+   --  llr_9_val.17 (amended, Track 2 A14): a presence-only relationship that
+   --  merely names a conversion-failed option does not read its value, so its
+   --  failure is not blocking: the later rule is still evaluated and
+   --  reported.
+   procedure Test_Presence_Only_Conversion_No_Stop (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_Plain_App;
+      Vip_F : constant Args.Flag_Access := Switch ("vip");
+      Age   : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+   begin
+      Root.Add_Flag (App, Vip_F);
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rel.Requires (Args.To_Argument_Access (Vip_F), Age));
+      Root.Add_Constraint
+        (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after presence-only"));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--vip --age not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "presence-only: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "after presence-only") > 0,
+            "a presence-only failure does not stop validation: " & Run.Stderr);
+         Assert (No_Handler_Ran, "presence-only: no handler runs");
+      end;
+   end Test_Presence_Only_Conversion_No_Stop;
+
+   --  llr_9_val.17 (amended, Track 2 A14): a value comparison that actually
+   --  reads the conversion-failed value cannot be evaluated soundly; its
+   --  failure is blocking, so the later rule is never evaluated and never
+   --  reported.
+   procedure Test_Value_Comparison_Conversion_Blocks (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.17
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Age : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
    begin
       Root.Add_Option (App, Age);
-      Root.Add_Constraint (App, Rules.Rule (Conds.Always, Effects.Must_Have ([Age])));
+      Root.Add_Constraint
+        (App,
+         Rules.With_Message
+           (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail), +"value comparison"));
       Evaluation_Count := 0;
       Root.Add_Constraint
         (App,
          Rules.With_Message
-           (Rules.Rule (New_Recording_Condition, Effects.Fail), +"third error"));
+           (Rules.Rule (New_Recording_Condition, Effects.Fail), +"after value comparison"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
       begin
-         Assert (Run.Code = Root.Exit_Usage_Error, "conversion failure: exit code 2, got" & Run.Code'Image);
+         Assert (Run.Code = Root.Exit_Usage_Error, "value comparison: exit code 2, got" & Run.Code'Image);
          Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "third error") = 0,
-            "the rule after the blocking conversion failure is not reported: " & Run.Stderr);
-         Assert (Evaluation_Count = 0, "the rule after the blocking conversion failure is not evaluated");
-         Assert (No_Handler_Ran, "conversion failure: no handler runs");
+           (Ada.Strings.Fixed.Index (Run.Stderr, "value comparison") > 0,
+            "the blocking value comparison is reported: " & Run.Stderr);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "after value comparison") = 0,
+            "the rule after the blocking value comparison is not reported: " & Run.Stderr);
+         Assert (Evaluation_Count = 0, "the rule after the blocking value comparison is not evaluated");
+         Assert (No_Handler_Ran, "value comparison: no handler runs");
       end;
-   end Test_Conversion_Failure_Short_Circuits;
+   end Test_Value_Comparison_Conversion_Blocks;
+
+   --  llr_9_val.17 (amended, Track 2 A14): the three-valued combination is
+   --  exact.  Unknown or else True is True (the bad value cannot change the
+   --  result), so the rule does not block.
+   procedure Test_Kleene_Mixed_Or_No_Stop (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Cond : constant Conds.Condition_Interface_Ref :=
+        Conds."or" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Always);
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"unknown or true"));
+      Root.Add_Constraint
+        (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after unknown or true"));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "unknown or true: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "after unknown or true") > 0,
+            "Unknown or else True is True and does not stop: " & Run.Stderr);
+         Assert (No_Handler_Ran, "unknown or true: no handler runs");
+      end;
+   end Test_Kleene_Mixed_Or_No_Stop;
+
+   --  llr_9_val.17 (amended, Track 2 A14): Unknown and then True is Unknown,
+   --  so the failing rule blocks and the later rule is never reported.
+   procedure Test_Kleene_Mixed_And_Blocks (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.17
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_Plain_App;
+      Age  : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
+      Cond : constant Conds.Condition_Interface_Ref :=
+        Conds."and" (Age_Rules.Make_Less_Than_Condition (Age, 18), Conds.Always);
+   begin
+      Root.Add_Option (App, Age);
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"unknown and true"));
+      Root.Add_Constraint
+        (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after unknown and true"));
+      declare
+         Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
+      begin
+         Assert (Run.Code = Root.Exit_Usage_Error, "unknown and true: exit code 2, got" & Run.Code'Image);
+         Assert
+           (Ada.Strings.Fixed.Index (Run.Stderr, "after unknown and true") = 0,
+            "Unknown and then True is Unknown and stops: " & Run.Stderr);
+         Assert (No_Handler_Ran, "unknown and true: no handler runs");
+      end;
+   end Test_Kleene_Mixed_And_Blocks;
 
    overriding
    procedure Register_Tests (T : in out Constraint_Test) is
@@ -670,7 +784,25 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T, Test_Collects_Every_Failure'Access, "Every failing rule is reported together (VAL-015, ADR-0030)");
       Register_Routine (T, Test_Fatal_Short_Circuits'Access, "A Fatal rule short-circuits (VAL-015 amended)");
       Register_Routine
-        (T, Test_Conversion_Failure_Short_Circuits'Access, "A blocking conversion failure short-circuits");
+        (T,
+         Test_Short_Circuit_Conversion_No_Stop'Access,
+         "A short-circuited conversion-failed branch does not stop");
+      Register_Routine
+        (T,
+         Test_Presence_Only_Conversion_No_Stop'Access,
+         "A presence-only relationship does not stop on a conversion failure");
+      Register_Routine
+        (T,
+         Test_Value_Comparison_Conversion_Blocks'Access,
+         "A value comparison reading a conversion failure stops");
+      Register_Routine
+        (T,
+         Test_Kleene_Mixed_Or_No_Stop'Access,
+         "Unknown or else True is True and does not stop");
+      Register_Routine
+        (T,
+         Test_Kleene_Mixed_And_Blocks'Access,
+         "Unknown and then True is Unknown and stops");
       Register_Routine (T, Test_Mutually_Exclusive'Access, "Mutual exclusion (DIAG-007 AC1)");
       Register_Routine (T, Test_Requires'Access, "Requires, help for the missing option");
       Register_Routine (T, Test_Value_Condition'Access, "Condition on a value, With_Message (DIAG-007 AC2-3)");

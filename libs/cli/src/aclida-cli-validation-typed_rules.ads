@@ -254,4 +254,30 @@ package Aclida.CLI.Validation.Typed_Rules is
       Get_Value  : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null)
       return Aclida.CLI.Validation.Validation_Result;
 
+   --  Evaluates the rule and reports whether a failure is framework-blocking.
+   --
+   --  A rule fails when its condition is not definitely false and its effect
+   --  is not satisfied.  Blocking is True exactly when the condition's
+   --  evaluated outcome on that failing path was Unknown -- a value-dependent
+   --  leaf actually read an argument whose conversion failed -- so the
+   --  framework cannot decide the rule soundly and stops evaluation at it
+   --  (Track 2 A14, llr_9_val.17).  A declared Fatal or a Warning severity is
+   --  not part of Blocking; the caller applies it.
+   --
+   --  @param R The rule to evaluate
+   --  @param Is_Present Callback to check argument presence
+   --  @param Blocking Set to True when the failure is framework-blocking
+   --  @param Get_Value Callback to retrieve argument values
+   --  @param Conversion_Failed Callback to check whether a value failed
+   --         conversion
+   --  @return Validation result (Success or Failure with message)
+   --  @relation(FUNC-VCAR-001)
+   function Evaluate_With_Blocking
+     (R                 : Typed_Rule;
+      Is_Present        : not null Aclida.CLI.Validation.Condition_Interface.Argument_Present_Function;
+      Blocking          : out Boolean;
+      Get_Value         : Aclida.CLI.Validation.Condition_Interface.Argument_Value_Function := null;
+      Conversion_Failed : Aclida.CLI.Validation.Condition_Interface.Argument_Conversion_Failed_Function := null)
+      return Aclida.CLI.Validation.Validation_Result;
+
 end Aclida.CLI.Validation.Typed_Rules;

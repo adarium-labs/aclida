@@ -204,6 +204,13 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
+   function Evaluate_Outcome
+     (Self              : And_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
+
+   overriding
    function To_String (Self : And_Condition) return String_Type;
 
    overriding
@@ -232,6 +239,13 @@ private
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
 
    overriding
+   function Evaluate_Outcome
+     (Self              : Or_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
+
+   overriding
    function To_String (Self : Or_Condition) return String_Type;
 
    overriding
@@ -257,6 +271,13 @@ private
      (Self       : Not_Condition;
       Is_Present : not null Cond_If.Argument_Present_Function;
       Get_Value  : Cond_If.Argument_Value_Function := null) return Boolean;
+
+   overriding
+   function Evaluate_Outcome
+     (Self              : Not_Condition;
+      Is_Present        : not null Cond_If.Argument_Present_Function;
+      Get_Value         : Cond_If.Argument_Value_Function := null;
+      Conversion_Failed : Cond_If.Argument_Conversion_Failed_Function := null) return Cond_If.Condition_Outcome;
 
    overriding
    function To_String (Self : Not_Condition) return String_Type;

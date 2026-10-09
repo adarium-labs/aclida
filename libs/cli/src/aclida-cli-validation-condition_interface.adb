@@ -29,6 +29,28 @@ package body Aclida.CLI.Validation.Condition_Interface is
       return To_String (Condition_Interface'Class (Self));
    end Get_Primary_Option_Name;
 
+   ---------------------------------------------------------------------------
+   --  Three-valued evaluation default (Track 2 A14)
+   ---------------------------------------------------------------------------
+
+   --  The neutral default maps the boolean Evaluate to a definite outcome.
+   --  A condition that reads a value overrides this primitive; the default
+   --  keeps application-defined conditions (which override only Evaluate)
+   --  compiling and evaluating exactly as before.
+   function Evaluate_Outcome
+     (Self              : Condition_Interface;
+      Is_Present        : not null Argument_Present_Function;
+      Get_Value         : Argument_Value_Function := null;
+      Conversion_Failed : Argument_Conversion_Failed_Function := null) return Condition_Outcome
+   is
+      pragma Unreferenced (Conversion_Failed);
+   begin
+      return
+        (if Evaluate (Condition_Interface'Class (Self), Is_Present, Get_Value)
+         then Condition_True
+         else Condition_False);
+   end Evaluate_Outcome;
+
    procedure Add (List : in out Involvement_List; Arg : Argument_Access; Role : Involvement_Role) is
       Handle : constant Aclida.CLI.Arguments.Nullable_Argument_Access :=
         Aclida.CLI.Arguments.Nullable_Argument_Access (Arg);
