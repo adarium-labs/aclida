@@ -107,6 +107,7 @@ private with Aclida.CLI.Command.Serialization;
 package Aclida.CLI.Commands.Root_Command is
 
    use type Aclida.CLI.Hooks.Hook_Procedure;
+   use type Aclida.CLI.Hooks.Hook_Outcome;
    use type Aclida.CLI.Value_Providers.Value_Provider_Access;
    use type Aclida.CLI.Execution.Handler_Procedure;
 
@@ -272,7 +273,10 @@ package Aclida.CLI.Commands.Root_Command is
       Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name;
       Hook       : Aclida.CLI.Hooks.Hook_Procedure;
       Priority   : Natural := 100)
-   with Pre => Hook /= null;
+   with Pre =>
+     Hook /= null
+     and then Get_Hook_Count (Root, Hook_Point) < Aclida.CLI.Hooks.Max_Hooks_Per_Point
+     and then Total_Hook_Count (Root) < Aclida.CLI.Hooks.Max_Total_Hooks;
 
    --  Register a per-command hook on the root command's engine.
    --  The hook fires only when the specified command is resolved.
@@ -289,12 +293,20 @@ package Aclida.CLI.Commands.Root_Command is
       Hook       : Aclida.CLI.Hooks.Hook_Procedure;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Priority   : Natural := 100)
-   with Pre => Hook /= null;
+   with Pre =>
+     Hook /= null
+     and then Get_Hook_Count (Root, Hook_Point) < Aclida.CLI.Hooks.Max_Hooks_Per_Point
+     and then Total_Hook_Count (Root) < Aclida.CLI.Hooks.Max_Total_Hooks;
 
    --  Return the number of hooks registered at the given named point
    --  on the root command's engine (both global and per-command).
    --  @relation(FUNC-HOOK-007)
    function Get_Hook_Count (Root : Root_Command_Access; Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name) return Natural;
+
+   --  Return the total number of hooks registered on the root command's
+   --  engine across every named point (both global and per-command).
+   --  @relation(FUNC-HOOK-007)
+   function Total_Hook_Count (Root : Root_Command_Access) return Natural;
 
    ---------------------------------------------------------------------------
    --  Value Provider Registration  @relation(FUNC-SHELL-003-B)

@@ -32,8 +32,6 @@ is
    begin
       return
         (Handlers   => Handler_Vectors.Empty_Vector (Max_Handlers),
-         Pre_Hooks  => Pre_Hook_Vectors.Empty_Vector (Max_Hooks),
-         Post_Hooks => Post_Hook_Vectors.Empty_Vector (Max_Hooks),
          Middleware => Middleware_Vectors.Empty_Vector (Max_Middleware),
          Hooks      => Hks.Hook_Vectors.Empty_Vector (Hks.Max_Total_Hooks));
    end Create_Engine;
@@ -87,36 +85,32 @@ is
    end Get_Handler;
 
    procedure Register_Pre_Hook
-     (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Pre_Run_Hook; Priority : Natural := 100)
-   is
-      Entry_Val : constant Pre_Hook_Entry :=
-        (Hook => Hook, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority);
+     (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Pre_Run_Hook; Priority : Natural := 100) is
    begin
-      Pre_Hook_Vectors.Append (Engine.Pre_Hooks, Entry_Val);
+      Hks.Register_Legacy_Pre_Hook_In_Vector
+        (Hooks => Engine.Hooks, Hook => Hook, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority);
    end Register_Pre_Hook;
 
    procedure Register_Global_Pre_Hook (Engine : in out Execution_Engine; Hook : Pre_Run_Hook; Priority : Natural := 100)
    is
-      Entry_Val : constant Pre_Hook_Entry := (Hook => Hook, Command_Id => Cmd.No_Command, Priority => Priority);
    begin
-      Pre_Hook_Vectors.Append (Engine.Pre_Hooks, Entry_Val);
+      Hks.Register_Legacy_Pre_Hook_In_Vector
+        (Hooks => Engine.Hooks, Hook => Hook, Command_Id => Cmd.No_Command, Priority => Priority);
    end Register_Global_Pre_Hook;
 
    procedure Register_Post_Hook
-     (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Post_Run_Hook; Priority : Natural := 100)
-   is
-      Entry_Val : constant Post_Hook_Entry :=
-        (Hook => Hook, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority);
+     (Engine : in out Execution_Engine; Command_Id : Cmd.Command_Id; Hook : Post_Run_Hook; Priority : Natural := 100) is
    begin
-      Post_Hook_Vectors.Append (Engine.Post_Hooks, Entry_Val);
+      Hks.Register_Legacy_Post_Hook_In_Vector
+        (Hooks => Engine.Hooks, Hook => Hook, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority);
    end Register_Post_Hook;
 
    procedure Register_Global_Post_Hook
      (Engine : in out Execution_Engine; Hook : Post_Run_Hook; Priority : Natural := 100)
    is
-      Entry_Val : constant Post_Hook_Entry := (Hook => Hook, Command_Id => Cmd.No_Command, Priority => Priority);
    begin
-      Post_Hook_Vectors.Append (Engine.Post_Hooks, Entry_Val);
+      Hks.Register_Legacy_Post_Hook_In_Vector
+        (Hooks => Engine.Hooks, Hook => Hook, Command_Id => Cmd.No_Command, Priority => Priority);
    end Register_Global_Post_Hook;
 
    procedure Register_Hook
@@ -143,11 +137,14 @@ is
       Hook_Point : Hks.Hook_Point_Name;
       Command_Id : Cmd.Command_Id;
       Context    : in out Ctx.Execution_Context;
-      Aborted    : out Boolean;
-      Error_Msg  : out String_Type) is
+      Outcome    : out Hks.Hook_Outcome;
+      Error_Msg  : out String_Type;
+      Scope      : Hks.Hook_Scope := Hks.All_Scopes) is
    begin
-      Hks.Execute_Hooks_At_Point (Engine.Hooks, Hook_Point, Command_Id, Context, Aborted, Error_Msg);
+      Hks.Execute_Hooks_At_Point (Engine.Hooks, Hook_Point, Command_Id, Context, Outcome, Error_Msg, Scope);
    end Execute_Hooks_At_Point;
+
+   procedure Insert_Middleware_Entry (Engine : in out Execution_Engine; Entry_Val : Middleware_Entry);
 
    procedure Register_Middleware
      (Engine     : in out Execution_Engine;
@@ -159,7 +156,7 @@ is
       Entry_Val : constant Middleware_Entry :=
         (Middleware => Mw, Command_Id => Cmd.Command_Id_Extended (Command_Id), Priority => Priority, Stage => Stage);
    begin
-      Middleware_Vectors.Append (Engine.Middleware, Entry_Val);
+      Insert_Middleware_Entry (Engine, Entry_Val);
    end Register_Middleware;
 
    procedure Register_Global_Middleware
@@ -171,90 +168,28 @@ is
       Entry_Val : constant Middleware_Entry :=
         (Middleware => Mw, Command_Id => Cmd.No_Command, Priority => Priority, Stage => Stage);
    begin
-      Middleware_Vectors.Append (Engine.Middleware, Entry_Val);
+      Insert_Middleware_Entry (Engine, Entry_Val);
    end Register_Global_Middleware;
 
-   procedure Run_Pre_Hooks
-     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context)
-   is
-      Current_Priority : Natural := 0;
-      Max_Priority     : Natural := 0;
+   --  Insert a middleware entry keeping the registry sorted by ascending
+   --  priority; equal priorities stay in registration order.  Iterating the
+   --  sorted registry replaces the old per-integer priority scan.
+   procedure Insert_Middleware_Entry (Engine : in out Execution_Engine; Entry_Val : Middleware_Entry) is
+      Insert_Pos : Positive := Natural (Middleware_Vectors.Length (Engine.Middleware)) + 1;
    begin
-      Ctx.Set_Phase (Context, Ctx.Phase_Pre_Hooks);
-
-      for I in 1 .. Natural (Pre_Hook_Vectors.Length (Engine.Pre_Hooks)) loop
-         declare
-            Entry_Val : constant Pre_Hook_Entry := Pre_Hook_Vectors.Element (Engine.Pre_Hooks, I);
-         begin
-            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
-            then
-               if Entry_Val.Priority > Max_Priority then
-                  Max_Priority := Entry_Val.Priority;
-               end if;
-            end if;
-         end;
+      for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
+         if Entry_Val.Priority < Middleware_Vectors.Element (Engine.Middleware, I).Priority then
+            Insert_Pos := I;
+            exit;
+         end if;
       end loop;
 
-      while Current_Priority <= Max_Priority loop
-         for I in 1 .. Natural (Pre_Hook_Vectors.Length (Engine.Pre_Hooks)) loop
-            if Ctx.Should_Exit (Context) or else Ctx.Has_Error (Context) then
-               return;
-            end if;
-
-            declare
-               Entry_Val : constant Pre_Hook_Entry := Pre_Hook_Vectors.Element (Engine.Pre_Hooks, I);
-            begin
-               if Entry_Val.Priority = Current_Priority
-                 and then (Entry_Val.Command_Id = Cmd.No_Command
-                           or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
-               then
-                  Entry_Val.Hook (Context);
-               end if;
-            end;
-         end loop;
-
-         Current_Priority := Current_Priority + 1;
-      end loop;
-   end Run_Pre_Hooks;
-
-   procedure Run_Post_Hooks
-     (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Context : in out Ctx.Execution_Context)
-   is
-      Current_Priority : Natural := 0;
-      Max_Priority     : Natural := 0;
-   begin
-      Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
-
-      for I in 1 .. Natural (Post_Hook_Vectors.Length (Engine.Post_Hooks)) loop
-         declare
-            Entry_Val : constant Post_Hook_Entry := Post_Hook_Vectors.Element (Engine.Post_Hooks, I);
-         begin
-            if Entry_Val.Command_Id = Cmd.No_Command or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id)
-            then
-               if Entry_Val.Priority > Max_Priority then
-                  Max_Priority := Entry_Val.Priority;
-               end if;
-            end if;
-         end;
-      end loop;
-
-      while Current_Priority <= Max_Priority loop
-         for I in 1 .. Natural (Post_Hook_Vectors.Length (Engine.Post_Hooks)) loop
-            declare
-               Entry_Val : constant Post_Hook_Entry := Post_Hook_Vectors.Element (Engine.Post_Hooks, I);
-            begin
-               if Entry_Val.Priority = Current_Priority
-                 and then (Entry_Val.Command_Id = Cmd.No_Command
-                           or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
-               then
-                  Entry_Val.Hook (Context);
-               end if;
-            end;
-         end loop;
-
-         Current_Priority := Current_Priority + 1;
-      end loop;
-   end Run_Post_Hooks;
+      if Insert_Pos > Natural (Middleware_Vectors.Length (Engine.Middleware)) then
+         Middleware_Vectors.Append (Engine.Middleware, Entry_Val);
+      else
+         Middleware_Vectors.Insert (Engine.Middleware, Insert_Pos, Entry_Val);
+      end if;
+   end Insert_Middleware_Entry;
 
    type Middleware_Chain_State is record
       Engine      : Execution_Engine;
@@ -293,10 +228,10 @@ is
      (Engine : Execution_Engine; Command_Id : Cmd.Command_Id; Stage : Middleware_Stage; Position : Positive)
       return Middleware_Procedure
    is
-      Current_Priority : Natural := 0;
-      Max_Priority     : Natural := 0;
       Current_Position : Natural := 0;
    begin
+      --  The registry is kept sorted by ascending priority at registration,
+      --  so one pass in index order yields the priority order (stable ties).
       for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
          declare
             Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
@@ -305,31 +240,12 @@ is
               and then (Entry_Val.Command_Id = Cmd.No_Command
                         or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
             then
-               if Entry_Val.Priority > Max_Priority then
-                  Max_Priority := Entry_Val.Priority;
+               Current_Position := Current_Position + 1;
+               if Current_Position = Position then
+                  return Entry_Val.Middleware;
                end if;
             end if;
          end;
-      end loop;
-
-      while Current_Priority <= Max_Priority loop
-         for I in 1 .. Natural (Middleware_Vectors.Length (Engine.Middleware)) loop
-            declare
-               Entry_Val : constant Middleware_Entry := Middleware_Vectors.Element (Engine.Middleware, I);
-            begin
-               if Entry_Val.Stage = Stage
-                 and then Entry_Val.Priority = Current_Priority
-                 and then (Entry_Val.Command_Id = Cmd.No_Command
-                           or else Entry_Val.Command_Id = Cmd.Command_Id_Extended (Command_Id))
-               then
-                  Current_Position := Current_Position + 1;
-                  if Current_Position = Position then
-                     return Entry_Val.Middleware;
-                  end if;
-               end if;
-            end;
-         end loop;
-         Current_Priority := Current_Priority + 1;
       end loop;
 
       return null;
@@ -429,28 +345,27 @@ is
          return;
       end if;
 
+      --  The named point now also carries the legacy pre hooks (mapped at
+      --  registration), so one sorted pass runs both.  Only an Error is a
+      --  rejection; a Short_Circuit at On_Pre_Handler proceeds to the next
+      --  phase (llr_3_hooks.4), and a legacy hook that set context error
+      --  state is classified by the Has_Error check below.
+      Ctx.Set_Phase (Context, Ctx.Phase_Pre_Hooks);
       declare
-         Aborted       : Boolean;
-         Error_Msg     : String_Type;
-         Short_Circuit : Boolean;
+         Outcome   : Hks.Hook_Outcome;
+         Error_Msg : String_Type;
       begin
          Hks.Execute_Hooks_At_Point
            (Hooks      => Engine.Hooks,
             Hook_Point => Hks.On_Pre_Handler,
             Command_Id => Command_Id,
             Context    => Context,
-            Aborted    => Aborted,
+            Outcome    => Outcome,
             Error_Msg  => Error_Msg);
 
-         Short_Circuit := Aborted and then Error_Msg = Empty_String;
-
-         if Aborted and then not Short_Circuit then
+         if Outcome = Hks.Outcome_Error then
             Result := (Status => Exec_Pre_Hook_Rejected, Exit_Code => 1, Error_Msg => Error_Msg);
             return;
-         end if;
-
-         if not Short_Circuit then
-            Run_Pre_Hooks (Engine, Command_Id, Context);
          end if;
       end;
 
@@ -474,27 +389,20 @@ is
          Had_Error : constant Boolean := Ctx.Has_Error (Context);
       begin
          declare
-            Aborted       : Boolean;
-            Error_Msg     : String_Type;
-            Short_Circuit : Boolean;
+            Outcome   : Hks.Hook_Outcome;
+            Error_Msg : String_Type;
          begin
             Hks.Execute_Hooks_At_Point
               (Hooks      => Engine.Hooks,
                Hook_Point => Hks.On_Post_Handler,
                Command_Id => Command_Id,
                Context    => Context,
-               Aborted    => Aborted,
+               Outcome    => Outcome,
                Error_Msg  => Error_Msg);
 
-            Short_Circuit := Aborted and then Error_Msg = Empty_String;
-
-            if Aborted and then not Short_Circuit then
+            if Outcome = Hks.Outcome_Error then
                Result := (Status => Exec_Post_Hook_Rejected, Exit_Code => 1, Error_Msg => Error_Msg);
                return;
-            end if;
-
-            if not Short_Circuit then
-               Run_Post_Hooks (Engine, Command_Id, Context);
             end if;
          end;
 
@@ -505,6 +413,13 @@ is
                Error_Msg => Ctx.Get_Error_Message (Context));
             return;
          end if;
+
+         --  The post-handler hooks observed the phase of the work they follow
+         --  (Phase_Handler, or Phase_Middleware when middleware stopped the
+         --  chain).  Enter the post-hook phase only now, so a post hook that
+         --  set an error is still reported as Exec_Post_Hook_Error above (a
+         --  Set_Phase would otherwise clear the error state).
+         Ctx.Set_Phase (Context, Ctx.Phase_Post_Hooks);
 
          if Had_Error then
             if Ctx.Get_Phase (Context) = Ctx.Phase_Middleware
