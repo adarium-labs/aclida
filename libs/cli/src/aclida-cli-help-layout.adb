@@ -217,7 +217,7 @@ is
       for I in 1 .. Count loop
          declare
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
-            Lbl_Len : constant Natural := Length (I18n_Calls.Tr (Detail.Label, "app-text"));
+            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (I18n_Calls.Tr (Detail.Label, "app-text"));
          begin
             if Lbl_Len > Label_Col then
                Label_Col := Lbl_Len;
@@ -230,7 +230,7 @@ is
             Detail  : constant Aclida.CLI.Arguments.Allowed_Value_Detail := AVD.Element (Details, I);
             Label   : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
             Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
-            Lbl_Len : constant Natural := Length (Label);
+            Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Label);
             Line    : String_Type := Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Label, Caps);
          begin
             if Length (Desc) > 0 then
@@ -382,9 +382,12 @@ is
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
+   function Percent_Of (Width : Positive; Percent : Natural) return Natural
+   is (Width / 100 * Percent + Width mod 100 * Percent / 100);
+
    function Measure_Definition_Width (Entries : Aclida.CLI.Help.Definition_List; Width : Positive) return Natural is
       Max_Left : Natural := 0;
-      Cap      : constant Natural := Width * 40 / 100;
+      Cap      : constant Natural := Percent_Of (Width, 40);
       Count    : constant Natural := Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
    begin
       for I in 1 .. Count loop

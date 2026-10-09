@@ -117,7 +117,7 @@ is
       if Length (O.Long_Name) > 0 then
          Result :=
            Result & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("--") & O.Long_Name);
-         Plain_Len := Plain_Len + 2 + Length (O.Long_Name);
+         Plain_Len := Plain_Len + 2 + Aclida.Style.Visible_Width (O.Long_Name);
       end if;
 
       if O.Requires_Value then
@@ -182,6 +182,7 @@ is
             if not Cmd.Is_Hidden (Sub_Cmd) then
                declare
                   Name : constant String := As_UTF_8 (Cmd.Get_Name (Sub_Cmd));
+                  Name_W : constant Natural := Aclida.Style.Visible_Width (Cmd.Get_Name (Sub_Cmd));
                   Desc : constant String := As_UTF_8 (Cmd.Get_Description (Sub_Cmd));
                begin
                   Result :=
@@ -189,8 +190,8 @@ is
                     & Aclida.Terminal.Plain (To_String_Type ("  "))
                     & Aclida.Terminal.Styled (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type (Name));
 
-                  if Name'Length + 2 < Col_W then
-                     Result := Result & Aclida.Terminal.Plain (Spaces (Col_W - 2 - Name'Length));
+                  if Name_W + 2 < Col_W then
+                     Result := Result & Aclida.Terminal.Plain (Spaces (Col_W - 2 - Name_W));
                   else
                      Result := Result & Aclida.Terminal.Plain (LF_ST) & Aclida.Terminal.Plain (Spaces (Col_W));
                   end if;

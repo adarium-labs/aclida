@@ -10,8 +10,8 @@
 --  Purpose:
 --    Central type definitions for the help pipeline introduced by
 --    HELP-PIPELINE-REDESIGN.  Defines the typed Intermediate Representation
---    (IR) consumed by Help.Builder and Help.Renderer, plus a minimal legacy
---    surface retained so that Help.Formatters keeps compiling until Part 2.
+--    (IR) consumed by Help.Builder and Help.Renderer, plus a compatibility
+--    surface retained for Help.Formatters and the legacy test suites.
 --
 --  Responsibilities:
 --    * Define Section_Kind enum (14 canonical values â new pipeline IR)
@@ -19,19 +19,22 @@
 --    * Define Section_Group, Help_Section, Help_Document IR records
 --    * Define Renderer_Func access type (shared by Root_Command and Renderer)
 --    * Define Example_Entry, Command_Help_Data (consumed by both paths)
---    * Define Help_Format, Help_Config, Help_Text (legacy surface â Formatters
---      compatibility; removed in Part 2 when Formatters is rewired)
+--    * Define Help_Format, Help_Config, Help_Text (legacy compatibility
+--      surface used by Help.Formatters and the legacy `Generate_Help` below)
 --    * Define Get_Arity_Description, Format_Argument, Format_Option_Or_Flag,
---      Format_Flag (retained for Root_Command.adb until Generate_Help_Internal
---      deletion is complete; stubs replaced by Builder in Slice 3)
+--      Format_Flag (live compatibility helpers: the Builder calls
+--      Get_Arity_Description and the legacy test suite covers the rest)
 --
 --  Design Notes:
 --    Legacy types (Help_Format, Help_Config, Help_Text, Command_Help_Data,
---    Example_Entry and the registry-based Generate_Help overload) are retained
---    here with stub bodies so that Help.Formatters continues to compile.  All
---    stub bodies raise Program_Error â they are not part of the active runtime
---    help path.  Part 2 (HELP-PIPELINE-EXPORTERS) will remove this legacy
---    surface.
+--    Example_Entry and the registry-based Generate_Help overload) are a live
+--    compatibility renderer, NOT stubs: Generate_Help (aclida-cli-help.adb)
+--    renders plain-text, terminal and markdown output from a raw
+--    Command_Registry.  It has no production caller -- aclida-doc owns
+--    man-page / markdown generation (ADR-0024/0025) and the active root help
+--    path is Help.Builder + Help.Renderer.  Retained for Help.Formatters and
+--    the legacy test suites; deleting it is a post-release design decision
+--    (Track 2 / W2-RH, A7).
 --
 --    SPARK note: access types (Renderer_Func) are declared in this package
 --    spec.  The SPARK_Mode aspect is applied at the package level; individual
@@ -222,8 +225,8 @@ is
    --  grouping inside Options / Subcommands sections).
    --
    --  Ordering policy: builder sorts groups by (Display_Priority ascending,
-   --  Title ascending).  The uncategorised group (Title = "") is forced last
-   --  regardless of priority.
+   --  Title ascending).  The uncategorised group (Title = "") is placed
+   --  first regardless of priority (clap-like order).
    ---------------------------------------------------------------------------
 
    type Section_Group is record
@@ -231,6 +234,16 @@ is
       Description      : String_Type;       --  category description (FUNC-HELP-012)
       Display_Priority : Integer := 0;      --  group-ordering hint, lower = earlier
       Entries          : Definition_List (Max_Entries_Per_Section);
+      --  Entries dropped once Entries is at capacity.  The builder reserves
+      --  the last slot for a visible "... N more" marker and keeps this
+      --  count so the marker shows the exact number (C12).  Equality of
+      --  groups ignores it (Section_Groups_Equal).
+      Overflow_Count   : Natural := 0;
+      --  Non-display identity of the explicit overflow group (Q13).  The
+      --  builder looks the overflow group up by this flag, never by its
+      --  (translated) title, so an application category whose title equals
+      --  the overflow title stays a normal category.
+      Is_Overflow      : Boolean := False;
    end record;
 
    function Section_Groups_Equal (Left, Right : Section_Group) return Boolean
@@ -459,8 +472,10 @@ is
 
    ---------------------------------------------------------------------------
    --  Legacy registry-based Generate_Help
-   --  Retained for Help.Formatters body (aclida-cli-help-formatters.adb).
-   --  Stub body raises Program_Error â not on the active runtime help path.
+   --  Retained for Help.Formatters (aclida-cli-help-formatters.adb) and the
+   --  legacy test suites.  Implemented (plain-text / terminal / markdown),
+   --  not a stub; not on the active Root_Command help path (Help.Builder +
+   --  Help.Renderer).
    ---------------------------------------------------------------------------
 
    --  2-argument overload retained for existing callers (integration tests).

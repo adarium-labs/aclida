@@ -434,7 +434,7 @@ description:
       The framework shall group section entries by each entity's `Category`
       using the existing `Section_Group` mechanism (`Title`, `Description`,
       `Display_Priority`), ordering groups per
-      `Set_Option_Category_Display_Priority` with the uncategorised group last
+      `Set_Option_Category_Display_Priority` with the uncategorised group first
       and permitting a per-category description via
       `Set_Option_Category_Description`.
     parent_req:
@@ -449,7 +449,7 @@ description:
       legacy_parent: FUNC-ENV-001
       priority: must
       status: implemented
-      decision: "split: category grouping is independent of placement and per-entry content"
+      decision: "split: category grouping is independent of placement and per-entry content; Track 2 W2-RH N4 (A7): the uncategorised group renders first (clap-like order), the text corrected to match Sort_Groups"
 
   21:
     text: |-

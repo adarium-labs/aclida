@@ -17,7 +17,6 @@
 --    @relation(FUNC-HELP-015)
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Environment;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.CLI.Occurrences;
@@ -52,16 +51,37 @@ is
        (Decode_UTF_8 (Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#)),
         To_String_Type ("..."));
 
+   --  Index of the normal category group named Title, or 0.  The overflow
+   --  group is skipped: it is identified by Is_Overflow, never by title
+   --  (Q13), so an application category that happens to carry the overflow
+   --  title is still found as a normal category.
    function Find_Group_Index (Groups : Group_List; Title : String_Type) return Natural is
       Count : constant Natural := Natural (Group_Vectors.Length (Groups));
    begin
       for I in 1 .. Count loop
-         if Group_Vectors.Element (Groups, I).Title = Title then
+         declare
+            Group : constant Section_Group := Group_Vectors.Element (Groups, I);
+         begin
+            if not Group.Is_Overflow and then Group.Title = Title then
+               return I;
+            end if;
+         end;
+      end loop;
+      return 0;
+   end Find_Group_Index;
+
+   --  Index of the explicit overflow group (Is_Overflow = True), or 0 when
+   --  it has not been created yet (Q13).
+   function Find_Overflow_Group (Groups : Group_List) return Natural is
+      Count : constant Natural := Natural (Group_Vectors.Length (Groups));
+   begin
+      for I in 1 .. Count loop
+         if Group_Vectors.Element (Groups, I).Is_Overflow then
             return I;
          end if;
       end loop;
       return 0;
-   end Find_Group_Index;
+   end Find_Overflow_Group;
 
    function Comes_Before (Left, Right : Section_Group) return Boolean is
    begin
@@ -92,33 +112,161 @@ is
       end if;
    end Insert_Sorted_Group;
 
+   --  Maximum number of real entries a group may hold: the last slot is
+   --  reserved for the overflow marker so a full group can always report
+   --  what it dropped (C12).  Max_Entries_Per_Section is at least 1.
+   Max_Real_Entries : constant Natural :=
+     (if Max_Entries_Per_Section > 1 then Max_Entries_Per_Section - 1 else 0);
+
+   --  The last group slot is reserved for an explicit, translatable
+   --  overflow group (RRC-F1): when the group list is one entry short of
+   --  its capacity, a new category no longer folds into an unrelated group
+   --  -- every further new-category entry lands under the overflow title.
+   --  With a group limit of 1 there is no spare slot: the single group is
+   --  the only category while exactly one category exists, and it is
+   --  retitled to the overflow title as soon as a second category arrives,
+   --  so an entry is never shown under another category's title.  The
+   --  routing routine derives the real-category slot count from its Limit
+   --  parameter (default Max_Groups_Per_Section; the internal test seam
+   --  passes 1 or 2 to exercise the boundary branches).
+
+   --  Translatable title of the explicit overflow group (ctxt "help").
+   function Overflow_Group_Title return String_Type
+   is (I18n_Calls.Tr (To_String_Type ("Other options"), "help"));
+
+   --  The final row of a saturated group: "… {0} more" (U+2026, or three
+   --  dots on a backend without it).  The count travels as the template
+   --  parameter so the row is translatable (RRC-F2); the leading ellipsis
+   --  stays the capability-aware symbol used for every other ellipsis.
+   function Overflow_Marker (Count : Positive) return String_Type is
+      Count_Image : constant String_Type :=
+        To_String_Type (Ada.Strings.Fixed.Trim (Positive'Image (Count), Ada.Strings.Both));
+   begin
+      return
+        Variadic_Ellipsis
+        & To_String_Type (" ")
+        & I18n_Calls.Tr_Template
+            (Msgid   => "{0} more",
+             Ctxt    => "help",
+             Params  => [1 => Count_Image],
+             Default => Count_Image & To_String_Type (" more"));
+   end Overflow_Marker;
+
+   --  Append Def_Entry to Group, or count it as dropped and keep a visible
+   --  marker as the last entry.  Never grows Group.Entries past its capacity.
+   procedure Add_Entry (Group : in out Section_Group; Def_Entry : Definition_Entry) is
+      Marker : Definition_Entry;
+   begin
+      if Group.Overflow_Count = 0
+        and then Natural (Definition_Vectors.Length (Group.Entries)) < Max_Real_Entries
+      then
+         Definition_Vectors.Append (Group.Entries, Def_Entry);
+         return;
+      end if;
+
+      Group.Overflow_Count := Group.Overflow_Count + 1;
+      Marker.Left_Column := Overflow_Marker (Group.Overflow_Count);
+      Marker.Right_Column := Empty_String;
+      Marker.Is_Hidden := False;
+      Marker.Is_Deprecated := False;
+
+      if Group.Overflow_Count = 1 then
+         --  The reserved slot is free: append the first marker.
+         if Natural (Definition_Vectors.Length (Group.Entries)) < Max_Entries_Per_Section then
+            Definition_Vectors.Append (Group.Entries, Marker);
+         end if;
+      elsif Natural (Definition_Vectors.Length (Group.Entries)) > 0 then
+         --  A marker is already the last entry: refresh its count in place.
+         Definition_Vectors.Replace_Element
+           (Group.Entries, Natural (Definition_Vectors.Length (Group.Entries)), Marker);
+      end if;
+   end Add_Entry;
+
+   --  Append Def_Entry to the group at Index, keeping the group-list
+   --  element in sync.
+   procedure Append_To_Group (Groups : in out Group_List; Index : Positive; Def_Entry : Definition_Entry) is
+      Group : Section_Group := Group_Vectors.Element (Groups, Index);
+   begin
+      Add_Entry (Group, Def_Entry);
+      Group_Vectors.Replace_Element (Groups, Index, Group);
+   end Append_To_Group;
+
+   --  Append a definition entry to the group named Title, creating the
+   --  group when needed.  Capacity is checked before every Append; an entry
+   --  that does not fit is reported through a "… N more" marker (C12).
+   --  A new category that does not fit in a real category slot is routed to
+   --  the explicit overflow group, never to a group of another category
+   --  (RRC-F1).
    procedure Append_Group_Entry
      (Groups      : in out Group_List;
       Title       : String_Type;
       Description : String_Type;
       Priority    : Integer;
-      Def_Entry   : Definition_Entry)
+      Def_Entry   : Definition_Entry;
+      Limit       : Positive := Aclida.CLI.Help.Max_Groups_Per_Section)
    is
+      --  Category slots available before the reserved overflow slot.  A
+      --  limit of 1 has one retitle slot (see below).
+      Real_Limit  : constant Natural := (if Limit > 1 then Limit - 1 else 1);
       Group_Index : constant Natural := Find_Group_Index (Groups, Title);
    begin
-      if Group_Index = 0 then
+      if Group_Index /= 0 then
+         Append_To_Group (Groups, Group_Index, Def_Entry);
+         return;
+      end if;
+
+      --  A new group.  While a real category slot is free, open the
+      --  category (or the uncategorised) group.
+      if Natural (Group_Vectors.Length (Groups)) < Real_Limit then
          declare
             Group : Section_Group;
          begin
             Group.Title := Title;
             Group.Description := Description;
             Group.Display_Priority := Priority;
-            Definition_Vectors.Append (Group.Entries, Def_Entry);
+            Add_Entry (Group, Def_Entry);
             Group_Vectors.Append (Groups, Group);
          end;
-      else
-         declare
-            Group : Section_Group := Group_Vectors.Element (Groups, Group_Index);
-         begin
-            Definition_Vectors.Append (Group.Entries, Def_Entry);
-            Group_Vectors.Replace_Element (Groups, Group_Index, Group);
-         end;
+         return;
       end if;
+
+      --  No real category slot left: route the entry to the reserved
+      --  overflow group (created once, looked up by its flag), never to an
+      --  unrelated category.
+      declare
+         Overflow_Title : constant String_Type := Overflow_Group_Title;
+         Overflow_Index : constant Natural := Find_Overflow_Group (Groups);
+      begin
+         if Overflow_Index /= 0 then
+            Append_To_Group (Groups, Overflow_Index, Def_Entry);
+         elsif Natural (Group_Vectors.Length (Groups)) < Limit then
+            --  The reserved slot is free: create the overflow group.
+            declare
+               Group : Section_Group;
+            begin
+               Group.Title := Overflow_Title;
+               Group.Description := Empty_String;
+               Group.Display_Priority := 0;
+               Group.Is_Overflow := True;
+               Add_Entry (Group, Def_Entry);
+               Group_Vectors.Append (Groups, Group);
+            end;
+         else
+            --  Limit = 1: the single group already holds the only
+            --  category.  Retitle it to the overflow group so the
+            --  new-category entry is not shown under that category's title.
+            declare
+               Group : Section_Group := Group_Vectors.Element (Groups, 1);
+            begin
+               Group.Title := Overflow_Title;
+               Group.Description := Empty_String;
+               Group.Display_Priority := 0;
+               Group.Is_Overflow := True;
+               Add_Entry (Group, Def_Entry);
+               Group_Vectors.Replace_Element (Groups, 1, Group);
+            end;
+         end if;
+      end;
    end Append_Group_Entry;
 
    function Sort_Groups (Groups : Group_List) return Group_List is
@@ -239,8 +387,15 @@ is
    begin
       if Optional then
          if Length (Long_Name) = 0 then
-            --  Short only: the docgen fallback name (tech spec Q5)
-            return To_String_Type ("-") & Short_ST & To_String_Type ("[=<VALUE>]");
+            --  Short only: the docgen fallback name (tech spec Q5), with the
+            --  same repeatable / variadic suffix as the long and non-optional
+            --  short-only forms.
+            return
+              To_String_Type ("-")
+              & Short_ST
+              & To_String_Type ("[=<VALUE")
+              & Suffix_ST
+              & To_String_Type (">]");
          elsif Has_Short then
             return To_String_Type ("-") & Short_ST & To_String_Type (", --") & Long_Name & Opt_Tail;
          else
@@ -249,7 +404,19 @@ is
       end if;
       if Has_Short then
          if Length (Long_Name) = 0 then
-            return To_String_Type ("-") & Short_ST;
+            --  Short-only.  A flag is just the switch; a value-taking option
+            --  keeps its <VALUE> placeholder (with the variadic / repeatable
+            --  suffix), mirroring the optional-value and long-name forms.
+            if Is_Flg then
+               return To_String_Type ("-") & Short_ST;
+            else
+               return
+                 To_String_Type ("-")
+                 & Short_ST
+                 & To_String_Type (" <VALUE")
+                 & Suffix_ST
+                 & To_String_Type (">");
+            end if;
          elsif Is_Flg then
             return To_String_Type ("-") & Short_ST & To_String_Type (", ") & Long_Pfx & Long_Name;
          else
@@ -1435,7 +1602,7 @@ is
    ---------------------------------------------------------------------------
 
    function Build_Help_Document
-     (Root_Cmd   : Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+     (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;

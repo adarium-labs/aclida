@@ -16,7 +16,7 @@
 --    * Assemble all Help_Section records in document order
 --    * Apply category grouping (Section_Group) for Options and Subcommands
 --    * Sort groups by (Display_Priority ascending, Title ascending);
---      force uncategorised group last
+--      place the uncategorised group first
 --    * Populate Definition_Entry records with left/right columns and
 --      Annotation records (no pre-formatted strings)
 --    * Apply hidden-section policy from Root_Command.Hidden_Sections
@@ -34,8 +34,15 @@
 --    or Root_Command private state.  Once Build_Help_Document returns, the
 --    rest of the pipeline operates purely on Help_Document.
 --
---    No exceptions are raised for control-flow.  The precondition on
---    Command_Id mirrors the existing registry API.
+--    No exceptions are raised for control-flow.  Root_Cmd is a non-null
+--    root command (the `not null` parameter).  Command_Id must be a
+--    registered command: the body calls Cmd.Get_Command, whose declared
+--    precondition (Natural (Id) <= Command_Count (Registry)) fails with
+--    Assertion_Error otherwise.  The production caller
+--    (Root_Command.Generate_Help) always passes a registered Id.  No `Pre`
+--    aspect is declared: the registered-command requirement is enforced by
+--    that call, so the contract documents the flow instead of duplicating
+--    it.
 --
 --  External Effects: None (pure transformation)
 --  Thread Safety: Not applicable (pure function)
@@ -62,7 +69,7 @@
 
 with Aclida.CLI.Command;
 with Aclida.Defaults;
-limited with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Commands.Root_Command;
 
 package Aclida.CLI.Help.Builder
   with SPARK_Mode
@@ -75,9 +82,10 @@ is
    --
    --  Assemble a fully self-contained Help_Document for the given command.
    --
-   --  The circular-dependency between Builder and Root_Command is broken
-   --  via a `limited with` (tech-spec Â§6): the spec only sees the access
-   --  type; the body `with`s the full Root_Command spec to call accessors.
+   --  The spec `with`s Root_Command directly (no circular dependency:
+   --  Root_Command only `with`s Aclida.CLI.Help, never Builder), so the
+   --  `not null` access parameter below is expressible; the body calls the
+   --  Root_Command accessors.
    --
    --  @param Root_Cmd   The root command (section customization + metadata)
    --  @param Command_Id The command to build help for
@@ -93,11 +101,28 @@ is
    ---------------------------------------------------------------------------
 
    function Build_Help_Document
-     (Root_Cmd   : Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+     (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
       Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.CLI.Help.Help_Document;
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
+
+private
+
+   --  Internal test seam (Track 2 A19 option A / W2RH-R3).  Not advertised
+   --  user API: reachable only from the test suite through
+   --  Aclida.CLI.Help.Builder.Test_Seam, so the overflow routing can be
+   --  pinned at group limits 1 and 2 without changing the compile-time
+   --  Max_Groups_Per_Section configuration constant (the Group_List capacity
+   --  stays that constant).  Production callers use the default Limit.
+   procedure Append_Group_Entry
+     (Groups      : in out Aclida.CLI.Help.Group_List;
+      Title       : String_Type;
+      Description : String_Type;
+      Priority    : Integer;
+      Def_Entry   : Aclida.CLI.Help.Definition_Entry;
+      Limit       : Positive := Aclida.CLI.Help.Max_Groups_Per_Section)
+   with Pre => Limit <= Aclida.CLI.Help.Max_Groups_Per_Section;
 
 end Aclida.CLI.Help.Builder;

@@ -105,7 +105,7 @@ is
          for I in 1 .. Count loop
             declare
                Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
-               Lbl_Len : constant Natural := Length (Detail.Label);
+               Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Detail.Label);
             begin
                if Lbl_Len > Label_Col then
                   Label_Col := Lbl_Len;
@@ -116,7 +116,7 @@ is
          for I in 1 .. Count loop
             declare
                Detail  : constant Args.Allowed_Value_Detail := AVD.Element (Details, I);
-               Lbl_Len : constant Natural := Length (Detail.Label);
+               Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Detail.Label);
             begin
                Result :=
                  Result
@@ -463,7 +463,7 @@ is
                end if;
                if Length (O.Long_Name) > 0 then
                   Opt_Str := Opt_Str & To_String_Type ("--") & O.Long_Name;
-                  Col := Col + 2 + Length (O.Long_Name);
+                  Col := Col + 2 + Aclida.Style.Visible_Width (O.Long_Name);
                end if;
                if O.Requires_Value then
                   Opt_Str := Opt_Str & To_String_Type (" <VALUE>");
@@ -495,11 +495,12 @@ is
                if not Cmd.Is_Hidden (Sub_Cmd) then
                   declare
                      Sub_Name : constant String_Type := Cmd.Get_Name (Sub_Cmd);
+                     Sub_W    : constant Natural := Aclida.Style.Visible_Width (Sub_Name);
                      Sub_Desc : constant String_Type := Cmd.Get_Description (Sub_Cmd);
                   begin
                      Result := Result & To_String_Type ("  ") & Sub_Name;
-                     if Length (Sub_Name) + 2 < Opt_W then
-                        Result := Result & Spaces (Opt_W - 2 - Length (Sub_Name));
+                     if Sub_W + 2 < Opt_W then
+                        Result := Result & Spaces (Opt_W - 2 - Sub_W);
                      else
                         Result := Result & LF_S & Spaces (Opt_W);
                      end if;
@@ -846,7 +847,7 @@ is
         & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Argument_Name, Name, Caps)
         & To_String_Type (">");
       declare
-         Name_Len : constant Natural := Length (Result);
+         Name_Len : constant Natural := Aclida.Style.Visible_Width (Result);
       begin
          if Name_Len < Opt_Width then
             Result := Result & Spaces (Opt_Width - Name_Len);
@@ -936,7 +937,7 @@ is
               & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, To_String_Type ("<VALUE>"), Caps);
          end if;
          declare
-            Unstyled_Len : constant Natural := 2 + Length (Name_Buf) + Short_Pad + Value_Len;
+            Unstyled_Len : constant Natural := 2 + Aclida.Style.Visible_Width (Name_Buf) + Short_Pad + Value_Len;
          begin
             if Unstyled_Len < Opt_Width then
                Result := Result & Spaces (Opt_Width - Unstyled_Len);
@@ -1017,7 +1018,7 @@ is
             Result := Result & To_String_Type ("    ");
          end if;
          declare
-            Unstyled_Len : constant Natural := 2 + Length (Name_Buf) + Short_Pad;
+            Unstyled_Len : constant Natural := 2 + Aclida.Style.Visible_Width (Name_Buf) + Short_Pad;
          begin
             if Unstyled_Len < Opt_Width then
                Result := Result & Spaces (Opt_Width - Unstyled_Len);
