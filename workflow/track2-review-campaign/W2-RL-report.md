@@ -4,6 +4,14 @@ Branch `track2/w2-rl-legacy-help`, base `482a8bd` (`track2/w2-integration`).
 Worker: codeur-pi, one attempt. Everything is committed on the branch; no
 merge, rebase, push or main-branch touch.
 
+## Commits
+
+| Commit | Subject |
+|---|---|
+| `152fe08` | `refactor(cli): delete the legacy help surface and make the help IR heap-safe` |
+| `47a5961` | `docs(reqs): retire the legacy help surface references (A20)` |
+| `005af7d` | `docs(workflow): W2-RL report — legacy help surface removal (A20)` |
+
 ## What was deleted
 
 ### Unit
