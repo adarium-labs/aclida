@@ -566,7 +566,7 @@ Orchestrator recommendation: (B).
   post-release architecture item next to the `Command` / `Parse_Tree`
   encapsulation item.
 
-## W2-RC3 re-review (orchestrator, 2026-10-09) — OPEN
+## W2-RC3 re-review (orchestrator, 2026-10-09) — ANSWERED (A16)
 
 Q16 — W2-RC3 (`74bda9f` on `track2/w2-rc-help`; `Is_Overflow` flag, lookup by
 flag; 2 collision tests red on base; CLI 1988/1988, 2 backends, e2e,
@@ -591,7 +591,7 @@ a new policy where a collision category always gets its own slot (would need
 to evict / re-route entries already placed — more design, low value).
 Recommendation: (A).
 
-## W2-RD4 re-review (orchestrator, 2026-10-09) — OPEN
+## W2-RD4 re-review (orchestrator, 2026-10-09) — ANSWERED (A17)
 
 Q17 — W2-RD4 (`527633f` on `track2/w2-rd-run-core`; nested Run detected via
 `Run_In_Progress` → "nested Run is not supported" + `Exit_Internal`;
@@ -613,7 +613,7 @@ tests: nested injected-sink Run → outer sinks untouched, message on the outer
 stderr; nested Run with a raising translation callback → clean
 `Exit_Internal`. (B) accept as is, both as P2 notes.
 
-## W2-RJ2 re-review (orchestrator, 2026-10-09) — OPEN
+## W2-RJ2 re-review (orchestrator, 2026-10-09) — ANSWERED (A18)
 
 Q18 — W2-RJ2 (`c296a62` on `track2/w2-rj-validation-fatal`; exact Kleene
 `Unknown` blocking classification, docgen `fatal`, IR / ADR-0033 /
@@ -629,3 +629,22 @@ each marker only for its severity, `meta.decision` citing A14), done inline by
 the next orchestrator on the same branch, then `gmake validate-reqs` /
 `trace-check`, then a quick Terra re-review of that text diff → closes the
 W2-RJ line. (B) accept and carry it as a P2 text item.
+
+## Q16 / Q17 / Q18 — ANSWERED (2026-10-09)
+
+- A16 (Q16): A → W2-RC3 accepted (`74bda9f`), the W2-RC line is closed; the
+  overflow policy stands (no slot left → every new category overflows,
+  whatever its name). The reviewer's boundary cases (capacity 1 and 2, late
+  literal and translated "Other options") ride with W2-RH as tests that pin
+  the policy (packet `0f6c499` on `track2/w2-rc-help`).
+- A17 (Q17): A → W2-RD5 (packet `1677341` on `track2/w2-rd-run-core`): every
+  `Run` overload checks `Run_In_Progress` first, before any sink change; the
+  rejection is a fixed, untranslated line on the outer run's stderr (no
+  `Render`, no I18n); tests for the nested injected-sink Run and the raising
+  translation callback.
+- A18 (Q18): A → `llr_22_man_pages` amended inline by the orchestrator
+  (`e89fc7a` on `track2/w2-rj-validation-fatal`: pattern
+  ``[<id>: ]<sentence>[ (warning)| (fatal)]``, each marker only for its
+  severity, `meta.decision` citing A18); validate-reqs and trace-check
+  0 errors; Terra re-review of `c296a62..e89fc7a` (W2-RJ3) to close the
+  W2-RJ line.

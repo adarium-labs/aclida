@@ -1,7 +1,7 @@
 # Track 2 — orchestrator handoff (2026-10-09)
 
 Read this first in a NEW orchestrator session (the previous session exceeded its context
-budget). Authoritative run state: `plan.md`, `questions.md` (A1-A15), `W1-triage.md`,
+budget). Authoritative run state: `plan.md`, `questions.md` (A1-A18), `W1-triage.md`,
 `W2-triage.md` on branch `track2/w2-review`. Nothing is merged to `main`.
 
 ## Done
@@ -13,15 +13,17 @@ budget). Authoritative run state: `plan.md`, `questions.md` (A1-A15), `W1-triage
   - hooks: `track2/w2-ra-hooks` (`9627924`; C1, C4, C8, C9, C11, Q11-a/b/c, T3, T5);
   - validation: `track2/w2-rb-validation` (`b2da2b6`) → `track2/w2-rg-validation-api`
     (`d1a834b`; T6, T8, T9, N3, RRB-F1);
-  - prerequisite i18n: `track2/w2-re-prereq-i18n` (`5768dde`; T11).
+  - prerequisite i18n: `track2/w2-re-prereq-i18n` (`5768dde`; T11);
+  - help overflow: `track2/w2-rc-help` (`74bda9f`; C5, C12, Q10, Q13) — accepted by A16
+    (RRC3-F1 is the accepted overflow policy; its boundary tests ride with W2-RH).
 
 ## In flight (Paseo agents; one attempt each, then a fresh Terra re-review)
 
 | Batch | Branch / worktree (`~/.paseo/worktrees/17iq30tk/`) | Decision | Agent id |
 |---|---|---|---|
-| W2-RC3 (help overflow group identity) | `track2/w2-rc-help` / `track2-w2-rc`, packet `e86cc58` | A13 | 9355f6f6-2e1b-4222-b9a9-c60262fd2448 |
-| W2-RJ2 (exact blocking classification, docgen "fatal", IR / ADR-0033 / llr_9_val.16) | `track2/w2-rj-validation-fatal` / `track2-w2-rj`, packet `f9e9480` | A14 | 75983d4e-00a8-43d5-b626-f59f70bf4fe8 |
-| W2-RD4 (nested Run rejected + detected, middleware Next per invocation) | `track2/w2-rd-run-core` / `track2-w2-rd`, packet `81ffc42` | A15 | db56a425-c27a-485d-87e1-83a8f07ab330 |
+| W2-RH (T1, T2, N4, T7, N2 + A16 overflow boundary tests) | `track2/w2-rc-help` / `track2-w2-rc`, packet `0f6c499` | A7, A16 | cee0a79e-161c-4204-89ea-c93090300531 |
+| W2-RD5 (nested Run checked before any sink change; fixed untranslated rejection on outer stderr) | `track2/w2-rd-run-core` / `track2-w2-rd`, packet `1677341` | A17 | 8327bca9-4952-455c-97b1-c0d8e2bc745b |
+| W2-RJ3 re-review (Terra) of the llr_22 text amendment `c296a62..e89fc7a` (done inline by the orchestrator) | `track2/w2-rj-validation-fatal` / `track2-w2-rj` | A18 | 070a7f08-da81-4deb-b232-2e323395a3b7 |
 
 Re-review prompt pattern: read-only Terra (`pi/openai/gpt-5.6-terra`) in the review
 workspace `wks_2db81ecd876cb6c5` (`track2-w2-review`), "review ONLY `git diff <packet
