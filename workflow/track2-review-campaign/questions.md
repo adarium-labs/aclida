@@ -648,3 +648,42 @@ W2-RJ line. (B) accept and carry it as a P2 text item.
   severity, `meta.decision` citing A18); validate-reqs and trace-check
   0 errors; Terra re-review of `c296a62..e89fc7a` (W2-RJ3) to close the
   W2-RJ line.
+
+## W2-RH re-review (orchestrator, 2026-10-09) — OPEN
+
+Q19 — W2-RH (`948dfca`, `596aa3e`, `de34314`, report `a7fd355` on
+`track2/w2-rc-help`; T1/T2 red on base; CLI 1993/1993 x3 backends, e2e 28/28
+both TERM, validate-reqs, trace-check green; no golden changed) got DO NOT
+SHIP, 3 P1 + 1 P2 + 1 P3 (all verified by the orchestrator in the code). T7
+and N4 (code order kept, texts fixed) PASS.
+- W2RH-R1 (P1, T1 incomplete): the live legacy renderer
+  (`help.adb` ~108-128, `Render_Allowed_Block`, reachable from public
+  `Generate_Help`) still measures labels with `Length`.
+- W2RH-R2 (P1, T2 incomplete): short-only OPTIONAL-value options return the
+  hard-coded `-x[=<VALUE>]` (`help-builder.adb` ~389) without the
+  repeatable / variadic suffix that the long form gets (`Opt_Tail`).
+- W2RH-R3 (P1, A16 not met): `Max_Groups_Per_Section` is a compile-time
+  Alire constant (default 16); the tests run only at 16 and exercise only the
+  "overflow group already exists" branch. Untested: capacity 2 (creation of
+  the overflow group after one normal group, ~240-251) and capacity 1 (the
+  single normal group is RETITLED to the overflow title and flagged
+  `Is_Overflow`, ~253-264).
+- W2RH-R4 (P2, N2): the corrected comment hides that a public call with a null
+  `Root_Cmd` (null dereference) or an unregistered `Command_Id`
+  (`Get_Command` Pre / index) raises; the limited-view claim is true.
+- W2RH-R5 (P3): `llr_17_env.20` text changed without a `meta.decision`
+  citing A7.
+Options for R3: (A) a test seam — the routing routine takes its group limit
+as a parameter defaulting to `Max_Groups_Per_Section` (the `Group_List`
+capacity stays the config constant), reachable from the test suite (private
+child or body-visible test hook) → capacity 1 and 2 tested in the normal
+suite, every backend, no config change; (B) two extra small test crates whose
+`alire.toml` sets `Max_Groups_Per_Section` = 1 / = 2 — real configurations,
+but each build recompiles `libs/cli` under another config (slow, the shared
+objects churn between crates); (C) accept the default-capacity tests, carry
+capacity 1 / 2 as a P2 note.
+For R4: (a) `Root_Cmd : not null …` (expressible through the limited view)
++ the comment states that an unregistered `Command_Id` violates
+`Get_Command`'s precondition (Assertion_Error); (b) comment only.
+Recommendation: W2-RH2 = R1 + R2 + R5 + R3 option (A) + R4 option (a), same
+branch, one attempt, then Terra.
