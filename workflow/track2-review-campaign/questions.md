@@ -649,7 +649,7 @@ W2-RJ line. (B) accept and carry it as a P2 text item.
   0 errors; Terra re-review of `c296a62..e89fc7a` (W2-RJ3) to close the
   W2-RJ line.
 
-## W2-RH re-review (orchestrator, 2026-10-09) — OPEN
+## W2-RH re-review (orchestrator, 2026-10-09) — ANSWERED (A19)
 
 Q19 — W2-RH (`948dfca`, `596aa3e`, `de34314`, report `a7fd355` on
 `track2/w2-rc-help`; T1/T2 red on base; CLI 1993/1993 x3 backends, e2e 28/28
@@ -687,3 +687,8 @@ For R4: (a) `Root_Cmd : not null …` (expressible through the limited view)
 `Get_Command`'s precondition (Assertion_Error); (b) comment only.
 Recommendation: W2-RH2 = R1 + R2 + R5 + R3 option (A) + R4 option (a), same
 branch, one attempt, then Terra.
+
+- A19 (Q19, 2026-10-09): R3 → (A) test seam (group limit as a parameter
+  defaulting to `Max_Groups_Per_Section`, capacities 1 and 2 tested in the
+  normal suite); R4 → (a) `Root_Cmd : not null` + the comment states the
+  unregistered-`Command_Id` precondition. With R1, R2, R5 → W2-RH2.

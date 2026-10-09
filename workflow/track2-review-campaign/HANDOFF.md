@@ -1,7 +1,7 @@
 # Track 2 — orchestrator handoff (2026-10-09)
 
 Read this first in a NEW orchestrator session (the previous session exceeded its context
-budget). Authoritative run state: `plan.md`, `questions.md` (A1-A18), `W1-triage.md`,
+budget). Authoritative run state: `plan.md`, `questions.md` (A1-A19), `W1-triage.md`,
 `W2-triage.md` on branch `track2/w2-review`. Nothing is merged to `main`.
 
 ## Done
@@ -25,7 +25,7 @@ budget). Authoritative run state: `plan.md`, `questions.md` (A1-A18), `W1-triage
 
 | Batch | Branch / worktree (`~/.paseo/worktrees/17iq30tk/`) | Decision | Agent id |
 |---|---|---|---|
-| W2-RH (T1, T2, N4, T7, N2 + A16 overflow boundary tests) | `track2/w2-rc-help` / `track2-w2-rc`, packet `0f6c499`, commits `948dfca` `596aa3e` `de34314` + report `a7fd355` (gate green: 1993/1993 x3, e2e 28/28; A16 capacity 1/2 not buildable — compile-time config) — Terra re-review running | A7, A16 | worker cee0a79e-161c-4204-89ea-c93090300531, re-review 920416f1-34cd-48b3-8ecf-1514701d9865 |
+| W2-RH (T1, T2, N4, T7, N2 + A16 overflow boundary tests) | `track2/w2-rc-help` / `track2-w2-rc`, packet `0f6c499`, commits `948dfca` `596aa3e` `de34314` + report `a7fd355` (gate green: 1993/1993 x3, e2e 28/28; A16 capacity 1/2 not buildable — compile-time config) — Terra re-review DO NOT SHIP (Q19, 3 P1 + P2 + P3) → A19 → W2-RH2 packet `b686475` running | A7, A16, A19 | W2-RH worker cee0a79e, re-review 920416f1; W2-RH2 worker a9b227cb-f954-4dd6-a22f-141b12302070 |
 | W2-RD5 (nested Run checked before any sink change; fixed untranslated rejection on outer stderr) | `track2/w2-rd-run-core` / `track2-w2-rd`, packet `1677341`, fix `09815a5` + report `27efefb` — Terra re-review SHIPS, no finding → **W2-RD line closed** | A17 | worker 8327bca9-4952-455c-97b1-c0d8e2bc745b, re-review e5166e6d-a4ca-4dca-8469-f1573f04e2ad |
 | W2-INT (merge RJ, RA, RE, RD now; RC after W2-RH ships; full session-close gate). Orchestrator choice: W2-RI (N1, N6) runs on top of the integration branch, because it touches files changed by RA (hooks / execution), RD (execution) and RE (prerequisites) | `track2/w2-integration` / `track2-w2-int` (workspace `wks_fe8ddc0b051044ab`), packet `W2-INT-packet.md` on `track2/w2-review` | — | see below |
 
