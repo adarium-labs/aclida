@@ -129,10 +129,10 @@ package body Aclida_Help_Topic_Tests is
    --  Helper: find the position (1-based) of a section kind in a built
    --  document; 0 when the section is absent.
    function Find_Section (Doc : Help.Help_Document; Kind : Help.Section_Kind) return Natural is
-      Count : constant Natural := Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all));
+      Count : constant Natural := Natural (Doc_Seam.Section_Count (Doc));
    begin
       for Index in 1 .. Count loop
-         if Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Index).Kind = Kind then
+         if Doc_Seam.Section_Reference (Doc, Index).Kind = Kind then
             return Index;
          end if;
       end loop;
@@ -708,7 +708,7 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before content checks");
       declare
-         Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Pos);
+         Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
       begin
          Assert
            (Sec.Content.Kind = Help.Content_Definition_List,
@@ -747,7 +747,7 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before order checking");
       declare
-         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Pos);
+         Sec    : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
          Entry1 : Help.Definition_Entry;
          Entry2 : Help.Definition_Entry;
       begin
@@ -820,7 +820,7 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "A visible topic must keep the section present");
       declare
-         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Pos);
+         Sec    : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
          Entry1 : Help.Definition_Entry;
       begin
          Assert

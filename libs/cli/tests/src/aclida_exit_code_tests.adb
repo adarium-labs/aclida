@@ -627,10 +627,10 @@ package body Aclida_Exit_Code_Tests is
    --  Position of the Section_Exit_Codes section in a built document
    --  (0 when absent).
    function Find_Exit_Section (Doc : Help.Help_Document) return Natural is
-      Count : constant Natural := Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all));
+      Count : constant Natural := Natural (Doc_Seam.Section_Count (Doc));
    begin
       for Index in 1 .. Count loop
-         if Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Index).Kind = Help.Section_Exit_Codes then
+         if Doc_Seam.Section_Reference (Doc, Index).Kind = Help.Section_Exit_Codes then
             return Index;
          end if;
       end loop;
@@ -672,7 +672,7 @@ package body Aclida_Exit_Code_Tests is
          Width      => 80,
          Document   => Doc);
       Assert (Find_Exit_Section (Doc) > 0, "Section must be present before ordering can be checked");
-      Sec := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, Find_Exit_Section (Doc));
+      Sec := Doc_Seam.Section_Reference (Doc, Find_Exit_Section (Doc)).all;
       Assert (Sec.Content.Kind = Help.Content_Definition_List, "Exit codes section must be a definition list");
    end Test_Help_Exit_Section_Ordered;
 

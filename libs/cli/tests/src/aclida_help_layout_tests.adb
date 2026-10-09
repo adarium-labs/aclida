@@ -232,9 +232,9 @@ package body Aclida_Help_Layout_Tests is
    --  ("" when no entry matches).
    function Group_Title_Of_Option (Doc : Help.Help_Document; Token : String) return String is
    begin
-      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
+      for S in 1 .. Natural (Doc_Seam.Section_Count (Doc)) loop
          declare
-            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, S);
+            Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, S).all;
          begin
             if Sec.Kind = Help.Section_Options and then Sec.Content.Kind = Help.Content_Group_List then
                for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
@@ -261,9 +261,9 @@ package body Aclida_Help_Layout_Tests is
    --  column (used for the Environment variables overflow marker).
    function Doc_Has_Group_Entry (Doc : Help.Help_Document; Token : String) return Boolean is
    begin
-      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
+      for S in 1 .. Natural (Doc_Seam.Section_Count (Doc)) loop
          declare
-            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, S);
+            Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, S).all;
          begin
             if Sec.Content.Kind = Help.Content_Group_List then
                for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
@@ -292,9 +292,9 @@ package body Aclida_Help_Layout_Tests is
    function Group_Containing (Doc : Help.Help_Document; Token : String) return Help.Section_Group is
       Empty_Group : Help.Section_Group;
    begin
-      for S in 1 .. Natural (Help.Section_Vectors.Length (Doc_Seam.Sections (Doc).all)) loop
+      for S in 1 .. Natural (Doc_Seam.Section_Count (Doc)) loop
          declare
-            Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc_Seam.Sections (Doc).all, S);
+            Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, S).all;
          begin
             if Sec.Kind = Help.Section_Options and then Sec.Content.Kind = Help.Content_Group_List then
                for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop

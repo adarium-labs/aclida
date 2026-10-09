@@ -10,10 +10,17 @@ package body Aclida.CLI.Help.Test_Seam
   with SPARK_Mode => Off
 is
 
-   function Sections (Document : Aclida.CLI.Help.Help_Document) return Section_Vector_Access is
+   function Section_Count (Document : Aclida.CLI.Help.Help_Document) return Natural is
    begin
-      return Document.IR.all.Sections'Access;
-   end Sections;
+      return Natural (Aclida.CLI.Help.Section_Vectors.Length (Document.IR.all.Sections));
+   end Section_Count;
+
+   function Section_Reference
+     (Document : Aclida.CLI.Help.Help_Document; Index : Positive) return Help_Section_Access
+   is
+   begin
+      return Aclida.CLI.Help.Section_Vectors.Constant_Reference (Document.IR.all.Sections, Index);
+   end Section_Reference;
 
    function Width (Document : Aclida.CLI.Help.Help_Document) return Positive is
    begin
@@ -29,5 +36,10 @@ is
    begin
       return Aclida.CLI.Help.Live_Help_Documents;
    end Live_Document_Count;
+
+   function Live_Merged_List_Count return Natural is
+   begin
+      return Aclida.CLI.Help.Live_Merged_Lists;
+   end Live_Merged_List_Count;
 
 end Aclida.CLI.Help.Test_Seam;
