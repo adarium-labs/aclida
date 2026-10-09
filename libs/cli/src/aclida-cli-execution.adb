@@ -28,6 +28,12 @@ is
       return I18n_Calls.Tr (To_String_Type ("no handler is registered for the command"), "error");
    end No_Handler_Message;
 
+   --  Failure-only / code-bearing accessors (Track 2 A7 N1 / opus:F19).  The
+   --  preconditions forbid reading a field the active variant does not carry.
+   function Exit_Code_Of (Result : Execution_Result) return Integer is (Result.Requested_Code.Value);
+
+   function Error_Message_Of (Result : Execution_Result) return String_Type is (Result.Error_Msg);
+
    function Create_Engine return Execution_Engine is
    begin
       return
@@ -369,7 +375,10 @@ is
       Evaluation           : Pre.Evaluation_Result;
    begin
       if Handler = null then
-         Result := (Status => Exec_No_Handler, Exit_Code => 1, Error_Msg => No_Handler_Message);
+         Result :=
+           (Status         => Exec_No_Handler,
+            Requested_Code => (Present => False),
+            Error_Msg      => No_Handler_Message);
          return;
       end if;
 
@@ -377,31 +386,41 @@ is
 
       if Ctx.Has_Error (Context) then
          Result :=
-           (Status    => Exec_Middleware_Error,
-            Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg => Ctx.Get_Error_Message (Context));
+           (Status         => Exec_Middleware_Error,
+            Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)),
+            Error_Msg      => Ctx.Get_Error_Message (Context));
          return;
       end if;
 
       if Ctx.Should_Exit (Context) then
          Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result := (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Empty_String);
+         Result :=
+           (Status         => Exec_Success,
+            Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)));
          return;
       end if;
 
       Ctx.Set_Phase (Context, Ctx.Phase_Prerequisites);
       Evaluation := Pre.Evaluate_All (Context.Command_Definition, Context);
-      Context.Prerequisites.Last_Index := Evaluation.Failed_Index;
-      Context.Prerequisites.Failed := not Evaluation.Satisfied;
-      Context.Prerequisites.Failure_Message := Evaluation.Error_Message;
 
-      if not Evaluation.Satisfied then
-         Ctx.Set_Error (Context, Evaluation.Error_Message);
-         Result :=
-           (Status    => Exec_Prerequisite_Error,
-            Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg => Evaluation.Error_Message);
-         return;
+      if Pre.Is_Satisfied (Evaluation) then
+         Context.Prerequisites.Last_Index := 0;
+         Context.Prerequisites.Failed := False;
+         Context.Prerequisites.Failure_Message := Empty_String;
+      else
+         declare
+            Failure_Message : constant String_Type := Pre.Error_Message_Of (Evaluation);
+         begin
+            Context.Prerequisites.Last_Index := Pre.Failed_Index_Of (Evaluation);
+            Context.Prerequisites.Failed := True;
+            Context.Prerequisites.Failure_Message := Failure_Message;
+            Ctx.Set_Error (Context, Failure_Message);
+            Result :=
+              (Status         => Exec_Prerequisite_Error,
+               Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)),
+               Error_Msg      => Failure_Message);
+            return;
+         end;
       end if;
 
       --  The named point now also carries the legacy pre hooks (mapped at
@@ -423,22 +442,27 @@ is
             Error_Msg  => Error_Msg);
 
          if Outcome = Hks.Outcome_Error then
-            Result := (Status => Exec_Pre_Hook_Rejected, Exit_Code => 1, Error_Msg => Error_Msg);
+            Result :=
+              (Status         => Exec_Pre_Hook_Rejected,
+               Requested_Code => (Present => False),
+               Error_Msg      => Error_Msg);
             return;
          end if;
       end;
 
       if Ctx.Has_Error (Context) then
          Result :=
-           (Status    => Exec_Pre_Hook_Error,
-            Exit_Code => Ctx.Get_Exit_Code (Context),
-            Error_Msg => Ctx.Get_Error_Message (Context));
+           (Status         => Exec_Pre_Hook_Error,
+            Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)),
+            Error_Msg      => Ctx.Get_Error_Message (Context));
          return;
       end if;
 
       if Ctx.Should_Exit (Context) then
          Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result := (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Empty_String);
+         Result :=
+           (Status         => Exec_Success,
+            Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)));
          return;
       end if;
 
@@ -460,16 +484,19 @@ is
                Error_Msg  => Error_Msg);
 
             if Outcome = Hks.Outcome_Error then
-               Result := (Status => Exec_Post_Hook_Rejected, Exit_Code => 1, Error_Msg => Error_Msg);
+               Result :=
+                 (Status         => Exec_Post_Hook_Rejected,
+                  Requested_Code => (Present => False),
+                  Error_Msg      => Error_Msg);
                return;
             end if;
          end;
 
          if Ctx.Has_Error (Context) and then not Had_Error then
             Result :=
-              (Status    => Exec_Post_Hook_Error,
-               Exit_Code => Ctx.Get_Exit_Code (Context),
-               Error_Msg => Ctx.Get_Error_Message (Context));
+              (Status         => Exec_Post_Hook_Error,
+               Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)),
+               Error_Msg      => Ctx.Get_Error_Message (Context));
             return;
          end if;
 
@@ -485,22 +512,24 @@ is
               or else (Ctx.Get_Phase (Context) = Ctx.Phase_Post_Hooks and then Had_Stage_Middleware)
             then
                Result :=
-                 (Status    => Exec_Middleware_Error,
-                  Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg => Ctx.Get_Error_Message (Context));
+                 (Status         => Exec_Middleware_Error,
+                  Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)),
+                  Error_Msg      => Ctx.Get_Error_Message (Context));
                return;
             else
                Result :=
-                 (Status    => Exec_Handler_Error,
-                  Exit_Code => Ctx.Get_Exit_Code (Context),
-                  Error_Msg => Ctx.Get_Error_Message (Context));
+                 (Status         => Exec_Handler_Error,
+                  Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)),
+                  Error_Msg      => Ctx.Get_Error_Message (Context));
                return;
             end if;
          end if;
       end;
 
       Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-      Result := (Status => Exec_Success, Exit_Code => Ctx.Get_Exit_Code (Context), Error_Msg => Empty_String);
+      Result :=
+        (Status         => Exec_Success,
+         Requested_Code => (Present => True, Value => Ctx.Get_Exit_Code (Context)));
    end Execute_Command;
 
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result

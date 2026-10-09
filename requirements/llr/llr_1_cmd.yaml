@@ -401,3 +401,32 @@ description:
         is a fixed untranslated buffer written straight to the outer stderr
         sink (choosing the fixed text over the diagnostic renderer preserves
         the previous rendered wording byte-for-byte).
+  19:
+    text: |-
+      The framework shall represent the outcome of executing a command as a
+      discriminated result: the failure message exists only on the failure
+      statuses, and the requested exit code exists only where a code is
+      meaningful (success and the middleware, prerequisite, handler and
+      pre-/post-hook error statuses, where it is the handler's or the
+      context's code).  The no-handler and hook-rejection statuses carry no
+      exit code, because ``Root_Command`` decides their process exit code;
+      the message and the requested code are read only through accessors
+      guarded by preconditions.  The process exit code of every status is
+      unchanged.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A7 (N1 /
+        opus:F19) — the flat execution record carried an error message on
+        success and a hard-coded ``Exit_Code => 1`` on the no-handler and
+        hook-rejection statuses.  The discriminated shape removes the
+        meaningless code; Root_Command's mapping keeps every observable exit
+        code identical.

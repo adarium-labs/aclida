@@ -417,3 +417,27 @@ description:
         other styles; promoted from llr_3_hooks_backlog.2. Track 2 A8
         (Q11-a): every terminating rejection prints a diagnostic, so the
         hook-rejection exit status is never reached silently.
+  15:
+    text: |-
+      The framework shall compare two hook registration entries by their full
+      payload: two entries are equal only when their priority, their command
+      scope, their named hook point and their hook access fields (the named
+      hook procedure and the legacy pre/post procedure) all agree, so the
+      equality used by the public bounded hook vector (``Contains`` / ``Find``)
+      cannot report two different procedures registered with the same priority,
+      command and point as equal.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Hooks
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A7 (N6 /
+        opus:F24) — Hooks_Equal ignored the hook access field, so two
+        registrations with different procedures at the same priority, command
+        and point compared equal.  The full comparison is the one
+        Is_Global_Hook_Registered_In_Vector already performs.

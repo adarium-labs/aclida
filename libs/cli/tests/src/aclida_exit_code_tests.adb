@@ -804,7 +804,7 @@ package body Aclida_Exit_Code_Tests is
       Exec.Attach_Handler (Engine, 1, Registered_Code_Handler'Access);
       Result := Exec.Execute_Command (Engine, Context);
       Assert
-        (Result.Exit_Code = Declared_Runtime_Code,
+        (Exec.Exit_Code_Of (Result) = Declared_Runtime_Code,
          "Handler-requested declared code must flow through execution unchanged");
    end Test_Engine_Propagates_Declared_Code;
 

@@ -237,9 +237,10 @@ package Aclida_CLI_Hooks_Tests is
    --  Test Cases - SPARK Compatibility (FUNC-HOOK-005)
    ---------------------------------------------------------------------------
 
-   --  Test that Hooks_Equal compares only deterministic fields
+   --  Test that Hooks_Equal compares the full payload, including the hook
+   --  access fields (Track 2 A7 N6)
    --  @relation(FUNC-HOOK-005)
-   procedure Test_Hooks_Equal_Ignores_Access_Field (T : in out Hooks_Test);
+   procedure Test_Hooks_Equal_Compares_Access_Field (T : in out Hooks_Test);
 
    --  Test that Hook_Vector is a formal container (SPARK.Containers.Formal.Vectors)
    --  @relation(FUNC-HOOK-005)

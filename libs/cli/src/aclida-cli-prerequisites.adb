@@ -20,10 +20,49 @@ is
    package Ctx renames Aclida.CLI.Context;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
 
+   --  Full-payload equality (Track 2 A7 N6 / opus:F24).  The kind and the
+   --  shared failure message are compared first; then every field of the
+   --  active variant.  Two prerequisites of the same kind and message but a
+   --  different payload are distinct.
    function Prerequisites_Equal (Left, Right : Prerequisite_Definition) return Boolean is
    begin
-      return Left.Kind = Right.Kind and then Left.Failure_Message = Right.Failure_Message;
+      if Left.Kind /= Right.Kind or else Left.Failure_Message /= Right.Failure_Message then
+         return False;
+      end if;
+
+      case Left.Kind is
+         when Metadata_Key_Present          =>
+            return Left.Metadata_Presence_Key = Right.Metadata_Presence_Key;
+
+         when Metadata_Key_Equals           =>
+            return
+              Left.Metadata_Equals_Key = Right.Metadata_Equals_Key
+              and then Left.Metadata_Equals_Value = Right.Metadata_Equals_Value;
+
+         when File_Exists | Directory_Exists =>
+            return Left.Path = Right.Path;
+
+         when Environment_Variable_Present  =>
+            return Left.Environment_Presence_Name = Right.Environment_Presence_Name;
+
+         when Environment_Variable_Equals   =>
+            return
+              Left.Environment_Equals_Name = Right.Environment_Equals_Name
+              and then Left.Environment_Equals_Value = Right.Environment_Equals_Value;
+
+         when Custom_Predicate              =>
+            return
+              Left.Predicate = Right.Predicate
+              and then Left.Predicate_Name = Right.Predicate_Name
+              and then Left.Spark_Compatible = Right.Spark_Compatible;
+      end case;
    end Prerequisites_Equal;
+
+   --  Failure-only accessors (Track 2 A7 N1 / opus:F19).  Their preconditions
+   --  forbid reading a field the active variant does not carry.
+   function Failed_Index_Of (Result : Evaluation_Result) return Natural is (Result.Failed_Index);
+
+   function Error_Message_Of (Result : Evaluation_Result) return String_Type is (Result.Error_Message);
 
    function Require_Metadata (Key : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition
    is
@@ -272,7 +311,7 @@ is
       Count : constant Natural := Cmd.Prerequisite_Count (Command_Definition);
    begin
       if Context.Prerequisites.Mode = Bypass_All or else Count = 0 then
-         return (Satisfied => True, Failed_Index => 0, Error_Message => Empty_String);
+         return (Satisfied => True);
       end if;
 
       for Index in 1 .. Count loop
@@ -288,7 +327,7 @@ is
          end;
       end loop;
 
-      return (Satisfied => True, Failed_Index => 0, Error_Message => Empty_String);
+      return (Satisfied => True);
    end Evaluate_All;
 
 end Aclida.CLI.Prerequisites;

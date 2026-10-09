@@ -262,15 +262,20 @@ is
       --  for tie-breaking.
    end record;
 
-   --  Equality for Hook_Entry, intentionally ignoring the Hook access field.
-   --  SPARK formal vectors require "=" for the element type, but access
-   --  types cannot participate in formal equality. We compare only the
-   --  deterministic fields: Priority, Command_Id, and Hook_Point.
+   --  Full-payload equality for Hook_Entry (Track 2 A7 N6 / opus:F24): two
+   --  entries are equal only when priority, command scope, hook point AND the
+   --  hook access fields all agree, so a vector lookup cannot report two
+   --  different procedures registered with the same priority, command and
+   --  point as equal.  The hook access comparison is the one
+   --  Is_Global_Hook_Registered_In_Vector already performs.
    --  @relation(FUNC-HOOK-005)
    function Hooks_Equal (Left, Right : Hook_Entry) return Boolean
    is (Left.Priority = Right.Priority
        and then Left.Command_Id = Right.Command_Id
-       and then Left.Hook_Point = Right.Hook_Point);
+       and then Left.Hook_Point = Right.Hook_Point
+       and then Left.Hook = Right.Hook
+       and then Left.Legacy_Pre = Right.Legacy_Pre
+       and then Left.Legacy_Post = Right.Legacy_Post);
 
    package Hook_Vectors is new
      SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Hook_Entry, "=" => Hooks_Equal);

@@ -18,6 +18,7 @@
 --    @relation(FUNC-ECN-010)
 --    @relation(FUNC-ECN-011)
 
+with Ada.Assertions;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -604,6 +605,60 @@ package body Aclida_Execution_Tests is
       Assert (Result.Status = Exec.Exec_No_Handler, "Should return no handler error");
    end Test_Execution_No_Handler;
 
+   --  @relation(FUNC-ECN-011)
+   procedure Test_Result_Accessors_Guard_By_Status (T : in out Execution_Test) is
+      --@covers llr_1_cmd.19
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+
+      procedure Read_Exit_Code is
+         Value : Integer;
+      begin
+         Value := Exec.Exit_Code_Of (Result);
+         pragma Unreferenced (Value);
+      end Read_Exit_Code;
+
+      procedure Read_Error_Message is
+         Value : String_Type;
+      begin
+         Value := Exec.Error_Message_Of (Result);
+         pragma Unreferenced (Value);
+      end Read_Error_Message;
+   begin
+      --  No handler: no exit code (Root_Command decides it), but a message.
+      Result := Exec.Execute_Command (Engine, Context);
+      Assert (Result.Status = Exec.Exec_No_Handler, "Should return no handler error");
+      Assert (not Exec.Has_Exit_Code (Result), "A no-handler result carries no exit code");
+      Assert (Length (Exec.Error_Message_Of (Result)) > 0, "A no-handler result carries its message");
+      begin
+         Read_Exit_Code;
+         Assert (False, "Reading Exit_Code_Of on a no-handler result must fail its precondition");
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            null;
+      end;
+
+      --  Success: the handler's exit code, and no failure message.
+      declare
+         Engine_2  : Exec.Execution_Engine := Exec.Create_Engine;
+         Context_2 : Ctx.Execution_Context := Create_Test_Context;
+      begin
+         Exec.Attach_Handler (Engine_2, 1, Simple_Handler'Access);
+         Result := Exec.Execute_Command (Engine_2, Context_2);
+         Assert (Exec.Is_Success (Result), "Simple handler execution must succeed");
+         Assert (Exec.Has_Exit_Code (Result), "A success result carries the handler's exit code");
+         begin
+            Read_Error_Message;
+            Assert (False, "Reading Error_Message_Of on a success result must fail its precondition");
+         exception
+            when Ada.Assertions.Assertion_Error =>
+               null;
+         end;
+      end;
+   end Test_Result_Accessors_Guard_By_Status;
+
    procedure Test_Handler_Error (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
       --  (covers inherited from the suite banner above; review)
@@ -1027,7 +1082,7 @@ package body Aclida_Execution_Tests is
       Result := Exec.Execute_Command (Engine, Context);
 
       Assert (Result.Status = Exec.Exec_Handler_Error, "Should return handler error status");
-      Assert (Result.Exit_Code /= 0, "Exit code should be non-zero");
+      Assert (Exec.Exit_Code_Of (Result) /= 0, "Exit code should be non-zero");
    end Test_Error_From_Handler;
 
    procedure Test_Error_From_Middleware (T : in out Execution_Test) is
@@ -1142,6 +1197,9 @@ package body Aclida_Execution_Tests is
       S.Add_Test (Caller.Create ("Test_Handler_Execution", Test_Handler_Execution'Access));
       S.Add_Test (Caller.Create ("Test_Handler_Modifies_Context", Test_Handler_Modifies_Context'Access));
       S.Add_Test (Caller.Create ("Test_Execution_No_Handler", Test_Execution_No_Handler'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Result_Accessors_Guard_By_Status", Test_Result_Accessors_Guard_By_Status'Access));
       S.Add_Test (Caller.Create ("Test_Handler_Error", Test_Handler_Error'Access));
 
       --  Pre-hook tests
