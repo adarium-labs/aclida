@@ -434,7 +434,7 @@ description:
       The framework shall group section entries by each entity's `Category`
       using the existing `Section_Group` mechanism (`Title`, `Description`,
       `Display_Priority`), ordering groups per
-      `Set_Option_Category_Display_Priority` with the uncategorised group last
+      `Set_Option_Category_Display_Priority` with the uncategorised group first
       and permitting a per-category description via
       `Set_Option_Category_Description`.
     parent_req:

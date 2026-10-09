@@ -1749,7 +1749,7 @@ package Aclida.CLI.Commands.Root_Command is
    ---------------------------------------------------------------------------
 
    --  Set the display-priority hint for a command category group.
-   --  Lower values sort earlier; the uncategorised group is always last.
+   --  Lower values sort earlier; the uncategorised group is always first.
    --  @relation(FUNC-HELP-009)
    procedure Set_Command_Category_Display_Priority
      (Root : Root_Command_Access; Category : String_Type; Priority : Integer);

@@ -16,7 +16,7 @@
 --    * Assemble all Help_Section records in document order
 --    * Apply category grouping (Section_Group) for Options and Subcommands
 --    * Sort groups by (Display_Priority ascending, Title ascending);
---      force uncategorised group last
+--      place the uncategorised group first
 --    * Populate Definition_Entry records with left/right columns and
 --      Annotation records (no pre-formatted strings)
 --    * Apply hidden-section policy from Root_Command.Hidden_Sections
@@ -34,8 +34,12 @@
 --    or Root_Command private state.  Once Build_Help_Document returns, the
 --    rest of the pipeline operates purely on Help_Document.
 --
---    No exceptions are raised for control-flow.  The precondition on
---    Command_Id mirrors the existing registry API.
+--    No exceptions are raised for control-flow.  Root_Cmd must be a valid
+--    root command and Command_Id a registered command; the production caller
+--    (Root_Command.Generate_Help) guarantees both.  No `Pre` aspect is
+--    declared: the spec only sees Root_Command's limited view, which cannot
+--    name `Is_Registered_Command`, so the promise is documented instead of
+--    enforced by a contract.
 --
 --  External Effects: None (pure transformation)
 --  Thread Safety: Not applicable (pure function)
