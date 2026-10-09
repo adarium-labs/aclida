@@ -14,10 +14,17 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
 
+with Aclida.Containers.String_Vectors;
+
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
+with Aclida.CLI.Context;
+with Aclida.CLI.Diagnostics;
+with Aclida.CLI.Execution;
+with Aclida.CLI.Hooks;
+with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Parsing.Tokens;
@@ -31,10 +38,220 @@ package body Aclida_Captured_Run_Tests is
    package Args renames Aclida.CLI.Arguments;
    package AST renames Aclida.CLI.Parsing.AST;
    package Cmd renames Aclida.CLI.Command;
+   package Ctx renames Aclida.CLI.Context;
+   package Diag renames Aclida.CLI.Diagnostics;
+   package Exec renames Aclida.CLI.Execution;
+   package Hks renames Aclida.CLI.Hooks;
    package Occ renames Aclida_Occurrence_Test_Support;
    package Par renames Aclida.CLI.Parsing.Parser;
    package Term renames Aclida.Terminal;
    package Tok renames Aclida.CLI.Parsing.Tokens;
+
+   use type Args.Nullable_Argument_Access;
+
+   --  Handlers and a hook used by the Run_Core exception-path tests
+   --  (llr_7_exit_codes.17). Library level: access-to-subprogram values.
+
+   --  Raises the expected X3 value-conversion exception channel.
+   procedure Raising_Constraint_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      raise Constraint_Error with "boom from handler";
+   end Raising_Constraint_Handler;
+
+   --  Raises a defect that must fail loudly.
+   procedure Raising_Program_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      raise Program_Error with "loud failure";
+   end Raising_Program_Handler;
+
+   Finalize_Calls : Natural := 0;
+
+   procedure Count_Finalize_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Finalize_Calls := Finalize_Calls + 1;
+      Result := Hks.Hook_Continue;
+   end Count_Finalize_Hook;
+
+   --  An On_Finalize hook that records its invocation and then raises
+   --  (RRD-F1): proves the original exception survives a failing finalizer
+   --  and the finalizer is never run twice.
+   procedure Raising_Finalize_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx, Result);
+   begin
+      Finalize_Calls := Finalize_Calls + 1;
+      raise Constraint_Error with "finalizer boom";
+   end Raising_Finalize_Hook;
+
+   ---------------------------------------------------------------------------
+   --  Nested-run rejection fixtures (A15): a handler, a hook and a middleware
+   --  each call Run while the outer Run is in progress.  The outer parsed
+   --  values are read before and after the nested call.
+   ---------------------------------------------------------------------------
+
+   --  The root the nested calls run against; set by each test before Run.
+   Nested_App : Root.Root_Command_Access;
+
+   Outer_Finalize_Calls     : Natural := 0;
+   Inner_Finalize_Calls     : Natural := 0;
+   Outer_Finalize_Had_Error : Boolean := False;
+   Outer_Finalize_Error     : String_Type := Empty_String;
+
+   --  The nested Run's exit code and the outer option value around it.
+   Nested_Inner_Code  : Root.Exit_Code := Root.Exit_Success;
+   Outer_Value_Handle : Args.Nullable_Argument_Access := null;
+   Outer_Read_Before  : String_Type := Empty_String;
+   Outer_Read_After   : String_Type := Empty_String;
+
+   --  A middleware invoked through a nested Execute_Command from the outer
+   --  handler, while the outer Run is in progress.
+   Mw_Engine    : Exec.Execution_Engine;
+   Mw_Context   : Ctx.Execution_Context;
+   Mw_Sink_Runs : Natural := 0;
+
+   procedure Count_Outer_Finalize_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Outer_Finalize_Calls := Outer_Finalize_Calls + 1;
+      Outer_Finalize_Had_Error := Ctx.Has_Error (Context);
+      if Ctx.Has_Error (Context) then
+         Outer_Finalize_Error := Ctx.Get_Error_Message (Context);
+      end if;
+      Result := Hks.Hook_Continue;
+   end Count_Outer_Finalize_Hook;
+
+   procedure Count_Inner_Finalize_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Inner_Finalize_Calls := Inner_Finalize_Calls + 1;
+      Result := Hks.Hook_Continue;
+   end Count_Inner_Finalize_Hook;
+
+   procedure Capture_Outer_Before is
+   begin
+      if Outer_Value_Handle /= null then
+         Outer_Read_Before := To_String_Type (Occ.Values_Image (Outer_Value_Handle));
+      end if;
+   end Capture_Outer_Before;
+
+   procedure Capture_Outer_After is
+   begin
+      if Outer_Value_Handle /= null then
+         Outer_Read_After := To_String_Type (Occ.Values_Image (Outer_Value_Handle));
+      end if;
+   end Capture_Outer_After;
+
+   --  The nested Run every fixture triggers; it must be rejected loudly and
+   --  leave the outer parsed value untouched (A15).
+   procedure Call_Nested_Run is
+   begin
+      Capture_Outer_Before;
+      Nested_Inner_Code := Root.Run (Nested_App, Occ.Argv ("inner"));
+      Capture_Outer_After;
+   end Call_Nested_Run;
+
+   --  A handler that runs the nested Run, then leaks a Program_Error.
+   procedure Handler_Calls_Run (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Call_Nested_Run;
+      raise Program_Error with "outer boom";
+   end Handler_Calls_Run;
+
+   --  A handler that runs the nested Run, then leaks a Constraint_Error.
+   procedure Handler_Calls_Run_Then_Constraint (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Call_Nested_Run;
+      raise Constraint_Error with "outer constraint boom";
+   end Handler_Calls_Run_Then_Constraint;
+
+   --  An On_Pre_Handler hook that runs the nested Run.
+   procedure Hook_Calls_Run
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result) is
+      pragma Unreferenced (Hook_Ctx);
+   begin
+      Call_Nested_Run;
+      Result := Hks.Hook_Continue;
+   end Hook_Calls_Run;
+
+   procedure Mw_Sink_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Mw_Sink_Runs := Mw_Sink_Runs + 1;
+   end Mw_Sink_Handler;
+
+   --  A middleware that runs the nested Run, then continues the chain.
+   procedure Middleware_Calls_Run (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   begin
+      Call_Nested_Run;
+      Next (Context);
+   end Middleware_Calls_Run;
+
+   --  The outer handler runs the middleware engine (and thus
+   --  Middleware_Calls_Run) while the outer Run is in progress.
+   procedure Handler_Runs_Middleware (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+      Result : Exec.Execution_Result;
+      pragma Unreferenced (Result);
+   begin
+      Exec.Execute_Command (Mw_Engine, Mw_Context, Result);
+   end Handler_Runs_Middleware;
+
+   --  The inner sinks of the injected-sink nested Run (A17 / RRD4-F1): a
+   --  rejected nested call must write nothing there.  Aliased so they can be
+   --  passed to the aliased in out sink parameters.
+   Inner_Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+   Inner_Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+
+   --  A handler that runs a nested Run on OTHER sinks (A17): the rejection
+   --  must land on the outer run's already-active stderr, leave the inner
+   --  sinks untouched, and the outer sinks must still be active afterwards.
+   --  The post-nested-call warning probe makes that observable on stderr:
+   --  with a wrong sink it would land in Inner_Err_Sink.
+   procedure Handler_Calls_Nested_Injected_Run (Context : in out Ctx.Execution_Context) is
+   begin
+      Capture_Outer_Before;
+      Nested_Inner_Code := Root.Run (Nested_App, Occ.Argv ("inner"), Inner_Out_Sink, Inner_Err_Sink);
+      Capture_Outer_After;
+      Ctx.Report
+        (Context, Diag.Warning ("nested-sink-probe", To_String_Type ("outer stderr still active")));
+   end Handler_Calls_Nested_Injected_Run;
+
+   --  A handler that runs a nested Run while the active translation callback
+   --  raises (A17 / RRD4-F2): the fixed rejection must not consult the seam,
+   --  so no exception may escape the nested call.
+   procedure Handler_Calls_Nested_Run_Under_Raising_Translation (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Capture_Outer_Before;
+      Nested_Inner_Code := Root.Run (Nested_App, Occ.Argv ("inner"));
+      Capture_Outer_After;
+   end Handler_Calls_Nested_Run_Under_Raising_Translation;
+
+   --  A translation callback that raises on the Nth consultation (RRD2-F2):
+   --  used to make the failing-finalizer report itself fail.
+   Raising_Translation_At : Natural := 0;
+   Translation_Calls      : Natural := 0;
+
+   function Raising_Translation (Request : Aclida.CLI.I18n.Translation_Request) return String_Type is
+   begin
+      Translation_Calls := Translation_Calls + 1;
+      if Raising_Translation_At > 0 and then Translation_Calls >= Raising_Translation_At then
+         raise Constraint_Error with "translation boom";
+      end if;
+      return Request.Msgid;
+   end Raising_Translation;
 
    use type Root.Exit_Code;
 
@@ -79,6 +296,27 @@ package body Aclida_Captured_Run_Tests is
       Args.Set_Required (Args.Option'Class (Opt.all), True);
       return Opt;
    end New_Output;
+
+   --  Run_Captured with caller-owned sinks (A17): the tests below need to
+   --  inspect both the outer sinks and the inner sinks a rejected nested Run
+   --  must leave untouched.
+   function Run_Captured
+     (App      : Root.Root_Command_Access;
+      Argv     : Aclida.Containers.String_Vectors.Vector;
+      Out_Sink : aliased in out Term.Terminal;
+      Err_Sink : aliased in out Term.Terminal) return Captured_Run
+   is
+      Code     : constant Root.Exit_Code := Root.Run (App, Argv, Out_Sink, Err_Sink);
+      Out_Text : constant String := To_UTF_8 (Term.Captured (Out_Sink));
+      Err_Text : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+   begin
+      return
+        (Out_Length => Out_Text'Length,
+         Err_Length => Err_Text'Length,
+         Code       => Code,
+         Stdout     => Out_Text,
+         Stderr     => Err_Text);
+   end Run_Captured;
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -481,6 +719,570 @@ package body Aclida_Captured_Run_Tests is
       end;
    end Test_Collector_Surplus_At_Capacity_Succeeds;
 
+   --  A handler raising the expected (X3 value-conversion) Constraint_Error
+   --  keeps its message in the internal-error diagnostic and the controlled
+   --  Exit_Internal exit (llr_7_exit_codes.17).
+   procedure Test_Constraint_Error_Reports_Its_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Root.Set_Handler (App, Raising_Constraint_Handler'Access);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert (R.Code = Root.Exit_Internal, "a leaked Constraint_Error exits 3, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "boom from handler"), "stderr carries the exception message; got: " & R.Stderr);
+      end;
+   end Test_Constraint_Error_Reports_Its_Message;
+
+   --  Any other exception names the exception on stderr, runs On_Finalize
+   --  exactly once, restores the injected sinks, and propagates out of Run
+   --  (llr_7_exit_codes.17).
+   procedure Test_Other_Exception_Propagates_After_Finalize (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
+      Code       : Root.Exit_Code;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access);
+      Root.Set_Handler (App, Raising_Program_Handler'Access);
+      begin
+         Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+      exception
+         when Program_Error =>
+            Propagated := True;
+      end;
+      Assert (Propagated, "Run must propagate Program_Error");
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "PROGRAM_ERROR"),
+         "stderr names the exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Finalize_Calls = 1,
+         "On_Finalize runs once on the loud failure path, got" & Natural'Image (Finalize_Calls));
+      --  The injected sinks are restored: the plain Argv overload writes to
+      --  the process streams again and leaves the capture sinks unchanged.
+      Root.Set_Handler (App, Occ.Root_Handler'Access);
+      declare
+         Err_Before : constant String := To_UTF_8 (Term.Captured (Err_Sink));
+      begin
+         Code := Root.Run (App, Occ.Argv ("--sink-scope-probe"));
+         Assert (Code = Root.Exit_Usage_Error, "plain probe run: Exit_Usage_Error");
+         Assert_Text (To_UTF_8 (Term.Captured (Err_Sink)), Err_Before, "capture sink after the re-raise");
+         Assert_Text (To_UTF_8 (Term.Captured (Out_Sink)), "", "capture stdout after the re-raise");
+      end;
+   end Test_Other_Exception_Propagates_After_Finalize;
+
+   --  A failing On_Finalize hook during the loud re-raise of a handler
+   --  Program_Error must not replace it: the original exception propagates,
+   --  the finalizer failure is printed, and the hook ran exactly once
+   --  (RRD-F1, llr_3_hooks.8 / llr_7_exit_codes.17).
+   procedure Test_Failing_Finalizer_Keeps_Original_Exception (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
+      Replaced   : Boolean := False;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
+      Root.Set_Handler (App, Raising_Program_Handler'Access);
+      begin
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         begin
+            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+         end;
+      exception
+         when Program_Error =>
+            Propagated := True;
+         when others =>
+            Replaced := True;
+      end;
+      Assert (Propagated, "the original Program_Error must survive a failing finalizer");
+      Assert (not Replaced, "no other exception may replace the original");
+      Assert
+        (Finalize_Calls = 1,
+         "On_Finalize runs exactly once with a failing hook, got" & Natural'Image (Finalize_Calls));
+      Assert
+        (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
+         "stderr names the finalizer failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
+   end Test_Failing_Finalizer_Keeps_Original_Exception;
+
+   --  A raising On_Finalize hook on the normal (handler success) path is
+   --  reported through the controlled Constraint_Error exit and runs exactly
+   --  once (RRD-F1, llr_3_hooks.8).
+   procedure Test_Failing_Finalizer_Normal_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "");
+      begin
+         Assert
+           (Finalize_Calls = 1,
+            "On_Finalize runs exactly once on the normal path, got" & Natural'Image (Finalize_Calls));
+         Assert
+           (R.Code = Root.Exit_Internal,
+            "the raising finalizer keeps the controlled Exit_Internal, got" & R.Code'Image);
+         Assert (Has (R.Stderr, "finalizer boom"), "stderr carries the finalizer failure; got: " & R.Stderr);
+      end;
+   end Test_Failing_Finalizer_Normal_Path;
+
+   --  A subcommand-scoped On_Finalize hook runs exactly once on the success
+   --  path (RRD-F2 / T4, llr_3_hooks.8).
+   procedure Test_Subcommand_Finalize_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Success, "sub must succeed; stderr: " & R.Stderr);
+         Assert
+           (Finalize_Calls = 1,
+            "sub-scoped On_Finalize on success, got" & Natural'Image (Finalize_Calls));
+      end;
+   end Test_Subcommand_Finalize_Success;
+
+   --  A subcommand-scoped On_Finalize hook runs exactly once on a validation
+   --  error of that subcommand (RRD-F2 / T4, llr_3_hooks.8).
+   procedure Test_Subcommand_Finalize_Validation_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+   begin
+      Finalize_Calls := 0;
+      Root.Add_Option (App, Sub, New_Output (With_Default => False));
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Usage_Error, "missing sub option is a usage error; stderr: " & R.Stderr);
+         Assert
+           (Finalize_Calls = 1,
+            "sub-scoped On_Finalize on a validation error, got" & Natural'Image (Finalize_Calls));
+      end;
+   end Test_Subcommand_Finalize_Validation_Error;
+
+   --  A subcommand-scoped On_Finalize hook runs exactly once on a handler
+   --  Constraint_Error (RRD-F2 / T4, llr_3_hooks.8).
+   procedure Test_Subcommand_Finalize_Constraint_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := New_App;
+      Sub : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Constraint_Handler'Access);
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub");
+      begin
+         Assert (R.Code = Root.Exit_Internal, "handler Constraint_Error exits 3; stderr: " & R.Stderr);
+         Assert
+           (Finalize_Calls = 1,
+            "sub-scoped On_Finalize on Constraint_Error, got" & Natural'Image (Finalize_Calls));
+      end;
+   end Test_Subcommand_Finalize_Constraint_Error;
+
+   --  A subcommand-scoped On_Finalize hook runs exactly once on the handler
+   --  Program_Error loud re-raise path (RRD-F2 / T4, llr_3_hooks.8).
+   procedure Test_Subcommand_Finalize_Program_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Sub        : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Raising_Program_Handler'Access);
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
+   begin
+      Finalize_Calls := 0;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Finalize_Hook'Access, Sub);
+      begin
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv ("sub"), Out_Sink, Err_Sink);
+         begin
+            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+         end;
+      exception
+         when Program_Error =>
+            Propagated := True;
+      end;
+      Assert (Propagated, "Program_Error must propagate");
+      Assert
+        (Finalize_Calls = 1,
+         "sub-scoped On_Finalize on the re-raise path, got" & Natural'Image (Finalize_Calls));
+   end Test_Subcommand_Finalize_Program_Error;
+
+   --  A nested Run from a handler is detected and rejected loudly (A15,
+   --  llr_1_cmd.18): the original Program_Error still propagates, the outer
+   --  parsed value is untouched, the outer finalizer runs once and the rejected
+   --  inner Run never fires its own finalizer.
+   procedure Test_Nested_Run_From_Handler_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Outer      : constant Cmd.Command_Id := Occ.Add_Sub (App, "outer", Handler_Calls_Run'Access);
+      Inner      : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt        : constant Args.Argument_Access := New_Output;
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
+   begin
+      Outer_Value_Handle := Opt;
+      Root.Add_Option (App, Outer, Opt);
+      Nested_App := App;
+      Outer_Finalize_Calls := 0;
+      Inner_Finalize_Calls := 0;
+      Nested_Inner_Code := Root.Exit_Success;
+      Outer_Read_Before := Empty_String;
+      Outer_Read_After := Empty_String;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
+      begin
+         declare
+            Code : constant Root.Exit_Code :=
+              Root.Run (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
+         begin
+            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+         end;
+      exception
+         when Program_Error =>
+            Propagated := True;
+      end;
+      Assert (Propagated, "the outer Program_Error must propagate");
+      Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+      Assert
+        (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
+         "the nested Run must fail loudly; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
+      Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
+      Assert
+        (Outer_Read_After = To_String_Type ("outer-value"),
+         "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+      Assert
+        (Inner_Finalize_Calls = 0,
+         "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
+      Assert
+        (Outer_Finalize_Calls = 1,
+         "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+   end Test_Nested_Run_From_Handler_Rejected;
+
+   --  A nested Run from an On_Pre_Handler hook is rejected loudly, the outer
+   --  run still succeeds and the outer parsed value survives (A15,
+   --  llr_1_cmd.18 / llr_3_hooks.8).
+   procedure Test_Nested_Run_From_Hook_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Sub   : constant Cmd.Command_Id := Occ.Add_Sub (App, "sub", Occ.Sub_Handler'Access);
+      Inner : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt   : constant Args.Argument_Access := New_Output;
+   begin
+      Outer_Value_Handle := Opt;
+      Root.Add_Option (App, Sub, Opt);
+      Nested_App := App;
+      Outer_Finalize_Calls := 0;
+      Inner_Finalize_Calls := 0;
+      Nested_Inner_Code := Root.Exit_Success;
+      Outer_Read_Before := Empty_String;
+      Outer_Read_After := Empty_String;
+      Root.Register_Hook (App, Hks.On_Pre_Handler, Hook_Calls_Run'Access, Sub);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Sub);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "sub --output outer-value");
+      begin
+         Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
+         Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+         Assert
+           (Has (R.Stderr, "nested Run is not supported"),
+            "the nested Run must fail loudly; stderr: " & R.Stderr);
+         Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
+         Assert
+           (Outer_Read_After = To_String_Type ("outer-value"),
+            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+         Assert
+           (Inner_Finalize_Calls = 0,
+            "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
+         Assert
+           (Outer_Finalize_Calls = 1,
+            "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+      end;
+   end Test_Nested_Run_From_Hook_Rejected;
+
+   --  A nested Run from a middleware (invoked through a nested Execute_Command
+   --  while the outer Run is in progress) is rejected loudly, the outer run
+   --  succeeds and the outer parsed value survives (A15, llr_1_cmd.18 /
+   --  llr_3_hooks.8).
+   procedure Test_Nested_Run_From_Middleware_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := New_App;
+      Outer   : constant Cmd.Command_Id := Occ.Add_Sub (App, "outer", Handler_Runs_Middleware'Access);
+      Inner   : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt     : constant Args.Argument_Access := New_Output;
+      Mw_Path : Cmd.Command_Path (Cmd.Max_Path_Depth);
+   begin
+      Outer_Value_Handle := Opt;
+      Root.Add_Option (App, Outer, Opt);
+      Nested_App := App;
+      Outer_Finalize_Calls := 0;
+      Inner_Finalize_Calls := 0;
+      Nested_Inner_Code := Root.Exit_Success;
+      Outer_Read_Before := Empty_String;
+      Outer_Read_After := Empty_String;
+      Mw_Sink_Runs := 0;
+      Mw_Engine := Exec.Create_Engine;
+      Exec.Attach_Handler (Mw_Engine, 7, Mw_Sink_Handler'Access);
+      Exec.Register_Middleware (Mw_Engine, 7, Middleware_Calls_Run'Access);
+      Cmd.Path_Vectors.Append (Mw_Path, 7);
+      Mw_Context := Ctx.Create_Context (7, Mw_Path);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "outer --output outer-value");
+      begin
+         Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
+         Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+         Assert
+           (Has (R.Stderr, "nested Run is not supported"),
+            "the nested Run must fail loudly; stderr: " & R.Stderr);
+         Assert (Mw_Sink_Runs = 1, "the middleware chain completes, got" & Natural'Image (Mw_Sink_Runs));
+         Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
+         Assert
+           (Outer_Read_After = To_String_Type ("outer-value"),
+            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+         Assert
+           (Inner_Finalize_Calls = 0,
+            "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
+         Assert
+           (Outer_Finalize_Calls = 1,
+            "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+      end;
+   end Test_Nested_Run_From_Middleware_Rejected;
+
+   --  A nested Run from a handler followed by an outer Constraint_Error keeps
+   --  the outer scope and the outer last error in the fallback finalizer; the
+   --  rejected nested Run is loud and never fires its own finalizer (A15,
+   --  llr_1_cmd.18 / llr_3_hooks.8).
+   procedure Test_Nested_Run_Outer_Constraint_Keeps_Outer_Scope (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Outer : constant Cmd.Command_Id := Occ.Add_Sub (App, "outer", Handler_Calls_Run_Then_Constraint'Access);
+      Inner : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt   : constant Args.Argument_Access := New_Output;
+   begin
+      Outer_Value_Handle := Opt;
+      Root.Add_Option (App, Outer, Opt);
+      Nested_App := App;
+      Outer_Finalize_Calls := 0;
+      Inner_Finalize_Calls := 0;
+      Nested_Inner_Code := Root.Exit_Success;
+      Outer_Read_Before := Empty_String;
+      Outer_Read_After := Empty_String;
+      Outer_Finalize_Had_Error := False;
+      Outer_Finalize_Error := Empty_String;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
+      declare
+         R : constant Captured_Run := Run_Captured (App, "outer --output outer-value");
+      begin
+         Assert (R.Code = Root.Exit_Internal, "outer Constraint_Error exits 3, got" & R.Code'Image);
+         Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+         Assert
+           (Has (R.Stderr, "nested Run is not supported"),
+            "the nested Run must fail loudly; stderr: " & R.Stderr);
+         Assert
+           (Inner_Finalize_Calls = 0,
+            "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
+         Assert
+           (Outer_Finalize_Calls = 1,
+            "the outer fallback finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+         Assert (Outer_Finalize_Had_Error, "the outer finalizer sees the outer error, not the inner run's");
+         Assert
+           (Has (As_UTF_8 (Outer_Finalize_Error), "outer constraint boom"),
+            "the outer last error is intact; got: " & As_UTF_8 (Outer_Finalize_Error));
+         Assert
+           (Outer_Read_After = To_String_Type ("outer-value"),
+            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+      end;
+   end Test_Nested_Run_Outer_Constraint_Keeps_Outer_Scope;
+
+   --  A nested Run through the injected-sink overload with OTHER sinks is
+   --  rejected before it can swap the active sinks (A17 / RRD4-F1): the
+   --  inner sinks stay empty, the rejection lands on the outer stderr, the
+   --  outer sinks are still active after the call, and the outer run
+   --  completes normally.
+   procedure Test_Nested_Run_Injected_Sinks_Untouched (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Outer    : constant Cmd.Command_Id := Occ.Add_Sub (App, "outer", Handler_Calls_Nested_Injected_Run'Access);
+      Inner    : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt      : constant Args.Argument_Access := New_Output;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+   begin
+      Outer_Value_Handle := Opt;
+      Root.Add_Option (App, Outer, Opt);
+      Nested_App := App;
+      Outer_Finalize_Calls := 0;
+      Inner_Finalize_Calls := 0;
+      Nested_Inner_Code := Root.Exit_Success;
+      Outer_Read_Before := Empty_String;
+      Outer_Read_After := Empty_String;
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
+      declare
+         R : constant Captured_Run :=
+           Run_Captured (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
+      begin
+         Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
+         Assert
+           (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+         Assert
+           (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
+            "the rejection must land on the outer stderr; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
+         Assert_Text (As_UTF_8 (Term.Captured (Inner_Out_Sink)), "", "inner stdout sink");
+         Assert_Text (As_UTF_8 (Term.Captured (Inner_Err_Sink)), "", "inner stderr sink");
+         Assert_Text (R.Stdout, "", "outer stdout sink");
+         Assert
+           (Has (R.Stderr, "outer stderr still active"),
+            "the outer stderr sink is still active; stderr: " & R.Stderr);
+         Assert
+           (Outer_Read_After = To_String_Type ("outer-value"),
+            "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+         Assert
+           (Inner_Finalize_Calls = 0,
+            "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
+         Assert
+           (Outer_Finalize_Calls = 1,
+            "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+      end;
+   end Test_Nested_Run_Injected_Sinks_Untouched;
+
+   --  A nested Run while the active translation callback raises is still
+   --  rejected cleanly (A17 / RRD4-F2): the fixed untranslated line never
+   --  consults the seam, so the nested call returns Exit_Internal, no
+   --  exception escapes, and the outer run's finalization / last error are
+   --  intact.
+   procedure Test_Nested_Run_Raising_Translation_Still_Rejected (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_1_cmd.18 llr_3_hooks.8
+      pragma Unreferenced (T);
+      App      : constant Root.Root_Command_Access := New_App;
+      Outer    : constant Cmd.Command_Id :=
+        Occ.Add_Sub (App, "outer", Handler_Calls_Nested_Run_Under_Raising_Translation'Access);
+      Inner    : constant Cmd.Command_Id := Occ.Add_Sub (App, "inner", Occ.Sub_Handler'Access);
+      Opt      : constant Args.Argument_Access := New_Output;
+      Out_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Escaped  : Boolean := False;
+      Code     : Root.Exit_Code := Root.Exit_Internal;
+   begin
+      Outer_Value_Handle := Opt;
+      Root.Add_Option (App, Outer, Opt);
+      Nested_App := App;
+      Outer_Finalize_Calls := 0;
+      Inner_Finalize_Calls := 0;
+      Outer_Finalize_Had_Error := False;
+      Outer_Finalize_Error := Empty_String;
+      Nested_Inner_Code := Root.Exit_Success;
+      Outer_Read_Before := Empty_String;
+      Outer_Read_After := Empty_String;
+      Translation_Calls := 0;
+      Raising_Translation_At := 1;
+      Root.Set_Translation_Function (App, Raising_Translation'Access);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
+      Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
+      begin
+         Code := Root.Run (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
+      exception
+         when others =>
+            Escaped := True;
+      end;
+      Raising_Translation_At := 0;
+      Aclida.CLI.I18n.Deactivate;
+      Root.Clear_Translation_Function (App);
+      Assert (not Escaped, "the raising translation callback must not escape the nested Run");
+      Assert (Code = Root.Exit_Success, "the outer run completes normally, got" & Code'Image);
+      Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+      Assert
+        (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
+         "the rejection line must be present; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
+      Assert
+        (Translation_Calls = 0,
+         "the fixed rejection must not consult the translation seam, calls:" & Natural'Image (Translation_Calls));
+      Assert
+        (Inner_Finalize_Calls = 0,
+         "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
+      Assert
+        (Outer_Finalize_Calls = 1,
+         "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+      Assert (not Outer_Finalize_Had_Error, "the rejection must not set the outer last error");
+      Assert
+        (Outer_Read_After = To_String_Type ("outer-value"),
+         "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
+   end Test_Nested_Run_Raising_Translation_Still_Rejected;
+
+   --  If reporting the finalizer failure itself raises, the report is dropped
+   --  and the ORIGINAL exception still propagates (RRD2-F2).  The failing
+   --  report is injected with a translation callback that raises on the
+   --  second severity consultation (the first renders the Run_Core
+   --  internal-error diagnostic).
+   procedure Test_Failure_Report_Raise_Keeps_Original (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_3_hooks.8 llr_7_exit_codes.17
+      pragma Unreferenced (T);
+      App        : constant Root.Root_Command_Access := New_App;
+      Out_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Err_Sink   : aliased Term.Terminal := Term.Open (Term.Capture, Term.Never);
+      Propagated : Boolean := False;
+      Replaced   : Boolean := False;
+   begin
+      Finalize_Calls := 0;
+      Translation_Calls := 0;
+      Raising_Translation_At := 2;
+      Root.Set_Translation_Function (App, Raising_Translation'Access);
+      Root.Register_Global_Hook (App, Hks.On_Finalize, Raising_Finalize_Hook'Access);
+      Root.Set_Handler (App, Raising_Program_Handler'Access);
+      begin
+         declare
+            Code : constant Root.Exit_Code := Root.Run (App, Occ.Argv (""), Out_Sink, Err_Sink);
+         begin
+            Assert (False, "Run must propagate Program_Error, returned" & Code'Image);
+         end;
+      exception
+         when Program_Error =>
+            Propagated := True;
+         when others =>
+            Replaced := True;
+      end;
+      Assert
+        (Translation_Calls >= 2,
+         "the failure report must have been attempted and raised, consultations:"
+         & Natural'Image (Translation_Calls));
+      Raising_Translation_At := 0;
+      Aclida.CLI.I18n.Deactivate;
+      Root.Clear_Translation_Function (App);
+      Assert (Propagated, "the original Program_Error must survive a failing failure report");
+      Assert (not Replaced, "a failing failure report must not replace the original exception");
+   end Test_Failure_Report_Raise_Keeps_Original;
+
    --  A flag declared without a value given an attached value from the same
    --  argv element ends the run with the usage-error status and a diagnostic
    --  naming the flag (W1-RB B8, llr_8_parse.51).
@@ -570,6 +1372,66 @@ package body Aclida_Captured_Run_Tests is
         (T,
          (Test_Flag_Attached_Value_Is_Usage_Error'Access,
           AUnit.Format ("051: a flag given an attached value is a usage error naming the flag")));
+      Add_Routine
+        (T,
+         (Test_Constraint_Error_Reports_Its_Message'Access,
+          AUnit.Format ("017: a leaked Constraint_Error exits 3 carrying its message")));
+      Add_Routine
+        (T,
+         (Test_Other_Exception_Propagates_After_Finalize'Access,
+          AUnit.Format ("017: any other exception names itself, finalizes, and propagates")));
+      Add_Routine
+        (T,
+         (Test_Failing_Finalizer_Keeps_Original_Exception'Access,
+          AUnit.Format ("017: a failing finalizer never replaces the original exception")));
+      Add_Routine
+        (T,
+         (Test_Failing_Finalizer_Normal_Path'Access,
+          AUnit.Format ("008: a raising finalizer on the normal path runs once")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Finalize_Success'Access,
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on success")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Finalize_Validation_Error'Access,
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on a validation error")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Finalize_Constraint_Error'Access,
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on a Constraint_Error")));
+      Add_Routine
+        (T,
+         (Test_Subcommand_Finalize_Program_Error'Access,
+          AUnit.Format ("008: a subcommand-scoped finalizer runs on the re-raise path")));
+      Add_Routine
+        (T,
+         (Test_Nested_Run_From_Handler_Rejected'Access,
+          AUnit.Format ("018: a nested run from a handler is rejected loudly")));
+      Add_Routine
+        (T,
+         (Test_Nested_Run_From_Hook_Rejected'Access,
+          AUnit.Format ("018: a nested run from a hook is rejected loudly")));
+      Add_Routine
+        (T,
+         (Test_Nested_Run_From_Middleware_Rejected'Access,
+          AUnit.Format ("018: a nested run from a middleware is rejected loudly")));
+      Add_Routine
+        (T,
+         (Test_Nested_Run_Outer_Constraint_Keeps_Outer_Scope'Access,
+          AUnit.Format ("018: a nested run keeps the outer scope and last error")));
+      Add_Routine
+        (T,
+         (Test_Nested_Run_Injected_Sinks_Untouched'Access,
+          AUnit.Format ("018: a nested injected-sink run leaves the inner and outer sinks intact")));
+      Add_Routine
+        (T,
+         (Test_Nested_Run_Raising_Translation_Still_Rejected'Access,
+          AUnit.Format ("018: a nested run is rejected even under a raising translation callback")));
+      Add_Routine
+        (T,
+         (Test_Failure_Report_Raise_Keeps_Original'Access,
+          AUnit.Format ("017: a failing failure report never replaces the original exception")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

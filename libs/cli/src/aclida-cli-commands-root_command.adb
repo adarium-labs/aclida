@@ -112,6 +112,18 @@ package body Aclida.CLI.Commands.Root_Command is
       return To_String_Type (Raw);
    end Message_Of;
 
+   --  Identity of an unexpected exception for the loud internal-error
+   --  diagnostic: the exception name, then its decoded message when present.
+   function Exception_Identity_Text (Occurrence : Ada.Exceptions.Exception_Occurrence) return String_Type is
+      Name : constant String := Ada.Exceptions.Exception_Name (Occurrence);
+      Text : constant String_Type := Message_Of (Occurrence);
+   begin
+      if Length (Text) = 0 then
+         return To_String_Type (Name);
+      end if;
+      return To_String_Type (Name) & String'(": ") & Text;
+   end Exception_Identity_Text;
+
    --  T8c (ADR-0019): module-level Terminal sinks replace direct
    --  text-output calls. Open is called once at elaboration so the
    --  Termicap snapshot and NO_COLOR resolution happen once per
@@ -130,25 +142,46 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Diagnostics of the current run (ADR-0030)
    ---------------------------------------------------------------------------
 
-   --  Hook bookkeeping of the current run (FUNC-HOOK-006, KI-025):
-   --  On_Initialize ran without abort, On_Finalize already fired, the run
-   --  ended in a topic dispatch (no On_Finalize, ADR-0022).
-   Run_Initialized   : Boolean := False;
-   Run_Finalized     : Boolean := False;
-   Run_Skip_Finalize : Boolean := False;
+   --  Hook bookkeeping of one run (FUNC-HOOK-006, KI-025): On_Initialize
+   --  ran without abort, On_Finalize already fired, the run ended in a topic
+   --  dispatch (no On_Finalize, ADR-0022), the resolved command (recorded as
+   --  soon as resolution succeeds), the last error and the diagnostic
+   --  argv/path of the invocation are all kept together so a nested Run can
+   --  save the outer run's state and restore it on every exit (RRD2-F1).
+   --  @relation(FUNC-HOOK-006) @relation(FUNC-DIAG-001)
+   type Run_State is record
+      Initialized     : Boolean;
+      Finalized       : Boolean;
+      Skip_Finalize   : Boolean;
+      Finalize_Cmd_Id : Cmd.Command_Id_Extended;
+      Last_Error      : String_Type;
+      Argv            : Diag.String_List;
+      Path            : Diag.String_List;
+   end record;
 
-   --  Text of the last error rendered by the run (the On_Finalize context).
-   Run_Last_Error : String_Type := Empty_String;
+   --  The state of the active Run.  Run_With_Argv installs a fresh record on
+   --  entry; because a nested Run is rejected outright (A15, see
+   --  Run_In_Progress) there is never a second record to reconcile, so this
+   --  is the only run state the code has to keep.
+   Current_Run : Run_State :=
+     (Initialized     => False,
+      Finalized       => False,
+      Skip_Finalize   => False,
+      Finalize_Cmd_Id => Cmd.No_Command,
+      Last_Error      => Empty_String,
+      Argv            => Diag.String_Lists.Empty_Vector,
+      Path            => Diag.String_Lists.Empty_Vector);
+
+   --  The process-wide "run in progress" flag (A15, llr_1_cmd.18): set at the
+   --  very start of Run_With_Argv and cleared on every exit.  A nested Run
+   --  (any overload, any root) is not supported: it would corrupt the outer
+   --  run's parsed values and process-wide state (Current_Root, the reported
+   --  diagnostics, the translation seam).  It is detected here and fails
+   --  loudly without touching any of the outer run's state.
+   Run_In_Progress : Boolean := False;
 
    subtype Source_Loc is Aclida.CLI.Parsing.Source_Loc;
    subtype Translated_Text is Aclida.CLI.I18n.Translated_Text;
-
-   --  What a diagnostic of the current run shows: the program name then the
-   --  argv elements after shortcut expansion (token 0 is the program name,
-   --  token I the argv element I), and the names of the resolved command
-   --  path.  Set by Run_With_Argv.  @relation(FUNC-DIAG-001)
-   Run_Argv : Diag.String_List;
-   Run_Path : Diag.String_List;
 
    --  The width a diagnostic is fitted to (FUNC-DIAG-004): the terminal
    --  width, or the Termicap default for a Capture sink.
@@ -161,8 +194,8 @@ package body Aclida.CLI.Commands.Root_Command is
    function Completed (D : Diag.Diagnostic) return Diag.Diagnostic is
       Result : Diag.Diagnostic := D;
    begin
-      Diag.Set_Argv (Result, Run_Argv);
-      Diag.Set_Command_Path (Result, Run_Path);
+      Diag.Set_Argv (Result, Current_Run.Argv);
+      Diag.Set_Command_Path (Result, Current_Run.Path);
       return Result;
    end Completed;
 
@@ -170,7 +203,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Diagnostic (D : Diag.Diagnostic) is
    begin
       if Diag."=" (Diag.Severity (D), Diag.Error) then
-         Run_Last_Error := Diag.Message (D).Text;
+         Current_Run.Last_Error := Diag.Message (D).Text;
       end if;
       Term.Emit (Active_Stderr.all, Diag_Render.Render (Completed (D), Diagnostic_Width));
    end Emit_Diagnostic;
@@ -183,12 +216,41 @@ package body Aclida.CLI.Commands.Root_Command is
       for K in 1 .. Diag.Length (Sorted) loop
          Diag.Replace_Element (Sorted, K, Completed (Diag.Element (Sorted, K)));
          if Diag."=" (Diag.Severity (Diag.Element (Sorted, K)), Diag.Error) then
-            Run_Last_Error := Diag.Message (Diag.Element (Sorted, K)).Text;
+            Current_Run.Last_Error := Diag.Message (Diag.Element (Sorted, K)).Text;
          end if;
       end loop;
       Diag.Sort_By_Position (Sorted);
       Term.Emit (Active_Stderr.all, Diag_Render.Render_All (Sorted, Diagnostic_Width));
    end Emit_Diagnostics;
+
+   --  The loud, state-free failure of a nested Run (A15 / A17,
+   --  llr_1_cmd.18): a FIXED, untranslated line goes straight to the
+   --  already-active stderr sink of the outer run, without recording it in
+   --  Current_Run.Last_Error, without consulting the translation seam
+   --  (Diag_Render.Render calls Calls.Tr, which a host callback could make
+   --  raise) and without otherwise touching the outer run's bookkeeping.
+   --  The text is byte-identical to the previous Render output; the
+   --  diagnostic code is still internal-error at the source level.
+   procedure Emit_Nested_Run_Rejection is
+   begin
+      Term.Emit
+        (Active_Stderr.all,
+         Term.Append_Newline (Term.Plain (To_String_Type ("error: nested Run is not supported"))));
+   end Emit_Nested_Run_Rejection;
+
+   --  The one nested-Run gate every public Run overload calls before it
+   --  reads or changes any state (A17): True means a Run is already in
+   --  progress, the rejection has been emitted on the outer run's stderr
+   --  sink, and the caller must return Exit_Internal.  Factored so no
+   --  overload can diverge from the shared Run_With_Argv contract.
+   function Nested_Run_Rejected return Boolean is
+   begin
+      if not Run_In_Progress then
+         return False;
+      end if;
+      Emit_Nested_Run_Rejection;
+      return True;
+   end Nested_Run_Rejected;
 
    --  A span over the token at Loc.
    function Span_Of
@@ -270,11 +332,11 @@ package body Aclida.CLI.Commands.Root_Command is
    function Argument_Vector_Text return String_Type is
       Result : String_Type := Empty_String;
    begin
-      for I in 1 .. Natural (Run_Argv.Length) loop
+      for I in 1 .. Natural (Current_Run.Argv.Length) loop
          if I > 1 then
             Result := Result & To_String_Type (" ");
          end if;
-         Result := Result & Run_Argv.Element (I);
+         Result := Result & Current_Run.Argv.Element (I);
       end loop;
       return Result;
    end Argument_Vector_Text;
@@ -3393,7 +3455,9 @@ package body Aclida.CLI.Commands.Root_Command is
    --  The text of the argv token at Loc (the character range when set).
    function Loc_Text (Loc : Source_Loc) return String_Type is
       Whole : constant String_Type :=
-        (if Loc.Arg + 1 in 1 .. Natural (Run_Argv.Length) then Run_Argv.Element (Loc.Arg + 1) else Empty_String);
+        (if Loc.Arg + 1 in 1 .. Natural (Current_Run.Argv.Length)
+         then Current_Run.Argv.Element (Loc.Arg + 1)
+         else Empty_String);
       WW    : constant Wide_Wide_String := To_Wide_Wide_String (Whole);
    begin
       if Loc.First = 0 or else Loc.First > WW'Length then
@@ -3797,7 +3861,7 @@ package body Aclida.CLI.Commands.Root_Command is
          Diag.Add_Span
            (D,
             Diag.Insertion_Span
-              (Natural (Run_Argv.Length) - 1,
+              (Natural (Current_Run.Argv.Length) - 1,
                (if N_Conds = 0 or else Condition_Shown then Diag.Primary else Diag.Secondary),
                (if Any_Of
                 then
@@ -5338,13 +5402,13 @@ package body Aclida.CLI.Commands.Root_Command is
       Current_Root := Root_Cmd;
 
       --  What the diagnostics of this run show (ADR-0030)
-      Run_Argv.Clear;
-      Run_Argv.Append (Get_Name (Root_Cmd));
+      Current_Run.Argv.Clear;
+      Current_Run.Argv.Append (Get_Name (Root_Cmd));
       for I in 1 .. Natural (Str_Vec.Length (Args_Vector)) loop
-         Run_Argv.Append (Str_Vec.Element (Args_Vector, I));
+         Current_Run.Argv.Append (Str_Vec.Element (Args_Vector, I));
       end loop;
-      Run_Path.Clear;
-      Run_Path.Append (Get_Name (Root_Cmd));
+      Current_Run.Path.Clear;
+      Current_Run.Path.Append (Get_Name (Root_Cmd));
       for J in Run_Locations'Range loop
          Run_Locations (J).Clear;
       end loop;
@@ -5423,7 +5487,7 @@ package body Aclida.CLI.Commands.Root_Command is
             Emit_Hook_Rejection (Error_Msg);
             return Hook_Rejection_Code (Root_Cmd, Root_Cmd.Root_Id);
          end if;
-         Run_Initialized := True;
+         Current_Run.Initialized := True;
 
          --  On_Pre_Parse hooks (FUNC-HOOK-006 amended, KI-025): global hooks,
          --  before the early help / version exit and the classification; an
@@ -5470,9 +5534,10 @@ package body Aclida.CLI.Commands.Root_Command is
             Shape_Conflict);
 
          --  The names of the command path, for the diagnostics
-         Run_Path.Clear;
+         Current_Run.Path.Clear;
          for K in 1 .. Cmd.Path_Length (Classified_Path) loop
-            Run_Path.Append (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
+            Current_Run.Path.Append
+              (Cmd.Get_Name (Cmd.Get_Command (Root_Cmd.Registry, Cmd.Path_Element (Classified_Path, K))));
          end loop;
 
          --  Step 1-2: --version and --help early exit.  A sub-command
@@ -5605,6 +5670,11 @@ package body Aclida.CLI.Commands.Root_Command is
                   Node_Target        : Node_Target_Array;
                   First_Out_Of_Scope : Natural;
                begin
+                  --  Resolution succeeded: record the resolved command so
+                  --  every finalizer — normal or exceptional — runs in its
+                  --  scope; the root id applies only before this point.
+                  Current_Run.Finalize_Cmd_Id := Cmd.Path_Leaf (Resolution.Path);
+
                   --  Step 6.1: Level-scoped binding (FUNC-PARSE-027).  The
                   --  command path is known: bind every option/flag node to
                   --  the nearest visible declaration.  An occurrence with no
@@ -5654,7 +5724,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if Topic_Id /= Root_Cmd.Root_Id
                        and then Cmd.Is_Topic_Mode (Cmd.Get_Command (Root_Cmd.Registry, Topic_Id))
                      then
-                        Run_Skip_Finalize := True;
+                        Current_Run.Skip_Finalize := True;
                         Emit_Topic_Description (Root_Cmd, Topic_Id);
                         return Exit_Success;
                      end if;
@@ -6503,6 +6573,10 @@ package body Aclida.CLI.Commands.Root_Command is
                         Outcome   : Hks.Hook_Outcome;
                         Error_Msg : String_Type;
                      begin
+                        --  Claim finalization before invoking the hooks
+                        --  (RRD-F1): a raising hook must not let Run_With_Argv
+                        --  run them a second time.
+                        Current_Run.Finalized := True;
                         Hks.Execute_Hooks_At_Point
                           (Hooks      => Root_Cmd.Engine.Hooks,
                            Hook_Point => Hks.On_Finalize,
@@ -6517,7 +6591,6 @@ package body Aclida.CLI.Commands.Root_Command is
                            Emit_Hook_Point_Warning (Hks.On_Finalize, Error_Msg);
                         end if;
                      end;
-                     Run_Finalized := True;
 
                      --  Diagnostics that the handler reported (FUNC-DIAG-009):
                      --  their handle points become spans, then they are
@@ -6649,65 +6722,165 @@ package body Aclida.CLI.Commands.Root_Command is
       end;
 
    exception
-      when others =>
-         Emit_Diagnostic (Diag.Error ("internal-error", To_String_Type ("an unexpected error occurred")));
+      when E : Constraint_Error =>
+         --  The value-conversion channel (X3) leaking past its source
+         --  boundary: the expected exception. Report its own message and
+         --  keep the controlled Exit_Internal path. Track 3 removes the
+         --  exception channel itself.
+         Emit_Diagnostic (Diag.Error ("internal-error", Message_Of (E)));
          return Exit_Internal;
+      when E : others =>
+         --  A defect: name the exception and its message, then fail loudly.
+         --  Run_With_Argv runs the On_Finalize hooks in its handler for this
+         --  path before the exception leaves the run.
+         Emit_Diagnostic (Diag.Error ("internal-error", Exception_Identity_Text (E)));
+         raise;
    end Run_Core;
 
    --  Run_Core, then the On_Finalize hooks when On_Initialize ran and the
    --  run did not fire them already (every path: success, handler error,
    --  parse and validation errors, unknown command, help and version
-   --  exits), except the documented topic dispatch (FUNC-HOOK-006 amended,
-   --  KI-025, ADR-0022).  @relation(FUNC-HOOK-006)
+   --  exits, and the loud-failure re-raise), except the documented topic
+   --  dispatch (FUNC-HOOK-006 amended, KI-025, ADR-0022).
+   --  @relation(FUNC-HOOK-006)
    function Run_With_Argv (Root_Cmd : Root_Command_Access; Raw_Argv : Str_Vec.Vector) return Exit_Code is
       Code : Exit_Code;
+
+      --  The guaranteed teardown (FUNC-HOOK-006): run the On_Finalize hooks
+      --  when On_Initialize ran and the run did not fire them already.  It
+      --  is called on the normal return and, from the handler below, before
+      --  the loud re-raise, so both paths run it exactly once.  Outcome is
+      --  the run's outcome for the hook context; on the re-raise path the
+      --  run reports Exit_Internal and the process fails with the
+      --  propagated exception instead.
+      procedure Finalize_Run (Run_Outcome : Exit_Code) is
+         --  The resolved command when resolution succeeded, the root scope
+         --  before that (RRD-F2 / T4).
+         Cmd_Id : constant Cmd.Command_Id :=
+           (if Current_Run.Finalize_Cmd_Id = Cmd.No_Command
+            then Root_Cmd.Root_Id
+            else Current_Run.Finalize_Cmd_Id);
+      begin
+         if Current_Run.Initialized
+           and then not Current_Run.Finalized
+           and then not Current_Run.Skip_Finalize
+         then
+            --  Claim the finalization before invoking the hooks (RRD-F1): a
+            --  raising hook must not let another path run them again.
+            Current_Run.Finalized := True;
+            declare
+               Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
+               Outcome     : Hks.Hook_Outcome;
+               Error_Msg   : String_Type;
+            begin
+               Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
+               --  The hooks see the outcome of the run: its exit code and the
+               --  last error it reported.
+               if Length (Current_Run.Last_Error) > 0 then
+                  Ctx.Set_Error (Fin_Context, Current_Run.Last_Error);
+               end if;
+               Ctx.Set_Exit_Code (Fin_Context, Integer (Run_Outcome));
+               Hks.Execute_Hooks_At_Point
+                 (Hooks      => Root_Cmd.Engine.Hooks,
+                  Hook_Point => Hks.On_Finalize,
+                  Command_Id => Cmd_Id,
+                  Context    => Fin_Context,
+                  Outcome    => Outcome,
+                  Error_Msg  => Error_Msg);
+               --  A finalize hook Error does not change the run's exit code;
+               --  it is reported as a warning (llr_3_hooks.12, Q11-c).  This
+               --  covers both finalize paths: the normal return and the
+               --  loud re-raise (the warning is emitted before the re-raise).
+               if Outcome = Hks.Outcome_Error then
+                  Emit_Hook_Point_Warning (Hks.On_Finalize, Error_Msg);
+               end if;
+            end;
+         end if;
+      end Finalize_Run;
    begin
-      Run_Initialized := False;
-      Run_Finalized := False;
-      Run_Skip_Finalize := False;
-      Run_Last_Error := Empty_String;
-      Code := Run_Core (Root_Cmd, Raw_Argv);
-      if Run_Initialized and then not Run_Finalized and then not Run_Skip_Finalize then
-         declare
-            Fin_Context : Ctx.Execution_Context := Ctx.Create_Context;
-            Outcome     : Hks.Hook_Outcome;
-            Error_Msg   : String_Type;
-         begin
-            Ctx.Set_Command_Name (Fin_Context, Get_Name (Root_Cmd));
-            --  The hooks see the outcome of the run: its exit code and the
-            --  last error it reported.
-            if Length (Run_Last_Error) > 0 then
-               Ctx.Set_Error (Fin_Context, Run_Last_Error);
-            end if;
-            Ctx.Set_Exit_Code (Fin_Context, Integer (Code));
-            Hks.Execute_Hooks_At_Point
-              (Hooks      => Root_Cmd.Engine.Hooks,
-               Hook_Point => Hks.On_Finalize,
-               Command_Id => Root_Cmd.Root_Id,
-               Context    => Fin_Context,
-               Outcome    => Outcome,
-               Error_Msg  => Error_Msg);
-            --  A finalize hook Error does not change the run's exit code;
-            --  it is reported as a warning (llr_3_hooks.12, Q11-c).
-            if Outcome = Hks.Outcome_Error then
-               Emit_Hook_Point_Warning (Hks.On_Finalize, Error_Msg);
-            end if;
-         end;
+      --  A nested Run (any overload, any root) is not supported (A15):
+      --  detect it before touching any state, fail loudly and return the
+      --  defined internal error.  This is the whole detection contract; a
+      --  handler, hook or middleware that calls Run gets Exit_Internal and
+      --  an internal-error diagnostic, never silent corruption.  Every
+      --  public overload gates on the same helper before anything else so
+      --  no call path can diverge.
+      if Nested_Run_Rejected then
+         return Exit_Internal;
       end if;
-      return Code;
+      Run_In_Progress := True;
+      begin
+         Current_Run :=
+           (Initialized     => False,
+            Finalized       => False,
+            Skip_Finalize   => False,
+            Finalize_Cmd_Id => Cmd.No_Command,
+            Last_Error      => Empty_String,
+            Argv            => Diag.String_Lists.Empty_Vector,
+            Path            => Diag.String_Lists.Empty_Vector);
+         begin
+            Code := Run_Core (Root_Cmd, Raw_Argv);
+         exception
+            when E : others =>
+               --  A defect on its way out (W2-RD): save the original
+               --  occurrence, run the finalizer without letting a failing
+               --  finalizer replace the original exception (RRD-F1), then
+               --  re-raise the ORIGINAL.
+               declare
+                  Original : Ada.Exceptions.Exception_Occurrence;
+               begin
+                  Ada.Exceptions.Save_Occurrence (Original, E);
+                  begin
+                     Finalize_Run (Exit_Internal);
+                  exception
+                     when F : others =>
+                        --  A failing finalizer is reported, never silent, and
+                        --  never masks the original exception.  If building or
+                        --  emitting the report itself raises, the report is
+                        --  dropped and the ORIGINAL still wins (RRD2-F2).
+                        begin
+                           Emit_Diagnostic
+                             (Diag.Error
+                                ("internal-error",
+                                 To_String_Type ("On_Finalize hook failed: ") & Exception_Identity_Text (F)));
+                        exception
+                           when others =>
+                              null;
+                        end;
+                  end;
+                  Ada.Exceptions.Reraise_Occurrence (Original);
+               end;
+         end;
+         Finalize_Run (Code);
+         Run_In_Progress := False;
+         return Code;
+      exception
+         when others =>
+            Run_In_Progress := False;
+            raise;
+      end;
    end Run_With_Argv;
 
    --  Process-command-line entry point (FUNC-CMD-011): builds the user-token
    --  vector from Ada.Command_Line (via the backend-portable Command_Line
    --  abstraction) and threads it through the shared Run_With_Argv core.
    function Run (Root_Cmd : Root_Command_Access) return Exit_Code is
-      Arg_Count : constant Natural := OS_Args.Argument_Count;
-      Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
    begin
-      for I in 1 .. Arg_Count loop
-         Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
-      end loop;
-      return Run_With_Argv (Root_Cmd, Raw_Argv);
+      --  Nested gate FIRST (A17): a nested call must not even read the OS
+      --  command line before it is rejected.
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
+      declare
+         Arg_Count : constant Natural := OS_Args.Argument_Count;
+         Raw_Argv  : Str_Vec.Vector :=
+           Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+      begin
+         for I in 1 .. Arg_Count loop
+            Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
+         end loop;
+         return Run_With_Argv (Root_Cmd, Raw_Argv);
+      end;
    end Run;
 
    --  Explicit-argv entry point (FUNC-CMD-011 / REQ-TOPIC-004 / REQ-TOPIC-009).
@@ -6722,33 +6895,50 @@ package body Aclida.CLI.Commands.Root_Command is
    --  in-process.
    function Run (Root_Cmd : Root_Command_Access; Argv : Aclida.Containers.String_Vectors.Vector) return Exit_Code is
    begin
+      --  Nested gate FIRST (A17), before any state access.
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
       return Run_With_Argv (Root_Cmd, Argv);
    end Run;
 
    --  Injected-sink entry point (FUNC-CMD-022): the active sinks denote the
    --  actuals for this call only. The previous sinks (not the defaults) are
-   --  put back, so a run nested in a handler restores its caller's sinks.
-   --  The unchecked accesses never outlive the call.
+   --  put back when the call returns or propagates, so the caller's sinks
+   --  are intact afterwards. The unchecked accesses never outlive the call.
+   --
+   --  A17: the nested gate runs BEFORE the sinks are saved or changed, so a
+   --  nested injected call is rejected on the OUTER run's stderr and never
+   --  touches the sinks it was handed.
    function Run
      (Root_Cmd : Root_Command_Access;
       Argv     : Aclida.Containers.String_Vectors.Vector;
       Stdout   : aliased in out Aclida.Terminal.Terminal;
       Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
    is
-      Saved_Stdout : constant Terminal_Ptr := Active_Stdout;
-      Saved_Stderr : constant Terminal_Ptr := Active_Stderr;
    begin
-      Active_Stdout := Stdout'Unchecked_Access;
-      Active_Stderr := Stderr'Unchecked_Access;
-      return Code : constant Exit_Code := Run_With_Argv (Root_Cmd, Argv) do
+      if Nested_Run_Rejected then
+         return Exit_Internal;
+      end if;
+      declare
+         Saved_Stdout : constant Terminal_Ptr := Active_Stdout;
+         Saved_Stderr : constant Terminal_Ptr := Active_Stderr;
+         Code         : Exit_Code;
+      begin
+         Active_Stdout := Stdout'Unchecked_Access;
+         Active_Stderr := Stderr'Unchecked_Access;
+         begin
+            Code := Run_With_Argv (Root_Cmd, Argv);
+         exception
+            when others =>
+               Active_Stdout := Saved_Stdout;
+               Active_Stderr := Saved_Stderr;
+               raise;
+         end;
          Active_Stdout := Saved_Stdout;
          Active_Stderr := Saved_Stderr;
-      end return;
-   exception
-      when others =>
-         Active_Stdout := Saved_Stdout;
-         Active_Stderr := Saved_Stderr;
-         raise;
+         return Code;
+      end;
    end Run;
 
    ---------------------------------------------------------------------------

@@ -186,6 +186,87 @@ package body Aclida_Execution_Tests is
       Append_Log ("mw_error");
    end Middleware_Error;
 
+   --  Re-entrancy fixtures (N5): a middleware that calls Next twice, and a
+   --  middleware that runs a complete nested chain before continuing.
+   Twice_Handler_Calls : Natural := 0;
+   Outer_Nested_Calls  : Natural := 0;
+   Inner_Nested_Calls  : Natural := 0;
+   Nested_Mw_Engine    : Exec.Execution_Engine;
+   Nested_Mw_Context   : Ctx.Execution_Context;
+
+   procedure Count_Twice_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Twice_Handler_Calls := Twice_Handler_Calls + 1;
+      Append_Log ("handler");
+   end Count_Twice_Handler;
+
+   procedure Middleware_Next_Twice (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   begin
+      Append_Log ("mw_before");
+      Next (Context);
+      Next (Context);
+      Append_Log ("mw_after");
+   end Middleware_Next_Twice;
+
+   procedure Nested_Inner_Middleware (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   begin
+      Append_Log ("inner_mw_before");
+      Next (Context);
+      Append_Log ("inner_mw_after");
+   end Nested_Inner_Middleware;
+
+   procedure Outer_Runs_Nested_Chain (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+      Result : Exec.Execution_Result;
+      pragma Unreferenced (Result);
+   begin
+      Append_Log ("outer_mw_before");
+      Exec.Execute_Command (Nested_Mw_Engine, Nested_Mw_Context, Result);
+      Append_Log ("outer_mw_nested_done");
+      Next (Context);
+      Append_Log ("outer_mw_after");
+   end Outer_Runs_Nested_Chain;
+
+   procedure Nested_Outer_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Outer_Nested_Calls := Outer_Nested_Calls + 1;
+      Append_Log ("outer_handler");
+   end Nested_Outer_Handler;
+
+   procedure Nested_Inner_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Inner_Nested_Calls := Inner_Nested_Calls + 1;
+      Append_Log ("inner_handler");
+   end Nested_Inner_Handler;
+
+   --  RRD3-F3 fixtures (A15): the downstream middleware short-circuits
+   --  (never calls Next), so the handler must not run even though the outer
+   --  middleware calls Next again after the short-circuit returns.
+   Short_Circuit_Handler_Calls : Natural := 0;
+
+   procedure Middleware_A_Next_Twice (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+   begin
+      Append_Log ("mw_a_before");
+      Next (Context);
+      Next (Context);
+      Append_Log ("mw_a_after");
+   end Middleware_A_Next_Twice;
+
+   procedure Middleware_B_Short_Circuit (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
+      pragma Unreferenced (Context, Next);
+   begin
+      Append_Log ("mw_b_only");
+   end Middleware_B_Short_Circuit;
+
+   procedure Count_Short_Circuit_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Short_Circuit_Handler_Calls := Short_Circuit_Handler_Calls + 1;
+      Append_Log ("handler");
+   end Count_Short_Circuit_Handler;
+
    ---------------------------------------------------------------------------
    --  Helper Functions
    ---------------------------------------------------------------------------
@@ -853,6 +934,86 @@ package body Aclida_Execution_Tests is
    --  Test Cases - Error Propagation
    ---------------------------------------------------------------------------
 
+   --  Calling Next twice from one middleware must not run the handler twice;
+   --  the second call is a no-op (N5, llr_1_cmd.5).
+   procedure Test_Middleware_Next_Called_Twice (T : in out Execution_Test) is
+      --@covers llr_1_cmd.17
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Twice_Handler_Calls := 0;
+      Exec.Attach_Handler (Engine, 1, Count_Twice_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Middleware_Next_Twice'Access);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "Execution should succeed");
+      Assert
+        (Twice_Handler_Calls = 1,
+         "a second Next must be a no-op, handler ran" & Natural'Image (Twice_Handler_Calls) & " times");
+      Assert (Get_Log = "mw_before,handler,mw_after", "the second Next must not re-enter; log: " & Get_Log);
+   end Test_Middleware_Next_Called_Twice;
+
+   --  A nested chain run from inside a middleware must not corrupt the outer
+   --  chain: each stage keeps its own state (N5, llr_1_cmd.5).
+   procedure Test_Nested_Middleware_Chains_Independent (T : in out Execution_Test) is
+      --@covers llr_1_cmd.17
+      pragma Unreferenced (T);
+      Engine        : Exec.Execution_Engine := Exec.Create_Engine;
+      Outer_Context : Ctx.Execution_Context := Create_Test_Context;
+      Inner_Path    : Cmd.Command_Path (Cmd.Max_Path_Depth);
+      Result        : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Outer_Nested_Calls := 0;
+      Inner_Nested_Calls := 0;
+      Exec.Attach_Handler (Engine, 1, Nested_Outer_Handler'Access);
+      Exec.Attach_Handler (Engine, 2, Nested_Inner_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Outer_Runs_Nested_Chain'Access);
+      Exec.Register_Middleware (Engine, 2, Nested_Inner_Middleware'Access);
+      Cmd.Path_Vectors.Append (Inner_Path, 2);
+      Nested_Mw_Engine := Engine;
+      Nested_Mw_Context := Ctx.Create_Context (2, Inner_Path);
+      Result := Exec.Execute_Command (Engine, Outer_Context);
+
+      Assert (Exec.Is_Success (Result), "Outer execution should succeed");
+      Assert (Outer_Nested_Calls = 1, "the outer handler runs once, got" & Natural'Image (Outer_Nested_Calls));
+      Assert (Inner_Nested_Calls = 1, "the inner handler runs once, got" & Natural'Image (Inner_Nested_Calls));
+      Assert
+        (Get_Log = "outer_mw_before,inner_mw_before,inner_handler,inner_mw_after,outer_mw_nested_done,outer_handler,outer_mw_after",
+         "nested chains must be independent; log: " & Get_Log);
+   end Test_Nested_Middleware_Chains_Independent;
+
+   --  The continuation a middleware received is consumed by its first call:
+   --  when a downstream middleware short-circuits, a second Next from the
+   --  outer middleware must not run the handler (RRD3-F3, A15, llr_1_cmd.17).
+   procedure Test_Second_Next_After_Short_Circuit_Is_No_Op (T : in out Execution_Test) is
+      --@covers llr_1_cmd.17
+      pragma Unreferenced (T);
+      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Context : Ctx.Execution_Context := Create_Test_Context;
+      Result  : Exec.Execution_Result;
+   begin
+      Clear_Log;
+      Short_Circuit_Handler_Calls := 0;
+      Exec.Attach_Handler (Engine, 1, Count_Short_Circuit_Handler'Access);
+      Exec.Register_Middleware (Engine, 1, Middleware_A_Next_Twice'Access, Priority => 100);
+      Exec.Register_Middleware (Engine, 1, Middleware_B_Short_Circuit'Access, Priority => 200);
+      Result := Exec.Execute_Command (Engine, Context);
+
+      Assert (Exec.Is_Success (Result), "Execution should succeed");
+      Assert
+        (Short_Circuit_Handler_Calls = 0,
+         "the handler must not run after a short-circuiting inner middleware, ran"
+         & Natural'Image (Short_Circuit_Handler_Calls)
+         & " times");
+      Assert
+        (Get_Log = "mw_a_before,mw_b_only,mw_a_after",
+         "the second Next must not re-dispatch past the short-circuit; log: " & Get_Log);
+   end Test_Second_Next_After_Short_Circuit_Is_No_Op;
+
    procedure Test_Error_From_Handler (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
       --  (covers inherited from the suite banner above; review)
@@ -1006,6 +1167,9 @@ package body Aclida_Execution_Tests is
       S.Add_Test (Caller.Create ("Test_Global_Middleware", Test_Global_Middleware'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Error", Test_Middleware_Error'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Priority", Test_Middleware_Priority'Access));
+      S.Add_Test (Caller.Create ("Test_Middleware_Next_Called_Twice", Test_Middleware_Next_Called_Twice'Access));
+      S.Add_Test (Caller.Create ("Test_Nested_Middleware_Chains_Independent", Test_Nested_Middleware_Chains_Independent'Access));
+      S.Add_Test (Caller.Create ("Test_Second_Next_After_Short_Circuit_Is_No_Op", Test_Second_Next_After_Short_Circuit_Is_No_Op'Access));
 
       --  Error propagation tests
       S.Add_Test (Caller.Create ("Test_Error_From_Handler", Test_Error_From_Handler'Access));
