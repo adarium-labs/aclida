@@ -271,3 +271,121 @@ was changed; the comment records the reason. This is the only test edit.
   under the new capacities; only the AUnit harness stack was enlarged. A
   future help redesign could shrink the legacy IR, but that is out of this
   integration's scope.
+
+---
+
+## W2-INT2 — merges RI + RL
+
+Two further W2 lines closed and integrated, both branched from `482a8bd`
+(the W2-INT merge-5 report): `track2/w2-ri-outcomes` (W2-RI + W2-RI2:
+discriminated `Evaluation_Result` / `Execution_Result`, full-payload vector
+equality) and `track2/w2-rl-legacy-help` (W2-RL/RL2/RL3/RL4: legacy help
+surface deleted, opaque owning `Help_Document` handle, private help IR,
+seams moved to the test project, help-surface probes in the back-end gate).
+
+### Merge commits
+
+| # | Line | Commit | Conflict |
+|---|------|--------|----------|
+| 1 | `track2/w2-ri-outcomes` | `829d924` | none (clean) |
+| 2 | `track2/w2-rl-legacy-help` | `4a69e7f` | none (auto-merged; generated artefacts regenerated in `47c6c6f`) |
+
+`47c6c6f` (`chore(i18n): regenerate aclida_cli.pot after the W2-RI + W2-RL
+merge`) folds in the regenerated catalogue; the two merges are one commit
+each. Merge 1 was built before merge 2 started; both compiled clean.
+
+### Conflicts and generated artefacts
+
+The packet anticipated conflicts in `docs/features.md`,
+`docs/requirements-migration-map.md`, `libs/cli/po/aclida_cli.pot` and
+possibly `docs/known-issues.md` / requirement YAML. Git auto-merged all of
+them (the edits sit in different regions) with **no conflict marker**; each
+was then verified semantically, and the generated artefacts were regenerated
+rather than trusted:
+
+- `docs/features.md`: both migration notes survive — the W2-RL "Legacy help
+exporter migration" note (line 136) and the W2-RI "Discriminated outcome
+migration" note (line 167); neither replaced the other.
+- `docs/known-issues.md` (W2-RL only) and the requirement YAMLs: RI added
+`llr_1_cmd.19`, `llr_2_cmd_prerequisites.7/.8`, `llr_3_hooks.15`; RL amended
+`llr_12_help.2`; every entry is present, none dropped.
+- `docs/requirements-migration-map.md`: regenerated with
+`gmake validate-reqs` (never hand-merged); the regenerated map matched the
+auto-merged file exactly, and now carries both the RI `A7/A21` decision cells
+and the RL `A20/A22/A23` cells. `statements: 698 (hlr 117, llr 581)`.
+- `libs/cli/po/aclida_cli.pot`: never hand-merged — regenerated with the same
+pre-built extractor as before
+(`tools/i18n_extract/scripts/regen_pot.sh --no-build`, binary from the
+`track2-w2-ra` worktree), `214 framework entries, 44 application-catalogue
+sites`; the diff is 7 insertions / 7 deletions, all `#:` source-line
+references (no msgid/msgctxt changed, as W2-RL reported);
+`regen_pot.sh --check` reports “up to date”.
+
+### Runner-stack value (verified)
+
+`libs/cli/tests/src/aclida_cli_tests.adb` ends at
+`Storage_Size => 64 * 1024 * 1024` (the W2-RL revert of `d842caa`), as the
+merge took W2-RL's side over the W2-INT 512 MiB bump. The W2-INT comment
+block is gone and the new `Aclida_Help_Stack_Probe_Tests` is registered.
+
+### Multi-line / cross-line source files reviewed
+
+Only four files are touched by both lines; all four reviewed, plus the
+test files each line changed:
+
+- `libs/cli/src/aclida-cli-commands-root_command.adb` (RI × RL): RI's two
+`Run_Core` reads are present (`Exec.Error_Message_Of (Exec_Result)` at
+`:6729`, `Exec.Exit_Code_Of (Exec_Result)` at `:6738`); RL's factored
+`Generate_Help_Core` (`:2535`) called by all three `Generate_Help` overloads
+is present. The two changes are in disjoint regions and do not interact.
+- `libs/cli/tests/src/aclida_exit_code_tests.adb` (RI × RL): the RI accessor
+migration (`Exec.Exit_Code_Of (Result)`) and the RL seam migration
+(`Aclida.CLI.Help.Test_Seam`, `Section_Count` / `Section_Reference`) are both
+present; no assertion is duplicated or lost.
+- `docs/features.md` and `docs/requirements-migration-map.md`: above.
+- `libs/cli/tests/src/aclida_execution_tests.{ads,adb}` (RI) and the help
+pipeline / layout / topic / unicode help tests plus
+`aclida_help_stack_probe_tests.{ads,adb}` (RL): single-line files, each
+checked against its sole parent. The merged test suite builds and passes on
+all five back-ends (RI's `Execution_Result` accessors and RL's heap handle /
+stack probes coexist; no test needed an interaction edit).
+
+### Gates (full session-close)
+
+1. **Builds** — `libs/cli` debug `alr build -- -f` and `alr build --release --
+-f`: both `Success`, **0 aclida compiler messages**; `libs/docgen`,
+`libs/style`, `libs/reflow`, `libs/common`, `libs/aclida_terminal`: debug and
+release both `Success`, 0 aclida warnings/errors. **All 35 example / example-
+aggregate crates build in release** (`alr build --release`, 0 failures); the
+examples build in debug on every backend through `run_e2e.sh --all-backends`.
+2. `libs/cli/tests/scripts/run-all-backends.sh`: `ok` on all five — standard /
+wide_string / wide_wide_string / vss / uxstring, **2022 tests each, 0 failed /
+0 errors**, plus the W2-RL4 help-surface probes on every backend
+(`rendered_bytes=173`; `Section_Vector is not visible to an application` ok;
+`Help.Test_Seam is not shipped in the library` ok). Manifests restored.
+3. `run_e2e.sh --all-backends`: `TERM=dumb` — 136 `ok`, 4 `skip`, 0 `FAIL`;
+`TERM=xterm-256color` — 136 `ok`, 4 `skip`, 0 `FAIL`; both exit 0. No golden
+change.
+4. `gmake test`: cli **2022**, docgen 311, style 182, reflow 87, common 90,
+terminal 28 — 0 failures / 0 errors, exit 0.
+5. `gmake validate-reqs`: exit 0 — `57 file(s): 0 error(s), 1 warning(s)`
+then `0 error(s), 0 warning(s)`; `violations: 0`, 698 statements; map
+regenerated. `gmake trace-check`: exit 0 — `code_inventory.json: 106
+packages` (the two shipped seams left the library), `test_inventory.json:
+125 packages, 2575 checks`, `52 file(s): 0 error(s), 0 warning(s)`.
+`gmake check-workflow`: exit 0. `.pot --check`: up to date. The single
+validate warning is the pre-existing `[W-RS3]` on W2-RD's `llr_1_cmd.yaml:319`.
+6. `tools/prove.sh cli` (KI-039 pre-existing red): exit 1 with **exactly the
+two pre-existing `E0005` errors** on `aclida-cli-help.ads:416`
+(`Get_Arity_Description`) and `:437` (`Get_Option_Arity_Description`) — the
+same two the `track2/w2-rl-legacy-help` report records. **No new unproved
+check** is introduced by the RI execution/prerequisite changes.
+
+### Open points
+
+- All seven closed W2 lines are now integrated (`W2-RI`, `W2-RL` join the
+five of W2-INT); no `track2/w2-*` line branch remains to merge.
+- `libs/cli` still does not pass GNATprove (KI-039, pre-existing); this
+integration keeps the error set identical.
+- KI-040 records the still-public `Help_Section` / `Group_List` by-value
+contracts (vss > 1 MiB), deferred to the help-extension v2 design episode.
