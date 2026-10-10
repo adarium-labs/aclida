@@ -7,8 +7,8 @@ main before the Track 2 final gate). All tasks run in this worktree
 
 - [x] architecture — oracle-passed (`ef3da91`; human design gate 2026-10-10: A1 Terminal_Buffer, A2 split Layout, A3 in-place builder, A4 derived LLR; ADR-0036 accepted)
 - [x] llr — oracle-passed (`202847c`: llr_12_help.21-.29 added, .1 .3 .4-.7 .14-.16 .20 and llr_17_env.19/.20 amended; human LLR gate 2026-10-10, A5)
-- [ ] plan — in-progress
-- [ ] ads — todo
+- [x] plan — oracle-passed (`d7bc98f`, implementation.md 861 lines; P1-P13 choices in §0)
+- [ ] ads — in-progress
 - [ ] test-generation — todo
 - [ ] example — todo (help_demo custom renderer migration)
 - [ ] implementation — todo
