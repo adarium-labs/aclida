@@ -415,7 +415,8 @@ description:
       The framework shall position `Section_Environment_Variables` immediately
       before `Section_Exit_Codes` by default, allow reordering via
       `Set_Section_Order`, and express an optional free-form additional-info line
-      through the `Help_Section.Description` field produced by the builder.
+      through the section description the builder stores, read through
+      `Aclida.CLI.Help.Description_Of`.
     parent_req:
       - hlr_6_cli_env_config.1
     verification: test
@@ -427,13 +428,14 @@ description:
       legacy_parent: FUNC-ENV-001
       priority: must
       status: implemented
-      decision: "split: placement and the supplementary info line are layout concerns separate from grouping and entry content"
+      decision: "split: placement and the supplementary info line are layout concerns separate from grouping and entry content; amended (Track 2 A23 / ADR-0036): Help_Section is private in the help extension contract v2, so the info line is named by the facade query Description_Of (llr_12_help.23) instead of the record field"
 
   20:
     text: |-
       The framework shall group section entries by each entity's `Category`
-      using the existing `Section_Group` mechanism (`Title`, `Description`,
-      `Display_Priority`), ordering groups per
+      using the help IR's section groups (title, description and display
+      priority, read through `Group_Title`, `Group_Description` and
+      `Group_Display_Priority`), ordering groups per
       `Set_Option_Category_Display_Priority` with the uncategorised group first
       and permitting a per-category description via
       `Set_Option_Category_Description`.
@@ -449,7 +451,7 @@ description:
       legacy_parent: FUNC-ENV-001
       priority: must
       status: implemented
-      decision: "split: category grouping is independent of placement and per-entry content; Track 2 W2-RH N4 (A7): the uncategorised group renders first (clap-like order), the text corrected to match Sort_Groups"
+      decision: "split: category grouping is independent of placement and per-entry content; Track 2 W2-RH N4 (A7): the uncategorised group renders first (clap-like order), the text corrected to match Sort_Groups; amended (Track 2 A23 / ADR-0036): Section_Group is private in the help extension contract v2, so the group fields are named by the facade group queries (llr_12_help.24)"
 
   21:
     text: |-
