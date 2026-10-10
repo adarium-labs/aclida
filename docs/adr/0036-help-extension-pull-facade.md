@@ -1,6 +1,6 @@
 # Help Extension Contract as a Pull Facade over the Owning Document Handle
 
-* Status: proposed
+* Status: accepted (human design gate 2026-10-10, answers A1-A4 in `workflow/help-extension-contract-v2/questions.md`)
 * Deciders: Project maintainers (human gate of the `help-extension-contract-v2` design episode, Track 2 decision A23)
 * Date: 2026-10-10
 * Extends: ADR-0019 (§ Decision Outcome — `Terminal_Buffer` is the value a custom section renderer returns; the Option C rejection is reaffirmed for the extension contract)

@@ -14,7 +14,7 @@ sink whose colour resolution differs), no post-processing, capture-only tests, a
 cannot create a scratch sink (`Terminal (<>)`, `Open` has side effects).
 Recommendation: (b).
 
-A1:
+A1: (b) — `Terminal_Buffer` return (human, 2026-10-10).
 
 ## Q2 [architecture] — Fate of `Aclida.CLI.Help.Layout` (tech spec §12 OQ2)
 (a) split: `Help.Layout` stays public with its `String_Type` primitives (`Percent_Of`,
@@ -29,7 +29,7 @@ application can still declare a 47 KB–1.9 MB `Definition_List` / `Group_List`,
 state A23 set out to make impossible.
 Recommendation: (a).
 
-A2:
+A2: (a) — split: string primitives public, list primitives in the private child `Help.List_Layout` (human, 2026-10-10).
 
 ## Q3 [architecture] — Scope of the builder-temporaries finding (tech spec §5.10, §12 OQ3)
 `Help.Builder` allocates every section / group list / definition list / registry copy with
@@ -43,7 +43,7 @@ tests), later deleted by (a);
 (c) record as KI-041 and fix post-release.
 Recommendation: (a).
 
-A3:
+A3: (a) — fix inside v2: construct sections in place in the heap IR, no builder temporaries (human, 2026-10-10).
 
 ## Q4 [architecture] — A derived LLR for the 8 KiB bound (tech spec §12 OQ4)
 Add one derived statement under `hlr_4_cli_help.2`, verification `test` (the positive compile
@@ -54,4 +54,4 @@ target and records the threshold as a requirement. Alternative: keep it a tech-s
 property only (nothing for the trace gate to tie the probe to).
 Recommendation: yes, add it (the `llr` task would author it after the gate).
 
-A4:
+A4: yes — add the derived LLR under `hlr_4_cli_help.2`; ADR-0036 approved for implementation with A1-A4 (human design gate, 2026-10-10).

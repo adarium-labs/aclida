@@ -73,4 +73,4 @@ An ADR amended in place records the date in its `* Date:` line (`2026-09-28; ame
 | [0033](0033-ir-dialect-alignment-aclida-2.md) | Command IR Dialect Alignment on OpenCLI 0.1: the `aclida-2` Schema | accepted |
 | [0034](0034-command-scoped-constraints.md) | Command-Scoped Constraints | accepted |
 | [0035](0035-documentation-facts-in-the-ir.md) | Documentation Facts in the Command IR | accepted |
-| [0036](0036-help-extension-pull-facade.md) | Help Extension Contract as a Pull Facade over the Owning Document Handle | proposed |
+| [0036](0036-help-extension-pull-facade.md) | Help Extension Contract as a Pull Facade over the Owning Document Handle | accepted |
