@@ -152,3 +152,19 @@ under the bound — only the probe's maximum-configuration measurement fails.
 configuration, (b) reduce `Max_Examples_last` on vss, or (c) exclude the
 example vector from the 8 KiB claim.  The frozen types/config cannot be changed
 by the implementation task, so the vss size gate cannot be made green here.
+
+A7 (orchestrator ruling, 2026-10-10 — the human may override): items 1-5 are test-generation
+defects, not implementation or LLR issues. Fix them in a test-generation follow-up (TG2):
+legal `Command_Id` initial values (no `:= 0` on `Cmd.Command_Id`), a non-reserved exit code
+in the facade fixture, the epilogue expectation aligned on llr_12_help.15 (wrapped), and the
+entry-overflow half of `Test_Overflow_Group_Exposed` driven through the builder routing
+fixture (`Help.Builder.Test_Seam.Route_Entry`) instead of 129 root options. Lesson for the
+workflow: the test-generation oracle (`-gnatc` only) cannot catch elaboration-time defects.
+
+A8 (human, 2026-10-10): option (c) — `Root_Command.Get_Examples` (by-value `Example_Vector`)
+is replaced by `Root_Command.Example_Count (Root, Id) return Natural` and
+`Root_Command.Example_At (Root, Id, Position) return Example_Entry`; `Example_Vector` /
+`Example_Vectors` / `Help.Example_Count (Example_Vector)` leave the public surface. LLRs
+amended inline by the orchestrator: llr_12_help.18 (examples read back one at a time) and
+llr_12_help.27 (`Example_Vector` removed from the nameable list, stated as not nameable);
+`gmake validate-reqs` 0 errors.

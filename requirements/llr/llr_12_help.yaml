@@ -435,7 +435,9 @@ description:
       * `Root_Command.Add_Example` records an `Example_Entry`
         (`Help.Make_Example (Description, Command)`) on the root or on a given
         command, in declaration order, at most `Max_Examples` per command, and
-        `Get_Examples` returns them;
+        `Root_Command.Example_Count (Root, Id)` / `Root_Command.Example_At
+        (Root, Id, Position)` read them back one `Example_Entry` at a time
+        (no example collection is returned by value);
       * the help of a command with examples shows an `Examples:` section with one
         row per example, the command line in the left column verbatim and its
         translatable description in the right column, laid out like the other
@@ -456,7 +458,7 @@ description:
       priority: should
       status: implemented
       legacy_parent: [FUNC-HELP-003]
-      decision: "merged (pass-3): FUNC-HELP-003 (an application defines usage examples rendered in the help) is the umbrella this statement details"
+      decision: "merged (pass-3): FUNC-HELP-003 (an application defines usage examples rendered in the help) is the umbrella this statement details; amended: help-extension-contract-v2 A8 (human, 2026-10-10) — Get_Examples returning an Example_Vector by value (10,248 B on vss at Max_Examples = 64) is replaced by the Example_Count / Example_At queries, consistent with the ADR-0036 pull facade"
   19:
     text: |-
       The framework shall let a declaration state a display-only default text (a
@@ -767,11 +769,13 @@ description:
       extension contract, an object larger than 8 KiB on any supported string
       backend: at the maximum configuration of the help bounds, the size of
       every public help type an application can name — `Help_Document`,
-      `Definition_Entry`, `Annotation`, `Annotation_List`, `Example_Entry`,
-      `Example_Vector` and `Aclida.Terminal.Terminal_Buffer` — is at most
-      8192 bytes on the `standard`, `wide_string`, `wide_wide_string`,
-      `uxstring` and `vss` backends, and the help document is reachable from
-      an extension only through its owning handle.
+      `Definition_Entry`, `Annotation`, `Annotation_List`, `Example_Entry` and
+      `Aclida.Terminal.Terminal_Buffer` — is at most 8192 bytes on the
+      `standard`, `wide_string`, `wide_wide_string`, `uxstring` and `vss`
+      backends; the example collection (`Example_Vector`) is not nameable by
+      an application (examples are read through `Root_Command.Example_Count`
+      / `Example_At`); and the help document is reachable from an extension
+      only through its owning handle.
     parent_req:
       - hlr_4_cli_help.2
     verification: test
@@ -789,7 +793,10 @@ description:
         run-all-backends.sh) a --@covers target. By-reference passing of a
         large by-copy record is a GNAT choice, not a language guarantee
         (RM 6.2); bounding every crossing object removes the dependency on
-        it (AoRTE by design).
+        it (AoRTE by design). Amended: help-extension-contract-v2 A8 (human,
+        2026-10-10) — Example_Vector measured 10,248 B on vss at
+        Max_Examples = 64; it leaves the public surface and examples are read
+        through Root_Command.Example_Count / Example_At (option c of Q8).
   28:
     text: |-
       The framework shall keep the help IR records and the definition-list
