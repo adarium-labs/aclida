@@ -596,9 +596,11 @@ is
    ---------------------------------------------------------------------------
    --  Example Entries
    --
-   --  The example vector is part of the Help IR and is shared with
-   --  Root_Command (Add_Example / Get_Examples).  The production Builder
-   --  renders it into Section_Examples.
+   --  The example entry is part of the Help IR and is shared with
+   --  Root_Command (Add_Example).  Examples are read back one at a time
+   --  through Root_Command.Example_Count / Example_At, never as a collection
+   --  (help extension contract v2, A8).  The production Builder renders them
+   --  into Section_Examples.
    ---------------------------------------------------------------------------
 
    type Example_Entry is record
@@ -606,18 +608,7 @@ is
       Command     : String_Type;
    end record;
 
-   function Examples_Equal (Left, Right : Example_Entry) return Boolean
-   is (Left.Command = Right.Command);
-
    Max_Examples : constant := Aclida_Cli_Config.Max_Examples;
-
-   package Example_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
-
-   subtype Example_Vector is Example_Vectors.Vector;
-
-   function Example_Count (Examples : Example_Vector) return Natural
-   is (Natural (Example_Vectors.Length (Examples)));
 
    --  Create an example entry.
    --  @relation(FUNC-HELP-003)
@@ -661,6 +652,27 @@ is
    function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type;
 
 private
+
+   ---------------------------------------------------------------------------
+   --  Example vector (private)
+   --
+   --  Moved out of the visible part by the help extension contract v2 (A8,
+   --  llr_12_help.18/.27): Root_Command.Example_Count / Example_At read
+   --  examples back one Example_Entry at a time, and no public operation
+   --  returns an Example_Vector (10,248 B on vss at Max_Examples = 64).
+   --  Reachable only from this package and the test-project seams.
+   ---------------------------------------------------------------------------
+
+   function Examples_Equal (Left, Right : Example_Entry) return Boolean
+   is (Left.Command = Right.Command);
+
+   package Example_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
+
+   subtype Example_Vector is Example_Vectors.Vector;
+
+   function Example_Count (Examples : Example_Vector) return Natural
+   is (Natural (Example_Vectors.Length (Examples)));
 
    ---------------------------------------------------------------------------
    --  Definition list (private)

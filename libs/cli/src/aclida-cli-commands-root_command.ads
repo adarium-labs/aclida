@@ -1431,11 +1431,26 @@ package Aclida.CLI.Commands.Root_Command is
    --  Usage Examples  @relation(FUNC-HELP-003) @relation(FUNC-HELP-019)
    ---------------------------------------------------------------------------
 
-   --  Get the usage examples declared on command Id, in declaration order.
+   --  Number of usage examples declared on command Id.
+   --  @param Root The root command
+   --  @param Id   The command whose examples are counted
+   --  @return The number of examples declared on Id, at most Max_Examples
    --  @relation(FUNC-HELP-019)
-   function Get_Examples
-     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Help.Example_Vector
-   with Pre => Root /= null;
+   function Example_Count (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Natural
+   with
+     Pre  => Root /= null,
+     Post => Example_Count'Result <= Aclida.CLI.Help.Max_Examples;
+
+   --  Get the usage example at Position on command Id, in declaration order.
+   --  @param Root     The root command
+   --  @param Id       The command whose examples are read
+   --  @param Position A position, 1 .. Example_Count (Root, Id)
+   --  @return The stored example entry
+   --  @relation(FUNC-HELP-019)
+   function Example_At
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Position : Positive)
+      return Aclida.CLI.Help.Example_Entry
+   with Pre => Root /= null and then Position <= Example_Count (Root, Id);
 
    --  Declare a usage example on the ROOT command, e.g.
    --  Add_Example (App, Help.Make_Example ("Start the server", "myapp serve")).
@@ -1445,15 +1460,14 @@ package Aclida.CLI.Commands.Root_Command is
    with
      Pre =>
        Root /= null
-       and then Aclida.CLI.Help.Example_Count (Get_Examples (Root, Get_Command_Id (Root)))
-                < Aclida.CLI.Help.Max_Examples;
+       and then Example_Count (Root, Get_Command_Id (Root)) < Aclida.CLI.Help.Max_Examples;
 
    --  Declare a usage example on command Id.  @relation(FUNC-HELP-019)
    procedure Add_Example
      (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Example : Aclida.CLI.Help.Example_Entry)
    with
      Pre =>
-       Root /= null and then Aclida.CLI.Help.Example_Count (Get_Examples (Root, Id)) < Aclida.CLI.Help.Max_Examples;
+       Root /= null and then Example_Count (Root, Id) < Aclida.CLI.Help.Max_Examples;
 
    ---------------------------------------------------------------------------
    --  Documentation Facts (FUNC-DOCF-001..004, ADR-0035)
