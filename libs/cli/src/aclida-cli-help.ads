@@ -252,8 +252,8 @@ is
    ---------------------------------------------------------------------------
 
    subtype Section_Index is Positive range 1 .. Max_Sections;            --  position of a section in a document
-   subtype Group_Index   is Positive range 1 .. Max_Groups_Per_Section;  --  position of a group in a section
-   subtype Entry_Index   is Positive range 1 .. Max_Entries_Per_Section; --  position of an entry in a group
+   subtype Group_Index is Positive range 1 .. Max_Groups_Per_Section;  --  position of a group in a section
+   subtype Entry_Index is Positive range 1 .. Max_Entries_Per_Section; --  position of an entry in a group
 
    ---------------------------------------------------------------------------
    --  Help Document Handle (opaque)  @relation(FUNC-HELP-001)
@@ -301,7 +301,7 @@ is
    --
    --  @param Document The owning handle to release
    procedure Free (Document : in out Help_Document)
-     with SPARK_Mode => Off;
+   with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
    --  Document-level queries (pull facade)  @relation(FUNC-HELP-004)
@@ -318,8 +318,7 @@ is
    --  @return The number of sections, at most Max_Sections
    --  @relation(FUNC-HELP-004)
    function Section_Count (Document : Help_Document) return Natural
-   with Pre  => Is_Built (Document),
-        Post => Section_Count'Result <= Max_Sections;
+   with Pre => Is_Built (Document), Post => Section_Count'Result <= Max_Sections;
 
    --  Target rendering width the document was built for.
    --
@@ -355,10 +354,11 @@ is
    --  @return The position of the first section of kind Kind, or 0
    --  @relation(FUNC-HELP-004)
    function Find_Section (Document : Help_Document; Kind : Section_Kind) return Natural
-   with Pre  => Is_Built (Document),
-        Post => Find_Section'Result <= Section_Count (Document)
-                and then (Find_Section'Result = 0
-                          or else Kind_Of (Document, Find_Section'Result) = Kind);
+   with
+     Pre  => Is_Built (Document),
+     Post =>
+       Find_Section'Result <= Section_Count (Document)
+       and then (Find_Section'Result = 0 or else Kind_Of (Document, Find_Section'Result) = Kind);
 
    --  True exactly when the document has a section of kind Kind.
    --
@@ -425,9 +425,11 @@ is
    --  @return The stored free text
    --  @relation(FUNC-HELP-004)
    function Text_Of (Document : Help_Document; Section : Section_Index) return String_Type
-   with Pre => Is_Built (Document)
-               and then Section <= Section_Count (Document)
-               and then Content_Kind_Of (Document, Section) = Content_Free_Text;
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Content_Kind_Of (Document, Section) = Content_Free_Text;
 
    --  Whether the default renderer word-wraps the section's free text.
    --
@@ -436,9 +438,11 @@ is
    --  @return True when the renderer wraps the free text
    --  @relation(FUNC-HELP-004)
    function Is_Wrapped_On_Render (Document : Help_Document; Section : Section_Index) return Boolean
-   with Pre => Is_Built (Document)
-               and then Section <= Section_Count (Document)
-               and then Content_Kind_Of (Document, Section) = Content_Free_Text;
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Content_Kind_Of (Document, Section) = Content_Free_Text;
 
    --  Groups of a list section (normalised model, tech spec section 4.5):
    --  0 for a free-text section, 1 for a definition-list section, at most
@@ -449,11 +453,13 @@ is
    --  @return The number of groups the section exposes
    --  @relation(FUNC-HELP-004)
    function Group_Count (Document : Help_Document; Section : Section_Index) return Natural
-   with Pre  => Is_Built (Document) and then Section <= Section_Count (Document),
-        Post => (case Content_Kind_Of (Document, Section) is
-                   when Content_Free_Text       => Group_Count'Result = 0,
-                   when Content_Definition_List => Group_Count'Result = 1,
-                   when Content_Group_List      => Group_Count'Result <= Max_Groups_Per_Section);
+   with
+     Pre  => Is_Built (Document) and then Section <= Section_Count (Document),
+     Post =>
+       (case Content_Kind_Of (Document, Section) is
+          when Content_Free_Text       => Group_Count'Result = 0,
+          when Content_Definition_List => Group_Count'Result = 1,
+          when Content_Group_List      => Group_Count'Result <= Max_Groups_Per_Section);
 
    ---------------------------------------------------------------------------
    --  Group-level queries (pull facade)  @relation(FUNC-HELP-004)
@@ -471,13 +477,13 @@ is
    --  @param Group    A position, 1 .. Group_Count (Document, Section)
    --  @return The stored group title
    --  @relation(FUNC-HELP-004)
-   function Group_Title
-     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
-   with Pre  => Is_Built (Document)
-                and then Section <= Section_Count (Document)
-                and then Group <= Group_Count (Document, Section),
-        Post => (if Content_Kind_Of (Document, Section) = Content_Definition_List
-                 then Length (Group_Title'Result) = 0);
+   function Group_Title (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
+   with
+     Pre  =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section),
+     Post => (if Content_Kind_Of (Document, Section) = Content_Definition_List then Length (Group_Title'Result) = 0);
 
    --  Group description (empty when none).
    --
@@ -488,9 +494,11 @@ is
    --  @relation(FUNC-HELP-004)
    function Group_Description
      (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
-   with Pre => Is_Built (Document)
-               and then Section <= Section_Count (Document)
-               and then Group <= Group_Count (Document, Section);
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section);
 
    --  Group display priority (lower sorts earlier; 0 for the virtual group of
    --  a definition-list section).
@@ -502,9 +510,11 @@ is
    --  @relation(FUNC-HELP-004)
    function Group_Display_Priority
      (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Integer
-   with Pre => Is_Built (Document)
-               and then Section <= Section_Count (Document)
-               and then Group <= Group_Count (Document, Section);
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section);
 
    --  Entries the builder dropped at capacity (the "... N more" marker).
    --
@@ -513,11 +523,12 @@ is
    --  @param Group    A position, 1 .. Group_Count (Document, Section)
    --  @return The number of dropped entries
    --  @relation(FUNC-HELP-004)
-   function Group_Overflow_Count
-     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
-   with Pre => Is_Built (Document)
-               and then Section <= Section_Count (Document)
-               and then Group <= Group_Count (Document, Section);
+   function Group_Overflow_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section);
 
    --  True for the builder's explicit overflow group.
    --
@@ -526,11 +537,12 @@ is
    --  @param Group    A position, 1 .. Group_Count (Document, Section)
    --  @return True when the group is the builder's overflow group
    --  @relation(FUNC-HELP-004)
-   function Is_Overflow_Group
-     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Boolean
-   with Pre => Is_Built (Document)
-               and then Section <= Section_Count (Document)
-               and then Group <= Group_Count (Document, Section);
+   function Is_Overflow_Group (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Boolean
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section);
 
    --  Number of entries of the group, at most Max_Entries_Per_Section.
    --
@@ -539,12 +551,13 @@ is
    --  @param Group    A position, 1 .. Group_Count (Document, Section)
    --  @return The number of entries in the group
    --  @relation(FUNC-HELP-004)
-   function Entry_Count
-     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
-   with Pre  => Is_Built (Document)
-                and then Section <= Section_Count (Document)
-                and then Group <= Group_Count (Document, Section),
-        Post => Entry_Count'Result <= Max_Entries_Per_Section;
+   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   with
+     Pre  =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section),
+     Post => Entry_Count'Result <= Max_Entries_Per_Section;
 
    ---------------------------------------------------------------------------
    --  Entry-level query (pull facade)  @relation(FUNC-HELP-004)
@@ -563,10 +576,12 @@ is
    function Entry_At
      (Document : Help_Document; Section : Section_Index; Group : Group_Index; Position : Entry_Index)
       return Definition_Entry
-   with Pre => Is_Built (Document)
-               and then Section <= Section_Count (Document)
-               and then Group <= Group_Count (Document, Section)
-               and then Position <= Entry_Count (Document, Section, Group);
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section)
+       and then Position <= Entry_Count (Document, Section, Group);
 
    ---------------------------------------------------------------------------
    --  Renderer Function Type  @relation(FUNC-HELP-004)
@@ -590,8 +605,8 @@ is
    --  @param Section  The position of the section being rendered
    --  @return The rendered section as a styled, ANSI-free buffer
    --  @relation(FUNC-HELP-004)
-   type Renderer_Func is access function
-     (Document : Help_Document; Section : Section_Index) return Aclida.Terminal.Terminal_Buffer;
+   type Renderer_Func is
+     access function (Document : Help_Document; Section : Section_Index) return Aclida.Terminal.Terminal_Buffer;
 
    ---------------------------------------------------------------------------
    --  Example Entries
@@ -830,7 +845,8 @@ private
 
    --  Completion of the visible Is_Built declaration (ADR-0036, decision P8):
    --  an expression function in the private part, after the full type.
-   function Is_Built (Document : Help_Document) return Boolean is (Document.IR /= null);
+   function Is_Built (Document : Help_Document) return Boolean
+   is (Document.IR /= null);
 
    --  Live-document counter observed by the internal test seam.  It is
    --  incremented when the builder allocates an IR and decremented by Free,
@@ -846,9 +862,13 @@ private
    --  sized (tens of KB), so it is heap-allocated and released explicitly.
    Live_Merged_Lists : Natural := 0;
 
-   procedure Note_Document_Allocated with SPARK_Mode => Off;
-   procedure Note_Document_Freed with SPARK_Mode => Off;
-   procedure Note_Merged_List_Allocated with SPARK_Mode => Off;
-   procedure Note_Merged_List_Freed with SPARK_Mode => Off;
+   procedure Note_Document_Allocated
+   with SPARK_Mode => Off;
+   procedure Note_Document_Freed
+   with SPARK_Mode => Off;
+   procedure Note_Merged_List_Allocated
+   with SPARK_Mode => Off;
+   procedure Note_Merged_List_Freed
+   with SPARK_Mode => Off;
 
 end Aclida.CLI.Help;
