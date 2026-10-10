@@ -39,11 +39,22 @@ the Track 1 gate decisions (questions.md). Status per line:
   (custom-renderer `Help_Section` / `Definition_List` by value) → design
   episode below; post-release: per-run argument storage (full `Run`
   re-entrancy, A15).
-- [ ] DESIGN — help extension contract v2 (human-scheduled, A23): architecture
-  task → tech-spec amendment + ADR (Option B pull facade, optional streaming
-  into an `aliased in out Terminal` sink); HUMAN GATE on the ADR before any
-  implementation; must land before W3 — in progress
-- [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on the DESIGN episode
+- [x] DESIGN — help extension contract v2 (human-scheduled, A23) — oracle-passed
+  2026-10-10. Feature `help-extension-contract-v2` (run state
+  `workflow/help-extension-contract-v2/` on `track2/help-contract-v2`): ADR-0036
+  accepted (pull facade over the owning `Help_Document` handle, `Renderer_Func`
+  returning `Terminal_Buffer`, `Render_Section`, private `Help.List_Layout`,
+  in-place builder, `Example_Count` / `Example_At`), llr_12_help.18 .21-.29;
+  full chain to review SHIPS (2 P2 fixed, re-review SHIPS); facade proved at
+  Silver; KI-040 closed (largest public help object 3,248 B on vss). Merged
+  W2-INT3 `6440166`. Then W2-COV (`gmake report` red since the W2 execution
+  changes: gnatcov-instrumented SPARK RM 7.7 early-call error, fixed by a pure
+  reorder) merged W2-INT4 `573039b`; `gmake report` now part of the integration
+  gate (exit 0, stmt+mcdc 80.3 % full). Integration head `f0f3743`.
+- [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — next. Carried in:
+  W3-P1 (vacuous `Assert (True)` evidence citing llr_9_val.16/.17), test-crate
+  `-gnatyc` style warnings, the A7 lesson (the test-generation `-gnatc` oracle
+  cannot catch elaboration-time defects — audit for runtime-only test defects)
 - [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
 - [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) — blocked on W4 merge
 - [ ] final — consolidated report + STATUS/CHANGELOG refresh, human merge gate — blocked on W5
