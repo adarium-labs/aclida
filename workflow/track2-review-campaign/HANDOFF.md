@@ -125,3 +125,19 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   `gmake report` is now part of the integration gate (W2-INT packet amendment). W2-INT4 (merge
   + gate) running with integration agent 15b46244. Then: close the DESIGN line in `plan.md`,
   start W3.
+
+## State 2026-10-11 — W3 in progress (A25: census + slices)
+
+- Review workspace `track2-w3-review` (branch `track2/w3-review` off `f0f3743`, workspace
+  `wks_c921fa2cd722b694`).
+- Phase 1 census done: `878045c` `workflow/track2-review-campaign/W3-census.md` (+ scripts):
+  2055 routines reconciled; 43 `Assert (True)` + 62 always-True + 24 can-only-be-False
+  conditions; 3 routines without assertion; 1 swallowing suspect; 252 TAG-GAP / 896 inherited
+  (55 LLRs only via inherited tags); 141 package-level globals; 2,786 test-crate diagnostics of
+  which 2,057 `-gnatyc` = one per `--@covers` line (systemic, → W4); W3-P1 confirmed (16/16
+  `Assert (True)` in `aclida_typed_relationships_tests.adb`).
+- Phase 2 (packet `561985e` `W3-packet-review.md`): slice 1 types-data — Terra
+  1e56f1a3-9fb5-43d5-ad6c-c4722e1ad458; slice 2 parsing / hooks / misc — Sol (codex)
+  1856c787-1ca2-4732-a2bd-6cb17f6826d7; slice 3 validation / help — Opus integrity lead
+  0e4c7a51-96e7-4339-a8e5-71d48a2d238a. Then: review-orchestrator merge → `W3-triage.md` →
+  P0/P1 remediation, P2/P3 human gate.
