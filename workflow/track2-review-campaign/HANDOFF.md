@@ -117,3 +117,11 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
 - Next: W2-COV (fix the SPARK elaboration early-call error that breaks the gnatcov build of
   `aclida-cli-execution` — `Handler_Count` called during elaboration via `Create_Engine`; add
   `gmake report` to the integration gate) → then W3.
+- W2-COV done (`0d56998` + report `df1e5ad` on `track2/w2-cov`; root cause: gnatcov lowers
+  expression functions into `*_With_State` helpers emitted above them, so `Create_Engine`'s Post
+  calling a later `Handler_Count` broke SPARK RM 7.7 early-call regions in the instrumented
+  build only; fix = pure reorder; `gmake report` exit 0, stmt+mcdc 80.3 % full / 86.1 % with
+  partial); Terra re-review SHIPS; lesson added to `.opencode/ada-lessons-learned.md`.
+  `gmake report` is now part of the integration gate (W2-INT packet amendment). W2-INT4 (merge
+  + gate) running with integration agent 15b46244. Then: close the DESIGN line in `plan.md`,
+  start W3.

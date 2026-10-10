@@ -77,3 +77,9 @@ Commit on `track2/w2-integration` (Conventional Commits, no Co-Authored-By).
 - Change behavior beyond what a correct merge of the two sides requires; "fix" findings of
   other waves.
 - `pragma Assume`, suppressed checks, `Warnings (Off)`, `Ada.Text_IO`; weaken a test.
+
+## Gate amendment (2026-10-10, after W2-COV)
+
+6. `gmake report` — exit 0 (the gnatcov-instrumented build of every coverage crate, coverage,
+   trace and proof report). Added to the integration gate after W2-COV showed it had been red
+   since the W2 execution changes without any gate noticing.
