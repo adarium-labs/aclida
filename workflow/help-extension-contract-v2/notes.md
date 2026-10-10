@@ -140,3 +140,31 @@ Oracle (`implementation.md` §3.0), all green:
   part (decision P8). The implementation task deletes the old body.
 * `with Aclida.Terminal;` is added only to `Aclida.CLI.Help` and `Aclida.CLI.Help.Renderer`
   (the child specs inherit the parent's `use String_Types;`, so they need no `with`).
+
+## EXAMPLE task — `help_demo` migration — done 2026-10-11
+
+Oracle (unit-scoped, `implementation.md` §5):
+
+* `alr exec -- gprbuild -P help_demo.gpr -c -u -gnatc src/help_demo_scenarios.adb`
+  — exit 0.
+* `alr exec -- gprbuild -P help_demo.gpr -c -u -gnatc src/help_demo.adb` — exit 0.
+* Full `alr build` fails in the **library bodies** (missing query bodies, old `Is_Built`,
+  `Layout.Measure_Definition_Width`, v1 `Renderer_Func` call site) — expected until the
+  implementation task; the example's own sources compile.
+
+The e2e golden `libs/cli/examples/help_demo/tests/help_demo.md` is untouched (byte-identical
+path: `Document_Width` returns the same `Width` the v1 callback received, `Text_Of` the same
+`Section.Content.Text`, and `Plain` materialises `To_String_Type` identically).
+
+### API usability findings
+
+* `help_demo_scenarios.adb:248` — `if Hlp.Content_Kind_Of (Document, Section) = Hlp.Content_Free_Text then`
+  does **not** compile: the `=` operator for `Section_Content_Kind` is not directly visible through
+  the renamed package. Needed `use type Hlp.Section_Content_Kind;` at line 29. The v1
+  `case Section.Content.Kind is when Hlp.Content_Free_Text` did not need it (a case choice needs
+  no `=`). Not a blocker, but the facade's `if ... = Content_*` idiom costs one `use type` clause.
+* The callback no longer receives `Width`: a renderer must call `Document_Width (Document)`
+  (line 214). Natural once known, but the v1 signature's convenience is gone.
+* Pre-existing style warning, left unchanged:
+  `help_demo_scenarios.adb:225:07: (style) subprogram body has no previous spec [-gnatys]`
+  on the nested `Wrapped` function (present at HEAD too).
