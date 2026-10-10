@@ -399,7 +399,7 @@ msgctxt "error"
 msgid "the combination of {0} is not allowed"
 msgstr ""
 
-#: src/aclida-cli-prerequisites.adb:221
+#: src/aclida-cli-prerequisites.adb:260
 msgctxt "error"
 msgid "the command '{0}' failed the prerequisite '{1}'"
 msgstr ""
@@ -409,32 +409,32 @@ msgctxt "error"
 msgid "the command '{0}' has no handler"
 msgstr ""
 
-#: src/aclida-cli-prerequisites.adb:180
+#: src/aclida-cli-prerequisites.adb:219
 msgctxt "error"
 msgid "the command '{0}' requires the directory '{1}'"
 msgstr ""
 
-#: src/aclida-cli-prerequisites.adb:193
+#: src/aclida-cli-prerequisites.adb:232
 msgctxt "error"
 msgid "the command '{0}' requires the environment variable '{1}'"
 msgstr ""
 
-#: src/aclida-cli-prerequisites.adb:206
+#: src/aclida-cli-prerequisites.adb:245
 msgctxt "error"
 msgid "the command '{0}' requires the environment variable '{1}' = '{2}'"
 msgstr ""
 
-#: src/aclida-cli-prerequisites.adb:167
+#: src/aclida-cli-prerequisites.adb:206
 msgctxt "error"
 msgid "the command '{0}' requires the file '{1}'"
 msgstr ""
 
-#: src/aclida-cli-prerequisites.adb:152
+#: src/aclida-cli-prerequisites.adb:191
 msgctxt "error"
 msgid "the command '{0}' requires the metadata '{1}' = '{2}'"
 msgstr ""
 
-#: src/aclida-cli-prerequisites.adb:139
+#: src/aclida-cli-prerequisites.adb:178
 msgctxt "error"
 msgid "the command '{0}' requires the metadata key '{1}'"
 msgstr ""
