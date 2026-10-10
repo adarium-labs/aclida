@@ -7,8 +7,7 @@
 `llr_12_help.1` (FUNC-HELP-001, help IR / owning handle), `llr_12_help.2`
 (FUNC-HELP-002, terminal rendering); closes KI-040
 **Date:** 2026-10-10
-**Status:** Proposed — human gate on [ADR-0036](../adr/0036-help-extension-pull-facade.md)
-before any implementation
+**Status:** Implemented (ADR-0036 accepted 2026-10-10)
 **Feature run state:** `workflow/help-extension-contract-v2/`
 
 > This document is the v2 of the help *extension* contract only: the
@@ -807,8 +806,10 @@ unchanged. The example's `with Aclida.Terminal;` is added; the comments in
 `help_demo.adb:38` and `alire.toml:8` are reworded ("custom renderer pulling
 the section through the help facade"). The `To_Latin_1` box (ASCII-only text,
 `docs/improvement-backlog.md:1324,1362`) is pre-existing and out of scope.
-No end-to-end golden covers `help_demo` (only `libs/docgen/tests/e2e/`
-exists), so no bbt scenario changes; the aggregate examples build
+**Correction (P12).** An end-to-end golden *does* cover `help_demo`
+(`libs/cli/examples/help_demo/tests/help_demo.md:64-87`, the 80-column box):
+the migrated renderer must stay byte-identical, checked by `gmake e2e` /
+`tools/run_e2e.sh --all-backends`. The aggregate examples build
 (`tools/run_e2e.sh`) must still compile it.
 
 ### 10.2 Documentation

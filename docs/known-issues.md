@@ -12,7 +12,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
-| KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | open; design done (ADR-0036 proposed, `help-extension-contract-v2.md`), implementation pending the human gate |
+| KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -472,3 +472,17 @@ reading, that `Help.Builder` never releases the section / list / registry
 temporaries it allocates with `new` (no `Unchecked_Deallocation` in the
 unit; tech spec §5.10, open question OQ3) — to be confirmed with
 `leaks --atExit` on `help_demo` by the task that touches the builder.
+
+**Fixed (2026-10-10, help extension contract v2, ADR-0036).**  The
+custom-renderer callback is now `(Document : Help_Document; Section :
+Section_Index) return Aclida.Terminal.Terminal_Buffer` and pulls the section
+through total query functions; `Help_Section`, `Section_Group`, `Group_List`
+and `Definition_List` are private (the definition-list layout primitives moved
+to the private child `Aclida.CLI.Help.List_Layout`); `Help.Renderer.
+Render_Section` returns the framework's own rendering of one section as an
+ANSI-free buffer.  The builder now constructs sections in place in the heap IR
+and releases its registry / command copies on every path, so it leaves no
+allocation behind (`llr_12_help.29`).  The positive compile probe in
+`libs/cli/tests/probe_help_surface` runs on all five backends and asserts that
+every public help type stays at or below 8 KiB (llr_12_help.27), which closes
+the by-value exposure this issue recorded.

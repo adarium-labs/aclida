@@ -120,7 +120,7 @@
 | **13-section help pipeline IR** — `Section_Header`, `Section_Usage`, `Section_Description`, `Section_Positional_Arguments`, `Section_Options`, `Section_Inherited_Options`, `Section_Subcommands`, `Section_Environment_Variables`, `Section_Exit_Codes`, `Section_Examples`, `Section_See_Also`, `Section_Epilogue`, `Section_Custom`. | Implemented | `FUNC-HELP-001`, `REQ-EXIT-006`, `Aclida.CLI.Help` |
 | **Section ordering** — override default order via `Set_Section_Order`. | Implemented | `FUNC-HELP-004` |
 | **Hide/show sections** — `Hide_Section`, `Show_Section`. | Implemented | `FUNC-HELP-004` |
-| **Per-section renderer overrides** — replace rendering of any single section. | Implemented | `FUNC-HELP-004`, `Set_Section_Renderer` |
+| **Per-section renderer overrides** — a renderer pulls its section through the `Aclida.CLI.Help` query facade and returns an `Aclida.Terminal.Terminal_Buffer` (ADR-0036). | Implemented | `FUNC-HELP-004`, `Set_Section_Renderer`, `Help.Renderer.Render_Section` |
 | **Options format config** — declarative per-option field order/placement (`Option_Field`, `Field_Placement`, `Options_Format_Config`). | Implemented | `FUNC-HELP-004`, `Set_Options_Format_Config` |
 | **Arity display** — `(required)`, `(optional)`, `(1 or more values)`, etc. | Implemented | `FUNC-HELP-005`, `FUNC-HELP-013`, `FUNC-HELP-014` |
 | **Allowed-values display** — enumerations `[json\|xml\|text]`, ranges `[1..100]`, placeholders `<integer>`. | Implemented | `FUNC-HELP-006` |
@@ -143,8 +143,25 @@
 > `Aclida.CLI.Help.Renderer` over the opaque owning handle
 > `Aclida.CLI.Help.Help_Document`: it is `limited` and small, the builder
 > allocates its heap IR, and `Aclida.CLI.Help.Free` releases it exactly once.
-> An application cannot declare the 12-31 MB IR on its stack. Man/markdown
-> rendering lives in `aclida-doc` (ADR-0024/0025).
+> An application cannot declare the 12-31 MB IR on its stack; a custom
+> section renderer receives the handle and a position, never a section record
+> by value. Man/markdown rendering lives in `aclida-doc` (ADR-0024/0025).
+
+> **Help custom renderers v2 (KI-040 closed).** A section renderer no longer
+> receives a `Help_Section` by value. Old: `function (Section :
+> Help.Help_Section; Width : Positive) return String_Type`. New: `function
+> (Document : Help.Help_Document; Section : Help.Section_Index) return
+> Aclida.Terminal.Terminal_Buffer`. Read the section through `Help.Kind_Of`,
+> `Help.Title_Of`, `Help.Text_Of`, `Help.Group_Count`, `Help.Entry_Count`,
+> `Help.Entry_At`, …; the width is `Help.Document_Width`; the framework's own
+> rendering of a section is `Help.Renderer.Render_Section`. Return
+> `Aclida.Terminal.Plain (Text)` for plain text, `Styled` / `&` /
+> `Append_Newline` for styled text — never splice ANSI into a `String_Type`.
+> `Help_Section`, `Section_Group`, `Group_List` and `Definition_List` are no
+> longer public; `Help.Layout` keeps the `String_Type` primitives
+> (`Word_Wrap`, `Hanging_Wrap`, `Wrap_Lines`, `Pad_Right`, `Percent_Of`) and
+> the list primitives live in the private child `Help.List_Layout`. The handle
+> is valid for the duration of the callback only.
 
 ---
 

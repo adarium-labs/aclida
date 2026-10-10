@@ -25,6 +25,7 @@ with Ada.Characters.Latin_1;
 with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help.Layout;
+with Aclida.CLI.Help.List_Layout;
 with Aclida.CLI.I18n.Call_Sites;
 with Aclida.Defaults;
 with Aclida.Style;
@@ -36,7 +37,9 @@ is
 
    package Root_RC renames Aclida.CLI.Commands.Root_Command;
    package Lay renames Aclida.CLI.Help.Layout;
+   package List_Lay renames Aclida.CLI.Help.List_Layout;
    package I18n_Calls renames Aclida.CLI.I18n.Call_Sites;
+   package Term renames Aclida.Terminal;
 
    use type Root_RC.Root_Command_Access;
    use type Root_RC.Options_Format_Config;
@@ -905,7 +908,7 @@ is
       Result      : String_Type := Empty_String;
       Count       : constant Natural := Natural (Definition_Vectors.Length (Entries));
       Gap         : constant Natural := 2;
-      Left_Width  : constant Natural := Natural'Max (Lay.Measure_Definition_Width (Entries, Width), Min_Left);
+      Left_Width  : constant Natural := Natural'Max (List_Lay.Measure_Definition_Width (Entries, Width), Min_Left);
       Right_Start : constant Natural := Indent + Left_Width + Gap;
    begin
       for I in 1 .. Count loop
@@ -960,9 +963,9 @@ is
       Result     : String_Type := Empty_String;
 
       function Render_Merged return String_Type is
-         LW : constant Natural := Lay.Measure_Definition_Width (Merged_Ptr.all, Width);
+         LW : constant Natural := List_Lay.Measure_Definition_Width (Merged_Ptr.all, Width);
       begin
-         return Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Indent);
+         return List_Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Indent);
       end Render_Merged;
    begin
       Aclida.CLI.Help.Note_Merged_List_Allocated;
@@ -1035,7 +1038,7 @@ is
       Result      : String_Type := Empty_String;
       Count       : constant Natural := Natural (Definition_Vectors.Length (Entries));
       Gap         : constant Natural := 2;
-      Left_Width  : constant Natural := Lay.Measure_Definition_Width (Entries, Width);
+      Left_Width  : constant Natural := List_Lay.Measure_Definition_Width (Entries, Width);
       Right_Start : constant Natural := Indent + Left_Width + Gap;
    begin
       for I in 1 .. Count loop
@@ -1081,7 +1084,7 @@ is
       Result      : String_Type := Empty_String;
       Count       : constant Natural := Natural (Definition_Vectors.Length (Entries));
       Gap         : constant Natural := 2;
-      Left_Width  : constant Natural := Lay.Measure_Definition_Width (Entries, Width);
+      Left_Width  : constant Natural := List_Lay.Measure_Definition_Width (Entries, Width);
       Right_Start : constant Natural := Indent + Left_Width + Gap;
    begin
       for I in 1 .. Count loop
@@ -1118,7 +1121,7 @@ is
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
-   procedure Render_Section
+   procedure Append_Default_Section
      (Acc          : in out String_Type;
       Sec          : not null access constant Help_Section;
       Width        : Positive;
@@ -1227,7 +1230,7 @@ is
             Acc := Acc & LF_S;
 
       end case;
-   end Render_Section;
+   end Append_Default_Section;
 
    ---------------------------------------------------------------------------
    --  Render (with Root — applies section renderer overrides)
@@ -1256,11 +1259,13 @@ is
               and then Sec.Content.Kind = Content_Group_List
             then
                for GI in 1 .. Natural (Group_Vectors.Length (Sec.Content.Groups)) loop
-                  Result :=
-                    Natural'Max
-                      (Result,
-                       Lay.Measure_Definition_Width
-                         (Group_Vectors.Element (Sec.Content.Groups, GI).Entries, Doc.IR.Width));
+                  declare
+                     Grp : constant not null access constant Section_Group :=
+                       Group_Vectors.Constant_Reference (Sec.Content.Groups, GI);
+                  begin
+                     Result :=
+                       Natural'Max (Result, List_Lay.Measure_Definition_Width (Grp.Entries, Doc.IR.Width));
+                  end;
                end loop;
             end if;
          end;
@@ -1275,6 +1280,7 @@ is
       Acc          : String_Type := Empty_String;
       Count        : constant Natural := Natural (Section_Vectors.Length (Doc.IR.Sections));
       Options_Left : constant Natural := Shared_Options_Left_Width (Doc);
+      Caps         : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       for I in 1 .. Count loop
          declare
@@ -1284,9 +1290,13 @@ is
          begin
             if Sec.Visible then
                if Override /= null then
-                  Acc := Acc & Override (Sec.all, Doc.IR.Width);
+                  declare
+                     B : constant Term.Terminal_Buffer := Override (Doc, I);
+                  begin
+                     Acc := Acc & Term.Render_To_String_Type (B, Caps, Term.Resolve_Background_Mode (B, Caps));
+                  end;
                else
-                  Render_Section (Acc, Sec, Doc.IR.Width, Root, Options_Left);
+                  Append_Default_Section (Acc, Sec, Doc.IR.Width, Root, Options_Left);
                end if;
             end if;
          end;
@@ -1309,10 +1319,29 @@ is
             Sec : constant not null access constant Help_Section :=
               Section_Vectors.Constant_Reference (Doc.IR.all.Sections, I);
          begin
-            Render_Section (Acc, Sec, Doc.IR.Width, null, Options_Left);
+            Append_Default_Section (Acc, Sec, Doc.IR.Width, null, Options_Left);
          end;
       end loop;
       return Acc;
    end Render;
+
+   ---------------------------------------------------------------------------
+   --  Render_Section  @relation(FUNC-HELP-002) @relation(FUNC-HELP-004)
+   --
+   --  Default rendering of one section, without override dispatch, as a
+   --  styled buffer.  Renders with the default options format and the
+   --  document's shared options column width; the text is the default
+   --  rendering with colour disabled (no style span until the ADR-0019
+   --  renderer migration).
+   ---------------------------------------------------------------------------
+
+   function Render_Section (Doc : Help_Document; Section : Section_Index) return Term.Terminal_Buffer is
+      Acc : String_Type := Empty_String;
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Doc.IR.Sections, Section);
+   begin
+      Append_Default_Section (Acc, Sec, Doc.IR.Width, null, Shared_Options_Left_Width (Doc));
+      return Term.Plain (Aclida.Style.Strip_Ansi (Acc));
+   end Render_Section;
 
 end Aclida.CLI.Help.Renderer;

@@ -168,3 +168,70 @@ path: `Document_Width` returns the same `Width` the v1 callback received, `Text_
 * Pre-existing style warning, left unchanged:
   `help_demo_scenarios.adb:225:07: (style) subprogram body has no previous spec [-gnatys]`
   on the nested `Wrapped` function (present at HEAD too).
+
+## IMPLEMENTATION task — 2026-10-11 (gate RED: frozen-test defects, see questions.md Q7)
+
+Bodies written (all `libs/cli/src/` + the two seam bodies + docs + `.pot`):
+
+* `aclida-cli-help.adb` — the pull-facade query bodies (`Section_Count`,
+  `Document_Width`, `Application_Name`, `Kind_Of`, `Find_Section`, `Title_Of`,
+  `Description_Of`, `Is_Visible`, `Content_Kind_Of`, `Text_Of`,
+  `Is_Wrapped_On_Render`, `Group_Count`, `Group_*`, `Entry_Count`, `Entry_At`),
+  reading the heap IR through `Section_Vectors.Constant_Reference` /
+  `Group_Vectors.Constant_Reference` (never a by-value section/group); the old
+  `Is_Built` body is deleted (P8).
+* `aclida-cli-help-list_layout.adb` — new private child body holding the moved
+  definition-list primitives and their annotation helpers.
+* `aclida-cli-help-layout.adb` — trimmed to the five public `String_Type`
+  primitives.
+* `aclida-cli-help-renderer.adb` — repointed to `List_Layout`, internal
+  `Render_Section` renamed `Append_Default_Section`, `Shared_Options_Left_Width`
+  reads groups by reference, override buffers materialised with
+  `Terminal.Render_To_String_Type`, new public `Render_Section` returning
+  `Plain (Strip_Ansi (Acc))`.
+* `aclida-cli-help-builder.adb` — in-place construction: `Begin_Section` appends
+  `IR.Seed_Section` and switches the content shape, `Fill_*`/`Fill_Section` write
+  field by field, `Sort_Groups_In_Place` replaces the by-value `Sort_Groups`, one
+  `Builder_Copies` heap allocation holds the registry + command copies and is
+  released on every path, `Note_Builder_Allocated`/`Freed` maintain
+  `Live_Builder_Allocations`.
+* seam bodies implement the layout fixture and the routing fixture.
+
+**String handling changed: YES** (new `String_Type` accessors, `Terminal_Buffer`
+returns, `Strip_Ansi` on renderer output); the five-backend gate applies.
+
+**Two behaviour decisions driven by the frozen tests/specs:**
+
+* Epilogue `Wrap_On_Render` stays **True** (wrap), matching llr_12_help.15
+  ("the header …, the long description and the epilogue are wrapped") and the
+  pre-existing layout test `Test_Epilogue_Wrapped_Line_By_Line`. The *new*
+  facade test `Test_Free_Text_Queries` asserts the opposite (`not
+  Is_Wrapped_On_Render (Epilogue)`) — see Q7.
+* The synthetic overflow group is pinned **last** by `Comes_Before`
+  (`Is_Overflow` sorts after every real category), matching blueprint §4.1 and
+  the first half of `Test_Overflow_Group_Exposed`.
+
+**Static checks (`implementation.md` §6.4) — literal output:**
+
+```
+$ grep -n "\bnew \(Help_Section\|Group_List\|Definition_List\)" libs/cli/src/aclida-cli-help-builder.adb
+(no output)
+$ grep -c "\bnew " libs/cli/src/aclida-cli-help-builder.adb
+3
+  1492:      procedure Free_Copies is new Ada.Unchecked_Deallocation (Builder_Copies, Builder_Copies_Ptr);
+  1503:      Document.IR := new Help_Document_IR;
+  1507:         Copies := new Builder_Copies;
+$ grep -n "Sort_Groups (\|: Group_List\b\|: Help_Section\b" libs/cli/src/aclida-cli-help-builder.adb
+(no output)
+```
+
+**Validation with the frozen tests temporarily initialised to a legal
+`Command_Id` and a non-reserved exit code** (patches reverted, never committed):
+`alr build` OK; suite 2052/2054 pass. The only two residuals are the
+contradictory epilogue assertion and the infeasible entry-overflow capacity
+test described in Q7. This shows every other LLR-facing behaviour of the
+implementation is green.
+
+`alr build --release` OK (0 messages). `gmake trace-check-code` OK
+(`52 file(s): 0 error(s), 0 warning(s)`). `.pot` regenerated: 74 reference lines
+moved, **no msgid change**; `regen_pot.sh --check` up to date.

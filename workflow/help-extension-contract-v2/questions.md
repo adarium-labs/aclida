@@ -80,3 +80,42 @@ A6 (orchestrator ruling, 2026-10-10 — the human may override): RATIFY. llr_12_
 `verification: test`, traced by `Test_Layout_Public_Primitives_Only`; its privacy half is
 enforced mechanically by the negative compile probes in the five-backend gate (A24). Blueprint
 P10 superseded; no Makefile change.
+
+## Q7 [implementation] — Frozen tests cannot run / contradict LLRs (implementation gate RED)
+
+The implementation bodies are written and the library builds on the default and
+release profiles, but `gmake test` cannot pass because the frozen test suite
+(commit `8c78936`, unchanged by implementation) has runtime defects that its
+`-gnatc`-only oracle could not catch:
+
+1. `libs/cli/tests/src/aclida_help_facade_tests.adb:74` and `:84` —
+   `Last_Sub_Id : Cmd.Command_Id := 0;` / `Nested_Sub_Id : Cmd.Command_Id := 0;`.
+   `Cmd.Command_Id` is `range 1 .. Max_Commands` (`aclida-cli-command.ads:113`),
+   so the package body fails elaboration with `CONSTRAINT_ERROR … range check
+   failed`. `gmake test` aborts before any test runs.
+2. `libs/cli/tests/src/aclida_help_stack_probe_tests.adb:87` —
+   `Sub_Id : Cmd.Command_Id := 0;`, same defect.
+3. `aclida_help_facade_tests.adb:284` — the fixture calls
+   `Root.Add_Exit_Code (R, 3, …)`; `3` is a reserved framework exit code, so the
+   caller-proved `Pre` at `aclida-cli-commands-root_command.ads:1365` fails at
+   run time (`Ada.Assertions.Assertion_Error`), failing every test that builds
+   `Make_Facade_Root` (28 of them).
+4. `aclida_help_facade_tests.adb:556` (`Test_Free_Text_Queries`) asserts
+   `not Help.Is_Wrapped_On_Render (Doc, Epil)`, but llr_12_help.15 says the
+   epilogue *is* wrapped and the existing
+   `aclida_help_layout_tests.adb:478 Test_Epilogue_Wrapped_Line_By_Line`
+   requires wrapping. The two tests contradict; the implementation follows the
+   LLR.
+5. `Test_Overflow_Group_Exposed` second half adds `Max_Entries_Per_Section + 1`
+   (= 129) options to one category to overflow its entry list, but
+   `Root.Add_Option`'s `Pre => Has_Declaration_Capacity` bounds a root to
+   `MAX_DECLARATIONS = 64`; the 65th call raises `Assertion_Error` before the
+   group can overflow. The test is infeasible with the current configuration.
+
+Measured with temporary local initialiser/exit-code patches (reverted, not
+committed): 2052/2054 tests pass; the two residuals are exactly items 4 and 5.
+
+**Ask:** fix the frozen tests (legal `Command_Id` default, non-reserved exit
+code, epilogue expectation, entry-overflow fixture) in a follow-up
+test-generation pass, then re-run the implementation oracle. No implementation
+change can satisfy items 1–3 and 5, and item 4 is an LLR conflict.

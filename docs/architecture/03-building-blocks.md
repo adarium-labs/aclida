@@ -243,7 +243,7 @@ Aclida
     │
     ├── Aclida.CLI.Suggestions       # Typo correction (Levenshtein)
     │
-    ├── Aclida.CLI.Help              # Help pipeline (produces the help IR); v2 (ADR-0036, proposed): the
+    ├── Aclida.CLI.Help              # Help pipeline (produces the help IR); v2 (ADR-0036): the
     │   │                              # pull facade (Section_Index, Kind_Of, Title_Of, Group_Count, Entry_At, …)
     │   │                              # over the owning handle; the IR records become private
     │   ├── Aclida.CLI.Help.Builder    # Command IR -> help IR (owns the heap document)
@@ -441,10 +441,9 @@ Note: the former `Aclida.CLI.Help.Formatters` child and the by-value
 W2-RL (A20); man(7) and Markdown export now happens outside the process in
 `aclida-doc` (ADR-0024/0025).
 
-**Planned — help extension contract v2 (ADR-0036, proposed; not yet in the
-tree).** The boundary between the help subsystem and an application's custom
-section renderer moves from "a `Help_Section` value" to "the owning handle
-plus a position, read through contracted queries":
+**Implemented — help extension contract v2 (ADR-0036).** The boundary
+between the help subsystem and an application's custom section renderer is the
+owning handle plus a position, read through contracted queries:
 
 ```ada
 package Aclida.CLI.Help is
