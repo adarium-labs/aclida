@@ -724,3 +724,16 @@ review, and a help-extension-contract v2 design episode (tech-spec amendment
   callback still takes `Help_Section` by value; the v2 design episode covers
   by-reference access (KI-040).
 * `libs/cli` still does not pass GNATprove (KI-039).
+
+## W2-RL4 (orchestrator, inline — Q24 / A24)
+
+Finding W2-RL3-001 (P1): the help-surface compile probes were manual only.
+`run_backend` in `libs/cli/tests/scripts/run-all-backends.sh` now calls
+`check_help_surface.sh <backend>` after each successful AUnit run; a failed
+positive probe or a negative probe that compiles (or fails for another reason)
+fails that backend. Header exit-code note updated.
+
+Gate: `libs/cli/tests/scripts/run-all-backends.sh` (all 5) — exit 0; each of
+standard, wide_string, wide_wide_string, vss, uxstring: 2018 tests passed,
+positive probe built and rendered, "Section_Vector is not visible to an
+application" ok, "Help.Test_Seam is not shipped in the library" ok.
