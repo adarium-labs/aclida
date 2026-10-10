@@ -474,3 +474,58 @@ branch remains to merge.
 as a Track 2 item, to be fixed on `track2/w2-integration` after this merge
 and before W3; `gmake report` is not owned by this feature.
 - KI-039 (GNATprove red on `libs/cli`) and KI-040 remain as recorded.
+
+---
+
+## W2-INT4 — merge W2-COV (gmake report green)
+
+Closes Track 2 item **W2-COV** (carried from W2-INT3): the gnatcov-instrumented
+build of `libs/cli` now compiles. Branch `track2/w2-cov`, head `df1e5ad`, a
+descendant of `4757771`; review SHIPS. Content: the four count expression
+functions are declared **above** `Create_Engine` in
+`libs/cli/src/aclida-cli-execution.ads`, satisfying the SPARK early-call-region
+rule (`Handler_Count` is read during the elaboration of `Execution` via
+`Create_Engine`), plus `workflow/track2-review-campaign/W2-COV-report.md`.
+
+### Merge commit
+
+| Line | Commit | Conflict |
+|------|--------|----------|
+| `track2/w2-cov` | `573039b` | none (clean descendant merge) |
+
+No new source change and no fix loop were needed beyond the merge.
+
+### Gates (full session-close; `gmake report` is now part of the gate)
+
+1. `cd libs/cli && alr build` and `alr build --release`: both `Success`,
+**0 aclida compiler messages**.
+2. `gmake format && git diff --exit-code`: **clean** (exit 0).
+3. `gmake test`: cli **2055**, docgen 311, style 182, reflow 87, common 90,
+terminal 28 — 0 failures / 0 errors, exit 0.
+4. `libs/cli/tests/scripts/run-all-backends.sh`: `ok` on all five — standard /
+wide_string / wide_wide_string / vss / uxstring, **2055 tests each, 0 failed /
+0 errors**; each runs `check_help_surface.sh` (positive `rendered_bytes=91` +
+size gate, and the 8 negative probes all `ok`). Manifests restored.
+5. `tools/run_e2e.sh --all-backends`: `TERM=dumb` — 136 `ok`, 4 `skip`,
+0 `FAIL`; `TERM=xterm-256color` — 136 `ok`, 4 `skip`, 0 `FAIL`; both exit 0.
+6. `gmake validate-reqs`: exit 0 — `57 file(s): 0 error(s), 1 warning(s)`,
+violations 0, 707 statements. `gmake trace-check`: exit 0 —
+`code_inventory.json: 107 packages`; `test_inventory.json: 126 packages,
+2608 checks`; 52 files, 0 errors / 0 warnings. `gmake check-workflow`: exit 0.
+`regen_pot.sh --check --no-build`: up to date (214 framework entries).
+7. **`gmake report`: exit 0.** Coverage (`stmt+mcdc`, GNATcoverage FSF 26.2):
+**fully_covered 20777, partially_covered 1503, not_covered 3603,
+undetermined 0** (exempted 0, disabled 0) — ≈80.3% fully covered; the
+vreport generation ends with `obligations: 7 of 19 need human review`
+(`reports/report/html/index.html`). The instrumented suites ran green:
+common 90, style 182, reflow 87, docgen 311, aclida_terminal 28, cli 2055 —
+all 0 failed assertions / 0 unexpected errors.
+
+### Open points
+
+- W2-COV is closed; `gmake report` is green and is now part of the
+integration gate.
+- All `track2/w2-*` line branches and `help-extension-contract-v2` are
+integrated; no branch remains to merge.
+- KI-039 (GNATprove red on `libs/cli`; this is the `~/.local` proof target,
+not the gnatcov build) and KI-040 remain as recorded.
