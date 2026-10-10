@@ -65,3 +65,18 @@ validate (macOS only).
 
 A5: statements approved (human LLR gate, 2026-10-10); llr_12_help.29 observable = (a) builder
 live-allocation counter, exposed only through the test-project seam.
+
+## Q6 [test-generation] — Trace wiring of the compile probes (blueprint P10) is infeasible
+The tracer indexes every source of the probe project; `help_surface_negative_seam.adb` `with`s
+the test-project-only `Help.Test_Seam`, so `TRACE_ONLY_TEST_CRATES := …/probe_help_surface`
+aborts `gmake trace-check`; and probe mains are not `Test_*` routines, so their `--@covers`
+would never become TEST nodes. The Makefile was not touched. llr_12_help.28 is mapped to the
+AUnit test `Test_Layout_Public_Primitives_Only`; the seven negative compile probes
+(`check_help_surface.sh`, run by `run-all-backends.sh` on every backend since A24) remain the
+stronger evidence. Options: ratify; change .28 to `static_check`; waiver; split the probe into
+its own indexable crate.
+
+A6 (orchestrator ruling, 2026-10-10 — the human may override): RATIFY. llr_12_help.28 stays
+`verification: test`, traced by `Test_Layout_Public_Primitives_Only`; its privacy half is
+enforced mechanically by the negative compile probes in the five-backend gate (A24). Blueprint
+P10 superseded; no Makefile change.
