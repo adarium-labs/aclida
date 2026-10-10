@@ -898,3 +898,13 @@ Recommendation: (A).
   `check_help_surface.sh <backend>` after each successful AUnit run (positive
   probe + both negative probes mandatory); full five-backend run, then a quick
   Terra check.
+
+## W3 shape (orchestrator, 2026-10-10) — ANSWERED (A25)
+
+Q25 — W3 is the test-quality audit of `libs/cli/tests/src/` (173 files, ~74k lines, 6.5× the
+W2 scope). Options: census + slices; full whole-scope review by the three reviewers; census
+only, then decide.
+- A25 (human, 2026-10-11): census + slices — phase 1 a mechanical census by codeur-pi
+  (`W3-census-packet.md`), phase 2 three reviewers (Terra correctness, Sol edge cases, Opus
+  integrity lead) each on one third of the files, guided by the census; then triage and the
+  human P2/P3 gate as usual.

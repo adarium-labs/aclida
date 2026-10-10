@@ -51,7 +51,7 @@ the Track 1 gate decisions (questions.md). Status per line:
   changes: gnatcov-instrumented SPARK RM 7.7 early-call error, fixed by a pure
   reorder) merged W2-INT4 `573039b`; `gmake report` now part of the integration
   gate (exit 0, stmt+mcdc 80.3 % full). Integration head `f0f3743`.
-- [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — next. Carried in:
+- [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — in-progress (A25: census + slices; review workspace `track2-w3-review` off `f0f3743`). Carried in:
   W3-P1 (vacuous `Assert (True)` evidence citing llr_9_val.16/.17), test-crate
   `-gnatyc` style warnings, the A7 lesson (the test-generation `-gnatc` oracle
   cannot catch elaboration-time defects — audit for runtime-only test defects)

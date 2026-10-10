@@ -1,7 +1,7 @@
 # Track 2 — orchestrator handoff (2026-10-09)
 
 Read this first in a NEW orchestrator session (the previous session exceeded its context
-budget). Authoritative run state: `plan.md`, `questions.md` (A1-A24), `W1-triage.md`,
+budget). Authoritative run state: `plan.md`, `questions.md` (A1-A25), `W1-triage.md`,
 `W2-triage.md` on branch `track2/w2-review`. Nothing is merged to `main`.
 
 ## Done
