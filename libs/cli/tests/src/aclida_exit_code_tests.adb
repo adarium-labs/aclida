@@ -18,7 +18,6 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
-with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Context;
@@ -30,7 +29,6 @@ package body Aclida_Exit_Code_Tests is
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
    package Renderer renames Aclida.CLI.Help.Renderer;
-   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Exec renames Aclida.CLI.Execution;
    package Ctx renames Aclida.CLI.Context;
@@ -626,26 +624,19 @@ package body Aclida_Exit_Code_Tests is
 
    --  Position of the Section_Exit_Codes section in a built document
    --  (0 when absent).
-   function Find_Exit_Section (Doc : Help.Help_Document) return Natural is
-      Count : constant Natural := Natural (Doc_Seam.Section_Count (Doc));
-   begin
-      for Index in 1 .. Count loop
-         if Doc_Seam.Section_Reference (Doc, Index).Kind = Help.Section_Exit_Codes then
-            return Index;
-         end if;
-      end loop;
-      return 0;
-   end Find_Exit_Section;
+   function Find_Exit_Section (Doc : Help.Help_Document) return Natural
+   is (Help.Find_Section (Doc, Help.Section_Exit_Codes));
 
    procedure Test_Help_Contains_Exit_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.8
+      --@covers llr_12_help.22
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Exit_Root;
       Path : constant Cmd.Command_Path := Root_Path_Of (R);
       Doc  : Help.Help_Document;
    begin
-        Builder.Build_Help_Document
+      Builder.Build_Help_Document
         (Root_Cmd   => R,
          Command_Id => Root.Get_Command_Id (R),
          Path       => Path,
@@ -657,14 +648,14 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Help_Exit_Section_Ordered (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.8
+      --@covers llr_12_help.23
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Make_Exit_Root;
       Path : constant Cmd.Command_Path := Root_Path_Of (R);
       Doc  : Help.Help_Document;
-      Sec  : Help.Help_Section;
    begin
-        Builder.Build_Help_Document
+      Builder.Build_Help_Document
         (Root_Cmd   => R,
          Command_Id => Root.Get_Command_Id (R),
          Path       => Path,
@@ -672,8 +663,9 @@ package body Aclida_Exit_Code_Tests is
          Width      => 80,
          Document   => Doc);
       Assert (Find_Exit_Section (Doc) > 0, "Section must be present before ordering can be checked");
-      Sec := Doc_Seam.Section_Reference (Doc, Find_Exit_Section (Doc)).all;
-      Assert (Sec.Content.Kind = Help.Content_Definition_List, "Exit codes section must be a definition list");
+      Assert
+        (Help.Content_Kind_Of (Doc, Find_Exit_Section (Doc)) = Help.Content_Definition_List,
+         "Exit codes section must be a definition list");
    end Test_Help_Exit_Section_Ordered;
 
    procedure Test_Help_Omits_Section_When_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -685,7 +677,7 @@ package body Aclida_Exit_Code_Tests is
       Path : constant Cmd.Command_Path := Root_Path_Of (R);
       Doc  : Help.Help_Document;
    begin
-        Builder.Build_Help_Document
+      Builder.Build_Help_Document
         (Root_Cmd   => R,
          Command_Id => Root.Get_Command_Id (R),
          Path       => Path,
@@ -710,7 +702,7 @@ package body Aclida_Exit_Code_Tests is
       Root.Add_Subcommand (R, Sub, Sub_Id, null);
       Root.Add_Exit_Code (R, Sub_Id, 66, +"Package not found (EX_NOINPUT)");
       --  Build help for the SUBCOMMAND: only its own declared codes are legal.
-        Builder.Build_Help_Document
+      Builder.Build_Help_Document
         (Root_Cmd   => R,
          Command_Id => Sub_Id,
          Path       => Root_Path_Of (R),
@@ -753,7 +745,7 @@ package body Aclida_Exit_Code_Tests is
       Doc    : Help.Help_Document;
       Output : Ada.Strings.Unbounded.Unbounded_String;
    begin
-        Builder.Build_Help_Document
+      Builder.Build_Help_Document
         (Root_Cmd   => R,
          Command_Id => Root.Get_Command_Id (R),
          Path       => Path,
@@ -770,15 +762,15 @@ package body Aclida_Exit_Code_Tests is
       --@covers llr_7_exit_codes.11 llr_7_exit_codes.12
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Make_Exit_Root;
-      Path   : constant Cmd.Command_Path := Root_Path_Of (R);
-      Doc    : Help.Help_Document;
-      Text   : Ada.Strings.Unbounded.Unbounded_String;
-      Pos_0  : Natural;
-      Pos_2  : Natural;
-      Pos_4  : Natural;
+      R     : constant Root.Root_Command_Access := Make_Exit_Root;
+      Path  : constant Cmd.Command_Path := Root_Path_Of (R);
+      Doc   : Help.Help_Document;
+      Text  : Ada.Strings.Unbounded.Unbounded_String;
+      Pos_0 : Natural;
+      Pos_2 : Natural;
+      Pos_4 : Natural;
    begin
-        Builder.Build_Help_Document
+      Builder.Build_Help_Document
         (Root_Cmd   => R,
          Command_Id => Root.Get_Command_Id (R),
          Path       => Path,

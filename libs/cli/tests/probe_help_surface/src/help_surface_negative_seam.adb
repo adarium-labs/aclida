@@ -15,5 +15,6 @@ procedure Help_Surface_Negative_Seam is
    Live : constant Natural := Aclida.CLI.Help.Test_Seam.Live_Document_Count;
    pragma Unreferenced (Live);
 begin
+   --@covers llr_12_help.28
    null;
 end Help_Surface_Negative_Seam;

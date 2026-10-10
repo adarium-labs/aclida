@@ -15,5 +15,6 @@ procedure Help_Surface_Negative_Section is
    Document_Sized : Aclida.CLI.Help.Section_Vector (Aclida.CLI.Help.Max_Sections);
    pragma Unreferenced (Document_Sized);
 begin
+   --@covers llr_12_help.28
    null;
 end Help_Surface_Negative_Section;
