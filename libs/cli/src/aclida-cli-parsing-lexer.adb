@@ -22,7 +22,8 @@ is
    --  Error_Of Implementation
    ---------------------------------------------------------------------------
 
-   function Error_Of (Result : Tokenize_Result) return Parse_Diagnostic is (Result.Error);
+   function Error_Of (Result : Tokenize_Result) return Parse_Diagnostic
+   is (Result.Error);
 
    ---------------------------------------------------------------------------
    --  Internal Helper Functions
@@ -169,11 +170,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Extract_Word
-     (Input    : String_Type;
-      Start_Pos : Positive;
-      End_Pos  : out Natural;
-      Word     : out String_Type;
-      Had_Word : out Boolean)
+     (Input : String_Type; Start_Pos : Positive; End_Pos : out Natural; Word : out String_Type; Had_Word : out Boolean)
    is
       Input_Len : constant Natural := Length (Input);
       Pos       : Natural := Start_Pos;
@@ -255,8 +252,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Long_Option
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector;
-      Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector; Success : out Boolean)
    is
       pragma Unreferenced (Context);
       Name_Start : constant Positive := 3;
@@ -305,8 +301,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Short_Options
-     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector;
-      Success : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector; Success : out Boolean)
    is
       pragma Unreferenced (Context);
       Arg_Len   : constant Natural := Length (Arg);
@@ -465,10 +460,7 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Argument
-     (Arg           : String_Type;
-      Context       : in out Lexer_Context;
-      Result_Tokens : in out Tok.Token_Vector;
-      Success       : out Boolean)
+     (Arg : String_Type; Context : in out Lexer_Context; Result_Tokens : in out Tok.Token_Vector; Success : out Boolean)
    is
       Appended : Boolean;
    begin
@@ -513,13 +505,13 @@ is
    ---------------------------------------------------------------------------
 
    function Tokenize (Input : String_Type) return Tokenize_Result is
-      Result  : Tokenize_Result;
-      Context : Lexer_Context := Initial_Context;
-      Pos     : Natural;
-      End_Pos : Natural;
-      Word    : String_Type;
+      Result   : Tokenize_Result;
+      Context  : Lexer_Context := Initial_Context;
+      Pos      : Natural;
+      End_Pos  : Natural;
+      Word     : String_Type;
       Had_Word : Boolean;
-      Success : Boolean;
+      Success  : Boolean;
    begin
       Result.Tokens := Tok.Create (Tok.Max_Tokens);
 
@@ -534,11 +526,7 @@ is
          Extract_Word (Input, Pos, End_Pos, Word, Had_Word);
 
          if Had_Word then
-            Process_Argument
-              (Arg           => Word,
-               Context       => Context,
-               Result_Tokens => Result.Tokens,
-               Success       => Success);
+            Process_Argument (Arg => Word, Context => Context, Result_Tokens => Result.Tokens, Success => Success);
 
             if not Success then
                Result := (Status => Status_Error, Tokens => Result.Tokens, Error => Capacity_Diagnostic (Pos));

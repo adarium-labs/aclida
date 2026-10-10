@@ -127,9 +127,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
          end if;
          --  Left is Unknown: only a definitely False right resolves it.
          return
-           (if Right_Outcome = Cond_If.Condition_False
-            then Cond_If.Condition_False
-            else Cond_If.Condition_Unknown);
+           (if Right_Outcome = Cond_If.Condition_False then Cond_If.Condition_False else Cond_If.Condition_Unknown);
       end;
    end Evaluate_Outcome;
 
@@ -188,10 +186,7 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
             return Right_Outcome;
          end if;
          --  Left is Unknown: only a definitely True right resolves it.
-         return
-           (if Right_Outcome = Cond_If.Condition_True
-            then Cond_If.Condition_True
-            else Cond_If.Condition_Unknown);
+         return (if Right_Outcome = Cond_If.Condition_True then Cond_If.Condition_True else Cond_If.Condition_Unknown);
       end;
    end Evaluate_Outcome;
 
@@ -239,8 +234,10 @@ package body Aclida.CLI.Validation.Concrete_Conditions is
       case Inner_Outcome is
          when Cond_If.Condition_True    =>
             return Cond_If.Condition_False;
+
          when Cond_If.Condition_False   =>
             return Cond_If.Condition_True;
+
          when Cond_If.Condition_Unknown =>
             return Cond_If.Condition_Unknown;
       end case;

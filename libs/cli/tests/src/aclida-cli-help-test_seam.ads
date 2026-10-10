@@ -84,7 +84,7 @@ is
    --  @param Total_Width Target total rendering width
    --  @param Indent      Leading indent spaces
    --  @return The rendered text
-   function Render_Layout_Fixture (Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2)
-      return String_Type;
+   function Render_Layout_Fixture
+     (Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2) return String_Type;
 
 end Aclida.CLI.Help.Test_Seam;

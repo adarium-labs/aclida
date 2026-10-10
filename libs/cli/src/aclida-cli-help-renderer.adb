@@ -1263,8 +1263,7 @@ is
                      Grp : constant not null access constant Section_Group :=
                        Group_Vectors.Constant_Reference (Sec.Content.Groups, GI);
                   begin
-                     Result :=
-                       Natural'Max (Result, List_Lay.Measure_Definition_Width (Grp.Entries, Doc.IR.Width));
+                     Result := Natural'Max (Result, List_Lay.Measure_Definition_Width (Grp.Entries, Doc.IR.Width));
                   end;
                end loop;
             end if;

@@ -832,9 +832,7 @@ package body Aclida_CLI_Hooks_Tests is
          String'("Lifecycle should stop after Short_Circuit; got ")
          & Natural'Image (Hook_Call_Count)
          & String'(" calls"));
-      Assert
-        (Outcome = Hks.Outcome_Short_Circuit,
-         "Lifecycle point reports Short_Circuit on Hook_Short_Circuit");
+      Assert (Outcome = Hks.Outcome_Short_Circuit, "Lifecycle point reports Short_Circuit on Hook_Short_Circuit");
    end Test_Lifecycle_Stops_On_Short_Circuit;
 
    --  @relation(FUNC-HOOK-007)
@@ -996,21 +994,21 @@ package body Aclida_CLI_Hooks_Tests is
    procedure Test_Hooks_Equal_Compares_Access_Field (T : in out Hooks_Test) is
       --@covers llr_3_hooks.15
       pragma Unreferenced (T);
-      Entry_A : constant Hks.Hook_Entry :=
+      Entry_A  : constant Hks.Hook_Entry :=
         (Hook        => Continue_Hook'Access,
          Legacy_Pre  => null,
          Legacy_Post => null,
          Command_Id  => Cmd.No_Command,
          Priority    => 100,
          Hook_Point  => Hks.On_Pre_Handler);
-      Entry_B : constant Hks.Hook_Entry :=
+      Entry_B  : constant Hks.Hook_Entry :=
         (Hook        => Continue_Hook_2'Access,
          Legacy_Pre  => null,
          Legacy_Post => null,
          Command_Id  => Cmd.No_Command,
          Priority    => 100,
          Hook_Point  => Hks.On_Pre_Handler);
-      Entry_C : constant Hks.Hook_Entry :=
+      Entry_C  : constant Hks.Hook_Entry :=
         (Hook        => Continue_Hook'Access,
          Legacy_Pre  => null,
          Legacy_Post => null,
@@ -1153,8 +1151,7 @@ package body Aclida_CLI_Hooks_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
          Assert
-           (Run.Code = Root.Exit_Hook_Rejected,
-            "On_Validation_Success hook rejection exits 4, got" & Run.Code'Image);
+           (Run.Code = Root.Exit_Hook_Rejected, "On_Validation_Success hook rejection exits 4, got" & Run.Code'Image);
          Assert (Stderr_Contains (Run.Stderr, "hook error"), "the On_Validation_Success message reaches stderr");
       end;
    end Test_Hook_Rejection_On_Validation_Success;
@@ -1223,8 +1220,7 @@ package body Aclida_CLI_Hooks_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
          Assert
-           (Run.Code = 78,
-            "an explicit 78 must not defeat the sysexits hook-rejection code, got" & Run.Code'Image);
+           (Run.Code = 78, "an explicit 78 must not defeat the sysexits hook-rejection code, got" & Run.Code'Image);
       end;
    end Test_Explicit_78_Then_Hook_Still_Exits_78;
 
@@ -1266,8 +1262,7 @@ package body Aclida_CLI_Hooks_Tests is
       begin
          Assert (Use_Run.Code = Root.Exit_Usage_Error, "Style_Plain usage error must be 2, got" & Use_Run.Code'Image);
          Assert
-           (Err_Run.Code = Root.Exit_Hook_Rejected,
-            "Style_Plain hook rejection must be 4, got" & Err_Run.Code'Image);
+           (Err_Run.Code = Root.Exit_Hook_Rejected, "Style_Plain hook rejection must be 4, got" & Err_Run.Code'Image);
       end;
 
       Root.Set_Exit_Code_Style (Use_App, Cmd.Style_Sysexits);
@@ -1288,8 +1283,7 @@ package body Aclida_CLI_Hooks_Tests is
       begin
          Assert (Use_Run.Code = Root.Exit_Usage_Error, "Style_None usage error must be 2, got" & Use_Run.Code'Image);
          Assert
-           (Err_Run.Code = Root.Exit_Hook_Rejected,
-            "Style_None hook rejection must be 4, got" & Err_Run.Code'Image);
+           (Err_Run.Code = Root.Exit_Hook_Rejected, "Style_None hook rejection must be 4, got" & Err_Run.Code'Image);
       end;
    end Test_Style_Switch_Usage_And_Hook_Codes;
 
@@ -1317,8 +1311,7 @@ package body Aclida_CLI_Hooks_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub --bogus");
       begin
          Assert
-           (Run.Code = 64,
-            "a Sysexits subcommand's usage error must exit 64 under a plain root, got" & Run.Code'Image);
+           (Run.Code = 64, "a Sysexits subcommand's usage error must exit 64 under a plain root, got" & Run.Code'Image);
       end;
    end Test_Subcommand_Sysexits_Usage_Exits_64;
 
@@ -1336,9 +1329,7 @@ package body Aclida_CLI_Hooks_Tests is
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "sub");
       begin
-         Assert
-           (Run.Code = 78,
-            "a hook rejection on a Sysexits subcommand must exit 78, got" & Run.Code'Image);
+         Assert (Run.Code = 78, "a hook rejection on a Sysexits subcommand must exit 78, got" & Run.Code'Image);
       end;
    end Test_Subcommand_Sysexits_Hook_Rejection_Exits_78;
 
@@ -1451,8 +1442,7 @@ package body Aclida_CLI_Hooks_Tests is
 
       Assert (Exec.Is_Success (Result), "execution should succeed");
       Assert
-        (Hook_Context_Seen = To_String_Type ("payload"),
-         "the second hook at a point must read what the first stored");
+        (Hook_Context_Seen = To_String_Type ("payload"), "the second hook at a point must read what the first stored");
    end Test_Hook_Context_Shared_Per_Point;
 
    --  @relation(FUNC-HOOK-003)
@@ -1468,8 +1458,7 @@ package body Aclida_CLI_Hooks_Tests is
       Clear_Order_Log;
       Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
       Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 0);
-      Exec.Register_Hook
-        (Engine, Hks.On_Pre_Handler, Priority_Hundred_Hook'Access, Cmd.No_Command, Priority => 100);
+      Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Priority_Hundred_Hook'Access, Cmd.No_Command, Priority => 100);
 
       Result := Exec.Execute_Command (Engine, Context);
 
@@ -1493,8 +1482,7 @@ package body Aclida_CLI_Hooks_Tests is
       Clear_Order_Log;
       Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
       Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 0);
-      Exec.Register_Hook
-        (Engine, Hks.On_Pre_Handler, Short_Circuit_Hook'Access, Cmd.No_Command, Priority => 100);
+      Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Short_Circuit_Hook'Access, Cmd.No_Command, Priority => 100);
       Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Tail_Hook'Access, Priority => 200);
 
       Result := Exec.Execute_Command (Engine, Context);
@@ -1519,8 +1507,7 @@ package body Aclida_CLI_Hooks_Tests is
       Exec.Attach_Handler (Engine, 1, Order_Handler'Access);
       Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Priority_Ten_Hook'Access, Cmd.No_Command, Priority => 10);
       Exec.Register_Pre_Hook (Engine, 1, Legacy_Order_Priority_Zero_Hook'Access, Priority => 10);
-      Exec.Register_Hook
-        (Engine, Hks.On_Pre_Handler, Priority_Hundred_Hook'Access, Cmd.No_Command, Priority => 100);
+      Exec.Register_Hook (Engine, Hks.On_Pre_Handler, Priority_Hundred_Hook'Access, Cmd.No_Command, Priority => 100);
 
       Result := Exec.Execute_Command (Engine, Context);
 
@@ -1597,8 +1584,8 @@ package body Aclida_CLI_Hooks_Tests is
    begin
       Occ.Reset_Spies;
       Global_Init_Count := 0;
-      Root_Init_Count   := 0;
-      Sub_Init_Count    := 0;
+      Root_Init_Count := 0;
+      Sub_Init_Count := 0;
       Root.Register_Global_Hook (App, Hks.On_Initialize, Global_Init_Hook'Access);
       Root.Register_Hook (App, Hks.On_Initialize, Root_Init_Hook'Access, Root.Get_Command_Id (App));
       Root.Register_Hook (App, Hks.On_Initialize, Sub_Init_Hook'Access, Sub_Id);
@@ -1665,8 +1652,7 @@ package body Aclida_CLI_Hooks_Tests is
       begin
          Assert (Run.Code = Root.Exit_Hook_Rejected, "a Post_Parse Short_Circuit exits 4, got" & Run.Code'Image);
          Assert
-           (Stderr_Contains (Run.Stderr, "custom hook stop"),
-            "a Short_Circuit with a hook message shows that message");
+           (Stderr_Contains (Run.Stderr, "custom hook stop"), "a Short_Circuit with a hook message shows that message");
       end;
    end Test_Short_Circuit_Post_Parse_Prints_Hook_Message;
 
@@ -1682,8 +1668,7 @@ package body Aclida_CLI_Hooks_Tests is
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
          Assert
-           (Run.Code = Root.Exit_Hook_Rejected,
-            "a Validation_Success Short_Circuit exits 4, got" & Run.Code'Image);
+           (Run.Code = Root.Exit_Hook_Rejected, "a Validation_Success Short_Circuit exits 4, got" & Run.Code'Image);
          Assert
            (Stderr_Contains (Run.Stderr, "a hook stopped the run at On_Validation_Success"),
             "a Validation_Success Short_Circuit names its point on stderr");
@@ -1701,8 +1686,7 @@ package body Aclida_CLI_Hooks_Tests is
       --  8 points * 16 per point = 128 hooks, the total capacity.
       for I in 0 .. 7 loop
          for J in 1 .. 16 loop
-            Exec.Register_Hook
-              (Engine, Hks.Hook_Point_Name'Val (I), Continue_Hook'Access, Cmd.No_Command);
+            Exec.Register_Hook (Engine, Hks.Hook_Point_Name'Val (I), Continue_Hook'Access, Cmd.No_Command);
          end loop;
       end loop;
       Assert
@@ -1729,7 +1713,7 @@ package body Aclida_CLI_Hooks_Tests is
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
       Occ.Reset_Spies;
-      Event_Error_Count     := 0;
+      Event_Error_Count := 0;
       Event_Follow_Up_Count := 0;
       Root.Register_Global_Hook (App, Hks.On_Parse_Error, Event_Error_Hook'Access, Priority => 10);
       Root.Register_Global_Hook (App, Hks.On_Parse_Error, Event_Follow_Up_Hook'Access, Priority => 20);
@@ -1778,9 +1762,9 @@ package body Aclida_CLI_Hooks_Tests is
       App : constant Root.Root_Command_Access := New_Rejection_App;
    begin
       Occ.Reset_Spies;
-      Error_Hook_Diagnostic      := Empty_String;
+      Error_Hook_Diagnostic := Empty_String;
       Error_Hook_Argument_Vector := Empty_String;
-      Error_Hook_Command_Name    := Empty_String;
+      Error_Hook_Command_Name := Empty_String;
       Root.Register_Global_Hook (App, Hks.On_Parse_Error, Error_Context_Reader_Hook'Access);
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--bogus");
@@ -1897,16 +1881,13 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test (Caller.Create ("Test_Post_Run_Hook_Subtype_Exists", Test_Post_Run_Hook_Subtype_Exists'Access));
 
       --  Hook Rejection Exit Status tests (llr_3_hooks.14)
-      S.Add_Test
-        (Caller.Create ("Test_Hook_Rejection_On_Initialize", Test_Hook_Rejection_On_Initialize'Access));
+      S.Add_Test (Caller.Create ("Test_Hook_Rejection_On_Initialize", Test_Hook_Rejection_On_Initialize'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Hook_Rejection_On_Pre_Parse_Prints_Message",
-            Test_Hook_Rejection_On_Pre_Parse_Prints_Message'Access));
+           ("Test_Hook_Rejection_On_Pre_Parse_Prints_Message", Test_Hook_Rejection_On_Pre_Parse_Prints_Message'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Rejection_On_Post_Parse", Test_Hook_Rejection_On_Post_Parse'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Hook_Rejection_On_Validation_Success", Test_Hook_Rejection_On_Validation_Success'Access));
+        (Caller.Create ("Test_Hook_Rejection_On_Validation_Success", Test_Hook_Rejection_On_Validation_Success'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Rejection_On_Pre_Handler", Test_Hook_Rejection_On_Pre_Handler'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Rejection_On_Post_Handler", Test_Hook_Rejection_On_Post_Handler'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Rejection_Sysexits_Is_78", Test_Hook_Rejection_Sysexits_Is_78'Access));
@@ -1917,65 +1898,49 @@ package body Aclida_CLI_Hooks_Tests is
         (Caller.Create
            ("Test_Hook_Short_Circuit_Pre_Handler_Proceeds", Test_Hook_Short_Circuit_Pre_Handler_Proceeds'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Explicit_78_Then_Hook_Still_Exits_78", Test_Explicit_78_Then_Hook_Still_Exits_78'Access));
+        (Caller.Create ("Test_Explicit_78_Then_Hook_Still_Exits_78", Test_Explicit_78_Then_Hook_Still_Exits_78'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Explicit_64_Then_Usage_Still_Exits_64", Test_Explicit_64_Then_Usage_Still_Exits_64'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Style_Switch_Usage_And_Hook_Codes", Test_Style_Switch_Usage_And_Hook_Codes'Access));
+        (Caller.Create ("Test_Style_Switch_Usage_And_Hook_Codes", Test_Style_Switch_Usage_And_Hook_Codes'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Subcommand_Sysexits_Usage_Exits_64", Test_Subcommand_Sysexits_Usage_Exits_64'Access));
+        (Caller.Create ("Test_Subcommand_Sysexits_Usage_Exits_64", Test_Subcommand_Sysexits_Usage_Exits_64'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Subcommand_Sysexits_Hook_Rejection_Exits_78",
             Test_Subcommand_Sysexits_Hook_Rejection_Exits_78'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Pre_Parse_Hook_Rejection_Uses_Root_Code",
-            Test_Pre_Parse_Hook_Rejection_Uses_Root_Code'Access));
+           ("Test_Pre_Parse_Hook_Rejection_Uses_Root_Code", Test_Pre_Parse_Hook_Rejection_Uses_Root_Code'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2",
             Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2'Access));
 
       --  W2-RA remediation tests (C1, C4, C8, C9, C11)
+      S.Add_Test (Caller.Create ("Test_Hook_Context_Shared_Per_Point", Test_Hook_Context_Shared_Per_Point'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Hook_Context_Shared_Per_Point",
-            Test_Hook_Context_Shared_Per_Point'Access));
+           ("Test_Legacy_And_Named_Hooks_Compose_By_Priority", Test_Legacy_And_Named_Hooks_Compose_By_Priority'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Legacy_And_Named_Hooks_Compose_By_Priority",
-            Test_Legacy_And_Named_Hooks_Compose_By_Priority'Access));
+           ("Test_Named_Short_Circuit_Stops_Merged_Chain", Test_Named_Short_Circuit_Stops_Merged_Chain'Access));
+      S.Add_Test (Caller.Create ("Test_Mixed_Priorities_Stable", Test_Mixed_Priorities_Stable'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Named_Short_Circuit_Stops_Merged_Chain",
-            Test_Named_Short_Circuit_Stops_Merged_Chain'Access));
-      S.Add_Test
-        (Caller.Create ("Test_Mixed_Priorities_Stable", Test_Mixed_Priorities_Stable'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Hook_Error_Without_Message_Rejects_Run",
-            Test_Hook_Error_Without_Message_Rejects_Run'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Subcommand_On_Initialize_Scope",
-            Test_Subcommand_On_Initialize_Scope'Access));
+           ("Test_Hook_Error_Without_Message_Rejects_Run", Test_Hook_Error_Without_Message_Rejects_Run'Access));
+      S.Add_Test (Caller.Create ("Test_Subcommand_On_Initialize_Scope", Test_Subcommand_On_Initialize_Scope'Access));
       --  Caution: hangs (and overflows) on the unfixed numeric priority
       --  scan; kept last so the faster W2-RA tests still report first.
       S.Add_Test
         (Caller.Create
-           ("Test_Natural_Last_Priority_Does_Not_Overflow",
-            Test_Natural_Last_Priority_Does_Not_Overflow'Access));
+           ("Test_Natural_Last_Priority_Does_Not_Overflow", Test_Natural_Last_Priority_Does_Not_Overflow'Access));
 
       --  W2-RA2 remediation tests (Q11 / A8, T3 + T5)
       S.Add_Test
         (Caller.Create
-           ("Test_Short_Circuit_Pre_Parse_Prints_Generic",
-            Test_Short_Circuit_Pre_Parse_Prints_Generic'Access));
+           ("Test_Short_Circuit_Pre_Parse_Prints_Generic", Test_Short_Circuit_Pre_Parse_Prints_Generic'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Short_Circuit_Post_Parse_Prints_Hook_Message",
@@ -1984,19 +1949,13 @@ package body Aclida_CLI_Hooks_Tests is
         (Caller.Create
            ("Test_Short_Circuit_Validation_Success_Prints_Generic",
             Test_Short_Circuit_Validation_Success_Prints_Generic'Access));
+      S.Add_Test (Caller.Create ("Test_Total_Hook_Capacity_Contract", Test_Total_Hook_Capacity_Contract'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Event_Hook_Error_Warns_And_Continues", Test_Event_Hook_Error_Warns_And_Continues'Access));
+      S.Add_Test (Caller.Create ("Test_Finalize_Hook_Error_Warns", Test_Finalize_Hook_Error_Warns'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Total_Hook_Capacity_Contract", Test_Total_Hook_Capacity_Contract'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Event_Hook_Error_Warns_And_Continues", Test_Event_Hook_Error_Warns_And_Continues'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Finalize_Hook_Error_Warns", Test_Finalize_Hook_Error_Warns'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv",
-            Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv'Access));
+           ("Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv", Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv'Access));
 
       return S;
    end Suite;

@@ -57,16 +57,12 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-HELP-001)
-   procedure Note_Builder_Allocated
-     with SPARK_Mode => Off
-   is
+   procedure Note_Builder_Allocated with SPARK_Mode => Off is
    begin
       Live_Builder_Allocations := Live_Builder_Allocations + 1;
    end Note_Builder_Allocated;
 
-   procedure Note_Builder_Freed
-     with SPARK_Mode => Off
-   is
+   procedure Note_Builder_Freed with SPARK_Mode => Off is
    begin
       if Live_Builder_Allocations > 0 then
          Live_Builder_Allocations := Live_Builder_Allocations - 1;
@@ -86,8 +82,7 @@ is
    begin
       for I in 1 .. Count loop
          declare
-            Group : constant not null access constant Section_Group :=
-              Group_Vectors.Constant_Reference (Groups, I);
+            Group : constant not null access constant Section_Group := Group_Vectors.Constant_Reference (Groups, I);
          begin
             if not Group.Is_Overflow and then Group.Title = Title then
                return I;
@@ -124,8 +119,7 @@ is
    --  Maximum number of real entries a group may hold: the last slot is
    --  reserved for the overflow marker so a full group can always report
    --  what it dropped (C12).  Max_Entries_Per_Section is at least 1.
-   Max_Real_Entries : constant Natural :=
-     (if Max_Entries_Per_Section > 1 then Max_Entries_Per_Section - 1 else 0);
+   Max_Real_Entries : constant Natural := (if Max_Entries_Per_Section > 1 then Max_Entries_Per_Section - 1 else 0);
 
    --  The last group slot is reserved for an explicit, translatable
    --  overflow group (RRC-F1): when the group list is one entry short of
@@ -177,9 +171,7 @@ is
    procedure Add_Entry (Group : in out Section_Group; Def_Entry : Definition_Entry) is
       Marker : Definition_Entry;
    begin
-      if Group.Overflow_Count = 0
-        and then Natural (Definition_Vectors.Length (Group.Entries)) < Max_Real_Entries
-      then
+      if Group.Overflow_Count = 0 and then Natural (Definition_Vectors.Length (Group.Entries)) < Max_Real_Entries then
          Definition_Vectors.Append (Group.Entries, Def_Entry);
          return;
       end if;
@@ -269,8 +261,7 @@ is
             --  category.  Retitle it to the overflow group so the
             --  new-category entry is not shown under that category's title.
             declare
-               Group : constant not null access Section_Group :=
-                 Group_Vectors.Reference (Groups'Access, 1);
+               Group : constant not null access Section_Group := Group_Vectors.Reference (Groups'Access, 1);
             begin
                Group.Title := Overflow_Title;
                Group.Description := Empty_String;
@@ -287,9 +278,9 @@ is
    --  Title).  Equivalent to the old Insert_Sorted_Group order; no list is
    --  returned by value (llr_12_help.29).
    procedure Sort_Groups_In_Place (Groups : aliased in out Group_List) is
-      Count        : constant Natural := Natural (Group_Vectors.Length (Groups));
+      Count         : constant Natural := Natural (Group_Vectors.Length (Groups));
       Uncategorized : Natural := 0;
-      First        : Positive;
+      First         : Positive;
    begin
       for I in 1 .. Count loop
          if Length (Group_Vectors.Constant_Reference (Groups, I).Title) = 0 then
@@ -313,8 +304,8 @@ is
          begin
             while J > First
               and then Comes_Before
-                (Group_Vectors.Constant_Reference (Groups, J),
-                 Group_Vectors.Constant_Reference (Groups, J - 1))
+                         (Group_Vectors.Constant_Reference (Groups, J),
+                          Group_Vectors.Constant_Reference (Groups, J - 1))
             loop
                Group_Vectors.Swap (Groups, J - 1, J);
                J := J - 1;
@@ -414,12 +405,7 @@ is
             --  Short only: the docgen fallback name (tech spec Q5), with the
             --  same repeatable / variadic suffix as the long and non-optional
             --  short-only forms.
-            return
-              To_String_Type ("-")
-              & Short_ST
-              & To_String_Type ("[=<VALUE")
-              & Suffix_ST
-              & To_String_Type (">]");
+            return To_String_Type ("-") & Short_ST & To_String_Type ("[=<VALUE") & Suffix_ST & To_String_Type (">]");
          elsif Has_Short then
             return To_String_Type ("-") & Short_ST & To_String_Type (", --") & Long_Name & Opt_Tail;
          else
@@ -434,12 +420,7 @@ is
             if Is_Flg then
                return To_String_Type ("-") & Short_ST;
             else
-               return
-                 To_String_Type ("-")
-                 & Short_ST
-                 & To_String_Type (" <VALUE")
-                 & Suffix_ST
-                 & To_String_Type (">");
+               return To_String_Type ("-") & Short_ST & To_String_Type (" <VALUE") & Suffix_ST & To_String_Type (">");
             end if;
          elsif Is_Flg then
             return To_String_Type ("-") & Short_ST & To_String_Type (", ") & Long_Pfx & Long_Name;
@@ -723,9 +704,9 @@ is
    --  when empty.
    --  @relation(FUNC-HELP-018)
    procedure Fill_Inherited_Options_Section
-     (Sec      : not null access Help_Section;
-      Root_Cmd : Root.Root_Command_Access;
-      Registry : Cmd.Command_Registry;
+     (Sec           : not null access Help_Section;
+      Root_Cmd      : Root.Root_Command_Access;
+      Registry      : Cmd.Command_Registry;
       Target_Cmd_Id : Cmd.Command_Id)
    is
       Found : Boolean := False;
@@ -866,11 +847,13 @@ is
    function Content_Kind_For (Kind : Section_Kind) return Section_Content_Kind is
    begin
       case Kind is
-         when Section_Positional_Arguments | Section_Examples | Section_Exit_Codes | Section_Topics =>
+         when Section_Positional_Arguments | Section_Examples | Section_Exit_Codes | Section_Topics             =>
             return Content_Definition_List;
+
          when Section_Options | Section_Inherited_Options | Section_Subcommands | Section_Environment_Variables =>
             return Content_Group_List;
-         when others =>
+
+         when others                                                                                            =>
             return Content_Free_Text;
       end case;
    end Content_Kind_For;
@@ -885,8 +868,7 @@ is
       Cmd_Id   : Cmd.Command_Id;
       Registry : Cmd.Command_Registry;
       Path_Str : String;
-      Is_Root  : Boolean)
-   is
+      Is_Root  : Boolean) is
    begin
       case Kind is
 
@@ -1380,8 +1362,7 @@ is
                end loop;
 
                for Idx in 1 .. Count loop
-                  exit when Natural (Definition_Vectors.Length (Sec.Content.Entries))
-                    >= Max_Entries_Per_Section;
+                  exit when Natural (Definition_Vectors.Length (Sec.Content.Entries)) >= Max_Entries_Per_Section;
                   declare
                      E        : Definition_Entry;
                      --  Decimal image without the leading space 'Image adds.
@@ -1414,8 +1395,7 @@ is
                Sub_N : constant Natural := Cmd.Subcommand_Count (The_Cmd);
             begin
                for J in 1 .. Sub_N loop
-                  exit when Natural (Definition_Vectors.Length (Sec.Content.Entries))
-                    >= Max_Entries_Per_Section;
+                  exit when Natural (Definition_Vectors.Length (Sec.Content.Entries)) >= Max_Entries_Per_Section;
                   declare
                      Sid : constant Cmd.Command_Id := Cmd.Get_Subcommand_Id (The_Cmd, J);
                      Sc  : constant Cmd.Command := Cmd.Get_Command (Registry, Sid);
@@ -1438,7 +1418,7 @@ is
                end if;
 
                Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Topics.all, "section-title");
-               --  @relation(REQ-TOPIC-006)
+            --  @relation(REQ-TOPIC-006)
             end;
 
          when others                        =>
@@ -1526,8 +1506,7 @@ is
                --  return a reference to it, so the filler writes it in place
                --  (ADR-0036 decision P4/P5).
                function Begin_Section
-                 (Kind : Section_Kind; Content : Section_Content_Kind) return not null access Help_Section
-               is
+                 (Kind : Section_Kind; Content : Section_Content_Kind) return not null access Help_Section is
                begin
                   Section_Vectors.Append (IR.Sections, IR.Seed_Section);
                   declare
@@ -1539,9 +1518,14 @@ is
                      S.Description := Empty_String;
                      S.Visible := True;
                      case Content is
-                        when Content_Definition_List => S.Content := IR.Seed_Entries;
-                        when Content_Group_List      => S.Content := IR.Seed_Groups;
-                        when Content_Free_Text       => null;
+                        when Content_Definition_List =>
+                           S.Content := IR.Seed_Entries;
+
+                        when Content_Group_List      =>
+                           S.Content := IR.Seed_Groups;
+
+                        when Content_Free_Text       =>
+                           null;
                      end case;
                   end;
                   return Section_Vectors.Reference (IR.Sections'Access, Section_Vectors.Last_Index (IR.Sections));

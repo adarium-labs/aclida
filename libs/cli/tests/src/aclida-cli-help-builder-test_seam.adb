@@ -35,8 +35,7 @@ is
       Description : String_Type;
       Priority    : Integer;
       Def_Entry   : Aclida.CLI.Help.Definition_Entry;
-      Limit       : Positive)
-   is
+      Limit       : Positive) is
    begin
       Aclida.CLI.Help.Builder.Append_Group_Entry (Fixture.all, Title, Description, Priority, Def_Entry, Limit);
    end Route_Entry;
@@ -50,8 +49,7 @@ is
    end Routed_Group_Count;
 
    function Routed_Group_At (Group : Positive) return Routed_Group is
-      Grp : constant not null access constant Section_Group :=
-        Group_Vectors.Constant_Reference (Fixture.all, Group);
+      Grp : constant not null access constant Section_Group := Group_Vectors.Constant_Reference (Fixture.all, Group);
    begin
       return
         (Title          => Grp.Title,
@@ -61,8 +59,7 @@ is
    end Routed_Group_At;
 
    function Routed_Entry_At (Group : Positive; Position : Positive) return Aclida.CLI.Help.Definition_Entry is
-      Grp : constant not null access constant Section_Group :=
-        Group_Vectors.Constant_Reference (Fixture.all, Group);
+      Grp : constant not null access constant Section_Group := Group_Vectors.Constant_Reference (Fixture.all, Group);
    begin
       return Definition_Vectors.Element (Grp.Entries, Position);
    end Routed_Entry_At;

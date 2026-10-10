@@ -58,9 +58,8 @@ is
       return Aclida.CLI.Help.List_Layout.Measure_Definition_Width (Fixture.all, Width);
    end Measure_Layout_Fixture;
 
-   function Render_Layout_Fixture (Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2)
-      return String_Type
-   is
+   function Render_Layout_Fixture
+     (Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2) return String_Type is
    begin
       return Aclida.CLI.Help.List_Layout.Render_Definition_List (Fixture.all, Left_Width, Total_Width, Indent);
    end Render_Layout_Fixture;

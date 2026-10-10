@@ -169,16 +169,35 @@ package body Aclida.CLI.Hooks is
    function Hook_Point_Name_Text (Point : Hook_Point_Name) return String is
    begin
       case Point is
-         when On_Initialize         => return "On_Initialize";
-         when On_Pre_Parse          => return "On_Pre_Parse";
-         when On_Post_Parse         => return "On_Post_Parse";
-         when On_Validation_Success => return "On_Validation_Success";
-         when On_Validation_Failure => return "On_Validation_Failure";
-         when On_Command_Not_Found  => return "On_Command_Not_Found";
-         when On_Parse_Error        => return "On_Parse_Error";
-         when On_Pre_Handler        => return "On_Pre_Handler";
-         when On_Post_Handler       => return "On_Post_Handler";
-         when On_Finalize           => return "On_Finalize";
+         when On_Initialize         =>
+            return "On_Initialize";
+
+         when On_Pre_Parse          =>
+            return "On_Pre_Parse";
+
+         when On_Post_Parse         =>
+            return "On_Post_Parse";
+
+         when On_Validation_Success =>
+            return "On_Validation_Success";
+
+         when On_Validation_Failure =>
+            return "On_Validation_Failure";
+
+         when On_Command_Not_Found  =>
+            return "On_Command_Not_Found";
+
+         when On_Parse_Error        =>
+            return "On_Parse_Error";
+
+         when On_Pre_Handler        =>
+            return "On_Pre_Handler";
+
+         when On_Post_Handler       =>
+            return "On_Post_Handler";
+
+         when On_Finalize           =>
+            return "On_Finalize";
       end case;
    end Hook_Point_Name_Text;
 
@@ -229,9 +248,7 @@ package body Aclida.CLI.Hooks is
                end if;
 
                if Scope = All_Scopes then
-                  if E.Command_Id /= Cmd.No_Command
-                    and then E.Command_Id /= Cmd.Command_Id_Extended (Command_Id)
-                  then
+                  if E.Command_Id /= Cmd.No_Command and then E.Command_Id /= Cmd.Command_Id_Extended (Command_Id) then
                      goto Continue;
                   end if;
                else
@@ -248,7 +265,7 @@ package body Aclida.CLI.Hooks is
 
                --  Apply category-specific short-circuit logic
                case Category is
-                  when Lifecycle  =>
+                  when Lifecycle         =>
                      --  Stop on Hook_Error or Hook_Short_Circuit
                      if Result = Hook_Error then
                         Outcome := Outcome_Error;
@@ -283,7 +300,7 @@ package body Aclida.CLI.Hooks is
                         end if;
                      end if;
 
-                  when Guaranteed =>
+                  when Guaranteed        =>
                      --  Stop only on Hook_Error; Short_Circuit = Continue
                      if Result = Hook_Error then
                         Outcome := Outcome_Error;

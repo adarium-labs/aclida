@@ -234,8 +234,7 @@ package body Aclida.CLI.Commands.Root_Command is
    procedure Emit_Nested_Run_Rejection is
    begin
       Term.Emit
-        (Active_Stderr.all,
-         Term.Append_Newline (Term.Plain (To_String_Type ("error: nested Run is not supported"))));
+        (Active_Stderr.all, Term.Append_Newline (Term.Plain (To_String_Type ("error: nested Run is not supported"))));
    end Emit_Nested_Run_Rejection;
 
    --  The one nested-Run gate every public Run overload calls before it
@@ -357,10 +356,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Ctxt    => "warning",
                Params  => [1 => Point_Name, 2 => Error_Msg],
                Default =>
-                 To_String_Type ("a hook at ")
-                 & Point_Name
-                 & To_String_Type (" reported an error: ")
-                 & Error_Msg)));
+                 To_String_Type ("a hook at ") & Point_Name & To_String_Type (" reported an error: ") & Error_Msg)));
    end Emit_Hook_Point_Warning;
 
    function Find_Category_Priority_Index
@@ -2586,8 +2582,7 @@ package body Aclida.CLI.Commands.Root_Command is
    end Generate_Help_Core;
 
    function Generate_Help
-     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
-   is
+     (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
    begin
       return
         Generate_Help_Core
@@ -2601,8 +2596,7 @@ package body Aclida.CLI.Commands.Root_Command is
    function Generate_Help
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
-   is
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
    begin
       return
         Generate_Help_Core
@@ -2617,16 +2611,11 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd   : Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type
-   is
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type is
    begin
       return
         Generate_Help_Core
-          (Root_Cmd   => Root_Cmd,
-           Command_Id => Command_Id,
-           Path       => Path,
-           Use_Path   => True,
-           Width      => Width);
+          (Root_Cmd => Root_Cmd, Command_Id => Command_Id, Path => Path, Use_Path => True, Width => Width);
    end Generate_Help;
 
    ---------------------------------------------------------------------------
@@ -3161,8 +3150,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   --  The lexer refused the command line (capacity overflow,
                   --  llr_8_parse.50): carry its diagnostic into the same
                   --  parse-error path as the parser's own errors.
-                  Result :=
-                    (Status => Par.Parse_Error, Tree => AST.Empty_Tree, Error => Lex.Error_Of (Lex_Result));
+                  Result := (Status => Par.Parse_Error, Tree => AST.Empty_Tree, Error => Lex.Error_Of (Lex_Result));
                else
                   Result := Par.Parse_With_Options (Lex_Result.Tokens, Parser_Defs, Root_Cmd.Unknown_Mode);
                end if;
@@ -5984,18 +5972,12 @@ package body Aclida.CLI.Commands.Root_Command is
                               end loop;
                            end if;
 
-                           if Parser_Collected + Surplus_Count + Out_Of_Scope_Count
-                             > AST.MAX_UNKNOWN_PARAMETERS
-                           then
+                           if Parser_Collected + Surplus_Count + Out_Of_Scope_Count > AST.MAX_UNKNOWN_PARAMETERS then
                               declare
-                                 D : Diag.Diagnostic :=
-                                   Diag.Error ("parse-error", Par.Too_Many_Unknown_Message);
+                                 D : Diag.Diagnostic := Diag.Error ("parse-error", Par.Too_Many_Unknown_Message);
                               begin
                                  Fire_Error_Hooks
-                                   (Hks.On_Parse_Error,
-                                    Diag.Message (D).Text,
-                                    Resolved_Cmd_Id,
-                                    Resolution.Path);
+                                   (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
                                  if First_Surplus_Index > 0 then
                                     Diag.Add_Span
                                       (D, Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, First_Surplus_Index)));
@@ -6165,8 +6147,7 @@ package body Aclida.CLI.Commands.Root_Command is
                      if First_Surplus_Index > 0 and then Par."=" (Root_Cmd.Unknown_Mode, Par.Mode_Strict) then
                         declare
                            D : constant Diag.Diagnostic :=
-                             Build_Unexpected_Argument
-                               (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
+                             Build_Unexpected_Argument (Root_Cmd, Parse_Result.Tree, Node_Target, First_Surplus_Index);
                         begin
                            Fire_Error_Hooks
                              (Hks.On_Parse_Error, Diag.Message (D).Text, Resolved_Cmd_Id, Resolution.Path);
@@ -6547,9 +6528,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                  --  stop evaluating and report what is
                                  --  collected so far with it (Track 2 A14).
                                  if Reg.Rule.Severity = Aclida.CLI.Validation.Typed_Rules.Fatal
-                                   or else
-                                     (Reg.Rule.Severity /= Aclida.CLI.Validation.Typed_Rules.Warning
-                                      and then Blocking)
+                                   or else (Reg.Rule.Severity /= Aclida.CLI.Validation.Typed_Rules.Warning
+                                            and then Blocking)
                                  then
                                     exit;
                                  end if;
@@ -6751,8 +6731,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  with the declared hook-rejection status
                               --  (llr_3_hooks.14); a legacy hook that only set
                               --  error state keeps its own exit code.
-                              if Exec_Result.Status in Exec.Exec_Pre_Hook_Rejected | Exec.Exec_Post_Hook_Rejected
-                              then
+                              if Exec_Result.Status in Exec.Exec_Pre_Hook_Rejected | Exec.Exec_Post_Hook_Rejected then
                                  return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                               end if;
                               return Exit_Code (Exec.Exit_Code_Of (Exec_Result));
@@ -6800,14 +6779,9 @@ package body Aclida.CLI.Commands.Root_Command is
          --  The resolved command when resolution succeeded, the root scope
          --  before that (RRD-F2 / T4).
          Cmd_Id : constant Cmd.Command_Id :=
-           (if Current_Run.Finalize_Cmd_Id = Cmd.No_Command
-            then Root_Cmd.Root_Id
-            else Current_Run.Finalize_Cmd_Id);
+           (if Current_Run.Finalize_Cmd_Id = Cmd.No_Command then Root_Cmd.Root_Id else Current_Run.Finalize_Cmd_Id);
       begin
-         if Current_Run.Initialized
-           and then not Current_Run.Finalized
-           and then not Current_Run.Skip_Finalize
-         then
+         if Current_Run.Initialized and then not Current_Run.Finalized and then not Current_Run.Skip_Finalize then
             --  Claim the finalization before invoking the hooks (RRD-F1): a
             --  raising hook must not let another path run them again.
             Current_Run.Finalized := True;
@@ -6916,8 +6890,7 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
       declare
          Arg_Count : constant Natural := OS_Args.Argument_Count;
-         Raw_Argv  : Str_Vec.Vector :=
-           Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
+         Raw_Argv  : Str_Vec.Vector := Str_Vec.Empty_Vector (Str_Vec.Capacity_Range (Natural'Max (1, Arg_Count)));
       begin
          for I in 1 .. Arg_Count loop
             Str_Vec.Append (Raw_Argv, OS_Args.Argument (I));
@@ -6957,8 +6930,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Root_Cmd : Root_Command_Access;
       Argv     : Aclida.Containers.String_Vectors.Vector;
       Stdout   : aliased in out Aclida.Terminal.Terminal;
-      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code
-   is
+      Stderr   : aliased in out Aclida.Terminal.Terminal) return Exit_Code is
    begin
       if Nested_Run_Rejected then
          return Exit_Internal;

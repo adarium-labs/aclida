@@ -34,17 +34,23 @@ is
    function Exit_Code_Of (Result : Execution_Result) return Integer is
    begin
       case Result.Status is
-         when Exec_Success =>
+         when Exec_Success                                                       =>
             return Result.Success_Exit_Code;
-         when Exec_Prerequisite_Error | Exec_Pre_Hook_Error | Exec_Handler_Error
-            | Exec_Middleware_Error | Exec_Post_Hook_Error =>
+
+         when Exec_Prerequisite_Error
+            | Exec_Pre_Hook_Error
+            | Exec_Handler_Error
+            | Exec_Middleware_Error
+            | Exec_Post_Hook_Error                                               =>
             return Result.Error_Exit_Code;
+
          when Exec_No_Handler | Exec_Pre_Hook_Rejected | Exec_Post_Hook_Rejected =>
             raise Program_Error with "Exit_Code_Of: status carries no exit code";
       end case;
    end Exit_Code_Of;
 
-   function Error_Message_Of (Result : Execution_Result) return String_Type is (Result.Error_Msg);
+   function Error_Message_Of (Result : Execution_Result) return String_Type
+   is (Result.Error_Msg);
 
    function Create_Engine return Execution_Engine is
    begin
@@ -124,8 +130,7 @@ is
    end Register_Post_Hook;
 
    procedure Register_Global_Post_Hook
-     (Engine : in out Execution_Engine; Hook : Post_Run_Hook; Priority : Natural := 100)
-   is
+     (Engine : in out Execution_Engine; Hook : Post_Run_Hook; Priority : Natural := 100) is
    begin
       Hks.Register_Legacy_Post_Hook_In_Vector
         (Hooks => Engine.Hooks, Hook => Hook, Command_Id => Cmd.No_Command, Priority => Priority);
@@ -387,9 +392,7 @@ is
       Evaluation           : Pre.Evaluation_Result;
    begin
       if Handler = null then
-         Result :=
-           (Status    => Exec_No_Handler,
-            Error_Msg => No_Handler_Message);
+         Result := (Status => Exec_No_Handler, Error_Msg => No_Handler_Message);
          return;
       end if;
 
@@ -405,9 +408,7 @@ is
 
       if Ctx.Should_Exit (Context) then
          Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result :=
-           (Status            => Exec_Success,
-            Success_Exit_Code => Ctx.Get_Exit_Code (Context));
+         Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context));
          return;
       end if;
 
@@ -453,9 +454,7 @@ is
             Error_Msg  => Error_Msg);
 
          if Outcome = Hks.Outcome_Error then
-            Result :=
-              (Status    => Exec_Pre_Hook_Rejected,
-               Error_Msg => Error_Msg);
+            Result := (Status => Exec_Pre_Hook_Rejected, Error_Msg => Error_Msg);
             return;
          end if;
       end;
@@ -470,9 +469,7 @@ is
 
       if Ctx.Should_Exit (Context) then
          Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-         Result :=
-           (Status            => Exec_Success,
-            Success_Exit_Code => Ctx.Get_Exit_Code (Context));
+         Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context));
          return;
       end if;
 
@@ -494,9 +491,7 @@ is
                Error_Msg  => Error_Msg);
 
             if Outcome = Hks.Outcome_Error then
-               Result :=
-                 (Status    => Exec_Post_Hook_Rejected,
-                  Error_Msg => Error_Msg);
+               Result := (Status => Exec_Post_Hook_Rejected, Error_Msg => Error_Msg);
                return;
             end if;
          end;
@@ -536,9 +531,7 @@ is
       end;
 
       Ctx.Set_Phase (Context, Ctx.Phase_Completed);
-      Result :=
-        (Status            => Exec_Success,
-         Success_Exit_Code => Ctx.Get_Exit_Code (Context));
+      Result := (Status => Exec_Success, Success_Exit_Code => Ctx.Get_Exit_Code (Context));
    end Execute_Command;
 
    function Execute_Command (Engine : Execution_Engine; Context : in out Ctx.Execution_Context) return Execution_Result

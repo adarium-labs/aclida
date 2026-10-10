@@ -178,7 +178,8 @@ package body Aclida_Captured_Run_Tests is
 
    --  An On_Pre_Handler hook that runs the nested Run.
    procedure Hook_Calls_Run
-     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result) is
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
       pragma Unreferenced (Hook_Ctx);
    begin
       Call_Nested_Run;
@@ -224,8 +225,7 @@ package body Aclida_Captured_Run_Tests is
       Capture_Outer_Before;
       Nested_Inner_Code := Root.Run (Nested_App, Occ.Argv ("inner"), Inner_Out_Sink, Inner_Err_Sink);
       Capture_Outer_After;
-      Ctx.Report
-        (Context, Diag.Warning ("nested-sink-probe", To_String_Type ("outer stderr still active")));
+      Ctx.Report (Context, Diag.Warning ("nested-sink-probe", To_String_Type ("outer stderr still active")));
    end Handler_Calls_Nested_Injected_Run;
 
    --  A handler that runs a nested Run while the active translation callback
@@ -763,8 +763,7 @@ package body Aclida_Captured_Run_Tests is
         (Has (To_UTF_8 (Term.Captured (Err_Sink)), "PROGRAM_ERROR"),
          "stderr names the exception; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
       Assert
-        (Finalize_Calls = 1,
-         "On_Finalize runs once on the loud failure path, got" & Natural'Image (Finalize_Calls));
+        (Finalize_Calls = 1, "On_Finalize runs once on the loud failure path, got" & Natural'Image (Finalize_Calls));
       --  The injected sinks are restored: the plain Argv overload writes to
       --  the process streams again and leaves the capture sinks unchanged.
       Root.Set_Handler (App, Occ.Root_Handler'Access);
@@ -809,8 +808,7 @@ package body Aclida_Captured_Run_Tests is
       Assert (Propagated, "the original Program_Error must survive a failing finalizer");
       Assert (not Replaced, "no other exception may replace the original");
       Assert
-        (Finalize_Calls = 1,
-         "On_Finalize runs exactly once with a failing hook, got" & Natural'Image (Finalize_Calls));
+        (Finalize_Calls = 1, "On_Finalize runs exactly once with a failing hook, got" & Natural'Image (Finalize_Calls));
       Assert
         (Has (To_UTF_8 (Term.Captured (Err_Sink)), "finalizer boom"),
          "stderr names the finalizer failure; got: " & To_UTF_8 (Term.Captured (Err_Sink)));
@@ -853,9 +851,7 @@ package body Aclida_Captured_Run_Tests is
          R : constant Captured_Run := Run_Captured (App, "sub");
       begin
          Assert (R.Code = Root.Exit_Success, "sub must succeed; stderr: " & R.Stderr);
-         Assert
-           (Finalize_Calls = 1,
-            "sub-scoped On_Finalize on success, got" & Natural'Image (Finalize_Calls));
+         Assert (Finalize_Calls = 1, "sub-scoped On_Finalize on success, got" & Natural'Image (Finalize_Calls));
       end;
    end Test_Subcommand_Finalize_Success;
 
@@ -875,8 +871,7 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (R.Code = Root.Exit_Usage_Error, "missing sub option is a usage error; stderr: " & R.Stderr);
          Assert
-           (Finalize_Calls = 1,
-            "sub-scoped On_Finalize on a validation error, got" & Natural'Image (Finalize_Calls));
+           (Finalize_Calls = 1, "sub-scoped On_Finalize on a validation error, got" & Natural'Image (Finalize_Calls));
       end;
    end Test_Subcommand_Finalize_Validation_Error;
 
@@ -895,8 +890,7 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (R.Code = Root.Exit_Internal, "handler Constraint_Error exits 3; stderr: " & R.Stderr);
          Assert
-           (Finalize_Calls = 1,
-            "sub-scoped On_Finalize on Constraint_Error, got" & Natural'Image (Finalize_Calls));
+           (Finalize_Calls = 1, "sub-scoped On_Finalize on Constraint_Error, got" & Natural'Image (Finalize_Calls));
       end;
    end Test_Subcommand_Finalize_Constraint_Error;
 
@@ -924,9 +918,7 @@ package body Aclida_Captured_Run_Tests is
             Propagated := True;
       end;
       Assert (Propagated, "Program_Error must propagate");
-      Assert
-        (Finalize_Calls = 1,
-         "sub-scoped On_Finalize on the re-raise path, got" & Natural'Image (Finalize_Calls));
+      Assert (Finalize_Calls = 1, "sub-scoped On_Finalize on the re-raise path, got" & Natural'Image (Finalize_Calls));
    end Test_Subcommand_Finalize_Program_Error;
 
    --  A nested Run from a handler is detected and rejected loudly (A15,
@@ -977,9 +969,7 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Inner_Finalize_Calls = 0,
          "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
-      Assert
-        (Outer_Finalize_Calls = 1,
-         "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+      Assert (Outer_Finalize_Calls = 1, "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
    end Test_Nested_Run_From_Handler_Rejected;
 
    --  A nested Run from an On_Pre_Handler hook is rejected loudly, the outer
@@ -1009,9 +999,7 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
          Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
-         Assert
-           (Has (R.Stderr, "nested Run is not supported"),
-            "the nested Run must fail loudly; stderr: " & R.Stderr);
+         Assert (Has (R.Stderr, "nested Run is not supported"), "the nested Run must fail loudly; stderr: " & R.Stderr);
          Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
          Assert
            (Outer_Read_After = To_String_Type ("outer-value"),
@@ -1019,9 +1007,7 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Inner_Finalize_Calls = 0,
             "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
-         Assert
-           (Outer_Finalize_Calls = 1,
-            "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+         Assert (Outer_Finalize_Calls = 1, "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
       end;
    end Test_Nested_Run_From_Hook_Rejected;
 
@@ -1059,9 +1045,7 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
          Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
-         Assert
-           (Has (R.Stderr, "nested Run is not supported"),
-            "the nested Run must fail loudly; stderr: " & R.Stderr);
+         Assert (Has (R.Stderr, "nested Run is not supported"), "the nested Run must fail loudly; stderr: " & R.Stderr);
          Assert (Mw_Sink_Runs = 1, "the middleware chain completes, got" & Natural'Image (Mw_Sink_Runs));
          Assert (Outer_Read_Before = To_String_Type ("outer-value"), "the option is read before the nested call");
          Assert
@@ -1070,9 +1054,7 @@ package body Aclida_Captured_Run_Tests is
          Assert
            (Inner_Finalize_Calls = 0,
             "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
-         Assert
-           (Outer_Finalize_Calls = 1,
-            "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+         Assert (Outer_Finalize_Calls = 1, "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
       end;
    end Test_Nested_Run_From_Middleware_Rejected;
 
@@ -1105,9 +1087,7 @@ package body Aclida_Captured_Run_Tests is
       begin
          Assert (R.Code = Root.Exit_Internal, "outer Constraint_Error exits 3, got" & R.Code'Image);
          Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
-         Assert
-           (Has (R.Stderr, "nested Run is not supported"),
-            "the nested Run must fail loudly; stderr: " & R.Stderr);
+         Assert (Has (R.Stderr, "nested Run is not supported"), "the nested Run must fail loudly; stderr: " & R.Stderr);
          Assert
            (Inner_Finalize_Calls = 0,
             "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
@@ -1150,12 +1130,10 @@ package body Aclida_Captured_Run_Tests is
       Root.Register_Hook (App, Hks.On_Finalize, Count_Outer_Finalize_Hook'Access, Outer);
       Root.Register_Hook (App, Hks.On_Finalize, Count_Inner_Finalize_Hook'Access, Inner);
       declare
-         R : constant Captured_Run :=
-           Run_Captured (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
+         R : constant Captured_Run := Run_Captured (App, Occ.Argv ("outer --output outer-value"), Out_Sink, Err_Sink);
       begin
          Assert (R.Code = Root.Exit_Success, "the outer run still succeeds, got" & R.Code'Image);
-         Assert
-           (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
+         Assert (Nested_Inner_Code = Root.Exit_Internal, "the nested Run must be rejected with Exit_Internal");
          Assert
            (Has (As_UTF_8 (Term.Captured (Err_Sink)), "nested Run is not supported"),
             "the rejection must land on the outer stderr; stderr: " & As_UTF_8 (Term.Captured (Err_Sink)));
@@ -1163,17 +1141,14 @@ package body Aclida_Captured_Run_Tests is
          Assert_Text (As_UTF_8 (Term.Captured (Inner_Err_Sink)), "", "inner stderr sink");
          Assert_Text (R.Stdout, "", "outer stdout sink");
          Assert
-           (Has (R.Stderr, "outer stderr still active"),
-            "the outer stderr sink is still active; stderr: " & R.Stderr);
+           (Has (R.Stderr, "outer stderr still active"), "the outer stderr sink is still active; stderr: " & R.Stderr);
          Assert
            (Outer_Read_After = To_String_Type ("outer-value"),
             "the outer parsed value must survive the nested Run; got: " & As_UTF_8 (Outer_Read_After));
          Assert
            (Inner_Finalize_Calls = 0,
             "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
-         Assert
-           (Outer_Finalize_Calls = 1,
-            "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+         Assert (Outer_Finalize_Calls = 1, "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
       end;
    end Test_Nested_Run_Injected_Sinks_Untouched;
 
@@ -1231,9 +1206,7 @@ package body Aclida_Captured_Run_Tests is
       Assert
         (Inner_Finalize_Calls = 0,
          "the rejected nested Run must not fire its finalizer, got" & Natural'Image (Inner_Finalize_Calls));
-      Assert
-        (Outer_Finalize_Calls = 1,
-         "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
+      Assert (Outer_Finalize_Calls = 1, "the outer finalizer runs once, got" & Natural'Image (Outer_Finalize_Calls));
       Assert (not Outer_Finalize_Had_Error, "the rejection must not set the outer last error");
       Assert
         (Outer_Read_After = To_String_Type ("outer-value"),
@@ -1274,8 +1247,7 @@ package body Aclida_Captured_Run_Tests is
       end;
       Assert
         (Translation_Calls >= 2,
-         "the failure report must have been attempted and raised, consultations:"
-         & Natural'Image (Translation_Calls));
+         "the failure report must have been attempted and raised, consultations:" & Natural'Image (Translation_Calls));
       Raising_Translation_At := 0;
       Aclida.CLI.I18n.Deactivate;
       Root.Clear_Translation_Function (App);

@@ -1171,9 +1171,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Leveled_Equals_Is_Option (T : in out Lexer_Test) is
       --@covers llr_8_parse.22
       pragma Unreferenced (T);
-      Flag_Defs : constant Leveled_Option_Def_Array :=
+      Flag_Defs  : constant Leveled_Option_Def_Array :=
         [1 => (Def => (Short_Name => '=', Requires_Value => False), Level => 0, Inherited => True)];
-      Val_Defs  : constant Leveled_Option_Def_Array :=
+      Val_Defs   : constant Leveled_Option_Def_Array :=
         [1 => (Def => (Short_Name => 'o', Requires_Value => True), Level => 0, Inherited => True)];
       Equals_Arg : SV.Vector := SV.Create (10);
       Value_Arg  : SV.Vector := SV.Create (10);
@@ -1229,12 +1229,9 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    procedure Test_Quoted_Fragment_In_Word (T : in out Lexer_Test) is
       --@covers llr_8_parse.1
       pragma Unreferenced (T);
-      Prefixed : constant Tokenize_Result :=
-        Tokenize (To_String_Type ('"' & "a" & '"' & "b"));
-      Infixed  : constant Tokenize_Result :=
-        Tokenize (To_String_Type ("a" & '"' & "b c" & '"'));
-      Attached : constant Tokenize_Result :=
-        Tokenize (To_String_Type ("--opt=" & '"' & "a b" & '"'));
+      Prefixed     : constant Tokenize_Result := Tokenize (To_String_Type ('"' & "a" & '"' & "b"));
+      Infixed      : constant Tokenize_Result := Tokenize (To_String_Type ("a" & '"' & "b c" & '"'));
+      Attached     : constant Tokenize_Result := Tokenize (To_String_Type ("--opt=" & '"' & "a b" & '"'));
       Unterminated : constant Tokenize_Result := Tokenize (To_String_Type ('"' & "abc"));
    begin
       Assert (Is_Success (Prefixed), "T4: quoted prefix tokenizes");
@@ -1274,8 +1271,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
       Result.Add_Test (Caller.Create ("Test_Single_Short_Option", Test_Single_Short_Option'Access));
       Result.Add_Test (Caller.Create ("Test_Multiple_Short_Options", Test_Multiple_Short_Options'Access));
       Result.Add_Test (Caller.Create ("Test_Combined_Short_Options", Test_Combined_Short_Options'Access));
-      Result.Add_Test
-        (Caller.Create ("Test_Short_Option_Cluster_Digits", Test_Short_Option_Cluster_Digits'Access));
+      Result.Add_Test (Caller.Create ("Test_Short_Option_Cluster_Digits", Test_Short_Option_Cluster_Digits'Access));
       Result.Add_Test
         (Caller.Create ("Test_Short_Option_With_Equals_Value", Test_Short_Option_With_Equals_Value'Access));
 
@@ -1374,11 +1370,11 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
         (Caller.Create ("050: 60-char short cluster tokenizes cleanly", Test_Short_Cluster_No_Exception'Access));
 
       --  Declared '=' and quoted fragments (W1-RB B6/B7/T4)
-      Result.Add_Test (Caller.Create ("022: a declared '=' short option tokenizes", Test_Leveled_Equals_Is_Option'Access));
+      Result.Add_Test
+        (Caller.Create ("022: a declared '=' short option tokenizes", Test_Leveled_Equals_Is_Option'Access));
       Result.Add_Test
         (Caller.Create ("030: an explicit empty quoted word is kept", Test_Quoted_Empty_Word_Is_Argument'Access));
-      Result.Add_Test
-        (Caller.Create ("001: quote transitions inside a word", Test_Quoted_Fragment_In_Word'Access));
+      Result.Add_Test (Caller.Create ("001: quote transitions inside a word", Test_Quoted_Fragment_In_Word'Access));
 
       return Result;
    end Suite;

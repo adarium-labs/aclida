@@ -730,8 +730,7 @@ package body Aclida_Help_Facade_Tests is
       Assert (Builder_Seam.Routed_Group_Count >= 1, "the entries-overflow fixture has a group");
       Assert (Builder_Seam.Routed_Group_At (1).Overflow_Count >= 1, "the dropped entries are counted");
       Assert
-        (Builder_Seam.Routed_Group_At (1).Entry_Count = Help.Max_Entries_Per_Section,
-         "the group is at entry capacity");
+        (Builder_Seam.Routed_Group_At (1).Entry_Count = Help.Max_Entries_Per_Section, "the group is at entry capacity");
    end Test_Overflow_Group_Exposed;
 
    procedure Test_Entry_Count_Bounded (T : in out Help_Facade_Test) is

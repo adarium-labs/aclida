@@ -229,8 +229,7 @@ is
    end Add_Exit_Code;
 
    procedure Add_Exit_Code
-     (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status)
-   is
+     (Cmd : in out Command; Code : Exit_Code; Description : String_Type; Status : out Exit_Code_Declaration_Status) is
    begin
       --  Reservation first, then capacity: a reserved code is rejected even
       --  on a full table; a new code on a full table is rejected before the
@@ -240,8 +239,7 @@ is
          Status := Rejected_Reserved;
          return;
       end if;
-      if not Has_Exit_Code (Cmd, Code)
-        and then Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) >= Max_Exit_Codes
+      if not Has_Exit_Code (Cmd, Code) and then Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) >= Max_Exit_Codes
       then
          Status := Rejected_Capacity;
          return;

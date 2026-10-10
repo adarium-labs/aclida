@@ -531,9 +531,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Or_Effect_Get_Refs'Access, AUnit.Format ("OR effect Get_Referenced_Arguments")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Effect_Combinators_Reject_Null'Access,
-          AUnit.Format ("Effect combinators reject a null child (T9)")));
+        (T, (Test_Effect_Combinators_Reject_Null'Access, AUnit.Format ("Effect combinators reject a null child (T9)")));
    end Register_Tests;
 
    procedure Test_Must_Have_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -957,8 +955,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
       --@covers llr_9_val.15
       pragma Unreferenced (T);
       pragma Assertion_Policy (Pre => Check);
-      Left       : constant Eff_If.Effect_Interface_Ref :=
-        Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
+      Left       : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Verbose_Arg]);
       Raised_And : Boolean := False;
       Raised_Or  : Boolean := False;
    begin

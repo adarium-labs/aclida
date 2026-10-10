@@ -346,7 +346,8 @@ package body Aclida_Style_Hyperlink_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Refine_Known_Good_Promotes'Access,
-          AUnit.Format ("Refine_For_Destination: known-good terminal promotes to Supported"))); --  @relation(FUNC-STYLE-032)
+          AUnit.Format
+            ("Refine_For_Destination: known-good terminal promotes to Supported"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Refine_Timeout_Stays_Likely'Access,
@@ -358,11 +359,13 @@ package body Aclida_Style_Hyperlink_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Refine_Wrong_Terminal_Stays_Likely'Access,
-          AUnit.Format ("Refine_For_Destination: unknown terminal keeps Likely_Supported"))); --  @relation(FUNC-STYLE-032)
+          AUnit.Format
+            ("Refine_For_Destination: unknown terminal keeps Likely_Supported"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Refine_Non_TTY_No_Query'Access,
-          AUnit.Format ("Refine_For_Destination: non-TTY is not confirmed and falls back"))); --  @relation(FUNC-STYLE-032)
+          AUnit.Format
+            ("Refine_For_Destination: non-TTY is not confirmed and falls back"))); --  @relation(FUNC-STYLE-032)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Refine_Unsupported_No_Query'Access,
@@ -636,8 +639,7 @@ package body Aclida_Style_Hyperlink_Tests is
         (Style.Needs_Confirmation (Make_Likely_Caps.Hyperlinks, True),
          "a Likely_Supported TTY destination warrants a query");
       Assert
-        (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Supported,
-         "known-good XTVERSION must promote to Supported");
+        (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Supported, "known-good XTVERSION must promote to Supported");
       Assert (Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open), "promoted support must emit OSC 8");
    end Test_Refine_Known_Good_Promotes;
 
@@ -652,8 +654,7 @@ package body Aclida_Style_Hyperlink_Tests is
    begin
       Assert (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported, "a timeout must keep the passive value");
       Assert
-        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
-         "an unconfirmed stream must not emit OSC 8");
+        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open), "an unconfirmed stream must not emit OSC 8");
    end Test_Refine_Timeout_Stays_Likely;
 
    --  @relation(FUNC-STYLE-032)
@@ -666,11 +667,9 @@ package body Aclida_Style_Hyperlink_Tests is
         Style.Refine_For_Destination (Make_Likely_Caps, True, Parse_Error_XTV);
    begin
       Assert
-        (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported,
-         "a parse error must keep the passive value");
+        (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported, "a parse error must keep the passive value");
       Assert
-        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
-         "an unconfirmed stream must not emit OSC 8");
+        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open), "an unconfirmed stream must not emit OSC 8");
    end Test_Refine_Parse_Error_Stays_Likely;
 
    --  @relation(FUNC-STYLE-032)
@@ -686,8 +685,7 @@ package body Aclida_Style_Hyperlink_Tests is
         (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported,
          "a terminal outside the known-good table must keep the passive value");
       Assert
-        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
-         "an unresolved terminal must not emit OSC 8");
+        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open), "an unresolved terminal must not emit OSC 8");
    end Test_Refine_Wrong_Terminal_Stays_Likely;
 
    --  @relation(FUNC-STYLE-032)
@@ -706,8 +704,7 @@ package body Aclida_Style_Hyperlink_Tests is
         (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Likely_Supported,
          "a non-TTY destination keeps the passive value");
       Assert
-        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open),
-         "a non-TTY destination must not emit OSC 8");
+        (not Contains (Style.Hyperlink (URL, Label, Caps), OSC_8_Open), "a non-TTY destination must not emit OSC 8");
    end Test_Refine_Non_TTY_No_Query;
 
    --  @relation(FUNC-STYLE-032)
@@ -731,8 +728,7 @@ package body Aclida_Style_Hyperlink_Tests is
         Style.Refine_For_Destination (Make_Unknown_Caps, True, Known_Good_XTV);
    begin
       Assert
-        (not Style.Needs_Confirmation (Make_Unknown_Caps.Hyperlinks, True),
-         "Unknown passive must not warrant a query");
+        (not Style.Needs_Confirmation (Make_Unknown_Caps.Hyperlinks, True), "Unknown passive must not warrant a query");
       Assert (Caps.Hyperlinks.Support = Termicap.Hyperlinks.Unknown, "Unknown must be left untouched");
    end Test_Refine_Unknown_No_Query;
 

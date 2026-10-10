@@ -40,8 +40,8 @@ procedure Hyperlink_Fallback is
    ---------------------------------------------------------------------------
 
    function Make_Caps
-     (Support    : Termicap.Hyperlinks.Hyperlinks_Support;
-      TTY_Stdout : Boolean := True) return Termicap.Capabilities.Terminal_Capabilities is
+     (Support : Termicap.Hyperlinks.Hyperlinks_Support; TTY_Stdout : Boolean := True)
+      return Termicap.Capabilities.Terminal_Capabilities is
    begin
       return
         Termicap.Capabilities.Assemble

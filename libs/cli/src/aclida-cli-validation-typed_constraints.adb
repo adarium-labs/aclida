@@ -117,14 +117,19 @@ package body Aclida.CLI.Validation.Typed_Constraints is
       case Self.Comparison is
          when Lt =>
             Satisfied := Actual_Value < Self.Value;
+
          when Le =>
             Satisfied := Actual_Value <= Self.Value;
+
          when Gt =>
             Satisfied := Actual_Value > Self.Value;
+
          when Ge =>
             Satisfied := Actual_Value >= Self.Value;
+
          when Eq =>
             Satisfied := Actual_Value = Self.Value;
+
          when Ne =>
             Satisfied := Actual_Value /= Self.Value;
       end case;

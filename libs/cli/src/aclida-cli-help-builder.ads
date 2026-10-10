@@ -147,7 +147,9 @@ private
    --  Observed only through the test-project seam Help.Builder.Test_Seam
    --  (A5, llr_12_help.29).
    Live_Builder_Allocations : Natural := 0;
-   procedure Note_Builder_Allocated with SPARK_Mode => Off;
-   procedure Note_Builder_Freed with SPARK_Mode => Off;
+   procedure Note_Builder_Allocated
+   with SPARK_Mode => Off;
+   procedure Note_Builder_Freed
+   with SPARK_Mode => Off;
 
 end Aclida.CLI.Help.Builder;

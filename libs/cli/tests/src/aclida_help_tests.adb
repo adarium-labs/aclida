@@ -34,20 +34,20 @@
 --  -------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;           use AUnit.Assertions;
+with AUnit.Assertions;   use AUnit.Assertions;
 with Ada.Strings.Fixed;
 with Ada.Environment_Variables;
 with Ada.IO_Exceptions;
 with Aclida.Defaults;
-with Aclida.CLI.Help;            use Aclida.CLI.Help;
-with Aclida.CLI.Command;         use Aclida.CLI.Command;
+with Aclida.CLI.Help;    use Aclida.CLI.Help;
+with Aclida.CLI.Command; use Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types;               use String_Types;
+with String_Types;       use String_Types;
 
 package body Aclida_Help_Tests is
 

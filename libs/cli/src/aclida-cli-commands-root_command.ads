@@ -273,10 +273,11 @@ package Aclida.CLI.Commands.Root_Command is
       Hook_Point : Aclida.CLI.Hooks.Hook_Point_Name;
       Hook       : Aclida.CLI.Hooks.Hook_Procedure;
       Priority   : Natural := 100)
-   with Pre =>
-     Hook /= null
-     and then Get_Hook_Count (Root, Hook_Point) < Aclida.CLI.Hooks.Max_Hooks_Per_Point
-     and then Total_Hook_Count (Root) < Aclida.CLI.Hooks.Max_Total_Hooks;
+   with
+     Pre =>
+       Hook /= null
+       and then Get_Hook_Count (Root, Hook_Point) < Aclida.CLI.Hooks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Root) < Aclida.CLI.Hooks.Max_Total_Hooks;
 
    --  Register a per-command hook on the root command's engine.
    --  The hook fires only when the specified command is resolved.
@@ -293,10 +294,11 @@ package Aclida.CLI.Commands.Root_Command is
       Hook       : Aclida.CLI.Hooks.Hook_Procedure;
       Command_Id : Aclida.CLI.Command.Command_Id;
       Priority   : Natural := 100)
-   with Pre =>
-     Hook /= null
-     and then Get_Hook_Count (Root, Hook_Point) < Aclida.CLI.Hooks.Max_Hooks_Per_Point
-     and then Total_Hook_Count (Root) < Aclida.CLI.Hooks.Max_Total_Hooks;
+   with
+     Pre =>
+       Hook /= null
+       and then Get_Hook_Count (Root, Hook_Point) < Aclida.CLI.Hooks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Root) < Aclida.CLI.Hooks.Max_Total_Hooks;
 
    --  Return the number of hooks registered at the given named point
    --  on the root command's engine (both global and per-command).
@@ -1359,10 +1361,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    --  @param Code The exit status value
    --  @param Description One-line documentation of the code's meaning
-   procedure Add_Exit_Code
-     (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type)
-   with
-     Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
+   procedure Add_Exit_Code (Root : Root_Command_Access; Code : Exit_Code; Description : String_Type)
+   with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
 
    --  Never-failing declaration form (llr_7_exit_codes.16): a reserved
    --  framework-class code changes nothing and reports Rejected_Reserved; a
@@ -1379,12 +1379,8 @@ package Aclida.CLI.Commands.Root_Command is
    --  Codes are per command: no inheritance from ancestors is applied
    --  anywhere in the help pipeline.  @relation(REQ-EXIT-002) @relation(REQ-EXIT-005)
    procedure Add_Exit_Code
-     (Root        : Root_Command_Access;
-      Id          : Aclida.CLI.Command.Command_Id;
-      Code        : Exit_Code;
-      Description : String_Type)
-   with
-     Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Code : Exit_Code; Description : String_Type)
+   with Pre => not Aclida.Defaults.Is_Reserved_Exit_Code (Code);  --  @relation(REQ-EXIT-002)
 
    --  Never-failing declaration form on a SUBCOMMAND (llr_7_exit_codes.16):
    --  same reports as the root overload (Declared, Rejected_Reserved,
@@ -1415,8 +1411,7 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Get the conventional bundle flavour installed on a SUBCOMMAND.
    function Get_Exit_Code_Style
-     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id)
-      return Aclida.CLI.Command.Exit_Code_Style;
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Command.Exit_Code_Style;
 
    --  Get the declared exit codes of the ROOT command, ascending by Code.
    --  @relation(REQ-EXIT-002)
@@ -1437,9 +1432,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  @return The number of examples declared on Id, at most Max_Examples
    --  @relation(FUNC-HELP-019)
    function Example_Count (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Natural
-   with
-     Pre  => Root /= null,
-     Post => Example_Count'Result <= Aclida.CLI.Help.Max_Examples;
+   with Pre => Root /= null, Post => Example_Count'Result <= Aclida.CLI.Help.Max_Examples;
 
    --  Get the usage example at Position on command Id, in declaration order.
    --  @param Root     The root command
@@ -1457,17 +1450,12 @@ package Aclida.CLI.Commands.Root_Command is
    --  The command line is shown verbatim; the description is translatable
    --  application text.  @relation(FUNC-HELP-019)
    procedure Add_Example (Root : Root_Command_Access; Example : Aclida.CLI.Help.Example_Entry)
-   with
-     Pre =>
-       Root /= null
-       and then Example_Count (Root, Get_Command_Id (Root)) < Aclida.CLI.Help.Max_Examples;
+   with Pre => Root /= null and then Example_Count (Root, Get_Command_Id (Root)) < Aclida.CLI.Help.Max_Examples;
 
    --  Declare a usage example on command Id.  @relation(FUNC-HELP-019)
    procedure Add_Example
      (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Example : Aclida.CLI.Help.Example_Entry)
-   with
-     Pre =>
-       Root /= null and then Example_Count (Root, Id) < Aclida.CLI.Help.Max_Examples;
+   with Pre => Root /= null and then Example_Count (Root, Id) < Aclida.CLI.Help.Max_Examples;
 
    ---------------------------------------------------------------------------
    --  Documentation Facts (FUNC-DOCF-001..004, ADR-0035)

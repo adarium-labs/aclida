@@ -131,9 +131,7 @@ package body Aclida_Help_Examples_Tests is
 
    --  llr_12_help.18 (A8): examples are read back one Example_Entry at a
    --  time, and Example_At past the declared count fails its precondition.
-   procedure Test_Example_Queries_Count_Order_And_Precondition
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Example_Queries_Count_Order_And_Precondition (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.18
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");

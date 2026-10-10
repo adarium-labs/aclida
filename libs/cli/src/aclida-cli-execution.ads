@@ -200,20 +200,22 @@ is
       Hook       : Hks.Hook_Procedure;
       Command_Id : Cmd.Command_Id_Extended;
       Priority   : Natural := 100)
-   with Pre =>
-     Hook /= null
-     and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point
-     and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks;
+   with
+     Pre =>
+       Hook /= null
+       and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks;
 
    procedure Register_Global_Hook
      (Engine     : in out Execution_Engine;
       Hook_Point : Hks.Hook_Point_Name;
       Hook       : Hks.Hook_Procedure;
       Priority   : Natural := 100)
-   with Pre =>
-     Hook /= null
-     and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point
-     and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks;
+   with
+     Pre =>
+       Hook /= null
+       and then Hook_Count_For_Point (Engine, Hook_Point) < Hks.Max_Hooks_Per_Point
+       and then Total_Hook_Count (Engine) < Hks.Max_Total_Hooks;
 
    ---------------------------------------------------------------------------
    --  Named Hook Point Execution
@@ -295,11 +297,13 @@ is
       case Status is
          when Exec_Success =>
             Success_Exit_Code : Integer;
-         when others       =>
+
+         when others =>
             Error_Msg : String_Type;
             case Status is
                when Exec_No_Handler | Exec_Pre_Hook_Rejected | Exec_Post_Hook_Rejected =>
                   null;
+
                when others =>
                   Error_Exit_Code : Integer;
             end case;
@@ -314,8 +318,13 @@ is
    --  so it is a function of Status alone and the type cannot represent a
    --  code-bearing status without a code or a non-code status with one.
    function Has_Exit_Code (Result : Execution_Result) return Boolean
-   is (Result.Status in Exec_Success | Exec_Prerequisite_Error | Exec_Pre_Hook_Error
-         | Exec_Handler_Error | Exec_Middleware_Error | Exec_Post_Hook_Error);
+   is (Result.Status
+       in Exec_Success
+        | Exec_Prerequisite_Error
+        | Exec_Pre_Hook_Error
+        | Exec_Handler_Error
+        | Exec_Middleware_Error
+        | Exec_Post_Hook_Error);
 
    function Exit_Code_Of (Result : Execution_Result) return Integer
    with Pre => Has_Exit_Code (Result);
