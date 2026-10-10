@@ -4,6 +4,14 @@
 **Date:** 2026-07-04
 **Status:** Draft
 
+> **Amendment 2026-10-09 (Track 2 A20).** The legacy help formatters
+> (`Format_Argument` / `Format_Option_Or_Flag` in `Aclida.CLI.Help`) that this
+> specification modifies were deleted by W2-RL.  The enumeration-description
+> behaviour now lives in `Aclida.CLI.Help.Builder` (it emits
+> `Annot_Allowed_Values_Detailed`) and `Aclida.CLI.Help.Renderer` / `Layout`
+> (they render the aligned per-value block).  References to the legacy
+> formatters below are historical.
+
 ## 1. Overview
 
 FUNC-CE-002 adds a **third per-value metadata facet** to the
@@ -68,7 +76,7 @@ writes the bodies.
 | `Aclida.CLI.Arguments` (`.ads`/`.adb`) | 2 – Argument model | **Modify** | New value-detail record + bounded/formal vector type; new dispatching primitive `Get_Allowed_Values_Detailed` on `Abstract_Argument` with an empty default; no override on base `Argument`/`Option`/`Flag`. |
 | `Aclida.CLI.Types.Constrained.Enumerations` (`.ads`) | 3 – Constrained types | **Modify** | Add `Set_Value_Description` / `Clear_Value_Description` / `Description_Of`; add `Value_Description_Array` package-level state (private part); override `Get_Allowed_Values_Detailed` on the three entity types. |
 | `Aclida.CLI.Types.Constrained.Enumerations` (`.adb`) | 3 – Constrained types | **Modify** | `Value_Description_Array` state; bodies of the three new operations; extend `Reset_Representation_Configuration` handling; bodies of the three `Get_Allowed_Values_Detailed` overrides. |
-| `Aclida.CLI.Help` (`.adb`) | 4 – Help rendering | **Modify** | In `Format_Argument` and `Format_Option_Or_Flag`, consult the new primitive; when non-empty, render the aligned per-value list; otherwise keep the current single-line `Allowed: ...` path unchanged. |
+| `Aclida.CLI.Help.Builder` + `Aclida.CLI.Help.Renderer` (`.adb`) | 4 – Help rendering | **Modify** | The Builder emits the structured `Annot_Allowed_Values_Detailed` annotation into the Help IR (no pre-formatted string); `Help.Renderer.Render_Detailed_Block` / `Help.Layout` render the aligned per-value list, else keep the single-line `Allowed: ...` path unchanged. The legacy `Format_Argument` / `Format_Option_Or_Flag` path named below was deleted by W2-RL (A20) and is historical only. |
 
 No new Alire crate, no new external dependency (§8). The value-detail record
 and its vector live in `Aclida.CLI.Arguments` — the same package that already
@@ -267,9 +275,14 @@ we do not adopt it now.)
 
 ### 5.1 The transport problem and the chosen primitive
 
-The generic help renderer (`Format_Argument`, `Format_Option_Or_Flag` in
-`aclida-cli-help.adb`) holds only `Args.Argument_Access` and calls dispatching
-primitives declared on `Abstract_Argument`. It already uses one such hook for
+The help renderer holds only `Args.Argument_Access` and calls dispatching
+primitives declared on `Abstract_Argument`.  In the current pipeline the
+Builder consults `Get_Allowed_Values_Detailed` and carries the structured
+`(label, description)` list into the Help IR; `Help.Renderer` then renders it.
+The legacy formatters `Format_Argument` / `Format_Option_Or_Flag` in
+`aclida-cli-help.adb` — the original consumers of this hook — were deleted by
+W2-RL (A20); the paragraph below and the excerpt that follows are the
+historical design baseline.  It already uses one such hook for
 allowed values:
 
 ```ada
@@ -431,8 +444,14 @@ package.)
 
 ### 5.3 Renderer layout
 
-Both `Format_Argument` (`aclida-cli-help.adb:603`) and
-`Format_Option_Or_Flag` (`:670`) currently end with the same block:
+> **Historical baseline (pre-W2-RL).**  The block below shows how the deleted
+> `Format_Argument` (`aclida-cli-help.adb:603`) and `Format_Option_Or_Flag`
+> (`:670`) rendered the detailed form.  The behaviour is implemented today by
+> `Aclida.CLI.Help.Renderer.Render_Detailed_Block` (invoked for
+> `Annot_Allowed_Values_Detailed` from `Render_Canonical_Entries`,
+> `Render_Subcommand_Entries` and the other entry renderers) and by
+> `Aclida.CLI.Help.Layout.Render_Definition_List`; the aligned-block logic and
+> gutter rule are unchanged.
 
 ```ada
 if Length (Allowed) > 0 then
@@ -520,14 +539,13 @@ the legacy path changes.
   `pragma Annotate (GNATprove, …)` is acceptable (mirrors the existing stance
   in the enum body). No proof required at spec time.
 
-- **`Aclida.CLI.Help` (`.adb`)** is **already `SPARK_Mode (Off)`** at every
-  relevant formatter (`Format_Argument`, `Format_Option_Or_Flag`, and
-  `Env_Annotation` all carry `pragma SPARK_Mode (Off)` — `.adb:582,606,673`).
-  The new rendering code lives inside these Off islands, so it introduces no
-  SPARK obligations. `Aclida.CLI.Help` (`.ads`) is `SPARK_Mode => On` and is
-  **not** modified (the new primitive is declared on `Aclida.CLI.Arguments`,
-  which help already withs), so the spec-level SPARK contract of the help
-  package is untouched.
+- **The help layer is split by SPARK mode.**  `Aclida.CLI.Help` (`.ads`) is
+  `SPARK_Mode => On` and is **not** modified (the new primitive is declared on
+  `Aclida.CLI.Arguments`, which help already withs).  The rendering code that
+  consumes it lives in `Aclida.CLI.Help.Builder` (body `SPARK_Mode => Off`) and
+  `Aclida.CLI.Help.Renderer` (body `SPARK_Mode => Off`, including
+  `Render_Detailed_Block`), so it introduces no SPARK obligations.  The legacy
+  `Format_Argument` / `Format_Option_Or_Flag` Off islands are historical.
 
 - **Dispatch boundary.** `Get_Allowed_Values_Detailed` is a dispatching
   primitive; the framework proves only its own obligations (it calls the
@@ -543,7 +561,7 @@ the legacy path changes.
 | 2 | `libs/cli/src/aclida-cli-arguments.adb` | Body of the base `Get_Allowed_Values_Detailed` returning `Empty_Vector`. |
 | 3 | `libs/cli/src/aclida-cli-types-constrained-enumerations.ads` | Add `Value_Description_Array` (private part); add public `Set_Value_Description` / `Clear_Value_Description` / `Description_Of` / `Reset_Descriptions`; add the three `overriding Get_Allowed_Values_Detailed` declarations in the entities' private parts. |
 | 4 | `libs/cli/src/aclida-cli-types-constrained-enumerations.adb` | Add `Value_Descriptions` state; bodies of the four new operations; `Build_Allowed_Value_Details` helper; three `Get_Allowed_Values_Detailed` override bodies. |
-| 5 | `libs/cli/src/aclida-cli-help.adb` | In `Format_Argument` and `Format_Option_Or_Flag`, consult `Get_Allowed_Values_Detailed`; render the aligned per-value list when non-empty, else keep the single-line path. (Recommend a shared private `Render_Allowed_Block` helper.) |
+| 5 | `libs/cli/src/aclida-cli-help-builder.adb` + `libs/cli/src/aclida-cli-help-renderer.adb` | The Builder emits `Annot_Allowed_Values_Detailed` into the IR; the Renderer consults it and renders the aligned per-value list when non-empty, else keeps the single-line path (`Render_Detailed_Block`). The legacy `Format_Argument` / `Format_Option_Or_Flag` helpers this row originally named were deleted by W2-RL (A20). |
 | 6 | `docs/requirements/02-functional/cli/constrained-enumerations.sdoc` | (Traceability only) mark FUNC-CE-002 In Progress / Implemented when Phase 6/7 land; no design change. |
 
 Downstream artefacts produced by later phases (not "touched" by this design):

@@ -243,8 +243,12 @@ Aclida
     │
     ├── Aclida.CLI.Suggestions       # Typo correction (Levenshtein)
     │
-    ├── Aclida.CLI.Help              # Help text generation
-    │   └── Aclida.CLI.Help.Formatters  # Output formatting
+    ├── Aclida.CLI.Help              # Help pipeline (produces the help IR)
+    │   ├── Aclida.CLI.Help.Builder    # Command IR -> help IR (owns the heap document)
+    │   ├── Aclida.CLI.Help.Renderer   # Help IR -> plain text
+    │   ├── Aclida.CLI.Help.Layout     # Layout primitives (measure, wrap, pad)
+    │   └── Aclida.CLI.Help.Test_Seam  # Internal full-IR view, TEST PROJECT ONLY (libs/cli/tests/src; not shipped)
+    │                                  # Help.Builder.Test_Seam: same, for the overflow-routing tests
     │
     ├── Aclida.CLI.Errors            # CLI-specific error types
     │
@@ -403,20 +407,35 @@ end Aclida.CLI.Validation;
 
 ```ada
 package Aclida.CLI.Help is
-   --  Generate help text for a command
-   function Generate_Help (Cmd : Command_Access) return String;
-
-   --  Format argument for help display (includes arity, defaults, allowed values)
-   function Format_Argument (Arg : Argument_Access) return String;
-
-   --  Section formatting with categories
-   procedure Format_Options_By_Category
-     (Cmd : Command_Access; Output : in Out Unbounded_String);
-
-   procedure Format_Commands_By_Category
-     (Cmd : Command_Access; Output : in Out Unbounded_String);
+   --  Opaque owning handle: the 12-31 MB IR lives on the heap, never on the
+   --  caller's stack (Aclida.CLI.Help.Help_Document).
+   type Help_Document is limited private;
+   procedure Free (Document : in out Help_Document);
 end Aclida.CLI.Help;
+
+package Aclida.CLI.Help.Builder is
+   --  Fill a caller-provided owning handle from the Command IR.
+   procedure Build_Help_Document
+     (Root_Cmd   : Root_Command_Access;
+      Command_Id : Command_Id;
+      Path       : Command_Path;
+      Use_Path   : Boolean;
+      Width      : Positive;
+      Document   : in out Help_Document);
+end Aclida.CLI.Help.Builder;
+
+package Aclida.CLI.Help.Renderer is
+   --  Render the document to plain text.
+   function Render
+     (Doc : Help_Document; Root : Root_Command_Access) return String_Type;
+   function Render (Doc : Help_Document) return String_Type;
+end Aclida.CLI.Help.Renderer;
 ```
+
+Note: the former `Aclida.CLI.Help.Formatters` child and the by-value
+`Help_Template` / `Help_Config` / `Help_Text` types were deleted by Track 2 /
+W2-RL (A20); man(7) and Markdown export now happens outside the process in
+`aclida-doc` (ADR-0024/0025).
 
 ## Key Design Decisions
 

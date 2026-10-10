@@ -20,6 +20,7 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
+with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Context;
@@ -33,6 +34,7 @@ package body Aclida_Help_Topic_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
+   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Hks renames Aclida.CLI.Hooks;
    package Ctx renames Aclida.CLI.Context;
@@ -127,10 +129,10 @@ package body Aclida_Help_Topic_Tests is
    --  Helper: find the position (1-based) of a section kind in a built
    --  document; 0 when the section is absent.
    function Find_Section (Doc : Help.Help_Document; Kind : Help.Section_Kind) return Natural is
-      Count : constant Natural := Natural (Help.Section_Vectors.Length (Doc.Sections));
+      Count : constant Natural := Natural (Doc_Seam.Section_Count (Doc));
    begin
       for Index in 1 .. Count loop
-         if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Kind then
+         if Doc_Seam.Section_Reference (Doc, Index).Kind = Kind then
             return Index;
          end if;
       end loop;
@@ -138,15 +140,15 @@ package body Aclida_Help_Topic_Tests is
    end Find_Section;
 
    --  Helper: build the help document for the ROOT of R at width 80.
-   function Build_Root_Doc (R : Root.Root_Command_Access) return Help.Help_Document is
+   procedure Build_Root_Doc (R : Root.Root_Command_Access; Doc : in out Help.Help_Document) is
    begin
-      return
         Builder.Build_Help_Document
           (Root_Cmd   => R,
            Command_Id => Root.Get_Command_Id (R),
            Path       => Root_Path_Of (R),
            Use_Path   => True,
-           Width      => 80);
+         Width      => 80,
+         Document   => Doc);
    end Build_Root_Doc;
 
    ---------------------------------------------------------------------------
@@ -688,7 +690,7 @@ package body Aclida_Help_Topic_Tests is
       R   : constant Root.Root_Command_Access := Make_Topic_App;
       Doc : Help.Help_Document;
    begin
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Assert
         (Find_Section (Doc, Help.Section_Topics) > 0,
          "A registered topic must surface as Section_Topics in the Help IR");
@@ -702,11 +704,11 @@ package body Aclida_Help_Topic_Tests is
       Doc : Help.Help_Document;
       Pos : Natural;
    begin
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before content checks");
       declare
-         Sec : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
+         Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
       begin
          Assert
            (Sec.Content.Kind = Help.Content_Definition_List,
@@ -741,11 +743,11 @@ package body Aclida_Help_Topic_Tests is
       --  Registration order deliberately differs from alphabetical order.
       Root.Add_Subcommand (R, Second);
       Root.Add_Subcommand (R, First);
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before order checking");
       declare
-         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
+         Sec    : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
          Entry1 : Help.Definition_Entry;
          Entry2 : Help.Definition_Entry;
       begin
@@ -777,7 +779,7 @@ package body Aclida_Help_Topic_Tests is
    begin
       Root.Add_Subcommand (R, Serve);
       Root.Add_Subcommand (R, Topic);
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Sub_Pos := Find_Section (Doc, Help.Section_Subcommands);
       Top_Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Sub_Pos > 0 and then Top_Pos > 0, "Both sections must be present");
@@ -794,7 +796,7 @@ package body Aclida_Help_Topic_Tests is
         Root.New_Root_Command (Name => +"plain_app", Description => +"No topics");
       Doc : Help.Help_Document;
    begin
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Assert
         (Find_Section (Doc, Help.Section_Topics) = 0,
          "No topics = no Section_Topics (opt-in surface: existing help outputs remain byte-identical)");
@@ -814,11 +816,11 @@ package body Aclida_Help_Topic_Tests is
       Cmd.Set_Hidden (Secret);
       Root.Add_Subcommand (R, Visible);
       Root.Add_Subcommand (R, Secret);
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "A visible topic must keep the section present");
       declare
-         Sec    : constant Help.Help_Section := Help.Section_Vectors.Element (Doc.Sections, Pos);
+         Sec    : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
          Entry1 : Help.Definition_Entry;
       begin
          Assert
@@ -859,11 +861,11 @@ package body Aclida_Help_Topic_Tests is
       Root.Set_Section_Order (R, Order);
       Root.Hide_Section (R, Help.Section_Topics);
       Assert (Root.Is_Section_Hidden (R, Help.Section_Topics), "Hide_Section(Section_Topics) must hide it");
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Assert (Find_Section (Doc, Help.Section_Topics) = 0, "A hidden Topics section must not be built");
       Root.Show_Section (R, Help.Section_Topics);
       Assert (not Root.Is_Section_Hidden (R, Help.Section_Topics), "Show_Section(Section_Topics) must reshow it");
-      Doc := Build_Root_Doc (R);
+      Build_Root_Doc (R, Doc);
       Sub_Pos := Find_Section (Doc, Help.Section_Subcommands);
       Top_Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Sub_Pos > 0 and then Top_Pos > 0, "Both sections must be present after custom ordering");

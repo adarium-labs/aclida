@@ -51,8 +51,6 @@ with Aclida.CLI.Validation;
 with Aclida.CLI.Types.Constrained.Strings;
 
 --  Phase 6 UX packages
-with Aclida.CLI.Help;
-with Aclida.CLI.Help.Formatters;
 with Aclida.CLI.Errors; use Aclida.CLI.Errors;
 with Aclida.CLI.Suggestions;
 
@@ -74,8 +72,6 @@ package body Aclida_Integration_Tests is
    use type Args.Argument_Access;
    use type Args.Flag_Access;
    package Val renames Aclida.CLI.Validation;
-   package Hlp renames Aclida.CLI.Help;
-   package Fmt renames Aclida.CLI.Help.Formatters;
    package Err renames Aclida.CLI.Errors;
    package Sug renames Aclida.CLI.Suggestions;
 
@@ -803,147 +799,6 @@ package body Aclida_Integration_Tests is
    end Test_Normal_Mode_Strict_Resolution;
 
    ---------------------------------------------------------------------------
-   --  Test Case 5: Help System Integration Tests
-   ---------------------------------------------------------------------------
-
-   type Help_Integration_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
-
-   overriding
-   function Name (T : Help_Integration_Test_Case) return AUnit.Message_String;
-
-   overriding
-   procedure Register_Tests (T : in out Help_Integration_Test_Case);
-
-   procedure Test_Help_For_Root_Command (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_For_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_With_Examples (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_Multiple_Formats (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_Shows_Options (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_Shows_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class);
-
-   overriding
-   function Name (T : Help_Integration_Test_Case) return AUnit.Message_String is
-      pragma Unreferenced (T);
-   begin
-      return AUnit.Format ("Help System Integration Tests");
-   end Name;
-
-   overriding
-   procedure Register_Tests (T : in out Help_Integration_Test_Case) is
-   begin
-      AUnit.Test_Cases.Add_Routine
-        (T, (Test_Help_For_Root_Command'Access, AUnit.Format ("Help generation for root command")));
-      AUnit.Test_Cases.Add_Routine
-        (T, (Test_Help_For_Subcommand'Access, AUnit.Format ("Help generation for subcommand")));
-      AUnit.Test_Cases.Add_Routine (T, (Test_Help_With_Examples'Access, AUnit.Format ("Help with usage examples")));
-      AUnit.Test_Cases.Add_Routine
-        (T, (Test_Help_Multiple_Formats'Access, AUnit.Format ("Help in multiple formats (terminal, markdown, man)")));
-      AUnit.Test_Cases.Add_Routine (T, (Test_Help_Shows_Options'Access, AUnit.Format ("Help shows command options")));
-      AUnit.Test_Cases.Add_Routine
-        (T, (Test_Help_Shows_Subcommands'Access, AUnit.Format ("Help shows available subcommands")));
-   end Register_Tests;
-
-   procedure Test_Help_For_Root_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
-      pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Help     : constant Hlp.Help_Text := Hlp.Generate_Help (Registry, 1);
-      Help_Str : constant String := As_UTF_8 (Hlp.To_String (Help));
-   begin
-      Assert (not Hlp.Is_Empty (Help), "Help should not be empty");
-      Assert (Contains (Help_Str, "myapp"), "Help should contain app name");
-      Assert (Contains (Help_Str, "Integration test app"), "Help should contain description");
-   end Test_Help_For_Root_Command;
-
-   procedure Test_Help_For_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
-      pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      --  Command 2 is 'serve'
-      Help     : constant Hlp.Help_Text := Hlp.Generate_Help (Registry, 2);
-      Help_Str : constant String := As_UTF_8 (Hlp.To_String (Help));
-   begin
-      Assert (not Hlp.Is_Empty (Help), "Help should not be empty");
-      Assert (Contains (Help_Str, "serve"), "Help should contain 'serve'");
-      Assert (Contains (Help_Str, "Start the server"), "Help should contain subcommand description");
-   end Test_Help_For_Subcommand;
-
-   procedure Test_Help_With_Examples (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
-      pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Data     : Hlp.Command_Help_Data := Hlp.Empty_Help_Data;
-   begin
-      Hlp.Add_Example (Data, To_String_Type ("Start server on default port"), To_String_Type ("myapp serve"));
-      Hlp.Add_Example (Data, To_String_Type ("Start on custom port"), To_String_Type ("myapp serve --port 9000"));
-
-      declare
-         Help_Str : constant String := As_UTF_8 (Fmt.Format_Terminal (Registry, 1, 80, Data));
-      begin
-         Assert (Contains (Help_Str, "EXAMPLES"), "Help should contain EXAMPLES section");
-         Assert (Contains (Help_Str, "myapp serve --port 9000"), "Help should contain example command");
-      end;
-   end Test_Help_With_Examples;
-
-   procedure Test_Help_Multiple_Formats (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
-      pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-   begin
-      --  Test terminal format
-      declare
-         Terminal_Help : constant String := As_UTF_8 (Fmt.Format_Terminal (Registry, 1));
-      begin
-         Assert (Terminal_Help'Length > 0, "Terminal help should not be empty");
-         Assert (Contains (Terminal_Help, "NAME"), "Terminal help should have NAME section");
-      end;
-
-      --  Test markdown format
-      declare
-         Md_Help : constant String := As_UTF_8 (Fmt.Format_Markdown (Registry, 1));
-      begin
-         Assert (Md_Help'Length > 0, "Markdown help should not be empty");
-         Assert (Contains (Md_Help, "# myapp"), "Markdown help should have heading");
-      end;
-
-      --  Test man page format
-      declare
-         Man_Help : constant String := As_UTF_8 (Fmt.Format_Man_Page (Registry, 1));
-      begin
-         Assert (Man_Help'Length > 0, "Man page help should not be empty");
-         Assert (Contains (Man_Help, ".TH"), "Man page should have .TH header");
-      end;
-   end Test_Help_Multiple_Formats;
-
-   procedure Test_Help_Shows_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
-      pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Help_Str : constant String := As_UTF_8 (Fmt.Format_Terminal (Registry, 1));
-   begin
-      Assert (Contains (Help_Str, "OPTIONS"), "Help should have OPTIONS section");
-      Assert (Contains (Help_Str, "--verbose") or else Contains (Help_Str, "-v"), "Help should show verbose option");
-      Assert (Contains (Help_Str, "--config") or else Contains (Help_Str, "-c"), "Help should show config option");
-   end Test_Help_Shows_Options;
-
-   procedure Test_Help_Shows_Subcommands (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
-      pragma Unreferenced (T);
-      Registry : constant Cmd.Command_Registry := Create_Integration_Registry;
-      Help_Str : constant String := As_UTF_8 (Fmt.Format_Terminal (Registry, 1));
-   begin
-      Assert (Contains (Help_Str, "COMMANDS"), "Help should have COMMANDS section");
-      Assert (Contains (Help_Str, "serve"), "Help should list 'serve' subcommand");
-      Assert (Contains (Help_Str, "config"), "Help should list 'config' subcommand");
-   end Test_Help_Shows_Subcommands;
-
-   ---------------------------------------------------------------------------
    --  Test Case 6: Error System Integration Tests
    ---------------------------------------------------------------------------
 
@@ -1656,7 +1511,6 @@ package body Aclida_Integration_Tests is
       Result.Add_Test (new Subcommand_Test_Case);
       Result.Add_Test (new Option_Parsing_Test_Case);
       Result.Add_Test (new Mode_Test_Case);
-      Result.Add_Test (new Help_Integration_Test_Case);
       Result.Add_Test (new Error_Integration_Test_Case);
       Result.Add_Test (new Validation_Integration_Test_Case);
       Result.Add_Test (new Hooks_Middleware_Test_Case);

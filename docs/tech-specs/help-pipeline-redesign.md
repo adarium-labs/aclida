@@ -5,7 +5,25 @@
 **Date:** 2026-05-05
 **Status:** Implemented (roadmap HELP-PIPELINE-REDESIGN done)
 
+> **Amendment 2026-10-09 (Track 2, A20 / A22).** The pre-release cleanup
+deleted the legacy help surface this spec kept as a frozen Part 1 leftover:
+`Aclida.CLI.Help.Formatters`, the `Help_Format` / `Help_Template` /
+`Help_Config` / `Help_Text` types, the registry-based `Generate_Help`
+overloads, and the `Format_Argument` / `Format_Option_Or_Flag` / `Format_Flag`
+helpers.  Their by-value 12-31 MB temporaries overflowed an 8 MiB caller stack
+(W2-RL).  W2-RL2 then made the document an **opaque owning handle**
+(`Help_Document` is `limited private`, owns a heap IR, released by
+`Help.Free`), so no caller can put the IR on its stack.  The man(7) / Markdown
+exporters live in `aclida-doc` (ADR-0024/0025).  Wherever this document still
+speaks of `Help.Formatters` as retained, treat it as a historical Part 1
+decision, not the current tree; the affected passages carry inline notes.
+
 ## 1. Overview
+
+> *Historical baseline (2026-05-05): the two-implementation state this
+> specification replaced.  The legacy units named below (`Help.Formatters`,
+> `Help_Text`, `Generate_Help_Internal`) no longer exist — see the
+> Amendment note at the top of this document.*
 
 Aclida currently has **two disconnected help implementations**:
 
@@ -46,7 +64,7 @@ Command IR (existing)  →  Builder  →  Help IR  →  Renderer  →  Plain tex
 
 | Unit | Disposition |
 |---|---|
-| `Aclida.CLI.Help` (`aclida-cli-help.{ads,adb}`) | Rewritten. The IR types live here (or in a new child `Aclida.CLI.Help.Model`). `Section_Kind` is replaced by an enriched enum. `Help_Template`, `Help_Config`, `Default_Template`, `Minimal_Template` are removed (superseded by the section-customization API on `Root_Command`). `Format_Argument`, `Format_Option_Or_Flag`, `Format_Flag`, `Get_Arity_Description` are extracted into the builder/layout helpers. `Extract_Sections` / `Extract_Section` are removed. `Generate_Help` overloads return a plain `String_Type`-backed `Help_Text` produced by the new pipeline. |
+| `Aclida.CLI.Help` (`aclida-cli-help.{ads,adb}`) | Rewritten. The IR types live here (or in a new child `Aclida.CLI.Help.Model`). `Section_Kind` is replaced by an enriched enum. `Help_Template`, `Help_Config`, `Default_Template`, `Minimal_Template` are removed (superseded by the section-customization API on `Root_Command`). `Format_Argument`, `Format_Option_Or_Flag`, `Format_Flag`, `Get_Arity_Description` are extracted into the builder/layout helpers. `Extract_Sections` / `Extract_Section` are removed. `Generate_Help` overloads return a plain `String_Type` produced by the new pipeline (the intermediate `Help_Text` record was dropped). |
 | `Aclida.CLI.Commands.Root_Command` (`aclida-cli-commands-root_command.{ads,adb}`) | `Generate_Help_Internal` is **deleted entirely**. `Generate_Help` overloads become thin wrappers that call the builder + renderer. `Handle_Help` (built-in `help` subcommand) routes through the same pipeline. New section-customization procedures are added to the public spec. The private `Root_Command` record gains fields for the customization state. |
 
 ### Added (new units)
@@ -61,7 +79,7 @@ Command IR (existing)  →  Builder  →  Help IR  →  Renderer  →  Plain tex
 
 | Unit | Why |
 |---|---|
-| `Aclida.CLI.Help.Formatters` (`aclida-cli-help-formatters.{ads,adb}`) | Retained as a frozen but functional surface. The package is left untouched in Part 1 except for a doc comment in its package header stating: *"Part 2 will rewire this package to consume `Help_Document` directly; until then it is a separate code path and the active runtime help (`--help`) bypasses it via `Help.Renderer`."* No `pragma Obsolescent` is applied — the library is pre-release, so deprecation pragmas are unnecessary. |
+| ~~`Aclida.CLI.Help.Formatters` (`aclida-cli-help-formatters.{ads,adb}`)~~ | **Deleted (Track 2 A20).** Part 1 kept it as a frozen separate code path; the pre-release cleanup removed it because its by-value 12-31 MB IR temporaries overflowed an 8 MiB caller stack. The man(7) / Markdown exporters live in `aclida-doc` (ADR-0024/0025); terminal help is `Help.Renderer`. |
 | `Aclida.CLI.Command`, `…Command.Options`, `…Arguments`, `…Environment`, `…Arity` | Read-only Command IR sources; the builder consumes them. |
 
 ### Tests
@@ -223,6 +241,12 @@ type Help_Document is record
 end record;
 ```
 
+> **Updated by W2-RL2 (Track 2 A22).** The record above is now the private
+IR (`Help_Document_IR`, reachable only from `Aclida.CLI.Help`'s private part,
+its child bodies and the internal test seam). The application-visible
+`Help_Document` is a **small limited owning handle** over that heap IR;
+`Help.Builder.Build_Help_Document` allocates it, `Help.Free` releases it.
+
 The IR is **fully self-contained**: once a `Help_Document` is built, neither the renderer nor a section-renderer override needs to touch `Root_Command`, `Command_Registry`, or `Argument_Access`.
 
 ## 4. Interface Design
@@ -276,15 +300,18 @@ All four functions are pure, allocation-free where the host string library permi
 ### 4.2 `Aclida.CLI.Help.Builder` — Command IR → Help IR
 
 ```
-function Build_Help_Document
+procedure Build_Help_Document
   (Root_Cmd   : Root_Command_Access;
    Command_Id : Aclida.CLI.Command.Command_Id;
    Path       : Aclida.CLI.Command.Command_Path;
    Use_Path   : Boolean;
-   Width      : Positive := Default_Terminal_Width)
-   return Help_Document
-with Pre => Natural (Command_Id) <= Cmd.Command_Count (Root_Cmd.Registry);
+   Width      : Positive := Default_Terminal_Width;
+   Document   : in out Help_Document);
 ```
+
+> **Updated by W2-RL2 (Track 2 A22).** The builder no longer returns a
+`Help_Document` by value (it was 12-31 MB); it fills a caller-provided owning
+handle, allocating the heap IR.  `Help.Free` releases the IR exactly once.
 
 The builder enforces every behaviour currently in `Generate_Help_Internal`:
 
@@ -616,10 +643,12 @@ Aclida.CLI.Help.Builder        depends on:  Aclida.CLI.Help, Aclida.CLI.Command,
 Aclida.CLI.Help.Renderer       depends on:  Aclida.CLI.Help, Aclida.CLI.Help.Layout,
                                             (Aclida.CLI.Commands.Root_Command optional, only for overrides)
 Aclida.CLI.Commands.Root_Command depends on: Aclida.CLI.Help, Aclida.CLI.Help.Builder, Aclida.CLI.Help.Renderer
-Aclida.CLI.Help.Formatters     depends on:  Aclida.CLI.Help (legacy types kept until Part 2)
 ```
 
-**No new external dependencies.** anystrings, SPARK.Containers.Formal, gnatprove, sparklib are already in `alire.toml`. `Ada.Strings.Unbounded` use disappears from the active runtime help path (still used in `Help.Formatters` until Part 2).
+> Historical (`Help.Formatters`, deleted A20) is omitted: the unit no longer
+exists in the tree.
+
+**No new external dependencies.** anystrings, SPARK.Containers.Formal, gnatprove, sparklib are already in `alire.toml`. `Ada.Strings.Unbounded` no longer appears on the help path (the legacy `Help.Formatters` that used it was deleted by A20).
 
 ### Circular-dependency note
 
@@ -637,7 +666,7 @@ The new pipeline has **no fallible operations** at runtime once preconditions ar
 
 Section-renderer callbacks (`Section_Renderer_Func`) are user-supplied and may misbehave; the renderer treats `null` returned strings as empty and otherwise trusts the caller. We **do not** wrap user callbacks in exception handlers — consistent with project policy — and document the contract explicitly.
 
-The legacy `Help_Text` record (with `Length` and `Format` fields) is **dropped** in favour of a plain `String_Type` return — aligning the entire help pipeline with ADR-0006 immediately rather than carrying a legacy `String` boundary. Callers that need length use `String_Types.Length`. If the anystrings ecosystem does not yet provide an `Ada.Text_IO` bridge for `String_Type`, that is tracked as a follow-up (§11) and does not block this design.
+The legacy `Help_Text` record (with `Length` and `Format` fields) was **dropped** in Part 1 in favour of a plain `String_Type` return — aligning the entire help pipeline with ADR-0006 immediately rather than carrying a legacy `String` boundary (the retired types were fully deleted by A20). Callers that need length use `String_Types.Length`.
 
 ## 8. Risks and Open Questions
 
@@ -645,12 +674,12 @@ The legacy `Help_Text` record (with `Length` and `Format` fields) is **dropped**
 
 | # | Risk | Mitigation |
 |---|---|---|
-| R1 | **Legacy `Help_Format` enum / `Help.Formatters` divergence.** Removing `Help_Format` from `Aclida.CLI.Help` breaks `Help.Formatters`. | Keep `Help_Format` and `Help_Config` in `Aclida.CLI.Help` for Part 1 (they have no callers in the active runtime path); only `Help_Template`, `Default_Template`, `Minimal_Template`, `Extract_Sections` are removed. `Help.Formatters` keeps compiling against the legacy public surface until Part 2 rewires it. |
+| R1 | **Legacy `Help_Format` enum / `Help.Formatters` divergence.** (Part 1 risk.) | **Resolved by deletion (A20).** The legacy enum and `Help.Formatters` no longer exist; the runtime pipeline is the only help surface. |
 | R2 | **SPARK Gold on `Word_Wrap` / `Render_Definition_List`** depends on `String_Type` proof support; loops over `Length (Text)` may need explicit invariants. | Slice 1 acceptance is Silver; Gold is best-effort. Document any unproved checks in `gnatprove` review and track them on the `gnatprove` skill backlog. |
 | R3 | **Snapshot-test churn** (`aclida_help_tests.adb`, `aclida_root_command_tests.adb`). Two-pass alignment will change column widths versus the hardcoded 24/18. | Slice 7 explicitly allows expectation updates; reviewers verify only that semantic content (section presence, deprecation, env annotation, category grouping, inherited-options behaviour) is preserved. |
 | R4 | **`Section_Renderer_Func` access-to-function** is incompatible with SPARK_Mode. | Isolate dispatch to a single `SPARK_Mode => Off` helper; the rest of `Renderer` stays in SPARK. |
 | R5 | **`FUNC-HELP-004` (custom template support) semantics changes** — from "raw template strings" to "section-level customization". This is a requirement-content change, not a tech-spec choice. | **Resolved** in approval round: STATEMENT replacement text is in §11 and must be applied to `docs/requirements/02-functional.sdoc` as a follow-up. Pre-release, no superseded-requirement bookkeeping needed. |
-| R6 | **Part 2 timing**: `Help.Formatters` produces stale output (legacy renderer) while the runtime path uses the new IR. | Document the divergence in `Help.Formatters` package header. Part 2 (HELP-PIPELINE-EXPORTERS or similar roadmap entry) rewires it to consume `Help_Document`. |
+| R6 | **Part 2 timing**: `Help.Formatters` produced stale output (legacy renderer) while the runtime path uses the new IR. | **Resolved by deletion (A20).** Exporter work now lives in `aclida-doc` (ADR-0024/0025). |
 
 ### Resolved Open Questions
 
@@ -765,7 +794,7 @@ The following capabilities are **deferred to Part 2** (separate roadmap entry) a
 
 - Terminal capability detection (color support, Unicode support).
 - Automatic terminal-width detection: `isatty` probing, reading the `COLUMNS` environment variable, `TIOCGWINSZ` ioctl, dynamic width policy.
-- Rewiring `Help.Formatters` to consume `Help_Document` directly (man-page, markdown, terminal-color exporters).
+- Rewiring `Help.Formatters` to consume `Help_Document` directly (man-page, markdown, terminal-color exporters). *(Historical Part 2 item: `Help.Formatters` was deleted by A20; the exporters now live in `aclida-doc`, ADR-0024/0025.)*
 - Command-IR JSON dumping.
 - Shell-completion changes.
 

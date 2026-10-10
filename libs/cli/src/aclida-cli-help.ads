@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Aclida.CLI.Help - Help Pipeline IR Types and Legacy Compatibility
+--  Aclida.CLI.Help - Help Pipeline IR Types
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -10,41 +10,43 @@
 --  Purpose:
 --    Central type definitions for the help pipeline introduced by
 --    HELP-PIPELINE-REDESIGN.  Defines the typed Intermediate Representation
---    (IR) consumed by Help.Builder and Help.Renderer, plus a compatibility
---    surface retained for Help.Formatters and the legacy test suites.
+--    (IR) consumed by Help.Builder and Help.Renderer.
 --
 --  Responsibilities:
---    * Define Section_Kind enum (14 canonical values â new pipeline IR)
+--    * Define Section_Kind enum (14 canonical values - new pipeline IR)
 --    * Define Annotation, Definition_Entry, Section_Content IR records
---    * Define Section_Group, Help_Section, Help_Document IR records
+--    * Define Section_Group, Help_Section IR records and the opaque,
+--      heap-owning Help_Document handle
 --    * Define Renderer_Func access type (shared by Root_Command and Renderer)
---    * Define Example_Entry, Command_Help_Data (consumed by both paths)
---    * Define Help_Format, Help_Config, Help_Text (legacy compatibility
---      surface used by Help.Formatters and the legacy `Generate_Help` below)
---    * Define Get_Arity_Description, Format_Argument, Format_Option_Or_Flag,
---      Format_Flag (live compatibility helpers: the Builder calls
---      Get_Arity_Description and the legacy test suite covers the rest)
+--    * Define Example_Entry and the example vector shared with Root_Command
+--    * Define Get_Arity_Description and Get_Option_Arity_Description, the
+--      arity-annotation composers consulted by Help.Builder
 --
 --  Design Notes:
---    Legacy types (Help_Format, Help_Config, Help_Text, Command_Help_Data,
---    Example_Entry and the registry-based Generate_Help overload) are a live
---    compatibility renderer, NOT stubs: Generate_Help (aclida-cli-help.adb)
---    renders plain-text, terminal and markdown output from a raw
---    Command_Registry.  It has no production caller -- aclida-doc owns
---    man-page / markdown generation (ADR-0024/0025) and the active root help
---    path is Help.Builder + Help.Renderer.  Retained for Help.Formatters and
---    the legacy test suites; deleting it is a post-release design decision
---    (Track 2 / W2-RH, A7).
+--    The legacy surface (Help.Format Formatters, Help_Format, Help_Template,
+--    Help_Config, Help_Text, the registry-based Generate_Help overloads and
+--    the Format_Argument / Format_Option_Or_Flag / Format_Flag helpers) was
+--    deleted by Track 2 / W2-RL (A20): its by-value 12-31 MB IR temporaries
+--    overflowed an 8 MiB caller stack.  The production path is
+--    Root_Command.Generate_Help -> Help.Builder + Help.Renderer, and the
+--    man-page / Markdown exporters live in aclida-doc (ADR-0024/0025).
 --
---    SPARK note: access types (Renderer_Func) are declared in this package
---    spec.  The SPARK_Mode aspect is applied at the package level; individual
---    declarations that are incompatible with SPARK are isolated in the private
---    section or omitted from proof goals per tech-spec Â§5.
+--    The document type is an opaque limited owning handle (Track 2 / A22):
+--    the 12-31 MB IR lives on the heap behind it, `Help.Free` releases it
+--    exactly once, and the full IR is reachable only from this package's
+--    private part, its child bodies and Aclida.CLI.Help.Test_Seam.
 --
---  External Effects: None (pure type / constant definitions)
---  Thread Safety: Not applicable (type definitions only)
+--    SPARK note: access types (Renderer_Func, the handle's IR pointer) are
+--    declared in this package spec.  The SPARK_Mode aspect is applied at the
+--    package level; individual declarations that are incompatible with SPARK
+--    (Help.Free, the allocation in Help.Builder) are isolated with
+--    SPARK_Mode => Off per tech-spec section 5.
+--
+--  External Effects: Help.Free deallocates the owned IR; type definitions
+--    otherwise have none.
+--  Thread Safety: Not applicable (single-owner handle, type definitions)
 --  SPARK Status: SPARK_Mode => On; Renderer_Func access type is a SPARK_Mode
---    island Off in callers (Help.Renderer) per tech-spec Â§5.
+--    island Off in callers (Help.Renderer) per tech-spec section 5.
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)
@@ -70,8 +72,6 @@ with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
-with Aclida.CLI.Command;
-with Aclida.Defaults;
 with Aclida_Cli_Config;
 with String_Types; use String_Types;
 
@@ -83,7 +83,6 @@ is
 
    package Args renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
-   package Cmd renames Aclida.CLI.Command;
 
    ---------------------------------------------------------------------------
    --  Section Kind Enumeration (14 canonical values)
@@ -103,7 +102,7 @@ is
       Section_Inherited_Options,      --  table of inheritable options from ancestors
       Section_Subcommands,            --  table of subcommands grouped by category
       Section_Topics,                 --  help-only topics (when any) @relation(REQ-TOPIC-005)
-      Section_Environment_Variables,  --  env-name â option summary
+      Section_Environment_Variables,  --  env-name -> option summary
       Section_Exit_Codes,             --  declared exit codes, ascending by code @relation(REQ-EXIT-006)
       Section_Examples,               --  optional examples block (when present)
       Section_See_Also,               --  optional cross-reference block (when present)
@@ -293,7 +292,7 @@ is
 
    type Help_Section is record
       Kind        : Section_Kind;
-      Title       : String_Type;    --  "" â renderer chooses the implicit title
+      Title       : String_Type;    --  "" -> renderer chooses the implicit title
       Description : String_Type;    --  optional pre-list explanatory text
       Visible     : Boolean;        --  Hide_Section flips this to False
       Content     : Section_Content;
@@ -311,16 +310,51 @@ is
 
    Max_Sections : constant := Aclida_Cli_Config.Max_Sections;
 
-   package Section_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Help_Sections_Equal);
+   ---------------------------------------------------------------------------
+   --  Help Document Handle (opaque)  @relation(FUNC-HELP-001)
+   --
+   --  Application-visible type for a help document.  It is a SMALL limited
+   --  handle that owns the heap-allocated IR: an application can neither
+   --  copy it (limited) nor see its components, and cannot declare the
+   --  12-31 MB IR on its stack by accident.  The builder allocates the IR,
+   --  and exactly one Free releases it (Track 2 / A22, W2-RL2).
+   --
+   --  Ownership contract:
+   --    * Build_Help_Document fills the handle and allocates its IR;
+   --    * Free (Document) deallocates the IR and leaves the handle empty,
+   --      so calling it twice is harmless (idempotent);
+   --    * copying a handle is impossible by construction; passing it to
+   --      Builder / Renderer passes the handle, never the IR by copy.
+   --
+   --  The full IR view (Help_Document_IR) is reachable only inside this
+   --  package's body, its child bodies (Builder, Renderer) and the internal
+   --  test seam Aclida.CLI.Help.Test_Seam, which is compiled by the test
+   --  project (libs/cli/tests/src) and is never shipped in the library.
+   --
+   --  The document-sized Section_Vector and its formal-vector instance are
+   --  declared in the private part below (Track 2 / A23, W2-RL-005): an
+   --  application can neither declare nor name them, so a 12-31 MB help
+   --  document cannot be placed on an application stack by accident.
+   ---------------------------------------------------------------------------
 
-   subtype Section_Vector is Section_Vectors.Vector;
+   type Help_Document is limited private;
 
-   type Help_Document is record
-      Sections : Section_Vector (Max_Sections);  --  ordered
-      Width    : Positive;                       --  target rendering width
-      App_Name : String_Type;                    --  carried for renderer convenience
-   end record;
+   --  True when Document owns a built help IR; False for a never-built or
+   --  already-freed handle.  Operations that read the IR (Help.Renderer.
+   --  Render first) declare `Pre => Is_Built (Document)` so an invalid
+   --  handle fails an assertion instead of dereferencing null.
+   --
+   --  @param Document The handle to inspect
+   --  @return True when the handle owns a built IR
+   function Is_Built (Document : Help_Document) return Boolean;
+
+   --  Release the heap IR owned by Document.  Idempotent: a handle with no
+   --  IR (never built, or already freed) is left unchanged, and after the
+   --  call Is_Built (Document) is False (asserted by the release tests).
+   --
+   --  @param Document The owning handle to release
+   procedure Free (Document : in out Help_Document)
+     with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
    --  Renderer Function Type  @relation(FUNC-HELP-004)
@@ -330,14 +364,17 @@ is
    --  (calls the overrides) share the same type without a package cycle.
    --
    --  SPARK note: calls through Renderer_Func are inside SPARK_Mode => Off
-   --  islands in Help.Renderer per tech-spec Â§5 (R4).
+   --  islands in Help.Renderer per tech-spec section 5 (R4).
    ---------------------------------------------------------------------------
 
    type Renderer_Func is access function (Section : Help_Section; Width : Positive) return String_Type;
 
    ---------------------------------------------------------------------------
-   --  Example Entry and Command Help Data
-   --  Retained for the legacy Generate_Help overload used by Help.Formatters.
+   --  Example Entries
+   --
+   --  The example vector is part of the Help IR and is shared with
+   --  Root_Command (Add_Example / Get_Examples).  The production Builder
+   --  renders it into Section_Examples.
    ---------------------------------------------------------------------------
 
    type Example_Entry is record
@@ -366,134 +403,11 @@ is
        To_Latin_1 (Make_Example'Result.Description) = To_Latin_1 (Description)
        and then To_Latin_1 (Make_Example'Result.Command) = To_Latin_1 (Command);
 
-   --  Extended command help data (examples, see-also, extra description).
-   type Command_Help_Data is record
-      Examples   : Example_Vector (Max_Examples);
-      See_Also   : Cmd.Alias_Vector (Cmd.Max_Aliases);
-      Extra_Desc : String_Type;
-   end record;
-
-   function Empty_Help_Data return Command_Help_Data;
-
-   --  Add an example to help data.
-   --  Precondition: the examples vector is not at capacity.
-   procedure Add_Example (Data : in out Command_Help_Data; Description : String_Type; Command : String_Type)
-   with
-     Pre  => Example_Count (Data.Examples) < Max_Examples,
-     Post => Example_Count (Data.Examples) = Example_Count (Data.Examples)'Old + 1;
-
-   --  Add a see-also cross-reference.
-   procedure Add_See_Also (Data : in out Command_Help_Data; Name : String_Type)
-   with Pre => Natural (Cmd.Alias_Vectors.Length (Data.See_Also)) < Cmd.Max_Aliases;
-
-   --  Set the extended description override.
-   procedure Set_Extra_Description (Data : in out Command_Help_Data; Desc : String_Type);
-
    ---------------------------------------------------------------------------
-   --  Legacy Surface â retained for Help.Formatters compatibility
-   --  (Part 2 will remove these types and the registry-based Generate_Help)
-   ---------------------------------------------------------------------------
-
-   --  Help output format.  @relation(FUNC-HELP-002)
-   type Help_Format is (Format_Terminal, Format_Terminal_Color, Format_Man_Page, Format_Markdown);
-
-   --  Template configuration for help layout.
-   --  @relation(FUNC-HELP-004)
-   type Help_Template is record
-      Section_Order    : Section_Vector (Max_Sections);
-      Show_Name        : Boolean;
-      Show_Synopsis    : Boolean;
-      Show_Usage       : Boolean;
-      Show_Description : Boolean;
-      Show_Arguments   : Boolean;
-      Show_Options     : Boolean;
-      Show_Subcommands : Boolean;
-      Show_Examples    : Boolean;
-      Show_See_Also    : Boolean;
-      Terminal_Width   : Positive := Aclida.Defaults.Resolved_Terminal_Width;
-      Indent           : Natural := Aclida.Defaults.Config.Indent;
-      Option_Width     : Natural := Aclida.Defaults.Config.Option_Width;
-      Use_Colors       : Boolean;
-   end record;
-
-   --  Default template with standard section order.
-   function Default_Template return Help_Template
-   with
-     Post =>
-       Default_Template'Result.Show_Name
-       and then Default_Template'Result.Show_Usage
-       and then Default_Template'Result.Show_Options;
-
-   --  Minimal template (name + usage + options only).
-   function Minimal_Template return Help_Template
-   with
-     Post =>
-       Minimal_Template'Result.Show_Name
-       and then Minimal_Template'Result.Show_Usage
-       and then Minimal_Template'Result.Show_Options
-       and then not Minimal_Template'Result.Show_Examples;
-
-   --  Legacy help configuration.
-   type Help_Config is record
-      Format   : Help_Format;
-      Width    : Positive := Aclida.Defaults.Resolved_Terminal_Width;
-      Template : Help_Template;
-   end record;
-
-   --  Default configuration (terminal format, default width).
-   function Default_Config return Help_Config
-   with Post => Default_Config'Result.Format = Format_Terminal;
-
-   --  Create configuration for a specific format.
-   function Make_Config
-     (Format : Help_Format; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Help_Config;
-
-   --  Legacy help text result (returned by legacy Generate_Help).
-   type Help_Text is record
-      Content : String_Type;
-      Length  : Natural;
-      Format  : Help_Format;
-   end record;
-
-   function To_String (Help : Help_Text) return String_Type
-   is (Help.Content);
-
-   function Get_Length (Help : Help_Text) return Natural
-   is (Help.Length);
-
-   function Get_Format (Help : Help_Text) return Help_Format
-   is (Help.Format);
-
-   function Is_Empty (Help : Help_Text) return Boolean
-   is (Help.Length = 0);
-
-   function Empty_Help return Help_Text
-   with Post => Get_Length (Empty_Help'Result) = 0;
-
-   ---------------------------------------------------------------------------
-   --  Legacy registry-based Generate_Help
-   --  Retained for Help.Formatters (aclida-cli-help-formatters.adb) and the
-   --  legacy test suites.  Implemented (plain-text / terminal / markdown),
-   --  not a stub; not on the active Root_Command help path (Help.Builder +
-   --  Help.Renderer).
-   ---------------------------------------------------------------------------
-
-   --  2-argument overload retained for existing callers (integration tests).
-   function Generate_Help (Registry : Cmd.Command_Registry; Cmd_Id : Cmd.Command_Id) return Help_Text
-   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
-
-   function Generate_Help
-     (Registry  : Cmd.Command_Registry;
-      Cmd_Id    : Cmd.Command_Id;
-      Config    : Help_Config;
-      Help_Data : Command_Help_Data := Empty_Help_Data) return Help_Text
-   with Pre => Natural (Cmd_Id) <= Cmd.Command_Count (Registry);
-
-   ---------------------------------------------------------------------------
-   --  Legacy Formatting Helpers
-   --  Retained for aclida-cli-commands-root_command.adb compatibility
-   --  (Get_Arity_Description is referenced in the body outside the deleted
-   --  Generate_Help_Internal block).
+   --  Arity Annotation Composer
+   --
+   --  Consulted by Help.Builder (Get_Option_Arity_Description for options,
+   --  Get_Arity_Description for positionals and environment entities).
    ---------------------------------------------------------------------------
 
    --  Returns human-readable arity description (positional arguments and
@@ -522,27 +436,62 @@ is
    --  @relation(FUNC-HELP-005)
    function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type;
 
-   --  Format a polymorphic argument for help display.  The default part
-   --  reads Args.Get_Default_Display (declared default, else the default
-   --  hint).
-   --  @relation(FUNC-HELP-020)
-   function Format_Argument
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type;
-
-   --  Format an option or flag for help display.  The default part reads
-   --  Args.Get_Default_Display (declared default, else the default hint);
-   --  no bracket or delimiter form is added here.
-   --  @relation(FUNC-HELP-020)
-   function Format_Option_Or_Flag
-     (Arg : Args.Argument_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type;
-
-   --  Format a flag for help display.
-   function Format_Flag
-     (Flag_Arg : Args.Flag_Access; Opt_Width : Natural := Aclida.Defaults.Config.Option_Width) return String_Type;
-
 private
 
-   --  Internal word-wrap helper (accessible to child packages: Help.Formatters).
-   function Wrap_Text (Text : String_Type; Width : Positive; Indent : Natural := 0) return String_Type;
+   ---------------------------------------------------------------------------
+   --  Section vector (private)
+   --
+   --  A Section_Vector holds Max_Sections full Help_Section records: 12 MB on
+   --  the standard backend, 31 MB on vss.  It is the document-sized object
+   --  that must never be declarable by an application, so the formal-vector
+   --  instance and its subtype live here, not in the visible part (Track 2 /
+   --  A23, W2-RL-005).  Only the owning handle, Help.Builder, Help.Renderer
+   --  and the test-project seam can name it.
+   ---------------------------------------------------------------------------
+
+   package Section_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Help_Section, "=" => Help_Sections_Equal);
+
+   subtype Section_Vector is Section_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Full IR (private)
+   --
+   --  The actual document record.  Its size is 12-31 MB depending on the
+   --  anystrings backend, so it only ever lives on the heap; the handle is
+   --  the only application-visible part.  Sections is aliased so the internal
+   --  test seam can hand the public vector type to the tests by reference.
+   ---------------------------------------------------------------------------
+
+   type Help_Document_IR is record
+      Sections : aliased Section_Vector (Max_Sections);  --  ordered
+      Width    : Positive;                               --  target rendering width
+      App_Name : String_Type;                            --  carried for renderer convenience
+   end record;
+
+   type Help_Document_IR_Access is access Help_Document_IR;
+
+   type Help_Document is limited record
+      IR : Help_Document_IR_Access := null;
+   end record;
+
+   --  Live-document counter observed by the internal test seam.  It is
+   --  incremented when the builder allocates an IR and decremented by Free,
+   --  so the exception-safety test can prove no document survives a raising
+   --  section renderer (W2-RL2 R1).
+   Live_Help_Documents : Natural := 0;
+
+   --  Live merged-definition-list counter (Track 2 / A23).  The renderer
+   --  builds one temporary Definition_List per entries section / group to
+   --  merge annotations into the right column; the seam observes the counter
+   --  so the tests can prove the list is released on the normal path and on
+   --  a raising custom section renderer.  The list object is document-group
+   --  sized (tens of KB), so it is heap-allocated and released explicitly.
+   Live_Merged_Lists : Natural := 0;
+
+   procedure Note_Document_Allocated with SPARK_Mode => Off;
+   procedure Note_Document_Freed with SPARK_Mode => Off;
+   procedure Note_Merged_List_Allocated with SPARK_Mode => Off;
+   procedure Note_Merged_List_Freed with SPARK_Mode => Off;
 
 end Aclida.CLI.Help;

@@ -1563,9 +1563,13 @@ package body Aclida_Command_Serialization_Tests is
       --  The existing hidden-exclusion path keeps it out of help output
       --  without modification.
       Cmd.Path_Vectors.Append (Path, Root.Get_Command_Id (R));
-      Doc :=
         Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       Text := Renderer.Render (Doc);
       Assert
         (not Doc_Contains (Text, Ser.Dump_Command_Name),

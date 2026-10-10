@@ -24,6 +24,11 @@
 --    compile-time configuration constant, so limits 1 and 2 are exercised
 --    without a second build configuration.
 --
+--    Since Track 2 / A23 (W2-RL3) this child unit is compiled by the TEST
+--    project (`libs/cli/tests/src`), not shipped in the library; a child unit
+--    compiled in another project still sees its parent's private part, so the
+--    private Builder routine remains reachable for the tests only.
+--
 --  External Effects: None
 --  Thread Safety: Not applicable
 --  SPARK Status: Not applicable (test seam, SPARK_Mode => Off)

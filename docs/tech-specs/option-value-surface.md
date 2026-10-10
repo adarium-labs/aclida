@@ -84,7 +84,7 @@ Design principles:
 | `Aclida.CLI.Parsing.Parser` (SPARK) | `Option_Def.Optional_Value`, `Option_Def.Delimiters`; `Def_*` parameters; bare occurrence; same-element attachment rule; field-counting variadic loop |
 | `Aclida.CLI.Commands.Root_Command` (`.ads/.adb`) | `Add_Option` precondition; registry mirror (`Sync_Option_To_Command`); Step 4 defs and spelling shape; Step 7.4 split / implicit binding; env and provider elements; FUNC-PARSE-023 hint; env-entity IR feed |
 | `Aclida.CLI.Help` / `.Builder` / `.Layout` / `.Renderer` | `Annot_Delimiters`; `[=<META>]` placeholder; default hint |
-| `Aclida.CLI.Help` (legacy `Format_Option_Or_Flag`, `Format_Argument`) | Default hint only (via `Get_Default_Display`) |
+| `Aclida.CLI.Help` (legacy `Format_Option_Or_Flag`, `Format_Argument`, deleted by Track 2 A20) | Default hint only (via `Get_Default_Display`) |
 | `Aclida.CLI.Command.Serialization` | Holder facets, `x-aclida-default-hint` on options and environment entries, real holder minimum |
 | `Aclida.CLI.Completion.Engine` | Word normalisation, attached values, delimiter prefix, bare optional values |
 | `libs/cli/po/aclida_cli.pot`, `docs/tech-specs/i18n.md` §4.6 | 3 new msgids (§4.13) |
@@ -564,7 +564,7 @@ environment entities (`Bind_Env_Entities`) are unchanged: positional-style, no d
   `Annot_Default_Value` path: same envelope, same translation of the envelope, and the hint is
   never passed to the catalogue. The standalone environment section (FUNC-ENV-010) calls
   `Build_Annotations` too, so it is covered.
-- Legacy `Aclida.CLI.Help.Format_Option_Or_Flag` / `Format_Argument` (used by tests only): read
+- Legacy `Aclida.CLI.Help.Format_Option_Or_Flag` / `Format_Argument` (deleted by Track 2 A20; historical note, used by tests only at the time): read
   `Get_Default_Display`. No bracket or delimiter form is added there.
 - The usage line is unchanged.
 

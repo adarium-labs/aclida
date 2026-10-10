@@ -8,7 +8,8 @@
 #   KEEP_PINS=1 tests/scripts/run-all-backends.sh     # leave the manifests pinned
 #
 # Exit codes:
-#   0  every requested backend built and ran with 0 failed assertions / errors
+#   0  every requested backend built and ran with 0 failed assertions / errors,
+#      and its help surface probe (check_help_surface.sh) passed
 #   1  build failed or a backend reported failed assertions or unexpected errors
 #   2  invalid backend name / invocation
 #
@@ -151,6 +152,14 @@ run_backend () {
    fi
 
    printf 'ok: backend %s — %s tests passed\n' "$backend" "$total"
+
+   #  The shipped help surface (Track 2 A23 / A24): an application sees the
+   #  public handle API only — the positive probe must build and render, the
+   #  two negative probes must be rejected by the compiler.
+   if ! "$SCRIPT_DIR/check_help_surface.sh" "$backend"; then
+      printf 'error: backend %s — help surface probe failed\n' "$backend" >&2
+      return 1
+   fi
    return 0
 }
 

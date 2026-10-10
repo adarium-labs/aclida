@@ -128,10 +128,23 @@
 | **Deprecation markers** — `(DEPRECATED)` in help and diagnostics. | Implemented | `FUNC-HELP-008` |
 | **Environment-variable annotations** — `[env: VAR, sensitive, empty value accepted]`. | Implemented | `FUNC-SHELL-002-E`, `FUNC-ENV-011`, `Annot_Env` |
 | **Environment-variables section** — optional standalone section for env-backed options / standalone env entities. | Implemented | `FUNC-ENV-010`, `FUNC-HELP-010`, `Set_Env_Section_In_Help` |
-| **Usage examples** — `Add_Example`, rendered in `Section_Examples`. | Implemented | `FUNC-HELP-003`, `Command_Help_Data` |
-| **See-also cross-references** — `Add_See_Also`. | Implemented | `Command_Help_Data` |
+| **Usage examples** — `Add_Example`, rendered in `Section_Examples`. | Implemented | `FUNC-HELP-003`, `Aclida.CLI.Help.Example_Entry` |
+| **See-also cross-references** — `Add_See_Also`. | Implemented | `Aclida.CLI.Help` (`Section_See_Also`) |
 | **Terminal-width aware rendering** — auto-detect or forced width, wrapping and indentation. | Implemented | `FUNC-HELP-001`, `ADR-0016`, `Aclida.Defaults.Resolved_Terminal_Width` |
 | **Multi-format export** — terminal and terminal-color in the library; man page and Markdown through the external `aclida-doc` tool (`libs/docgen`) reading the Command IR dump. | Implemented | `FUNC-HELP-002`, `ADR-0023`, `ADR-0024`, `ADR-0025` |
+
+> **Legacy help exporter migration (Track 2 A20; opaque handle A22).** The
+> pre-pipeline help surface was deleted: `Aclida.CLI.Help.Formatters`, the
+> `Help_Format` / `Help_Template` / `Help_Config` / `Help_Text` types, the
+> registry-based `Generate_Help` overloads, `Command_Help_Data` and the
+> `Format_Argument` / `Format_Option_Or_Flag` / `Format_Flag` helpers. Their
+> by-value 12-31 MB IR temporaries overflowed an 8 MiB caller stack. Use
+> `Root_Command.Generate_Help`, or `Aclida.CLI.Help.Builder` +
+> `Aclida.CLI.Help.Renderer` over the opaque owning handle
+> `Aclida.CLI.Help.Help_Document`: it is `limited` and small, the builder
+> allocates its heap IR, and `Aclida.CLI.Help.Free` releases it exactly once.
+> An application cannot declare the 12-31 MB IR on its stack. Man/markdown
+> rendering lives in `aclida-doc` (ADR-0024/0025).
 
 ---
 

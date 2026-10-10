@@ -77,6 +77,10 @@ is
    --  Sections with Visible = False are silently skipped.
    --  Per-section renderer overrides in Root (if /= null) take precedence.
    --
+   --  Precondition: Doc must own a built IR (Help.Is_Built).  Rendering a
+   --  never-built or already-freed handle fails the assertion instead of
+   --  dereferencing the null IR (Track 2 / A23, W2-RL3 R6).
+   --
    --  @param Doc   The Help_Document to render
    --  @param Root  Optional root command for per-section override dispatch
    --  @return      Formatted help text as String_Type
@@ -84,11 +88,14 @@ is
 
    function Render
      (Doc : Aclida.CLI.Help.Help_Document; Root : Aclida.CLI.Commands.Root_Command.Root_Command_Access)
-      return String_Type;
+      return String_Type
+   with Pre => Aclida.CLI.Help.Is_Built (Doc);
    --  @relation(FUNC-HELP-001)
 
    --  Convenience overload: render without section-renderer overrides.
+   --  Precondition: Doc must own a built IR (Help.Is_Built).
    --  @relation(FUNC-HELP-001)
-   function Render (Doc : Aclida.CLI.Help.Help_Document) return String_Type;
+   function Render (Doc : Aclida.CLI.Help.Help_Document) return String_Type
+   with Pre => Aclida.CLI.Help.Is_Built (Doc);
 
 end Aclida.CLI.Help.Renderer;

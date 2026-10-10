@@ -22,6 +22,7 @@
 --    @relation(FUNC-HELP-012)
 
 with Ada.Characters.Latin_1;
+with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n.Call_Sites;
@@ -945,9 +946,27 @@ is
      (Entries : Definition_List; Width : Positive; Indent : Natural := 2) return String_Type
    is
       type Merged_List_Ptr is access Definition_List;
-      Merged_Ptr : constant Merged_List_Ptr := new Definition_List (Max_Entries_Per_Section);
+
+      --  Release the temporary merged list exactly once (normal and
+      --  exceptional paths).  It is heap-allocated because it is group-sized
+      --  (Max_Entries_Per_Section Definition_Entry records, tens of KB):
+      --  a stack object would be within budget but the heap keeps the
+      --  renderer's stack frame small, and the release is proven by the
+      --  live-list counter (Track 2 / A23, W2-RL3 R3).
+      procedure Free_Merged_List is new Ada.Unchecked_Deallocation (Definition_List, Merged_List_Ptr);
+
+      Merged_Ptr : Merged_List_Ptr := new Definition_List (Max_Entries_Per_Section);
       E_Count    : constant Natural := Natural (Definition_Vectors.Length (Entries));
+      Result     : String_Type := Empty_String;
+
+      function Render_Merged return String_Type is
+         LW : constant Natural := Lay.Measure_Definition_Width (Merged_Ptr.all, Width);
+      begin
+         return Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Indent);
+      end Render_Merged;
    begin
+      Aclida.CLI.Help.Note_Merged_List_Allocated;
+
       for I in 1 .. E_Count loop
          declare
             Src                      : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
@@ -990,11 +1009,18 @@ is
          end;
       end loop;
 
-      declare
-         LW : constant Natural := Lay.Measure_Definition_Width (Merged_Ptr.all, Width);
-      begin
-         return Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Indent);
-      end;
+      Result := Render_Merged;
+
+      Free_Merged_List (Merged_Ptr);
+      Aclida.CLI.Help.Note_Merged_List_Freed;
+      return Result;
+   exception
+      when others =>
+         if Merged_Ptr /= null then
+            Free_Merged_List (Merged_Ptr);
+            Aclida.CLI.Help.Note_Merged_List_Freed;
+         end if;
+         raise;
    end Render_Entries_With_Annotations;
 
    ---------------------------------------------------------------------------
@@ -1094,7 +1120,7 @@ is
 
    procedure Render_Section
      (Acc          : in out String_Type;
-      Sec          : Help_Section;
+      Sec          : not null access constant Help_Section;
       Width        : Positive;
       Root         : Aclida.CLI.Commands.Root_Command.Root_Command_Access := null;
       Options_Left : Natural := 0)
@@ -1213,13 +1239,14 @@ is
    --  (each group keeps its own width).
    --  @relation(FUNC-HELP-018)
    function Shared_Options_Left_Width (Doc : Aclida.CLI.Help.Help_Document) return Natural is
-      Count       : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Count       : constant Natural := Natural (Section_Vectors.Length (Doc.IR.Sections));
       Has_Section : Boolean := False;
       Result      : Natural := 0;
    begin
       for I in 1 .. Count loop
          declare
-            Sec : constant Help_Section := Section_Vectors.Element (Doc.Sections, I);
+            Sec : constant not null access constant Help_Section :=
+              Section_Vectors.Constant_Reference (Doc.IR.all.Sections, I);
          begin
             if Sec.Visible and then Sec.Kind = Section_Inherited_Options then
                Has_Section := True;
@@ -1233,7 +1260,7 @@ is
                     Natural'Max
                       (Result,
                        Lay.Measure_Definition_Width
-                         (Group_Vectors.Element (Sec.Content.Groups, GI).Entries, Doc.Width));
+                         (Group_Vectors.Element (Sec.Content.Groups, GI).Entries, Doc.IR.Width));
                end loop;
             end if;
          end;
@@ -1246,19 +1273,20 @@ is
       return String_Type
    is
       Acc          : String_Type := Empty_String;
-      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.IR.Sections));
       Options_Left : constant Natural := Shared_Options_Left_Width (Doc);
    begin
       for I in 1 .. Count loop
          declare
-            Sec      : constant Help_Section := Section_Vectors.Element (Doc.Sections, I);
+            Sec      : constant not null access constant Help_Section :=
+              Section_Vectors.Constant_Reference (Doc.IR.all.Sections, I);
             Override : constant Renderer_Func := Root_RC.Get_Section_Renderer (Root, Sec.Kind);
          begin
             if Sec.Visible then
                if Override /= null then
-                  Acc := Acc & Override (Sec, Doc.Width);
+                  Acc := Acc & Override (Sec.all, Doc.IR.Width);
                else
-                  Render_Section (Acc, Sec, Doc.Width, Root, Options_Left);
+                  Render_Section (Acc, Sec, Doc.IR.Width, Root, Options_Left);
                end if;
             end if;
          end;
@@ -1273,14 +1301,15 @@ is
 
    function Render (Doc : Aclida.CLI.Help.Help_Document) return String_Type is
       Acc          : String_Type := Empty_String;
-      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.Sections));
+      Count        : constant Natural := Natural (Section_Vectors.Length (Doc.IR.Sections));
       Options_Left : constant Natural := Shared_Options_Left_Width (Doc);
    begin
       for I in 1 .. Count loop
          declare
-            Sec : constant Help_Section := Section_Vectors.Element (Doc.Sections, I);
+            Sec : constant not null access constant Help_Section :=
+              Section_Vectors.Constant_Reference (Doc.IR.all.Sections, I);
          begin
-            Render_Section (Acc, Sec, Doc.Width, null, Options_Left);
+            Render_Section (Acc, Sec, Doc.IR.Width, null, Options_Left);
          end;
       end loop;
       return Acc;

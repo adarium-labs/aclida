@@ -18,6 +18,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
+with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Execution;
 with Aclida.CLI.Context;
@@ -29,6 +30,7 @@ package body Aclida_Exit_Code_Tests is
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
    package Renderer renames Aclida.CLI.Help.Renderer;
+   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Exec renames Aclida.CLI.Execution;
    package Ctx renames Aclida.CLI.Context;
@@ -575,8 +577,7 @@ package body Aclida_Exit_Code_Tests is
       begin
          Assert (Declared'Length = 5, "Root-installed Style_Plain bundle must expose 5 codes");
          Assert
-           (Declared (1).Code = 0 and then Declared (5).Code = 4,
-            "Bundle must be returned in ascending order 0..4");
+           (Declared (1).Code = 0 and then Declared (5).Code = 4, "Bundle must be returned in ascending order 0..4");
       end;
    end Test_Root_Set_Exit_Code_Style;
 
@@ -626,10 +627,10 @@ package body Aclida_Exit_Code_Tests is
    --  Position of the Section_Exit_Codes section in a built document
    --  (0 when absent).
    function Find_Exit_Section (Doc : Help.Help_Document) return Natural is
-      Count : constant Natural := Natural (Help.Section_Vectors.Length (Doc.Sections));
+      Count : constant Natural := Natural (Doc_Seam.Section_Count (Doc));
    begin
       for Index in 1 .. Count loop
-         if Help.Section_Vectors.Element (Doc.Sections, Index).Kind = Help.Section_Exit_Codes then
+         if Doc_Seam.Section_Reference (Doc, Index).Kind = Help.Section_Exit_Codes then
             return Index;
          end if;
       end loop;
@@ -644,9 +645,13 @@ package body Aclida_Exit_Code_Tests is
       Path : constant Cmd.Command_Path := Root_Path_Of (R);
       Doc  : Help.Help_Document;
    begin
-      Doc :=
         Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       Assert (Find_Exit_Section (Doc) > 0, "Declared exit codes must surface as Section_Exit_Codes in the Help IR");
    end Test_Help_Contains_Exit_Section;
 
@@ -659,11 +664,15 @@ package body Aclida_Exit_Code_Tests is
       Doc  : Help.Help_Document;
       Sec  : Help.Help_Section;
    begin
-      Doc :=
         Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       Assert (Find_Exit_Section (Doc) > 0, "Section must be present before ordering can be checked");
-      Sec := Help.Section_Vectors.Element (Doc.Sections, Find_Exit_Section (Doc));
+      Sec := Doc_Seam.Section_Reference (Doc, Find_Exit_Section (Doc)).all;
       Assert (Sec.Content.Kind = Help.Content_Definition_List, "Exit codes section must be a definition list");
    end Test_Help_Exit_Section_Ordered;
 
@@ -676,9 +685,13 @@ package body Aclida_Exit_Code_Tests is
       Path : constant Cmd.Command_Path := Root_Path_Of (R);
       Doc  : Help.Help_Document;
    begin
-      Doc :=
         Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       Assert
         (Find_Exit_Section (Doc) = 0,
          "No exit code declarations = no Section_Exit_Codes (no auto-injection), keeping existing help stable");
@@ -697,9 +710,13 @@ package body Aclida_Exit_Code_Tests is
       Root.Add_Subcommand (R, Sub, Sub_Id, null);
       Root.Add_Exit_Code (R, Sub_Id, 66, +"Package not found (EX_NOINPUT)");
       --  Build help for the SUBCOMMAND: only its own declared codes are legal.
-      Doc :=
         Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Sub_Id, Path => Root_Path_Of (R), Use_Path => False, Width => 80);
+        (Root_Cmd   => R,
+         Command_Id => Sub_Id,
+         Path       => Root_Path_Of (R),
+         Use_Path   => False,
+         Width      => 80,
+         Document   => Doc);
       Assert (Find_Exit_Section (Doc) > 0, "Subcommand with declared codes must surface its own exit code section");
    end Test_Help_Subcommand_Shows_Own_Only;
 
@@ -736,9 +753,13 @@ package body Aclida_Exit_Code_Tests is
       Doc    : Help.Help_Document;
       Output : Ada.Strings.Unbounded.Unbounded_String;
    begin
-      Doc :=
         Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       Output := Ada.Strings.Unbounded.To_Unbounded_String (To_Latin_1 (Renderer.Render (Doc)));
       Assert
         (Contains (Ada.Strings.Unbounded.To_String (Output), "Exit status:"),
@@ -757,9 +778,13 @@ package body Aclida_Exit_Code_Tests is
       Pos_2  : Natural;
       Pos_4  : Natural;
    begin
-      Doc :=
         Builder.Build_Help_Document
-          (Root_Cmd => R, Command_Id => Root.Get_Command_Id (R), Path => Path, Use_Path => True, Width => 80);
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 80,
+         Document   => Doc);
       Text := Ada.Strings.Unbounded.To_Unbounded_String (To_Latin_1 (Renderer.Render (Doc)));
       Pos_0 := Ada.Strings.Fixed.Index (Ada.Strings.Unbounded.To_String (Text), "Success");
       Pos_2 := Ada.Strings.Fixed.Index (Ada.Strings.Unbounded.To_String (Text), "Usage error");
@@ -858,7 +883,8 @@ package body Aclida_Exit_Code_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Status_Overload_Rejects_Full_Table'Access,
-          AUnit.Format ("Status overload: a full table reports Rejected_Capacity for a new code, Declared for a redeclaration")));  --  @relation(REQ-EXIT-002)
+          AUnit.Format
+            ("Status overload: a full table reports Rejected_Capacity for a new code, Declared for a redeclaration")));  --  @relation(REQ-EXIT-002)
    end Register_Tests;
 
    procedure Test_Is_Reserved_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -905,8 +931,7 @@ package body Aclida_Exit_Code_Tests is
    procedure Test_Sysexits_Declaration_Status (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_7_exit_codes.16 llr_7_exit_codes.7
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
       Status : Cmd.Exit_Code_Declaration_Status;
    begin
       Root.Set_Exit_Code_Style (R, Cmd.Style_Sysexits);
@@ -932,8 +957,7 @@ package body Aclida_Exit_Code_Tests is
       --@covers llr_7_exit_codes.16
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
-      R : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => +"Test app");
+      R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
    begin
       Assert (Cmd.Get_Exit_Code_Style (C) = Cmd.Style_None, "a fresh command installs no style");
       Cmd.Set_Exit_Code_Style (C, Cmd.Style_Plain);
@@ -959,15 +983,13 @@ package body Aclida_Exit_Code_Tests is
          Assert (Status = Cmd.Declared, "filling the table must declare every application code");
       end loop;
       Assert
-        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes,
-         "the table must be exactly full before the capacity check");
+        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes, "the table must be exactly full before the capacity check");
 
       --  A new code on a full table is rejected without changing anything.
       Cmd.Add_Exit_Code (C, 200, +"Overflow", Status);
       Assert (Status = Cmd.Rejected_Capacity, "a new code on a full table must report Rejected_Capacity");
       Assert
-        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes,
-         "a rejected new code must not change the declaration count");
+        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes, "a rejected new code must not change the declaration count");
       Assert (not Cmd.Has_Exit_Code (C, 200), "a rejected new code must not be stored");
 
       --  Redeclaring an existing non-reserved code on a full table still
@@ -975,8 +997,7 @@ package body Aclida_Exit_Code_Tests is
       Cmd.Add_Exit_Code (C, 100, +"Redeclared application code", Status);
       Assert (Status = Cmd.Declared, "redeclaring an existing code on a full table must succeed");
       Assert
-        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes,
-         "a redeclaration must not change the declaration count");
+        (Cmd.Get_Exit_Code_Count (C) = Cmd.Max_Exit_Codes, "a redeclaration must not change the declaration count");
       Assert
         (To_Latin_1 (Cmd.Get_Exit_Code_Entry (C, 1).Description) = "Redeclared application code",
          "a redeclaration must replace the description");

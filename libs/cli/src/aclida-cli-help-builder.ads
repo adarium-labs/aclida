@@ -8,9 +8,12 @@
 --  Package: Aclida.CLI.Help.Builder
 --
 --  Purpose:
---    Pure transformation from the Command IR (Root_Command + Command_Registry)
---    to a self-contained Help_Document value that the renderer can process
---    without further access to Root_Command or Argument_Access.
+--    Transformation from the Command IR (Root_Command + Command_Registry)
+--    into a self-contained help document that the renderer can process
+--    without further access to Root_Command or Argument_Access.  The
+--    document is exposed as an opaque owning handle (Aclida.CLI.Help.
+--    Help_Document): the builder allocates the heap IR, the handle releases
+--    it exactly once (Track 2 / A22).
 --
 --  Responsibilities:
 --    * Assemble all Help_Section records in document order
@@ -44,8 +47,9 @@
 --    that call, so the contract documents the flow instead of duplicating
 --    it.
 --
---  External Effects: None (pure transformation)
---  Thread Safety: Not applicable (pure function)
+--  External Effects: Allocates and owns the help IR on the heap; the
+--    external effect is the allocation, released through the handle.
+--  Thread Safety: Not applicable (single-owner handle)
 --  SPARK Status: SPARK_Mode => On; Bronze/Silver target per tech-spec Â§5.
 --
 --  Requirements Coverage:
@@ -80,7 +84,16 @@ is
    ---------------------------------------------------------------------------
    --  Build_Help_Document  @relation(FUNC-HELP-001)
    --
-   --  Assemble a fully self-contained Help_Document for the given command.
+   --  Assemble a fully self-contained help document for the given command
+   --  into a caller-provided owning handle.
+   --
+   --  The builder allocates the heap IR (12-31 MB) and fills it; the IR is
+   --  never returned by value onto the caller's stack (Track 2 / W2-RL A20,
+   --  opaque handle per A22).  The handle is `limited`: it cannot be copied,
+   --  so ownership stays single.  If Document already owns an IR, the
+   --  builder frees it first, so a recycled handle is valid; on failure the
+   --  handle keeps whatever the failed build left and the caller releases it
+   --  (Root_Command.Generate_Help does so on every path).
    --
    --  The spec `with`s Root_Command directly (no circular dependency:
    --  Root_Command only `with`s Aclida.CLI.Help, never Builder), so the
@@ -92,7 +105,7 @@ is
    --  @param Path       The full command path (for usage line)
    --  @param Use_Path   True: use Path in usage line; False: use command name only
    --  @param Width      Target rendering width (default 80)
-   --  @return           A fully populated Help_Document
+   --  @param Document   The object to fill (cleared first)
    --
    --  Option value surface (ADR-0031): an optional-value option renders
    --  [-c, ]--color[=<COLOR>] (short only: -c[=<VALUE>]); a delimited option
@@ -100,12 +113,14 @@ is
    --  default annotation reads Args.Get_Default_Display (FUNC-HELP-020).
    ---------------------------------------------------------------------------
 
-   function Build_Help_Document
+   procedure Build_Help_Document
      (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
       Command_Id : Cmd.Command_Id;
       Path       : Cmd.Command_Path;
       Use_Path   : Boolean;
-      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width) return Aclida.CLI.Help.Help_Document;
+      Width      : Positive := Aclida.Defaults.Resolved_Terminal_Width;
+      Document   : in out Aclida.CLI.Help.Help_Document)
+   with Post => Aclida.CLI.Help.Is_Built (Document);
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
 
 private
