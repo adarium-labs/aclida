@@ -11,7 +11,7 @@ main before the Track 2 final gate). All tasks run in this worktree
 - [x] ads — oracle-passed (`a2d6b45`; specs -gnatc OK, trace-check-code 0 errors; human interface checkpoint 2026-10-10)
 - [x] test-generation — oracle-passed (`8c78936`; 31 facade routines + 8 MiB nested-renderer probe, 6 test files migrated, 7 negative compile probes + size gate; tests -gnatc OK, trace-check 0 errors; A6 ratifies the .28 trace mapping)
 - [x] example — oracle-passed (`904fae5`; help_demo renderer on the v2 facade, -gnatc OK, golden untouched; human API checkpoint 2026-10-10: natural, continue)
-- [ ] implementation — in-progress
-- [ ] prove — todo (Silver target on the facade query bodies, no new unproved check vs KI-039)
+- [x] implementation — oracle-passed (`f39a966` `f7a4fc1` + follow-up A7/A8 `403811c` `8d4ed45` `18c56c2`; orchestrator re-run: gmake test 0 failures (cli 2055), trace-check-code 0, run-all-backends 5/5 2055 each + 8 negative probes, vss worst public object 3,248 B)
+- [ ] prove — in-progress (Silver target on the facade query bodies, no new unproved check vs KI-039)
 - [ ] validate — todo (+ run-all-backends.sh all 5 with help-surface probes, e2e --all-backends)
 - [ ] review — todo
