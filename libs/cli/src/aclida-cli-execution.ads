@@ -122,9 +122,6 @@ is
       Hooks      : Hks.Hook_Vector (Hks.Max_Total_Hooks);
    end record;
 
-   function Create_Engine return Execution_Engine
-   with Post => Handler_Count (Create_Engine'Result) = 0;
-
    function Handler_Count (Engine : Execution_Engine) return Natural
    is (Natural (Handler_Vectors.Length (Engine.Handlers)));
 
@@ -138,6 +135,9 @@ is
 
    function Middleware_Count (Engine : Execution_Engine) return Natural
    is (Natural (Middleware_Vectors.Length (Engine.Middleware)));
+
+   function Create_Engine return Execution_Engine
+   with Post => Handler_Count (Create_Engine'Result) = 0;
 
    ---------------------------------------------------------------------------
    --  Handler Registration
