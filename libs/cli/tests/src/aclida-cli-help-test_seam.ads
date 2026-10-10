@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Aclida.CLI.Help.Test_Seam - Internal full-IR view for the test suite
+--  Aclida.CLI.Help.Test_Seam - Internal counters and layout fixture for the tests
 --
 --  Copyright (c) 2026 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -9,16 +9,14 @@
 --
 --  Purpose:
 --    Internal seam (same convention as Aclida.CLI.Help.Builder.Test_Seam):
---    it exposes the full IR of an opaque Help_Document handle to the AUnit
---    suite only.  Applications never see the components of the document —
---    they reach help through Root_Command.Generate_Help and custom section
---    renderers (Help_Section).
+--    it exposes the live-allocation counters and a seam-owned layout fixture
+--    to the AUnit suite only.  Applications read a built document through the
+--    public help query facade (llr_12_help.22-24), which replaced the old
+--    by-reference section accessors (ADR-0036).
 --
 --  Responsibilities:
---    * Expose the number of sections and each section by reference (no
---      12-31 MB Section_Vector copy and no exposure of the private
---      Section_Vector type)
---    * Expose the document Width and App_Name
+--    * Own a heap Definition_List the layout tests append entries to and hand
+--      to Help.List_Layout's primitives (which take a private list type)
 --    * Expose the live-document and live-merged-list counters so the release
 --      tests can assert no object survives a raising section renderer
 --
@@ -26,10 +24,9 @@
 --    This package is deliberately undocumented in the user guide, is not
 --    re-exported publicly, and — since Track 2 / A23 (W2-RL3) — is compiled
 --    by the TEST project (`libs/cli/tests/src`), not shipped in the library.
---    It is a child of Aclida.CLI.Help, so it can see the package private part
---    (the full IR record and the private Section_Vectors).  Its visible part
---    names only public types (Help_Section, Help_Document, String_Type), so a
---    `with` of this unit in the test suite needs no private visibility.
+--    It is a child of Aclida.CLI.Help, so its BODY can see the package private
+--    part (the private Definition_List); its visible part names only public
+--    types (Definition_Entry, String_Type, Max_Entries_Per_Section).
 --
 --  External Effects: None
 --  Thread Safety: Not applicable (test seam, single-threaded tests)
@@ -42,28 +39,6 @@ package Aclida.CLI.Help.Test_Seam
   with SPARK_Mode => Off
 is
 
-   --  A section of a built document, by reference (bounded to one section,
-   --  not the whole document).
-   type Help_Section_Access is access constant Aclida.CLI.Help.Help_Section;
-
-   --  Number of sections in a built document.
-   --  @param Document A built (or being-built) document handle
-   --  @return The number of sections
-   function Section_Count (Document : Aclida.CLI.Help.Help_Document) return Natural;
-
-   --  The section at Index, by reference.
-   --  @param Document A built (or being-built) document handle
-   --  @param Index    A section position, 1 .. Section_Count (Document)
-   --  @return The indexed section
-   function Section_Reference
-     (Document : Aclida.CLI.Help.Help_Document; Index : Positive) return Help_Section_Access;
-
-   --  The document's target rendering width.
-   function Width (Document : Aclida.CLI.Help.Help_Document) return Positive;
-
-   --  The program name carried by the document.
-   function App_Name (Document : Aclida.CLI.Help.Help_Document) return String_Type;
-
    --  Number of help IRs currently allocated but not freed.  The builder
    --  increments it, Help.Free decrements it.  A Root_Command.Generate_Help
    --  call, normal or raising, must leave it unchanged.
@@ -74,5 +49,42 @@ is
    --  decrements it when the temporary list is released.  A render, normal
    --  or raising, must leave it unchanged.
    function Live_Merged_List_Count return Natural;
+
+   ---------------------------------------------------------------------------
+   --  Layout fixture
+   --
+   --  A seam-owned heap Definition_List, so the layout tests can exercise
+   --  Help.List_Layout.Measure_Definition_Width / Render_Definition_List over
+   --  a list they build by hand without naming the now-private list type
+   --  (ADR-0036, tech spec section 9.1).
+   ---------------------------------------------------------------------------
+
+   --  Empty the seam-owned list (allocating it on first use).
+   procedure Reset_Layout_Fixture;
+
+   --  Number of entries currently in the fixture.
+   function Layout_Fixture_Count return Natural;
+
+   --  Append an entry to the fixture.
+   --
+   --  @param Item The entry to append
+   procedure Append_Layout_Entry (Item : Aclida.CLI.Help.Definition_Entry)
+   with Pre => Layout_Fixture_Count < Aclida.CLI.Help.Max_Entries_Per_Section;
+
+   --  Help.List_Layout.Measure_Definition_Width over the fixture.
+   --
+   --  @param Width The target rendering width
+   --  @return The measured left-column width, at most Width
+   function Measure_Layout_Fixture (Width : Positive) return Natural
+   with Post => Measure_Layout_Fixture'Result <= Width;
+
+   --  Help.List_Layout.Render_Definition_List over the fixture.
+   --
+   --  @param Left_Width  Measured left-column width
+   --  @param Total_Width Target total rendering width
+   --  @param Indent      Leading indent spaces
+   --  @return The rendered text
+   function Render_Layout_Fixture (Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2)
+      return String_Type;
 
 end Aclida.CLI.Help.Test_Seam;

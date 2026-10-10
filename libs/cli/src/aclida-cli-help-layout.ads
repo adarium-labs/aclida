@@ -8,57 +8,46 @@
 --  Package: Aclida.CLI.Help.Layout
 --
 --  Purpose:
---    Pure, allocation-free layout primitives used by Help.Renderer to
---    format definition lists (option tables, argument tables, subcommand
---    tables) and wrap free-text sections.
+--    Public String_Type wrapping and padding primitives used by
+--    Help.Renderer and available to custom section renderers.
 --
 --  Responsibilities:
---    * Measure the natural left-column width for a definition list
---    * Render a two-pass definition list (measure, then render)
---    * Word-wrap a String_Type with configurable indent
---    * Right-pad a String_Type to a fixed width
+--    * Compute a percentage of a width (Percent_Of)
+--    * Word-wrap a String_Type with configurable indent (Word_Wrap)
+--    * Word-wrap a cell starting at a given column (Hanging_Wrap)
+--    * Wrap free text line by line (Wrap_Lines)
+--    * Right-pad a String_Type to a fixed width (Pad_Right)
 --
 --  Design Notes:
---    All four functions are pure and operate within bounded loops.  They
+--    All five functions are pure and operate within bounded loops.  They
 --    accept and return String_Type (anystrings) per ADR-0006.  They are
---    the primary SPARK verification candidates for this phase: postconditions
---    are stated for Pad_Right (exact length) and Measure_Definition_Width
---    (<= Width).
+--    SPARK verification candidates: postconditions are stated for Pad_Right
+--    (exact length).
 --
---    These primitives replace the hardcoded column widths (24 for options,
---    18 for commands) from the old Generate_Help_Internal monolith.
+--    The definition-list primitives (Measure_Definition_Width,
+--    Render_Definition_List) moved to the private child package
+--    Aclida.CLI.Help.List_Layout by the help extension contract v2
+--    (ADR-0036, design-gate answer A2, llr_12_help.28): they take a 47-121 KB
+--    Definition_List, which must not stay on the public surface.  This
+--    package keeps only the String_Type primitives an application may use.
 --
 --  External Effects: None (pure functions)
 --  Thread Safety: Not applicable (pure functions)
---  SPARK Status: SPARK_Mode => On; Gold target for Pad_Right and
---    Measure_Definition_Width; Silver / Bronze target for Word_Wrap and
---    Render_Definition_List depending on anystrings SPARK ergonomics.
+--  SPARK Status: SPARK_Mode => On; Gold target for Pad_Right; Silver /
+--    Bronze target for the wrapping functions depending on anystrings SPARK
+--    ergonomics.
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)
---    @relation(FUNC-HELP-005)
---    @relation(FUNC-HELP-006)
---    @relation(FUNC-HELP-007)
---    @relation(FUNC-HELP-008)
 --
 --  ADR References:
 --    ADR-0003: SPARK Gold target for core
 --    ADR-0006: Generic string abstraction (String_Type mandate)
+--    ADR-0036: Help extension contract as a pull facade over the owning handle
 
 package Aclida.CLI.Help.Layout
   with SPARK_Mode
 is
-
-   ---------------------------------------------------------------------------
-   --  Measure Definition Width  @relation(FUNC-HELP-001)
-   --
-   --  Compute the natural maximum left-column width for the given definition
-   --  list, capped at Percent_Of (Width, 40) to avoid pathological cases.
-   --
-   --  @param Entries  The definition list to measure
-   --  @param Width    Target rendering width (total)
-   --  @return         Natural left-column width (<= Width)
-   ---------------------------------------------------------------------------
 
    ---------------------------------------------------------------------------
    --  Percent Of  @relation(FUNC-HELP-001)
@@ -75,36 +64,6 @@ is
 
    function Percent_Of (Width : Positive; Percent : Natural) return Natural
    with Pre => Percent <= 100;
-
-   function Measure_Definition_Width (Entries : Aclida.CLI.Help.Definition_List; Width : Positive) return Natural
-   with Post => Measure_Definition_Width'Result <= Width;
-   --  @relation(FUNC-HELP-001)
-
-   ---------------------------------------------------------------------------
-   --  Render Definition List  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006)
-   --                          @relation(FUNC-HELP-007) @relation(FUNC-HELP-008)
-   --
-   --  Two-pass renderer:
-   --    Pass 1: measure column width via Measure_Definition_Width.
-   --    Pass 2: for each entry, render Left_Column padded to Left_Width
-   --            (or wrapped to next line indented by Left_Width if it
-   --            overflows), then Right_Column word-wrapped to the
-   --            remaining width, then annotations on following lines.
-   --
-   --  Hidden entries (Is_Hidden = True) are omitted from output.
-   --
-   --  @param Entries     The definition list to render
-   --  @param Left_Width  Measured left-column width (from Measure_Definition_Width)
-   --  @param Total_Width Target total rendering width
-   --  @param Indent      Leading indent spaces (default 2)
-   --  @return            Rendered text as String_Type (includes trailing LF)
-   ---------------------------------------------------------------------------
-
-   function Render_Definition_List
-     (Entries : Aclida.CLI.Help.Definition_List; Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2)
-      return String_Type;
-   --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006)
-   --  @relation(FUNC-HELP-007) @relation(FUNC-HELP-008)
 
    ---------------------------------------------------------------------------
    --  Word Wrap  @relation(FUNC-HELP-001)

@@ -103,3 +103,40 @@ tasks. The most consequential:
   `Help.Builder.Live_Builder_Allocations`, exposed only through `Help.Builder.Test_Seam` (A5);
 * the probe trace goes through `TRACE_ONLY_TEST_CRATES`;
 * an e2e golden *does* cover `help_demo` (TS §10.1 corrected).
+
+## ADS task — done 2026-10-10
+
+Oracle (`implementation.md` §3.0), all green:
+
+* `libs/cli`: `-gnatc` semantic check of `aclida-cli-help.ads`,
+  `aclida-cli-help-layout.ads`, `aclida-cli-help-list_layout.ads`,
+  `aclida-cli-help-renderer.ads`, `aclida-cli-help-builder.ads`,
+  `aclida-cli-commands-root_command.ads` — exit 0.
+* `libs/cli/tests`: `-gnatc` semantic check of the two seam specs — exit 0
+  (after `alr build --stop-after=generation` generated `config/`).
+* `gmake trace-check-code` — exit 0 (`52 file(s): 0 error(s), 0 warning(s)`).
+* Stale `.adb` bodies are expected until the implementation task (do not build the library).
+
+### `.ads` files and one-line interface summary
+
+| File | Change | Interface summary |
+|---|---|---|
+| `libs/cli/src/aclida-cli-help.ads` | changed | Public pull facade: `Section_Index`/`Group_Index`/`Entry_Index`, `Max_*` bounds, document/section/group/entry queries with `Pre`/`Post`, v2 `Renderer_Func` returning `Aclida.Terminal.Terminal_Buffer`; IR records and `Definition_List`/`Group_List` moved to the private part, `Is_Built` completed there. |
+| `libs/cli/src/aclida-cli-help-list_layout.ads` | new (private child) | `Measure_Definition_Width`, `Render_Definition_List` over the private `Definition_List`. |
+| `libs/cli/src/aclida-cli-help-layout.ads` | changed | Keeps only the public `String_Type` primitives: `Percent_Of`, `Word_Wrap`, `Hanging_Wrap`, `Wrap_Lines`, `Pad_Right`. |
+| `libs/cli/src/aclida-cli-help-renderer.ads` | changed | `Render` overloads unchanged; adds `Render_Section (Doc, Section) return Terminal_Buffer`. |
+| `libs/cli/src/aclida-cli-help-builder.ads` | changed | `Build_Help_Document` unchanged; `Append_Group_Entry` groups formal now `aliased in out`; adds private `Live_Builder_Allocations` + `Note_Builder_Allocated`/`Note_Builder_Freed`. |
+| `libs/cli/src/aclida-cli-commands-root_command.ads` | doc only | `Set_Section_Renderer` comment names the pull contract. |
+| `libs/cli/tests/src/aclida-cli-help-test_seam.ads` | changed | Keeps the two live counters; adds the layout fixture (`Reset_Layout_Fixture`, `Layout_Fixture_Count`, `Append_Layout_Entry`, `Measure_Layout_Fixture`, `Render_Layout_Fixture`); removes the by-reference section accessors. |
+| `libs/cli/tests/src/aclida-cli-help-builder-test_seam.ads` | changed | Replaces `Append_Group_Entry` with the routing fixture (`Reset_Routing_Fixture`, `Route_Entry`, `Routed_Group_Count`, `Routed_Group_At`, `Routed_Entry_At`) and adds `Live_Builder_Allocation_Count`. |
+
+### Notes for the downstream tasks
+
+* `Help.List_Layout` is a `private package`; the test seams are children in the test project, so
+  their **bodies** may name the private `Definition_List`/`Group_List`, not their visible parts.
+* `Help.Builder.Append_Group_Entry`'s `Groups` formal is `aliased in out` (decision P5);
+  `Section_Content.Entries`/`.Groups` are `aliased`.
+* `Is_Built` has no body in `help.adb` any more: it is an expression function in the private
+  part (decision P8). The implementation task deletes the old body.
+* `with Aclida.Terminal;` is added only to `Aclida.CLI.Help` and `Aclida.CLI.Help.Renderer`
+  (the child specs inherit the parent's `use String_Types;`, so they need no `with`).
