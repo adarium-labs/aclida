@@ -1,0 +1,1249 @@
+{
+ "no_assert": [
+  {
+   "file": "aclida_command_serialization_tests.adb",
+   "name": "Test_Identity_And_Structural_Escapes",
+   "line": 1227,
+   "direct_asserts": 0
+  },
+  {
+   "file": "aclida_command_serialization_tests.adb",
+   "name": "Test_Structural_Balance_Multiple_Docs",
+   "line": 1375,
+   "direct_asserts": 0
+  },
+  {
+   "file": "aclida_integration_tests.adb",
+   "name": "Test_Parser_Error_Recovery",
+   "line": 1444,
+   "direct_asserts": 0
+  }
+ ],
+ "vacuous": [
+  {
+   "file": "aclida_conflict_resolution_tests.adb",
+   "name": "Test_Add_Flag_To_Subcommand",
+   "line": 159,
+   "hits": [
+    [
+     "Assert(True)",
+     174
+    ]
+   ]
+  },
+  {
+   "file": "aclida_conflict_resolution_tests.adb",
+   "name": "Test_Add_Option_To_Subcommand",
+   "line": 178,
+   "hits": [
+    [
+     "Assert(True)",
+     189
+    ]
+   ]
+  },
+  {
+   "file": "aclida_conflict_resolution_tests.adb",
+   "name": "Test_Add_Typed_Option_To_Subcommand",
+   "line": 193,
+   "hits": [
+    [
+     "Assert(True)",
+     208
+    ]
+   ]
+  },
+  {
+   "file": "aclida_conflict_resolution_tests.adb",
+   "name": "Test_Root_Only_Flag_Still_Works",
+   "line": 513,
+   "hits": [
+    [
+     "Assert(True)",
+     525
+    ]
+   ]
+  },
+  {
+   "file": "aclida_conflict_resolution_tests.adb",
+   "name": "Test_Root_Only_Option_Still_Works",
+   "line": 529,
+   "hits": [
+    [
+     "Assert(True)",
+     539
+    ]
+   ]
+  },
+  {
+   "file": "aclida_env_tests.adb",
+   "name": "Test_Alias_Registration_Accepted",
+   "line": 376,
+   "hits": [
+    [
+     "Assert(True)",
+     385
+    ]
+   ]
+  },
+  {
+   "file": "aclida_env_tests.adb",
+   "name": "Test_Case_Differing_Alias_Same_Value_Is_No_Op",
+   "line": 389,
+   "hits": [
+    [
+     "Assert(True)",
+     399
+    ]
+   ]
+  },
+  {
+   "file": "aclida_root_command_tests.adb",
+   "name": "Test_Set_Root_Handler",
+   "line": 866,
+   "hits": [
+    [
+     "Assert(True)",
+     875
+    ]
+   ]
+  },
+  {
+   "file": "aclida_root_command_tests.adb",
+   "name": "Test_Set_Subcommand_Handler",
+   "line": 878,
+   "hits": [
+    [
+     "Assert(True)",
+     892
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_Create_Mutually_Exclusive",
+   "line": 81,
+   "hits": [
+    [
+     "Assert(True)",
+     91
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_Create_At_Least_One",
+   "line": 94,
+   "hits": [
+    [
+     "Assert(True)",
+     103
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_Create_Exactly_One",
+   "line": 106,
+   "hits": [
+    [
+     "Assert(True)",
+     117
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_Create_Co_Occurring",
+   "line": 120,
+   "hits": [
+    [
+     "Assert(True)",
+     129
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_Create_Requires_Single",
+   "line": 132,
+   "hits": [
+    [
+     "Assert(True)",
+     141
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_Create_Requires_Multiple",
+   "line": 144,
+   "hits": [
+    [
+     "Assert(True)",
+     154
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_Create_Implies",
+   "line": 157,
+   "hits": [
+    [
+     "Assert(True)",
+     166
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_Create_Conflicts",
+   "line": 169,
+   "hits": [
+    [
+     "Assert(True)",
+     178
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_When_Less_Than_Requires",
+   "line": 220,
+   "hits": [
+    [
+     "Assert(True)",
+     230
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_When_Less_Than_Forbids",
+   "line": 233,
+   "hits": [
+    [
+     "Assert(True)",
+     243
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_When_Greater_Than_Requires",
+   "line": 246,
+   "hits": [
+    [
+     "Assert(True)",
+     256
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_When_Greater_Than_Forbids",
+   "line": 259,
+   "hits": [
+    [
+     "Assert(True)",
+     269
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_When_In_Range_Requires",
+   "line": 272,
+   "hits": [
+    [
+     "Assert(True)",
+     282
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_When_In_Range_Forbids",
+   "line": 285,
+   "hits": [
+    [
+     "Assert(True)",
+     295
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_When_Value_Requires",
+   "line": 327,
+   "hits": [
+    [
+     "Assert(True)",
+     341
+    ]
+   ]
+  },
+  {
+   "file": "aclida_typed_relationships_tests.adb",
+   "name": "Test_When_Value_Forbids",
+   "line": 344,
+   "hits": [
+    [
+     "Assert(True)",
+     355
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_No_Builtin_Regex_Function",
+   "line": 1076,
+   "hits": [
+    [
+     "Assert(True)",
+     1084
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_Constraints_Returns_Builder",
+   "line": 1358,
+   "hits": [
+    [
+     "Assert(True)",
+     1365
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_Builder_Equals_Compiles",
+   "line": 1369,
+   "hits": [
+    [
+     "Assert(True)",
+     1377
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_Builder_Not_Equals_Compiles",
+   "line": 1381,
+   "hits": [
+    [
+     "Assert(True)",
+     1389
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_Builder_One_Of_Compiles",
+   "line": 1393,
+   "hits": [
+    [
+     "Assert(True)",
+     1403
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_Builder_Length_Conditions_Compile",
+   "line": 1407,
+   "hits": [
+    [
+     "Assert(True)",
+     1419
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_Builder_Prefix_Suffix_Contains_Compile",
+   "line": 1423,
+   "hits": [
+    [
+     "Assert(True)",
+     1433
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_Builder_Character_Conditions_Compile",
+   "line": 1437,
+   "hits": [
+    [
+     "Assert(True)",
+     1447
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_Builder_Has_No_Regex_Operation",
+   "line": 1452,
+   "hits": [
+    [
+     "Assert(True)",
+     1460
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_When_Value_Requires_Compiles",
+   "line": 1520,
+   "hits": [
+    [
+     "Assert(True)",
+     1531
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_When_Value_Forbids_Compiles",
+   "line": 1535,
+   "hits": [
+    [
+     "Assert(True)",
+     1546
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_When_Not_Value_Helpers_Compile",
+   "line": 1550,
+   "hits": [
+    [
+     "Assert(True)",
+     1564
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_When_One_Of_Helpers_Compile",
+   "line": 1568,
+   "hits": [
+    [
+     "Assert(True)",
+     1581
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_When_Length_Helpers_Compile",
+   "line": 1585,
+   "hits": [
+    [
+     "Assert(True)",
+     1604
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_When_Starts_With_Helpers_Compile",
+   "line": 1608,
+   "hits": [
+    [
+     "Assert(True)",
+     1620
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_When_Ends_With_Helpers_Compile",
+   "line": 1624,
+   "hits": [
+    [
+     "Assert(True)",
+     1636
+    ]
+   ]
+  },
+  {
+   "file": "aclida_types_constrained_strings_tests.adb",
+   "name": "Test_When_Contains_Helpers_Compile",
+   "line": 1640,
+   "hits": [
+    [
+     "Assert(True)",
+     1652
+    ]
+   ]
+  },
+  {
+   "file": "aclida_value_providers_tests.adb",
+   "name": "Test_Register_Three_Providers",
+   "line": 344,
+   "hits": [
+    [
+     "Assert(True)",
+     360
+    ]
+   ]
+  }
+ ],
+ "exceptions": [
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Test_Install_Without_Shell",
+   "line": 589,
+   "whens": [
+    "others"
+   ],
+   "others_null": false,
+   "handler_has_assert": false,
+   "handler_raises": true,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Test_Other_Exception_Propagates_After_Finalize",
+   "line": 743,
+   "whens": [
+    "Program_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Test_Failing_Finalizer_Keeps_Original_Exception",
+   "line": 785,
+   "whens": [
+    "Program_Error",
+    "others"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Test_Subcommand_Finalize_Program_Error",
+   "line": 900,
+   "whens": [
+    "Program_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Test_Nested_Run_From_Handler_Rejected",
+   "line": 929,
+   "whens": [
+    "Program_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Test_Nested_Run_Raising_Translation_Still_Rejected",
+   "line": 1161,
+   "whens": [
+    "others"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_captured_run_tests.adb",
+   "name": "Test_Failure_Report_Raise_Keeps_Original",
+   "line": 1222,
+   "whens": [
+    "Program_Error",
+    "others"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_cli_hooks_tests.adb",
+   "name": "Test_Total_Hook_Capacity_Contract",
+   "line": 1681,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_cli_prerequisites_tests.adb",
+   "name": "Test_Satisfied_Evaluation_Rejects_Failure_Accessors",
+   "line": 356,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_completion_tests.adb",
+   "name": "Test_Typed_Shell_Argument_Rejects_Unknown",
+   "line": 3219,
+   "whens": [],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_concrete_conditions_effects_tests.adb",
+   "name": "Test_Condition_Combinators_Reject_Null",
+   "line": 373,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Ada.Assertions.Assertion_Error",
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_concrete_conditions_effects_tests.adb",
+   "name": "Test_Effect_Combinators_Reject_Null",
+   "line": 955,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_constrained_enum_alias_tests.adb",
+   "name": "Test_Add_Alias_For_Does_Not_Raise",
+   "line": 109,
+   "whens": [
+    "others"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_constrained_enum_alias_tests.adb",
+   "name": "Test_Alias_Does_Not_Leak_Into_Other_Instantiation",
+   "line": 185,
+   "whens": [
+    "others"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_env_tests.adb",
+   "name": "Test_Mandatory_With_Default_Violates_Precondition",
+   "line": 274,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_env_tests.adb",
+   "name": "Test_Alias_Conflict_Different_Value_Violates_Pre",
+   "line": 403,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_execution_tests.adb",
+   "name": "Test_Result_Accessors_Guard_By_Status",
+   "line": 610,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_help_examples_tests.adb",
+   "name": "Test_Example_Queries_Count_Order_And_Precondition",
+   "line": 135,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Test_Document_Query_On_Unbuilt_Handle_Fails",
+   "line": 390,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Test_Kind_Of_Past_Count_Fails",
+   "line": 428,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Test_Text_Of_On_List_Section_Fails",
+   "line": 584,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_facade_tests.adb",
+   "name": "Test_Raising_Renderer_Leaves_No_Builder_Allocation",
+   "line": 1085,
+   "whens": [
+    "Facade_Renderer_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_pipeline_tests.adb",
+   "name": "Test_Set_Options_Format_Config_Invalid_Config_Raises",
+   "line": 1572,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_pipeline_tests.adb",
+   "name": "Test_Env_Default_Hint_Precondition",
+   "line": 1988,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_help_pipeline_tests.adb",
+   "name": "Test_Generate_Help_Releases_On_Raising_Renderer",
+   "line": 2328,
+   "whens": [
+    "Failure_Renderer_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_pipeline_tests.adb",
+   "name": "Test_Render_Releases_Merged_List_On_Raising_Renderer",
+   "line": 2376,
+   "whens": [
+    "Failure_Renderer_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_pipeline_tests.adb",
+   "name": "Test_Render_Unbuilt_Handle_Assertion",
+   "line": 2407,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_pipeline_tests.adb",
+   "name": "Test_Render_Freed_Handle_Assertion",
+   "line": 2430,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_stack_probe_tests.adb",
+   "name": "Test_Production_Help_Fits_8MiB_Stack",
+   "line": 140,
+   "whens": [
+    "Storage_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_stack_probe_tests.adb",
+   "name": "Test_Builder_Renderer_Handle_Fits_8MiB_Stack",
+   "line": 189,
+   "whens": [
+    "Storage_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_stack_probe_tests.adb",
+   "name": "Test_Custom_Renderer_Fits_8MiB_Stack",
+   "line": 230,
+   "whens": [
+    "Storage_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_tests.adb",
+   "name": "Test_Description_Preserves_Non_Latin1",
+   "line": 570,
+   "whens": [
+    "Ada.IO_Exceptions.Data_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": false,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_topic_tests.adb",
+   "name": "Test_Add_Subcommand_With_Handler_Rejects_Topic",
+   "line": 325,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_topic_tests.adb",
+   "name": "Test_Set_Handler_On_Topic_Rejected",
+   "line": 366,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_help_topic_tests.adb",
+   "name": "Test_Nested_Handler_Registration_Rejects_Topic",
+   "line": 390,
+   "whens": [
+    "Ada.Assertions.Assertion_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_option_delimiter_tests.adb",
+   "name": "Test_Add_Option_Rejects_Inconsistent",
+   "line": 517,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_option_delimiter_tests.adb",
+   "name": "Test_Precondition_Message_Names_The_Fix",
+   "line": 714,
+   "whens": [],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": true
+  },
+  {
+   "file": "aclida_optional_value_tests.adb",
+   "name": "Test_Add_Option_Rejects_Inconsistent_Surface",
+   "line": 475,
+   "whens": [
+    "Ada.Assertions.Assertion_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_typed_env_vars_tests.adb",
+   "name": "Test_Bool_Numeric_Disabled_Does_Not_Accept_One",
+   "line": 796,
+   "whens": [
+    "others"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_enumerations_tests.adb",
+   "name": "Test_Parse_Invalid_Enum",
+   "line": 180,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_enumerations_tests.adb",
+   "name": "Test_Custom_Validator_Failure",
+   "line": 342,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_fixed_point_tests.adb",
+   "name": "Test_Parse_Invalid_Currency_Out_Of_Range",
+   "line": 149,
+   "whens": [
+    "Constraint_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_fixed_point_tests.adb",
+   "name": "Test_Parse_Invalid_Currency_Not_Number",
+   "line": 176,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_fixed_point_tests.adb",
+   "name": "Test_Custom_Validator_Failure",
+   "line": 330,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_fixed_point_tests.adb",
+   "name": "Test_Duration_Range",
+   "line": 375,
+   "whens": [
+    "Constraint_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_floats_tests.adb",
+   "name": "Test_Parse_Invalid_Temp_Out_Of_Range",
+   "line": 161,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_floats_tests.adb",
+   "name": "Test_Parse_Invalid_Temp_Not_Number",
+   "line": 177,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_floats_tests.adb",
+   "name": "Test_Custom_Validator_Failure",
+   "line": 324,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_floats_tests.adb",
+   "name": "Test_Percentage_Range",
+   "line": 369,
+   "whens": [
+    "Constraint_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_integers_tests.adb",
+   "name": "Test_Parse_Invalid_Port_Out_Of_Range",
+   "line": 153,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_integers_tests.adb",
+   "name": "Test_Parse_Invalid_Port_Not_Number",
+   "line": 168,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_integers_tests.adb",
+   "name": "Test_Custom_Validator_Failure",
+   "line": 340,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_integers_tests.adb",
+   "name": "Test_Multiple_Validators",
+   "line": 357,
+   "whens": [
+    "Constraint_Error",
+    "Constraint_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_integers_tests.adb",
+   "name": "Test_Type_Validator",
+   "line": 403,
+   "whens": [
+    "Constraint_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_integers_tests.adb",
+   "name": "Test_Negative_Values",
+   "line": 463,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_modular_tests.adb",
+   "name": "Test_Parse_Invalid_Hash_Negative",
+   "line": 165,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_modular_tests.adb",
+   "name": "Test_Parse_Invalid_Hash_Too_Large",
+   "line": 180,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_modular_tests.adb",
+   "name": "Test_Parse_Invalid_Hash_Not_Number",
+   "line": 196,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_modular_tests.adb",
+   "name": "Test_Custom_Validator_Failure",
+   "line": 343,
+   "whens": [
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  },
+  {
+   "file": "aclida_types_constrained_modular_tests.adb",
+   "name": "Test_Byte_Range",
+   "line": 386,
+   "whens": [
+    "Constraint_Error",
+    "Constraint_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": true,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  }
+ ],
+ "expected_exception_suspects": [
+  {
+   "file": "aclida_help_tests.adb",
+   "name": "Test_Description_Preserves_Non_Latin1",
+   "line": 570,
+   "whens": [
+    "Ada.IO_Exceptions.Data_Error"
+   ],
+   "others_null": false,
+   "handler_has_assert": false,
+   "handler_raises": false,
+   "try_has_assert_false": false
+  }
+ ],
+ "asserts_only_via_helper": 73
+}
