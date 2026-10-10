@@ -22,13 +22,28 @@ the Track 1 gate decisions (questions.md). Status per line:
   `Run_Core` handler → W2; W4-T1 PTY harness; post-release encapsulation item
   (`Command`, `Parse_Tree`); N2 → Track 3; N7 → W5; test-crate style warnings
   → W3/W4.
-- [ ] W2 — validation, hooks, help/help-generation review — gate: 3/3
-  reviewers DO NOT SHIP (baseline `3810de6`), 39 findings → `W2-triage.md`
-  (12 clusters C1-C12). P1 batches in-progress: W2-RA (C1, C4, C8, C9, C11
-  hooks), W2-RB (C2, C6, C7, C10 validation), W2-RC (C5, C12 help), W2-RD
-  (`Run_Core` handler, A1 (3)). Human gate: Q7 (C3 — llr_9_val.17 vs
-  ADR-0030) + P2 T1-T11 + P3 N1-N6.
-- [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on W2 merge
+- [x] W2 — validation, hooks, help/help-generation review — oracle-passed
+  2026-10-10. 3/3 reviewers DO NOT SHIP (baseline `3810de6`), 39 findings →
+  `W2-triage.md` (C1-C12); human gates A7-A24 (`questions.md`). Closed lines,
+  each re-reviewed SHIPS by a fresh Terra: hooks (W2-RA, RA2), validation
+  (W2-Q7, RB, RG, RJ, RJ2, RJ3 text), prerequisite i18n (W2-RE), run core
+  (W2-RD … RD5: nested `Run` rejected, A15 / A17), help (W2-RC … RC3, RH,
+  RH2), outcome records (W2-RI, RI2), legacy help removal + opaque owning
+  help handle + private IR + test seams in the test project (W2-RL … RL4,
+  A20-A24). Integrated on `track2/w2-integration` (NOT main; `b1a3e88`;
+  W2-INT and W2-INT2 merge reviews SHIPS): 5 backends 2022/2022 each + help
+  surface probes, e2e 136 ok / 4 skip under both TERM (all backends), 35
+  examples build, `gmake test` (cli, docgen, style, reflow, common, terminal),
+  validate-reqs (1 warning W-RS3), trace-check, check-workflow, `.pot`; proof
+  error set unchanged (KI-039). Carried: P2 RRA3-F1, RRG-F1, W-RS3; KI-040
+  (custom-renderer `Help_Section` / `Definition_List` by value) → design
+  episode below; post-release: per-run argument storage (full `Run`
+  re-entrancy, A15).
+- [ ] DESIGN — help extension contract v2 (human-scheduled, A23): architecture
+  task → tech-spec amendment + ADR (Option B pull facade, optional streaming
+  into an `aliased in out Terminal` sink); HUMAN GATE on the ADR before any
+  implementation; must land before W3 — in progress
+- [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — blocked on the DESIGN episode
 - [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
 - [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) — blocked on W4 merge
 - [ ] final — consolidated report + STATUS/CHANGELOG refresh, human merge gate — blocked on W5
