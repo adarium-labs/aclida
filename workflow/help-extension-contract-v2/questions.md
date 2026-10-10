@@ -55,3 +55,13 @@ property only (nothing for the trace gate to tie the probe to).
 Recommendation: yes, add it (the `llr` task would author it after the gate).
 
 A4: yes — add the derived LLR under `hlr_4_cli_help.2`; ADR-0036 approved for implementation with A1-A4 (human design gate, 2026-10-10).
+
+## Q5 [orchestrator] — LLR gate and the observable for llr_12_help.29
+The llr task (`202847c`) added llr_12_help.21-.29 and amended .1, .3, .4-.7, .14-.16, .20 and
+llr_17_env.19/.20. Approve? And how does a test observe llr_12_help.29 (no builder temporary
+outlives the build): (a) a live-allocation counter in the builder, exposed only through the
+test-project seam (Live_Help_Documents / Live_Merged_Lists pattern); (b) `leaks --atExit` in
+validate (macOS only).
+
+A5: statements approved (human LLR gate, 2026-10-10); llr_12_help.29 observable = (a) builder
+live-allocation counter, exposed only through the test-project seam.
