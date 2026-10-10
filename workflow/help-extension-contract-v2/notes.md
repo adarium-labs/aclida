@@ -7,75 +7,64 @@ track2/w2-review:workflow/track2-review-campaign/questions.md`): runs BEFORE Tra
 W3's test audit targets the final API shape. Output: a tech-spec amendment + an ADR (status
 Proposed). HUMAN GATE on the ADR before any implementation.
 
-## Problem
+tech_spec_path: docs/tech-specs/help-extension-contract-v2.md
 
-The help custom-renderer extension contract passes large objects by value:
-`Aclida.CLI.Help.Renderer_Func` takes `Section : Help_Section` and `Help.Layout` takes
-`Definition_List` values. Measured sizes (public-API probe, W2-RL3 re-review):
-`Help_Section` / `Group_List` 754,624 B (standard, wide_string, wide_wide_string), 951,776 B
-(uxstring), 1,936,448 B (vss); `Definition_List` 47,112 B (standard) … 120,840 B (vss).
-By-reference passing of these by-copy types is GNAT behavior, not an Ada guarantee. Recorded as
-KI-040 in `docs/known-issues.md`. The project is AoRTE by design (no run-time error by
-construction; callers prove contracts) — a stack-sized object in a public extension contract is
-the last open instance after Track 2 W2 removed every other one.
+## Architecture task — done 2026-10-10 (awaiting the human gate)
 
-Current state after W2 (read the code, not only this note): `Help_Document` is a small
-`limited private` owning handle (`Is_Built`, `Free`; Builder allocates; Renderer has
-`Pre => Is_Built`); the IR record and `Section_Vector` are in the private part of
-`Aclida.CLI.Help`; test seams are child units compiled from `libs/cli/tests/src`;
-`Root_Command.Generate_Help_Core` heap-allocates and releases on every path; compile probes
-`libs/cli/tests/scripts/check_help_surface.sh` run in `run-all-backends.sh`; 8 MiB stack probes
-(`aclida_help_stack_probe_tests.adb`). History: `workflow/track2-review-campaign/W2-RL-report.md`
-(W2-RL … RL4) and `W2-RC-report.md` (overflow policy, `Is_Overflow`).
+Outputs (all documentation, no Ada written):
 
-## Direction chosen by the human (to design, not to re-litigate)
+* `docs/tech-specs/help-extension-contract-v2.md` — the design (six decisions in §0, survey
+  with file citations in §3, accessor surface with SPARK contracts in §5, seams / probes / test
+  migration in §9, `help_demo` and docs migration in §10, open questions OQ1–OQ4 in §12).
+* `docs/adr/0036-help-extension-pull-facade.md` — status proposed; indexed in
+  `docs/adr/README.md`; reciprocal links added to ADR-0019 (`Extended by`) and ADR-0013
+  (`Amended by`).
+* `docs/tech-specs/help-pipeline-redesign.md` — amendment note (2026-10-10) pointing here.
+* `docs/architecture/03-building-blocks.md` — Help block: v2 units in the tree and a
+  "Planned (ADR-0036, proposed)" surface block.
+* `docs/known-issues.md` — KI-040 status + design paragraph.
+* `workflow/help-extension-contract-v2/questions.md` — the structural open questions
+  (OQ1 emission, OQ2 Layout, OQ3 builder-temporaries scope, OQ4 8 KiB LLR) for the gate.
 
-Option B — pull facade à la picocli: the custom-renderer callback receives the
-`Help_Document` handle + a `Section_Kind` (or section identity) and PULLS content through
-SPARK traversal-function accessors (counts, indexed / cursor reads, small records); no copy
-ever exceeds ~8 KB. Optionally composed with streaming emission into an
-`aliased in out Aclida.Terminal.Terminal` sink (the pattern of the injected-sink `Run` overload,
-FUNC-CMD-022; `Terminal_Buffer` is already the styled-ready path) instead of returning a
-`String_Type`. Pre-release: breaking the extension contract is free (migration note in
-`docs/features.md`).
+Oracle: `test -f docs/tech-specs/help-extension-contract-v2.md && gmake build` — build exit 0
+on this tree (no Ada changed).
 
-Evidence base (human cross-framework survey, to be confirmed / cited in the tech spec's survey
-section from `/Users/heziode/workspaces/Ada/aclida-next/existing/frameworks/` — read-only, NOT
-in this worktree): none of clap, cobra, click, picocli, optparse-applicative passes a full
-section by value to an extension; the two converging patterns are facade-over-live-model
-(picocli `Help` / `IHelpSectionRenderer` receiving the `Help` object) and incremental emission
-(click `HelpFormatter.write_*`, clap `StyledStr` builder, cobra templates).
+## Hand-over to the next tasks (once the gate approves)
 
-Root causes to address or explicitly bound (for the record): inline bounded formal vectors
-nested in value records (32768 `Annotations` inline-encoded); discriminated records paying the
-heaviest variant; the backend ×16 factor (vss) multiplying through nesting; by-value contracts;
-shipped test seams (fixed in W2-RL3).
+* **Chain suggestion:** `llr` (decision notes on `llr_12_help.1` / `.3`, plus the OQ4 derived
+  statement if accepted) → `plan` → `ads` → `test-generation` → `example` (`help_demo`) →
+  `implementation` → `validate` → `review`. The `prove` task is optional: `libs/cli` is red
+  (KI-039); the acceptance is "no new unproved check on the new units".
+* **String handling changes:** yes — new `String_Type` accessors and a `Terminal_Buffer`
+  return; the implementation gate must run `run-all-backends.sh` on all five backends (the
+  compile probe size gate is per backend).
+* **Files the `ads` task touches:** `libs/cli/src/aclida-cli-help.ads` (facade, `Renderer_Func`
+  v2, IR to the private part), new `libs/cli/src/aclida-cli-help-list_layout.ads` (private
+  child), `libs/cli/src/aclida-cli-help-layout.ads` (two primitives removed),
+  `libs/cli/src/aclida-cli-help-renderer.ads` (`Render_Section`), `libs/cli/src/
+  aclida-cli-commands-root_command.ads` (doc comment of `Set_Section_Renderer` only), and the
+  two test-project seams `libs/cli/tests/src/aclida-cli-help-test_seam.ads` /
+  `aclida-cli-help-builder-test_seam.ads` (fixtures, tech spec §9.1).
+* **Test migration map:** tech spec §9.2 (file + line ranges in the current tree).
+* **Probes:** tech spec §9.3 (nested-callback 8 MiB probe) and §9.4 (size gate + five new
+  negative probes; `check_help_surface.sh` `run_negative` to accept a marker list).
+* **Example:** `libs/cli/examples/help_demo/src/help_demo_scenarios.adb:201-262`, sketch in
+  tech spec §10.1; no e2e golden covers `help_demo`.
+* **Docs at implementation:** `docs/features.md` row 123 + migration note (outline in tech spec
+  §10.2); KI-040 → fixed; arc42 "Planned" block → current; ADR-0036 → accepted.
 
-## Design questions the tech spec must settle (beyond the task's six decisions)
+## Findings for the record
 
-- The accessor surface: which queries (section kind / title / description, group count, group
-  title, entry count, entry columns, annotations, free text, examples, …), each returning at
-  most ~8 KB, proof-friendly (SPARK `Pre` on indices / `Is_Built`, `Post` where useful).
-- Handle lifetime inside a callback: the callback must not be able to free / rebuild the
-  document it is reading (limited handle passed `in`? a separate read-only view type?).
-- Emission: `String_Type` return vs streaming into a `Terminal` sink; styled output, width,
-  capability gating (ADR-0019), interaction with `Help.Layout` (whose by-value
-  `Definition_List` API is also in KI-040 scope: public or internal after v2?).
-- The fate of `Help_Section` as a public type (removed from the public surface? kept as a small
-  descriptor?), and of `Group_List` / `Definition_List`.
-- Migration of the `help_demo` example's custom renderer
-  (`libs/cli/examples/help_demo/src/help_demo_scenarios.adb`, `Ascii_Box_Description_Renderer`)
-  and of the tests.
-- Stack-probe strategy for nested callbacks (8 MiB, every backend) and the compile-probe update
-  (`check_help_surface.sh`).
-- Whether any IR size reduction (heap-backed or smaller inline capacities) is also needed, or
-  whether the facade makes the internal sizes irrelevant to applications.
-
-LLRs to read: `requirements/llr/llr_12_help.yaml` (help pipeline, custom sections), and any LLR
-whose `implemented_by` names `Aclida.CLI.Help*`. ADRs to read: help-related (grep `docs/adr`
-for Help / renderer / section), ADR-0019 (terminal output), ADR-0013 (Run / injected sinks).
-Tech specs: `docs/tech-specs/help-pipeline-redesign.md` (the spec to amend),
-`help-styles-defaults.md`, `help-topics.md`.
-
-tech_spec_path: docs/tech-specs/help-pipeline-redesign.md (amendment; or a new
-docs/tech-specs/help-extension-contract-v2.md that the amendment points to — architect's choice)
+* **Builder temporaries are never released** (static reading): `libs/cli/src/
+  aclida-cli-help-builder.adb` allocates every section, group list, definition list, registry
+  copy and command copy with `new` through local access types (`:690-706`, `:720-735`,
+  `:838-890`, `:1614-1617`, `:1626-1637`, …), copies the designated object out, and
+  instantiates no `Ada.Unchecked_Deallocation`. Roughly 2 × 754 KB per section per `--help`
+  on `standard` (≈ 50 MB per render on `vss`). Not measured in this session (the session's
+  shell blocks `leaks` and `time`); the one-line check is
+  `leaks --atExit -- libs/cli/examples/help_demo/bin/help_demo` (binary built, seven renders).
+  Routed to OQ3 (recommended: fix inside v2 by in-place construction, tech spec §5.10).
+* **`aclida_reflow` is not a dependency of `aclida_cli`** (`libs/cli/alire.toml`); that is why
+  `Help.Layout`'s `String_Type` primitives stay public (OQ2).
+* **`Section_Custom` is never built** today (only the filler value of `Section_Order_Storage`),
+  so every kind occurs at most once per document; the facade uses positions anyway (§4.2).

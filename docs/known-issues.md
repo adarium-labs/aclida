@@ -12,7 +12,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
-| KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | open, post-release (W2-RL-007) |
+| KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | open; design done (ADR-0036 proposed, `help-extension-contract-v2.md`), implementation pending the human gate |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -460,3 +460,15 @@ to one section/group.
 W2 closes and before W3: an architecture task producing a tech-spec amendment
 plus an ADR, with a human gate, covering by-reference section/definition
 access and any custom-renderer signature change.
+
+**Design (2026-10-10, human gate pending).**  The episode produced
+`docs/tech-specs/help-extension-contract-v2.md` and ADR-0036 (proposed):
+the callback becomes `(Document : Help_Document; Section : Section_Index)
+return Aclida.Terminal.Terminal_Buffer` and pulls the section through
+contracted query functions; `Help_Section`, `Group_List` and
+`Definition_List` become private; a compile probe asserts every public help
+type is at most 8 KiB on every backend.  The episode also found, by static
+reading, that `Help.Builder` never releases the section / list / registry
+temporaries it allocates with `new` (no `Unchecked_Deallocation` in the
+unit; tech spec §5.10, open question OQ3) — to be confirmed with
+`leaks --atExit` on `help_demo` by the task that touches the builder.

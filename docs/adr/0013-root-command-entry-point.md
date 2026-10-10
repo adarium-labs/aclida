@@ -2,8 +2,9 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads); amended 2026-10-09 (nested Run unsupported); amended 2026-10-09 (nested rejection state-free and untranslated, A17)
+* Date: 2025-01-07; amended 2026-10-06 (built-in sub-commands, Run overloads); amended 2026-10-09 (nested Run unsupported); amended 2026-10-09 (nested rejection state-free and untranslated, A17); amended 2026-10-10 (amended by ADR-0036)
 * Supersedes: ADR-0002 (command definition)
+* Amended by: ADR-0036 (§ Root_Command Features — `Set_Section_Renderer`'s callback receives the `Help_Document` handle and a section position instead of a `Help_Section` value; proposed)
 
 ## Context and Problem Statement
 

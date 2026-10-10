@@ -2,7 +2,8 @@
 
 * Status: accepted
 * Deciders: Project maintainers
-* Date: 2026-06-20 (proposed); accepted 2026-06-25; implemented 2026-06-26 (T8 Phase 2a + T8b + T8c + T8d, commits 91b54c5, c932fdb, 742e22f, 8559f06, 799a0fc, 517aaf4); amended 2026-10-06 (Text_IO exceptions, Style.Render); amended 2026-10-09 (the legacy `Help.Formatters` file cited below was deleted by Track 2 W2-RL, A20)
+* Date: 2026-06-20 (proposed); accepted 2026-06-25; implemented 2026-06-26 (T8 Phase 2a + T8b + T8c + T8d, commits 91b54c5, c932fdb, 742e22f, 8559f06, 799a0fc, 517aaf4); amended 2026-10-06 (Text_IO exceptions, Style.Render); amended 2026-10-09 (the legacy `Help.Formatters` file cited below was deleted by Track 2 W2-RL, A20); amended 2026-10-10 (extended by ADR-0036)
+* Extended by: ADR-0036 (§ Decision Outcome — the help custom-section-renderer callback returns a `Terminal_Buffer`; the Option C rejection is reaffirmed for that extension contract; proposed)
 
 ## Context and Problem Statement
 
