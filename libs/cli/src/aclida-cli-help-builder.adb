@@ -1127,15 +1127,15 @@ is
             --  Usage examples: command line verbatim, description as
             --  application text (§4.6.J).  @relation(FUNC-HELP-019)
             declare
-               Examples : constant Example_Vector := Root.Get_Examples (Root_Cmd, Cmd_Id);
+               N : constant Natural := Root.Example_Count (Root_Cmd, Cmd_Id);
             begin
-               if Example_Count (Examples) = 0 then
+               if N = 0 then
                   Sec.Visible := False;
                   return;
                end if;
-               for I in 1 .. Example_Count (Examples) loop
+               for I in 1 .. N loop
                   declare
-                     Ex : constant Example_Entry := Example_Vectors.Element (Examples, I);
+                     Ex : constant Example_Entry := Root.Example_At (Root_Cmd, Cmd_Id, I);
                      E  : Definition_Entry;
                   begin
                      E.Left_Column := Ex.Command;

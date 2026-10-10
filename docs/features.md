@@ -161,7 +161,10 @@
 > longer public; `Help.Layout` keeps the `String_Type` primitives
 > (`Word_Wrap`, `Hanging_Wrap`, `Wrap_Lines`, `Pad_Right`, `Percent_Of`) and
 > the list primitives live in the private child `Help.List_Layout`. The handle
-> is valid for the duration of the callback only.
+> is valid for the duration of the callback only. Usage examples are read
+> back one at a time through `Root_Command.Example_Count` / `Example_At`;
+> `Root_Command.Get_Examples` and the public `Example_Vector` are gone (A8,
+> `llr_12_help.18` / `.27`).
 
 ---
 

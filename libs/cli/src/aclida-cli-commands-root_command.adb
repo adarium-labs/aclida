@@ -1873,22 +1873,42 @@ package body Aclida.CLI.Commands.Root_Command is
    --  Usage Examples  @relation(FUNC-HELP-019)
    ---------------------------------------------------------------------------
 
-   function Get_Examples
-     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Aclida.CLI.Help.Example_Vector
-   is
-      Result : Aclida.CLI.Help.Example_Vector (Aclida.CLI.Help.Max_Examples);
+   function Example_Count (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id) return Natural is
+      Result : Natural := 0;
    begin
       for I in 1 .. Natural (Command_Example_Vectors.Length (Root.Examples)) loop
          declare
             E : constant Command_Example := Command_Example_Vectors.Element (Root.Examples, I);
          begin
             if E.Command_Id = Cmd.Command_Id_Extended (Id) then
-               Aclida.CLI.Help.Example_Vectors.Append (Result, E.Example);
+               Result := Result + 1;
             end if;
          end;
       end loop;
       return Result;
-   end Get_Examples;
+   end Example_Count;
+
+   function Example_At
+     (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Position : Positive)
+      return Aclida.CLI.Help.Example_Entry
+   is
+      Seen : Natural := 0;
+   begin
+      for I in 1 .. Natural (Command_Example_Vectors.Length (Root.Examples)) loop
+         declare
+            E : constant Command_Example := Command_Example_Vectors.Element (Root.Examples, I);
+         begin
+            if E.Command_Id = Cmd.Command_Id_Extended (Id) then
+               Seen := Seen + 1;
+               if Seen = Position then
+                  return E.Example;
+               end if;
+            end if;
+         end;
+      end loop;
+      --  Unreachable under the precondition Position <= Example_Count (Root, Id).
+      raise Program_Error;
+   end Example_At;
 
    procedure Add_Example
      (Root : Root_Command_Access; Id : Aclida.CLI.Command.Command_Id; Example : Aclida.CLI.Help.Example_Entry) is
