@@ -104,3 +104,16 @@ Serena MCP tools for everything Serena can handle (`initial_instructions` once,
 `find_referencing_symbols` instead of grep for usages, `replace_symbol_body` /
 `insert_after_symbol` / `replace_content` for edits, `get_diagnostics_for_file` before
 building); plain file tools only for builds, git, goldens, non-code files. Faster agents.
+
+## State 2026-10-10 (evening) — help contract v2 done, merging
+
+- `help-extension-contract-v2` (DESIGN episode, A23; ADR-0036 accepted) complete on
+  `track2/help-contract-v2` head `c11e286`: chain architecture → llr → plan → ads →
+  test-generation → example → implementation (+ follow-up A7/A8) → prove (Silver on the facade)
+  → validate (A9: `gmake report` red pre-existing → W2-COV) → review SHIPS (2 P2 fixed
+  `3319ef2`, re-review SHIPS). Run state in `workflow/help-extension-contract-v2/` on that branch.
+- W2-INT3 (merge into `track2/w2-integration` + full gate) running with integration agent
+  15b46244.
+- Next: W2-COV (fix the SPARK elaboration early-call error that breaks the gnatcov build of
+  `aclida-cli-execution` — `Handler_Count` called during elaboration via `Create_Engine`; add
+  `gmake report` to the integration gate) → then W3.
