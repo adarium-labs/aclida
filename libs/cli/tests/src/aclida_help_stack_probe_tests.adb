@@ -84,7 +84,7 @@ package body Aclida_Help_Stack_Probe_Tests is
    --  nested Options section; the guard runs the nested generation only once.
    Depth      : Natural := 0;
    Probe_Root : Root.Root_Command_Access := null;
-   Sub_Id     : Cmd.Command_Id := 0;
+   Sub_Id     : Cmd.Command_Id := Cmd.Command_Id'First;
 
    --  Renders Section_Options: walks every group and entry through the
    --  facade, renders its own section and the document description through

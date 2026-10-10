@@ -12,6 +12,7 @@
 --  KI-027: examples declared with Root_Command.Add_Example /
 --  Help.Make_Example, read through the Capture sinks byte for byte.
 
+with Ada.Assertions;
 with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
@@ -118,15 +119,48 @@ package body Aclida_Help_Examples_Tests is
       --@covers llr_12_help.18 llr_21_command_ir_json_dump.19
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
-      App      : constant Root.Root_Command_Access := New_App;
-      Examples : constant Help.Example_Vector := Root.Get_Examples (App, Root.Get_Command_Id (App));
+      App     : constant Root.Root_Command_Access := New_App;
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
    begin
-      Assert (Help.Example_Count (Examples) = 2, "two root examples");
+      Assert (Root.Example_Count (App, Root_Id) = 2, "two root examples");
       Assert
-        (To_UTF_8 (Help.Example_Vectors.Element (Examples, 1).Command) = "app serve"
-         and then To_UTF_8 (Help.Example_Vectors.Element (Examples, 2).Command) = "app serve --port 9000",
+        (To_UTF_8 (Root.Example_At (App, Root_Id, 1).Command) = "app serve"
+         and then To_UTF_8 (Root.Example_At (App, Root_Id, 2).Command) = "app serve --port 9000",
          "declaration order");
    end Test_Get_Examples_In_Order;
+
+   --  llr_12_help.18 (A8): examples are read back one Example_Entry at a
+   --  time, and Example_At past the declared count fails its precondition.
+   procedure Test_Example_Queries_Count_Order_And_Precondition
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_12_help.18
+      pragma Unreferenced (T);
+      App     : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      Root_Id : constant Cmd.Command_Id := Root.Get_Command_Id (App);
+      Raised  : Boolean := False;
+   begin
+      Root.Clear_Translation_Function (App);
+      Assert (Root.Example_Count (App, Root_Id) = 0, "no example yet");
+      Root.Add_Example (App, Help.Make_Example (+"One", +"app one"));
+      Assert (Root.Example_Count (App, Root_Id) = 1, "one example");
+      Root.Add_Example (App, Help.Make_Example (+"Two", +"app two"));
+      Assert (Root.Example_Count (App, Root_Id) = 2, "two examples");
+      Assert (To_UTF_8 (Root.Example_At (App, Root_Id, 1).Command) = "app one", "first in declaration order");
+      Assert (To_UTF_8 (Root.Example_At (App, Root_Id, 2).Command) = "app two", "second in declaration order");
+      begin
+         declare
+            Ignored : constant Help.Example_Entry := Root.Example_At (App, Root_Id, 3);
+            pragma Unreferenced (Ignored);
+         begin
+            null;
+         end;
+      exception
+         when Ada.Assertions.Assertion_Error =>
+            Raised := True;
+      end;
+      Assert (Raised, "Example_At past the count fails its precondition");
+   end Test_Example_Queries_Count_Order_And_Precondition;
 
    procedure Test_Builtin_Completion_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.18 llr_21_command_ir_json_dump.19
@@ -193,7 +227,10 @@ package body Aclida_Help_Examples_Tests is
       end Add;
    begin
       Add (Test_Help_Shows_Examples'Access, "FUNC-HELP-019: Examples section, per command");
-      Add (Test_Get_Examples_In_Order'Access, "FUNC-HELP-019: Get_Examples in declaration order");
+      Add (Test_Get_Examples_In_Order'Access, "FUNC-HELP-019: Example_Count / Example_At in declaration order");
+      Add
+        (Test_Example_Queries_Count_Order_And_Precondition'Access,
+         "FUNC-HELP-019: Example_Count / Example_At and the count precondition");
       Add (Test_Builtin_Completion_Help'Access, "FUNC-HELP-019: completion --help examples with the program name");
       Add (Test_Builtin_Help_Help'Access, "FUNC-HELP-019: help --help examples with the program name");
       Add (Test_Dump_Carries_Examples'Access, "REQ-IRJSON-016: examples in the Command IR");

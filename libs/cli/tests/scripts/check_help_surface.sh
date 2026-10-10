@@ -6,10 +6,11 @@
 #   v2 Renderer_Func that pulls its section through the public help facade,
 #   renders and frees it, and prints the byte size of the public help types
 #   so llr_12_help.27 can be checked on every backend.
-# * Seven negative probes must FAIL to compile: the private IR records
+# * Eight negative probes must FAIL to compile: the private IR records
 #   (Section_Vector, Help_Section, Group_List, Definition_List), the private
-#   child Help.List_Layout, the test-project-only Help.Test_Seam, and a
-#   half-migrated v1 renderer profile.
+#   Example_Vector collection (A8), the private child Help.List_Layout, the
+#   test-project-only Help.Test_Seam, and a half-migrated v1 renderer
+#   profile.
 #
 # Usage:
 #   tests/scripts/check_help_surface.sh                 # all backends
@@ -134,6 +135,8 @@ for b in "${selected[@]}"; do
       help_surface_negative_group_list.adb '"Group_List" is not a visible entity'
    run_negative "Definition_List is not visible to an application" \
       help_surface_negative_definition_list.adb '"Definition_List" is not a visible entity'
+   run_negative "Example_Vector is not visible to an application" \
+      help_surface_negative_example_vector.adb '"Example_Vector" is not a visible entity'
    run_negative "Help.List_Layout is a private child" \
       help_surface_negative_list_layout.adb 'private child unit'
    run_negative "a v1 renderer profile is rejected" \

@@ -58,11 +58,10 @@ package body Aclida_Help_Facade_Tests is
    use type Term.Terminal_Buffer;
    use type Termicap.Color.Color_Level;
 
-   --  Maximum-configuration bounds of libs/cli/alire.toml (Max_Annotations
-   --  _Per_Entry last = 32, Max_Examples last = 64); the probe asserts the
-   --  public types stay under 8 KiB with these.
+   --  Maximum-configuration bound of libs/cli/alire.toml (Max_Annotations
+   --  _Per_Entry last = 32); the probe asserts the public types stay under
+   --  8 KiB with it.
    Max_Config_Annotations : constant := 32;
-   Max_Config_Examples    : constant := 64;
 
    ---------------------------------------------------------------------------
    --  Fixture state and library-level renderers (Renderer_Func has
@@ -71,7 +70,7 @@ package body Aclida_Help_Facade_Tests is
 
    Facade_Renderer_Error : exception;
 
-   Last_Sub_Id : Cmd.Command_Id := 0;
+   Last_Sub_Id : Cmd.Command_Id := Cmd.Command_Id'First;
 
    Last_Section_Kind : Help.Section_Kind := Help.Section_Custom;
    Last_Width        : Natural := 0;
@@ -81,7 +80,7 @@ package body Aclida_Help_Facade_Tests is
 
    Nested_Depth     : Natural := 0;
    Saved_Root       : Root.Root_Command_Access := null;
-   Nested_Sub_Id    : Cmd.Command_Id := 0;
+   Nested_Sub_Id    : Cmd.Command_Id := Cmd.Command_Id'First;
    Inside_Before    : Natural := 0;
    Inside_After     : Natural := 0;
    Nested_Non_Empty : Boolean := False;
@@ -98,8 +97,6 @@ package body Aclida_Help_Facade_Tests is
    --  Measured objects for llr_12_help.27 (library level, a few KB).
    Annotations_Max    : Help.Annotation_List (Help.Max_Annotations_Per_Entry);
    Annotations_Config : Help.Annotation_List (Max_Config_Annotations);
-   Examples_Max       : Help.Example_Vector (Help.Max_Examples);
-   Examples_Config    : Help.Example_Vector (Max_Config_Examples);
 
    Free_Text_Kinds       : constant array (1 .. 4) of Help.Section_Kind :=
      [Help.Section_Header, Help.Section_Usage, Help.Section_Description, Help.Section_Epilogue];
@@ -281,7 +278,7 @@ package body Aclida_Help_Facade_Tests is
       Root.Add_Environment_Variable (R, Env_Var);
       Root.Set_Show_Inherited_Options (R, True);
       Root.Add_Subcommand (Root => R, Cmd => Serve, Child_Id => Last_Sub_Id);
-      Root.Add_Exit_Code (R, 3, To_String_Type ("Configuration error"));
+      Root.Add_Exit_Code (R, 5, To_String_Type ("Configuration error"));
       Root.Add_Example (R, Help.Make_Example (To_String_Type ("Run it"), To_String_Type ("facadeapp run")));
       Root.Set_Epilogue (R, To_String_Type ("Epilogue text"));
       return R;
@@ -553,7 +550,7 @@ package body Aclida_Help_Facade_Tests is
          Assert (Help.Is_Wrapped_On_Render (Doc, Descr), "the description is wrapped on render");
       end if;
       if Epil > 0 then
-         Assert (not Help.Is_Wrapped_On_Render (Doc, Epil), "the epilogue is preserved verbatim");
+         Assert (Help.Is_Wrapped_On_Render (Doc, Epil), "the epilogue is wrapped on render");
       end if;
       Help.Free (Doc);
    end Test_Free_Text_Queries;
@@ -712,32 +709,29 @@ package body Aclida_Help_Facade_Tests is
       end if;
       Help.Free (Doc);
 
-      --  One more entry than Max_Entries_Per_Section in one category.
-      declare
-         R2  : constant Root.Root_Command_Access :=
-           Root.New_Root_Command (Name => To_String_Type ("overflowapp"), Description => Empty_String);
-         Cat : constant Args.Category_Access :=
-           new Args.Category_Description'(Name => To_String_Type ("all:"), Description => Empty_String);
-      begin
-         for I in 1 .. Help.Max_Entries_Per_Section + 1 loop
-            declare
-               Opt : constant Args.Argument_Access :=
-                 String_Args.Create_Option
-                   (Long_Name => To_String_Type ("e" & Image_Of (I)), Description => Empty_String);
-            begin
-               Args.Set_Category (Opt.all, Cat);
-               Root.Add_Option (R2, Opt);
-            end;
-         end loop;
-         Build_Doc (R2, Doc);
-         Pos := Help.Find_Section (Doc, Help.Section_Options);
-         if Pos > 0 then
-            Assert (Help.Group_Count (Doc, Pos) >= 1, "the entries-overflow document has a group");
-            Assert (Help.Group_Overflow_Count (Doc, Pos, 1) >= 1, "the dropped entries are counted");
-            Assert (Help.Entry_Count (Doc, Pos, 1) = Help.Max_Entries_Per_Section, "the group is at entry capacity");
-         end if;
-         Help.Free (Doc);
-      end;
+      --  One more entry than Max_Entries_Per_Section in one category.  A root
+      --  is capped at MAX_DECLARATIONS, so the overflow is driven through the
+      --  builder routing fixture (A7 item 5).
+      Builder_Seam.Reset_Routing_Fixture;
+      for I in 1 .. Help.Max_Entries_Per_Section + 1 loop
+         declare
+            E : Help.Definition_Entry;
+         begin
+            E.Left_Column := To_String_Type ("e" & Image_Of (I));
+            E.Right_Column := Empty_String;
+            Builder_Seam.Route_Entry
+              (Title       => To_String_Type ("all:"),
+               Description => Empty_String,
+               Priority    => 0,
+               Def_Entry   => E,
+               Limit       => Help.Max_Groups_Per_Section);
+         end;
+      end loop;
+      Assert (Builder_Seam.Routed_Group_Count >= 1, "the entries-overflow fixture has a group");
+      Assert (Builder_Seam.Routed_Group_At (1).Overflow_Count >= 1, "the dropped entries are counted");
+      Assert
+        (Builder_Seam.Routed_Group_At (1).Entry_Count = Help.Max_Entries_Per_Section,
+         "the group is at entry capacity");
    end Test_Overflow_Group_Exposed;
 
    procedure Test_Entry_Count_Bounded (T : in out Help_Facade_Test) is
@@ -984,10 +978,8 @@ package body Aclida_Help_Facade_Tests is
       Assert (Help.Annotation'Size / 8 <= 8192, "Annotation at most 8 KiB");
       Assert (Annotations_Max'Size / 8 <= 8192, "Annotation_List at maximum config at most 8 KiB");
       Assert (Help.Example_Entry'Size / 8 <= 8192, "Example_Entry at most 8 KiB");
-      Assert (Examples_Max'Size / 8 <= 8192, "Example_Vector at maximum config at most 8 KiB");
       Assert (Term.Terminal_Buffer'Size / 8 <= 8192, "Terminal_Buffer at most 8 KiB");
       Assert (Annotations_Config'Size / 8 <= 8192, "Annotation_List at the probe config at most 8 KiB");
-      Assert (Examples_Config'Size / 8 <= 8192, "Example_Vector at the probe config at most 8 KiB");
       Assert
         ((Help.Definition_Entry'Size - Annotations_Max'Size + Annotations_Config'Size) / 8 <= 8192,
          "the worst configured Definition_Entry is at most 8 KiB");

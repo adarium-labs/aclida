@@ -37,9 +37,8 @@ procedure Help_Surface_Probe is
    package Term renames Aclida.Terminal;
 
    --  Maximum configuration of the help bounds (libs/cli/alire.toml:
-   --  Max_Annotations_Per_Entry last = 32, Max_Examples last = 64).
+   --  Max_Annotations_Per_Entry last = 32).
    Max_Config_Annotations : constant := 32;
-   Max_Config_Examples    : constant := 64;
 
    Max_Public_Help_Type_Bytes : constant := 8192;
 
@@ -48,8 +47,6 @@ procedure Help_Surface_Probe is
    --  name.
    Annotations_Max    : Help.Annotation_List (Help.Max_Annotations_Per_Entry);
    Annotations_Config : Help.Annotation_List (Max_Config_Annotations);
-   Examples_Max       : Help.Example_Vector (Help.Max_Examples);
-   Examples_Config    : Help.Example_Vector (Max_Config_Examples);
 
    Failures : Natural := 0;
 
@@ -92,8 +89,6 @@ begin
    Check ("Annotation_List", Annotations_Max'Size / 8);
    Check ("Annotation_List_32", Annotations_Config'Size / 8);
    Check ("Example_Entry", Help.Example_Entry'Size / 8);
-   Check ("Example_Vector", Examples_Max'Size / 8);
-   Check ("Example_Vector_64", Examples_Config'Size / 8);
    Check ("Terminal_Buffer", Term.Terminal_Buffer'Size / 8);
    Check ("Definition_Entry_Worst", (Help.Definition_Entry'Size - Annotations_Max'Size + Annotations_Config'Size) / 8);
 
