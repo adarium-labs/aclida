@@ -10,8 +10,8 @@ main before the Track 2 final gate). All tasks run in this worktree
 - [x] plan — oracle-passed (`d7bc98f`, implementation.md 861 lines; P1-P13 choices in §0)
 - [x] ads — oracle-passed (`a2d6b45`; specs -gnatc OK, trace-check-code 0 errors; human interface checkpoint 2026-10-10)
 - [x] test-generation — oracle-passed (`8c78936`; 31 facade routines + 8 MiB nested-renderer probe, 6 test files migrated, 7 negative compile probes + size gate; tests -gnatc OK, trace-check 0 errors; A6 ratifies the .28 trace mapping)
-- [ ] example — in-progress (help_demo custom renderer migration)
-- [ ] implementation — todo
+- [x] example — oracle-passed (`904fae5`; help_demo renderer on the v2 facade, -gnatc OK, golden untouched; human API checkpoint 2026-10-10: natural, continue)
+- [ ] implementation — in-progress
 - [ ] prove — todo (Silver target on the facade query bodies, no new unproved check vs KI-039)
 - [ ] validate — todo (+ run-all-backends.sh all 5 with help-surface probes, e2e --all-backends)
 - [ ] review — todo
