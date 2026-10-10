@@ -39,8 +39,11 @@
 --    Root is optional (null = use only default rendering; no override dispatch).
 --    This allows tests to call Render without a live Root_Command.
 --
---  External Effects: None (pure function modulo override callbacks)
---  Thread Safety: Not applicable (pure function)
+--  External Effects: the live merged-list counter (Help.Live_Merged_Lists,
+--    test instrumentation) and the termicap / style caches filled on first
+--    render; Render_Section is declared Side_Effects for that reason, the two
+--    Render overloads keep the KI-039 debt (limited view of Root_Command).
+--  Thread Safety: Not applicable
 --  SPARK Status: SPARK_Mode => On for the default visitor; SPARK_Mode => Off
 --    for the Apply_Override helper (access-to-function dispatch).
 --
@@ -125,13 +128,19 @@ is
    --  signature is final: only the span content grows when the migration
    --  lands.
    --
+   --  Side_Effects: the default rendering merges annotations into a heap
+   --  definition list counted by Help.Live_Merged_Lists and styles through the
+   --  detecting Aclida.Style.Render (KI-039); SPARK code calls it only as the
+   --  right-hand side of an assignment.
+   --
    --  @param Doc     A built document handle
    --  @param Section A position, 1 .. Section_Count (Doc)
    --  @return The default rendering of the section as a styled, ANSI-free buffer
    ---------------------------------------------------------------------------
 
-   function Render_Section (Doc : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index)
+   function Render_Section
+     (Doc : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index)
       return Aclida.Terminal.Terminal_Buffer
-   with Pre => Aclida.CLI.Help.Is_Built (Doc) and then Section <= Aclida.CLI.Help.Section_Count (Doc);
+   with Pre => Aclida.CLI.Help.Is_Built (Doc) and then Section <= Aclida.CLI.Help.Section_Count (Doc), Side_Effects;
 
 end Aclida.CLI.Help.Renderer;

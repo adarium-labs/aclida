@@ -24,13 +24,18 @@
 --    `with` it; the tests that used to build a Definition_List by hand go
 --    through the seam's layout fixture.
 --
---    Both functions are pure and operate within bounded loops.  They accept
---    and return String_Type (anystrings) per ADR-0006.
+--    Both functions operate within bounded loops.  They accept and return
+--    String_Type (anystrings) per ADR-0006.  Measure_Definition_Width is
+--    pure; Render_Definition_List styles its output through the detecting
+--    Aclida.Style.Render form and so fills the termicap capability cache and
+--    the style background-detection cache (Side_Effects, KI-039).
 --
---  External Effects: None (pure functions)
---  Thread Safety: Not applicable (pure functions)
---  SPARK Status: SPARK_Mode => On (spec and body), Silver target per the
---    ADR-0003 ladder; proof debt under KI-039.
+--  External Effects: Render_Definition_List fills the capability and
+--    background-detection caches on first use (Side_Effects)
+--  Thread Safety: Not applicable
+--  SPARK Status: spec SPARK_Mode => On; body SPARK_Mode => On with
+--    Measure_Definition_Width proved at Silver (AoRTE + Post) and the
+--    styled rendering helpers in SPARK_Mode => Off islands.
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)
@@ -84,8 +89,11 @@ is
    ---------------------------------------------------------------------------
 
    function Render_Definition_List
-     (Entries : Definition_List; Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2)
-      return String_Type;
+     (Entries : Definition_List; Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2) return String_Type
+   with Side_Effects;
+   --  Side_Effects: styles through the detecting Aclida.Style.Render form
+   --  (capability and background-detection caches, KI-039); SPARK code calls
+   --  it only as the right-hand side of an assignment.
    --  @relation(FUNC-HELP-005) @relation(FUNC-HELP-006)
    --  @relation(FUNC-HELP-007) @relation(FUNC-HELP-008)
 

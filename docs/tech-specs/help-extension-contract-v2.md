@@ -630,6 +630,17 @@ No `pragma Assume`, no suppressed checks (ADR-0003 hygiene rule). The
 `G in Group_Index` from `Group_Count'Result <= Max_Groups_Per_Section` and
 `E in Entry_Index` from `Entry_Count'Result <= Max_Entries_Per_Section`.
 
+Prove task outcome (2026-10-10): GNATprove accepts the access-type reads, so
+the facade body stays `SPARK_Mode => On` and is proved at Silver (no Off
+island). `Section_Count`, `Content_Kind_Of`, `Group_Count` and `Entry_Count`
+carry a `Refined_Post` in the body stating their exact IR value (through
+`Constant_Reference`, allocation-free); that is what discharges the index
+preconditions of the other queries and their bounded `Post`s. The arity
+composers and `List_Layout.Render_Definition_List` are declared `with
+Side_Effects` (KI-039 cache writes), which removed the legality errors that
+used to abort the analysis of the whole unit. Residuals and the per-unit
+table: `workflow/help-extension-contract-v2/notes.md`.
+
 ## 7. Dependencies
 
 * **No new crate.** `Aclida.CLI.Help` (spec) gains `with Aclida.Terminal;`

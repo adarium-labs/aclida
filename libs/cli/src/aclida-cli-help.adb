@@ -73,10 +73,18 @@ is
    --
    --  Every query reads the heap IR through a reference (never a by-value
    --  section or group copy) and is total under its declared precondition.
+   --
+   --  Section_Count, Content_Kind_Of, Group_Count and Entry_Count carry a
+   --  Refined_Post naming the IR component they return, so that inside this
+   --  body the index preconditions of the vector references and the bounded
+   --  Posts of the other queries are proved; the public Post stays the
+   --  configuration bound (ADR-0036, tech spec section 6).
    --  @relation(FUNC-HELP-004)
    ---------------------------------------------------------------------------
 
-   function Section_Count (Document : Help_Document) return Natural is
+   function Section_Count (Document : Help_Document) return Natural
+   with Refined_Post => Section_Count'Result = Natural (Section_Vectors.Length (Document.IR.Sections))
+   is
    begin
       return Natural (Section_Vectors.Length (Document.IR.Sections));
    end Section_Count;
@@ -130,7 +138,11 @@ is
       return Sec.Visible;
    end Is_Visible;
 
-   function Content_Kind_Of (Document : Help_Document; Section : Section_Index) return Section_Content_Kind is
+   function Content_Kind_Of (Document : Help_Document; Section : Section_Index) return Section_Content_Kind
+   with
+     Refined_Post =>
+       Content_Kind_Of'Result = Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Kind
+   is
       Sec : constant not null access constant Help_Section :=
         Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
    begin
@@ -151,7 +163,18 @@ is
       return Sec.Content.Wrap_On_Render;
    end Is_Wrapped_On_Render;
 
-   function Group_Count (Document : Help_Document; Section : Section_Index) return Natural is
+   function Group_Count (Document : Help_Document; Section : Section_Index) return Natural
+   with
+     Refined_Post =>
+       Group_Count'Result
+       = (case Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Kind is
+            when Content_Free_Text       => 0,
+            when Content_Definition_List => 1,
+            when Content_Group_List      =>
+              Natural
+                (Group_Vectors.Length
+                   (Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Groups)))
+   is
       Sec : constant not null access constant Help_Section :=
         Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
    begin
@@ -262,7 +285,23 @@ is
       end case;
    end Is_Overflow_Group;
 
-   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural is
+   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   with
+     Refined_Post =>
+       Entry_Count'Result
+       = (case Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Kind is
+            when Content_Free_Text       => 0,
+            when Content_Definition_List =>
+              Natural
+                (Definition_Vectors.Length
+                   (Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Entries)),
+            when Content_Group_List      =>
+              Natural
+                (Definition_Vectors.Length
+                   (Group_Vectors.Constant_Reference
+                      (Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Groups, Group)
+                      .Entries)))
+   is
       Sec : constant not null access constant Help_Section :=
         Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
    begin
@@ -287,13 +326,20 @@ is
      (Document : Help_Document; Section : Section_Index; Group : Group_Index; Position : Entry_Index)
       return Definition_Entry
    is
-      Sec    : constant not null access constant Help_Section :=
+      Sec : constant not null access constant Help_Section :=
         Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
-      Result : Definition_Entry;
    begin
       case Sec.Content.Kind is
          when Content_Free_Text       =>
-            return Result;
+            --  Unreachable under the precondition (a free-text section has
+            --  Entry_Count = 0, so no Position satisfies it); a fully
+            --  initialised value keeps the function total for flow analysis.
+            return
+              (Left_Column   => Empty_String,
+               Right_Column  => Empty_String,
+               Annotations   => Annotation_Vectors.Empty_Vector (Max_Annotations_Per_Entry),
+               Is_Deprecated => False,
+               Is_Hidden     => False);
 
          when Content_Definition_List =>
             return Definition_Vectors.Element (Sec.Content.Entries, Position);

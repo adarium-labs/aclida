@@ -642,8 +642,14 @@ is
 
    --  Returns human-readable arity description (positional arguments and
    --  environment entities: the arity counts the total value count).
+   --
+   --  Side_Effects: the "(required)" marker is styled through the detecting
+   --  Aclida.Style.Render form, so the call fills the termicap capability
+   --  cache and the style background-detection cache (KI-039).  SPARK code
+   --  calls it only as the right-hand side of an assignment.
    --  @relation(FUNC-HELP-005)
-   function Get_Arity_Description (Arity : Ari.Arity) return String_Type;
+   function Get_Arity_Description (Arity : Ari.Arity) return String_Type
+   with Side_Effects;
 
    --  Returns the help arity annotation of an OPTION (FUNC-HELP-005).
    --
@@ -660,11 +666,14 @@ is
    --  Minimum-0 arities are unreachable for options (factory precondition);
    --  they fall back to Get_Arity_Description for totality.
    --
+   --  Side_Effects: same caches as Get_Arity_Description (KI-039).
+   --
    --  @param Arity    The option's per-occurrence arity
    --  @param Required The option's Required declaration (Args.Is_Required)
    --  @return The annotation text, or Empty_String when none applies
    --  @relation(FUNC-HELP-005)
-   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type;
+   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type
+   with Side_Effects;
 
 private
 

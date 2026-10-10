@@ -18,6 +18,12 @@
 --  keeps the public String_Type wrapping primitives (Percent_Of, Word_Wrap,
 --  Hanging_Wrap, Wrap_Lines, Pad_Right).  The code is moved verbatim:
 --  llr_12_help.4-.7 .14-.16 .20 behaviour is unchanged.
+--
+--  The body is SPARK_Mode => On so that Measure_Definition_Width is proved
+--  (absence of run-time errors and its Post); the styled rendering helpers
+--  and Render_Definition_List, which reach the termicap capability cache and
+--  the style background-detection cache, are SPARK_Mode => Off islands
+--  (KI-039).
 
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Help.Layout;
@@ -27,7 +33,7 @@ with Aclida.Style;
 with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.List_Layout
-  with SPARK_Mode => Off
+  with SPARK_Mode
 is
 
    package Lay renames Aclida.CLI.Help.Layout;
@@ -52,13 +58,17 @@ is
    --  Build a String_Type of Count ASCII spaces using anystrings.Head,
    --  which "truncates or right-pads Source to exactly Count characters".
    --  With an empty source it degenerates to producing Count Pad chars.
-   function Spaces (Count : Natural) return String_Type
-   is (Head (Empty_String, Count, Space_CT));
+   function Spaces (Count : Natural) return String_Type with SPARK_Mode => Off is
+   begin
+      return Head (Empty_String, Count, Space_CT);
+   end Spaces;
 
    --  Append an annotation line to Buf, indented by Indent spaces and
    --  terminated by an LF code point. No Latin-1 round-trip: the input
    --  Text flows through unmodified.
-   procedure Append_Annotation_Line (Buf : in out String_Type; Indent : Natural; Text : String_Type) is
+   procedure Append_Annotation_Line (Buf : in out String_Type; Indent : Natural; Text : String_Type)
+   with SPARK_Mode => Off
+   is
    begin
       Buf := Buf & Spaces (Indent) & Text & LF_S;
    end Append_Annotation_Line;
@@ -70,7 +80,9 @@ is
    --                   otherwise as Str_S. Separators get the Dim style.
    --  All scanning is done on String_Type via Index_From + Slice; no
    --  Latin-1 byte-buffer pass.
-   procedure Render_Allowed_Values (Buf : in out String_Type; Ann_Indent : Natural; Text : String_Type) is
+   procedure Render_Allowed_Values (Buf : in out String_Type; Ann_Indent : Natural; Text : String_Type)
+   with SPARK_Mode => Off
+   is
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Dim   : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Allowed_Annotation;
       Num   : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Number_Value;
@@ -179,6 +191,7 @@ is
    --  @relation(FUNC-CE-002)
    procedure Render_Allowed_Detailed
      (Buf : in out String_Type; Ann_Indent : Natural; Details : Aclida.CLI.Arguments.Allowed_Value_Details)
+   with SPARK_Mode => Off
    is
       package AVD renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
       Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
@@ -238,7 +251,7 @@ is
    --  "annotation"); the parentheses stay outside the catalogue
    --  (FUNC-HELP-021, tech spec §4.13).  Code-point based.
    --  @relation(FUNC-HELP-021)
-   function Delimiters_Annotation (Delimiters : String_Type) return String_Type is
+   function Delimiters_Annotation (Delimiters : String_Type) return String_Type with SPARK_Mode => Off is
       Wide   : constant Wide_Wide_String := To_Wide_Wide_String (Delimiters);
       Joined : String_Type := Empty_String;
 
@@ -277,7 +290,9 @@ is
    --  Dispatch on Annotation_Kind. All branches stay in String_Type;
    --  capability-aware styling delegates to Aclida.Style.Render which
    --  itself returns String_Type.
-   procedure Render_Annotation (Buf : in out String_Type; Ann_Indent : Natural; Ann : Aclida.CLI.Help.Annotation) is
+   procedure Render_Annotation (Buf : in out String_Type; Ann_Indent : Natural; Ann : Aclida.CLI.Help.Annotation)
+   with SPARK_Mode => Off
+   is
    begin
       case Ann.Kind is
          when Aclida.CLI.Help.Annot_Default_Value           =>
@@ -392,6 +407,7 @@ is
    function Render_Definition_List
      (Entries : Aclida.CLI.Help.Definition_List; Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2)
       return String_Type
+   with SPARK_Mode => Off
    is
       Result : String_Type := Empty_String;
       Count  : constant Natural := Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));

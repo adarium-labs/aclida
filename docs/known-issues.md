@@ -398,10 +398,7 @@ failures, and `gnatprove.out` keeps stale per-unit results):
    legality errors in SPARK_Mode On units: `aclida-cli-execution` (450,
    records with access-to-subprogram components "whose primitive equality is
    not in SPARK"), `-prerequisites` (38, limited views), `-command` (27),
-   `-hooks` (24), `-context` (17), `-help` (the retained
-   `Get_Arity_Description` / `Get_Option_Arity_Description` write the style
-   detection cache through live `Style.Render`; `Resolved_Terminal_Width`
-   reads termicap's cache),
+   `-hooks` (24), `-context` (17), `-help` (fixed 2026-10-10, below),
    `-help-renderer`, `-parsing-parser` (calls SPARK_Mode Off functions),
    `-parsing-lexer` (box aggregate).
 
@@ -415,6 +412,18 @@ Point 2 is deferred by decision (2026-10-04): `tools/prove.sh cli` stays
 red until each unit gets either a real SPARK port or an explicit,
 documented SPARK_Mode Off boundary. A CI proof step is still missing
 (docs/improvement-backlog.md).
+
+`-help` (2026-10-10, help-extension-contract-v2 prove task): the three
+`E0005` errors of the help units (`Get_Arity_Description`,
+`Get_Option_Arity_Description` and `Help.List_Layout.Render_Definition_List`,
+whose SPARK_Mode Off bodies write the style detection cache through the
+detecting `Style.Render`) are declared `with Side_Effects`, so
+`aclida-cli-help` and `-help-list_layout` are analysed at last: the pull
+facade (ADR-0036) is proved at Silver — no unproved run-time check — with
+four residual functional checks recorded in
+`workflow/help-extension-contract-v2/notes.md` (the `Group_Title` Post needs
+an anystrings contract `Length (Empty_String) = 0`; three `Annotation_Vectors`
+equality parameter checks need a Post on `Details_Equal`).
 
 ---
 
