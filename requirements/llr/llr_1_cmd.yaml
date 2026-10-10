@@ -401,3 +401,39 @@ description:
         is a fixed untranslated buffer written straight to the outer stderr
         sink (choosing the fixed text over the diagnostic renderer preserves
         the previous rendered wording byte-for-byte).
+  19:
+    text: |-
+      The framework shall represent the outcome of executing a command as a
+      discriminated result whose exit code is a component of the variant
+      part: the exit code exists exactly for the code-bearing statuses
+      (success and the middleware, prerequisite, handler and pre-/post-hook
+      errors, where it is the handler's or the context's code) and is
+      structurally absent for the no-handler and hook-rejection statuses,
+      whose process exit code ``Root_Command`` decides.  The failure message
+      exists only on the failure statuses.  Whether a result carries an exit
+      code is a function of its status alone, so the type cannot represent a
+      code-bearing status without a code or a non-code status with one; the
+      message and the exit code are read only through accessors guarded by
+      preconditions.  The process exit code of every status is unchanged.
+    parent_req:
+      - hlr_1_cli_commands.4
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Execution
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: implemented
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 review remediation, human answer A7 (N1 /
+        opus:F19) — the flat execution record carried an error message on
+        success and a hard-coded ``Exit_Code => 1`` on the no-handler and
+        hook-rejection statuses.  The discriminated shape removes the
+        meaningless code; Root_Command's mapping keeps every observable exit
+        code identical.  A21 (W2-RI-R1 / W2-RI2) tightens the shape further:
+        the exit code sits in the variant part itself (``Success_Exit_Code``
+        / ``Error_Exit_Code``, the distinct names Ada requires) and
+        ``Has_Exit_Code`` is a function of ``Status``, so the type cannot
+        represent a code-bearing status without a code or a non-code status
+        with one.

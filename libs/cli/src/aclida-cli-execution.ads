@@ -281,14 +281,47 @@ is
       Exec_Post_Hook_Error,
       Exec_Post_Hook_Rejected);
 
-   type Execution_Result is record
-      Status    : Execution_Status;
-      Exit_Code : Integer;
-      Error_Msg : String_Type;
+   --  Discriminated execution outcome (ADR-0030 amendment, Track 2 A7 N1 /
+   --  opus:F19; A21 / W2-RI2): the exit code is a component of the variant
+   --  part, present exactly for the code-bearing statuses -- success and the
+   --  prerequisite / pre-hook / handler / middleware / post-hook errors -- and
+   --  absent for Exec_No_Handler, Exec_Pre_Hook_Rejected and
+   --  Exec_Post_Hook_Rejected, whose process exit code Root_Command decides.
+   --  Error_Msg stays on every failure status.  Ada forbids reusing one
+   --  component name across variants, hence the two distinct code components
+   --  (Success_Exit_Code / Error_Exit_Code) and the nested case; the defaulted
+   --  discriminant keeps the object mutable for the engine's variant switches.
+   type Execution_Result (Status : Execution_Status := Exec_Success) is record
+      case Status is
+         when Exec_Success =>
+            Success_Exit_Code : Integer;
+         when others       =>
+            Error_Msg : String_Type;
+            case Status is
+               when Exec_No_Handler | Exec_Pre_Hook_Rejected | Exec_Post_Hook_Rejected =>
+                  null;
+               when others =>
+                  Error_Exit_Code : Integer;
+            end case;
+      end case;
    end record;
 
    function Is_Success (Result : Execution_Result) return Boolean
    is (Result.Status = Exec_Success);
+
+   --  Accessor guards: a caller must not read a field the active variant does
+   --  not carry.  Has_Exit_Code is true exactly for the code-bearing statuses,
+   --  so it is a function of Status alone and the type cannot represent a
+   --  code-bearing status without a code or a non-code status with one.
+   function Has_Exit_Code (Result : Execution_Result) return Boolean
+   is (Result.Status in Exec_Success | Exec_Prerequisite_Error | Exec_Pre_Hook_Error
+         | Exec_Handler_Error | Exec_Middleware_Error | Exec_Post_Hook_Error);
+
+   function Exit_Code_Of (Result : Execution_Result) return Integer
+   with Pre => Has_Exit_Code (Result);
+
+   function Error_Message_Of (Result : Execution_Result) return String_Type
+   with Pre => not Is_Success (Result);
 
    procedure Execute_Command
      (Engine : Execution_Engine; Context : in out Ctx.Execution_Context; Result : out Execution_Result)

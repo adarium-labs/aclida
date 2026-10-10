@@ -989,10 +989,12 @@ package body Aclida_CLI_Hooks_Tests is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-HOOK-005)
-   --  Hooks_Equal ignores the Hook access field and compares only
-   --  Priority, Command_Id, and Hook_Point (deterministic fields)
-   procedure Test_Hooks_Equal_Ignores_Access_Field (T : in out Hooks_Test) is
-      --@covers none: BACKLOG, verifies FUNC-HOOK-005 migrated to llr_3_hooks_backlog.1
+   --  Hooks_Equal compares the full payload: priority, command scope, hook
+   --  point AND the hook access fields (Track 2 A7 N6 / opus:F24).  Two
+   --  entries with the same deterministic fields but different procedures are
+   --  not equal; the same procedure is equal.
+   procedure Test_Hooks_Equal_Compares_Access_Field (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.15
       pragma Unreferenced (T);
       Entry_A : constant Hks.Hook_Entry :=
         (Hook        => Continue_Hook'Access,
@@ -1015,10 +1017,20 @@ package body Aclida_CLI_Hooks_Tests is
          Command_Id  => Cmd.Command_Id_Extended (1),
          Priority    => 100,
          Hook_Point  => Hks.On_Pre_Handler);
+      Entry_A2 : constant Hks.Hook_Entry :=
+        (Hook        => Continue_Hook'Access,
+         Legacy_Pre  => null,
+         Legacy_Post => null,
+         Command_Id  => Cmd.No_Command,
+         Priority    => 100,
+         Hook_Point  => Hks.On_Pre_Handler);
    begin
-      Assert (Hks.Hooks_Equal (Entry_A, Entry_B), "Hooks_Equal should ignore the Hook access field");
-      Assert (not Hks.Hooks_Equal (Entry_A, Entry_C), "Hooks_Equal should detect different Command_Id");
-   end Test_Hooks_Equal_Ignores_Access_Field;
+      Assert
+        (not Hks.Hooks_Equal (Entry_A, Entry_B),
+         "Hooks_Equal must distinguish two entries with different hook procedures");
+      Assert (not Hks.Hooks_Equal (Entry_A, Entry_C), "Hooks_Equal must detect a different Command_Id");
+      Assert (Hks.Hooks_Equal (Entry_A, Entry_A2), "Hooks_Equal must compare two full-payload-equal entries as equal");
+   end Test_Hooks_Equal_Compares_Access_Field;
 
    --  @relation(FUNC-HOOK-005)
    --  Hook_Vector uses SPARK.Containers.Formal.Vectors
@@ -1875,7 +1887,7 @@ package body Aclida_CLI_Hooks_Tests is
 
       --  SPARK Compatibility tests (FUNC-HOOK-005)
       S.Add_Test
-        (Caller.Create ("Test_Hooks_Equal_Ignores_Access_Field", Test_Hooks_Equal_Ignores_Access_Field'Access));
+        (Caller.Create ("Test_Hooks_Equal_Compares_Access_Field", Test_Hooks_Equal_Compares_Access_Field'Access));
       S.Add_Test (Caller.Create ("Test_Hook_Vector_Is_Formal_Container", Test_Hook_Vector_Is_Formal_Container'Access));
       S.Add_Test
         (Caller.Create ("Test_Hook_Context_Is_Formal_Container", Test_Hook_Context_Is_Formal_Container'Access));

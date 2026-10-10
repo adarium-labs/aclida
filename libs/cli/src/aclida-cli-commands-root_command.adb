@@ -6703,7 +6703,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  A handler, hook or prerequisite error set with
                               --  Set_Error: a diagnostic without span, the
                               --  handler's exit code (FUNC-DIAG-009).
-                              Emit_Diagnostic (Diag.Error ("handler-error", Exec_Result.Error_Msg));
+                              Emit_Diagnostic (Diag.Error ("handler-error", Exec.Error_Message_Of (Exec_Result)));
                               --  A pre/post-handler hook Error ends the run
                               --  with the declared hook-rejection status
                               --  (llr_3_hooks.14); a legacy hook that only set
@@ -6712,7 +6712,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               then
                                  return Hook_Rejection_Code (Root_Cmd, Resolved_Cmd_Id);
                               end if;
-                              return Exit_Code (Exec_Result.Exit_Code);
+                              return Exit_Code (Exec.Exit_Code_Of (Exec_Result));
                         end case;
                      end if;
                   end;

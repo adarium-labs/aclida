@@ -151,6 +151,28 @@
 | **Declared hook-rejection exit status** — a hook rejection ends the run with 4 (`Exit_Hook_Rejected`) under the plain styles and 78 (`EX_CONFIG`) under `Style_Sysexits`; the `Error` message is printed at the parse/validation points. | Implemented | `llr_3_hooks.14` |
 | **Exit-code constants** — `Exit_Success`, `Exit_Failure`, `Exit_Usage_Error`, `Exit_Internal`. | Implemented | `Aclida.Defaults`, `Aclida.CLI.OS.Arguments` |
 
+> **Discriminated outcome migration (W2-RI/W2-RI2, Track 2 A7 N1/N6 + A21).**
+> `Aclida.CLI.Prerequisites.Evaluation_Result` is now discriminated on
+> `Satisfied`: a satisfied result has no failure index and no failure
+> message.  Read the failure fields through `Failed_Index_Of (Result)` and
+> `Error_Message_Of (Result)`, whose precondition is `not Is_Satisfied
+> (Result)`; use `Is_Satisfied` instead of the removed `Result.Satisfied`
+> component.  `Aclida.CLI.Execution.Execution_Result` is discriminated on
+> `Status`: `Error_Msg` exists only on failure statuses and the exit code
+> is a component of the variant part, present exactly for the code-bearing
+> statuses (success and the prerequisite / middleware / handler / pre- and
+> post-hook errors).  Whether a result carries an exit code is a function
+> of `Status` alone (`Has_Exit_Code`), so the type cannot represent a
+> code-bearing status without a code or a non-code status with one.
+> Replace `Result.Error_Msg` with `Error_Message_Of (Result)` and read the
+> code with `Exit_Code_Of (Result)` (check `Has_Exit_Code` first); the
+> no-handler and hook-rejection statuses carry no code, because
+> `Root_Command` decides their process exit code.  Every observable exit
+> code is unchanged.  `Prerequisites_Equal`
+> and `Hooks_Equal` now compare the full payload, so `Contains` / `Find` on
+> `Prerequisite_Vector` and `Hook_Vector` distinguish entries that previously
+> compared equal (two file paths; two hook procedures).
+
 ---
 
 ## 7. Shell Completion

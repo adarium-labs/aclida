@@ -1307,11 +1307,11 @@ package body Aclida_I18n_Tests is
       Cmd.Add_Prerequisite (Command_Definition, Pri.Require_Metadata (To_String_Type ("config_loaded")));
       Context.Command_Definition := Command_Definition;
       Result := Pri.Evaluate_All (Command_Definition, Context);
-      Assert (not Result.Satisfied, "A missing metadata key shall fail the prerequisite chain");
+      Assert (not Pri.Is_Satisfied (Result), "A missing metadata key shall fail the prerequisite chain");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the command 'deploy' requires the metadata key 'config_loaded'",
+        (To_Latin_1 (Pri.Error_Message_Of (Result)) = "the command 'deploy' requires the metadata key 'config_loaded'",
          String'("Prerequisite metadata-key identity golden mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Pri.Error_Message_Of (Result))
          & String'("'"));
 
       Command_Definition := Cmd.Make_Command (To_String_Type ("deploy"), To_String_Type ("Deploy application"));
@@ -1321,11 +1321,11 @@ package body Aclida_I18n_Tests is
          Pri.Require_Predicate (Failing_Predicate'Access, Predicate_Name => To_String_Type ("workspace_clean")));
       Context.Command_Definition := Command_Definition;
       Result := Pri.Evaluate_All (Command_Definition, Context);
-      Assert (not Result.Satisfied, "A failing predicate shall fail the prerequisite chain");
+      Assert (not Pri.Is_Satisfied (Result), "A failing predicate shall fail the prerequisite chain");
       Assert
-        (To_Latin_1 (Result.Error_Message) = "the command 'deploy' failed the prerequisite 'workspace_clean'",
+        (To_Latin_1 (Pri.Error_Message_Of (Result)) = "the command 'deploy' failed the prerequisite 'workspace_clean'",
          String'("Prerequisite predicate identity golden mismatch, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Pri.Error_Message_Of (Result))
          & String'("'"));
    end Test_Prerequisite_Default_Messages_Identity;
 
@@ -1356,7 +1356,8 @@ package body Aclida_I18n_Tests is
       Result := Pri.Evaluate_All (Command_Definition, Context);
 
       Assert
-        (not Result.Satisfied, "The evaluation outcome shall not change while a translation callback is installed");
+        (not Pri.Is_Satisfied (Result),
+         "The evaluation outcome shall not change while a translation callback is installed");
       Assert
         (Callback_Call_Count = 1,
          String'("Prerequisite evaluation shall consult the translation seam exactly once")
@@ -1407,7 +1408,7 @@ package body Aclida_I18n_Tests is
       Context.Command_Definition := Command_Definition;
       Result := Pri.Evaluate_All (Command_Definition, Context);
 
-      Assert (not Result.Satisfied, "A missing metadata value shall fail the prerequisite chain");
+      Assert (not Pri.Is_Satisfied (Result), "A missing metadata value shall fail the prerequisite chain");
       Assert
         (To_Latin_1 (Last_Msgid) = "the command '{0}' requires the metadata '{1}' = '{2}'",
          String'("The metadata-equals msgid shall be the value-bearing template, got '")
@@ -1427,9 +1428,9 @@ package body Aclida_I18n_Tests is
         (To_Latin_1 (Last_Params (3)) = "release",
          "Parameter 3 (expected value) shall arrive third, AS-IS and unformatted");
       Assert
-        (Ada.Strings.Fixed.Index (To_Latin_1 (Result.Error_Message), "release") > 0,
+        (Ada.Strings.Fixed.Index (To_Latin_1 (Pri.Error_Message_Of (Result)), "release") > 0,
          String'("The rendered metadata-equals failure shall name the expected value, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Pri.Error_Message_Of (Result))
          & String'("'"));
 
       --  Environment_Variable_Equals: same shape, its own msgid.  The name
@@ -1446,7 +1447,7 @@ package body Aclida_I18n_Tests is
       Context.Command_Definition := Command_Definition;
       Result := Pri.Evaluate_All (Command_Definition, Context);
 
-      Assert (not Result.Satisfied, "A missing environment variable shall fail the prerequisite chain");
+      Assert (not Pri.Is_Satisfied (Result), "A missing environment variable shall fail the prerequisite chain");
       Assert
         (To_Latin_1 (Last_Msgid) = "the command '{0}' requires the environment variable '{1}' = '{2}'",
          String'("The environment-equals msgid shall be the value-bearing template, got '")
@@ -1466,9 +1467,9 @@ package body Aclida_I18n_Tests is
         (To_Latin_1 (Last_Params (3)) = "release",
          "Parameter 3 (expected value) shall arrive third, AS-IS and unformatted");
       Assert
-        (Ada.Strings.Fixed.Index (To_Latin_1 (Result.Error_Message), "release") > 0,
+        (Ada.Strings.Fixed.Index (To_Latin_1 (Pri.Error_Message_Of (Result)), "release") > 0,
          String'("The rendered environment-equals failure shall name the expected value, got '")
-         & To_Latin_1 (Result.Error_Message)
+         & To_Latin_1 (Pri.Error_Message_Of (Result))
          & String'("'"));
 
       I18n.Deactivate;
