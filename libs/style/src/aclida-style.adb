@@ -1126,7 +1126,9 @@ package body Aclida.Style is
          end case;
       end Reserve;
 
-      entry Wait(for Stream in Termicap.TTY.Stream_Kind) (Caps : out Termicap.Capabilities.Terminal_Capabilities)
+      entry Wait --  per-stream queue (the family index selects the slot barrier)
+      (for Stream in Termicap.TTY.Stream_Kind)
+        (Caps : out Termicap.Capabilities.Terminal_Capabilities)
         when Slots (Stream).State = Slot_Ready
       is
       begin
