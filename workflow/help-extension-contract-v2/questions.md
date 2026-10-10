@@ -119,3 +119,36 @@ committed): 2052/2054 tests pass; the two residuals are exactly items 4 and 5.
 code, epilogue expectation, entry-overflow fixture) in a follow-up
 test-generation pass, then re-run the implementation oracle. No implementation
 change can satisfy items 1–3 and 5, and item 4 is an LLR conflict.
+
+## Q8 [implementation] — llr_12_help.27 is violated on `vss` at the maximum configuration (frozen probe)
+
+`libs/cli/tests/scripts/check_help_surface.sh vss` renders now (the builder
+works on vss) but the positive probe fails its own 8 KiB assertion:
+
+```
+rendered_bytes=  91
+Help_Document=  8
+Definition_Entry=  944
+Annotation=  96
+Annotation_List=  776
+Annotation_List_32=  3080
+Example_Entry=  160
+Example_Vector=  2568
+Example_Vector_64=  10248
+FAIL size Example_Vector_64
+Terminal_Buffer=  112
+Definition_Entry_Worst=  3248
+```
+
+`Example_Vector (64)'Size/8 = 10,248 > 8,192`.  Two `String_Type` in
+`Example_Entry` cost 160 bytes on `vss`; 64 of them plus vector overhead exceed
+the bound the A4 derived statement (llr_12_help.27) and the blueprint §4.1
+impose.  `standard`/`wide_string`/`wide_wide_string` report 368-byte
+`Definition_Entry` and pass; `uxstring` reports 464 and passes.  The shipped
+build uses `Max_Examples = 16` (2,568 B on vss), so the shipped contract is
+under the bound — only the probe's maximum-configuration measurement fails.
+
+**Ask:** either (a) narrow llr_12_help.27 / the probe to the shipped
+configuration, (b) reduce `Max_Examples_last` on vss, or (c) exclude the
+example vector from the 8 KiB claim.  The frozen types/config cannot be changed
+by the implementation task, so the vss size gate cannot be made green here.

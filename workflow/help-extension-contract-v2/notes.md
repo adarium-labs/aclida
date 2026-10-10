@@ -235,3 +235,13 @@ implementation is green.
 `alr build --release` OK (0 messages). `gmake trace-check-code` OK
 (`52 file(s): 0 error(s), 0 warning(s)`). `.pot` regenerated: 74 reference lines
 moved, **no msgid change**; `regen_pot.sh --check` up to date.
+
+### vss finding (implementation, 2026-10-11)
+
+The first cut of `Builder_Copies` assigned `Copies.Registry := Root.Get_Registry
+(Root_Cmd)`, which materialised a ~9 MB `Command_Registry` temporary on the vss
+stack and made the positive probe die with `STORAGE_ERROR : stack overflow`.
+Fixed by initialising the record with an aggregate in the allocator
+(`new Builder_Copies'(Registry => Root.Get_Registry (Root_Cmd), Command => <>)`)
+— build-in-place, no temporary.  `grep -c "\bnew "` stays 3.  vss then renders
+(91 bytes) but its `Example_Vector_64` measurement fails the 8 KiB probe (Q8).

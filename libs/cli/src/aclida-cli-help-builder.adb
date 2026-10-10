@@ -1504,9 +1504,11 @@ is
       Aclida.CLI.Help.Note_Document_Allocated;
 
       begin
-         Copies := new Builder_Copies;
+         --  Build the registry copy in place in the allocated record (an
+         --  aggregate in an allocator, not an assignment) so vss does not
+         --  materialise a ~9 MB Registry temporary on the stack.
+         Copies := new Builder_Copies'(Registry => Root.Get_Registry (Root_Cmd), Command => <>);
          Note_Builder_Allocated;
-         Copies.Registry := Root.Get_Registry (Root_Cmd);
          Copies.Command := Cmd.Get_Command (Copies.Registry, Command_Id);
 
          declare
