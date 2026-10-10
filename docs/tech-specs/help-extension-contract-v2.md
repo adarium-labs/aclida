@@ -224,7 +224,8 @@ worktree). Citations are `path:line` in those clones.
 | `Help_Section`, `Help_Sections_Equal` | public | **private** | 754 KB–1.9 MB |
 | `Section_Vectors` / `Section_Vector`, `Help_Document_IR` | private | private | unchanged (A23) |
 | `Max_Sections`, `Max_Annotations_Per_Entry`, `Max_Entries_Per_Section`, `Max_Groups_Per_Section`, `Max_Examples` | public | public | bounds of the `Post` contracts; `Root_Command` uses `Max_Sections` / `Max_Examples` |
-| `Example_Entry`, `Example_Vector`, `Make_Example`, `Example_Count` | public | public | 16 × 2 strings; `Root_Command.Add_Example` API |
+| `Example_Entry`, `Make_Example` | public | public | 16 × 2 strings; `Root_Command.Add_Example` API |
+| `Example_Vector`, `Example_Count (Example_Vector)` | public | **private** | 2.5–10 KB; examples are read one at a time through `Root_Command.Example_Count` / `Example_At` (A8) |
 | `Help_Document`, `Is_Built`, `Free` | public | public | unchanged |
 | `Renderer_Func` | public | public, **new profile** | §4.3 |
 | `Section_Index`, `Group_Index`, `Entry_Index` | — | **new** public subtypes | §4.2 |
@@ -771,7 +772,7 @@ baseline. This bounds the *worst* nesting the contract permits.
   **asserts** — not merely prints — `'Size / 8 <= 8192` for every public
   help type an application can name: `Help_Document`, `Definition_Entry`,
   `Annotation`, `Annotation_List (Max_Annotations_Per_Entry)`, `Example_Entry`,
-  `Example_Vector (Max_Examples)`, and `Aclida.Terminal.Terminal_Buffer`.
+  and `Aclida.Terminal.Terminal_Buffer`.
   Exit 1 on the first violation; the sizes stay printed for the record. The
   probe is built once per backend; the threshold is a script constant
   (`MAX_PUBLIC_HELP_TYPE_BYTES=8192`, OQ4).
@@ -782,9 +783,10 @@ baseline. This bounds the *worst* nesting the contract permits.
   3. `Help.Help_Section` not visible (new);
   4. `Help.Group_List` not visible (new);
   5. `Help.Definition_List` not visible (new);
-  6. `with Aclida.CLI.Help.List_Layout;` rejected as a private child
+  6. `Help.Example_Vector` not visible (new, A8);
+  7. `with Aclida.CLI.Help.List_Layout;` rejected as a private child
      (`"List_Layout" is a private child` / `not visible` marker, new);
-  7. a v1-profile callback (`(Section : …; Width : Positive) return String_Type`)
+  8. a v1-profile callback (`(Section : …; Width : Positive) return String_Type`)
      cannot be passed to `Set_Section_Renderer` (`expected type "Renderer_Func"`
      marker, new) — this is the probe that pins the migration.
   The script's `run_negative` accepts one marker today; probes 3–5 may share

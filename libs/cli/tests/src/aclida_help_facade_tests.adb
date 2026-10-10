@@ -917,11 +917,17 @@ package body Aclida_Help_Facade_Tests is
    procedure Test_Render_Section_Default_Options_Format (T : in out Help_Facade_Test) is
       --@covers llr_12_help.25
       pragma Unreferenced (T);
-      R      : constant Root.Root_Command_Access := Make_Facade_Root;
-      Doc    : Help.Help_Document;
-      Pos    : Natural;
-      Config : Root.Options_Format_Config;
+      R                 : constant Root.Root_Command_Access := Make_Facade_Root;
+      Doc               : Help.Help_Document;
+      Pos               : Natural;
+      Config            : Root.Options_Format_Config;
+      Section_Text      : String_Type;
+      Default_Output    : String_Type;
+      Configured_Output : String_Type;
    begin
+      --  A configuration that keeps only the long flag: the configured
+      --  Options block loses the short flag and every description, so it is
+      --  observably different from the default two-column format.
       Config.Length := 1;
       Config.Fields (1) :=
         (Field => Root.Field_Long_Flag, Placement => Root.Placement_Left, Separator => To_String_Type (" "));
@@ -929,12 +935,28 @@ package body Aclida_Help_Facade_Tests is
       Build_Doc (R, Doc);
       Pos := Help.Find_Section (Doc, Help.Section_Options);
       Assert (Pos > 0, "the fixture has options");
+
+      Section_Text := Renderer.Render_Section (Doc, Pos).Text;
+
+      --  (a) Render_Section renders the DEFAULT options format: its text is
+      --  exactly the Options slice of the default (no-root) rendering, which
+      --  keeps the short flag and the description column.
+      Default_Output := Aclida.Style.Strip_Ansi (Renderer.Render (Doc));
       Assert
-        (Contains (To_UTF_8 (Renderer.Render_Section (Doc, Pos).Text), "--host"),
-         "the default format lists the options");
+        (Contains (To_UTF_8 (Default_Output), To_UTF_8 (Section_Text)),
+         "Render_Section text is the Options slice of the default rendering");
+      Assert (Contains (To_UTF_8 (Section_Text), "-H, --host"), "the default format keeps the short flag");
+      Assert (Contains (To_UTF_8 (Section_Text), "Hostname"), "the default format keeps the description column");
+
+      --  (b) the configured root renders a different Options block: only the
+      --  long flags survive, so the default slice is absent and the
+      --  description column is gone.
+      Configured_Output := Aclida.Style.Strip_Ansi (Root.Generate_Help (R, Width => 80));
       Assert
-        (Contains (To_UTF_8 (Root.Generate_Help (R, Width => 80)), "--host"),
-         "the configured root rendering still lists the options");
+        (not Contains (To_UTF_8 (Configured_Output), To_UTF_8 (Section_Text)),
+         "the configured root does not render the default Options block");
+      Assert
+        (not Contains (To_UTF_8 (Configured_Output), "Hostname"), "the configured root drops the description column");
       Help.Free (Doc);
    end Test_Render_Section_Default_Options_Format;
 
