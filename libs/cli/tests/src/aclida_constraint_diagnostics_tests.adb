@@ -309,7 +309,8 @@ package body Aclida_Constraint_Diagnostics_Tests is
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "");
       begin
-         Assert (Run.Code = Root.Exit_Success and then Root_Ran, "default is not present: the run proceeds: " & Run.Stderr);
+         Assert
+           (Run.Code = Root.Exit_Success and then Root_Ran, "default is not present: the run proceeds: " & Run.Stderr);
       end;
 
       --  An explicit value that satisfies the condition still fails.
@@ -596,16 +597,15 @@ package body Aclida_Constraint_Diagnostics_Tests is
    procedure Test_Fatal_Short_Circuits (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.17
       pragma Unreferenced (T);
-      App   : constant Root.Root_Command_Access := New_Plain_App;
-      A_F   : constant Args.Flag_Access := Switch ("alpha");
-      B_F   : constant Args.Flag_Access := Switch ("bravo");
+      App : constant Root.Root_Command_Access := New_Plain_App;
+      A_F : constant Args.Flag_Access := Switch ("alpha");
+      B_F : constant Args.Flag_Access := Switch ("bravo");
    begin
       Root.Add_Flag (App, A_F);
       Root.Add_Flag (App, B_F);
       Root.Add_Constraint
         (App,
-         Rules.With_Message
-           (Rules.Rule (Conds.Present (Args.To_Argument_Access (A_F)), Effects.Fail), +"first error"));
+         Rules.With_Message (Rules.Rule (Conds.Present (Args.To_Argument_Access (A_F)), Effects.Fail), +"first error"));
       Root.Add_Constraint
         (App,
          Rules.As_Fatal
@@ -613,9 +613,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
               (Rules.Rule (Conds.Present (Args.To_Argument_Access (B_F)), Effects.Fail), +"blocking error")));
       Evaluation_Count := 0;
       Root.Add_Constraint
-        (App,
-         Rules.With_Message
-           (Rules.Rule (New_Recording_Condition, Effects.Fail), +"third error"));
+        (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), +"third error"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--alpha --bravo");
       begin
@@ -623,8 +621,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
          Assert
            (Ada.Strings.Fixed.Index (Run.Stderr, "first error") > 0, "the earlier error is reported: " & Run.Stderr);
          Assert
-           (Ada.Strings.Fixed.Index (Run.Stderr, "blocking error") > 0,
-            "the Fatal error is reported: " & Run.Stderr);
+           (Ada.Strings.Fixed.Index (Run.Stderr, "blocking error") > 0, "the Fatal error is reported: " & Run.Stderr);
          Assert
            (Ada.Strings.Fixed.Index (Run.Stderr, "third error") = 0,
             "the rule after the Fatal is not reported: " & Run.Stderr);
@@ -647,8 +644,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Option (App, Age);
       Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"first error"));
-      Root.Add_Constraint
-        (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"second error"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"second error"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
       begin
@@ -677,8 +673,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
       Root.Add_Flag (App, Vip_F);
       Root.Add_Option (App, Age);
       Root.Add_Constraint (App, Rel.Requires (Args.To_Argument_Access (Vip_F), Age));
-      Root.Add_Constraint
-        (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after presence-only"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after presence-only"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--vip --age not-a-number");
       begin
@@ -707,9 +702,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
            (Rules.Rule (Age_Rules.Make_Less_Than_Condition (Age, 18), Effects.Fail), +"value comparison"));
       Evaluation_Count := 0;
       Root.Add_Constraint
-        (App,
-         Rules.With_Message
-           (Rules.Rule (New_Recording_Condition, Effects.Fail), +"after value comparison"));
+        (App, Rules.With_Message (Rules.Rule (New_Recording_Condition, Effects.Fail), +"after value comparison"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
       begin
@@ -738,8 +731,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    begin
       Root.Add_Option (App, Age);
       Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Cond, Effects.Fail), +"unknown or true"));
-      Root.Add_Constraint
-        (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after unknown or true"));
+      Root.Add_Constraint (App, Rules.With_Message (Rules.Rule (Conds.Always, Effects.Fail), +"after unknown or true"));
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "--age not-a-number");
       begin
@@ -784,25 +776,15 @@ package body Aclida_Constraint_Diagnostics_Tests is
         (T, Test_Collects_Every_Failure'Access, "Every failing rule is reported together (VAL-015, ADR-0030)");
       Register_Routine (T, Test_Fatal_Short_Circuits'Access, "A Fatal rule short-circuits (VAL-015 amended)");
       Register_Routine
-        (T,
-         Test_Short_Circuit_Conversion_No_Stop'Access,
-         "A short-circuited conversion-failed branch does not stop");
+        (T, Test_Short_Circuit_Conversion_No_Stop'Access, "A short-circuited conversion-failed branch does not stop");
       Register_Routine
         (T,
          Test_Presence_Only_Conversion_No_Stop'Access,
          "A presence-only relationship does not stop on a conversion failure");
       Register_Routine
-        (T,
-         Test_Value_Comparison_Conversion_Blocks'Access,
-         "A value comparison reading a conversion failure stops");
-      Register_Routine
-        (T,
-         Test_Kleene_Mixed_Or_No_Stop'Access,
-         "Unknown or else True is True and does not stop");
-      Register_Routine
-        (T,
-         Test_Kleene_Mixed_And_Blocks'Access,
-         "Unknown and then True is Unknown and stops");
+        (T, Test_Value_Comparison_Conversion_Blocks'Access, "A value comparison reading a conversion failure stops");
+      Register_Routine (T, Test_Kleene_Mixed_Or_No_Stop'Access, "Unknown or else True is True and does not stop");
+      Register_Routine (T, Test_Kleene_Mixed_And_Blocks'Access, "Unknown and then True is Unknown and stops");
       Register_Routine (T, Test_Mutually_Exclusive'Access, "Mutual exclusion (DIAG-007 AC1)");
       Register_Routine (T, Test_Requires'Access, "Requires, help for the missing option");
       Register_Routine (T, Test_Value_Condition'Access, "Condition on a value, With_Message (DIAG-007 AC2-3)");

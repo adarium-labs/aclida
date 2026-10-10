@@ -193,10 +193,7 @@ is
    --  full and the code is not already declared.  A rejection changes nothing:
    --  redeclaring an existing non-reserved code on a full table still reports
    --  Declared (last-write-wins consumes no capacity).
-   type Exit_Code_Declaration_Status is
-     (Declared,
-      Rejected_Reserved,
-      Rejected_Capacity);
+   type Exit_Code_Declaration_Status is (Declared, Rejected_Reserved, Rejected_Capacity);
 
    --  Contiguous result array (ascending by Code) returned by accessors
    type Exit_Code_Entry_Array is array (Natural range <>) of Exit_Code_Entry;
@@ -427,8 +424,7 @@ is
    procedure Add_Exit_Code (Cmd : in out Command; Code : Exit_Code; Description : String_Type)
    with
      Pre  =>
-       (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) < Max_Exit_Codes
-        or else Has_Exit_Code (Cmd, Code))
+       (Natural (Exit_Code_Vectors.Length (Cmd.Exit_Codes)) < Max_Exit_Codes or else Has_Exit_Code (Cmd, Code))
        and then not Aclida.Defaults.Is_Reserved_Exit_Code (Code),
      Post => Has_Exit_Code (Cmd, Code);
 

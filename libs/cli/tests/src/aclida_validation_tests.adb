@@ -199,9 +199,7 @@ package body Aclida_Validation_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Validate_First_Failure'Access, AUnit.Format ("Validate first failure mode")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Parameterized_Validators_In_Chain'Access,
-          AUnit.Format ("Parameterized validators in a chain (C6)")));
+        (T, (Test_Parameterized_Validators_In_Chain'Access, AUnit.Format ("Parameterized validators in a chain (C6)")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Chain_Capacity_Truncation'Access, AUnit.Format ("Chain beyond capacity (C7)")));
    end Register_Tests;
@@ -568,8 +566,7 @@ package body Aclida_Validation_Tests is
       pragma Unreferenced (T);
       V : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.txt"));
    begin
-      Assert
-        (Single_Results.Is_Success (Apply (V, To_String_Type ("file.txt"))), "'file.txt' should match '*.txt'");
+      Assert (Single_Results.Is_Success (Apply (V, To_String_Type ("file.txt"))), "'file.txt' should match '*.txt'");
       Assert
         (Single_Results.Is_Failure (Apply (V, To_String_Type ("file.doc"))), "'file.doc' should not match '*.txt'");
    end Test_Make_Pattern;
@@ -584,8 +581,7 @@ package body Aclida_Validation_Tests is
       V5 : constant Parameterized_Validator := Make_Max_Length_Validator (50);
    begin
       Assert (Single_Results.Is_Success (Apply (V2, To_String_Type ("short"))), "V2 should pass short string");
-      Assert
-        (Single_Results.Is_Success (Apply (V3, To_String_Type ("medium length"))), "V3 should pass medium string");
+      Assert (Single_Results.Is_Success (Apply (V3, To_String_Type ("medium length"))), "V3 should pass medium string");
       Assert
         (Single_Results.Is_Success (Apply (V4, To_String_Type ("this is a longer string"))),
          "V4 should pass longer string");
@@ -656,10 +652,10 @@ package body Aclida_Validation_Tests is
    ---------------------------------------------------------------------------
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
-   package Cond    renames Aclida.CLI.Validation.Concrete_Conditions;
-   package Eff_If  renames Aclida.CLI.Validation.Effect_Interface;
-   package Eff     renames Aclida.CLI.Validation.Concrete_Effects;
-   package Args    renames Aclida.CLI.Arguments;
+   package Cond renames Aclida.CLI.Validation.Concrete_Conditions;
+   package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
+   package Eff renames Aclida.CLI.Validation.Concrete_Effects;
+   package Args renames Aclida.CLI.Arguments;
 
    --  An application condition that implements only the live contract.
    type Application_Condition is new Cond_If.Condition_Interface with null record;
@@ -729,7 +725,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Application_Condition_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.14
       pragma Unreferenced (T);
-      Condition : constant Cond_If.Condition_Interface_Ref := new Application_Condition;
+      Condition  : constant Cond_If.Condition_Interface_Ref := new Application_Condition;
       Present_Fn : constant Cond_If.Argument_Present_Function := Always_Absent'Access;
    begin
       Assert (Condition.Evaluate (Present_Fn, null), "application condition evaluates");
@@ -749,8 +745,7 @@ package body Aclida_Validation_Tests is
    begin
       Assert (Single_Results.Is_Success (Result), "application effect evaluates");
       Assert
-        (Effect.Get_Referenced_Arguments'Length = 0,
-         "the obsolescent Get_Referenced_Arguments has a neutral default");
+        (Effect.Get_Referenced_Arguments'Length = 0, "the obsolescent Get_Referenced_Arguments has a neutral default");
    end Test_Application_Effect_Compiles_And_Evaluates;
 
    ---------------------------------------------------------------------------

@@ -880,8 +880,10 @@ is
                case Item.Severity is
                   when Aclida_Docgen.Model.Severity_Warning =>
                      Append (Line, " (warning)");
+
                   when Aclida_Docgen.Model.Severity_Error   =>
                      null;
+
                   when Aclida_Docgen.Model.Severity_Fatal   =>
                      Append (Line, " (fatal)");
                end case;

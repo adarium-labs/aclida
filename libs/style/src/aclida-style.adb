@@ -988,7 +988,7 @@ package body Aclida.Style is
       end if;
 
       case Stream is
-         when Termicap.TTY.Stdin =>
+         when Termicap.TTY.Stdin  =>
             Destination_TTY := Capabilities.TTY_Stdin;
 
          when Termicap.TTY.Stdout =>
@@ -1010,12 +1010,10 @@ package body Aclida.Style is
 
    --  Return the destination stream's TTY flag from a capability snapshot.
    function Destination_Is_TTY
-     (Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Stream       : Termicap.TTY.Stream_Kind) return Boolean
-   is
+     (Capabilities : Termicap.Capabilities.Terminal_Capabilities; Stream : Termicap.TTY.Stream_Kind) return Boolean is
    begin
       case Stream is
-         when Termicap.TTY.Stdin =>
+         when Termicap.TTY.Stdin  =>
             return Capabilities.TTY_Stdin;
 
          when Termicap.TTY.Stdout =>
@@ -1030,18 +1028,15 @@ package body Aclida.Style is
    --  destination is a TTY and the passive Support is Likely_Supported, the
    --  only passive state a bounded XTVERSION query can improve.  Side-effect
    --  free.
-   function Needs_Confirmation
-     (Passive : Hyperlinks_Result; Is_TTY : Boolean) return Boolean
-   is
+   function Needs_Confirmation (Passive : Hyperlinks_Result; Is_TTY : Boolean) return Boolean is
    begin
       return Is_TTY and then Passive.Support = Termicap.Hyperlinks.Likely_Supported;
    end Needs_Confirmation;
 
    --  Reassemble a capability snapshot with a refined hyperlink result.
    function With_Hyperlinks
-     (Capabilities : Termicap.Capabilities.Terminal_Capabilities;
-      Hyperlinks   : Hyperlinks_Result) return Termicap.Capabilities.Terminal_Capabilities
-   is
+     (Capabilities : Termicap.Capabilities.Terminal_Capabilities; Hyperlinks : Hyperlinks_Result)
+      return Termicap.Capabilities.Terminal_Capabilities is
    begin
       return
         Termicap.Capabilities.Assemble
@@ -1063,9 +1058,7 @@ package body Aclida.Style is
    function Refine_For_Destination
      (Passive : Termicap.Capabilities.Terminal_Capabilities;
       Is_TTY  : Boolean;
-      XTV     : Termicap.XTVERSION.XTVERSION_Result)
-      return Termicap.Capabilities.Terminal_Capabilities
-   is
+      XTV     : Termicap.XTVERSION.XTVERSION_Result) return Termicap.Capabilities.Terminal_Capabilities is
    begin
       if not Needs_Confirmation (Passive.Hyperlinks, Is_TTY) then
          return Passive;
@@ -1103,8 +1096,7 @@ package body Aclida.Style is
 
       entry Wait (Termicap.TTY.Stream_Kind) (Caps : out Termicap.Capabilities.Terminal_Capabilities);
 
-      procedure Publish
-        (Stream : Termicap.TTY.Stream_Kind; Caps : Termicap.Capabilities.Terminal_Capabilities);
+      procedure Publish (Stream : Termicap.TTY.Stream_Kind; Caps : Termicap.Capabilities.Terminal_Capabilities);
    private
       Slots : Hyperlink_Cache_Array;
    end Protected_Hyperlink_Cache;
@@ -1115,37 +1107,33 @@ package body Aclida.Style is
         (Stream : Termicap.TTY.Stream_Kind;
          Owner  : out Boolean;
          Ready  : out Boolean;
-         Caps   : out Termicap.Capabilities.Terminal_Capabilities)
-      is
+         Caps   : out Termicap.Capabilities.Terminal_Capabilities) is
       begin
          case Slots (Stream).State is
-            when Slot_Ready =>
+            when Slot_Ready       =>
                Owner := False;
                Ready := True;
-               Caps  := Slots (Stream).Value;
+               Caps := Slots (Stream).Value;
 
             when Slot_In_Progress =>
                Owner := False;
                Ready := False;
 
-            when Slot_Empty =>
+            when Slot_Empty       =>
                Slots (Stream).State := Slot_In_Progress;
                Owner := True;
                Ready := False;
          end case;
       end Reserve;
 
-      entry Wait (for Stream in Termicap.TTY.Stream_Kind)
-        (Caps : out Termicap.Capabilities.Terminal_Capabilities)
+      entry Wait(for Stream in Termicap.TTY.Stream_Kind) (Caps : out Termicap.Capabilities.Terminal_Capabilities)
         when Slots (Stream).State = Slot_Ready
       is
       begin
          Caps := Slots (Stream).Value;
       end Wait;
 
-      procedure Publish
-        (Stream : Termicap.TTY.Stream_Kind; Caps : Termicap.Capabilities.Terminal_Capabilities)
-      is
+      procedure Publish (Stream : Termicap.TTY.Stream_Kind; Caps : Termicap.Capabilities.Terminal_Capabilities) is
       begin
          Slots (Stream) := (State => Slot_Ready, Value => Caps);
       end Publish;
@@ -1155,8 +1143,7 @@ package body Aclida.Style is
    Hyperlink_Cache : Protected_Hyperlink_Cache;
 
    function Hyperlink_Capabilities
-     (Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout)
-      return Termicap.Capabilities.Terminal_Capabilities
+     (Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Termicap.Capabilities.Terminal_Capabilities
    is
       Owner : Boolean;
       Ready : Boolean;

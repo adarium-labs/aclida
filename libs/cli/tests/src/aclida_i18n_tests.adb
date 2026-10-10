@@ -1402,9 +1402,7 @@ package body Aclida_I18n_Tests is
       Reset_Recording;
       Cmd.Add_Prerequisite
         (Command_Definition,
-         Pri.Require_Metadata_Value
-           (Key            => To_String_Type ("profile"),
-            Expected_Value => To_String_Type ("release")));
+         Pri.Require_Metadata_Value (Key => To_String_Type ("profile"), Expected_Value => To_String_Type ("release")));
       Context.Command_Definition := Command_Definition;
       Result := Pri.Evaluate_All (Command_Definition, Context);
 
@@ -1442,8 +1440,7 @@ package body Aclida_I18n_Tests is
       Cmd.Add_Prerequisite
         (Command_Definition,
          Pri.Require_Environment_Value
-           (Variable_Name  => To_String_Type ("ACLIDA_W2RE_ABSENT_MODE"),
-            Expected_Value => To_String_Type ("release")));
+           (Variable_Name => To_String_Type ("ACLIDA_W2RE_ABSENT_MODE"), Expected_Value => To_String_Type ("release")));
       Context.Command_Definition := Command_Definition;
       Result := Pri.Evaluate_All (Command_Definition, Context);
 

@@ -243,12 +243,16 @@ Aclida
     │
     ├── Aclida.CLI.Suggestions       # Typo correction (Levenshtein)
     │
-    ├── Aclida.CLI.Help              # Help pipeline (produces the help IR)
+    ├── Aclida.CLI.Help              # Help pipeline (produces the help IR); v2 (ADR-0036): the
+    │   │                              # pull facade (Section_Index, Kind_Of, Title_Of, Group_Count, Entry_At, …)
+    │   │                              # over the owning handle; the IR records become private
     │   ├── Aclida.CLI.Help.Builder    # Command IR -> help IR (owns the heap document)
-    │   ├── Aclida.CLI.Help.Renderer   # Help IR -> plain text
-    │   ├── Aclida.CLI.Help.Layout     # Layout primitives (measure, wrap, pad)
-    │   └── Aclida.CLI.Help.Test_Seam  # Internal full-IR view, TEST PROJECT ONLY (libs/cli/tests/src; not shipped)
-    │                                  # Help.Builder.Test_Seam: same, for the overflow-routing tests
+    │   ├── Aclida.CLI.Help.Renderer   # Help IR -> plain text; v2: Render_Section (default rendering of one section)
+    │   ├── Aclida.CLI.Help.Layout     # Layout primitives (measure, wrap, pad); v2: String_Type primitives only
+    │   ├── Aclida.CLI.Help.List_Layout  # v2: PRIVATE child — definition-list measure/render (not nameable by applications)
+    │   └── Aclida.CLI.Help.Test_Seam  # Internal view, TEST PROJECT ONLY (libs/cli/tests/src; not shipped); v2: live
+    │                                  # counters + layout fixture only (section reads go through the public facade)
+    │                                  # Help.Builder.Test_Seam: same, for the overflow-routing tests (v2: routing fixture)
     │
     ├── Aclida.CLI.Errors            # CLI-specific error types
     │
@@ -436,6 +440,40 @@ Note: the former `Aclida.CLI.Help.Formatters` child and the by-value
 `Help_Template` / `Help_Config` / `Help_Text` types were deleted by Track 2 /
 W2-RL (A20); man(7) and Markdown export now happens outside the process in
 `aclida-doc` (ADR-0024/0025).
+
+**Implemented — help extension contract v2 (ADR-0036).** The boundary
+between the help subsystem and an application's custom section renderer is the
+owning handle plus a position, read through contracted queries:
+
+```ada
+package Aclida.CLI.Help is
+   subtype Section_Index is Positive range 1 .. Max_Sections;
+   --  Queries over a built handle (Pre => Is_Built and then index bounds;
+   --  Post bounded by the Max_* configuration constants):
+   function Section_Count (Document : Help_Document) return Natural;
+   function Document_Width (Document : Help_Document) return Positive;
+   function Kind_Of  (Document : Help_Document; Section : Section_Index) return Section_Kind;
+   function Title_Of (Document : Help_Document; Section : Section_Index) return String_Type;
+   function Text_Of  (Document : Help_Document; Section : Section_Index) return String_Type;
+   function Group_Count (Document : Help_Document; Section : Section_Index) return Natural;
+   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural;
+   function Entry_At (Document : Help_Document; Section : Section_Index; Group : Group_Index;
+                      Position : Entry_Index) return Definition_Entry;   --  <= 8 KiB on every backend
+   --  The custom-section-renderer callback: pulls through the queries,
+   --  returns a styled, ANSI-free buffer; the handle is valid for the call.
+   type Renderer_Func is access function
+     (Document : Help_Document; Section : Section_Index) return Aclida.Terminal.Terminal_Buffer;
+private
+   --  Help_Section, Section_Content, Section_Group, Group_List, Definition_List, Section_Vector
+end Aclida.CLI.Help;
+
+package Aclida.CLI.Help.Renderer is
+   --  Default rendering of one section, reusable from inside a callback.
+   function Render_Section (Doc : Help_Document; Section : Section_Index) return Aclida.Terminal.Terminal_Buffer;
+end Aclida.CLI.Help.Renderer;
+```
+
+Design: `docs/tech-specs/help-extension-contract-v2.md`.
 
 ## Key Design Decisions
 

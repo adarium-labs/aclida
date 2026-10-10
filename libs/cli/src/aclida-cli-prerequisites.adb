@@ -31,10 +31,10 @@ is
       end if;
 
       case Left.Kind is
-         when Metadata_Key_Present          =>
+         when Metadata_Key_Present           =>
             return Left.Metadata_Presence_Key = Right.Metadata_Presence_Key;
 
-         when Metadata_Key_Equals           =>
+         when Metadata_Key_Equals            =>
             return
               Left.Metadata_Equals_Key = Right.Metadata_Equals_Key
               and then Left.Metadata_Equals_Value = Right.Metadata_Equals_Value;
@@ -42,15 +42,15 @@ is
          when File_Exists | Directory_Exists =>
             return Left.Path = Right.Path;
 
-         when Environment_Variable_Present  =>
+         when Environment_Variable_Present   =>
             return Left.Environment_Presence_Name = Right.Environment_Presence_Name;
 
-         when Environment_Variable_Equals   =>
+         when Environment_Variable_Equals    =>
             return
               Left.Environment_Equals_Name = Right.Environment_Equals_Name
               and then Left.Environment_Equals_Value = Right.Environment_Equals_Value;
 
-         when Custom_Predicate              =>
+         when Custom_Predicate               =>
             return
               Left.Predicate = Right.Predicate
               and then Left.Predicate_Name = Right.Predicate_Name
@@ -60,9 +60,11 @@ is
 
    --  Failure-only accessors (Track 2 A7 N1 / opus:F19).  Their preconditions
    --  forbid reading a field the active variant does not carry.
-   function Failed_Index_Of (Result : Evaluation_Result) return Natural is (Result.Failed_Index);
+   function Failed_Index_Of (Result : Evaluation_Result) return Natural
+   is (Result.Failed_Index);
 
-   function Error_Message_Of (Result : Evaluation_Result) return String_Type is (Result.Error_Message);
+   function Error_Message_Of (Result : Evaluation_Result) return String_Type
+   is (Result.Error_Message);
 
    function Require_Metadata (Key : String_Type; Message : String_Type := Empty_String) return Prerequisite_Definition
    is

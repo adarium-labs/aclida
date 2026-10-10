@@ -334,8 +334,7 @@ package body Aclida_CLI_Prerequisites_Tests is
         Pri.Require_File (To_String_Type ("/tmp/aclida-right"), To_String_Type ("missing"));
       Same_Path  : constant Pri.Prerequisite_Definition :=
         Pri.Require_File (To_String_Type ("/tmp/aclida-left"), To_String_Type ("missing"));
-      Registered : Pri.Prerequisite_Vector :=
-        Pri.Prerequisite_Vectors.Empty_Vector (Pri.Max_Prerequisites_Per_Command);
+      Registered : Pri.Prerequisite_Vector := Pri.Prerequisite_Vectors.Empty_Vector (Pri.Max_Prerequisites_Per_Command);
    begin
       Assert
         (not Pri.Prerequisites_Equal (Left_Path, Right_Path),
@@ -346,8 +345,7 @@ package body Aclida_CLI_Prerequisites_Tests is
 
       Pri.Prerequisite_Vectors.Append (Registered, Left_Path);
       Assert
-        (Pri.Prerequisite_Vectors.Contains (Registered, Left_Path),
-         "Contains must find the appended prerequisite");
+        (Pri.Prerequisite_Vectors.Contains (Registered, Left_Path), "Contains must find the appended prerequisite");
       Assert
         (not Pri.Prerequisite_Vectors.Contains (Registered, Right_Path),
          "Contains must not report a different-payload prerequisite as present");

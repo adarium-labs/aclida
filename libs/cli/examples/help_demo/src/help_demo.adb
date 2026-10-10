@@ -35,8 +35,9 @@
 --    These procedures are NOT part of the approved Phase 3 spec
 --    (see docs/tech-specs/help-pipeline-redesign.md section 4.4).  The task
 --    description mentioned them but the spec review excluded them.  Scenario 4
---    demonstrates per-section title customization via a custom Renderer_Func,
---    which is the supported equivalent.
+--    demonstrates per-section title customization via a custom Renderer_Func
+--    pulling the section through the help facade (ADR-0036), which is the
+--    supported equivalent.
 --
 --  Runtime note:
 --    This example demonstrates the currently implemented Part 1 help-pipeline

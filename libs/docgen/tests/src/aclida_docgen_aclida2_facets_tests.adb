@@ -499,7 +499,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
            & " 'command': { 'name': 'a', 'description': 'A', 'x-aclida-constraints': ["
            & " { 'kind': 'requires', 'id': 'blocker', 'severity': 'fatal',"
            & " 'members': [ { 'name': '--ssl' }, { 'name': '--cert' } ] } ] } }");
-      D : constant Model.Document := Read_Ok (Dump);
+      D    : constant Model.Document := Read_Ok (Dump);
    begin
       Assert (D.Root.all.Constraints.First_Element.Severity = Model.Severity_Fatal, "severity fatal is read");
       Assert (D.Unknown_Member_Warnings.Is_Empty, "fatal is a known severity: no warning");

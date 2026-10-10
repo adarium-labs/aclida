@@ -58,7 +58,7 @@ package body Aclida_Help_Layout_Tests is
    ELLIPSIS : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
 
    --  U+754C CJK "world", display width 2 (multi-byte in every backend).
-   CJK_WIDE : constant String := Character'Val (16#E7#) & Character'Val (16#95#) & Character'Val (16#8C#);
+   CJK_WIDE  : constant String := Character'Val (16#E7#) & Character'Val (16#95#) & Character'Val (16#8C#);
    --  "e" followed by U+0301 COMBINING ACUTE ACCENT: one display column.
    COMBINING : constant String := "e" & Character'Val (16#CC#) & Character'Val (16#81#);
 
@@ -112,41 +112,41 @@ package body Aclida_Help_Layout_Tests is
    --  Nine distinct categories, carried by long-lived aliased constants
    --  (Category_Access must point at constants).  More than the pre-fix
    --  Max_Groups_Per_Section default (8) to reproduce C12.
-   Cat_1 : aliased constant Args.Category_Description :=
+   Cat_1             : aliased constant Args.Category_Description :=
      (Name => +"Category 1:", Description => Empty_String);
-   Cat_2 : aliased constant Args.Category_Description :=
+   Cat_2             : aliased constant Args.Category_Description :=
      (Name => +"Category 2:", Description => Empty_String);
-   Cat_3 : aliased constant Args.Category_Description :=
+   Cat_3             : aliased constant Args.Category_Description :=
      (Name => +"Category 3:", Description => Empty_String);
-   Cat_4 : aliased constant Args.Category_Description :=
+   Cat_4             : aliased constant Args.Category_Description :=
      (Name => +"Category 4:", Description => Empty_String);
-   Cat_5 : aliased constant Args.Category_Description :=
+   Cat_5             : aliased constant Args.Category_Description :=
      (Name => +"Category 5:", Description => Empty_String);
-   Cat_6 : aliased constant Args.Category_Description :=
+   Cat_6             : aliased constant Args.Category_Description :=
      (Name => +"Category 6:", Description => Empty_String);
-   Cat_7 : aliased constant Args.Category_Description :=
+   Cat_7             : aliased constant Args.Category_Description :=
      (Name => +"Category 7:", Description => Empty_String);
-   Cat_8 : aliased constant Args.Category_Description :=
+   Cat_8             : aliased constant Args.Category_Description :=
      (Name => +"Category 8:", Description => Empty_String);
-   Cat_9 : aliased constant Args.Category_Description :=
+   Cat_9             : aliased constant Args.Category_Description :=
      (Name => +"Category 9:", Description => Empty_String);
-   Cat_10 : aliased constant Args.Category_Description :=
+   Cat_10            : aliased constant Args.Category_Description :=
      (Name => +"Category 10:", Description => Empty_String);
-   Cat_11 : aliased constant Args.Category_Description :=
+   Cat_11            : aliased constant Args.Category_Description :=
      (Name => +"Category 11:", Description => Empty_String);
-   Cat_12 : aliased constant Args.Category_Description :=
+   Cat_12            : aliased constant Args.Category_Description :=
      (Name => +"Category 12:", Description => Empty_String);
-   Cat_13 : aliased constant Args.Category_Description :=
+   Cat_13            : aliased constant Args.Category_Description :=
      (Name => +"Category 13:", Description => Empty_String);
-   Cat_14 : aliased constant Args.Category_Description :=
+   Cat_14            : aliased constant Args.Category_Description :=
      (Name => +"Category 14:", Description => Empty_String);
-   Cat_15 : aliased constant Args.Category_Description :=
+   Cat_15            : aliased constant Args.Category_Description :=
      (Name => +"Category 15:", Description => Empty_String);
-   Cat_16 : aliased constant Args.Category_Description :=
+   Cat_16            : aliased constant Args.Category_Description :=
      (Name => +"Category 16:", Description => Empty_String);
-   Cat_17 : aliased constant Args.Category_Description :=
+   Cat_17            : aliased constant Args.Category_Description :=
      (Name => +"Category 17:", Description => Empty_String);
-   Cat_18 : aliased constant Args.Category_Description :=
+   Cat_18            : aliased constant Args.Category_Description :=
      (Name => +"Category 18:", Description => Empty_String);
    --  Application category whose title is exactly the overflow title (Q13).
    Cat_Other_Options : aliased constant Args.Category_Description :=
@@ -155,15 +155,15 @@ package body Aclida_Help_Layout_Tests is
    Cat_Weird         : aliased constant Args.Category_Description := (Name => +"Weird", Description => Empty_String);
 
    Category_Of : constant array (1 .. 18) of Args.Category_Access :=
-     [1 => Cat_1'Access,
-      2 => Cat_2'Access,
-      3 => Cat_3'Access,
-      4 => Cat_4'Access,
-      5 => Cat_5'Access,
-      6 => Cat_6'Access,
-      7 => Cat_7'Access,
-      8 => Cat_8'Access,
-      9 => Cat_9'Access,
+     [1  => Cat_1'Access,
+      2  => Cat_2'Access,
+      3  => Cat_3'Access,
+      4  => Cat_4'Access,
+      5  => Cat_5'Access,
+      6  => Cat_6'Access,
+      7  => Cat_7'Access,
+      8  => Cat_8'Access,
+      9  => Cat_9'Access,
       10 => Cat_10'Access,
       11 => Cat_11'Access,
       12 => Cat_12'Access,
@@ -220,108 +220,81 @@ package body Aclida_Help_Layout_Tests is
    procedure Build_Doc (App : Root.Root_Command_Access; Doc : in out Help.Help_Document) is
    begin
       Builder.Build_Help_Document
-         (Root_Cmd   => App,
-          Command_Id => Root.Get_Command_Id (App),
-          Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
-          Use_Path   => False,
+        (Root_Cmd   => App,
+         Command_Id => Root.Get_Command_Id (App),
+         Path       => Cmd.Path_Vectors.Empty_Vector (Cmd.Max_Path_Depth),
+         Use_Path   => False,
          Width      => 120,
          Document   => Doc);
    end Build_Doc;
 
+   --  Position of a group inside a built document (0/0 when absent).
+   type Group_Position is record
+      Section : Natural := 0;
+      Group   : Natural := 0;
+   end record;
+
    --  Title of the Options-section group whose entries contain Token
    --  ("" when no entry matches).
    function Group_Title_Of_Option (Doc : Help.Help_Document; Token : String) return String is
+      Pos : constant Natural := Help.Find_Section (Doc, Help.Section_Options);
    begin
-      for S in 1 .. Natural (Doc_Seam.Section_Count (Doc)) loop
-         declare
-            Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, S).all;
-         begin
-            if Sec.Kind = Help.Section_Options and then Sec.Content.Kind = Help.Content_Group_List then
-               for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
-                  declare
-                     Grp : constant Help.Section_Group := Help.Group_Vectors.Element (Sec.Content.Groups, G);
-                  begin
-                     for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
-                        if Ada.Strings.Fixed.Index
-                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token)
-                          > 0
-                        then
-                           return To_UTF_8 (Grp.Title);
-                        end if;
-                     end loop;
-                  end;
-               end loop;
+      if Pos = 0 then
+         return "";
+      end if;
+      for G in 1 .. Help.Group_Count (Doc, Pos) loop
+         for I in 1 .. Help.Entry_Count (Doc, Pos, G) loop
+            if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Entry_At (Doc, Pos, G, I).Left_Column), Token) > 0 then
+               return To_UTF_8 (Help.Group_Title (Doc, Pos, G));
             end if;
-         end;
+         end loop;
       end loop;
       return "";
    end Group_Title_Of_Option;
 
-   --  True when any grouped entry of any section has Token in its left
+   --  True when any entry of any group of any section has Token in its left
    --  column (used for the Environment variables overflow marker).
    function Doc_Has_Group_Entry (Doc : Help.Help_Document; Token : String) return Boolean is
    begin
-      for S in 1 .. Natural (Doc_Seam.Section_Count (Doc)) loop
-         declare
-            Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, S).all;
-         begin
-            if Sec.Content.Kind = Help.Content_Group_List then
-               for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
-                  declare
-                     Grp : constant Help.Section_Group := Help.Group_Vectors.Element (Sec.Content.Groups, G);
-                  begin
-                     for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
-                        if Ada.Strings.Fixed.Index
-                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token)
-                          > 0
-                        then
-                           return True;
-                        end if;
-                     end loop;
-                  end;
-               end loop;
-            end if;
-         end;
+      for S in 1 .. Help.Section_Count (Doc) loop
+         for G in 1 .. Help.Group_Count (Doc, S) loop
+            for I in 1 .. Help.Entry_Count (Doc, S, G) loop
+               if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Entry_At (Doc, S, G, I).Left_Column), Token) > 0 then
+                  return True;
+               end if;
+            end loop;
+         end loop;
       end loop;
       return False;
    end Doc_Has_Group_Entry;
 
-   --  The first Options-section group whose entries contain Token; its Title
-   --  is "" when no group matches.  Used by the overflow-collision tests to
+   --  The first Options-section group whose entries contain Token; (0, 0)
+   --  when no group matches.  Used by the overflow-collision tests to
    --  identify a group by content, never by title alone (Q13).
-   function Group_Containing (Doc : Help.Help_Document; Token : String) return Help.Section_Group is
-      Empty_Group : Help.Section_Group;
+   function Group_Containing (Doc : Help.Help_Document; Token : String) return Group_Position is
+      Pos : constant Natural := Help.Find_Section (Doc, Help.Section_Options);
    begin
-      for S in 1 .. Natural (Doc_Seam.Section_Count (Doc)) loop
-         declare
-            Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, S).all;
-         begin
-            if Sec.Kind = Help.Section_Options and then Sec.Content.Kind = Help.Content_Group_List then
-               for G in 1 .. Natural (Help.Group_Vectors.Length (Sec.Content.Groups)) loop
-                  declare
-                     Grp : constant Help.Section_Group := Help.Group_Vectors.Element (Sec.Content.Groups, G);
-                  begin
-                     for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
-                        if Ada.Strings.Fixed.Index
-                             (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token)
-                          > 0
-                        then
-                           return Grp;
-                        end if;
-                     end loop;
-                  end;
-               end loop;
+      if Pos = 0 then
+         return (Section => 0, Group => 0);
+      end if;
+      for G in 1 .. Help.Group_Count (Doc, Pos) loop
+         for I in 1 .. Help.Entry_Count (Doc, Pos, G) loop
+            if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Entry_At (Doc, Pos, G, I).Left_Column), Token) > 0 then
+               return (Section => Pos, Group => G);
             end if;
-         end;
+         end loop;
       end loop;
-      return Empty_Group;
+      return (Section => 0, Group => 0);
    end Group_Containing;
 
-   --  True when Grp has an entry whose left column contains Token.
-   function Group_Contains_Token (Grp : Help.Section_Group; Token : String) return Boolean is
+   --  True when the group at Pos has an entry whose left column contains Token.
+   function Group_Contains_Token (Doc : Help.Help_Document; Pos : Group_Position; Token : String) return Boolean is
    begin
-      for I in 1 .. Natural (Help.Definition_Vectors.Length (Grp.Entries)) loop
-         if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Definition_Vectors.Element (Grp.Entries, I).Left_Column), Token) > 0
+      if Pos.Group = 0 then
+         return False;
+      end if;
+      for I in 1 .. Help.Entry_Count (Doc, Pos.Section, Pos.Group) loop
+         if Ada.Strings.Fixed.Index (To_UTF_8 (Help.Entry_At (Doc, Pos.Section, Pos.Group, I).Left_Column), Token) > 0
          then
             return True;
          end if;
@@ -579,14 +552,13 @@ package body Aclida_Help_Layout_Tests is
    procedure Test_Detailed_Allowed_Layout_Wide_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.15
       pragma Unreferenced (T);
-      Details : Args.Allowed_Value_Details;
-      Ann     : Help.Annotation (Help.Annot_Allowed_Values_Detailed);
+      Details   : Args.Allowed_Value_Details;
+      Ann       : Help.Annotation (Help.Annot_Allowed_Values_Detailed);
       Def_Entry : Help.Definition_Entry;
-      List    : Help.Definition_List (Help.Max_Entries_Per_Section);
-      Text    : String_Type;
-      Col_1   : Natural;
-      Col_2   : Natural;
-      Col_3   : Natural;
+      Text      : String_Type;
+      Col_1     : Natural;
+      Col_2     : Natural;
+      Col_3     : Natural;
    begin
       Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 ("a"), +"desc-one"));
       Args.Allowed_Value_Detail_Vectors.Append (Details, Detail (U8 (CJK_WIDE), +"desc-two"));
@@ -597,9 +569,10 @@ package body Aclida_Help_Layout_Tests is
       Def_Entry.Is_Deprecated := False;
       Def_Entry.Is_Hidden := False;
       Help.Annotation_Vectors.Append (Def_Entry.Annotations, Ann);
-      Help.Definition_Vectors.Append (List, Def_Entry);
+      Doc_Seam.Reset_Layout_Fixture;
+      Doc_Seam.Append_Layout_Entry (Def_Entry);
 
-      Text := Lay.Render_Definition_List (List, 10, 80);
+      Text := Doc_Seam.Render_Layout_Fixture (10, 80);
       Col_1 := Column_Of (To_UTF_8 (Text), "desc-one");
       Col_2 := Column_Of (To_UTF_8 (Text), "desc-two");
       Col_3 := Column_Of (To_UTF_8 (Text), "desc-three");
@@ -620,8 +593,8 @@ package body Aclida_Help_Layout_Tests is
    procedure Test_Detailed_Allowed_Renderer_Wide_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.15
       pragma Unreferenced (T);
-      App  : constant Root.Root_Command_Access := New_App;
-      Opt  : constant Args.Argument_Access := Axis_Enums.Create_Option (Long_Name => +"axis");
+      App : constant Root.Root_Command_Access := New_App;
+      Opt : constant Args.Argument_Access := Axis_Enums.Create_Option (Long_Name => +"axis");
    begin
       Axis_Enums.Reset_Descriptions;
       Axis_Enums.Reset_Representation_Configuration;
@@ -660,9 +633,9 @@ package body Aclida_Help_Layout_Tests is
    procedure Test_Short_Only_Option_Keeps_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.15
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := New_App;
+      App    : constant Root.Root_Command_Access := New_App;
       Single : constant Args.Argument_Access := Strs.Create_Option (Short_Name => 'x', Description => +"Xray");
-      Repeat  : constant Args.Argument_Access :=
+      Repeat : constant Args.Argument_Access :=
         Strs.Create_Option (Short_Name => 'y', Description => +"Yank", Occurrences => Args.Repeatable);
    begin
       Root.Add_Option (App, Single);
@@ -686,10 +659,10 @@ package body Aclida_Help_Layout_Tests is
    procedure Test_Short_Only_Optional_Value_Keeps_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.15
       pragma Unreferenced (T);
-      App     : constant Root.Root_Command_Access := New_App;
-      Single  : constant Args.Argument_Access :=
+      App    : constant Root.Root_Command_Access := New_App;
+      Single : constant Args.Argument_Access :=
         Strs.Create_Optional_Value_Option (Short_Name => 'x', Implicit_Value => +"auto", Description => +"Xray");
-      Repeat  : constant Args.Argument_Access :=
+      Repeat : constant Args.Argument_Access :=
         Strs.Create_Optional_Value_Option
           (Short_Name => 'y', Implicit_Value => +"auto", Description => +"Yank", Occurrences => Args.Repeatable);
    begin
@@ -862,7 +835,6 @@ package body Aclida_Help_Layout_Tests is
    procedure Test_Measure_Definition_Width_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.15
       pragma Unreferenced (T);
-      Entries  : Help.Definition_List (Help.Max_Entries_Per_Section);
       Entry_1  : Help.Definition_Entry;
       Measured : Natural;
    begin
@@ -870,11 +842,12 @@ package body Aclida_Help_Layout_Tests is
       Entry_1.Right_Column := +"Enable verbose output";
       Entry_1.Is_Deprecated := False;
       Entry_1.Is_Hidden := False;
-      Help.Definition_Vectors.Append (Entries, Entry_1);
+      Doc_Seam.Reset_Layout_Fixture;
+      Doc_Seam.Append_Layout_Entry (Entry_1);
 
       --  Pre-fix the measurement overflows at Width * 40 / 100 and raises
       --  Constraint_Error before any assertion runs.
-      Measured := Lay.Measure_Definition_Width (Entries, Positive'Last);
+      Measured := Doc_Seam.Measure_Layout_Fixture (Positive'Last);
       Assert
         (Measured = Length (Entry_1.Left_Column), "measurement at Positive'Last must stay the natural column width");
    end Test_Measure_Definition_Width_At_Positive_Last;
@@ -1065,8 +1038,8 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       App            : constant Root.Root_Command_Access := New_App;
       Doc            : Help.Help_Document;
-      App_Group      : Help.Section_Group;
-      Overflow_Group : Help.Section_Group;
+      App_Group      : Group_Position;
+      Overflow_Group : Group_Position;
    begin
       --  The first application category is literally titled "Other options"
       --  (the overflow title); enough further categories overflow the group
@@ -1086,29 +1059,37 @@ package body Aclida_Help_Layout_Tests is
       end loop;
       Build_Doc (App, Doc);
 
-      App_Group      := Group_Containing (Doc, "--cat1 ");
+      App_Group := Group_Containing (Doc, "--cat1 ");
       Overflow_Group := Group_Containing (Doc, "--cat16 ");
 
-      Assert (not App_Group.Is_Overflow, "the application category is a normal (non-overflow) group");
-      Assert (Overflow_Group.Is_Overflow, "the overflowing category is the overflow group");
-      Assert_Text (To_UTF_8 (App_Group.Title), "Other options", "the application category keeps its title");
       Assert
-        (Natural (Help.Definition_Vectors.Length (App_Group.Entries)) = 1,
+        (not Help.Is_Overflow_Group (Doc, App_Group.Section, App_Group.Group),
+         "the application category is a normal (non-overflow) group");
+      Assert
+        (Help.Is_Overflow_Group (Doc, Overflow_Group.Section, Overflow_Group.Group),
+         "the overflowing category is the overflow group");
+      Assert_Text
+        (To_UTF_8 (Help.Group_Title (Doc, App_Group.Section, App_Group.Group)),
+         "Other options",
+         "the application category keeps its title");
+      Assert
+        (Help.Entry_Count (Doc, App_Group.Section, App_Group.Group) = 1,
          "the application category titled 'Other options' must hold only its own entry, got"
-         & Natural'Image (Natural (Help.Definition_Vectors.Length (App_Group.Entries))));
+         & Natural'Image (Help.Entry_Count (Doc, App_Group.Section, App_Group.Group)));
       Assert
-        (not Group_Contains_Token (App_Group, "--cat16 "),
+        (not Group_Contains_Token (Doc, App_Group, "--cat16 "),
          "the application category must not receive an overflowing category's entry");
 
       Assert_Text
-        (To_UTF_8 (Overflow_Group.Title),
+        (To_UTF_8 (Help.Group_Title (Doc, Overflow_Group.Section, Overflow_Group.Group)),
          "Other options",
          "the overflowing entries sit under the overflow group title");
       Assert
-        (Group_Contains_Token (Overflow_Group, "--cat17 ") and then Group_Contains_Token (Overflow_Group, "--cat18 "),
+        (Group_Contains_Token (Doc, Overflow_Group, "--cat17 ")
+         and then Group_Contains_Token (Doc, Overflow_Group, "--cat18 "),
          "the overflow group must hold every overflowing category entry");
       Assert
-        (not Group_Contains_Token (Overflow_Group, "--cat1 "),
+        (not Group_Contains_Token (Doc, Overflow_Group, "--cat1 "),
          "the overflow group must not hold the application category's entry");
    end Test_Overflow_App_Category_Named_Overflow_Title;
 
@@ -1117,8 +1098,8 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       App            : constant Root.Root_Command_Access := New_App;
       Doc            : Help.Help_Document;
-      App_Group      : Help.Section_Group;
-      Overflow_Group : Help.Section_Group;
+      App_Group      : Group_Position;
+      Overflow_Group : Group_Position;
    begin
       I18n.Deactivate;
       for I in 1 .. 18 loop
@@ -1135,32 +1116,37 @@ package body Aclida_Help_Layout_Tests is
       Build_Doc (App, Doc);
       I18n.Deactivate;
 
-      App_Group      := Group_Containing (Doc, "--cat1 ");
+      App_Group := Group_Containing (Doc, "--cat1 ");
       Overflow_Group := Group_Containing (Doc, "--cat16 ");
 
-      Assert (not App_Group.Is_Overflow, "the application category is a normal (non-overflow) group");
-      Assert (Overflow_Group.Is_Overflow, "the overflowing category is the overflow group");
+      Assert
+        (not Help.Is_Overflow_Group (Doc, App_Group.Section, App_Group.Group),
+         "the application category is a normal (non-overflow) group");
+      Assert
+        (Help.Is_Overflow_Group (Doc, Overflow_Group.Section, Overflow_Group.Group),
+         "the overflowing category is the overflow group");
       Assert_Text
-        (To_UTF_8 (App_Group.Title),
+        (To_UTF_8 (Help.Group_Title (Doc, App_Group.Section, App_Group.Group)),
          "Other options",
          "the translated application category keeps the overflow title as its own");
       Assert
-        (Natural (Help.Definition_Vectors.Length (App_Group.Entries)) = 1,
+        (Help.Entry_Count (Doc, App_Group.Section, App_Group.Group) = 1,
          "the translated application category must hold only its own entry, got"
-         & Natural'Image (Natural (Help.Definition_Vectors.Length (App_Group.Entries))));
+         & Natural'Image (Help.Entry_Count (Doc, App_Group.Section, App_Group.Group)));
       Assert
-        (not Group_Contains_Token (App_Group, "--cat16 "),
+        (not Group_Contains_Token (Doc, App_Group, "--cat16 "),
          "the translated application category must not receive an overflowing category's entry");
 
       Assert_Text
-        (To_UTF_8 (Overflow_Group.Title),
+        (To_UTF_8 (Help.Group_Title (Doc, Overflow_Group.Section, Overflow_Group.Group)),
          "Other options",
          "the overflowing entries sit under the overflow group title");
       Assert
-        (Group_Contains_Token (Overflow_Group, "--cat17 ") and then Group_Contains_Token (Overflow_Group, "--cat18 "),
+        (Group_Contains_Token (Doc, Overflow_Group, "--cat17 ")
+         and then Group_Contains_Token (Doc, Overflow_Group, "--cat18 "),
          "the overflow group must hold every overflowing category entry");
       Assert
-        (not Group_Contains_Token (Overflow_Group, "--cat1 "),
+        (not Group_Contains_Token (Doc, Overflow_Group, "--cat1 "),
          "the overflow group must not hold the translated application category's entry");
    end Test_Overflow_Category_Translated_To_Overflow_Title;
 
@@ -1207,17 +1193,21 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Doc      : Help.Help_Document;
-      Late_Grp : Help.Section_Group;
+      Late_Grp : Group_Position;
    begin
       I18n.Deactivate;
       Add_Categories_Then_Collision (App, Real_Group_Slots + 1, Cat_Other_Options'Access);
       Build_Doc (App, Doc);
       Late_Grp := Group_Containing (Doc, "--late ");
       Assert
-        (Late_Grp.Is_Overflow, "a late category literally titled 'Other options' must route into the overflow group");
-      Assert_Text (To_UTF_8 (Late_Grp.Title), "Other options", "the overflow group carries its title");
+        (Help.Is_Overflow_Group (Doc, Late_Grp.Section, Late_Grp.Group),
+         "a late category literally titled 'Other options' must route into the overflow group");
+      Assert_Text
+        (To_UTF_8 (Help.Group_Title (Doc, Late_Grp.Section, Late_Grp.Group)),
+         "Other options",
+         "the overflow group carries its title");
       Assert
-        (Group_Contains_Token (Late_Grp, "--cat" & Image_Of (Real_Group_Slots + 1) & " "),
+        (Group_Contains_Token (Doc, Late_Grp, "--cat" & Image_Of (Real_Group_Slots + 1) & " "),
          "the overflow group keeps the earlier overflowing entry alongside the late category");
    end Test_Overflow_Late_Literal_Collision;
 
@@ -1226,7 +1216,7 @@ package body Aclida_Help_Layout_Tests is
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Doc      : Help.Help_Document;
-      Late_Grp : Help.Section_Group;
+      Late_Grp : Group_Position;
    begin
       I18n.Deactivate;
       Add_Categories_Then_Collision (App, Real_Group_Slots + 1, Cat_Weird'Access);
@@ -1234,11 +1224,15 @@ package body Aclida_Help_Layout_Tests is
       Build_Doc (App, Doc);
       I18n.Deactivate;
       Late_Grp := Group_Containing (Doc, "--late ");
-      Assert (Late_Grp.Is_Overflow, "a late category translated to 'Other options' must route into the overflow group");
-      Assert_Text
-        (To_UTF_8 (Late_Grp.Title), "Other options", "the overflow group carries the translated overflow title");
       Assert
-        (Group_Contains_Token (Late_Grp, "--cat" & Image_Of (Real_Group_Slots + 1) & " "),
+        (Help.Is_Overflow_Group (Doc, Late_Grp.Section, Late_Grp.Group),
+         "a late category translated to 'Other options' must route into the overflow group");
+      Assert_Text
+        (To_UTF_8 (Help.Group_Title (Doc, Late_Grp.Section, Late_Grp.Group)),
+         "Other options",
+         "the overflow group carries the translated overflow title");
+      Assert
+        (Group_Contains_Token (Doc, Late_Grp, "--cat" & Image_Of (Real_Group_Slots + 1) & " "),
          "the overflow group keeps the earlier overflowing entry alongside the late category");
    end Test_Overflow_Late_Translated_Collision;
 
@@ -1248,147 +1242,153 @@ package body Aclida_Help_Layout_Tests is
    --  stays the compile-time constant; only the routing limit varies.
    ---------------------------------------------------------------------------
 
-   --  Append one entry whose left column is Token to Groups at an explicit
-   --  group limit.
-   procedure Seam_Append (Groups : in out Help.Group_List; Title : String_Type; Token : String_Type; Limit : Positive)
-   is
+   --  Append one entry whose left column is Token at an explicit group
+   --  limit, through the builder routing seam (the Group_List type is
+   --  private since ADR-0036).
+   procedure Seam_Append (Title : String_Type; Token : String_Type; Limit : Positive) is
       E : Help.Definition_Entry;
    begin
       E.Left_Column := Token;
       E.Right_Column := Empty_String;
       E.Is_Deprecated := False;
       E.Is_Hidden := False;
-      Seam.Append_Group_Entry (Groups, Title, Empty_String, 0, E, Limit);
+      Seam.Route_Entry (Title, Empty_String, 0, E, Limit);
    end Seam_Append;
+
+   --  True when the routed group at Group has an entry whose left column
+   --  contains Token.
+   function Routed_Contains (Group : Positive; Token : String) return Boolean is
+   begin
+      for J in 1 .. Seam.Routed_Group_At (Group).Entry_Count loop
+         if Ada.Strings.Fixed.Index (To_UTF_8 (Seam.Routed_Entry_At (Group, J).Left_Column), Token) > 0 then
+            return True;
+         end if;
+      end loop;
+      return False;
+   end Routed_Contains;
 
    procedure Test_Overflow_Seam_Limit_Two (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.8 llr_12_help.15
       pragma Unreferenced (T);
-      Groups   : Help.Group_List (Help.Max_Groups_Per_Section);
-      First    : Help.Section_Group;
-      Overflow : Help.Section_Group;
+      First    : Seam.Routed_Group;
+      Overflow : Seam.Routed_Group;
    begin
       --  Limit 2: one real category slot plus the reserved overflow slot.
-      Seam_Append (Groups, +"Category 1:", +"--cat1 ", 2);
-      Seam_Append (Groups, +"Category 2:", +"--cat2 ", 2);
-      Seam_Append (Groups, +"Category 3:", +"--cat3 ", 2);
+      Seam.Reset_Routing_Fixture;
+      Seam_Append (+"Category 1:", +"--cat1 ", 2);
+      Seam_Append (+"Category 2:", +"--cat2 ", 2);
+      Seam_Append (+"Category 3:", +"--cat3 ", 2);
       --  A late category whose resolved title (literal or translated) equals
       --  the overflow title; routing keys on Is_Overflow, not the title.
-      Seam_Append (Groups, +"Other options", +"--late1 ", 2);
+      Seam_Append (+"Other options", +"--late1 ", 2);
       I18n.Activate (Collision_Spy'Access, Empty_String);
       declare
          Translated : constant String_Type :=
            I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));
       begin
-         Seam_Append (Groups, Translated, +"--late2 ", 2);
+         Seam_Append (Translated, +"--late2 ", 2);
       end;
       I18n.Deactivate;
 
       Assert
-        (Natural (Help.Group_Vectors.Length (Groups)) = 2,
-         "limit 2 must keep one normal group and one overflow group, got"
-         & Natural'Image (Natural (Help.Group_Vectors.Length (Groups))));
-      First    := Help.Group_Vectors.Element (Groups, 1);
-      Overflow := Help.Group_Vectors.Element (Groups, 2);
+        (Seam.Routed_Group_Count = 2,
+         "limit 2 must keep one normal group and one overflow group, got" & Natural'Image (Seam.Routed_Group_Count));
+      First := Seam.Routed_Group_At (1);
+      Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the first group is a normal category");
       Assert_Text (To_UTF_8 (First.Title), "Category 1:", "the first group keeps its title");
-      Assert (Group_Contains_Token (First, "--cat1 "), "the first group holds its own entry");
+      Assert (Routed_Contains (1, "--cat1 "), "the first group holds its own entry");
       Assert
-        (not Group_Contains_Token (First, "--cat2 "),
-         "the first group must be untouched when the overflow group is created");
+        (not Routed_Contains (1, "--cat2 "), "the first group must be untouched when the overflow group is created");
       Assert (Overflow.Is_Overflow, "the second group is the explicit overflow group");
       Assert_Text (To_UTF_8 (Overflow.Title), "Other options", "the overflow group carries its title");
       Assert
-        (Group_Contains_Token (Overflow, "--cat2 ")
-         and then Group_Contains_Token (Overflow, "--cat3 ")
-         and then Group_Contains_Token (Overflow, "--late1 ")
-         and then Group_Contains_Token (Overflow, "--late2 "),
+        (Routed_Contains (2, "--cat2 ")
+         and then Routed_Contains (2, "--cat3 ")
+         and then Routed_Contains (2, "--late1 ")
+         and then Routed_Contains (2, "--late2 "),
          "every overflowing category, literal or translated, lands in the overflow group");
    end Test_Overflow_Seam_Limit_Two;
 
    procedure Test_Overflow_Seam_Limit_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.8 llr_12_help.15
       pragma Unreferenced (T);
-      Groups : Help.Group_List (Help.Max_Groups_Per_Section);
-      Only   : Help.Section_Group;
+      Only : Seam.Routed_Group;
    begin
-      Seam_Append (Groups, +"Category 1:", +"--cat1 ", 1);
-      Seam_Append (Groups, +"Category 2:", +"--cat2 ", 1);
+      Seam.Reset_Routing_Fixture;
+      Seam_Append (+"Category 1:", +"--cat1 ", 1);
+      Seam_Append (+"Category 2:", +"--cat2 ", 1);
       --  Accepted behavior at limit 1 (Track 2 A16/A19): the single normal
       --  group is retitled to the overflow title and flagged Is_Overflow,
       --  keeping the entries of both categories under the overflow header.
       Assert
-        (Natural (Help.Group_Vectors.Length (Groups)) = 1,
-         "limit 1 keeps a single group, got" & Natural'Image (Natural (Help.Group_Vectors.Length (Groups))));
-      Only := Help.Group_Vectors.Element (Groups, 1);
+        (Seam.Routed_Group_Count = 1, "limit 1 keeps a single group, got" & Natural'Image (Seam.Routed_Group_Count));
+      Only := Seam.Routed_Group_At (1);
       Assert (Only.Is_Overflow, "limit 1 retitles and flags the single group as the overflow group");
       Assert_Text (To_UTF_8 (Only.Title), "Other options", "the retitled group carries the overflow title");
       Assert
-        (Group_Contains_Token (Only, "--cat1 ") and then Group_Contains_Token (Only, "--cat2 "),
+        (Routed_Contains (1, "--cat1 ") and then Routed_Contains (1, "--cat2 "),
          "the retitled group keeps both categories' entries");
 
       --  A late overflow-titled category routes into the retitled group.
-      Seam_Append (Groups, +"Other options", +"--late1 ", 1);
-      Only := Help.Group_Vectors.Element (Groups, 1);
+      Seam_Append (+"Other options", +"--late1 ", 1);
+      Only := Seam.Routed_Group_At (1);
       Assert
-        (Group_Contains_Token (Only, "--late1 "),
-         "a late overflow-titled category at limit 1 lands in the retitled group");
+        (Routed_Contains (1, "--late1 "), "a late overflow-titled category at limit 1 lands in the retitled group");
    end Test_Overflow_Seam_Limit_One;
 
    procedure Test_Overflow_Seam_Collision_Before_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.8 llr_12_help.15
       pragma Unreferenced (T);
-      Groups   : Help.Group_List (Help.Max_Groups_Per_Section);
-      First    : Help.Section_Group;
-      Overflow : Help.Section_Group;
+      First    : Seam.Routed_Group;
+      Overflow : Seam.Routed_Group;
    begin
       --  At limit 2 a single "Other options" category arriving before the
       --  overflow group exists is a normal group (Is_Overflow = False),
       --  distinct from the overflow group created later.
-      Seam_Append (Groups, +"Other options", +"--first ", 2);
-      Seam_Append (Groups, +"Category 2:", +"--cat2 ", 2);
+      Seam.Reset_Routing_Fixture;
+      Seam_Append (+"Other options", +"--first ", 2);
+      Seam_Append (+"Category 2:", +"--cat2 ", 2);
 
       Assert
-        (Natural (Help.Group_Vectors.Length (Groups)) = 2,
+        (Seam.Routed_Group_Count = 2,
          "an early overflow-titled category and a later category are two groups, got"
-         & Natural'Image (Natural (Help.Group_Vectors.Length (Groups))));
-      First    := Help.Group_Vectors.Element (Groups, 1);
-      Overflow := Help.Group_Vectors.Element (Groups, 2);
+         & Natural'Image (Seam.Routed_Group_Count));
+      First := Seam.Routed_Group_At (1);
+      Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the early overflow-titled category is a normal group");
       Assert_Text (To_UTF_8 (First.Title), "Other options", "the early category keeps its own title");
-      Assert (Group_Contains_Token (First, "--first "), "the early category holds its own entry");
-      Assert (not Group_Contains_Token (First, "--cat2 "), "the early category must not receive the overflowing entry");
+      Assert (Routed_Contains (1, "--first "), "the early category holds its own entry");
+      Assert (not Routed_Contains (1, "--cat2 "), "the early category must not receive the overflowing entry");
       Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
-      Assert (Group_Contains_Token (Overflow, "--cat2 "), "the overflow group holds the late entry");
-      Assert
-        (not Group_Contains_Token (Overflow, "--first "),
-         "the overflow group must not absorb the early category's entry");
+      Assert (Routed_Contains (2, "--cat2 "), "the overflow group holds the late entry");
+      Assert (not Routed_Contains (2, "--first "), "the overflow group must not absorb the early category's entry");
    end Test_Overflow_Seam_Collision_Before_Overflow;
 
    procedure Test_Overflow_Seam_Collision_Before_Overflow_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.8 llr_12_help.15
       pragma Unreferenced (T);
-      Groups   : Help.Group_List (Help.Max_Groups_Per_Section);
-      First    : Help.Section_Group;
-      Overflow : Help.Section_Group;
+      First    : Seam.Routed_Group;
+      Overflow : Seam.Routed_Group;
    begin
+      Seam.Reset_Routing_Fixture;
       I18n.Activate (Collision_Spy'Access, Empty_String);
       declare
          Translated : constant String_Type :=
            I18n.Translate ((Msgid => +"Weird", Msgctxt => +"app-text", others => <>));
       begin
-         Seam_Append (Groups, Translated, +"--first ", 2);
+         Seam_Append (Translated, +"--first ", 2);
       end;
-      Seam_Append (Groups, +"Category 2:", +"--cat2 ", 2);
+      Seam_Append (+"Category 2:", +"--cat2 ", 2);
       I18n.Deactivate;
 
-      First    := Help.Group_Vectors.Element (Groups, 1);
-      Overflow := Help.Group_Vectors.Element (Groups, 2);
+      First := Seam.Routed_Group_At (1);
+      Overflow := Seam.Routed_Group_At (2);
       Assert (not First.Is_Overflow, "the translated early category is a normal group");
       Assert_Text (To_UTF_8 (First.Title), "Other options", "the translation resolves to the overflow title");
-      Assert (Group_Contains_Token (First, "--first "), "the translated early category holds its own entry");
+      Assert (Routed_Contains (1, "--first "), "the translated early category holds its own entry");
       Assert (Overflow.Is_Overflow, "the later category overflows into the explicit overflow group");
-      Assert (Group_Contains_Token (Overflow, "--cat2 "), "the overflow group holds the late entry");
+      Assert (Routed_Contains (2, "--cat2 "), "the overflow group holds the late entry");
    end Test_Overflow_Seam_Collision_Before_Overflow_Translated;
 
    ---------------------------------------------------------------------------

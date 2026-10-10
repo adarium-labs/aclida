@@ -23,12 +23,13 @@ description:
       - Aclida.CLI.Commands.Root_Command
       - Aclida.CLI.Help.Renderer
       - Aclida.CLI.Help.Layout
+      - Aclida.CLI.Help.List_Layout
       - Aclida.CLI.Help
     meta:
       legacy: [FUNC-HELP-001]
       priority: must
       status: implemented
-      decision: "amended (Track 2 A22): the help document is now an opaque limited owning handle (Aclida.CLI.Help.Help_Document) over a heap IR. The builder allocates the IR and fills the handle; Help.Free releases it exactly once on every path (normal and exceptional), so the 12-31 MB IR can never be placed on an application stack. The full IR view is reachable only by the framework and the internal test seam; tests use Aclida.CLI.Help.Test_Seam. amended (Track 2 A23 / W2-RL3): Section_Vector and its formal-vector instance moved to the private part of Aclida.CLI.Help, so an application can no longer declare a document-sized help object; both test seams (Help.Test_Seam, Help.Builder.Test_Seam) are compiled by the test project (libs/cli/tests/src), not shipped; Help.Renderer.Render gained the Is_Built handle precondition; the renderer releases its temporary merged Definition_List on every path."
+      decision: "amended (Track 2 A22): the help document is now an opaque limited owning handle (Aclida.CLI.Help.Help_Document) over a heap IR. The builder allocates the IR and fills the handle; Help.Free releases it exactly once on every path (normal and exceptional), so the 12-31 MB IR can never be placed on an application stack. The full IR view is reachable only by the framework and the internal test seam; tests use Aclida.CLI.Help.Test_Seam. amended (Track 2 A23 / W2-RL3): Section_Vector and its formal-vector instance moved to the private part of Aclida.CLI.Help, so an application can no longer declare a document-sized help object; both test seams (Help.Test_Seam, Help.Builder.Test_Seam) are compiled by the test project (libs/cli/tests/src), not shipped; Help.Renderer.Render gained the Is_Built handle precondition; the renderer releases its temporary merged Definition_List on every path. amended (Track 2 A23 / ADR-0036, help extension contract v2, design-gate answers A2 and A3): the IR records Help_Section, Section_Group, Group_List and Definition_List also moved to the private part, the definition-list layout primitives to the private child Help.List_Layout (llr_12_help.28); the builder constructs every section in place in the heap IR with no leaked temporary (llr_12_help.29); applications and tests read a built document through the public query facade (llr_12_help.22-24) instead of the Test_Seam section accessors."
   2:
     text: |-
       The framework shall support exporting the generated help in the terminal
@@ -67,6 +68,7 @@ description:
       legacy: [FUNC-HELP-004]
       priority: could
       status: implemented
+      decision: "amended (Track 2 A23 / ADR-0036, help extension contract v2): the override mechanism is refined by llr_12_help.21-27 — a custom renderer receives the owning document handle and the section position (no longer a Help_Section by value), pulls the content through the public query facade, may reuse the default rendering through Help.Renderer.Render_Section, and returns an Aclida.Terminal.Terminal_Buffer (design-gate answer A1); reordering and hiding are unchanged."
   4:
     text: |-
       The framework shall display argument arity information in the help output
@@ -105,7 +107,9 @@ description:
       - Aclida.CLI.Help.Layout
       - Aclida.CLI.Help.Renderer
       - Aclida.CLI.Help
+      - Aclida.CLI.Help.List_Layout
     meta:
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the definition-list primitives that render the annotations (Render_Definition_List, Measure_Definition_Width) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; behavior unchanged."
       legacy: [FUNC-HELP-005]
       priority: should
       status: implemented
@@ -124,7 +128,9 @@ description:
       - Aclida.CLI.Help.Layout
       - Aclida.CLI.Help.Renderer
       - Aclida.CLI.Help
+      - Aclida.CLI.Help.List_Layout
     meta:
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the definition-list primitives that render the annotations (Render_Definition_List, Measure_Definition_Width) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; behavior unchanged."
       legacy: [FUNC-HELP-006]
       priority: should
       status: implemented
@@ -145,7 +151,9 @@ description:
       - Aclida.CLI.Help.Renderer
       - Aclida.CLI.Help
       - Aclida.CLI.Arguments
+      - Aclida.CLI.Help.List_Layout
     meta:
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the definition-list primitives that render the annotations (Render_Definition_List, Measure_Definition_Width) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; behavior unchanged."
       legacy: [FUNC-HELP-007]
       priority: should
       status: implemented
@@ -166,7 +174,9 @@ description:
       - Aclida.CLI.Help.Layout
       - Aclida.CLI.Help.Renderer
       - Aclida.CLI.Help
+      - Aclida.CLI.Help.List_Layout
     meta:
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the definition-list primitives that render the deprecation indicator in the right column (Render_Definition_List, Measure_Definition_Width) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; behavior unchanged."
       legacy: [FUNC-HELP-008]
       priority: should
       status: implemented
@@ -304,7 +314,9 @@ description:
       - Aclida.CLI.Help.Builder
       - Aclida.CLI.Help.Layout
       - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help.List_Layout
     meta:
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the definition-list primitives that render the annotations (Render_Definition_List, Measure_Definition_Width) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; behavior unchanged."
       legacy: [FUNC-HELP-015]
       priority: should
       status: implemented
@@ -341,7 +353,9 @@ description:
     implemented_by:
       - Aclida.CLI.Help.Layout
       - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help.List_Layout
     meta:
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the two-column measurement and hanging-indent row rendering (Measure_Definition_Width, Render_Definition_List) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; the String_Type wrapping and padding primitives stay in Help.Layout; behavior unchanged."
       legacy: [FUNC-HELP-016]
       priority: must
       status: implemented
@@ -372,7 +386,9 @@ description:
       - Aclida.CLI.Help.Layout
       - Aclida.CLI.Help
       - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Help.List_Layout
     meta:
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the definition-list primitives that render the annotations (Render_Definition_List, Measure_Definition_Width) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; behavior unchanged."
       legacy: [FUNC-HELP-017]
       priority: should
       status: implemented
@@ -419,7 +435,9 @@ description:
       * `Root_Command.Add_Example` records an `Example_Entry`
         (`Help.Make_Example (Description, Command)`) on the root or on a given
         command, in declaration order, at most `Max_Examples` per command, and
-        `Get_Examples` returns them;
+        `Root_Command.Example_Count (Root, Id)` / `Root_Command.Example_At
+        (Root, Id, Position)` read them back one `Example_Entry` at a time
+        (no example collection is returned by value);
       * the help of a command with examples shows an `Examples:` section with one
         row per example, the command line in the left column verbatim and its
         translatable description in the right column, laid out like the other
@@ -440,7 +458,7 @@ description:
       priority: should
       status: implemented
       legacy_parent: [FUNC-HELP-003]
-      decision: "merged (pass-3): FUNC-HELP-003 (an application defines usage examples rendered in the help) is the umbrella this statement details"
+      decision: "merged (pass-3): FUNC-HELP-003 (an application defines usage examples rendered in the help) is the umbrella this statement details; amended: help-extension-contract-v2 A8 (human, 2026-10-10) — Get_Examples returning an Example_Vector by value (10,248 B on vss at Max_Examples = 64) is replaced by the Example_Count / Example_At queries, consistent with the ADR-0036 pull facade"
   19:
     text: |-
       The framework shall let a declaration state a display-only default text (a
@@ -505,8 +523,343 @@ description:
       - Aclida.CLI.Help.Builder
       - Aclida.CLI.Help.Layout
       - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help.List_Layout
     meta:
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the definition-list primitives that render the annotations (Render_Definition_List, Measure_Definition_Width) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; behavior unchanged."
       legacy: [FUNC-HELP-021]
       priority: should
       status: implemented
       legacy_parent: [FUNC-HELP-015, FUNC-PARSE-015, FUNC-PARSE-029]
+  21:
+    text: |-
+      When the framework renders a visible section of a built help document for
+      which the application installed a custom section renderer, the framework
+      shall call that renderer with the document's owning handle and the
+      section's position in the document, and emit, in place of the default
+      rendering of that section, the `Aclida.Terminal.Terminal_Buffer` the
+      renderer returns:
+
+      * Profile: `Aclida.CLI.Help.Renderer_Func` is
+        `access function (Document : Help_Document; Section : Section_Index)
+        return Aclida.Terminal.Terminal_Buffer`; the rendering width is
+        `Document_Width (Document)`, not a parameter. A function of the v1
+        profile `(Section : Help_Section; Width : Positive) return String_Type`
+        is not accepted by `Set_Section_Renderer`.
+      * Materialisation: the returned buffer is rendered to text once per
+        call against the same terminal capabilities as the default rendering,
+        so its style spans are applied exactly when the framework's own help
+        colours are, and its text is emitted verbatim when colour is disabled.
+      * An empty buffer (`Aclida.Terminal.Empty_Buffer`) renders nothing for
+        its section.
+      * The renderer is never called for a hidden section or with an unbuilt
+        handle.
+      * `Set_Section_Renderer`, `Clear_Section_Renderer` and
+        `Get_Section_Renderer` of `Root_Command` keep their names and
+        parameters; only the type of the renderer changes.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Commands.Root_Command.Set_Section_Renderer
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23 (help extension contract v2, pull
+        facade), ADR-0036, design-gate answer A1 (b) — the v1 callback received
+        a 754 KB to 1.9 MB Help_Section by value (KI-040); v2 hands it the
+        owning handle plus a position and takes back a styled, ANSI-free
+        Terminal_Buffer (ADR-0019), so the contract survives the pending
+        renderer migration to styled spans unchanged. Refines the override
+        mechanism of llr_12_help.3.
+  22:
+    text: |-
+      The framework shall provide, for a built help document, total read-only
+      document-level queries in `Aclida.CLI.Help`, each guarded by a
+      precondition requiring `Is_Built (Document)` and in-range positions:
+
+      * `Section_Count (Document)` returns the number of sections the builder
+        kept (hidden sections are not in the document), at most `Max_Sections`.
+      * `Document_Width (Document)` returns the target rendering width the
+        document was built for.
+      * `Application_Name (Document)` returns the program name the document
+        carries (`Root_Command.Get_Name`).
+      * `Kind_Of (Document, Section)` returns the `Section_Kind` of the section
+        at a position not greater than `Section_Count`.
+      * `Find_Section (Document, Kind)` returns the position of the first
+        section of that kind, or 0 when the document has none; a non-zero
+        result is at most `Section_Count` and its `Kind_Of` equals `Kind`.
+      * `Has_Section (Document, Kind)` is true exactly when `Find_Section` is
+        non-zero.
+      * `Section_Index`, `Group_Index` and `Entry_Index` are the subtypes
+        `Positive range 1 .. Max_Sections`, `1 .. Max_Groups_Per_Section` and
+        `1 .. Max_Entries_Per_Section` that every positional query takes.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Section_Count
+      - Aclida.CLI.Help.Document_Width
+      - Aclida.CLI.Help.Application_Name
+      - Aclida.CLI.Help.Kind_Of
+      - Aclida.CLI.Help.Find_Section
+      - Aclida.CLI.Help.Has_Section
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23, ADR-0036 (tech spec §4.2, §5.1) —
+        the facade a custom renderer pulls content through instead of
+        receiving a section value. Sections are identified by position (A23
+        allowed "Section_Kind or section identity"): unique even if several
+        custom sections exist later, and every precondition reduces to a
+        bound check provable from Section_Count's postcondition. Width and
+        program name, formerly reached through Help.Test_Seam, become public
+        queries.
+  23:
+    text: |-
+      The framework shall provide, for the section at a position not greater
+      than `Section_Count (Document)` of a built help document, total
+      read-only section-level queries in `Aclida.CLI.Help`:
+
+      * `Title_Of` returns the title stored by the builder, already translated,
+        and an empty string for the header, usage, description and epilogue
+        sections; `Description_Of` returns the optional pre-list explanatory
+        text, empty when none.
+      * `Is_Visible` returns the section's visibility flag.
+      * `Content_Kind_Of` returns `Content_Free_Text`,
+        `Content_Definition_List` or `Content_Group_List`.
+      * `Text_Of` and `Is_Wrapped_On_Render`, whose precondition also requires
+        `Content_Free_Text`, return the free text as stored and whether the
+        default renderer wraps it.
+      * `Group_Count` returns 0 for a free-text section, 1 for a definition-list
+        section and at most `Max_Groups_Per_Section` for a group-list section.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Title_Of
+      - Aclida.CLI.Help.Description_Of
+      - Aclida.CLI.Help.Is_Visible
+      - Aclida.CLI.Help.Content_Kind_Of
+      - Aclida.CLI.Help.Text_Of
+      - Aclida.CLI.Help.Is_Wrapped_On_Render
+      - Aclida.CLI.Help.Group_Count
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23, ADR-0036 (tech spec §5.2) — the
+        section-level part of the pull facade, replacing the fields of the
+        Help_Section record that is no longer public (llr_12_help.28).
+  24:
+    text: |-
+      The framework shall present every list section of a built help document
+      to the help queries as a sequence of groups, and provide total read-only
+      group-level and entry-level queries in `Aclida.CLI.Help` for a group
+      position not greater than `Group_Count` and an entry position not
+      greater than `Entry_Count`:
+
+      * A definition-list section is one group whose title and description are
+        empty, whose display priority and overflow count are 0 and which is not
+        the overflow group, holding the section's entries; a group-list
+        section exposes its groups in the builder's order, the uncategorised
+        group first.
+      * `Group_Title`, `Group_Description`, `Group_Display_Priority`,
+        `Group_Overflow_Count` (the entries the builder dropped at capacity)
+        and `Is_Overflow_Group` (the builder's explicit overflow group) return
+        the group's stored values.
+      * `Entry_Count` returns the number of entries of the group, at most
+        `Max_Entries_Per_Section`.
+      * `Entry_At` returns the `Definition_Entry` at that position by value,
+        exactly as the builder stored it, hidden entries included, in the
+        builder's order.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Group_Title
+      - Aclida.CLI.Help.Group_Description
+      - Aclida.CLI.Help.Group_Display_Priority
+      - Aclida.CLI.Help.Group_Overflow_Count
+      - Aclida.CLI.Help.Is_Overflow_Group
+      - Aclida.CLI.Help.Entry_Count
+      - Aclida.CLI.Help.Entry_At
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23, ADR-0036 (tech spec §4.5, §5.3,
+        §5.4) — one normalised group model instead of two entry families, so
+        a renderer walks every list section with one nested loop whose bounds
+        follow from the postconditions. Definition_Entry stays a public value
+        (at most 8 KiB, llr_12_help.27).
+  25:
+    text: |-
+      The framework shall provide `Aclida.CLI.Help.Renderer.Render_Section
+      (Doc, Section)`, for a built document and a position not greater than
+      `Section_Count (Doc)`, which returns as an
+      `Aclida.Terminal.Terminal_Buffer` the framework's default rendering of
+      that section, without dispatching to any installed custom section
+      renderer, with the default options format and the document's shared
+      options column width, so that a custom renderer can reuse, decorate or
+      quote the default output of its own section or of another section found
+      through `Find_Section`. Until the default renderer emits styled spans
+      (ADR-0019 migration), the buffer's text is the section's default
+      rendering with colour disabled and carries no style span.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Renderer.Render_Section
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23, ADR-0036 (tech spec §5.5), A1 —
+        picocli's help.optionList() from inside a section renderer. The
+        unstyled interim buffer is a recorded limitation: the default path
+        still produces ANSI inside a String_Type, which must never be lifted
+        into a Terminal_Buffer; the signature is final.
+  26:
+    text: |-
+      While a custom section renderer runs, the framework shall keep the help
+      document it receives built and valid for the duration of that call
+      only:
+
+      * The handle is passed in mode `in` of the limited type `Help_Document`,
+        so the renderer cannot free it, rebuild it, copy it, return it or take
+        its access value.
+      * After rendering, the framework releases the document both when the
+        renderer returns and when it propagates an exception; the exception
+        propagates unchanged and the live help document count returns to its
+        value before the help request.
+      * The renderer may generate the help of another command, which builds,
+        renders and releases a separate document; under an 8 MiB task stack, a
+        renderer that walks every group and entry of its section, calls
+        `Render_Section` on it and on another section, and generates a nested
+        help completes without `Storage_Error`.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Commands.Root_Command
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23, ADR-0036 (tech spec §5.6, §9.3) —
+        the handle lifetime is enforced by Ada's mode and limitedness rules,
+        not by documentation; release on every path is the W2-RL2 (A22)
+        behavior, restated for the v2 callback; the nested-generation stack
+        probe bounds the worst nesting the contract permits.
+  27:
+    text: |-
+      The framework shall not pass or return, through any public help
+      extension contract, an object larger than 8 KiB on any supported string
+      backend: at the maximum configuration of the help bounds, the size of
+      every public help type an application can name — `Help_Document`,
+      `Definition_Entry`, `Annotation`, `Annotation_List`, `Example_Entry` and
+      `Aclida.Terminal.Terminal_Buffer` — is at most 8192 bytes on the
+      `standard`, `wide_string`, `wide_wide_string`, `uxstring` and `vss`
+      backends; the example collection (`Example_Vector`) is not nameable by
+      an application (examples are read through `Root_Command.Example_Count`
+      / `Example_At`); and the help document is reachable from an extension
+      only through its owning handle.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.Renderer
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23, ADR-0036, design-gate answer A4 —
+        records the 8 KiB threshold as a requirement and gives the positive
+        compile probe of check_help_surface.sh (run per backend by
+        run-all-backends.sh) a --@covers target. By-reference passing of a
+        large by-copy record is a GNAT choice, not a language guarantee
+        (RM 6.2); bounding every crossing object removes the dependency on
+        it (AoRTE by design). Amended: help-extension-contract-v2 A8 (human,
+        2026-10-10) — Example_Vector measured 10,248 B on vss at
+        Max_Examples = 64; it leaves the public surface and examples are read
+        through Root_Command.Example_Count / Example_At (option c of Q8).
+  28:
+    text: |-
+      The framework shall keep the help IR records and the definition-list
+      layout primitives out of every unit an application can name:
+
+      * `Help_Section`, `Help_Sections_Equal`, `Section_Group`, `Group_List`,
+        `Definition_List`, `Definition_Entries_Equal` and the section vector
+        are declared in the private part of `Aclida.CLI.Help`.
+      * `Measure_Definition_Width` and `Render_Definition_List` are declared
+        in the private child package `Aclida.CLI.Help.List_Layout`, which only
+        the help subsystem and the test project's seams may name.
+      * `Aclida.CLI.Help.Layout` keeps, as public primitives, only the
+        `String_Type` operations `Percent_Of`, `Word_Wrap`, `Hanging_Wrap`,
+        `Wrap_Lines` and `Pad_Right`.
+      * The internal help test seams are compiled by the test project and are
+        not shipped with the library.
+
+      An application unit that names one of these records, `with`s
+      `Aclida.CLI.Help.List_Layout` or `with`s a test seam is rejected at
+      compile time.
+    parent_req:
+      - hlr_4_cli_help.2
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help
+      - Aclida.CLI.Help.List_Layout
+      - Aclida.CLI.Help.Layout
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23, ADR-0036, design-gate answer A2 (a)
+        — split Help.Layout: the string primitives stay public (aclida_reflow
+        is not a dependency of aclida_cli), the two primitives that take a
+        47 KB to 121 KB Definition_List move to a private child, so an
+        application can no longer declare a list-sized or section-sized help
+        object. Pinned by the negative compile probes of
+        check_help_surface.sh.
+  29:
+    text: |-
+      When the framework builds a help document, it shall construct each
+      section, group and entry in place in the document's heap IR, passing no
+      help section, group list or definition list by value and allocating no
+      builder temporary that outlives the build: once the document is
+      released, no heap object the build allocated remains allocated, and
+      repeated build-and-release cycles do not grow the framework's live help
+      allocations.
+    parent_req:
+      - hlr_4_cli_help.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Builder.Build_Help_Document
+    meta:
+      priority: must
+      status: approved
+      origin: synthesized
+      decision: >-
+        synthesized: Track 2 decision A23, ADR-0036 (tech spec §5.10),
+        design-gate answer A3 (a) — the builder allocated every section, group
+        list, definition list, registry copy and command copy through local
+        access types and never freed them (about 20 MB per --help on standard,
+        50 MB on vss, static reading). In-place construction through the
+        section vector's reference accessor removes the temporaries and the
+        last internal by-value Help_Section passing at once.

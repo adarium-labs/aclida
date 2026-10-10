@@ -20,7 +20,9 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
+with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Terminal;
 with Aclida_Integration_Support; use Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
 
@@ -28,11 +30,15 @@ package body Aclida_Help_Stack_Probe_Tests is
 
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida_Occurrence_Test_Support.Cmd;
+   package Help renames Aclida.CLI.Help;
+   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
+   package Term renames Aclida.Terminal;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
    use type Root.Exit_Code;
+   use type Root.Root_Command_Access;
 
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
@@ -68,6 +74,44 @@ package body Aclida_Help_Stack_Probe_Tests is
       Root.Add_Subcommand (App, Serve, Id);
       return App;
    end New_App;
+
+   ---------------------------------------------------------------------------
+   --  Nested-help renderer for the 8 MiB nested-generation probe (llr_12_help.26)
+   ---------------------------------------------------------------------------
+
+   --  Current nesting depth.  The override map is root-wide, so a renderer
+   --  that generates the help of another command would re-enter itself on the
+   --  nested Options section; the guard runs the nested generation only once.
+   Depth      : Natural := 0;
+   Probe_Root : Root.Root_Command_Access := null;
+   Sub_Id     : Cmd.Command_Id := Cmd.Command_Id'First;
+
+   --  Renders Section_Options: walks every group and entry through the
+   --  facade, renders its own section and the document description through
+   --  Render_Section, and (at depth 0) generates a nested sub-command help.
+   function Custom_Options_Renderer
+     (Document : Help.Help_Document; Section : Help.Section_Index) return Term.Terminal_Buffer
+   is
+      Ignored : String_Type := Empty_String;
+      Desc    : constant Natural := Help.Find_Section (Document, Help.Section_Description);
+      Scratch : Term.Terminal_Buffer;
+   begin
+      for G in 1 .. Help.Group_Count (Document, Section) loop
+         for I in 1 .. Help.Entry_Count (Document, Section, G) loop
+            Ignored := Help.Entry_At (Document, Section, G, I).Left_Column;
+         end loop;
+      end loop;
+      Scratch := Help.Renderer.Render_Section (Document, Section);
+      if Desc > 0 then
+         Scratch := Help.Renderer.Render_Section (Document, Desc);
+      end if;
+      if Depth = 0 and then Probe_Root /= null then
+         Depth := 1;
+         Ignored := Root.Generate_Help (Root_Cmd => Probe_Root, Command_Id => Sub_Id);
+         Depth := 0;
+      end if;
+      return Help.Renderer.Render_Section (Document, Section);
+   end Custom_Options_Renderer;
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -181,6 +225,47 @@ package body Aclida_Help_Stack_Probe_Tests is
       Assert (Non_Empty, "the Builder/Renderer handle probe must render non-empty help");
    end Test_Builder_Renderer_Handle_Fits_8MiB_Stack;
 
+   --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-002)
+   procedure Test_Custom_Renderer_Fits_8MiB_Stack (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_12_help.26
+      pragma Unreferenced (T);
+      App       : constant Root.Root_Command_Access := New_App;
+      Serve     : Cmd.Command := Cmd.Make_Command (+"serve", +"Start the server");
+      Id        : Cmd.Command_Id;
+      Ok        : Boolean := False;
+      Non_Empty : Boolean := False;
+      Before    : Natural;
+   begin
+      Root.Add_Subcommand (App, Serve, Id);
+      Root.Set_Section_Renderer (App, Help.Section_Options, Custom_Options_Renderer'Access);
+      Probe_Root := App;
+      Sub_Id := Id;
+      Before := Doc_Seam.Live_Document_Count;
+
+      declare
+         task Probe
+           with Storage_Size => 8 * 1024 * 1024;
+         task body Probe is
+            Text : String_Type;
+         begin
+            Text := Root.Generate_Help (App, Width => 80);
+            Non_Empty := Length (Text) > 0;
+            Ok := True;
+         exception
+            when Storage_Error =>
+               Ok := False;
+         end Probe;
+      begin
+         null;
+      end;
+
+      Assert (Ok, "a custom renderer walking groups, rendering a section and generating nested help must fit 8 MiB");
+      Assert (Non_Empty, "the custom-renderer stack probe must produce non-empty help");
+      Assert
+        (Doc_Seam.Live_Document_Count = Before,
+         "the nested-generation probe must release every help document (outer and nested)");
+   end Test_Custom_Renderer_Fits_8MiB_Stack;
+
    ---------------------------------------------------------------------------
    --  Registration
    ---------------------------------------------------------------------------
@@ -195,6 +280,10 @@ package body Aclida_Help_Stack_Probe_Tests is
         (T,
          (Test_Builder_Renderer_Handle_Fits_8MiB_Stack'Access,
           AUnit.Format ("A22: public Builder/Renderer handle fits an 8 MiB stack")));
+      Add_Routine
+        (T,
+         (Test_Custom_Renderer_Fits_8MiB_Stack'Access,
+          AUnit.Format ("v2: custom renderer walking entries and nested help fits an 8 MiB stack")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

@@ -18,6 +18,22 @@ exporters live in `aclida-doc` (ADR-0024/0025).  Wherever this document still
 speaks of `Help.Formatters` as retained, treat it as a historical Part 1
 decision, not the current tree; the affected passages carry inline notes.
 
+> **Amendment 2026-10-10 (Track 2, A23 — help extension contract v2,
+proposed).** The section-level customisation API of §4.4 is superseded in
+part by [`help-extension-contract-v2.md`](help-extension-contract-v2.md)
+([ADR-0036](../adr/0036-help-extension-pull-facade.md), status proposed,
+human gate pending): `Section_Renderer_Func` / `Renderer_Func` no longer
+receives a `Help_Section` by value but the `Help_Document` handle plus a
+`Section_Index`, pulls the section through query functions of
+`Aclida.CLI.Help` (`Kind_Of`, `Title_Of`, `Text_Of`, `Group_Count`,
+`Entry_At`, …) and returns an `Aclida.Terminal.Terminal_Buffer`;
+`Help_Section`, `Section_Content`, `Section_Group`, `Group_List` and
+`Definition_List` (§3.3–§3.5) become private; the list-taking primitives of
+§4.1 (`Measure_Definition_Width`, `Render_Definition_List`) move to a
+private child `Aclida.CLI.Help.List_Layout`. The type sketches of §3 remain
+accurate as the *internal* IR. `Set_Section_Order` / `Hide_Section` /
+`Show_Section` and the §4.7 options-format configuration are unchanged.
+
 ## 1. Overview
 
 > *Historical baseline (2026-05-05): the two-implementation state this

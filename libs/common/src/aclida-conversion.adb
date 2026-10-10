@@ -40,8 +40,7 @@ is
    --  (syntax, overflow, storage) is folded into Vaton.NaN, matching
    --  the pre-existing failure signalling contract.
    function Parse_String (Source : String_Type) return Vaton.Number is
-      Bytes  : constant String :=
-        Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
+      Bytes  : constant String := Ada.Strings.Fixed.Trim (As_UTF_8 (Source), Ada.Strings.Both);
       Parsed : constant Radix_Literals.Parse_Result := Radix_Literals.Parse (Bytes);
    begin
       if Parsed.Status = Radix_Literals.Ok then
@@ -66,8 +65,7 @@ is
    --  or more. Not_An_Integer for a numeral with a point or exponent;
    --  Invalid_Format for a malformed one. No trimming: the caller decides.
    procedure Number_To_Big_Integer
-     (Num : Vaton.Number; Value : out Big_Integers.Big_Integer; Status : out Integer_Parse_Status)
-   is
+     (Num : Vaton.Number; Value : out Big_Integers.Big_Integer; Status : out Integer_Parse_Status) is
    begin
       Value := Big_Integers.To_Big_Integer (0);
       case Num.Kind is
@@ -231,9 +229,7 @@ is
          return
            Integer_Results.Failure
              (Aclida.Errors.Make_Error
-                (To_String_Type ("Value out of Integer range or not an integer: '")
-                 & Source
-                 & To_String_Type ("'")));
+                (To_String_Type ("Value out of Integer range or not an integer: '") & Source & To_String_Type ("'")));
       end if;
    end To_Integer;
 
@@ -441,8 +437,7 @@ is
       type Fixed_Conversion_Status is (Converted, Invalid_Format);
 
       --  Exact Big_Real value of Num, for every kind Vaton can return.
-      procedure Convert_Exact
-        (Num : Vaton.Number; Value : out Big_Reals.Big_Real; Status : out Fixed_Conversion_Status)
+      procedure Convert_Exact (Num : Vaton.Number; Value : out Big_Reals.Big_Real; Status : out Fixed_Conversion_Status)
       is
       begin
          Status := Converted;
@@ -458,8 +453,7 @@ is
                Value := Big_Reals.To_Big_Real (Big_Long_Conversions.To_Big_Integer (Num.Long_Integer));
 
             when Vaton.Long_Long_Integer =>
-               Value :=
-                 Big_Reals.To_Big_Real (Big_Long_Long_Conversions.To_Big_Integer (Num.Long_Long_Integer));
+               Value := Big_Reals.To_Big_Real (Big_Long_Long_Conversions.To_Big_Integer (Num.Long_Long_Integer));
 
             when Vaton.Big_Integer       =>
                Value := Big_Reals.To_Big_Real (Num.Big_Integer);

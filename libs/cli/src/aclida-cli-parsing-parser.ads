@@ -111,6 +111,7 @@ is
       case Status is
          when Parse_Error =>
             Error : Parse_Diagnostic;
+
          when Parse_Success =>
             null;
       end case;
@@ -366,12 +367,12 @@ private
    --  capacity is exhausted (llr_8_parse.50); it is set only when Success is
    --  False.
    procedure Process_Token
-     (Token      : Tok.Token;
-      Context    : in out Parser_Context;
-      Tree       : in out AST.Parse_Tree;
-      Tokens     : Tok.Token_Vector;
-      Success    : out Boolean;
-      Error      : out Parse_Diagnostic)
+     (Token   : Tok.Token;
+      Context : in out Parser_Context;
+      Tree    : in out AST.Parse_Tree;
+      Tokens  : Tok.Token_Vector;
+      Success : out Boolean;
+      Error   : out Parse_Diagnostic)
    with Pre => Natural (AST.Length (Tree.Nodes)) <= AST.Max_Nodes;
 
    --  Check if next token is an option value

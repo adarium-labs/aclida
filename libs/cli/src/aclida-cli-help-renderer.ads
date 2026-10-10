@@ -8,29 +8,42 @@
 --  Package: Aclida.CLI.Help.Renderer
 --
 --  Purpose:
---    Default plain-text visitor over a Help_Document value.  Iterates each
---    visible Help_Section in document order and produces a single String_Type
---    by delegating layout to Help.Layout primitives.
+--    Default visitor over a built Help_Document, the per-section renderer
+--    override dispatch, and Render_Section (the default rendering of one
+--    section for custom renderers).  Iterates each visible section in
+--    document order and produces a single String_Type by delegating layout to
+--    the Help layout primitives.
 --
 --  Responsibilities:
---    * Iterate visible sections in Help_Document.Sections order
---    * Dispatch on Section_Content_Kind to select rendering strategy
+--    * Iterate the visible sections of a built Help_Document (public facade)
+--    * Dispatch on the section content through the public query functions
 --    * Apply per-section renderer overrides from Root_Command (when Root /= null)
---    * Delegate definition-list layout to Help.Layout.Render_Definition_List
+--    * Delegate definition-list layout to the private child Help.List_Layout
 --    * Delegate word-wrap to Help.Layout.Word_Wrap
 --    * Emit section titles per the dispatch table in tech-spec §4.3
---    * Skip sections where Visible = False
+--    * Skip sections where Is_Visible is False
+--    * Render one section on demand for a custom renderer (Render_Section)
 --
 --  Design Notes:
 --    The per-section renderer override dispatch (Root.Section_Renderers(Kind))
---    is isolated in a helper procedure Apply_Override annotated with
---    SPARK_Mode => Off per tech-spec §5 (indirect calls fall outside SPARK).
+--    is isolated in a helper annotated with SPARK_Mode => Off per tech-spec §5
+--    (indirect calls fall outside SPARK).
+--
+--    An override returns an Aclida.Terminal.Terminal_Buffer; the body
+--    materialises it with Aclida.Terminal.Render_To_String_Type against
+--    Termicap.Capabilities.Get (ADR-0036, llr_12_help.21).  Render_Section's
+--    interim output is the default rendering with colour disabled and is
+--    lifted with Plain (tech-spec §5.5); no span is added until the ADR-0019
+--    renderer migration lands.
 --
 --    Root is optional (null = use only default rendering; no override dispatch).
 --    This allows tests to call Render without a live Root_Command.
 --
---  External Effects: None (pure function modulo override callbacks)
---  Thread Safety: Not applicable (pure function)
+--  External Effects: the live merged-list counter (Help.Live_Merged_Lists,
+--    test instrumentation) and the termicap / style caches filled on first
+--    render; Render_Section is declared Side_Effects for that reason, the two
+--    Render overloads keep the KI-039 debt (limited view of Root_Command).
+--  Thread Safety: Not applicable
 --  SPARK Status: SPARK_Mode => On for the default visitor; SPARK_Mode => Off
 --    for the Apply_Override helper (access-to-function dispatch).
 --
@@ -49,6 +62,7 @@
 --    ADR-0003: SPARK Gold target for core
 --    ADR-0006: Generic string abstraction (String_Type mandate)
 
+with Aclida.Terminal;
 limited with Aclida.CLI.Commands.Root_Command;
 
 package Aclida.CLI.Help.Renderer
@@ -97,5 +111,36 @@ is
    --  @relation(FUNC-HELP-001)
    function Render (Doc : Aclida.CLI.Help.Help_Document) return String_Type
    with Pre => Aclida.CLI.Help.Is_Built (Doc);
+
+   ---------------------------------------------------------------------------
+   --  Render_Section  @relation(FUNC-HELP-002) @relation(FUNC-HELP-004)
+   --
+   --  Default rendering of ONE section, without override dispatch, as a
+   --  styled buffer.  Lets a custom renderer decorate, indent or box the
+   --  framework's own output of its section (or of another section reached
+   --  through Find_Section) -- picocli's help.optionList() from inside an
+   --  IHelpSectionRenderer.  Renders with the default options format
+   --  (Set_Options_Format_Config is a Root_Command setting the callback has
+   --  no handle to) and the document's shared options column width.
+   --
+   --  The returned text is the default rendering with colour disabled; until
+   --  the ADR-0019 renderer migration the buffer carries no style span.  The
+   --  signature is final: only the span content grows when the migration
+   --  lands.
+   --
+   --  Side_Effects: the default rendering merges annotations into a heap
+   --  definition list counted by Help.Live_Merged_Lists and styles through the
+   --  detecting Aclida.Style.Render (KI-039); SPARK code calls it only as the
+   --  right-hand side of an assignment.
+   --
+   --  @param Doc     A built document handle
+   --  @param Section A position, 1 .. Section_Count (Doc)
+   --  @return The default rendering of the section as a styled, ANSI-free buffer
+   ---------------------------------------------------------------------------
+
+   function Render_Section
+     (Doc : Aclida.CLI.Help.Help_Document; Section : Aclida.CLI.Help.Section_Index)
+      return Aclida.Terminal.Terminal_Buffer
+   with Pre => Aclida.CLI.Help.Is_Built (Doc) and then Section <= Aclida.CLI.Help.Section_Count (Doc), Side_Effects;
 
 end Aclida.CLI.Help.Renderer;

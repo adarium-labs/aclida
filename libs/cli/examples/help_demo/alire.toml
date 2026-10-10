@@ -5,7 +5,8 @@
 #   - Custom section order: Set_Section_Order puts Usage before Description
 #     and Examples before Options (the demo app declares no examples)
 #   - Hiding sections: Hide_Section (See_Also, Inherited_Options), Show_Section
-#   - Custom section renderer: Set_Section_Renderer with ASCII-box Renderer_Func
+#   - Custom section renderer: Set_Section_Renderer with an ASCII-box Renderer_Func
+#     (pull facade, Terminal_Buffer)
 #   - Group display priority: Set_Option_Category_Display_Priority
 #   - Width variation: Generate_Help at Width => 40 and Width => 120
 #   - String_Type output: Generate_Help at the resolved terminal width

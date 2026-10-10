@@ -12,9 +12,11 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Help;
+with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Terminal;
 
 package body Help_Demo_Scenarios is
 
@@ -23,6 +25,8 @@ package body Help_Demo_Scenarios is
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Hlp renames Aclida.CLI.Help;
+   package Term renames Aclida.Terminal;
+   use type Hlp.Section_Content_Kind;
    package Strings is new Aclida.CLI.Types.Constrained.Strings;
    type Demo_Log_Level is (Debug, Info, Warn, Error);
    type Demo_Port is range 1 .. 65_535;
@@ -45,7 +49,8 @@ package body Help_Demo_Scenarios is
    procedure Scenario_1_Default_Rendering;
    procedure Scenario_2_Custom_Section_Order;
    procedure Scenario_3_Hide_Sections;
-   function Ascii_Box_Description_Renderer (Section : Hlp.Help_Section; Width : Positive) return String_Type;
+   function Ascii_Box_Description_Renderer
+     (Document : Hlp.Help_Document; Section : Hlp.Section_Index) return Term.Terminal_Buffer;
    procedure Scenario_4_Custom_Section_Renderer;
    procedure Scenario_5_Group_Display_Priority;
    procedure Scenario_6_Width_Variation;
@@ -201,7 +206,12 @@ package body Help_Demo_Scenarios is
    --  A box exactly Width columns wide; the (ASCII) description is word-wrapped
    --  inside it, one "| ... |" line per wrapped line. A blank line follows the
    --  box, as it follows the default Description section.
-   function Ascii_Box_Description_Renderer (Section : Hlp.Help_Section; Width : Positive) return String_Type is
+   --  v2 contract: pulls the section through the help facade and returns a
+   --  Terminal_Buffer.
+   function Ascii_Box_Description_Renderer
+     (Document : Hlp.Help_Document; Section : Hlp.Section_Index) return Term.Terminal_Buffer
+   is
+      Width    : constant Positive := Hlp.Document_Width (Document);
       Title    : constant String := "+--- Description ";
       Inner    : constant Positive := Positive'Max (Width - 4, 10);
       Top_Line : constant String := Title & String'(1 .. Inner + 3 - Title'Length => '-') & "+";
@@ -235,15 +245,19 @@ package body Help_Demo_Scenarios is
          return Boxed (Text (First .. Last)) & Wrapped (Text (Last + 1 .. Text'Last));
       end Wrapped;
    begin
-      case Section.Content.Kind is
-         when Hlp.Content_Free_Text =>
-            return
-              To_String_Type
-                (Top_Line & ASCII.LF & Wrapped (To_Latin_1 (Section.Content.Text)) & Bot_Line & ASCII.LF & ASCII.LF);
-
-         when others                =>
-            return Section.Title & To_String_Type ("" & ASCII.LF);
-      end case;
+      if Hlp.Content_Kind_Of (Document, Section) = Hlp.Content_Free_Text then
+         return
+           Term.Plain
+             (To_String_Type
+                (Top_Line
+                 & ASCII.LF
+                 & Wrapped (To_Latin_1 (Hlp.Text_Of (Document, Section)))
+                 & Bot_Line
+                 & ASCII.LF
+                 & ASCII.LF));
+      else
+         return Hlp.Renderer.Render_Section (Document, Section);
+      end if;
    end Ascii_Box_Description_Renderer;
 
    procedure Scenario_4_Custom_Section_Renderer is

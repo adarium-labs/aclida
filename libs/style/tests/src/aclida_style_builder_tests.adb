@@ -29,8 +29,7 @@ package body Aclida_Style_Builder_Tests is
      (Color_Level   : Termicap.Color.Color_Level := Termicap.Color.True_Color;
       Hyperlink_Sup : Termicap.Hyperlinks.Hyperlinks_Support := Termicap.Hyperlinks.Supported;
       TTY_Stdout    : Boolean := True;
-      TTY_Stderr    : Boolean := False)
-      return Termicap.Capabilities.Terminal_Capabilities
+      TTY_Stderr    : Boolean := False) return Termicap.Capabilities.Terminal_Capabilities
    renames Aclida_Style_Test_Support.Make_Caps;
 
    ---------------------------------------------------------------------------

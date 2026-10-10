@@ -20,7 +20,6 @@ with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
-with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Context;
@@ -34,7 +33,6 @@ package body Aclida_Help_Topic_Tests is
    package Cmd renames Aclida.CLI.Command;
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
-   package Doc_Seam renames Aclida.CLI.Help.Test_Seam;
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Hks renames Aclida.CLI.Hooks;
    package Ctx renames Aclida.CLI.Context;
@@ -127,26 +125,18 @@ package body Aclida_Help_Topic_Tests is
    end Make_Topic_App;
 
    --  Helper: find the position (1-based) of a section kind in a built
-   --  document; 0 when the section is absent.
-   function Find_Section (Doc : Help.Help_Document; Kind : Help.Section_Kind) return Natural is
-      Count : constant Natural := Natural (Doc_Seam.Section_Count (Doc));
-   begin
-      for Index in 1 .. Count loop
-         if Doc_Seam.Section_Reference (Doc, Index).Kind = Kind then
-            return Index;
-         end if;
-      end loop;
-      return 0;
-   end Find_Section;
+   --  document; 0 when the section is absent (public facade query).
+   function Find_Section (Doc : Help.Help_Document; Kind : Help.Section_Kind) return Natural
+   is (Help.Find_Section (Doc, Kind));
 
    --  Helper: build the help document for the ROOT of R at width 80.
    procedure Build_Root_Doc (R : Root.Root_Command_Access; Doc : in out Help.Help_Document) is
    begin
-        Builder.Build_Help_Document
-          (Root_Cmd   => R,
-           Command_Id => Root.Get_Command_Id (R),
-           Path       => Root_Path_Of (R),
-           Use_Path   => True,
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Root_Path_Of (R),
+         Use_Path   => True,
          Width      => 80,
          Document   => Doc);
    end Build_Root_Doc;
@@ -685,6 +675,7 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Populates_Topics_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
+      --@covers llr_12_help.22
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Make_Topic_App;
@@ -698,6 +689,7 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Topics_Entries_Carry_Name_And_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
+      --@covers llr_12_help.23 llr_12_help.24
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := Make_Topic_App;
@@ -707,30 +699,25 @@ package body Aclida_Help_Topic_Tests is
       Build_Root_Doc (R, Doc);
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before content checks");
+      Assert
+        (Help.Content_Kind_Of (Doc, Pos) = Help.Content_Definition_List,
+         "Section_Topics must be a definition list (one definition entry per topic)");
+      Assert (Help.Entry_Count (Doc, Pos, 1) = 1, "One registered topic must yield exactly one definition entry");
       declare
-         Sec : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
+         Entry1 : constant Help.Definition_Entry := Help.Entry_At (Doc, Pos, 1, 1);
       begin
          Assert
-           (Sec.Content.Kind = Help.Content_Definition_List,
-            "Section_Topics must be a definition list (one definition entry per topic)");
+           (To_Latin_1 (Entry1.Left_Column) = "tutorial",
+            "The topic's name must carry in the definition entry's left column");
          Assert
-           (Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) = 1,
-            "One registered topic must yield exactly one definition entry");
-         declare
-            Entry1 : constant Help.Definition_Entry := Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
-         begin
-            Assert
-              (To_Latin_1 (Entry1.Left_Column) = "tutorial",
-               "The topic's name must carry in the definition entry's left column");
-            Assert
-              (To_Latin_1 (Entry1.Right_Column) = "Guided first steps walkthrough",
-               "The topic's short description must carry in the definition entry's right column");
-         end;
+           (To_Latin_1 (Entry1.Right_Column) = "Guided first steps walkthrough",
+            "The topic's short description must carry in the definition entry's right column");
       end;
    end Test_Builder_Topics_Entries_Carry_Name_And_Description;
 
    procedure Test_Builder_Topics_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
+      --@covers llr_12_help.24
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access :=
@@ -747,15 +734,12 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "Section_Topics must be present before order checking");
       declare
-         Sec    : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
          Entry1 : Help.Definition_Entry;
          Entry2 : Help.Definition_Entry;
       begin
-         Assert
-           (Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) = 2,
-            "Both registered topics must be listed");
-         Entry1 := Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
-         Entry2 := Help.Definition_Vectors.Element (Sec.Content.Entries, 2);
+         Assert (Help.Entry_Count (Doc, Pos, 1) = 2, "Both registered topics must be listed");
+         Entry1 := Help.Entry_At (Doc, Pos, 1, 1);
+         Entry2 := Help.Entry_At (Doc, Pos, 1, 2);
          Assert
            (To_Latin_1 (Entry1.Left_Column) = "recipes",
             "Section_Topics must keep registration order (first registered first, not alphabetical)");
@@ -804,6 +788,7 @@ package body Aclida_Help_Topic_Tests is
 
    procedure Test_Builder_Excludes_Hidden_Topics (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.5
+      --@covers llr_12_help.24
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
@@ -820,13 +805,12 @@ package body Aclida_Help_Topic_Tests is
       Pos := Find_Section (Doc, Help.Section_Topics);
       Assert (Pos > 0, "A visible topic must keep the section present");
       declare
-         Sec    : constant Help.Help_Section := Doc_Seam.Section_Reference (Doc, Pos).all;
          Entry1 : Help.Definition_Entry;
       begin
          Assert
-           (Natural (Help.Definition_Vectors.Length (Sec.Content.Entries)) = 1,
+           (Help.Entry_Count (Doc, Pos, 1) = 1,
             "Hidden topics must be excluded from Section_Topics (matching subcommand behaviour)");
-         Entry1 := Help.Definition_Vectors.Element (Sec.Content.Entries, 1);
+         Entry1 := Help.Entry_At (Doc, Pos, 1, 1);
          Assert (To_Latin_1 (Entry1.Left_Column) = "tutorial", "The remaining entry must be the visible topic");
       end;
    end Test_Builder_Excludes_Hidden_Topics;

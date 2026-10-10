@@ -91,8 +91,7 @@ begin
 
          if Tool_Options.Help_Requested then
             declare
-               Sink : Aclida.Terminal.Terminal :=
-                 Aclida.Terminal.Open (Aclida.Terminal.Stdout);
+               Sink : Aclida.Terminal.Terminal := Aclida.Terminal.Open (Aclida.Terminal.Stdout);
             begin
                Aclida.Terminal.Emit
                  (Sink, Aclida.Terminal.Plain (String_Types.To_String_Type (Aclida_Docgen.Options.Usage_Text)));

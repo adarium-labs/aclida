@@ -32,13 +32,7 @@ is
    ---------------------------------------------------------------------------
 
    --  @relation(FUNC-HELP-001)
-   function Is_Built (Document : Help_Document) return Boolean
-   is (Document.IR /= null);
-
-   --  @relation(FUNC-HELP-001)
-   procedure Free (Document : in out Help_Document)
-     with SPARK_Mode => Off
-   is
+   procedure Free (Document : in out Help_Document) with SPARK_Mode => Off is
       procedure Free_IR is new Ada.Unchecked_Deallocation (Help_Document_IR, Help_Document_IR_Access);
    begin
       if Document.IR /= null then
@@ -47,32 +41,24 @@ is
       end if;
    end Free;
 
-   procedure Note_Document_Allocated
-     with SPARK_Mode => Off
-   is
+   procedure Note_Document_Allocated with SPARK_Mode => Off is
    begin
       Live_Help_Documents := Live_Help_Documents + 1;
    end Note_Document_Allocated;
 
-   procedure Note_Document_Freed
-     with SPARK_Mode => Off
-   is
+   procedure Note_Document_Freed with SPARK_Mode => Off is
    begin
       if Live_Help_Documents > 0 then
          Live_Help_Documents := Live_Help_Documents - 1;
       end if;
    end Note_Document_Freed;
 
-   procedure Note_Merged_List_Allocated
-     with SPARK_Mode => Off
-   is
+   procedure Note_Merged_List_Allocated with SPARK_Mode => Off is
    begin
       Live_Merged_Lists := Live_Merged_Lists + 1;
    end Note_Merged_List_Allocated;
 
-   procedure Note_Merged_List_Freed
-     with SPARK_Mode => Off
-   is
+   procedure Note_Merged_List_Freed with SPARK_Mode => Off is
    begin
       if Live_Merged_Lists > 0 then
          Live_Merged_Lists := Live_Merged_Lists - 1;
@@ -82,6 +68,292 @@ is
    --  Element-by-element equality of two Allowed_Value_Details vectors:
    --  same length, and matching Label + Description at every index.
    --  @relation(FUNC-CE-002)
+   ---------------------------------------------------------------------------
+   --  Pull facade over a built document (llr_12_help.22-24)
+   --
+   --  Every query reads the heap IR through a reference (never a by-value
+   --  section or group copy) and is total under its declared precondition.
+   --
+   --  Section_Count, Content_Kind_Of, Group_Count and Entry_Count carry a
+   --  Refined_Post naming the IR component they return, so that inside this
+   --  body the index preconditions of the vector references and the bounded
+   --  Posts of the other queries are proved; the public Post stays the
+   --  configuration bound (ADR-0036, tech spec section 6).
+   --  @relation(FUNC-HELP-004)
+   ---------------------------------------------------------------------------
+
+   function Section_Count (Document : Help_Document) return Natural
+   with Refined_Post => Section_Count'Result = Natural (Section_Vectors.Length (Document.IR.Sections))
+   is
+   begin
+      return Natural (Section_Vectors.Length (Document.IR.Sections));
+   end Section_Count;
+
+   function Document_Width (Document : Help_Document) return Positive is
+   begin
+      return Document.IR.Width;
+   end Document_Width;
+
+   function Application_Name (Document : Help_Document) return String_Type is
+   begin
+      return Document.IR.App_Name;
+   end Application_Name;
+
+   function Kind_Of (Document : Help_Document; Section : Section_Index) return Section_Kind is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      return Sec.Kind;
+   end Kind_Of;
+
+   function Find_Section (Document : Help_Document; Kind : Section_Kind) return Natural is
+   begin
+      for I in 1 .. Section_Count (Document) loop
+         pragma Loop_Invariant (for all J in 1 .. I - 1 => Kind_Of (Document, J) /= Kind);
+         if Kind_Of (Document, I) = Kind then
+            return I;
+         end if;
+      end loop;
+      return 0;
+   end Find_Section;
+
+   function Title_Of (Document : Help_Document; Section : Section_Index) return String_Type is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      return Sec.Title;
+   end Title_Of;
+
+   function Description_Of (Document : Help_Document; Section : Section_Index) return String_Type is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      return Sec.Description;
+   end Description_Of;
+
+   function Is_Visible (Document : Help_Document; Section : Section_Index) return Boolean is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      return Sec.Visible;
+   end Is_Visible;
+
+   function Content_Kind_Of (Document : Help_Document; Section : Section_Index) return Section_Content_Kind
+   with
+     Refined_Post =>
+       Content_Kind_Of'Result = Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Kind
+   is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      return Sec.Content.Kind;
+   end Content_Kind_Of;
+
+   function Text_Of (Document : Help_Document; Section : Section_Index) return String_Type is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      return Sec.Content.Text;
+   end Text_Of;
+
+   function Is_Wrapped_On_Render (Document : Help_Document; Section : Section_Index) return Boolean is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      return Sec.Content.Wrap_On_Render;
+   end Is_Wrapped_On_Render;
+
+   function Group_Count (Document : Help_Document; Section : Section_Index) return Natural
+   with
+     Refined_Post =>
+       Group_Count'Result
+       = (case Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Kind is
+            when Content_Free_Text       => 0,
+            when Content_Definition_List => 1,
+            when Content_Group_List      =>
+              Natural
+                (Group_Vectors.Length
+                   (Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Groups)))
+   is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text       =>
+            return 0;
+
+         when Content_Definition_List =>
+            return 1;
+
+         when Content_Group_List      =>
+            return Natural (Group_Vectors.Length (Sec.Content.Groups));
+      end case;
+   end Group_Count;
+
+   function Group_Title (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text | Content_Definition_List =>
+            return Empty_String;
+
+         when Content_Group_List                          =>
+            declare
+               Grp : constant not null access constant Section_Group :=
+                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
+            begin
+               return Grp.Title;
+            end;
+      end case;
+   end Group_Title;
+
+   function Group_Description
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
+   is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text | Content_Definition_List =>
+            return Empty_String;
+
+         when Content_Group_List                          =>
+            declare
+               Grp : constant not null access constant Section_Group :=
+                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
+            begin
+               return Grp.Description;
+            end;
+      end case;
+   end Group_Description;
+
+   function Group_Display_Priority
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Integer
+   is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text | Content_Definition_List =>
+            return 0;
+
+         when Content_Group_List                          =>
+            declare
+               Grp : constant not null access constant Section_Group :=
+                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
+            begin
+               return Grp.Display_Priority;
+            end;
+      end case;
+   end Group_Display_Priority;
+
+   function Group_Overflow_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text | Content_Definition_List =>
+            return 0;
+
+         when Content_Group_List                          =>
+            declare
+               Grp : constant not null access constant Section_Group :=
+                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
+            begin
+               return Grp.Overflow_Count;
+            end;
+      end case;
+   end Group_Overflow_Count;
+
+   function Is_Overflow_Group (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Boolean is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text | Content_Definition_List =>
+            return False;
+
+         when Content_Group_List                          =>
+            declare
+               Grp : constant not null access constant Section_Group :=
+                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
+            begin
+               return Grp.Is_Overflow;
+            end;
+      end case;
+   end Is_Overflow_Group;
+
+   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   with
+     Refined_Post =>
+       Entry_Count'Result
+       = (case Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Kind is
+            when Content_Free_Text       => 0,
+            when Content_Definition_List =>
+              Natural
+                (Definition_Vectors.Length
+                   (Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Entries)),
+            when Content_Group_List      =>
+              Natural
+                (Definition_Vectors.Length
+                   (Group_Vectors.Constant_Reference
+                      (Section_Vectors.Constant_Reference (Document.IR.Sections, Section).Content.Groups, Group)
+                      .Entries)))
+   is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text       =>
+            return 0;
+
+         when Content_Definition_List =>
+            return Natural (Definition_Vectors.Length (Sec.Content.Entries));
+
+         when Content_Group_List      =>
+            declare
+               Grp : constant not null access constant Section_Group :=
+                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
+            begin
+               return Natural (Definition_Vectors.Length (Grp.Entries));
+            end;
+      end case;
+   end Entry_Count;
+
+   function Entry_At
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index; Position : Entry_Index)
+      return Definition_Entry
+   is
+      Sec : constant not null access constant Help_Section :=
+        Section_Vectors.Constant_Reference (Document.IR.Sections, Section);
+   begin
+      case Sec.Content.Kind is
+         when Content_Free_Text       =>
+            --  Unreachable under the precondition (a free-text section has
+            --  Entry_Count = 0, so no Position satisfies it); a fully
+            --  initialised value keeps the function total for flow analysis.
+            return
+              (Left_Column   => Empty_String,
+               Right_Column  => Empty_String,
+               Annotations   => Annotation_Vectors.Empty_Vector (Max_Annotations_Per_Entry),
+               Is_Deprecated => False,
+               Is_Hidden     => False);
+
+         when Content_Definition_List =>
+            return Definition_Vectors.Element (Sec.Content.Entries, Position);
+
+         when Content_Group_List      =>
+            declare
+               Grp : constant not null access constant Section_Group :=
+                 Group_Vectors.Constant_Reference (Sec.Content.Groups, Group);
+            begin
+               return Definition_Vectors.Element (Grp.Entries, Position);
+            end;
+      end case;
+   end Entry_At;
+
    function Details_Equal (Left, Right : Aclida.CLI.Arguments.Allowed_Value_Details) return Boolean is
       package AVD renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
       L_Count : constant Natural := Natural (AVD.Length (Left));
@@ -231,7 +503,7 @@ is
    --  Get_Arity_Description; non-required cases use the per-occurrence
    --  msgids (ctxt "annotation", D4 canonical-template rule).
    function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type
-     with SPARK_Mode => Off
+   with SPARK_Mode => Off
    is
 
       --  Decimal image without the leading space 'Image adds.

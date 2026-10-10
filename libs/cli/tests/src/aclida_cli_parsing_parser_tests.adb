@@ -983,8 +983,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       Result := Par.Parse (Tokens);
       Assert (Par.Is_Error (Result), "a stream past the node capacity must be a checked parse error");
       Assert
-        (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments,
-         "the parse error kind names the capacity overflow");
+        (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "the parse error kind names the capacity overflow");
       Assert
         (Index (Error_Message (Result), To_String_Type ("limit")) > 0,
          "the diagnostic names the exceeded limit; got '" & As_UTF_8 (Error_Message (Result)) & "'");
@@ -1065,8 +1064,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Error (Result), "Parse_With_Options: past Max_Nodes is a checked error");
          Assert
-           (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments,
-            "Parse_With_Options: the kind names the capacity");
+           (Error_Kind (Result) = Parsing.Error_Too_Many_Arguments, "Parse_With_Options: the kind names the capacity");
       end;
    end Test_Max_Nodes_Plus_One_Errors_Through_Both;
 
@@ -1111,9 +1109,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Assert
            (Index (Error_Message (Result), To_String_Type ("does not take a value")) > 0,
             "B8: the diagnostic names the rule; got '" & As_UTF_8 (Error_Message (Result)) & "'");
-         Assert
-           (Error_Kind (Result) = Parsing.Error_Unexpected_Value,
-            "B8: the kind names the unexpected value");
+         Assert (Error_Kind (Result) = Parsing.Error_Unexpected_Value, "B8: the kind names the unexpected value");
       end;
    end Test_Flag_Attached_Value_Long_Is_Error;
 
@@ -1129,9 +1125,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
          Result : constant Par.Parse_Result := Par.Parse_With_Options (Lex_Result.Tokens, Options);
       begin
          Assert (Par.Is_Error (Result), "B8: -v=x on a flag is a parse error");
-         Assert
-           (Error_Kind (Result) = Parsing.Error_Unexpected_Value,
-            "B8: the kind names the unexpected value");
+         Assert (Error_Kind (Result) = Parsing.Error_Unexpected_Value, "B8: the kind names the unexpected value");
       end;
    end Test_Flag_Attached_Value_Short_Is_Error;
 
@@ -1219,9 +1213,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       begin
          Assert (Par.Is_Success (Result), "T6: --no-colour parses when only colour is declared");
          Assert (Result.Tree.Flag_Count = 1, "T6: the negation is recorded as one flag occurrence");
-         Assert
-           (not AST.Has_Flag (Result.Tree, To_String_Type ("colour")),
-            "T6: a negated colour is not present");
+         Assert (not AST.Has_Flag (Result.Tree, To_String_Type ("colour")), "T6: a negated colour is not present");
       end;
    end Test_No_Prefix_Still_Negates_Counterpart;
 
@@ -1323,7 +1315,8 @@ package body Aclida_CLI_Parsing_Parser_Tests is
         (Caller.Create
            ("050: 65 unknown options are a collector parse error", Test_Collector_Capacity_Overflow_Is_Error'Access));
       S.Add_Test
-        (Caller.Create ("050: exactly Max_Nodes + sentinel parses through both", Test_Exactly_Max_Nodes_Succeeds'Access));
+        (Caller.Create
+           ("050: exactly Max_Nodes + sentinel parses through both", Test_Exactly_Max_Nodes_Succeeds'Access));
       S.Add_Test
         (Caller.Create
            ("050: Max_Nodes + 1 errors through both entry points", Test_Max_Nodes_Plus_One_Errors_Through_Both'Access));
@@ -1342,8 +1335,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
       --  Exact long name beats the no- negation synthesis (W1-RB T6, llr_8_parse.12)
       S.Add_Test
         (Caller.Create
-           ("012: exact --no-color beats the no- synthesis (both orders)",
-            Test_Exact_No_Prefix_Beats_Negation'Access));
+           ("012: exact --no-color beats the no- synthesis (both orders)", Test_Exact_No_Prefix_Beats_Negation'Access));
       S.Add_Test
         (Caller.Create ("012: --no-colour still negates colour", Test_No_Prefix_Still_Negates_Counterpart'Access));
 

@@ -12,7 +12,7 @@ breaking changes are acceptable when they fix a design flaw.
 | KI-003 | Parsing / arity    | Option occurrences are not governed (repeat / greedy capture)   | fixed (`b135fea`, `3b92dff`) |
 | KI-004 | Terminal / wide    | stderr/stdout not UTF-8 encoded on wide backends                | fixed (anystring `d9781e6`) |
 | KI-039 | SPARK / GNATprove  | `gnatprove -P aclida_cli.gpr` fails: impure functions in SPARK specs | partly fixed (terminal, style, termicap `2883ec6`); `libs/cli` still red |
-| KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | open, post-release (W2-RL-007) |
+| KI-040 | Help / public API  | Custom-renderer and Layout contracts pass document-sized records by value | fixed (help extension contract v2, ADR-0036) |
 
 KI-005 to KI-019 (follow-ups of KI-003: diagnostics, test layers, i18n
 `.pot`, API and surface fixes) are tracked in
@@ -398,10 +398,7 @@ failures, and `gnatprove.out` keeps stale per-unit results):
    legality errors in SPARK_Mode On units: `aclida-cli-execution` (450,
    records with access-to-subprogram components "whose primitive equality is
    not in SPARK"), `-prerequisites` (38, limited views), `-command` (27),
-   `-hooks` (24), `-context` (17), `-help` (the retained
-   `Get_Arity_Description` / `Get_Option_Arity_Description` write the style
-   detection cache through live `Style.Render`; `Resolved_Terminal_Width`
-   reads termicap's cache),
+   `-hooks` (24), `-context` (17), `-help` (fixed 2026-10-10, below),
    `-help-renderer`, `-parsing-parser` (calls SPARK_Mode Off functions),
    `-parsing-lexer` (box aggregate).
 
@@ -415,6 +412,18 @@ Point 2 is deferred by decision (2026-10-04): `tools/prove.sh cli` stays
 red until each unit gets either a real SPARK port or an explicit,
 documented SPARK_Mode Off boundary. A CI proof step is still missing
 (docs/improvement-backlog.md).
+
+`-help` (2026-10-10, help-extension-contract-v2 prove task): the three
+`E0005` errors of the help units (`Get_Arity_Description`,
+`Get_Option_Arity_Description` and `Help.List_Layout.Render_Definition_List`,
+whose SPARK_Mode Off bodies write the style detection cache through the
+detecting `Style.Render`) are declared `with Side_Effects`, so
+`aclida-cli-help` and `-help-list_layout` are analysed at last: the pull
+facade (ADR-0036) is proved at Silver — no unproved run-time check — with
+four residual functional checks recorded in
+`workflow/help-extension-contract-v2/notes.md` (the `Group_Title` Post needs
+an anystrings contract `Length (Empty_String) = 0`; three `Annotation_Vectors`
+equality parameter checks need a Post on `Details_Equal`).
 
 ---
 
@@ -460,3 +469,29 @@ to one section/group.
 W2 closes and before W3: an architecture task producing a tech-spec amendment
 plus an ADR, with a human gate, covering by-reference section/definition
 access and any custom-renderer signature change.
+
+**Design (2026-10-10, human gate pending).**  The episode produced
+`docs/tech-specs/help-extension-contract-v2.md` and ADR-0036 (proposed):
+the callback becomes `(Document : Help_Document; Section : Section_Index)
+return Aclida.Terminal.Terminal_Buffer` and pulls the section through
+contracted query functions; `Help_Section`, `Group_List` and
+`Definition_List` become private; a compile probe asserts every public help
+type is at most 8 KiB on every backend.  The episode also found, by static
+reading, that `Help.Builder` never releases the section / list / registry
+temporaries it allocates with `new` (no `Unchecked_Deallocation` in the
+unit; tech spec §5.10, open question OQ3) — to be confirmed with
+`leaks --atExit` on `help_demo` by the task that touches the builder.
+
+**Fixed (2026-10-10, help extension contract v2, ADR-0036).**  The
+custom-renderer callback is now `(Document : Help_Document; Section :
+Section_Index) return Aclida.Terminal.Terminal_Buffer` and pulls the section
+through total query functions; `Help_Section`, `Section_Group`, `Group_List`
+and `Definition_List` are private (the definition-list layout primitives moved
+to the private child `Aclida.CLI.Help.List_Layout`); `Help.Renderer.
+Render_Section` returns the framework's own rendering of one section as an
+ANSI-free buffer.  The builder now constructs sections in place in the heap IR
+and releases its registry / command copies on every path, so it leaves no
+allocation behind (`llr_12_help.29`).  The positive compile probe in
+`libs/cli/tests/probe_help_surface` runs on all five backends and asserts that
+every public help type stays at or below 8 KiB (llr_12_help.27), which closes
+the by-value exposure this issue recorded.

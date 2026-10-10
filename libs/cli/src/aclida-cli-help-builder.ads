@@ -89,7 +89,9 @@ is
    --
    --  The builder allocates the heap IR (12-31 MB) and fills it; the IR is
    --  never returned by value onto the caller's stack (Track 2 / W2-RL A20,
-   --  opaque handle per A22).  The handle is `limited`: it cannot be copied,
+   --  opaque handle per A22).  Sections, groups and entries are constructed
+   --  in place in the heap IR; the build allocates no temporary that outlives
+   --  it (llr_12_help.29).  The handle is `limited`: it cannot be copied,
    --  so ownership stays single.  If Document already owns an IR, the
    --  builder frees it first, so a recycled handle is valid; on failure the
    --  handle keeps whatever the failed build left and the caller releases it
@@ -132,12 +134,22 @@ private
    --  Max_Groups_Per_Section configuration constant (the Group_List capacity
    --  stays that constant).  Production callers use the default Limit.
    procedure Append_Group_Entry
-     (Groups      : in out Aclida.CLI.Help.Group_List;
+     (Groups      : aliased in out Aclida.CLI.Help.Group_List;
       Title       : String_Type;
       Description : String_Type;
       Priority    : Integer;
       Def_Entry   : Aclida.CLI.Help.Definition_Entry;
       Limit       : Positive := Aclida.CLI.Help.Max_Groups_Per_Section)
    with Pre => Limit <= Aclida.CLI.Help.Max_Groups_Per_Section;
+
+   --  Builder heap objects allocated and not yet released (registry and
+   --  command copies; the IR itself is counted by Help.Live_Help_Documents).
+   --  Observed only through the test-project seam Help.Builder.Test_Seam
+   --  (A5, llr_12_help.29).
+   Live_Builder_Allocations : Natural := 0;
+   procedure Note_Builder_Allocated
+   with SPARK_Mode => Off;
+   procedure Note_Builder_Freed
+   with SPARK_Mode => Off;
 
 end Aclida.CLI.Help.Builder;

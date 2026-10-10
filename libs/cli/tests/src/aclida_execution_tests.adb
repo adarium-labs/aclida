@@ -668,22 +668,20 @@ package body Aclida_Execution_Tests is
       --  Error_Exit_Code, and a non-code status cannot carry one (no aggregate
       --  below supplies a code to Exec_No_Handler or a Rejected status).
       Results : constant array (Exec.Execution_Status) of Exec.Execution_Result :=
-        [Exec.Exec_Success =>
-           (Status => Exec.Exec_Success, Success_Exit_Code => 0),
+        [Exec.Exec_Success            => (Status => Exec.Exec_Success, Success_Exit_Code => 0),
          Exec.Exec_Prerequisite_Error =>
            (Status => Exec.Exec_Prerequisite_Error, Error_Exit_Code => 1, Error_Msg => To_String_Type ("prerequisite")),
-         Exec.Exec_Pre_Hook_Error =>
+         Exec.Exec_Pre_Hook_Error     =>
            (Status => Exec.Exec_Pre_Hook_Error, Error_Exit_Code => 2, Error_Msg => To_String_Type ("pre hook")),
-         Exec.Exec_Pre_Hook_Rejected =>
+         Exec.Exec_Pre_Hook_Rejected  =>
            (Status => Exec.Exec_Pre_Hook_Rejected, Error_Msg => To_String_Type ("pre rejected")),
-         Exec.Exec_Handler_Error =>
+         Exec.Exec_Handler_Error      =>
            (Status => Exec.Exec_Handler_Error, Error_Exit_Code => 3, Error_Msg => To_String_Type ("handler")),
-         Exec.Exec_Middleware_Error =>
+         Exec.Exec_Middleware_Error   =>
            (Status => Exec.Exec_Middleware_Error, Error_Exit_Code => 4, Error_Msg => To_String_Type ("middleware")),
-         Exec.Exec_Post_Hook_Error =>
+         Exec.Exec_Post_Hook_Error    =>
            (Status => Exec.Exec_Post_Hook_Error, Error_Exit_Code => 5, Error_Msg => To_String_Type ("post hook")),
-         Exec.Exec_No_Handler =>
-           (Status => Exec.Exec_No_Handler, Error_Msg => To_String_Type ("no handler")),
+         Exec.Exec_No_Handler         => (Status => Exec.Exec_No_Handler, Error_Msg => To_String_Type ("no handler")),
          Exec.Exec_Post_Hook_Rejected =>
            (Status => Exec.Exec_Post_Hook_Rejected, Error_Msg => To_String_Type ("post rejected"))];
 
@@ -1080,7 +1078,8 @@ package body Aclida_Execution_Tests is
       Assert (Outer_Nested_Calls = 1, "the outer handler runs once, got" & Natural'Image (Outer_Nested_Calls));
       Assert (Inner_Nested_Calls = 1, "the inner handler runs once, got" & Natural'Image (Inner_Nested_Calls));
       Assert
-        (Get_Log = "outer_mw_before,inner_mw_before,inner_handler,inner_mw_after,outer_mw_nested_done,outer_handler,outer_mw_after",
+        (Get_Log
+         = "outer_mw_before,inner_mw_before,inner_handler,inner_mw_after,outer_mw_nested_done,outer_handler,outer_mw_after",
          "nested chains must be independent; log: " & Get_Log);
    end Test_Nested_Middleware_Chains_Independent;
 
@@ -1241,11 +1240,8 @@ package body Aclida_Execution_Tests is
       S.Add_Test (Caller.Create ("Test_Handler_Modifies_Context", Test_Handler_Modifies_Context'Access));
       S.Add_Test (Caller.Create ("Test_Execution_No_Handler", Test_Execution_No_Handler'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Result_Accessors_Guard_By_Status", Test_Result_Accessors_Guard_By_Status'Access));
-      S.Add_Test
-        (Caller.Create
-           ("Test_Has_Exit_Code_Follows_Status", Test_Has_Exit_Code_Follows_Status'Access));
+        (Caller.Create ("Test_Result_Accessors_Guard_By_Status", Test_Result_Accessors_Guard_By_Status'Access));
+      S.Add_Test (Caller.Create ("Test_Has_Exit_Code_Follows_Status", Test_Has_Exit_Code_Follows_Status'Access));
       S.Add_Test (Caller.Create ("Test_Handler_Error", Test_Handler_Error'Access));
 
       --  Pre-hook tests
@@ -1272,8 +1268,11 @@ package body Aclida_Execution_Tests is
       S.Add_Test (Caller.Create ("Test_Middleware_Error", Test_Middleware_Error'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Priority", Test_Middleware_Priority'Access));
       S.Add_Test (Caller.Create ("Test_Middleware_Next_Called_Twice", Test_Middleware_Next_Called_Twice'Access));
-      S.Add_Test (Caller.Create ("Test_Nested_Middleware_Chains_Independent", Test_Nested_Middleware_Chains_Independent'Access));
-      S.Add_Test (Caller.Create ("Test_Second_Next_After_Short_Circuit_Is_No_Op", Test_Second_Next_After_Short_Circuit_Is_No_Op'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Nested_Middleware_Chains_Independent", Test_Nested_Middleware_Chains_Independent'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Second_Next_After_Short_Circuit_Is_No_Op", Test_Second_Next_After_Short_Circuit_Is_No_Op'Access));
 
       --  Error propagation tests
       S.Add_Test (Caller.Create ("Test_Error_From_Handler", Test_Error_From_Handler'Access));

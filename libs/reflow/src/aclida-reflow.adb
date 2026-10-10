@@ -1274,9 +1274,7 @@ package body Aclida.Reflow is
                                  II := II + 1;
                               end if;
                            end;
-                        elsif II < Raw_Text'Last
-                          and then Raw_Text (II + 1) in ']' | 'P' | 'X' | '^' | '_'
-                        then
+                        elsif II < Raw_Text'Last and then Raw_Text (II + 1) in ']' | 'P' | 'X' | '^' | '_' then
                            --  String sequence (OSC/DCS/SOS/PM/APC): one opaque
                            --  zero-width token ending at ST (ESC \) or, for
                            --  OSC only, BEL.  Never pushed on the style stack.
@@ -1286,9 +1284,7 @@ package body Aclida.Reflow is
                               Term_Found : Boolean := False;
                            begin
                               while J <= Raw_Text'Last loop
-                                 if Raw_Text (J) = ESC_CHAR
-                                   and then J < Raw_Text'Last
-                                   and then Raw_Text (J + 1) = '\'
+                                 if Raw_Text (J) = ESC_CHAR and then J < Raw_Text'Last and then Raw_Text (J + 1) = '\'
                                  then
                                     J := J + 2;
                                     Term_Found := True;

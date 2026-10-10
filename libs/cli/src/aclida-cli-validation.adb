@@ -173,16 +173,19 @@ package body Aclida.CLI.Validation is
    function Apply (Validator : Parameterized_Validator; Value : String_Type) return Validation_Result is
    begin
       case Validator.Kind is
-         when Function_Kind      =>
+         when Function_Kind   =>
             if Validator.Function_Value = null then
                return Validation_Success;
             end if;
             return Validator.Function_Value.all (Value);
-         when Max_Length_Kind    =>
+
+         when Max_Length_Kind =>
             return Max_Length (Value, Validator.Max);
-         when Min_Length_Kind    =>
+
+         when Min_Length_Kind =>
             return Min_Length (Value, Validator.Min);
-         when Pattern_Kind       =>
+
+         when Pattern_Kind    =>
             return Matches_Pattern (Value, Validator.Pattern);
       end case;
    end Apply;

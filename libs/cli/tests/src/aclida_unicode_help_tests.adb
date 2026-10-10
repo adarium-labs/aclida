@@ -84,7 +84,7 @@ package body Aclida_Unicode_Help_Tests is
       declare
          Doc : Aclida.CLI.Help.Help_Document;
       begin
-           Builder.Build_Help_Document
+         Builder.Build_Help_Document
            (Root_Cmd   => R,
             Command_Id => Root.Get_Command_Id (R),
             Path       => Path,

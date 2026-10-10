@@ -1,5 +1,5 @@
 -------------------------------------------------------------------------------
---  Aclida.CLI.Help - Help Pipeline IR Types
+--  Aclida.CLI.Help - Help Pipeline Public Facade and IR Types
 --
 --  Copyright (c) 2025 Aclida Contributors
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
@@ -8,16 +8,21 @@
 --  Package: Aclida.CLI.Help
 --
 --  Purpose:
---    Central type definitions for the help pipeline introduced by
---    HELP-PIPELINE-REDESIGN.  Defines the typed Intermediate Representation
---    (IR) consumed by Help.Builder and Help.Renderer.
+--    Public pull facade over a built help document plus the type definitions
+--    of the help pipeline introduced by HELP-PIPELINE-REDESIGN.  A custom
+--    section renderer receives the owning Help_Document handle and a section
+--    position, and pulls the content through the total query functions below;
+--    the IR records themselves are private (Track 2 A23 / ADR-0036).
 --
 --  Responsibilities:
 --    * Define Section_Kind enum (14 canonical values - new pipeline IR)
---    * Define Annotation, Definition_Entry, Section_Content IR records
---    * Define Section_Group, Help_Section IR records and the opaque,
---      heap-owning Help_Document handle
---    * Define Renderer_Func access type (shared by Root_Command and Renderer)
+--    * Define the public Annotation and Definition_Entry values and the
+--      section/group/entry index subtypes
+--    * Define the public query facade (Section_Count, Kind_Of, Title_Of,
+--      Group_Count, Entry_At, ...) over a built document
+--    * Define the opaque, heap-owning Help_Document handle
+--    * Define the v2 Renderer_Func access type (shared by Root_Command and
+--      Renderer) returning an Aclida.Terminal.Terminal_Buffer
 --    * Define Example_Entry and the example vector shared with Root_Command
 --    * Define Get_Arity_Description and Get_Option_Arity_Description, the
 --      arity-annotation composers consulted by Help.Builder
@@ -34,7 +39,16 @@
 --    The document type is an opaque limited owning handle (Track 2 / A22):
 --    the 12-31 MB IR lives on the heap behind it, `Help.Free` releases it
 --    exactly once, and the full IR is reachable only from this package's
---    private part, its child bodies and Aclida.CLI.Help.Test_Seam.
+--    private part, its child bodies, the private child
+--    Aclida.CLI.Help.List_Layout and the test-project seams
+--    (Aclida.CLI.Help.Test_Seam, Aclida.CLI.Help.Builder.Test_Seam), which
+--    are compiled by the test project and never shipped (ADR-0036).
+--
+--    The IR records (Help_Section, Section_Content, Section_Group, Group_List,
+--    Definition_List) and the definition-list layout primitives are private
+--    (llr_12_help.28): an application reads a built document only through the
+--    query functions below, so nothing larger than a Definition_Entry (at
+--    most 8 KiB, llr_12_help.27) crosses a public help contract.
 --
 --    SPARK note: access types (Renderer_Func, the handle's IR pointer) are
 --    declared in this package spec.  The SPARK_Mode aspect is applied at the
@@ -46,7 +60,8 @@
 --    otherwise have none.
 --  Thread Safety: Not applicable (single-owner handle, type definitions)
 --  SPARK Status: SPARK_Mode => On; Renderer_Func access type is a SPARK_Mode
---    island Off in callers (Help.Renderer) per tech-spec section 5.
+--    island Off in callers (Help.Renderer) per tech-spec section 5.  The
+--    query functions carry the Pre/Post contracts of tech-spec section 5.
 --
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)
@@ -67,11 +82,13 @@
 --  ADR References:
 --    ADR-0003: SPARK Gold target for core
 --    ADR-0006: Generic string abstraction (String_Type mandate)
+--    ADR-0036: Help extension contract as a pull facade over the owning handle
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.Terminal;
 with Aclida_Cli_Config;
 with String_Types; use String_Types;
 
@@ -192,6 +209,9 @@ is
    --  Definition Entry  @relation(FUNC-HELP-001)
    --
    --  One row in a definition list (option, argument, subcommand, env var).
+   --  It stays a public value: it is the unit a custom renderer formats, it
+   --  is at most 8 KiB on every backend (llr_12_help.27), and Entry_At
+   --  returns it by value.
    ---------------------------------------------------------------------------
 
    type Definition_Entry is record
@@ -202,113 +222,38 @@ is
       Is_Hidden     : Boolean;        --  filtered by builder; carried for completeness
    end record;
 
-   function Definition_Entries_Equal (Left, Right : Definition_Entry) return Boolean
-   is (Left.Left_Column = Right.Left_Column
-       and then Left.Is_Deprecated = Right.Is_Deprecated
-       and then Left.Is_Hidden = Right.Is_Hidden);
+   ---------------------------------------------------------------------------
+   --  Help bounds  @relation(FUNC-HELP-001)
+   --
+   --  Configuration bounds that also bound the Post of every query below.
+   --  Max_Sections is declared here (not with the private IR) because the
+   --  public Section_Index subtype constrains to it.
+   ---------------------------------------------------------------------------
 
    Max_Entries_Per_Section : constant := Aclida_Cli_Config.Max_Entries_Per_Section;
-
-   package Definition_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Definition_Entry,
-        "="          => Definition_Entries_Equal);
-
-   subtype Definition_List is Definition_Vectors.Vector;
+   Max_Groups_Per_Section  : constant := Aclida_Cli_Config.Max_Groups_Per_Section;
+   Max_Sections            : constant := Aclida_Cli_Config.Max_Sections;
 
    ---------------------------------------------------------------------------
-   --  Section Group  @relation(FUNC-HELP-009) @relation(FUNC-HELP-012)
+   --  Section Content Kind
    --
-   --  Definition entries grouped under a sub-header (used for category
-   --  grouping inside Options / Subcommands sections).
-   --
-   --  Ordering policy: builder sorts groups by (Display_Priority ascending,
-   --  Title ascending).  The uncategorised group (Title = "") is placed
-   --  first regardless of priority (clap-like order).
-   ---------------------------------------------------------------------------
-
-   type Section_Group is record
-      Title            : String_Type;       --  e.g. "Package Commands:" or "" uncategorised
-      Description      : String_Type;       --  category description (FUNC-HELP-012)
-      Display_Priority : Integer := 0;      --  group-ordering hint, lower = earlier
-      Entries          : Definition_List (Max_Entries_Per_Section);
-      --  Entries dropped once Entries is at capacity.  The builder reserves
-      --  the last slot for a visible "... N more" marker and keeps this
-      --  count so the marker shows the exact number (C12).  Equality of
-      --  groups ignores it (Section_Groups_Equal).
-      Overflow_Count   : Natural := 0;
-      --  Non-display identity of the explicit overflow group (Q13).  The
-      --  builder looks the overflow group up by this flag, never by its
-      --  (translated) title, so an application category whose title equals
-      --  the overflow title stays a normal category.
-      Is_Overflow      : Boolean := False;
-   end record;
-
-   function Section_Groups_Equal (Left, Right : Section_Group) return Boolean
-   is (Left.Title = Right.Title);
-
-   Max_Groups_Per_Section : constant := Aclida_Cli_Config.Max_Groups_Per_Section;
-
-   package Group_Vectors is new
-     SPARK.Containers.Formal.Vectors
-       (Index_Type   => Positive,
-        Element_Type => Section_Group,
-        "="          => Section_Groups_Equal);
-
-   subtype Group_List is Group_Vectors.Vector;
-
-   ---------------------------------------------------------------------------
-   --  Section Content (discriminated)
-   --
-   --  A section carries one of three content shapes.  Discriminated records
-   --  let the renderer dispatch on shape rather than on Section_Kind heuristics.
+   --  The shape of a section's content.  Kept public for renderers that care
+   --  about the distinction (e.g. to print a sub-heading only for real groups).
    ---------------------------------------------------------------------------
 
    type Section_Content_Kind is (Content_Free_Text, Content_Definition_List, Content_Group_List);
 
-   --  Content_Group_List: definition lists grouped under a sub-header; used
-   --  for category grouping inside Options / Subcommands (FUNC-HELP-009).
-
-   type Section_Content (Kind : Section_Content_Kind := Content_Free_Text) is record
-      case Kind is
-         when Content_Free_Text =>
-            Text           : String_Type;  --  preserved as-is; renderer wraps if Wrap_On_Render
-            Wrap_On_Render : Boolean;      --  False = epilogue-style preservation
-
-         when Content_Definition_List =>
-            Entries : Definition_List (Max_Entries_Per_Section);
-
-         when Content_Group_List =>
-            Groups : Group_List (Max_Groups_Per_Section);
-      end case;
-   end record;
-
    ---------------------------------------------------------------------------
-   --  Help Section  @relation(FUNC-HELP-001)
+   --  Index subtypes  @relation(FUNC-HELP-004)
    --
-   --  One section in the new pipeline IR.
+   --  A position is the identity a custom renderer is handed: unique, and
+   --  every query precondition is a bound check provable from Section_Count's
+   --  Post (tech spec section 4.2).
    ---------------------------------------------------------------------------
 
-   type Help_Section is record
-      Kind        : Section_Kind;
-      Title       : String_Type;    --  "" -> renderer chooses the implicit title
-      Description : String_Type;    --  optional pre-list explanatory text
-      Visible     : Boolean;        --  Hide_Section flips this to False
-      Content     : Section_Content;
-   end record;
-
-   function Help_Sections_Equal (Left, Right : Help_Section) return Boolean
-   is (Left.Kind = Right.Kind);
-
-   ---------------------------------------------------------------------------
-   --  Help Document (root of the IR)  @relation(FUNC-HELP-001)
-   --
-   --  Fully self-contained: once built, neither the renderer nor a section-
-   --  renderer override needs to touch Root_Command or Command_Registry.
-   ---------------------------------------------------------------------------
-
-   Max_Sections : constant := Aclida_Cli_Config.Max_Sections;
+   subtype Section_Index is Positive range 1 .. Max_Sections;            --  position of a section in a document
+   subtype Group_Index is Positive range 1 .. Max_Groups_Per_Section;  --  position of a group in a section
+   subtype Entry_Index is Positive range 1 .. Max_Entries_Per_Section; --  position of an entry in a group
 
    ---------------------------------------------------------------------------
    --  Help Document Handle (opaque)  @relation(FUNC-HELP-001)
@@ -327,13 +272,15 @@ is
    --      Builder / Renderer passes the handle, never the IR by copy.
    --
    --  The full IR view (Help_Document_IR) is reachable only inside this
-   --  package's body, its child bodies (Builder, Renderer) and the internal
-   --  test seam Aclida.CLI.Help.Test_Seam, which is compiled by the test
-   --  project (libs/cli/tests/src) and is never shipped in the library.
+   --  package's private part, its child bodies (Builder, Renderer), the
+   --  private child Aclida.CLI.Help.List_Layout and the test-project seams
+   --  Aclida.CLI.Help.Test_Seam / Aclida.CLI.Help.Builder.Test_Seam, which
+   --  are compiled by the test project (libs/cli/tests/src) and are never
+   --  shipped in the library.
    --
    --  The document-sized Section_Vector and its formal-vector instance are
-   --  declared in the private part below (Track 2 / A23, W2-RL-005): an
-   --  application can neither declare nor name them, so a 12-31 MB help
+   --  also declared in the private part below (Track 2 / A23, W2-RL-005):
+   --  an application can neither declare nor name them, so a 12-31 MB help
    --  document cannot be placed on an application stack by accident.
    ---------------------------------------------------------------------------
 
@@ -354,27 +301,321 @@ is
    --
    --  @param Document The owning handle to release
    procedure Free (Document : in out Help_Document)
-     with SPARK_Mode => Off;
+   with SPARK_Mode => Off;
+
+   ---------------------------------------------------------------------------
+   --  Document-level queries (pull facade)  @relation(FUNC-HELP-004)
+   --
+   --  Total read-only accessors over a built document, the surface a custom
+   --  section renderer (Renderer_Func) pulls its content through.  Each
+   --  function is total under its precondition and has no side effect.
+   ---------------------------------------------------------------------------
+
+   --  Number of sections in a built document (hidden sections are not in the
+   --  document: the builder drops them).
+   --
+   --  @param Document The built handle to read
+   --  @return The number of sections, at most Max_Sections
+   --  @relation(FUNC-HELP-004)
+   function Section_Count (Document : Help_Document) return Natural
+   with Pre => Is_Built (Document), Post => Section_Count'Result <= Max_Sections;
+
+   --  Target rendering width the document was built for.
+   --
+   --  @param Document The built handle to read
+   --  @return The positive rendering width
+   --  @relation(FUNC-HELP-004)
+   function Document_Width (Document : Help_Document) return Positive
+   with Pre => Is_Built (Document);
+
+   --  Program name carried by the document (Root_Command.Get_Name).
+   --
+   --  @param Document The built handle to read
+   --  @return The application name
+   --  @relation(FUNC-HELP-004)
+   function Application_Name (Document : Help_Document) return String_Type
+   with Pre => Is_Built (Document);
+
+   --  Kind of the section at Section (declared before Find_Section: its Post
+   --  uses this function).
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @return The kind of the section at Section
+   --  @relation(FUNC-HELP-004)
+   function Kind_Of (Document : Help_Document; Section : Section_Index) return Section_Kind
+   with Pre => Is_Built (Document) and then Section <= Section_Count (Document);
+
+   --  Position of the first section of kind Kind, 0 when the document has
+   --  none.
+   --
+   --  @param Document The built handle to read
+   --  @param Kind     The section kind to locate
+   --  @return The position of the first section of kind Kind, or 0
+   --  @relation(FUNC-HELP-004)
+   function Find_Section (Document : Help_Document; Kind : Section_Kind) return Natural
+   with
+     Pre  => Is_Built (Document),
+     Post =>
+       Find_Section'Result <= Section_Count (Document)
+       and then (Find_Section'Result = 0 or else Kind_Of (Document, Find_Section'Result) = Kind);
+
+   --  True exactly when the document has a section of kind Kind.
+   --
+   --  @param Document The built handle to read
+   --  @param Kind     The section kind to test
+   --  @return True when Find_Section (Document, Kind) is non-zero
+   --  @relation(FUNC-HELP-004)
+   function Has_Section (Document : Help_Document; Kind : Section_Kind) return Boolean
+   is (Find_Section (Document, Kind) > 0)
+   with Pre => Is_Built (Document);
+
+   ---------------------------------------------------------------------------
+   --  Section-level queries (pull facade)  @relation(FUNC-HELP-004)
+   --
+   --  Total read-only accessors for the section at a position not greater
+   --  than Section_Count (Document).  Each function is total under its
+   --  precondition and has no side effect.
+   ---------------------------------------------------------------------------
+
+   --  Title stored by the builder, already translated through the i18n seam
+   --  (empty for Header / Usage / Description / Epilogue).
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @return The section title, or the empty string when none is stored
+   --  @relation(FUNC-HELP-004)
+   function Title_Of (Document : Help_Document; Section : Section_Index) return String_Type
+   with Pre => Is_Built (Document) and then Section <= Section_Count (Document);
+
+   --  Optional pre-list explanatory text (empty when none).
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @return The section description, or the empty string when none
+   --  @relation(FUNC-HELP-004)
+   function Description_Of (Document : Help_Document; Section : Section_Index) return String_Type
+   with Pre => Is_Built (Document) and then Section <= Section_Count (Document);
+
+   --  Visibility flag.  The renderer never calls an override for an invisible
+   --  section; a renderer reaching another section through Find_Section
+   --  checks it.
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @return The section's visibility flag
+   --  @relation(FUNC-HELP-004)
+   function Is_Visible (Document : Help_Document; Section : Section_Index) return Boolean
+   with Pre => Is_Built (Document) and then Section <= Section_Count (Document);
+
+   --  The shape of the section's content.
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @return The content kind of the section at Section
+   --  @relation(FUNC-HELP-004)
+   function Content_Kind_Of (Document : Help_Document; Section : Section_Index) return Section_Content_Kind
+   with Pre => Is_Built (Document) and then Section <= Section_Count (Document);
+
+   --  Free-text content, as stored (the renderer wraps it when
+   --  Is_Wrapped_On_Render; epilogue-style sections are preserved verbatim).
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A free-text position, 1 .. Section_Count (Document)
+   --  @return The stored free text
+   --  @relation(FUNC-HELP-004)
+   function Text_Of (Document : Help_Document; Section : Section_Index) return String_Type
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Content_Kind_Of (Document, Section) = Content_Free_Text;
+
+   --  Whether the default renderer word-wraps the section's free text.
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A free-text position, 1 .. Section_Count (Document)
+   --  @return True when the renderer wraps the free text
+   --  @relation(FUNC-HELP-004)
+   function Is_Wrapped_On_Render (Document : Help_Document; Section : Section_Index) return Boolean
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Content_Kind_Of (Document, Section) = Content_Free_Text;
+
+   --  Groups of a list section (normalised model, tech spec section 4.5):
+   --  0 for a free-text section, 1 for a definition-list section, at most
+   --  Max_Groups_Per_Section for a group-list section.
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @return The number of groups the section exposes
+   --  @relation(FUNC-HELP-004)
+   function Group_Count (Document : Help_Document; Section : Section_Index) return Natural
+   with
+     Pre  => Is_Built (Document) and then Section <= Section_Count (Document),
+     Post =>
+       (case Content_Kind_Of (Document, Section) is
+          when Content_Free_Text       => Group_Count'Result = 0,
+          when Content_Definition_List => Group_Count'Result = 1,
+          when Content_Group_List      => Group_Count'Result <= Max_Groups_Per_Section);
+
+   ---------------------------------------------------------------------------
+   --  Group-level queries (pull facade)  @relation(FUNC-HELP-004)
+   --
+   --  Total read-only accessors for a group position not greater than
+   --  Group_Count (Document, Section).  A definition-list section exposes one
+   --  untitled group holding its entries (tech spec section 4.5).  Each
+   --  function is total under its precondition and has no side effect.
+   ---------------------------------------------------------------------------
+
+   --  Group title (empty for the virtual group of a definition-list section).
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @param Group    A position, 1 .. Group_Count (Document, Section)
+   --  @return The stored group title
+   --  @relation(FUNC-HELP-004)
+   function Group_Title (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
+   with
+     Pre  =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section),
+     Post => (if Content_Kind_Of (Document, Section) = Content_Definition_List then Length (Group_Title'Result) = 0);
+
+   --  Group description (empty when none).
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @param Group    A position, 1 .. Group_Count (Document, Section)
+   --  @return The stored group description
+   --  @relation(FUNC-HELP-004)
+   function Group_Description
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return String_Type
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section);
+
+   --  Group display priority (lower sorts earlier; 0 for the virtual group of
+   --  a definition-list section).
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @param Group    A position, 1 .. Group_Count (Document, Section)
+   --  @return The stored group display priority
+   --  @relation(FUNC-HELP-004)
+   function Group_Display_Priority
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Integer
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section);
+
+   --  Entries the builder dropped at capacity (the "... N more" marker).
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @param Group    A position, 1 .. Group_Count (Document, Section)
+   --  @return The number of dropped entries
+   --  @relation(FUNC-HELP-004)
+   function Group_Overflow_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section);
+
+   --  True for the builder's explicit overflow group.
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @param Group    A position, 1 .. Group_Count (Document, Section)
+   --  @return True when the group is the builder's overflow group
+   --  @relation(FUNC-HELP-004)
+   function Is_Overflow_Group (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Boolean
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section);
+
+   --  Number of entries of the group, at most Max_Entries_Per_Section.
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @param Group    A position, 1 .. Group_Count (Document, Section)
+   --  @return The number of entries in the group
+   --  @relation(FUNC-HELP-004)
+   function Entry_Count (Document : Help_Document; Section : Section_Index; Group : Group_Index) return Natural
+   with
+     Pre  =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section),
+     Post => Entry_Count'Result <= Max_Entries_Per_Section;
+
+   ---------------------------------------------------------------------------
+   --  Entry-level query (pull facade)  @relation(FUNC-HELP-004)
+   ---------------------------------------------------------------------------
+
+   --  The entry at Position in Group, by value (at most 8 KiB on every
+   --  backend, llr_12_help.27).  Hidden entries are carried as the builder
+   --  left them, in the builder's order.
+   --
+   --  @param Document The built handle to read
+   --  @param Section  A position, 1 .. Section_Count (Document)
+   --  @param Group    A position, 1 .. Group_Count (Document, Section)
+   --  @param Position A position, 1 .. Entry_Count (Document, Section, Group)
+   --  @return The stored definition entry
+   --  @relation(FUNC-HELP-004)
+   function Entry_At
+     (Document : Help_Document; Section : Section_Index; Group : Group_Index; Position : Entry_Index)
+      return Definition_Entry
+   with
+     Pre =>
+       Is_Built (Document)
+       and then Section <= Section_Count (Document)
+       and then Group <= Group_Count (Document, Section)
+       and then Position <= Entry_Count (Document, Section, Group);
 
    ---------------------------------------------------------------------------
    --  Renderer Function Type  @relation(FUNC-HELP-004)
    --
-   --  Access-to-function for per-section renderer overrides.
-   --  Declared here so Root_Command (stores the map) and Help.Renderer
+   --  Access-to-function for per-section renderer overrides (FUNC-HELP-004),
+   --  v2.  Declared here so Root_Command (stores the map) and Help.Renderer
    --  (calls the overrides) share the same type without a package cycle.
    --
-   --  SPARK note: calls through Renderer_Func are inside SPARK_Mode => Off
-   --  islands in Help.Renderer per tech-spec section 5 (R4).
-   ---------------------------------------------------------------------------
-
-   type Renderer_Func is access function (Section : Help_Section; Width : Positive) return String_Type;
+   --  Called by Help.Renderer for the visible section at position Section of
+   --  a BUILT document, instead of the default layout.  The callback PULLS
+   --  the section's content through the query functions of this package and
+   --  returns the section's rendered text as a styled buffer whose Text never
+   --  contains ANSI escape bytes (ADR-0019); the pipeline materialises styles
+   --  against the terminal capabilities.  Document_Width (Document) is the
+   --  rendering width.  The handle is valid for the duration of the call only
+   --  (mode `in` on a limited type: it cannot be freed, rebuilt, copied or
+   --  retained).  Only `'Unchecked_Access` could retain it, and that is
+   --  outside the contract.
+   --
+   --  @param Document The built document handle, valid for this call only
+   --  @param Section  The position of the section being rendered
+   --  @return The rendered section as a styled, ANSI-free buffer
+   --  @relation(FUNC-HELP-004)
+   type Renderer_Func is
+     access function (Document : Help_Document; Section : Section_Index) return Aclida.Terminal.Terminal_Buffer;
 
    ---------------------------------------------------------------------------
    --  Example Entries
    --
-   --  The example vector is part of the Help IR and is shared with
-   --  Root_Command (Add_Example / Get_Examples).  The production Builder
-   --  renders it into Section_Examples.
+   --  The example entry is part of the Help IR and is shared with
+   --  Root_Command (Add_Example).  Examples are read back one at a time
+   --  through Root_Command.Example_Count / Example_At, never as a collection
+   --  (help extension contract v2, A8).  The production Builder renders them
+   --  into Section_Examples.
    ---------------------------------------------------------------------------
 
    type Example_Entry is record
@@ -382,18 +623,7 @@ is
       Command     : String_Type;
    end record;
 
-   function Examples_Equal (Left, Right : Example_Entry) return Boolean
-   is (Left.Command = Right.Command);
-
    Max_Examples : constant := Aclida_Cli_Config.Max_Examples;
-
-   package Example_Vectors is new
-     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
-
-   subtype Example_Vector is Example_Vectors.Vector;
-
-   function Example_Count (Examples : Example_Vector) return Natural
-   is (Natural (Example_Vectors.Length (Examples)));
 
    --  Create an example entry.
    --  @relation(FUNC-HELP-003)
@@ -412,8 +642,14 @@ is
 
    --  Returns human-readable arity description (positional arguments and
    --  environment entities: the arity counts the total value count).
+   --
+   --  Side_Effects: the "(required)" marker is styled through the detecting
+   --  Aclida.Style.Render form, so the call fills the termicap capability
+   --  cache and the style background-detection cache (KI-039).  SPARK code
+   --  calls it only as the right-hand side of an assignment.
    --  @relation(FUNC-HELP-005)
-   function Get_Arity_Description (Arity : Ari.Arity) return String_Type;
+   function Get_Arity_Description (Arity : Ari.Arity) return String_Type
+   with Side_Effects;
 
    --  Returns the help arity annotation of an OPTION (FUNC-HELP-005).
    --
@@ -430,13 +666,144 @@ is
    --  Minimum-0 arities are unreachable for options (factory precondition);
    --  they fall back to Get_Arity_Description for totality.
    --
+   --  Side_Effects: same caches as Get_Arity_Description (KI-039).
+   --
    --  @param Arity    The option's per-occurrence arity
    --  @param Required The option's Required declaration (Args.Is_Required)
    --  @return The annotation text, or Empty_String when none applies
    --  @relation(FUNC-HELP-005)
-   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type;
+   function Get_Option_Arity_Description (Arity : Ari.Arity; Required : Boolean) return String_Type
+   with Side_Effects;
 
 private
+
+   ---------------------------------------------------------------------------
+   --  Example vector (private)
+   --
+   --  Moved out of the visible part by the help extension contract v2 (A8,
+   --  llr_12_help.18/.27): Root_Command.Example_Count / Example_At read
+   --  examples back one Example_Entry at a time, and no public operation
+   --  returns an Example_Vector (10,248 B on vss at Max_Examples = 64).
+   --  Reachable only from this package and the test-project seams.
+   ---------------------------------------------------------------------------
+
+   function Examples_Equal (Left, Right : Example_Entry) return Boolean
+   is (Left.Command = Right.Command);
+
+   package Example_Vectors is new
+     SPARK.Containers.Formal.Vectors (Index_Type => Positive, Element_Type => Example_Entry, "=" => Examples_Equal);
+
+   subtype Example_Vector is Example_Vectors.Vector;
+
+   function Example_Count (Examples : Example_Vector) return Natural
+   is (Natural (Example_Vectors.Length (Examples)));
+
+   ---------------------------------------------------------------------------
+   --  Definition list (private)
+   --
+   --  Moved out of the visible part by the help extension contract v2
+   --  (ADR-0036, llr_12_help.28): no public operation takes a Definition_List
+   --  any more, and its 47-121 KB size must not cross an application
+   --  contract.  Reachable only from this package, its child bodies, the
+   --  private child Aclida.CLI.Help.List_Layout and the test-project seams.
+   ---------------------------------------------------------------------------
+
+   function Definition_Entries_Equal (Left, Right : Definition_Entry) return Boolean
+   is (Left.Left_Column = Right.Left_Column
+       and then Left.Is_Deprecated = Right.Is_Deprecated
+       and then Left.Is_Hidden = Right.Is_Hidden);
+
+   package Definition_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Definition_Entry,
+        "="          => Definition_Entries_Equal);
+
+   subtype Definition_List is Definition_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Section Group (private)  @relation(FUNC-HELP-009) @relation(FUNC-HELP-012)
+   --
+   --  Definition entries grouped under a sub-header (used for category
+   --  grouping inside Options / Subcommands sections).
+   --
+   --  Ordering policy: builder sorts groups by (Display_Priority ascending,
+   --  Title ascending).  The uncategorised group (Title = "") is placed
+   --  first regardless of priority (clap-like order).
+   --
+   --  Entries is aliased so an internal routine can take a reference into a
+   --  group list it receives (ADR-0036, decision P5).
+   ---------------------------------------------------------------------------
+
+   type Section_Group is record
+      Title            : String_Type;       --  e.g. "Package Commands:" or "" uncategorised
+      Description      : String_Type;       --  category description (FUNC-HELP-012)
+      Display_Priority : Integer := 0;      --  group-ordering hint, lower = earlier
+      Entries          : aliased Definition_List (Max_Entries_Per_Section);
+      --  Entries dropped once Entries is at capacity.  The builder reserves
+      --  the last slot for a visible "... N more" marker and keeps this
+      --  count so the marker shows the exact number (C12).  Equality of
+      --  groups ignores it (Section_Groups_Equal).
+      Overflow_Count   : Natural := 0;
+      --  Non-display identity of the explicit overflow group (Q13).  The
+      --  builder looks the overflow group up by this flag, never by its
+      --  (translated) title, so an application category whose title equals
+      --  the overflow title stays a normal category.
+      Is_Overflow      : Boolean := False;
+   end record;
+
+   function Section_Groups_Equal (Left, Right : Section_Group) return Boolean
+   is (Left.Title = Right.Title);
+
+   package Group_Vectors is new
+     SPARK.Containers.Formal.Vectors
+       (Index_Type   => Positive,
+        Element_Type => Section_Group,
+        "="          => Section_Groups_Equal);
+
+   subtype Group_List is Group_Vectors.Vector;
+
+   ---------------------------------------------------------------------------
+   --  Section Content (private, discriminated)
+   --
+   --  A section carries one of three content shapes.  Discriminated records
+   --  let the renderer dispatch on shape rather than on Section_Kind
+   --  heuristics.  The list components are aliased (ADR-0036, decision P5)
+   --  so internal routines can take a reference into them.
+   ---------------------------------------------------------------------------
+
+   type Section_Content (Kind : Section_Content_Kind := Content_Free_Text) is record
+      case Kind is
+         when Content_Free_Text =>
+            Text           : String_Type;  --  preserved as-is; renderer wraps if Wrap_On_Render
+            Wrap_On_Render : Boolean := False;  --  False = epilogue-style preservation
+
+         when Content_Definition_List =>
+            Entries : aliased Definition_List (Max_Entries_Per_Section);
+
+         when Content_Group_List =>
+            Groups : aliased Group_List (Max_Groups_Per_Section);
+      end case;
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Help Section (private)  @relation(FUNC-HELP-001)
+   --
+   --  One section in the new pipeline IR.  Kind and Visible carry defaults so
+   --  a default-initialised seed section is fully initialised (ADR-0036,
+   --  decision P4).
+   ---------------------------------------------------------------------------
+
+   type Help_Section is record
+      Kind        : Section_Kind := Section_Custom;
+      Title       : String_Type;    --  "" -> renderer chooses the implicit title
+      Description : String_Type;    --  optional pre-list explanatory text
+      Visible     : Boolean := True;  --  Hide_Section flips this to False
+      Content     : Section_Content;
+   end record;
+
+   function Help_Sections_Equal (Left, Right : Help_Section) return Boolean
+   is (Left.Kind = Right.Kind);
 
    ---------------------------------------------------------------------------
    --  Section vector (private)
@@ -459,14 +826,24 @@ private
    --
    --  The actual document record.  Its size is 12-31 MB depending on the
    --  anystrings backend, so it only ever lives on the heap; the handle is
-   --  the only application-visible part.  Sections is aliased so the internal
-   --  test seam can hand the public vector type to the tests by reference.
+   --  the only application-visible part.  Sections is aliased so the builder
+   --  can fill a section in place through Section_Vectors.Reference (ADR-0036,
+   --  decision P4/P5).
+   --
+   --  The three Seed_* components let the builder append a default-initialised
+   --  section and switch its content shape without a large by-value section
+   --  temporary (ADR-0036, decision P4): Seed_Section is a blank section,
+   --  Seed_Entries an empty definition-list content, Seed_Groups an empty
+   --  group-list content.
    ---------------------------------------------------------------------------
 
    type Help_Document_IR is record
-      Sections : aliased Section_Vector (Max_Sections);  --  ordered
-      Width    : Positive;                               --  target rendering width
-      App_Name : String_Type;                            --  carried for renderer convenience
+      Sections     : aliased Section_Vector (Max_Sections);  --  ordered
+      Width        : Positive;                               --  target rendering width
+      App_Name     : String_Type;                            --  carried for renderer convenience
+      Seed_Section : Help_Section;                           --  builder seed, never rendered
+      Seed_Entries : Section_Content (Content_Definition_List);  --  builder seed, never rendered
+      Seed_Groups  : Section_Content (Content_Group_List);       --  builder seed, never rendered
    end record;
 
    type Help_Document_IR_Access is access Help_Document_IR;
@@ -474,6 +851,11 @@ private
    type Help_Document is limited record
       IR : Help_Document_IR_Access := null;
    end record;
+
+   --  Completion of the visible Is_Built declaration (ADR-0036, decision P8):
+   --  an expression function in the private part, after the full type.
+   function Is_Built (Document : Help_Document) return Boolean
+   is (Document.IR /= null);
 
    --  Live-document counter observed by the internal test seam.  It is
    --  incremented when the builder allocates an IR and decremented by Free,
@@ -489,9 +871,13 @@ private
    --  sized (tens of KB), so it is heap-allocated and released explicitly.
    Live_Merged_Lists : Natural := 0;
 
-   procedure Note_Document_Allocated with SPARK_Mode => Off;
-   procedure Note_Document_Freed with SPARK_Mode => Off;
-   procedure Note_Merged_List_Allocated with SPARK_Mode => Off;
-   procedure Note_Merged_List_Freed with SPARK_Mode => Off;
+   procedure Note_Document_Allocated
+   with SPARK_Mode => Off;
+   procedure Note_Document_Freed
+   with SPARK_Mode => Off;
+   procedure Note_Merged_List_Allocated
+   with SPARK_Mode => Off;
+   procedure Note_Merged_List_Freed
+   with SPARK_Mode => Off;
 
 end Aclida.CLI.Help;

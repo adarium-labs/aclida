@@ -177,10 +177,7 @@ is
    --  that returns Hook_Error without setting a context error gets a generic
    --  diagnostic naming the point, so a rejection is never silent.
    --  @relation(FUNC-HOOK-004)
-   type Hook_Outcome is
-     (Outcome_Continue,
-      Outcome_Short_Circuit,
-      Outcome_Error);
+   type Hook_Outcome is (Outcome_Continue, Outcome_Short_Circuit, Outcome_Error);
 
    ---------------------------------------------------------------------------
    --  Legacy Hook Procedure Types

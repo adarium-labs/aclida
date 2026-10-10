@@ -30,7 +30,8 @@ is
    --  Error_Of Implementation
    ---------------------------------------------------------------------------
 
-   function Error_Of (Result : Parse_Result) return Parse_Diagnostic is (Result.Error);
+   function Error_Of (Result : Parse_Result) return Parse_Diagnostic
+   is (Result.Error);
 
    --  I18N-LOCALIZATION (§4.6.M): D4-routed parser diagnostics (ctxt
    --  "error", ADR-0027).  SPARK_Mode Off islands per ADR-0003 — the seam
@@ -60,8 +61,7 @@ is
           (Msgid   => "option '{0}' does not take a value",
            Ctxt    => "error",
            Params  => [1 => Option_Name],
-           Default =>
-             To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"));
+           Default => To_String_Type ("option '") & Option_Name & To_String_Type ("' does not take a value"));
    end Unexpected_Value_Message;
 
    function Unknown_Option_Message (Token_Value : String_Type) return String_Type with SPARK_Mode => Off is
@@ -255,12 +255,12 @@ is
    ---------------------------------------------------------------------------
 
    procedure Process_Token
-     (Token      : Tok.Token;
-      Context    : in out Parser_Context;
-      Tree       : in out AST.Parse_Tree;
-      Tokens     : Tok.Token_Vector;
-      Success    : out Boolean;
-      Error      : out Parse_Diagnostic)
+     (Token   : Tok.Token;
+      Context : in out Parser_Context;
+      Tree    : in out AST.Parse_Tree;
+      Tokens  : Tok.Token_Vector;
+      Success : out Boolean;
+      Error   : out Parse_Diagnostic)
    is
       Token_Value : constant String_Type := Token.Value;
 
@@ -268,7 +268,8 @@ is
       --  tree is a defined parse error before any Add_*, never a failing
       --  precondition, while End_Of_Input and every token that appends
       --  nothing never fail the check (llr_8_parse.50; RRA-F2).
-      function Fits return Boolean is (Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes);
+      function Fits return Boolean
+      is (Natural (AST.Length (Tree.Nodes)) < AST.Max_Nodes);
 
       procedure Reject_Overflow is
       begin
@@ -514,9 +515,7 @@ is
          --  An exact long-name match, as opposed to the "no-" negation
          --  synthesis (T6/llr_8_parse.12).
          function Is_Exact_Long (Def : Option_Def) return Boolean
-         is (Token.Kind = Tok.Long_Option
-             and then not Is_Empty (Def.Long_Name)
-             and then Token.Value = Def.Long_Name);
+         is (Token.Kind = Tok.Long_Option and then not Is_Empty (Def.Long_Name) and then Token.Value = Def.Long_Name);
       begin
          for I in Option_Vectors.First_Index (Options) .. Option_Vectors.Last_Index (Options) loop
             declare
@@ -566,7 +565,8 @@ is
 
       --  True while one more AST node fits (the derived capacity,
       --  llr_8_parse.50).  Every Add_* below is guarded by it.
-      function Room_For_Node return Boolean is (Natural (AST.Length (Result.Tree.Nodes)) < AST.Max_Nodes);
+      function Room_For_Node return Boolean
+      is (Natural (AST.Length (Result.Tree.Nodes)) < AST.Max_Nodes);
 
       --  Record an exhausted node capacity as a defined parse error.
       procedure Fail_Overflow (Position : Natural) is

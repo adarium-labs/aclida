@@ -679,8 +679,7 @@ package Aclida.Style is
    --  only passive state a bounded XTVERSION query can improve.  Side-effect
    --  free: no I/O and no cache access.
    --  @relation(FUNC-STYLE-032)
-   function Needs_Confirmation
-     (Passive : Termicap.Hyperlinks.Hyperlinks_Result; Is_TTY : Boolean) return Boolean;
+   function Needs_Confirmation (Passive : Termicap.Hyperlinks.Hyperlinks_Result; Is_TTY : Boolean) return Boolean;
 
    --  Apply the destination-plus-detection decision to a passive capability
    --  snapshot: return Passive unchanged unless Needs_Confirmation holds, in
@@ -692,8 +691,7 @@ package Aclida.Style is
    function Refine_For_Destination
      (Passive : Termicap.Capabilities.Terminal_Capabilities;
       Is_TTY  : Boolean;
-      XTV     : Termicap.XTVERSION.XTVERSION_Result)
-      return Termicap.Capabilities.Terminal_Capabilities;
+      XTV     : Termicap.XTVERSION.XTVERSION_Result) return Termicap.Capabilities.Terminal_Capabilities;
 
    --  Return the hyperlink-refined capabilities for Stream.
    --
@@ -711,8 +709,7 @@ package Aclida.Style is
    --  likely TTY stream.
    --  @relation(FUNC-STYLE-032)
    function Hyperlink_Capabilities
-     (Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout)
-      return Termicap.Capabilities.Terminal_Capabilities
+     (Stream : Termicap.TTY.Stream_Kind := Termicap.TTY.Stdout) return Termicap.Capabilities.Terminal_Capabilities
    with Side_Effects;
 
    ---------------------------------------------------------------------------

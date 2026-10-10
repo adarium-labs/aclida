@@ -108,6 +108,7 @@ is
          when False =>
             Failed_Index  : Natural;
             Error_Message : String_Type;
+
          when True =>
             null;
       end case;
