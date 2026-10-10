@@ -83,3 +83,15 @@ State 2026-10-09 (later):
 - Helper scripts: `/tmp/t2_w1_convert.mjs <dir> <wave>` (review JSON → orchestrator input),
   `/tmp/t2_extract_review.mjs <transcript.jsonl> <out.json>` (Claude reviewer report from its
   transcript). They live in /tmp — recreate if lost.
+
+## State 2026-10-10 — W2 closed, DESIGN episode running
+
+- W2 closed in `plan.md` (`d4d1715`): `track2/w2-integration` head `b1a3e88` carries every W2
+  line (RJ, RA, RE, RD, RC/RH, RI, RL); W2-INT2 merge review SHIPS; full gate green.
+- DESIGN — help extension contract v2 (A23): branch `track2/help-contract-v2` off `b1a3e88`
+  (worktree `track2-help-v2`, workspace `wks_561ad5b20f038035`); input
+  `workflow/help-extension-contract-v2/notes.md` (`a4d5350`); architecture task running with the
+  `architecte` profile (Fable 5.1, heavy SPARK strategy): agent
+  77b94b37-fcea-41d6-8663-14da043424cf. Output: tech spec + ADR (Proposed) + open questions →
+  HUMAN GATE on the ADR → then implementation (llr / ads / tests / implementation / review
+  chain) → merge into `track2/w2-integration` → W3.
