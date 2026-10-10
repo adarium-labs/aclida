@@ -874,7 +874,7 @@ Recommendation: (A).
   heaviest variant, the backend x16 factor multiplying through nesting,
   by-value contracts, shipped test seams.
 
-## W2-RL3 re-review (orchestrator, 2026-10-10) — OPEN
+## W2-RL3 re-review (orchestrator, 2026-10-10) — ANSWERED (A24)
 
 Q24 — W2-RL3 (`4c6566b`, `0cbb87b`, `46549e4`, report `2f5f919`; 2018 x5,
 e2e green) got DO NOT SHIP, 1 P1 — everything else PASSES (Terra re-ran the
@@ -892,3 +892,9 @@ Options: (A) a tiny W2-RL4: `run-all-backends.sh` calls
 both negatives mandatory), so the five-backend gate enforces it; re-run
 `run-all-backends.sh`; quick Terra check; (B) accept, P2.
 Recommendation: (A).
+
+- A24 (Q24, 2026-10-10): (A) → W2-RL4, done inline by the orchestrator:
+  `run_backend` in `libs/cli/tests/scripts/run-all-backends.sh` calls
+  `check_help_surface.sh <backend>` after each successful AUnit run (positive
+  probe + both negative probes mandatory); full five-backend run, then a quick
+  Terra check.
