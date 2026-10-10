@@ -183,3 +183,11 @@ feature with the `gmake report` exception, which is NOT owned by the feature; it
 Track 2 item W2-COV (fix the elaboration-order issue so the gnatcov build of `libs/cli`
 compiles; add `gmake report` to the integration gate) to be done on `track2/w2-integration`
 after this feature merges, before W3.
+
+## Q10 [orchestrator] — merge decision after review SHIPS (2 P2)
+A10 (human, 2026-10-10): fix both P2 first (F1 tech-spec text, F2 stronger Render_Section
+default-format test), re-run gmake test + run-all-backends, quick Terra check, then merge
+--no-ff into track2/w2-integration with the full gate; then W2-COV.
+Done: `3319ef2` (F1 spec §4.1 / §9.4 aligned on A8; F2 test asserts the default Options slice
+and its absence from a long-flag-only configured root — green, no library change); orchestrator
+re-run: gmake test 0 failures, trace-check 0 errors.
