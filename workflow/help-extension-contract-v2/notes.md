@@ -245,3 +245,160 @@ Fixed by initialising the record with an aggregate in the allocator
 (`new Builder_Copies'(Registry => Root.Get_Registry (Root_Cmd), Command => <>)`)
 — build-in-place, no temporary.  `grep -c "\bnew "` stays 3.  vss then renders
 (91 bytes) but its `Example_Vector_64` measurement fails the 8 KiB probe (Q8).
+
+## PROVE task — done 2026-10-10
+
+Procedure of `implementation.md` §7 (per-unit baseline vs feature, since the crate-wide
+oracle `gmake prove` / `gmake trace-check-proof` is red for KI-039 reasons).  Baseline =
+scratch worktree `~/.paseo/worktrees/17iq30tk/scratch-baseline-2d0fe04` at `2d0fe04`;
+`git diff --quiet b1a3e88 2d0fe04 -- libs tools` is empty, so it is also the Ada state of
+`track2/w2-integration` `b1a3e88`.  Toolchain: GNATprove 15.1.0 (alire
+`gnatprove_15.1.0_a4a9bb7c`, CVC5 / Z3 / Alt-Ergo), `ulimit -s 65520`.  Per-unit command on
+both trees (`libs/cli`):
+
+```
+alr exec -- gnatprove -P aclida_cli.gpr --level=2 -j0 -u aclida-cli-help.adb \
+    aclida-cli-help-layout.adb [aclida-cli-help-list_layout.adb] --report=fail
+```
+
+### Finding: the help unit was never analysed (baseline and feature tip alike)
+
+Three legality errors (`E0005`, "function with output global
+`Aclida.Style.Detection_Cache` is not allowed in SPARK") abort the analysis of the whole
+`aclida-cli-help` unit, so every facade query reported `not analyzed` — "Silver on the
+facade" had no evidence at all before this task:
+
+| error (E0005) | baseline `2d0fe04` | feature tip `714a07a` |
+|---|---|---|
+| `Get_Arity_Description` | `aclida-cli-help.ads:416` | `aclida-cli-help.ads:631` |
+| `Get_Option_Arity_Description` | `aclida-cli-help.ads:437` | `aclida-cli-help.ads:652` |
+| `Render_Definition_List` | `aclida-cli-help-layout.ads:103` | `aclida-cli-help-list_layout.ads:86` (moved with the function, A2) |
+
+Same error set on both trees — the feature introduced **no new error**; the third one moved
+with the function.  All three are KI-039's class (a `SPARK_Mode => Off` body reaching the
+termicap capability cache and the style background-detection cache through the detecting
+`Aclida.Style.Render`), and all three are closed here with the KI-039 fix pattern
+(`with Side_Effects`, see "Contracts changed" below).  `Resolved_Terminal_Width`, named by
+the old KI-039 text, lives in `Aclida.Defaults` and never was in the help unit.
+
+### Per-unit table (unit → baseline unproved → feature unproved)
+
+| unit | baseline unproved (`2d0fe04`) | feature unproved (after this task) | reason for each residual |
+|---|---|---|---|
+| `aclida-cli-help` — pull facade (20 queries, llr_12_help.22-.24) | unit not analysed (3 × E0005) | **1**: `Group_Title` Post `Length (Group_Title'Result) = 0` on the definition-list branch (`aclida-cli-help.ads:486`) | the body returns `Empty_String`; anystrings declares `Null_String` and `Length` as **generic formals with no contract**, so `Length (Empty_String) = 0` is not derivable from any visible contract.  Needs an anystrings axiom/Post (sibling repo, e.g. a `Post => Length (Empty'Result) = 0` constructor); no local contract can state it without `pragma Assume`, so it stays open by the hard rule. |
+| `aclida-cli-help` — pre-existing bodies (`Details_Equal`, `Make_Example`, `*_Equal`) | unit not analysed | **3**: the `Annotation_Vectors` `"="` parameter checks (`Eq (X, X)`, `Eq (Y, X)`, `Eq (X, Z)` of `spark-containers-parameter_checks.ads`, instantiated at `aclida-cli-help.ads:203`) | pre-existing code, identical at the baseline (hidden there by the errors).  `Annotations_Equal`'s `Annot_Allowed_Values_Detailed` branch calls `Details_Equal`, an opaque public function without Post, so reflexivity / symmetry / transitivity cannot be shown.  Fix = a Post on `Details_Equal` (element-wise `Label`/`Description` equality) plus a loop invariant in its body — a new public contract, outside this task's remit. |
+| `aclida-cli-help-layout` | 0 — 7 bodies `skipped; body is SPARK_Mode => Off` | 0 — 5 bodies skipped (Off), unchanged posture | — |
+| `aclida-cli-help-list_layout` (new) | n/a (`Measure_Definition_Width` was skipped in `Layout`) | **0** — `Measure_Definition_Width` proved (3 checks, Post `'Result <= Width` included); `Render_Definition_List` skipped (Off island) | — |
+
+Facade evidence (`libs/cli/obj/standard/gnatprove/gnatprove.out`, "flow analyzed (0 errors,
+0 checks …) and proved (N checks)"): `Section_Count` 4, `Document_Width` 1,
+`Application_Name` 1, `Kind_Of` 3, `Find_Section` 11 (loop invariant on the scanned
+prefix), `Has_Section` 1, `Title_Of` 3, `Description_Of` 3, `Is_Visible` 3,
+`Content_Kind_Of` 6, `Text_Of` 5, `Is_Wrapped_On_Render` 5, `Group_Count` 12,
+`Group_Title` 7 of 8, `Group_Description` 6, `Group_Display_Priority` 6,
+`Group_Overflow_Count` 6, `Is_Overflow_Group` 6, `Entry_Count` 18, `Entry_At` 11; also
+`Make_Example` 1, `Details_Equal` 2, `Annotations_Equal` 12.  **No unproved run-time check
+in the three units (Silver / AoRTE met); every Pre of a callee inside a query is proved;
+every facade Post is proved except the one listed.**  Ownership: GNATprove accepts the
+`Document.IR` reads and the `Constant_Reference` observers in the `SPARK_Mode => On` body —
+the TS §6 fallback (Off island) was not needed.
+
+Global summary of the run (same closure both trees): Run-time Checks unproved 174 → 174,
+Initialization 3 → 3, Assertions 4 → 4, Termination 8 → 8, Functional Contracts 19 → 23
+(+4 = exactly the residuals above, all in the newly analysed unit).
+
+### Changes made (no `pragma Assume`, no `Annotate … Assume`, no suppressed check, no `SPARK_Mode => Off` added to dodge a proof)
+
+Contracts changed on specs (every public signature unchanged — listed as required):
+
+1. `libs/cli/src/aclida-cli-help.ads`: `with Side_Effects` on `Get_Arity_Description` and
+   `Get_Option_Arity_Description`.  The aspect states what the Off bodies already do (cache
+   writes through the detecting `Style.Render`); it makes the unit analysable, which is what
+   makes every facade contract provable.  Callers are Off bodies (`Help.Builder`) and test
+   code; GNAT restricts the placement of such calls only inside SPARK_Mode On code (the tree
+   already nests `Resolve_Background_Mode` calls in expressions in Off bodies), and
+   `alr build` with `-gnatwe` is clean.
+2. `libs/cli/src/aclida-cli-help-list_layout.ads`: `with Side_Effects` on
+   `Render_Definition_List` (same cause); header "SPARK Status" corrected (the body was
+   wrongly described as On).
+3. `libs/cli/src/aclida-cli-help-renderer.ads`: `with Side_Effects` on the feature's new
+   `Render_Section` (llr_12_help.25; signature and Pre unchanged).  Its Off body merges the
+   annotations into a heap definition list counted by `Help.Live_Merged_Lists` and styles
+   through the detecting `Style.Render`, which made it the **one new** `E0005` of the feature
+   in the complete error-set comparison below; the two pre-existing `Render` overloads keep
+   their errors (they also carry "limited view of type Root_Command_Access … not yet
+   supported", which no aspect fixes).  Header "External Effects" corrected.
+
+Body-only changes:
+
+4. `libs/cli/src/aclida-cli-help-list_layout.adb`: package body `SPARK_Mode => On`;
+   `Spaces` (now a plain function), the five annotation helpers and `Render_Definition_List`
+   are explicit `SPARK_Mode => Off` islands (they were Off as a whole in the baseline
+   `Layout` body); `Measure_Definition_Width` is in SPARK and proved.
+5. `libs/cli/src/aclida-cli-help.adb`: `Refined_Post` on `Section_Count`, `Content_Kind_Of`,
+   `Group_Count` and `Entry_Count` giving their exact IR value through `Constant_Reference`
+   (executable, allocation-free; without it a caller only knows the configuration bound and
+   cannot prove the `Constant_Reference` / `Element` index preconditions nor the
+   `case`-shaped Post of `Group_Count`).  `Entry_At`'s unreachable free-text branch returns
+   a fully initialised aggregate instead of a default-initialised `Definition_Entry` (flow:
+   "`Result.Is_Deprecated` / `Result.Is_Hidden` is not initialized").
+6. Formatting: the implementation task had not run `gnatformat` on `aclida-cli-help.ads/.adb`;
+   a separate pure-format commit precedes the proof commit so the proof diff stays readable.
+
+Proof evidence tagging: the corpus has no `verification: proof` statement (`grep
+"verification: proof" requirements/llr/*.yaml` is empty), so no `--@covers` tag applies —
+"proof evidence: KI-039 red crate, per-unit comparison above" (blueprint §7.4).  Docs
+touched: `docs/known-issues.md` (KI-039 `-help` item), `docs/tech-specs/help-extension-contract-v2.md`
+(§6 outcome paragraph).
+
+### Re-checks after the changes (feature tree)
+
+* `gmake test` — exit 0, 0 failures / 0 errors on the six suites: cli 2055, docgen 311,
+  style 182, reflow 87, common 90, aclida_terminal 28 (same counts as the implementation
+  oracle).
+* `cd libs/cli && alr build --release` — exit 0; the only line that is not a progress line
+  is the usual project-file notice `shared.gpr:3:09: warning: there are no sources of
+  language "Ada" in this project` (present on every build and in every gnatprove log; no
+  compiler message).
+* `gmake trace-check-proof` — exit 0 (`52 file(s): 0 error(s), 0 warning(s)`): the PROOF
+  layer has nothing to trace in this corpus, so the gate is green rather than red.
+* Formatter: `tools/format_code.sh` reformats **54 other files** on this branch, 43 of which
+  this branch never touched (`aclida-cli-execution`, `-hooks`, `-command`, …), i.e. the
+  drift pre-exists on `track2/w2-integration`; those edits were reverted here (out of
+  scope) — the validate task's `gmake format && git diff --exit-code` will see them.  The
+  five help units of this task are formatter-clean.
+* Re-run after the `Render_Section` change (contract 3): `gmake test` exit 0 with the same
+  six counts; `alr build --release` exit 0 with the same single `shared.gpr` notice.
+
+### `tools/prove.sh` comparison vs `b1a3e88` (= `2d0fe04` for every Ada source)
+
+Plain `tools/prove.sh` — what `gmake prove` runs: one crate at a time, `--no-subprojects`,
+no `-j`, default mode (about 30 min per tree):
+
+| crate | baseline `2d0fe04` | feature (after this task) |
+|---|---|---|
+| common, style, aclida_terminal, docgen | ok | ok |
+| reflow, layout | `imported project file "config/…_config.gpr" not found` in the fresh scratch worktree (crates never built there; `alr exec` does not generate `config/`); `ok` for both after `alr build` (`tools/prove.sh reflow layout`) | reflow ok; layout the same config error (`libs/layout` is never built by `gmake test`), `ok` after `alr build` (`tools/prove.sh layout`) |
+| cli | FAIL — 2 errors: the two `E0005` on `Get_Arity_Description` / `Get_Option_Arity_Description` (`aclida-cli-help.ads:416/437`); gnatprove stops dispatching after this first failing batch | FAIL — 24 errors, all in `aclida-cli-command.ads` (12) and `aclida-cli-prerequisites.ads` (12): the help units now pass, so the dispatch reaches the next batch and stops there.  Both files are byte-identical to `b1a3e88` (`git diff --quiet b1a3e88 HEAD -- …` exit 0): these are KI-039 point-2 errors (records whose primitive equality is not in SPARK, limited views), not new |
+
+Because the plain run only ever shows the first failing batch, the error sets were also
+compared completely with `tools/prove.sh cli -- -k -j0 --mode=flow` (keep going, flow mode:
+every legality and flow error, no proof; `-j0` only parallelises):
+
+| | baseline `2d0fe04` | feature (after this task) |
+|---|---|---|
+| error lines | 1306 in 17 units | 1303 in 15 units |
+| set difference (file + message, line numbers dropped) | baseline-only: the three fixed `E0005` (`aclida-cli-help.ads` × 2, `aclida-cli-help-layout.ads` × 1) | **feature-only: none** |
+
+The first feature keep-going run (before contract 3) had exactly one feature-only line,
+`aclida-cli-help-renderer.ads: error: function "Render_Section" with output global
+"Live_Merged_Lists" is not allowed in SPARK [E0005]`: the feature's new public
+`Render_Section` inherited the class of the two pre-existing `Render` errors
+(`aclida-cli-help-renderer.ads:89/98` at the baseline).  Closed by contract 3; the
+renderer unit is back to its three pre-existing errors.  Verdict: **no new error vs
+`b1a3e88`**, three errors removed.
+
+Logs kept under `/tmp/` on this machine (`prove-baseline.log`, `prove-feature-3.log`,
+`provesh-baseline*.log`, `provesh-feature*.log`, `gmake-test*.log`, `release-build*.log`);
+the scratch worktree `scratch-baseline-2d0fe04` is removed after the commit
+(`git worktree add … 2d0fe04` recreates it).

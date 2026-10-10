@@ -12,6 +12,6 @@ main before the Track 2 final gate). All tasks run in this worktree
 - [x] test-generation — oracle-passed (`8c78936`; 31 facade routines + 8 MiB nested-renderer probe, 6 test files migrated, 7 negative compile probes + size gate; tests -gnatc OK, trace-check 0 errors; A6 ratifies the .28 trace mapping)
 - [x] example — oracle-passed (`904fae5`; help_demo renderer on the v2 facade, -gnatc OK, golden untouched; human API checkpoint 2026-10-10: natural, continue)
 - [x] implementation — oracle-passed (`f39a966` `f7a4fc1` + follow-up A7/A8 `403811c` `8d4ed45` `18c56c2`; orchestrator re-run: gmake test 0 failures (cli 2055), trace-check-code 0, run-all-backends 5/5 2055 each + 8 negative probes, vss worst public object 3,248 B)
-- [ ] prove — in-progress (Silver target on the facade query bodies, no new unproved check vs KI-039)
+- [x] prove — oracle-passed per the §7 per-unit procedure (crate-wide `gmake prove` stays red for KI-039): facade proved at Silver, 0 unproved run-time checks, `Measure_Definition_Width` Post proved; residuals: `Group_Title` Post (anystrings has no `Length (Empty_String) = 0` contract) + 3 pre-existing `Annotations_Equal` parameter checks; `Side_Effects` on the two arity composers, `Render_Definition_List`, `Render_Section`; `tools/prove.sh cli -- -k --mode=flow` error set 1306 → 1303, no new error vs `b1a3e88`; `gmake test` 0 failures (cli 2055), release build clean, `gmake trace-check-proof` 0 errors
 - [ ] validate — todo (+ run-all-backends.sh all 5 with help-surface probes, e2e --all-backends)
 - [ ] review — todo
