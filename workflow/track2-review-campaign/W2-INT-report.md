@@ -389,3 +389,88 @@ five of W2-INT); no `track2/w2-*` line branch remains to merge.
 integration keeps the error set identical.
 - KI-040 records the still-public `Help_Section` / `Group_List` by-value
 contracts (vss > 1 MiB), deferred to the help-extension v2 design episode.
+
+---
+
+## W2-INT3 — merge help-extension-contract-v2
+
+Closed feature `help-extension-contract-v2` (ADR-0036 pull-facade help
+extension contract; review SHIPS, P2 fixes re-reviewed SHIPS, human merge
+decision A10 in `workflow/help-extension-contract-v2/questions.md`). Branch
+`track2/help-contract-v2`, head `c11e286`, a descendant of `b1a3e88`; merged
+after the W2-INT2 report. Content: opaque handle + facade queries,
+`Renderer_Func` returning `Terminal_Buffer`, `Render_Section`, private
+`Help.List_Layout` child, in-place builder, `Example_Count` / `Example_At`
+replacing `Get_Examples`, LLRs `llr_12_help.18` and `.21`–`.29`, the
+repository-wide formatter commit `e2ce275`, and the `.pot` regeneration
+`dcc9985`.
+
+### Merge commit
+
+| Line | Commit | Conflict |
+|------|--------|----------|
+| `track2/help-contract-v2` | `6440166` | none (clean descendant merge) |
+
+Plus one forced integration fix, **`464abc7`** (see below).
+
+### Forced integration fix (reason)
+
+`libs/style/src/aclida-style.adb`, committed as `464abc7`: the
+repository-wide gnatformat commit `e2ce275` collapsed the protected entry
+family `entry Wait (for Stream in ...)` to `Wait(for Stream ...)`. The
+`libs/style` debug profile rejects that with
+`aclida-style.adb:1129:17: (style) space required [-gnatyt]` (a hard error
+under `-gnatwe`), while `gmake format` re-collapses any single-line
+`Wait (for ...)` — so formatter-clean and compiler-clean were mutually
+exclusive on one line. The family index now sits on its own line with a
+trailing comment, a form gnatformat leaves stable and the compiler accepts;
+no behaviour change. The feature's own gate never hit this because it ran
+`gmake build` (which builds only `libs/cli`) and `gmake test` (which builds
+the test crates, whose profile does not apply the library's `-gnatyt`);
+the integration gate's root `alr build` of every library crate exposed it.
+
+### Gates (full session-close)
+
+1. **Builds** — every library crate debug **and** release: `libs/cli`
+(`alr build` and `alr build --release`), `libs/docgen`, `libs/style`,
+`libs/reflow`, `libs/common`, `libs/aclida_terminal` — all `Success`,
+**0 aclida compiler messages**. Every example: debug on all five backends
+through `run_e2e.sh --all-backends`, and **all 35 example / example-aggregate
+crates build in release** (`alr build --release`, 0 failures).
+2. `libs/cli/tests/scripts/run-all-backends.sh`: `ok` on all five — standard /
+wide_string / wide_wide_string / vss / uxstring, **2055 tests each, 0 failed /
+0 errors**, each running `check_help_surface.sh`: positive probe
+`rendered_bytes=91` (+ size gate) and the **8 negative probes** all `ok`
+(`Section_Vector`, `Help_Section`, `Group_List`, `Definition_List`,
+`Example_Vector` not visible; `Help.Test_Seam` not shipped; `Help.List_Layout`
+private child; a v1 renderer profile rejected). Manifests restored.
+3. `run_e2e.sh --all-backends`: `TERM=dumb` — 136 `ok`, 4 `skip`, 0 `FAIL`;
+`TERM=xterm-256color` — 136 `ok`, 4 `skip`, 0 `FAIL`; both exit 0.
+4. `gmake format && git diff --exit-code`: **clean** (exit 0 — after
+`464abc7`).
+5. `gmake test`: cli **2055**, docgen 311, style 182, reflow 87, common 90,
+terminal 28 — 0 failures / 0 errors, exit 0.
+6. `gmake validate-reqs`: exit 0 — `57 file(s): 0 error(s), 1 warning(s)`
+then `0 error(s), 0 warning(s)`; `violations: 0`, **707 statements
+(hlr 117, llr 590)**; map regenerated. `gmake trace-check`: exit 0 —
+`code_inventory.json: 107 packages`; `test_inventory.json: 126 packages,
+2608 checks`; `52 file(s): 0 error(s), 0 warning(s)`. `gmake check-workflow`:
+exit 0. `regen_pot.sh --check --no-build`: **up to date** (214 framework
+entries). The single validate warning is the pre-existing `[W-RS3]` on
+W2-RD's `llr_1_cmd.yaml:319`.
+7. `gmake report`: **exit 2 — KNOWN RED (pre-existing, item W2-COV)**, run
+once and not fixed: gnatcov's instrumented build of `aclida-cli-execution`
+fails with the SPARK early-call-region error
+`aclida-cli-execution.ads:128: call must appear within early call region of
+subprogram body "Handler_Count"` (the `Handler_Count` call during the
+elaboration of `Execution` via `Create_Engine`). Red already at `2d0fe04`
+(= `b1a3e88` sources); this feature only reformatted the unit.
+
+### Open points
+
+- All closed W2 lines and `help-extension-contract-v2` are integrated; no
+branch remains to merge.
+- W2-COV (`gmake report` / gnatcov build of `libs/cli`) is carried forward
+as a Track 2 item, to be fixed on `track2/w2-integration` after this merge
+and before W3; `gmake report` is not owned by this feature.
+- KI-039 (GNATprove red on `libs/cli`) and KI-040 remain as recorded.
