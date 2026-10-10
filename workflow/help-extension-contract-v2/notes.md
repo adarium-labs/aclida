@@ -29,29 +29,8 @@ Outputs (all documentation, no Ada written):
 Oracle: `test -f docs/tech-specs/help-extension-contract-v2.md && gmake build` — build exit 0
 on this tree (no Ada changed).
 
-## Hand-over to the next tasks (once the gate approves)
-
-* **Chain suggestion:** `llr` (decision notes on `llr_12_help.1` / `.3`, plus the OQ4 derived
-  statement if accepted) → `plan` → `ads` → `test-generation` → `example` (`help_demo`) →
-  `implementation` → `validate` → `review`. The `prove` task is optional: `libs/cli` is red
-  (KI-039); the acceptance is "no new unproved check on the new units".
-* **String handling changes:** yes — new `String_Type` accessors and a `Terminal_Buffer`
-  return; the implementation gate must run `run-all-backends.sh` on all five backends (the
-  compile probe size gate is per backend).
-* **Files the `ads` task touches:** `libs/cli/src/aclida-cli-help.ads` (facade, `Renderer_Func`
-  v2, IR to the private part), new `libs/cli/src/aclida-cli-help-list_layout.ads` (private
-  child), `libs/cli/src/aclida-cli-help-layout.ads` (two primitives removed),
-  `libs/cli/src/aclida-cli-help-renderer.ads` (`Render_Section`), `libs/cli/src/
-  aclida-cli-commands-root_command.ads` (doc comment of `Set_Section_Renderer` only), and the
-  two test-project seams `libs/cli/tests/src/aclida-cli-help-test_seam.ads` /
-  `aclida-cli-help-builder-test_seam.ads` (fixtures, tech spec §9.1).
-* **Test migration map:** tech spec §9.2 (file + line ranges in the current tree).
-* **Probes:** tech spec §9.3 (nested-callback 8 MiB probe) and §9.4 (size gate + five new
-  negative probes; `check_help_surface.sh` `run_negative` to accept a marker list).
-* **Example:** `libs/cli/examples/help_demo/src/help_demo_scenarios.adb:201-262`, sketch in
-  tech spec §10.1; no e2e golden covers `help_demo`.
-* **Docs at implementation:** `docs/features.md` row 123 + migration note (outline in tech spec
-  §10.2); KI-040 → fixed; arc42 "Planned" block → current; ADR-0036 → accepted.
+The hand-over to the next tasks (chain, files per task, test migration, probes, example,
+docs) is now captured in `implementation.md` (plan task).
 
 ## Findings for the record
 
@@ -110,6 +89,17 @@ with the statements.
   `Help.Builder.Build_Help_Document`) as missing until the `ads` task writes them; the spelling
   above is the one the `.ads` must use.
 * `llr_12_help.21`–`.29` move to `status: implemented` when the feature merges.
-* `llr_12_help.29` needs an observable for the test: the `plan` / `ads` tasks decide whether
-  `Help.Builder.Test_Seam` gains a live-allocation counter or the test relies on the existing
-  `Live_Document_Count` / `Live_Merged_List_Count` plus the `leaks` check in `validate`.
+
+## Plan task — done 2026-10-10
+
+Blueprint: `implementation.md`. It records the decisions P1–P13 (§0) that bind the downstream
+tasks. The most consequential:
+* prove is in the chain, with the per-unit KI-039 acceptance;
+* all five backends run at implementation and validate;
+* `Render_Section` is colour-off via `Strip_Ansi`;
+* in-place construction uses IR-held seeds and `aliased` list components / formals (legality
+  checked with a throwaway GNAT 16.1 compile);
+* the registry and command copies are freed explicitly and counted by
+  `Help.Builder.Live_Builder_Allocations`, exposed only through `Help.Builder.Test_Seam` (A5);
+* the probe trace goes through `TRACE_ONLY_TEST_CRATES`;
+* an e2e golden *does* cover `help_demo` (TS §10.1 corrected).
