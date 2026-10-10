@@ -95,3 +95,12 @@ State 2026-10-09 (later):
   77b94b37-fcea-41d6-8663-14da043424cf. Output: tech spec + ADR (Proposed) + open questions →
   HUMAN GATE on the ADR → then implementation (llr / ads / tests / implementation / review
   chain) → merge into `track2/w2-integration` → W3.
+
+## Standing rule (human, 2026-10-10) — Pi / omp agents use Serena MCP
+
+Every Pi / omp create_agent prompt or task packet touching code must tell the agent to use the
+Serena MCP tools for everything Serena can handle (`initial_instructions` once,
+`get_symbols_overview` instead of whole-file reads, `find_symbol` with body only when needed,
+`find_referencing_symbols` instead of grep for usages, `replace_symbol_body` /
+`insert_after_symbol` / `replace_content` for edits, `get_diagnostics_for_file` before
+building); plain file tools only for builds, git, goldens, non-code files. Faster agents.
