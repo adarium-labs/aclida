@@ -359,3 +359,47 @@ incomplete Alire solutions (`fulfilment = "missed"`) in
 `libs/{docgen,style,reflow}/tests`, which made the tracer unable to resolve the
 sibling path dependencies. Running `alr update` in those three test crates
 restored a linked solution and `gmake trace-check` then passed.
+
+## W3-RE2
+
+Follow-up on top of `5e629f4`, per human decisions A29 + A31. Tests only;
+`libs/cli/tests/src/aclida_unified_defaults_tests.adb` and this report.
+
+- **A29** — the 28 unconsumed `Config` fields (the seven failing consumer probes
+  of W3-RE) go to a separate DESIGN episode (wire vs remove per field). The
+  probes were **not** re-added.
+- **W3RE-R1 (P1)** — the four tests that mutate the package-global
+  `Aclida.Defaults.Config`
+  (`Test_Config_Terminal_Width_Reaches_Help`, `Test_Config_Title_Reaches_Help`,
+  `Test_Config_Deprecated_Label_Reaches_Help`,
+  `Test_Config_Builtin_Description_Reaches_Help`) now restore the whole
+  `Config` record on every path: the mutation + render region is wrapped in an
+  `exception ... when others => Config := Saved; raise;` handler, and the
+  normal path restores `Config := Saved` immediately after the render (before
+  any `Assert`). A failing assertion or a render error can no longer leak the
+  override into the next test.
+- **W3RE-R2 (P1)** — `Test_Config_Terminal_Width_Reaches_Help` is no longer
+  vacuous: it adds a `verbose` option with a long description (enough to wrap
+  at 45 columns and at 120), forces `Config.Terminal_Width := (Forced, 45)`,
+  renders with the default width, and asserts (a) `Default_Help =
+  Generate_Help (App, Width => 45)` and (b) `Default_Help /=
+  Generate_Help (App, Width => 120)`. If the default width stops coming through
+  `Resolved_Terminal_Width`/`Config.Terminal_Width` (e.g. hard-coded 80), the
+  default render is no longer the 45-column render and (a) fails.
+- **W3RE-R3 (P2)** — the four initialisation-only routine comments
+  (`Test_Help_String_Defaults`, `Test_Error_String_Defaults`,
+  `Test_Completion_Defaults`, `Test_Builtin_Command_Defaults`) now state that
+  they verify `Config` INITIALISATION only and make no claim about consumers;
+  the consumer claim is kept only next to the mutation-and-observation tests
+  that discriminate it.
+
+### Gate (raw)
+
+1. `cd libs/cli/tests && alr build` — **Success**; no new warning (baseline
+   12 `always_true` + 2 `can_only_be_false` unchanged).
+2. `gmake test` — exit 0; cli 2060/2060, docgen 311/311, style 182/182,
+   reflow 87/87, common 90/90, terminal 28/28 — 0 failed assertions, 0
+   unexpected errors.
+3. `run-all-backends.sh uxstring wide_wide_string` — `ok uxstring`,
+   `ok wide_wide_string`.
+4. `gmake trace-check` — `52 file(s): 0 error(s), 0 warning(s)`.

@@ -77,8 +77,9 @@ package body Aclida_Unified_Defaults_Tests is
       Assert (not Is_Empty (Aclida.Defaults.Prefix_Usage_Default), "Prefix_Usage_Default should be non-empty");
       Assert (not Is_Empty (Aclida.Defaults.Tag_Options_Default), "Tag_Options_Default should be non-empty");
       Assert (not Is_Empty (Aclida.Defaults.Tag_Command_Default), "Tag_Command_Default should be non-empty");
-      --  llr_19_config.5 also requires the matching Config function fields,
-      --  obtained by help building via Config.<field>.all.
+      --  llr_19_config.5 also requires the matching Config function fields.
+      --  This routine verifies their INITIALISATION only; it does not render
+      --  help, so it makes no claim about consumers.
       Assert
         (Aclida.Defaults.Config.Title_Options.all = Aclida.Defaults.Title_Options_Default,
          "Config.Title_Options should be initialised from Title_Options_Default");
@@ -162,8 +163,9 @@ package body Aclida_Unified_Defaults_Tests is
       Assert
         (not Is_Empty (Aclida.Defaults.Msg_Relationship_Violation_Default),
          "Msg_Relationship_Violation_Default should be non-empty");
-      --  llr_19_config.7 also requires the matching Config fields, obtained by
-      --  error-reporting code via Config.<field>.all.
+      --  llr_19_config.7 also requires the matching Config fields.
+      --  This routine verifies their INITIALISATION only; it does not report
+      --  errors, so it makes no claim about consumers.
       Assert
         (Aclida.Defaults.Config.Msg_Unknown_Command.all = Aclida.Defaults.Msg_Unknown_Command_Default,
          "Config.Msg_Unknown_Command should be initialised from its default");
@@ -187,8 +189,9 @@ package body Aclida_Unified_Defaults_Tests is
       pragma Unreferenced (T);
    begin
       Assert (Aclida.Defaults.Default_Max_Completion_Items = 256, "Default_Max_Completion_Items should be 256");
-      --  llr_19_config.9 also requires the matching runtime-tunable Config
-      --  field, read by the completion subsystem.
+      --  llr_19_config.9 also requires the matching Config field.  This
+      --  routine verifies its INITIALISATION only; it does not exercise the
+      --  completion subsystem, so it makes no claim about consumers.
       Assert
         (Aclida.Defaults.Config.Max_Completion_Items = Aclida.Defaults.Default_Max_Completion_Items,
          "Config.Max_Completion_Items should be initialised from its default");
@@ -209,8 +212,9 @@ package body Aclida_Unified_Defaults_Tests is
       Assert
         (not Is_Empty (Aclida.Defaults.Builtin_Version_Description_Default),
          "Builtin_Version_Description_Default should be non-empty");
-      --  llr_19_config.11 also requires the matching Config fields, obtained by
-      --  the help builder via Config.<field>.all.
+      --  llr_19_config.11 also requires the matching Config fields.  This
+      --  routine verifies their INITIALISATION only; it does not render help,
+      --  so it makes no claim about consumers.
       Assert
         (Aclida.Defaults.Config.Builtin_Help_Long.all = Aclida.Defaults.Builtin_Help_Long_Default,
          "Config.Builtin_Help_Long should be initialised from its default");
@@ -256,29 +260,51 @@ package body Aclida_Unified_Defaults_Tests is
          "Config.Deprecated_Label should be initialised from its default");
    end Test_Annotation_Template_Defaults;
 
-   --  Consumer: help rendering must take its width through Config.
+   --  Mutates the package-global Config then renders help; the whole Config is
+   --  restored on the normal path and via an exception handler that re-raises,
+   --  so a failing assertion or a render error cannot leak the override.
+   --  The long option description wraps differently at 45 and at the wide
+   --  width, so the Config-driven render is discriminated from either.
    --  @relation(FUNC-CONF-010)
    procedure Test_Config_Terminal_Width_Reaches_Help (T : in out Defaults_Test) is
       --@covers llr_19_config.3
       pragma Unreferenced (T);
-      App          : constant Root.Root_Command_Access :=
+      App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Terminal width"));
+      Opt : constant Arg.Argument_Access :=
+        String_Args.Create_Option
+          (Long_Name   => To_String_Type ("verbose"),
+           Description => To_String_Type
+             ("A deliberately long option description that wraps at different column widths so the"
+              & " rendered help text is not byte-identical between the narrow and the wide render"));
       Saved        : constant Aclida.Defaults.Defaults_Configuration := Aclida.Defaults.Config;
       Default_Help : String_Type;
    begin
-      Aclida.Defaults.Config.Terminal_Width := (Mode => Aclida.Defaults.Forced, Value => 45);
-      Default_Help := Root.Generate_Help (App);
+      Root.Add_Option (App, Opt);
+      begin
+         Aclida.Defaults.Config.Terminal_Width := (Mode => Aclida.Defaults.Forced, Value => 45);
+         Default_Help := Root.Generate_Help (App);
+      exception
+         when others =>
+            Aclida.Defaults.Config := Saved;
+            raise;
+      end;
       Aclida.Defaults.Config := Saved;
       declare
-         Explicit_Help : constant String_Type := Root.Generate_Help (App, Width => 45);
+         Explicit_45 : constant String_Type := Root.Generate_Help (App, Width => 45);
+         Wide_Help   : constant String_Type := Root.Generate_Help (App, Width => 120);
       begin
          Assert
-           (Default_Help = Explicit_Help,
+           (Default_Help = Explicit_45,
             "Generate_Help must derive its default width from Config.Terminal_Width");
+         Assert
+           (Default_Help /= Wide_Help,
+            "The Config-driven render must be the 45-column render, not the wide one");
       end;
    end Test_Config_Terminal_Width_Reaches_Help;
 
-   --  Consumer: the Options section title must come from Config.
+   --  Consumer: the Options section title must come from Config.  Mutates the
+   --  package-global Config and restores the whole record on every path.
    --  @relation(FUNC-CONF-011)
    procedure Test_Config_Title_Reaches_Help (T : in out Defaults_Test) is
       --@covers llr_19_config.5
@@ -298,15 +324,22 @@ package body Aclida_Unified_Defaults_Tests is
       Help_Text : String_Type;
    begin
       Root.Add_Option (App, Opt);
-      Aclida.Defaults.Config.Title_Options := Custom_Title'Unrestricted_Access;
-      Help_Text := Root.Generate_Help (App);
+      begin
+         Aclida.Defaults.Config.Title_Options := Custom_Title'Unrestricted_Access;
+         Help_Text := Root.Generate_Help (App);
+      exception
+         when others =>
+            Aclida.Defaults.Config := Saved;
+            raise;
+      end;
       Aclida.Defaults.Config := Saved;
       Assert
         (Contains (Help_Text, To_String_Type ("CUSTOM_OPTIONS_TITLE")),
          "The rendered Options section title must come from Config.Title_Options");
    end Test_Config_Title_Reaches_Help;
 
-   --  Consumer: the deprecated annotation label must come from Config.
+   --  Consumer: the deprecated annotation label must come from Config.  Mutates
+   --  the package-global Config and restores the whole record on every path.
    --  @relation(FUNC-CONF-012)
    procedure Test_Config_Deprecated_Label_Reaches_Help (T : in out Defaults_Test) is
       --@covers llr_19_config.6
@@ -327,8 +360,14 @@ package body Aclida_Unified_Defaults_Tests is
    begin
       Arg.Set_Deprecated (Opt.all, True);
       Root.Add_Option (App, Opt);
-      Aclida.Defaults.Config.Deprecated_Label := Custom_Label'Unrestricted_Access;
-      Help_Text := Root.Generate_Help (App);
+      begin
+         Aclida.Defaults.Config.Deprecated_Label := Custom_Label'Unrestricted_Access;
+         Help_Text := Root.Generate_Help (App);
+      exception
+         when others =>
+            Aclida.Defaults.Config := Saved;
+            raise;
+      end;
       Aclida.Defaults.Config := Saved;
       Assert
         (Contains (Help_Text, To_String_Type ("OBSOLETE_LABEL")),
@@ -336,6 +375,9 @@ package body Aclida_Unified_Defaults_Tests is
    end Test_Config_Deprecated_Label_Reaches_Help;
 
    --  Consumer: the built-in help description must come from Config.
+   --  @relation(FUNC-CONF-051)
+   --  Consumer: the built-in help description must come from Config.  Mutates
+   --  the package-global Config and restores the whole record on every path.
    --  @relation(FUNC-CONF-051)
    procedure Test_Config_Builtin_Description_Reaches_Help (T : in out Defaults_Test) is
       --@covers llr_19_config.11
@@ -351,8 +393,14 @@ package body Aclida_Unified_Defaults_Tests is
       Saved     : constant Aclida.Defaults.Defaults_Configuration := Aclida.Defaults.Config;
       Help_Text : String_Type;
    begin
-      Aclida.Defaults.Config.Builtin_Help_Description := Custom_Description'Unrestricted_Access;
-      Help_Text := Root.Generate_Help (App);
+      begin
+         Aclida.Defaults.Config.Builtin_Help_Description := Custom_Description'Unrestricted_Access;
+         Help_Text := Root.Generate_Help (App);
+      exception
+         when others =>
+            Aclida.Defaults.Config := Saved;
+            raise;
+      end;
       Aclida.Defaults.Config := Saved;
       Assert
         (Contains (Help_Text, To_String_Type ("CUSTOM_BUILTIN_DESC")),
