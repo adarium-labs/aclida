@@ -165,3 +165,16 @@ unknown-command fallback; use an argument-category error for the `Argument_Name`
 The implementation bodies are committed at `b429f7a` and build clean on
 `libs/cli`; docs / `.pot` / e2e were not run because the gate is blocked. No library body
 was adjusted to accommodate a wrong test.
+
+A11 (orchestrator ruling, 2026-10-11 — the human may override): items 1, 2, 3, 5-7, 8 are
+test-generation defects — fix the fixtures (a 30-column FLAG for the cap test; a root WITH a long
+description so `Section_Description` is rendered; `Set_Show_Option_Env_In_Env_Section` or a
+standalone env entity; sub-command names without the `Natural'Image` sign space; the
+unknown-command fallback `help:` line is expected when the policy suppresses suggestions — assert
+its absence of suggestion instead; an argument-category error for the `Argument_Name` role).
+Item 4 is settled by the approved contract: llr_19_config.5 requires the section titles / usage
+prefix to be replaceable through the translation callback, so the translator is activated BEFORE
+`Build_Help_Document`; llr_16_i18n.4 (A3) says placeholder substitution happens only when the
+callback calls `Compose_Identity`, so the two `aclida_occurrence_help_ir_tests` rendered-help
+tests' verbatim `Spy_Translate` must return `Compose_Identity (Request)` (a test change required
+by the new contract, not a weakening). Follow-up packet `followup-A11-packet.md`.
