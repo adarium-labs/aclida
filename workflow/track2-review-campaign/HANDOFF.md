@@ -303,3 +303,9 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   flow set identical); FAIL format drift (19 files) + .pot line refs → impl follow-up 2ebad5b6.
   Then Terra review → human merge gate → merge. Requirements meta.status moves are the
   orchestrator's at merge (validate.md note).
+- R2-T2 `e4581f2`: .1/.5 fixed; .23 re-review failed → A47 third attempt (3bd8997a). New CODE
+  DEFECTS A48 (validator-text leak) and A49 (standalone env validators never run) join A46 in
+  the ENV fix batch after config-v2.
+- config-v2 review DO NOT SHIP (F1 P0 Collect_* bodies SPARK Off under trusted Post; F2 P1
+  Compose_Identity concat preconditions) → fix `e70a365`/`351d8f6` (codeur-pi; Serena could not
+  activate: "activate_project requires session_id") → fresh Terra re-review d64be144.

@@ -1052,3 +1052,17 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   fixes run on a branch off `track2/w2-integration` AFTER config-v2 and R2 merge; the R2-T2
   kept-aside tests (verbatim in R2-T2-report.md) enter that commit. A new public reposition / hide
   API for .22 goes through the ads human checkpoint.
+- A47 (human, 2026-10-12): R2-T2 re-review failed on llr_17_env.23 (routines not asserting name AND
+  reason; dump is not an error surface; validator route uncovered) — THIRD attempt on the tests
+  (non-validator paths: value absent + exact name + exact reason; dump retagged; validator-route
+  test kept aside for the fix batch).
+- A48 (human): CODE DEFECT llr_17_env.23 — a sensitive option-bound env value leaks through the
+  application validator's own message (root_command.adb:6551 publishes Get_Message verbatim).
+  FIX: for a sensitive source the validation diagnostic is GENERIC ("value of <VAR> rejected by
+  validation"), never the validator's text.
+- A49 (human): CODE DEFECT llr_17_env.26 — validators attached to a standalone
+  Environment_Variable never run (Bind_Env_Entities converts but never calls Validate; the
+  Validate loop only walks Custom_Args, root_command.adb:6340). FIX THE CODE: run them in the
+  binding phase with the validation diagnostics (+ A48 masking).
+- ENV fix batch (after config-v2 + R2 merge, branch off integration): A46 (.21/.22/.24) + A48 + A49,
+  with the kept-aside tests from R2-T2-report.md.
