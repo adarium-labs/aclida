@@ -920,3 +920,24 @@ probe or move the statement to review verification?
 - A27 (human, 2026-10-11): negative compile probe (a program calling a regex operation on the
   string `Constraint_Builder` must be rejected by the compiler, on every backend through
   `run-all-backends.sh`); llr_10_constrained_strings.6 keeps `verification: test`.
+
+## W3 remediation round (orchestrator, 2026-10-11) — ANSWERED (A28-A31)
+
+Facts: RA, RB, RD shipped. Code defects found by the W3 test batches (verified by Terra):
+RC/N2 `Last_Wins` replaced value converted but never validated (llr_8_parse.32/.34;
+`root_command.adb` ~4459-4464 Reset, ~6486-6496 only validator call); RE 28 `Config` fields
+not consumed (unreferenced, translated-branch-only, or frozen at elaboration: layout numbers,
+`Prefix_Usage` / `Tag_*`, `Annotation_*`, `Msg_*`, `Max_*` thresholds, `Max_Completion_Items`,
+`Builtin_*_Long`; llr_19_config.3/.5/.6/.7/.8/.9/.11); RF `With_Help_Hint` a no-op
+(`Build_Error_Buffer` never reads `Show_Help_Hint`). Re-review residuals (tests only): RG-01/02/03,
+RE R1/R2/R3, RRF-1, RC-R1 (`---invalid` unspecified), RRF-2 (63 blanket llr_12_help.9/.10 tags),
+RRF-3 (`positional_args_demo` shell-integration test fails in a fresh worktree).
+- A28 (human, 2026-10-11): fix the CODE for `Last_Wins` (validate every occurrence before the
+  reset); llr_8_parse.32/.34 unchanged; the excluded test becomes the evidence.
+- A29 (human): `Config` — design first: an architecture task decides field by field (wire vs
+  remove, e.g. strings duplicating the i18n catalogue), tech-spec amendment + ADR + LLR
+  amendments, HUMAN GATE before implementation; inserted before W3 closes.
+- A30 (human): delete `With_Help_Hint` / `Show_Help_Hint` and their test (migration note).
+- A31 (human): apply every test-only recommendation (RG2, RE2, RF2 width helper, `---invalid`
+  kept as a TAG-GAP regression, the 63 tags to R2, investigate the `positional_args_demo`
+  fragility).
