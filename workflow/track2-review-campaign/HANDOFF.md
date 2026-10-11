@@ -180,3 +180,13 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
 - R2 re-tagging: packet `c271cc4` `R2-packet.md`; branch `track2/r2-retag` off `448ca2f`
   (worktree `track2-r2`, workspace `wks_6b467568717276aa`); agent 83de1426 (excludes the files
   config-v2 rewrites). W3 closes after config-v2 + R2 merge.
+- R2 (A35): `track2/r2-retag` reset to honest state `5eb850a` (only root_command_tests and
+  concrete_conditions_effects genuinely narrowed; inherited 875 → 753) + grouping `562528f`.
+  R2b, four parallel per-routine narrowing workers on branches off `562528f`:
+  A ebbc4c66 (`track2/r2b-a`: lexer / parser / posix / command / arity, 241 routines),
+  B 4504906f (`track2/r2b-b`: completion / integration / options / serialization, 233),
+  C 6ad87f8a (`track2/r2b-c`: typed env vars / validation / types, 215),
+  D be29b45b (`track2/r2b-d`: env prefix / diagnostics / execution / misc, 222). Each: per-routine
+  table report, then a Terra sample review of the tags.
+- config-v2: test-generation `6625c7c` oracle-passed; example task cd8fcf21 running (API
+  checkpoint next), then implementation → prove → validate → review.
