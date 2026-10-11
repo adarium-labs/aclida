@@ -211,6 +211,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  None present: the Must_Have_One message
    procedure Test_Exactly_One_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       A : constant Args.Flag_Access := Switch ("mode-a");
       B : constant Args.Flag_Access := Switch ("mode-b");
@@ -225,6 +226,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  Exactly one present: success, whichever it is
    procedure Test_Exactly_One_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       A : constant Args.Flag_Access := Switch ("mode-a");
       B : constant Args.Flag_Access := Switch ("mode-b");
@@ -238,6 +240,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  Two present: the only-one message
    procedure Test_Exactly_One_Two (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       A : constant Args.Flag_Access := Switch ("mode-a");
       B : constant Args.Flag_Access := Switch ("mode-b");
@@ -254,6 +257,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  Three arguments: two or three present fail, one succeeds
    procedure Test_Exactly_One_Three (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       A     : constant Args.Flag_Access := Switch ("mode-a");
       B     : constant Args.Flag_Access := Switch ("mode-b");
@@ -277,6 +281,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  Degenerate lists of the other group helpers no longer raise
    procedure Test_Degenerate_Groups (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       A : constant Args.Flag_Access := Switch ("solo");
    begin
@@ -292,6 +297,7 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure Test_Relationship_Origins (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       A : constant Args.Argument_Access := Handle (Switch ("a"));
       B : constant Args.Argument_Access := Handle (Switch ("b"));
@@ -320,6 +326,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  exclusion an or of the pairs -> Fail
    procedure Test_Relationship_Trees (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       A    : constant Args.Argument_Access := Handle (Switch ("a"));
       B    : constant Args.Argument_Access := Handle (Switch ("b"));
@@ -357,6 +364,7 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure Test_Integer_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age     : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age");
       Consent : constant Args.Argument_Access := Handle (Switch ("consent"));
@@ -370,6 +378,7 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure Test_Float_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Ratio_O : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => +"ratio");
       Fast    : constant Args.Argument_Access := Handle (Switch ("fast"));
@@ -384,6 +393,7 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure Test_Fixed_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Price : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => +"price");
       Audit : constant Args.Argument_Access := Handle (Switch ("audit"));
@@ -396,6 +406,7 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure Test_Modular_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Level : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => +"level");
       Safe  : constant Args.Argument_Access := Handle (Switch ("safe"));
@@ -408,6 +419,7 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure Test_Enumeration_Helper (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Fmt    : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => +"format");
       Schema : constant Args.Argument_Access := Handle (Switch ("schema"));
@@ -429,6 +441,7 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure Test_String_Helpers (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Name  : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
       Extra : constant Args.Argument_Access := Handle (Switch ("extra"));
@@ -477,6 +490,7 @@ package body Aclida_Constraint_Introspection_Tests is
 
    procedure Test_Composed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       use Conds;
       use Effects;
@@ -542,6 +556,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  condition is Op_Unknown; Must_Have_One and Never
    procedure Test_Composed_Typed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.13 llr_9_val.16 llr_9_val.3 llr_9_val.4
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age    : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age");
       Name   : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");

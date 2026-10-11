@@ -35,6 +35,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Flag (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option :=
         Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output"));
@@ -49,6 +50,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Negatable_Flag (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option :=
         Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Enable colors"), Default => True);
@@ -113,6 +115,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Version_Flag (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option := Opt.Make_Version_Flag;
    begin
@@ -124,6 +127,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Help_Flag (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option := Opt.Make_Help_Flag;
    begin
@@ -135,6 +139,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option
@@ -149,6 +154,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Long_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Long_Option (To_String_Type ("config-file"), To_String_Type ("Configuration file"));
@@ -161,6 +167,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Multi_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Input files"));
@@ -175,6 +182,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Short_Only_Flag (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option := Opt.Make_Flag ('v', Description => To_String_Type ("Verbose output"));
    begin
@@ -187,6 +195,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Short_Only_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option ('o', Description => To_String_Type ("Output file"), Default => To_String_Type ("out.txt"));
@@ -200,6 +209,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Short_Only_Multi_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', Description => To_String_Type ("Input files"));
    begin
@@ -214,6 +224,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Short_Only_No_Long_Match (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option := Opt.Make_Flag ('v', Description => To_String_Type ("Verbose"));
    begin
@@ -226,6 +237,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Short_Only_Equality (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag_V  : constant Opt.Extended_Option := Opt.Make_Flag ('v', Description => To_String_Type ("Verbose"));
       Flag_Q  : constant Opt.Extended_Option := Opt.Make_Flag ('q', Description => To_String_Type ("Quiet"));
@@ -237,6 +249,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Find_Short_Only_By_Name (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
    begin
@@ -255,6 +268,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Add_Long_Alias (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
    begin
@@ -270,6 +284,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Add_Short_Alias (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose output"));
    begin
@@ -282,6 +297,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Long_Alias (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
    begin
@@ -295,6 +311,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Short_Alias (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Flag ('h', To_String_Type ("help"), To_String_Type ("Show help"));
    begin
@@ -310,6 +327,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Short (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
    begin
@@ -320,6 +338,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Long_Case_Insensitive (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
    begin
@@ -331,6 +350,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Negated (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Neg : constant Opt.Extended_Option :=
         Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"));
@@ -345,6 +365,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Matches_Any (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"));
    begin
@@ -363,6 +384,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Standard_Flag_Value (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       F : Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
    begin
@@ -374,6 +396,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Negatable_Flag_Default (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       F1 : constant Opt.Extended_Option :=
         Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"), Default => True);
@@ -386,6 +409,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Negatable_Flag_Set (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       F : Opt.Extended_Option :=
         Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"), Default => False);
@@ -399,6 +423,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Negatable_Flag_Negated (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       F : Opt.Extended_Option :=
         Opt.Make_Negatable_Flag ('c', To_String_Type ("color"), To_String_Type ("Colors"), Default => True);
@@ -416,6 +441,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Single_Option_Value (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output"));
    begin
@@ -429,6 +455,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Option_Default_Value (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option
@@ -441,6 +468,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Multiple_Option_Values (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
    begin
@@ -457,6 +485,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Clear_State (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
    begin
@@ -475,6 +504,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Option_Visibility (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Visible_Opt  : constant Opt.Extended_Option :=
         Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"), Visibility => Opt.Visible);
@@ -490,6 +520,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Option_Scope (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Local_Opt  : constant Opt.Extended_Option :=
         Opt.Make_Flag ('l', To_String_Type ("local"), To_String_Type ("Local"), Scope => Opt.Scope_Local);
@@ -502,6 +533,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Deprecated_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Flag ('o', To_String_Type ("old"), To_String_Type ("Old option"));
    begin
@@ -518,6 +550,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Find_By_Short (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
    begin
@@ -536,6 +569,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Find_By_Long (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
    begin
@@ -551,6 +585,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Find_By_Name (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       O    : Opt.Extended_Option := Opt.Make_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Verbose"));
@@ -565,6 +600,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Get_Global_Options (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Globals : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
@@ -583,6 +619,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Get_Visible_Options (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Visible : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
@@ -605,6 +642,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Get_Local_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opts   : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Result : Opt.Option_Lookup_Result;
@@ -623,6 +661,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Get_Option_Chain (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
@@ -648,6 +687,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_To_Basic_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Ext   : constant Opt.Extended_Option :=
         Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
@@ -661,6 +701,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_To_Basic_Options (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Ext_Opts   : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Basic_Opts : Par.Option_Vector (Par.Max_Options);
@@ -682,6 +723,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Global_Flag (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option :=
         Opt.Make_Flag
@@ -696,6 +738,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Local_Flag (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Flag_Default  : constant Opt.Extended_Option :=
         Opt.Make_Flag ('l', To_String_Type ("local-flag"), To_String_Type ("A local flag"));
@@ -713,6 +756,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Get_Global_Options_Mixed (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Globals : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
@@ -743,6 +787,7 @@ package body Aclida_Command_Options_Tests is
 
    procedure Test_Make_Global_Option (T : in out Options_Test) is
       --@covers llr_8_parse.14 llr_8_parse.15
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option

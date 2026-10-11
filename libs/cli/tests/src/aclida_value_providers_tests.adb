@@ -153,6 +153,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Make_Found_Empty_Values (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant VP.Lookup_Result := VP.Make_Found (VP.Empty_Values);
    begin
@@ -164,6 +165,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Make_Found_Multi_Value (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -184,6 +186,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Make_Found_Sensitive_True (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -198,6 +201,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Make_Found_Sensitive_False (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -213,6 +217,7 @@ package body Aclida_Value_Providers_Tests is
    --  hand-built Value_Vector; Sensitive flag is honoured.
    procedure Test_Make_Found_Single_Value (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant VP.Lookup_Result := VP.Make_Found (+"localhost");
       S : constant VP.Lookup_Result := VP.Make_Found (+"hunter2", Sensitive => True);
@@ -226,6 +231,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Make_Absent_Status (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant VP.Lookup_Result := VP.Make_Absent;
    begin
@@ -236,6 +242,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Make_Skipped_Status (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant VP.Lookup_Result := VP.Make_Skipped;
    begin
@@ -246,6 +253,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Inspectors_Mutually_Exclusive (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       F : constant VP.Lookup_Result := VP.Make_Found (VP.Empty_Values);
       A : constant VP.Lookup_Result := VP.Make_Absent;
@@ -265,6 +273,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Make_Failed_Error_Round_Trip (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Err : constant Errs.String_Error := Errs.Make_Error (To_String_Type ("disk on fire"));
       R   : constant VP.Lookup_Result := VP.Make_Failed (Err);
@@ -281,6 +290,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Empty_Path_Length_Zero (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P : constant VP.Command_Path := VP.Empty_Path;
    begin
@@ -289,6 +299,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Append_Segment_Grows_Length (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P0 : constant VP.Command_Path := VP.Empty_Path;
       P1 : constant VP.Command_Path := VP.Append_Segment (P0, +"remote");
@@ -300,6 +311,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Segment_Preserves_Order (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P : VP.Command_Path := VP.Empty_Path;
    begin
@@ -316,6 +328,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Empty_Values_Length_Zero (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : constant VP.Value_Vector := VP.Empty_Values;
    begin
@@ -324,6 +337,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Append_Grows_Length (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -335,6 +349,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Element_Preserves_Order (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : VP.Value_Vector := VP.Empty_Values;
    begin
@@ -385,6 +400,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Stub_Provider_Name (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P : constant Stub_Provider := (VP.Value_Provider with Id => 7, others => <>);
    begin
@@ -395,6 +411,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Stub_Provider_Lookup_Found (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P : constant Stub_Provider := (VP.Value_Provider with Id => 1, Canned_Value => +"hello", others => <>);
       R : constant VP.Lookup_Result := VP.Value_Provider'Class (P).Lookup (+"anything", VP.Empty_Path);
@@ -410,6 +427,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_String_Default_Count_And_Value (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"anonymous");
@@ -422,6 +440,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Integer_Default_Count_And_Value (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Default => Port_Range (8080));
@@ -434,6 +453,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Enumeration_Default_Count_And_Value (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Enum_Args.Create_Option (Long_Name => +"level", Description => +"Log level", Default => Info);
@@ -446,6 +466,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_No_Default_Count_Zero (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"flagless", Description => +"No default here");
@@ -468,6 +489,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Provider_Value_When_Otherwise_Unset (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt  : constant Args.Argument_Access :=
@@ -490,6 +512,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Provider_Beats_Default (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt  : constant Args.Argument_Access :=
@@ -510,6 +533,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Skipped_And_Absent_Fall_Through (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt    : constant Args.Argument_Access :=
@@ -534,6 +558,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_First_Found_Wins_No_Merge (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R        : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -558,6 +583,7 @@ package body Aclida_Value_Providers_Tests is
 
    procedure Test_Failed_Provider_Does_Not_Abort (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15 llr_20_shell.3
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);

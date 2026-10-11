@@ -263,6 +263,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Empty_Tokens_Length_Zero (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : constant SC.Token_Vector := SC.Empty_Tokens;
    begin
@@ -271,6 +272,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Token_Vector_Append_Grows (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : SC.Token_Vector := SC.Empty_Tokens;
    begin
@@ -282,6 +284,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Token_Vector_Element_Order (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : SC.Token_Vector := SC.Empty_Tokens;
    begin
@@ -299,6 +302,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Empty_Entries_Length_Zero (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       E : constant SC.Entries := SC.Empty_Entries;
    begin
@@ -307,6 +311,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Entries_Append_Round_Trip (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       E    : SC.Entries := SC.Empty_Entries;
       Exp1 : SC.Token_Vector := SC.Empty_Tokens;
@@ -334,6 +339,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Make_Found_Round_Trip (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Toks : SC.Token_Vector := SC.Empty_Tokens;
    begin
@@ -355,6 +361,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Make_Absent_Status (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant SC.Lookup_Result := SC.Make_Absent;
    begin
@@ -366,6 +373,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Make_Failed_Error_Round_Trip (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       E : constant Errs.String_Error := Errs.Make_Error (+"provider blew up");
       R : constant SC.Lookup_Result := SC.Make_Failed (E);
@@ -384,6 +392,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Result_Success (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant SC.Result_Type := SC.Make_Success;
    begin
@@ -393,6 +402,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Result_Failure_Round_Trip (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       E : constant Errs.String_Error := Errs.Make_Error (+"mutation rejected");
       R : constant SC.Result_Type := SC.Make_Failure (E);
@@ -408,6 +418,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Static_Make_Name (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P : constant SC.Static_Shortcut_Provider := SC.Make (+"app.static");
    begin
@@ -417,6 +428,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Static_Lookup_Empty_Absent (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P : constant SC.Static_Shortcut_Provider := SC.Make (+"app.static");
       R : constant SC.Lookup_Result := SC.Shortcut_Provider'Class (P).Lookup (+"radd");
@@ -430,6 +442,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_File_Create_Calls_Load (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Before : constant Natural := Load_Call_Count;
       FP     : constant SC.File_Shortcut_Provider :=
@@ -441,6 +454,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_File_Name_Format (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       FP : constant SC.File_Shortcut_Provider :=
         SC.Create (Path => +".myapp/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
@@ -456,6 +470,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Stub_Provider_Name_And_Lookup (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Toks : SC.Token_Vector := SC.Empty_Tokens;
    begin
@@ -485,6 +500,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Enable_Shortcuts_Idempotent (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
    begin
@@ -497,6 +513,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Register_Shortcut_Provider_Success (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       P      : aliased Stub_Shortcut_Provider :=
@@ -518,6 +535,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Add_Empty_Token_Failure (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
       Exp    : SC.Token_Vector := SC.Empty_Tokens;
@@ -531,6 +549,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Add_Empty_Expansion_Failure (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
       Empty  : constant SC.Token_Vector := SC.Empty_Tokens;
@@ -542,6 +561,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Remove_Unknown_Token_Failure (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P      : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
       Result : SC.Result_Type := SC.Make_Success;
@@ -554,6 +574,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Bind_Shortcuts_Basic_Expansion (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -606,6 +627,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Bind_Shortcuts_First_Found_Wins (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -667,6 +689,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Bind_Shortcuts_Failed_Provider_Continues (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -728,6 +751,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Register_Collides_With_Subcommand_Name (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -748,6 +772,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Register_Collides_With_Alias (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -769,6 +794,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Register_Collides_With_Earlier_Provider (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R            : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -794,6 +820,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_File_Add_Persists_Via_Save (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Before : constant Natural := Save_Call_Count;
       FP     : SC.File_Shortcut_Provider :=
@@ -814,6 +841,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_File_Add_Rollback_On_Save_Failure (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       FP     : SC.File_Shortcut_Provider :=
         SC.Create (Path => +"config/shortcuts.toml", Load => Test_Load'Access, Save => Test_Save'Access);
@@ -834,6 +862,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Register_Builtin_Adds_Subcommands (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -861,6 +890,7 @@ package body Aclida_Shortcuts_Tests is
 
    procedure Test_Static_Add_Replaces_Duplicate (T : in out Shortcuts_Test) is
       --@covers llr_20_shell.22 llr_20_shell.23
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       P    : SC.Static_Shortcut_Provider := SC.Make (+"app.static");
       Exp1 : SC.Token_Vector := SC.Empty_Tokens;

@@ -286,6 +286,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Create_Empty_Context (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Context : constant Ctx.Execution_Context := Ctx.Create_Context;
    begin
@@ -298,6 +299,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Create_Context_With_Command (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Context : constant Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -308,6 +310,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Context_State_Accessors (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -336,6 +339,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Context_Command_Name (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -356,6 +360,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Set_Exit_Code (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -464,6 +469,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Metadata_Access (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -481,6 +487,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Metadata_Update (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -497,6 +504,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Create_Engine (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine : constant Exec.Execution_Engine := Exec.Create_Engine;
    begin
@@ -508,6 +516,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Attach_Handler (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
    begin
@@ -520,6 +529,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Handler_Replacement (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
    begin
@@ -533,6 +543,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Has_Handler (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
    begin
@@ -549,6 +560,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Handler_Execution (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -564,6 +576,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Handler_Modifies_Context (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -582,6 +595,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Execution_No_Handler (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -688,6 +702,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Handler_Error (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -707,6 +722,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Pre_Hook_Execution (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -723,6 +739,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Pre_Hook_Order (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -741,6 +758,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Global_Pre_Hook (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -757,6 +775,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Pre_Hook_Abort (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -777,6 +796,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Post_Hook_Execution (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -793,6 +813,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Post_Hook_Order (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -810,6 +831,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Global_Post_Hook (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -826,6 +848,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Post_Hook_After_Error (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -847,6 +870,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Full_Hook_Order (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -864,6 +888,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Mixed_Hook_Order (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -890,6 +915,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Single_Middleware (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -906,6 +932,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Middleware_Chain (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -927,6 +954,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Middleware_Wrapping (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -946,6 +974,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Global_Middleware (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -962,6 +991,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Middleware_Error (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -978,6 +1008,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Middleware_Priority (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1082,6 +1113,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Error_From_Handler (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1097,6 +1129,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Error_From_Middleware (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1111,6 +1144,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Error_From_Post_Hook (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1131,6 +1165,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Full_Execution_Flow (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1155,6 +1190,7 @@ package body Aclida_Execution_Tests is
 
    procedure Test_Execution_Phases (T : in out Execution_Test) is
       --@covers llr_6_execution_context_narrow.11
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;

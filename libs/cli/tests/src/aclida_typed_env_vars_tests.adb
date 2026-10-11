@@ -132,6 +132,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Int_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.1
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SERVER_PORT");
    begin
@@ -143,6 +144,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Enum_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.1
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Level_Enums.Create_Environment_Variable (Name => +"LOG_LEVEL");
    begin
@@ -154,6 +156,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Float_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.1
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Float_Env.Create_Environment_Variable (Name => +"SCALE_FACTOR");
    begin
@@ -165,6 +168,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Fixed_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.1
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Fixed_Env.Create_Environment_Variable (Name => +"TAX_RATE");
    begin
@@ -176,6 +180,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Modular_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.1
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Mod_Env.Create_Environment_Variable (Name => +"BUFFER_SIZE");
    begin
@@ -187,6 +192,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_Value_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.1
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"DEBUG_MODE");
    begin
@@ -198,6 +204,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_Presence_Env_Var_Is_Environment_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.1
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
@@ -210,6 +217,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Env_Var_Is_Also_Abstract_Argument_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.1
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"MY_PORT");
    begin
@@ -292,6 +300,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Factory_Stores_Name_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SERVER_PORT");
    begin
@@ -302,6 +311,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Factory_Stores_Description_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"PORT", Description => +"TCP port number");
@@ -313,6 +323,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Factory_Sets_Env_Is_Explicit_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"EXPLICIT_PORT");
    begin
@@ -321,6 +332,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Factory_Hidden_Default_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"HIDDEN_TEST");
    begin
@@ -329,6 +341,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Factory_Hidden_True_When_Requested (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"SECRET_PORT", Hidden => True);
@@ -338,6 +351,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Factory_Sensitive_Default_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"NORMAL_PORT");
    begin
@@ -346,6 +360,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Factory_Sensitive_True_When_Requested (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"SECRET_KEY_PORT", Sensitive => True);
@@ -355,6 +370,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Factory_Group_ID_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"PORT_IN_GROUP", Group_ID => +"connection-group");
@@ -539,6 +555,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Required_Arity_Minimum_Is_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"REQ_PORT", Arity_In => Args.Required_Single_Arity);
@@ -550,6 +567,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Optional_Arity_Minimum_Is_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"OPT_PORT", Arity_In => Args.Optional_Single_Arity);
@@ -561,6 +579,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_One_Or_More_Arity_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
@@ -574,6 +593,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Zero_Or_More_Arity_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
@@ -587,6 +607,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Get_Arity_Returns_Configured_Arity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"ARITY_CHECK", Arity_In => Args.Required_Single_Arity);
@@ -677,6 +698,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_Value_Mode_Is_Env_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"FEAT_FLAG");
    begin
@@ -687,6 +709,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_Presence_Mode_Is_Presence_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => +"NO_COLOR", Presence_Means => False);
@@ -698,6 +721,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Presence_Means_True_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
@@ -709,6 +733,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Presence_Means_False_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => +"NO_COLOR_2", Presence_Means => False);
@@ -720,6 +745,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_True_Parsed_From_String_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"PARSE_TRUE");
    begin
@@ -730,6 +756,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_True_Parsed_From_String_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Environment_Variable (Name => +"PARSE_ONE", Enable_Numeric => True);
@@ -743,6 +770,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_True_Parsed_From_String_Yes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Environment_Variable (Name => +"PARSE_YES", Enable_Yes_No => True);
@@ -754,6 +782,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_False_Parsed_From_String_Zero (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Environment_Variable (Name => +"PARSE_ZERO", Enable_Numeric => True);
@@ -765,6 +794,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Bool_Numeric_Disabled_Does_Not_Accept_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.10 llr_17_env.11 llr_17_env.12 llr_17_env.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Environment_Variable (Name => +"NO_NUMERIC", Enable_Numeric => False);
@@ -819,6 +849,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Variadic_Int_Accepts_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.16 llr_17_env.17 llr_17_env.7
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
@@ -835,6 +866,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Variadic_Enum_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.16 llr_17_env.17 llr_17_env.7
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Level_Enums.Create_Environment_Variable
@@ -891,6 +923,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Env_Section_In_Help_Default_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.18 llr_17_env.19 llr_17_env.20 llr_17_env.21 llr_17_env.24 llr_17_env.22 llr_17_env.31
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-1");
    begin
@@ -899,6 +932,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Env_Section_In_Help_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.18 llr_17_env.19 llr_17_env.20 llr_17_env.21 llr_17_env.24 llr_17_env.22 llr_17_env.31
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-2");
    begin
@@ -910,6 +944,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Env_Section_In_Help_Toggled_Back_To_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.18 llr_17_env.19 llr_17_env.20 llr_17_env.21 llr_17_env.24 llr_17_env.22 llr_17_env.31
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-3");
    begin
@@ -963,6 +998,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Sensitive_Default_False_On_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"PLAIN_PORT");
    begin
@@ -971,6 +1007,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Sensitive_True_Via_Factory (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"SECRET_DB_PORT", Sensitive => True);
@@ -980,6 +1017,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Sensitive_Set_True_Via_Setter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.23 llr_17_env.24 llr_17_env.25
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SETTER_PORT");
    begin
@@ -1114,6 +1152,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Count_Zero_Before_Any_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.26 llr_17_env.27
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-1");
    begin
@@ -1124,6 +1163,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Count_Increments_After_Add (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.26 llr_17_env.27
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-2");
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"REG_PORT");
@@ -1136,6 +1176,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Entity_Retrievable_By_Index (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.26 llr_17_env.27
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root   : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-3");
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"INDEXED_PORT");
@@ -1149,6 +1190,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Registration_Order_Preserved (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.26 llr_17_env.27
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-4");
       Entity1 : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"FIRST_PORT");
@@ -1172,6 +1214,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    procedure Test_Sixty_Five_Entities_Accepted (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.26 llr_17_env.27
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"reg-test-app-5");
    begin

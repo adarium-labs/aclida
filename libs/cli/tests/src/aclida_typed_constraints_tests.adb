@@ -88,6 +88,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Create_Less_Than (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -99,6 +100,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Create_Less_Or_Equal (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -110,6 +112,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Create_Greater_Than (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -121,6 +124,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Create_Greater_Or_Equal (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -132,6 +136,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Create_Equals (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Port_Option : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Server port"));
@@ -143,6 +148,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Create_Not_Equals (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Port_Option : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Server port"));
@@ -154,6 +160,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Create_In_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Port_Option : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Server port"));
@@ -165,6 +172,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Condition_String_Representation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -183,6 +191,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Condition_Primary_Option_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option  : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -225,6 +234,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Type_Minimum_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option  : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -239,6 +249,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Type_Maximum_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Age_Option  : constant Age_Args.Argument_Access :=
         Age_Args.Create_Option (Long_Name => To_String_Type ("age"), Description => To_String_Type ("User age"));
@@ -253,6 +264,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Zero_Boundary (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Port_Option  : constant Port_Args.Argument_Access :=
         Port_Args.Create_Option (Long_Name => To_String_Type ("port"), Description => To_String_Type ("Server port"));
@@ -295,6 +307,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Float_Comparisons (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Temp_Option : constant Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -309,6 +322,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Float_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Temp_Option : constant Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -357,6 +371,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Enum_Equals (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
@@ -368,6 +383,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Enum_Not_Equals (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
@@ -379,6 +395,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Enum_All_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
@@ -395,6 +412,7 @@ package body Aclida_Typed_Constraints_Tests is
 
    procedure Test_Enum_Condition_Uses_Custom_Representation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.12 llr_9_val.13
+      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Level_Option : constant Log_Args.Argument_Access :=
         Log_Args.Create_Option (Long_Name => To_String_Type ("level"), Description => To_String_Type ("Log level"));
