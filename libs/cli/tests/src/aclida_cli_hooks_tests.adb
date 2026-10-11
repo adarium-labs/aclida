@@ -224,6 +224,39 @@ package body Aclida_CLI_Hooks_Tests is
       Result := Hks.Hook_Continue;
    end Shared_Context_Reader_Hook;
 
+   --  N5 (llr_3_hooks.5): the Hook_Context is scoped to one point.  The
+   --  writer stores a payload and some execution metadata; the reader records
+   --  what it sees of both.
+   Hook_Metadata_Seen : String_Type := Empty_String;
+
+   procedure Context_Scope_Writer_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+   begin
+      Hks.Hook_Context_Vectors.Append
+        (Hook_Ctx, (Key => To_String_Type ("shared"), Value => To_String_Type ("payload")));
+      Ctx.Set_Metadata (Context, To_String_Type ("persisted"), To_String_Type ("meta"));
+      Result := Hks.Hook_Continue;
+   end Context_Scope_Writer_Hook;
+
+   procedure Context_Scope_Reader_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+   begin
+      Hook_Context_Seen := Empty_String;
+      for I in 1 .. Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) loop
+         declare
+            Found_Entry : constant Hks.Hook_Context_Entry := Hks.Hook_Context_Vectors.Element (Hook_Ctx, I);
+         begin
+            if Found_Entry.Key = To_String_Type ("shared") then
+               Hook_Context_Seen := Found_Entry.Value;
+            end if;
+         end;
+      end loop;
+      Hook_Metadata_Seen := Ctx.Get_Metadata (Context, To_String_Type ("persisted"));
+      Result := Hks.Hook_Continue;
+   end Context_Scope_Reader_Hook;
+
    --  C4/C8: legacy-profile hooks and a handler, recording their order in
    --  the shared Execution_Order_Log.
    procedure Legacy_Order_Priority_Zero_Hook (Context : in out Ctx.Execution_Context) is
@@ -762,12 +795,62 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-007)
    --  Verify Lifecycle category for On_Pre_Handler
    procedure Test_Global_Before_Per_Command_Same_Priority (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.11 llr_3_hooks.12 llr_3_hooks.13
+      --@covers llr_3_hooks.11
       pragma Unreferenced (T);
+      Hooks_A  : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Hooks_B  : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Exec_Ctx : Ctx.Execution_Context := Create_Test_Context;
+      Outcome  : Hks.Hook_Outcome;
+      Err_Msg  : String_Type;
    begin
+      --  Global after per-command, same priority: the global hook must be
+      --  inserted before the already-registered per-command hook.
+      Clear_Order_Log;
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Hooks_A,
+         Hook_Point => Hks.On_Pre_Handler,
+         Hook       => Priority_Ten_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 50);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks_A, Hook_Point => Hks.On_Pre_Handler, Hook => Priority_One_Hook'Access, Priority => 50);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks_A,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
+
       Assert
-        (Hks.Hook_Point_Descriptors (Hks.On_Pre_Handler).Category = Hks.Lifecycle,
-         "On_Pre_Handler should be Lifecycle category");
+        (Get_Order_Log = "p1,p10",
+         "a global hook registered after a per-command hook at equal priority must still run first; got "
+         & Get_Order_Log);
+
+      --  Global before per-command: the global stays first regardless of
+      --  registration order (registration order is the fallback only).
+      Clear_Order_Log;
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks_B, Hook_Point => Hks.On_Pre_Handler, Hook => Priority_One_Hook'Access, Priority => 50);
+      Hks.Register_Hook_In_Vector
+        (Hooks      => Hooks_B,
+         Hook_Point => Hks.On_Pre_Handler,
+         Hook       => Priority_Ten_Hook'Access,
+         Command_Id => Cmd.Command_Id_Extended (1),
+         Priority   => 50);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks_B,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Exec_Ctx,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
+
+      Assert
+        (Get_Order_Log = "p1,p10",
+         "a global hook registered before a per-command hook at equal priority must run first; got " & Get_Order_Log);
    end Test_Global_Before_Per_Command_Same_Priority;
 
    ---------------------------------------------------------------------------
@@ -1445,6 +1528,76 @@ package body Aclida_CLI_Hooks_Tests is
         (Hook_Context_Seen = To_String_Type ("payload"), "the second hook at a point must read what the first stored");
    end Test_Hook_Context_Shared_Per_Point;
 
+   --  @relation(FUNC-HOOK-004)
+   --  llr_3_hooks.5: the Hook_Context is discarded once the point completes.
+   --  A reader at a later point, and a repeated invocation of a point whose
+   --  writer does not run, see no payload; execution-context metadata stored
+   --  at the first point survives.
+   procedure Test_Hook_Context_Discarded_Between_Points (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.5
+      pragma Unreferenced (T);
+      Hooks    : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Repeated : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Context  : Ctx.Execution_Context := Create_Test_Context;
+      Outcome  : Hks.Hook_Outcome;
+      Err_Msg  : String_Type;
+   begin
+      Hook_Context_Seen := To_String_Type ("sentinel");
+      Hook_Metadata_Seen := Empty_String;
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Pre_Handler, Hook => Context_Scope_Writer_Hook'Access, Priority => 10);
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks => Hooks, Hook_Point => Hks.On_Post_Handler, Hook => Context_Scope_Reader_Hook'Access, Priority => 10);
+
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Context,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Hooks,
+         Hook_Point => Hks.On_Post_Handler,
+         Command_Id => 1,
+         Context    => Context,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
+
+      Assert
+        (Hook_Context_Seen = Empty_String,
+         "a reader at a later point must not see the previous point's payload, got '"
+         & As_UTF_8 (Hook_Context_Seen)
+         & "'");
+      Assert
+        (Hook_Metadata_Seen = To_String_Type ("meta"),
+         "execution-context metadata must survive the point, got '" & As_UTF_8 (Hook_Metadata_Seen) & "'");
+
+      --  A fresh point invocation must build a fresh Hook_Context even when
+      --  the writer that populated the first one is not reached again.
+      Hook_Context_Seen := To_String_Type ("sentinel");
+      Hks.Register_Global_Hook_In_Vector
+        (Hooks      => Repeated,
+         Hook_Point => Hks.On_Pre_Handler,
+         Hook       => Context_Scope_Reader_Hook'Access,
+         Priority   => 10);
+      Hks.Execute_Hooks_At_Point
+        (Hooks      => Repeated,
+         Hook_Point => Hks.On_Pre_Handler,
+         Command_Id => 1,
+         Context    => Context,
+         Outcome    => Outcome,
+         Error_Msg  => Err_Msg);
+      Assert
+        (Hook_Context_Seen = Empty_String,
+         "a repeated point invocation without a writer must not see an earlier payload, got '"
+         & As_UTF_8 (Hook_Context_Seen)
+         & "'");
+      Assert
+        (Hook_Metadata_Seen = To_String_Type ("meta"),
+         "execution-context metadata must still be readable after a repeated point");
+   end Test_Hook_Context_Discarded_Between_Points;
+
    --  @relation(FUNC-HOOK-003)
    --  llr_3_hooks.3/.11: a legacy Pre_Run_Hook is an On_Pre_Handler entry,
    --  so its priority orders against the named hooks in one sequence.
@@ -1920,6 +2073,9 @@ package body Aclida_CLI_Hooks_Tests is
 
       --  W2-RA remediation tests (C1, C4, C8, C9, C11)
       S.Add_Test (Caller.Create ("Test_Hook_Context_Shared_Per_Point", Test_Hook_Context_Shared_Per_Point'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Hook_Context_Discarded_Between_Points", Test_Hook_Context_Discarded_Between_Points'Access));
       S.Add_Test
         (Caller.Create
            ("Test_Legacy_And_Named_Hooks_Compose_By_Priority", Test_Legacy_And_Named_Hooks_Compose_By_Priority'Access));
