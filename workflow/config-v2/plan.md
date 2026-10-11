@@ -10,7 +10,7 @@ this worktree (`~/.paseo/worktrees/17iq30tk/track2-config-v2`, workspace `wks_aa
 - [x] ads — oracle-passed (`00a9371`; 10 library specs -gnatc OK, trace-check-code 0 errors; human interface checkpoint 2026-10-11, A9)
 - [x] test-generation — oracle-passed (`6625c7c`; 89/91 test units -gnatc OK — the 2 seam bodies are implementation-owned per blueprint §6.10; trace-check 0 errors, the 6 previously uncovered LLRs now covered; elaboration review clean)
 - [x] example — oracle-passed (`36156c1`; example sources -gnatc OK, re-run by the orchestrator; human API checkpoint 2026-10-11, A10)
-- [ ] implementation — in-progress
-- [ ] prove — todo
+- [x] implementation — oracle-passed (`b429f7a` `68d5de5` + A11 follow-up `626c836` tests, `cf26bd2` translator activated before the build; orchestrator re-run: gmake test 0 failures (cli 2113), trace-check-code 0; worker: 5 backends 2113 + probes, release build, e2e help_demo byte-identical, .pot up to date; open: aclida_scoped_constraints_tests:372 assertion adapted to Compose_Identity, help_styles_demo error formatting gated on capabilities)
+- [ ] prove — in-progress
 - [ ] validate — todo
 - [ ] review — todo
