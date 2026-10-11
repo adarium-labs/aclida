@@ -146,7 +146,7 @@ package body Aclida_Scoped_Constraints_Tests is
    --  `config get`, and leaves `other` and the root alone.
    --  @relation(FUNC-VAL-017)
    procedure Test_Inheritable_Rule_In_Scope_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.22 llr_9_val.23 llr_9_val.24 llr_9_val.25 llr_9_val.26
+      --@covers llr_9_val.22 llr_9_val.23
       pragma Unreferenced (T);
       F : constant Fixture := New_Fixture;
    begin
@@ -168,7 +168,7 @@ package body Aclida_Scoped_Constraints_Tests is
    --  Inheritable => False keeps the rule on the declaring command.
    --  @relation(FUNC-VAL-017)
    procedure Test_Non_Inheritable_Owner_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.22 llr_9_val.23 llr_9_val.24 llr_9_val.25 llr_9_val.26
+      --@covers llr_9_val.22 llr_9_val.23
       pragma Unreferenced (T);
       F : constant Fixture := New_Fixture;
    begin
@@ -187,7 +187,7 @@ package body Aclida_Scoped_Constraints_Tests is
    --  Id with Inheritable => False it applies to the root alone.
    --  @relation(FUNC-VAL-017) @relation(FUNC-VAL-003)
    procedure Test_Root_Level_Global (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.22 llr_9_val.23 llr_9_val.24 llr_9_val.25 llr_9_val.26 llr_9_val.3 llr_9_val.4
+      --@covers llr_9_val.24 llr_9_val.26
       pragma Unreferenced (T);
       Global    : constant Fixture := New_Fixture;
       Root_Only : constant Fixture := New_Fixture;
@@ -206,7 +206,7 @@ package body Aclida_Scoped_Constraints_Tests is
 
    --  @relation(FUNC-VAL-017)
    procedure Test_Scope_Queries (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.22 llr_9_val.23 llr_9_val.24 llr_9_val.25 llr_9_val.26
+      --@covers llr_9_val.26
       pragma Unreferenced (T);
       F : constant Fixture := New_Fixture;
    begin
@@ -236,7 +236,7 @@ package body Aclida_Scoped_Constraints_Tests is
 
    --  @relation(FUNC-VAL-017)
    procedure Test_Visibility (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.22 llr_9_val.23 llr_9_val.24 llr_9_val.25 llr_9_val.26
+      --@covers llr_9_val.25 llr_9_val.26
       pragma Unreferenced (T);
       F     : constant Fixture := New_Fixture;
       Key   : constant Args.Argument_Access := New_Pos ("key");
@@ -328,7 +328,7 @@ package body Aclida_Scoped_Constraints_Tests is
 
    --  @relation(FUNC-VAL-017)
    procedure Test_Precondition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.22 llr_9_val.23 llr_9_val.24 llr_9_val.25 llr_9_val.26
+      --@covers llr_9_val.25
       pragma Unreferenced (T);
    begin
       Pre_Fixture := New_Fixture;
@@ -354,7 +354,7 @@ package body Aclida_Scoped_Constraints_Tests is
    --  help of the command.
    --  @relation(FUNC-VAL-017) @relation(FUNC-DIAG-007)
    procedure Test_Diagnostic_And_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.22 llr_9_val.23 llr_9_val.24 llr_9_val.25 llr_9_val.26
+      --@covers llr_9_val.23
       pragma Unreferenced (T);
       Global : constant Fixture := New_Fixture;
       Scoped : constant Fixture := New_Fixture;
@@ -386,7 +386,7 @@ package body Aclida_Scoped_Constraints_Tests is
    --  "recursive": true, a non-inheritable one no "recursive" member.
    --  @relation(REQ-IRJSON-021) @relation(FUNC-VAL-017)
    procedure Test_Dump_Owner_Node_And_Recursive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.24 llr_9_val.22 llr_9_val.23 llr_9_val.24 llr_9_val.25 llr_9_val.26
+      --@covers llr_21_command_ir_json_dump.24 llr_9_val.22
       pragma Unreferenced (T);
       F : constant Fixture := New_Fixture;
    begin

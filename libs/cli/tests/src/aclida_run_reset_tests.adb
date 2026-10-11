@@ -85,7 +85,7 @@ package body Aclida_Run_Reset_Tests is
    --  in run 2.
    --  @relation(FUNC-CMD-011) @relation(FUNC-PARSE-026)
    procedure Test_Required_Option_Missing_In_Second_Run (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.11 llr_8_parse.36 llr_8_parse.37 llr_8_parse.38
+      --@covers llr_8_parse.37 llr_8_parse.38
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access :=
@@ -105,7 +105,7 @@ package body Aclida_Run_Reset_Tests is
    --  An option value and its Value_Source do not survive into the next run.
    --  @relation(FUNC-CMD-011) @relation(FUNC-SHELL-002-C)
    procedure Test_Option_Value_And_Source_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.11 llr_20_shell.3
+      --@covers none: per-run reset of an option value and its value source is not governed by a test-verified LLR
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := New_Name;
@@ -130,7 +130,7 @@ package body Aclida_Run_Reset_Tests is
    --  variable is unset.
    --  @relation(FUNC-CMD-011) @relation(FUNC-SHELL-002-C)
    procedure Test_Environment_Value_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.11 llr_20_shell.3
+      --@covers none: per-run reset of an environment-sourced value is not governed by a test-verified LLR
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Opt : constant Args.Argument_Access := New_Name;
@@ -152,7 +152,7 @@ package body Aclida_Run_Reset_Tests is
    --  A standalone environment variable entity is cleared too.
    --  @relation(FUNC-CMD-011) @relation(FUNC-ENV-013)
    procedure Test_Standalone_Environment_Entity_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.26 llr_17_env.27 llr_1_cmd.11
+      --@covers llr_17_env.26 llr_17_env.27
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Token : constant Args.Argument_Access := String_Args.Create_Environment_Variable (Name => +ENV_TOKEN);
@@ -173,7 +173,7 @@ package body Aclida_Run_Reset_Tests is
    --  (the IR dump, run after the reset, still shows it).
    --  @relation(FUNC-CMD-011) @relation(FUNC-ENV-004)
    procedure Test_Declared_Default_Kept (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.3 llr_17_env.4 llr_17_env.5 llr_17_env.6 llr_1_cmd.11
+      --@covers llr_17_env.4
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Mirror : constant Args.Argument_Access :=
@@ -198,7 +198,7 @@ package body Aclida_Run_Reset_Tests is
    --  Flag counts and values restart from zero on every run.
    --  @relation(FUNC-CMD-011) @relation(FUNC-PARSE-025)
    procedure Test_Flag_Count_And_Value_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.11 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
+      --@covers llr_8_parse.35
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_App;
       Verbose : constant Args.Flag_Access :=
@@ -223,7 +223,7 @@ package body Aclida_Run_Reset_Tests is
    --  Positional values do not accumulate across runs.
    --  @relation(FUNC-CMD-011)
    procedure Test_Positional_Values_Cleared (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.11
+      --@covers none: per-run reset of positional values is not governed by a test-verified LLR
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_App;
       Files : constant Args.Argument_Access := New_Variadic_Pos ("files");
@@ -245,7 +245,7 @@ package body Aclida_Run_Reset_Tests is
    --  dump sub-commands and their captured arguments) is installed once.
    --  @relation(FUNC-CMD-011)
    procedure Test_Builtins_Installed_Once (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.11
+      --@covers none: repeat-run built-in installation idempotence is not governed by a test-verified LLR (llr_1_cmd.11 covers the root entry point, not reset)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin

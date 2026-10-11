@@ -92,7 +92,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Integer_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable (Name => To_String_Type ("INT_VAR"));
@@ -102,7 +102,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Float_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Float_Envs.Create_Environment_Variable (Name => To_String_Type ("FLOAT_VAR"));
@@ -112,7 +112,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Fixed_Point_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Fixed_Envs.Create_Environment_Variable (Name => To_String_Type ("FIXED_VAR"));
@@ -122,7 +122,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Modular_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Mod_Envs.Create_Environment_Variable (Name => To_String_Type ("MOD_VAR"));
@@ -132,7 +132,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Enumeration_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_VAR"));
@@ -142,7 +142,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_String_Env_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable (Name => To_String_Type ("STR_VAR"));
@@ -152,7 +152,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Boolean_Value_Mode_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => To_String_Type ("BOOL_VAR"));
    begin
@@ -161,7 +161,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-001)
    procedure Test_Boolean_Presence_Mode_Factory_Returns_Handle (T : in out Env_Test) is
-      --@covers llr_17_env.1
+      --@covers none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Bools.Create_Presence_Environment_Variable (Name => To_String_Type ("FORCE_COLOR"), Presence_Means => True);
@@ -175,7 +175,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-002)
    procedure Test_Integer_Env_Var_Class_Membership (T : in out Env_Test) is
-      --@covers llr_17_env.2
+      --@covers none: class membership establishes only one part of the dedicated-type clause; the CLI-name absence, Set_Env_Name/Env_Is_Explicit and distinct registration path of llr_17_env.2 are not asserted
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable (Name => To_String_Type ("CLASS_TEST_VAR"));
@@ -217,7 +217,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Required_Single_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable
@@ -231,7 +231,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Optional_Single_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -245,7 +245,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_One_Or_More_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -258,7 +258,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Zero_Or_More_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -271,7 +271,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_In_Range_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers none: factory arity storage only; Validate presence enforcement and the forbidden declared default of llr_17_env.7 are not exercised
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -285,7 +285,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Mandatory_With_Default_Violates_Precondition (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers llr_17_env.7
       pragma Unreferenced (T);
       --  Pre on the Integer Create_Environment_Variable overload that accepts Default:
       --    Pre => Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0
@@ -316,7 +316,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Add_Environment_Variable_Accepted (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Root   : constant Root_Cmd.Root_Command_Access :=
         Root_Cmd.New_Root_Command
@@ -334,7 +334,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Over_64_Entities_Registered_Without_Raise (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Batch_Count : constant Positive := 80;
       Root        : constant Root_Cmd.Root_Command_Access :=
@@ -356,7 +356,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Entity_Registration_Order_Preserved (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Sample_Count : constant Positive := 5;
       Root         : constant Root_Cmd.Root_Command_Access :=
@@ -409,7 +409,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-CE-001)
    procedure Test_Case_Differing_Alias_Same_Value_Is_No_Op (T : in out Env_Test) is
-      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2
+      --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV2"));
