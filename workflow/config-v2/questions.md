@@ -85,3 +85,10 @@ capabilities snapshotted into the help IR (test seam forces them), P5 pre-Run bu
 one shared constant. Approve?
 
 A9: approved (human ads checkpoint, 2026-10-11).
+
+## Q10 [orchestrator] — example / API usability checkpoint
+`36156c1`: defaults_demo (per-root Help_Layout / Suggestion_Policy, Terminal_Width, one-text
+rename through the translation callback + Compose_Identity) and help_styles_demo (per-root
+Help_Styles, plain palette, Error_Styles) migrated; example sources -gnatc OK (orchestrator re-run).
+
+A10: approved (human API checkpoint, 2026-10-11): reads naturally, continue.

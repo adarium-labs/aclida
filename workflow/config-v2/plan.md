@@ -9,8 +9,8 @@ this worktree (`~/.paseo/worktrees/17iq30tk/track2-config-v2`, workspace `wks_aa
 - [x] plan — oracle-passed (`946c306`; P1-P13 incl. P3 capabilities stored in the help document for colour tests, P5 builtin names before Run, P6 Suggestion_Count function removed, P13 .pot changes); integration (W3) merged into this branch `42f0ddf` before ads
 - [x] ads — oracle-passed (`00a9371`; 10 library specs -gnatc OK, trace-check-code 0 errors; human interface checkpoint 2026-10-11, A9)
 - [x] test-generation — oracle-passed (`6625c7c`; 89/91 test units -gnatc OK — the 2 seam bodies are implementation-owned per blueprint §6.10; trace-check 0 errors, the 6 previously uncovered LLRs now covered; elaboration review clean)
-- [ ] example — in-progress
-- [ ] implementation — todo
+- [x] example — oracle-passed (`36156c1`; example sources -gnatc OK, re-run by the orchestrator; human API checkpoint 2026-10-11, A10)
+- [ ] implementation — in-progress
 - [ ] prove — todo
 - [ ] validate — todo
 - [ ] review — todo
