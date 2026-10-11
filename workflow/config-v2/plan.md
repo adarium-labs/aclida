@@ -6,7 +6,7 @@ this worktree (`~/.paseo/worktrees/17iq30tk/track2-config-v2`, workspace `wks_aa
 
 - [x] architecture — oracle-passed (`0c7c250` + Help_Styles amendment `6273708`; human design gate 2026-10-11: A1 per-root records, A2 read the real built-in flags, A3 Compose_Identity, A4 Terminal_Width process-wide, A5 remove Max_Completion_Items, A6 ADR-0037 accepted with Help_Styles in scope)
 - [x] llr — oracle-passed (llr_19_config .5/.6/.7/.9 retired in place + FUNC-CONF-011/012/020/030 retired in legacy_dispositions; .1-.4/.8/.10/.11 amended; new .13 help palette / .14 error palette; llr_16_i18n.7 Compose_Identity; knock-on llr_9_val.5, llr_15_diagnostics.8, llr_16_i18n.4/.6, llr_12_help.15/.22, llr_13_help_topics.6, hlr_6_cli_env_config.3) — HUMAN GATE: LLR review
-- [ ] plan — todo
+- [ ] plan — in-progress
 - [ ] ads — todo
 - [ ] test-generation — todo
 - [ ] example — todo

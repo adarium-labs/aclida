@@ -67,3 +67,12 @@ process-wide mutable record in `Aclida.Defaults`) is IN SCOPE of this same featu
 consistently with A1 (per root, copied into the help document, or removed where the translation /
 renderer-v2 path already covers it — decided per field in the field table). — human design gate,
 2026-10-11
+
+## Q8 [orchestrator] — LLR gate
+The llr task (`55e011a`) amended llr_19_config (.1-.4, .8, .10, .11 rewritten / amended; .5 .6
+.7 .9 retired in place with FUNC-CONF-011/012/020/030 retired in legacy_dispositions; new .13,
+.14), hlr_6_cli_env_config.3, llr_9_val.5, llr_15_diagnostics.8, llr_16_i18n.4/.6 (+ new .7),
+llr_12_help.15/.22, llr_13_help_topics.6. Approve?
+
+A8: approved (human LLR gate, 2026-10-11), including the two proof obligations
+(llr_19_config.8, llr_16_i18n.7) for the prove task.
