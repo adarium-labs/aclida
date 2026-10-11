@@ -225,6 +225,8 @@ Aclida
     ├── Aclida.CLI.Commands
     │   └── Aclida.CLI.Commands.Root_Command  # Entry point (ADR-0013)
     │       # New_Root_Command, Run(), built-in help/version
+    │       # config-v2 (ADR-0037, proposed): owns the per-root Help_Layout and
+    │       # Suggestion_Policy; replaces the process-global Aclida.Defaults.Config
     │
     ├── Aclida.CLI.Context           # Execution context for handlers
     │   # Parsed arguments, options, flags, metadata

@@ -73,5 +73,19 @@ Read: `requirements/llr/llr_19_config.yaml`, `libs/cli/src/aclida-defaults.ads/.
 `docs/tech-specs/project-config-constants.md`, `docs/tech-specs/help-styles-defaults.md`, ADR-0016,
 ADR-0019, ADR-0030, ADR-0036, the i18n ADR(s) and `Aclida.CLI.I18n`.
 
-tech_spec_path: docs/tech-specs/unified-defaults-config.md (amendment; or a new
-docs/tech-specs/config-v2.md that the amendment points to — architect's choice)
+tech_spec_path: docs/tech-specs/config-v2.md
+
+## Architecture hand-over (2026-10-11)
+
+- Tech spec `docs/tech-specs/config-v2.md` (new; `unified-defaults-config.md` carries a dated
+  amendment banner pointing to it). ADR-0037 `docs/adr/0037-retire-global-defaults-config.md`
+  (Proposed). arc42: `03-building-blocks.md` (Root_Command owns the per-root records),
+  `06-shell-completion.md` (stale `Max_Completion_Items` sample).
+- Field table (§3): 5 wire (Indent, Definition_List_Gap, Width_Cap_Percent → per-root
+  `Help_Layout`; Max_Levenshtein_Distance, Max_Suggestions → per-root `Suggestion_Policy`),
+  1 keep (Terminal_Width → `Aclida.Defaults.Terminal_Width`), 34 remove (29 strings → i18n
+  seam + new `I18n.Compose_Identity`; Option_Width, Max_Error_Length, Max_Substitutions,
+  Max_Completion_Items; Max_String_Length → Alire capacity `Max_Suggestion_Input_Length`).
+- Count correction: the record has 40 fields, 13 consumed, so 27 not consumed (not 28).
+- Open questions Q1–Q5 in `questions.md`. The spec is written under the recommended answers.
+  The llr task must not start before the gate answers Q1 (it changes .2/.3/.8).
