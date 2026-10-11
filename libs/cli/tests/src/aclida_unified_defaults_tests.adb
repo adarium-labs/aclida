@@ -374,8 +374,6 @@ package body Aclida_Unified_Defaults_Tests is
          "The deprecated annotation label must come from Config.Deprecated_Label");
    end Test_Config_Deprecated_Label_Reaches_Help;
 
-   --  Consumer: the built-in help description must come from Config.
-   --  @relation(FUNC-CONF-051)
    --  Consumer: the built-in help description must come from Config.  Mutates
    --  the package-global Config and restores the whole record on every path.
    --  @relation(FUNC-CONF-051)
