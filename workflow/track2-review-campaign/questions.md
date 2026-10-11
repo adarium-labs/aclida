@@ -997,3 +997,27 @@ several LLRs with NO test (trace-check requires complete coverage).
 - A37 (human): write the missing tests (a targeted test batch R2-T after R2c, W3 rule: a failing
   new test = code defect reported; llr_7_exit_codes.12 needs a cross-backend comparison, to be
   checked in run-all-backends).
+
+## R2c results (orchestrator, 2026-10-11) — ANSWERED (A38-A41)
+
+R2c (Opus full re-audit) samples: C SHIPS (0/32 wrong), D SHIPS (0/34); A 30/30 precise on its
+own files but llr_8_parse.7's only remaining carriers (25 routines of
+`aclida_delimiter_dispatch_tests.adb`, outside the four groups) do not create the
+sub-command-vs-positional conflict; B 3/30 wrong (two completion tests on llr_20_shell.28, an enum
+count on llr_3_hooks.4) — sent back to the R2c-B worker. Statements left with no honest test:
+llr_8_parse.15, llr_20_shell.32, llr_21_command_ir_json_dump.10 (B); llr_17_env.12/.13/.16/.17/.25
+(C); llr_6_execution_context_narrow.4/.11, llr_7_exit_codes.12 (D); llr_8_parse.7 (A finding).
+Suspected code defect: `Split_By_Delimiter ("")` returns no value vs llr_8_parse.49.
+Orchestrator rulings: B's 3 tags fixed by its worker; delimiter_dispatch .7 tags and the .49 check
+go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is implemented by).
+- A38 (human, 2026-10-11): `--version` is ROOT-ONLY — amend llr_8_parse.15 (`--help` global,
+  `--version` root-only, matching the code and llr_21_command_ir_json_dump.18/.20); R2-T tests
+  user-declared root global flags and `--help` before / after nested subcommands.
+- A39 (human): llr_20_shell.32 — ADD the API: application-registered shell backends; a new feature
+  (design episode: architecture → ADR, human gate → chain), scheduled after R2.
+- A40 (human): llr_6_execution_context_narrow.4 — negative compile probe (removed
+  `Get_Option (Ctx, Name)` must not compile), run by run-all-backends, trace tag on a companion
+  AUnit test (A6 precedent).
+- A41 (human): extend R2 with a SAMPLED audit (Terra) of the routine-level tags of the files
+  outside the four groups (config-v2 files excluded); only files above 5 % wrong get a full
+  Opus R2c pass.
