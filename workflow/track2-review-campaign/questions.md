@@ -956,3 +956,17 @@ RRF-3 (`positional_args_demo` shell-integration test fails in a fresh worktree).
   A33 (human): Q1 A per-root records; Q2 read the real built-in flags; Q3-Q5 as recommended
   (add Compose_Identity, Terminal_Width process-wide, remove Max_Completion_Items); ADR-0037
   APPROVED, and `Help_Styles` brought INTO the same feature (consistent with Q1 A).
+
+## W3-RC2 re-review (orchestrator, 2026-10-11) — ANSWERED (A34)
+
+Q34 — W3-RC2 (`ba2845a`, Last_Wins validates replaced values) re-review DO NOT SHIP:
+RC2-001 (P1) the new pre-reset `Args.Validate` lacks the `Run_Conversion_Failed` guard of step
+7.6d (a partly-converted earlier occurrence can get a second `invalid-value`); RC2-002 (P1) it
+adds a new instance of validation failure signalled by a caught `Constraint_Error`
+(exception-as-control-flow, CONOPS §7.1; same pattern as step 7.6d and the typed `Validate`
+overrides — the Track 3 X3 item); RC2-003 (P2) no positive custom-validator case.
+- A34 (human, 2026-10-11): REFACTOR NOW — validation returns an explicit result consumed by
+  both step 7.4 (Last_Wins) and step 7.6d; the typed `Validate` overrides stop raising
+  `Constraint_Error` for a validation failure; genuinely unexpected exceptions still
+  propagate. Plus RC2-001 guard + regression test and RC2-003 positive test (W3-RC3). The
+  conversion channel (also `Constraint_Error`-based) stays for Track 3 X3.
