@@ -557,7 +557,7 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-004)
    --  Hook_Result shall have exactly 3 enumeration values
    procedure Test_Hook_Result_Enumerations (T : in out Hooks_Test) is
-      --@covers llr_3_hooks.4
+      --@covers none: counts the three Hook_Result literals only; no hook runs, so the result propagation of llr_3_hooks.4 is not exercised
       pragma Unreferenced (T);
       Count : constant Natural :=
         Hks.Hook_Result'Pos (Hks.Hook_Result'Last) - Hks.Hook_Result'Pos (Hks.Hook_Result'First) + 1;

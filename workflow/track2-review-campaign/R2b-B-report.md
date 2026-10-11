@@ -685,3 +685,5 @@ llr_8_parse.yaml:283: [ERROR E-TRACE-UNCOVERED] LLR node 'llr_8_parse.15' declar
 ```
 
 `gmake signoff` / `requirements/signoffs.yaml` were not run or written.
+
+R2c-B follow-up (Terra sample of `d0fa797`, 3 wrong tags): `Test_Provider_Invoked_For_Option_Value` and `Test_Value_Hint_For_Option_Value` (completion) `llr_20_shell.28` → `none:` (`.28` states only the `Allow_Values` fallback with no provider and no hint; providers/hints are review-verified `.35`/`.36`, no other `llr_20_shell.*` fits); `Test_Hook_Result_Enumerations` (hooks) `llr_3_hooks.4` → `none:` (counts the literals only). The other 24 routines tagged `llr_20_shell.28`/`.29` and the 8 tagged `llr_3_hooks.4` were re-checked clause by clause and kept. `none:` total 156 → 159; `gmake test` cli 2067 / 0 / 0 (unchanged); `gmake trace-check` still exactly the 3 listed uncovered statements (no new one).

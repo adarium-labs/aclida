@@ -786,7 +786,7 @@ package body Aclida_Completion_Tests is
    end Visibility_Lookup;
 
    procedure Test_Provider_Invoked_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28
+      --@covers none: provider-backed ordinary option-value completion; no test-verified statement (llr_20_shell.28 states only the Allow_Values fallback when there is no provider and no hint; providers are review-verified, llr_20_shell.35)
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -815,7 +815,7 @@ package body Aclida_Completion_Tests is
    end Test_Provider_Invoked_For_Option_Value;
 
    procedure Test_Value_Hint_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28
+      --@covers none: File_Path value-hint directive for an ordinary option value; no test-verified statement (llr_20_shell.28 states only the Allow_Values fallback when there is no provider and no hint; value hints are review-verified, llr_20_shell.36)
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
