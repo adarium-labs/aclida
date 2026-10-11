@@ -23,6 +23,7 @@ with Aclida.CLI.Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Containers.String_Vectors;
 with Aclida.Defaults;
 
 package body Aclida_Root_Command_Tests is
@@ -72,11 +73,14 @@ package body Aclida_Root_Command_Tests is
       return Ada.Strings.Fixed.Index (Source, Pattern) > 0;
    end Contains;
 
-   --  Sample handler for testing
+   --  Sample handler for testing; counts invocations so a test can prove
+   --  that a registered handler is actually dispatched by Run.
+   Sample_Handler_Calls : Natural := 0;
+
    procedure Sample_Handler (Ctx : in out Aclida.CLI.Context.Execution_Context) is
       pragma Unreferenced (Ctx);
    begin
-      null;
+      Sample_Handler_Calls := Sample_Handler_Calls + 1;
    end Sample_Handler;
 
    ---------------------------------------------------------------------------
@@ -863,24 +867,32 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Root_Handler (T : in out Root_Command_Test) is
-      --@covers llr_12_help.9 llr_12_help.10
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: handler dispatch is governed by the review-verified
+      --  llr_1_cmd.9, which a test may not cite; this pins that a root handler
+      --  registered through Set_Handler is actually invoked by Run
       pragma Unreferenced (T);
-      R : constant Root.Root_Command_Access :=
+      R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
+      Argv : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector;
+      Code : Root.Exit_Code;
    begin
-      --  Just test that it doesn't raise an exception
       Root.Set_Handler (R, Sample_Handler'Access);
-      Assert (True, "Setting root handler should succeed");
+      Sample_Handler_Calls := 0;
+      Code := Root.Run (R, Argv);
+      Assert (Code = Root.Exit_Success, "Run with a root handler must exit successfully");
+      Assert (Sample_Handler_Calls = 1, "The registered root handler must be invoked exactly once");
    end Test_Set_Root_Handler;
 
    procedure Test_Set_Subcommand_Handler (T : in out Root_Command_Test) is
-      --@covers llr_12_help.9 llr_12_help.10
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: handler dispatch is governed by the review-verified
+      --  llr_1_cmd.9, which a test may not cite; this pins that a subcommand
+      --  handler registered through Set_Handler is actually invoked by Run
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access :=
+      R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Sub : Cmd.Command := Cmd.Make_Command (To_String_Type ("cmd"), To_String_Type ("A command"));
+      Sub  : Cmd.Command := Cmd.Make_Command (To_String_Type ("cmd"), To_String_Type ("A command"));
+      Argv : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector;
+      Code : Root.Exit_Code;
    begin
       Root.Add_Subcommand (R, Sub);
       declare
@@ -888,7 +900,11 @@ package body Aclida_Root_Command_Tests is
       begin
          Assert (Sub_Id /= Cmd.No_Command, "Should find subcommand");
          Root.Set_Handler (R, Cmd.Command_Id (Sub_Id), Sample_Handler'Access);
-         Assert (True, "Setting subcommand handler should succeed");
+         Sample_Handler_Calls := 0;
+         Aclida.Containers.String_Vectors.Append (Argv, To_String_Type ("cmd"));
+         Code := Root.Run (R, Argv);
+         Assert (Code = Root.Exit_Success, "Run of a subcommand with a handler must exit successfully");
+         Assert (Sample_Handler_Calls = 1, "The registered subcommand handler must be invoked exactly once");
       end;
    end Test_Set_Subcommand_Handler;
 

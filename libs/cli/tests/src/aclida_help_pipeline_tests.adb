@@ -93,6 +93,22 @@ package body Aclida_Help_Pipeline_Tests is
       return Ada.Strings.Fixed.Index (Source, Pattern) > 0;
    end Contains;
 
+   --  Spec llr_12_help.15: every rendered line fits Width, except a single
+   --  word wider than Width, which is emitted unbroken on its own line.
+   function Line_Fits_Width (Line : String; Width : Positive) return Boolean is
+      First : Natural := Line'First;
+      Last  : Natural := Line'Last;
+   begin
+      while First <= Last and then Line (First) = ' ' loop
+         First := First + 1;
+      end loop;
+      while Last >= First and then Line (Last) = ' ' loop
+         Last := Last - 1;
+      end loop;
+      return (Last - First + 1) <= Width
+        or else Ada.Strings.Fixed.Index (Line (First .. Last), String'(" ")) = 0;
+   end Line_Fits_Width;
+
    ---------------------------------------------------------------------------
    --  Package-level renderer functions for tests that install custom renderers.
    --  These MUST be at library level because Help.Renderer_Func is an
@@ -357,8 +373,11 @@ package body Aclida_Help_Pipeline_Tests is
                else
                   Len := Pos - Start;
                end if;
-               --  Loose check: no line longer than 80 chars (accommodates single-token overrun).
-               Assert (Len <= 80, "No output line should exceed double the width (single-token exception not > 80)");
+               --  Spec check: no line longer than the width, except a single
+               --  word wider than 40 emitted unbroken (llr_12_help.15).
+               Assert
+                 (Len = 0 or else Line_Fits_Width (Text (Start .. Start + Len - 1), 40),
+                  "No output line should exceed the width (single-token exception only)");
                Start := Pos + 1;
                Len := 0;
             end if;
@@ -758,7 +777,9 @@ package body Aclida_Help_Pipeline_Tests is
             else
                Len := Pos - Start;
             end if;
-            Assert (Len <= 80, "No line in narrow-width output should exceed double the width");
+            Assert
+              (Len = 0 or else Line_Fits_Width (Output (Start .. Start + Len - 1), 40),
+               "No line in narrow-width output should exceed the width (single-token exception only)");
             Start := Pos + 1;
             Len := 0;
          end if;
@@ -786,9 +807,19 @@ package body Aclida_Help_Pipeline_Tests is
    begin
       Root.Set_Section_Order (R, Order);
       declare
-         Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Output          : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
+         Pos_Usage       : constant Natural := Ada.Strings.Fixed.Index (Output, String'("Usage: testapp"));
+         Pos_Header      : constant Natural :=
+           Ada.Strings.Fixed.Index (Output, String'("A test application for help pipeline tests"));
+         Pos_Description : constant Natural :=
+           Ada.Strings.Fixed.Index (Output, String'("Extended help pipeline test description"));
       begin
-         Assert (Output'Length > 0, "Generate_Help after Set_Section_Order must produce non-empty output");
+         Assert
+           (Pos_Usage > 0 and then Pos_Header > 0 and then Pos_Description > 0,
+            "Generate_Help after Set_Section_Order must render usage, header and description");
+         Assert
+           (Pos_Usage < Pos_Header and then Pos_Header < Pos_Description,
+            "Set_Section_Order must place the header before the description in the requested order");
       end;
    end Test_Generate_Help_Custom_Order_Reflected;
 

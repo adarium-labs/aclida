@@ -252,19 +252,26 @@ package body Aclida_Error_Tests is
    end Test_With_Command_Path_Modifier;
 
    procedure Test_Help_Hint_Toggle (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: With_Help_Hint is a retained no-op in the formatter; the
+      --  test pins its only observable effect (the Show_Help_Hint field) and
+      --  the unchanged rendering (API decision, not a requirement)
       pragma Unreferenced (T);
       Err               : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test"));
       No_Hint           : constant CLI_Error := With_Help_Hint (Err, False);
+      Re_Enabled        : constant CLI_Error := With_Help_Hint (No_Hint, True);
       Formatted_With    : constant String := As_UTF_8 (Format_Error (Err));
       Formatted_Without : constant String := As_UTF_8 (Format_Error (No_Hint));
    begin
+      --  Observable effect of the toggle: it flips the record field.
+      Assert (Err.Show_Help_Hint, "errors default to Show_Help_Hint = True");
+      Assert (not No_Hint.Show_Help_Hint, "With_Help_Hint (False) must clear Show_Help_Hint");
+      Assert (Re_Enabled.Show_Help_Hint, "With_Help_Hint (True) must set Show_Help_Hint");
       --  The formatter no longer appends a "Use --help" hint: the message
       --  states the failure only, whatever the toggle says.
       Assert (Formatted_With = "error: Test", "Default formatting should be 'error: Test', got: " & Formatted_With);
       Assert
-        (Formatted_Without = "error: Test",
-         "Disabled hint formatting should be 'error: Test', got: " & Formatted_Without);
+        (Formatted_Without = Formatted_With,
+         "The formatter must ignore Show_Help_Hint and render identically, got: " & Formatted_Without);
    end Test_Help_Hint_Toggle;
 
    ---------------------------------------------------------------------------
