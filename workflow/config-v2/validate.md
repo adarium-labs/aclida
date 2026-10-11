@@ -137,3 +137,50 @@ merge. Current statuses:
 `gmake report` prints `obligations: 7 of 19 need human review`. These are the global
 review obligations (REVIEW rows in `reports/report/src/traceability.md`), not
 config-v2 code failures; they are the human acceptance the merge decision rests on.
+
+## Re-run after implementation follow-up
+
+Implementation follow-up worker, date 2026-10-12, branch `track2/config-v2`. The two
+implementation-owned failures (step 5 format drift, step 7 `.pot` drift) are fixed;
+the previously green gates were re-run to confirm no regression. Fix commits:
+
+- `61e2c18` — `style(cli): apply gnatformat to config-v2 touched sources`
+- `50c7704` — `chore(i18n): regenerate po/aclida_cli.pot source references`
+
+| # | Command | Exit | Counts / key output | Verdict |
+|---|---------|------|---------------------|---------|
+| 5 | `gmake format && git diff --exit-code` | 0 | no rewrite on re-run; working tree clean | PASS |
+| 7 | `tools/i18n_extract/scripts/regen_pot.sh --check --no-build` | 0 | `libs/cli/po/aclida_cli.pot is up to date` (228 framework entries, 30 application-catalogue sites) | PASS |
+| 1 | `cd libs/cli && alr build` | 0 | Success 10.46 s; zero compiler messages from `src/` (only pre-existing `shared.gpr:3:09` project-load warning) | PASS |
+| 2 | `gmake test` | 0 | cli 2113/2113, docgen 311/311, style 182/182, reflow 87/87, common 90/90, aclida_terminal 28/28; all Failed Assertions 0 / Unexpected Errors 0 | PASS |
+| 6b | `gmake trace-check` | 0 | 52 file(s): 0 error(s), 0 warning(s) | PASS |
+
+### Step 5 — format drift resolved
+
+`gmake format` rewrote 19 tracked files (the same set the first validate run listed:
+17 shown by `git diff -w`, plus the two missing-final-newline files
+`aclida-defaults.adb` and `aclida-cli-suggestions.adb`). The change was verified
+whitespace/newline-only with a token check: after removing all whitespace, every file
+is byte-identical to its `HEAD` version, and the ordered sequence of Ada string
+literals is unchanged (guards against whitespace edits inside string contents). No
+semantic change, so the whole formatted set was committed in `61e2c18`. A second
+`gmake format` is a no-op and `git diff --exit-code` is 0.
+
+### Step 7 — `.pot` drift resolved
+
+Regenerated with `tools/i18n_extract/scripts/regen_pot.sh --no-build`, committed in
+`50c7704`. The diff is 141 added / 141 removed lines and every changed line is a `#:`
+source-reference line (including the `#  #:` commented reference blocks); no `msgid`,
+`msgstr` or `msgctxt` line changes. After the format commit the line shifts span
+`aclida-cli-help.adb`, `aclida-cli-help-builder.adb`, `aclida-cli-help-renderer.adb`,
+`aclida-cli-help-list_layout.adb`, `aclida-cli-errors.adb` and
+`aclida-cli-commands-root_command.adb` (the first validate run saw only the
+`aclida-cli-help.adb` shift because that run predated the format commit).
+`--check --no-build` now exits 0.
+
+### Verdict
+
+Both implementation-owned failures are fixed and all five recorded gates are green.
+Steps 1b, 3, 4a/4b, 6a, 6c, 8, 9 and 10 were not re-run here (they were green on the
+first pass and the only source change since was whitespace reflow plus `.pot` comment
+lines); the implementation follow-up is complete.
