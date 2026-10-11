@@ -57,14 +57,17 @@ is
    --  Measure Definition Width  @relation(FUNC-HELP-001)
    --
    --  Compute the natural maximum left-column width for the given definition
-   --  list, capped at Percent_Of (Width, 40) to avoid pathological cases.
+   --  list, capped at Percent_Of (Width, Cap_Percent) to avoid pathological
+   --  cases.
    --
-   --  @param Entries  The definition list to measure
-   --  @param Width    Target rendering width (total)
-   --  @return         Natural left-column width (<= Width)
+   --  @param Entries     The definition list to measure
+   --  @param Width       Target rendering width (total)
+   --  @param Cap_Percent The left-column cap, as a percent of Width
+   --  @return            Natural left-column width (<= Width)
    ---------------------------------------------------------------------------
 
-   function Measure_Definition_Width (Entries : Definition_List; Width : Positive) return Natural
+   function Measure_Definition_Width
+     (Entries : Definition_List; Width : Positive; Cap_Percent : Help_Cap_Percent) return Natural
    with Post => Measure_Definition_Width'Result <= Width;
    --  @relation(FUNC-HELP-001)
 
@@ -84,12 +87,18 @@ is
    --  @param Entries     The definition list to render
    --  @param Left_Width  Measured left-column width (from Measure_Definition_Width)
    --  @param Total_Width Target total rendering width
-   --  @param Indent      Leading indent spaces (default 2)
+   --  @param Context     The document's layout, palette and capabilities
+   --  @param Indent      Leading indent spaces (callers nest as a multiple of
+   --                     Context.Layout.Indent)
    --  @return            Rendered text as String_Type (includes trailing LF)
    ---------------------------------------------------------------------------
 
    function Render_Definition_List
-     (Entries : Definition_List; Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2) return String_Type
+     (Entries     : Definition_List;
+      Left_Width  : Natural;
+      Total_Width : Positive;
+      Context     : Rendering_Context;
+      Indent      : Natural) return String_Type
    with Side_Effects;
    --  Side_Effects: styles through the detecting Aclida.Style.Render form
    --  (capability and background-detection caches, KI-039); SPARK code calls

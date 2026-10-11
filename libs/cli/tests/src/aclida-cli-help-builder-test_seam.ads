@@ -39,6 +39,9 @@
 --  Thread Safety: Not applicable
 --  SPARK Status: Not applicable (test seam, SPARK_Mode => Off)
 
+with Aclida.CLI.Commands.Root_Command;
+with Termicap.Capabilities;
+
 package Aclida.CLI.Help.Builder.Test_Seam
   with SPARK_Mode => Off
 is
@@ -103,5 +106,35 @@ is
    --  A build, normal or raising, must leave it back at its baseline
    --  (llr_12_help.29).
    function Live_Builder_Allocation_Count return Natural;
+
+   ---------------------------------------------------------------------------
+   --  Build + render with explicit terminal capabilities (plan P3)
+   ---------------------------------------------------------------------------
+
+   --  Build + render like Root_Command.Generate_Help, with explicit terminal
+   --  capabilities (no translator activation).  Test project only; calls the
+   --  private Build_Help_Document_With_Capabilities.
+   --
+   --  @param Root_Cmd The root command (built for Root_Id, empty path)
+   --  @param Width    Target rendering width
+   --  @param Caps     The capabilities to build and style with
+   --  @return The rendered help text
+   function Generate_Help_With_Capabilities
+     (Root_Cmd : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+      Width    : Positive;
+      Caps     : Termicap.Capabilities.Terminal_Capabilities) return String_Type;
+
+   --  Build a help document for the root command with explicit terminal
+   --  capabilities.
+   --
+   --  @param Root_Cmd The root command
+   --  @param Width    Target rendering width
+   --  @param Caps     The capabilities to snapshot and style with
+   --  @param Document The object to fill
+   procedure Build_With_Capabilities
+     (Root_Cmd : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+      Width    : Positive;
+      Caps     : Termicap.Capabilities.Terminal_Capabilities;
+      Document : in out Aclida.CLI.Help.Help_Document);
 
 end Aclida.CLI.Help.Builder.Test_Seam;

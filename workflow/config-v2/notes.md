@@ -139,3 +139,65 @@ For the orchestrator:
   - The `.pot` gains the formerly dynamic msgids; TS §8.6 said "no change" (P13).
 - **Follow-up after RC3 (not this feature):** the stale `Max_Distance` comment in
   `aclida-cli-types-constrained-enumerations.adb:873`.
+
+## ADS hand-over (2026-10-11)
+
+Oracle re-run by the ads task: `alr build --stop-after=generation` regenerated
+`config/aclida_cli_config.ads` with `Max_Suggestion_Input_Length` (16 .. 4096, default 256); every
+spec below passes `alr exec -- gprbuild … -c -u -gnatc`; `gmake trace-check-code` reports
+`52 file(s): 0 error(s), 0 warning(s)` (every `implemented_by` of §1 resolved).
+
+Files changed and their interface:
+
+- `libs/cli/alire.toml` — adds `Max_Suggestion_Input_Length` to `[configuration.variables]`.
+- `libs/cli/src/aclida-defaults.ads` — keeps `Terminal_Width_Mode`, `Terminal_Width_Config`,
+  `Default_Terminal_Width`, the new `Terminal_Width` variable, `Default_Indent` (2),
+  `Default_Column_Gap` (2), `Default_Left_Column_Cap_Percent` (40), `Default_Wide_Terminal_Width`,
+  `Resolved_Terminal_Width`, `Default_Max_Levenshtein_Distance` (3), `Default_Max_Suggestions` (3)
+  and the exit codes. Deletes `Defaults_Category`, `Default_Option_Width`, the 20 help-text
+  functions, `Default_Max_Error_Length` / `Default_Max_Substitutions` / `Default_Max_String_Length`,
+  the 5 `Msg_*_Default`, `Default_Max_Completion_Items`, the 4 `Builtin_*_Default`,
+  `String_Default_Func`, `Defaults_Configuration`, `Config`, `Help_Styles_Configuration`,
+  `Default_Help_Styles`, `Help_Styles`. Renames `Default_Definition_List_Gap` →
+  `Default_Column_Gap`, `Default_Width_Cap_Percent` → `Default_Left_Column_Cap_Percent`.
+- `libs/cli/src/aclida-cli-suggestions.ads` — `SPARK_Mode`; declares `Suggestion_Distance`
+  (0 .. 8), `Suggestion_Count` (0 .. 16), `Suggestion_Policy`, `Default_Suggestion_Policy`; the
+  expression functions `Has_Suggestions` / `Best_Suggestion`; `Suggest_Command` / `Suggest_Option`
+  gain a `Policy` parameter and a `Post` (result First = 1, Length ≤ `Policy.Max_Count`) tagged
+  `--@covers llr_19_config.8`. Deletes `Max_Distance`, `Max_Suggestions`, `Max_String_Length` and
+  the function `Suggestion_Count`.
+- `libs/cli/src/aclida-cli-help.ads` — declares `Help_Indent` (0 .. 16), `Help_Column_Gap`
+  (1 .. 8), `Help_Cap_Percent` (10 .. 90), `Help_Layout`, `Default_Help_Layout`, `Help_Styles`
+  (13 roles), `Default_Help_Styles`, `Layout_Of` / `Styles_Of`; `Get_Arity_Description` gains a
+  `Required_Marker` parameter defaulting to `Default_Help_Styles.Required_Marker`; private
+  `Help_Document_IR` gains `Layout` / `Styles` / `Caps`, plus `Rendering_Context`, `Context_Of`
+  and the caps-explicit `Arity_Description`.
+- `libs/cli/src/aclida-cli-help-list_layout.ads` — `Measure_Definition_Width` gains
+  `Cap_Percent` (no default); `Render_Definition_List` takes `Context : Rendering_Context` and a
+  mandatory `Indent`.
+- `libs/cli/src/aclida-cli-help-renderer.ads` — header doc only (layout / palette / capabilities
+  come from the document).
+- `libs/cli/src/aclida-cli-help-builder.ads` — doc + private
+  `Build_Help_Document_With_Capabilities (…; Caps; Document)`.
+- `libs/cli/src/aclida-cli-i18n.ads` — visible `Compose_Identity` with the `Post` tagged
+  `--@covers llr_16_i18n.7`; private `Token_Scan` and `Scan_Token` with its `Post`, same tag.
+- `libs/cli/src/aclida-cli-errors.ads` — declares `Error_Styles` (4 roles) and
+  `Default_Error_Styles`; `Format_Error_Color` / `Format_Suggestions` gain a `Styles` parameter
+  defaulting to `Default_Error_Styles`; `Max_Error_Suggestions` now reads
+  `Aclida.Defaults.Default_Max_Suggestions`. Deletes `Max_Display_Suggestions`,
+  `Max_Error_Length`, `Max_Substitutions`.
+- `libs/cli/src/aclida-cli-completion.ads` — drops the `Aclida.Defaults` with and
+  `Max_Completion_Items`; header records the absence of a candidate cap.
+- `libs/cli/src/aclida-cli-commands-root_command.ads` — adds `with Aclida.CLI.Suggestions`;
+  `Set_/Get_Help_Layout`, `Set_/Get_Help_Styles`, `Set_/Get_Suggestion_Policy`; the P5
+  `Builtin_Help_Long_Name` / `Builtin_Version_Long_Name`; private fields `Help_Layout_Setting`,
+  `Help_Style_Palette`, `Suggestion_Settings`; `New_Root_Command` doc and the
+  `Aclida.Defaults.Config.Terminal_Width` comment fixed.
+- `libs/cli/tests/src/aclida-cli-help-test_seam.ads` — `Measure_Layout_Fixture` gains
+  `Cap_Percent`; `Render_Layout_Fixture` takes `Layout : Help_Layout := Default_Help_Layout`.
+- `libs/cli/tests/src/aclida-cli-help-builder-test_seam.ads` — adds
+  `Generate_Help_With_Capabilities` and `Build_With_Capabilities` (explicit `Caps`).
+
+Notes for the downstream tasks: P11's "`Aclida.CLI.I18n.Compose_Identity` On" is expressed as the
+contract only; the package carries no package-level `SPARK_Mode` aspect today, as §3.8 specifies.
+Bodies are stale and expected to fail to build until `implementation`.

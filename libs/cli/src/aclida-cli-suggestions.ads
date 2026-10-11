@@ -13,11 +13,12 @@
 --  edit distance. When a user enters an unknown command or option, this
 --  module finds close matches from the valid set and suggests corrections.
 --
---  Per FUNC-VAL-004, suggestions are returned for matches with Levenshtein @relation(FUNC-VAL-004)
---  distance <= 3, with up to 3 closest matches returned.
+--  Per the root command's Suggestion_Policy, candidates are kept when their
+--  case-insensitive edit distance does not exceed the policy's maximum
+--  distance and at most the policy's maximum count is returned.
 --
 --  Requirements Coverage:
---    - FUNC-VAL-004: Typo correction using Levenshtein distance (distance <= 3) @relation(FUNC-VAL-004)
+--    - FUNC-VAL-004: Typo correction using Levenshtein distance @relation(FUNC-VAL-004)
 --
 --  Usage example:
 --    Valid_Commands : constant String_Array := ("commit", "status", "push");
@@ -28,16 +29,31 @@
 with String_Types; use String_Types;
 with Aclida.Defaults;
 
-package Aclida.CLI.Suggestions is
+package Aclida.CLI.Suggestions
+  with SPARK_Mode
+is
 
-   --  Maximum edit distance for a suggestion to be considered relevant
-   Max_Distance : constant Natural := Aclida.Defaults.Config.Max_Levenshtein_Distance;
+   ---------------------------------------------------------------------------
+   --  Suggestion Policy  @relation(FUNC-CONF-021)
+   ---------------------------------------------------------------------------
 
-   --  Maximum number of suggestions to return
-   Max_Suggestions : constant Natural := Aclida.Defaults.Default_Max_Suggestions;
+   --  Maximum edit distance a policy can keep: no policy can keep a candidate
+   --  beyond this bound, and Edit_Distance uses it as its length pre-filter.
+   subtype Suggestion_Distance is Natural range 0 .. 8;
 
-   --  Maximum string length supported for distance calculation
-   Max_String_Length : constant Positive := Aclida.Defaults.Config.Max_String_Length;
+   --  Maximum number of suggestions a policy can return.
+   subtype Suggestion_Count is Natural range 0 .. 16;
+
+   --  Per-root tuning of the suggestion engine: the largest edit distance a
+   --  candidate may have (0 disables suggestions entirely) and the largest
+   --  number of candidates returned.
+   type Suggestion_Policy is record
+      Max_Distance : Suggestion_Distance := Aclida.Defaults.Default_Max_Levenshtein_Distance;
+      Max_Count    : Suggestion_Count    := Aclida.Defaults.Default_Max_Suggestions;
+   end record;
+
+   --  The framework default policy: distance 3, at most 3 candidates.
+   Default_Suggestion_Policy : constant Suggestion_Policy := (others => <>);
 
    ---------------------------------------------------------------------------
    --  Types
@@ -63,6 +79,8 @@ package Aclida.CLI.Suggestions is
    ---------------------------------------------------------------------------
 
    --  Calculate Levenshtein edit distance between two strings.
+   --  Inputs longer than Suggestion_Distance'Last are rejected by the
+   --  length pre-filter before any distance is computed.
    --  @param Left First string
    --  @param Right Second string
    --  @return Edit distance (0 = identical, higher = more different)
@@ -75,43 +93,61 @@ package Aclida.CLI.Suggestions is
    function Edit_Distance_Case_Insensitive (Left, Right : String_Type) return Natural;
 
    ---------------------------------------------------------------------------
-   --  Command Suggestions
-   ---------------------------------------------------------------------------
-
-   --  Find suggestions for a misspelled command.
-   --  @param Input The misspelled command entered by user
-   --  @param Valid_Commands Array of valid command names
-   --  @return Array of up to Max_Suggestions closest matches with distance <= Max_Distance
-   function Suggest_Command (Input : String_Type; Valid_Commands : String_Array) return Suggestion_Array;
-
-   ---------------------------------------------------------------------------
-   --  Option Suggestions
-   ---------------------------------------------------------------------------
-
-   --  Find suggestions for a misspelled option.
-   --  Handles both short (-v) and long (--verbose) option formats.
-   --  @param Input The misspelled option entered by user
-   --  @param Valid_Options Array of valid option names (with prefixes)
-   --  @return Array of up to Max_Suggestions closest matches with distance <= Max_Distance
-   function Suggest_Option (Input : String_Type; Valid_Options : String_Array) return Suggestion_Array;
-
-   ---------------------------------------------------------------------------
    --  Utility Functions
    ---------------------------------------------------------------------------
 
    --  Check if any suggestions were found.
    --  @param Suggestions Array of suggestions to check
    --  @return True if at least one valid suggestion exists
-   function Has_Suggestions (Suggestions : Suggestion_Array) return Boolean;
-
-   --  Get the count of valid suggestions in an array.
-   --  @param Suggestions Array of suggestions to count
-   --  @return Number of suggestions with distance <= Max_Distance
-   function Suggestion_Count (Suggestions : Suggestion_Array) return Natural;
+   function Has_Suggestions (Suggestions : Suggestion_Array) return Boolean is (Suggestions'Length > 0);
 
    --  Get the best (closest) suggestion if available.
-   --  @param Suggestions Array of suggestions
+   --  @param Suggestions Array of suggestions, ordered nearest first
    --  @return Best suggestion or No_Suggestion if none found
-   function Best_Suggestion (Suggestions : Suggestion_Array) return Suggestion;
+   function Best_Suggestion (Suggestions : Suggestion_Array) return Suggestion
+   is (if Suggestions'Length > 0 then Suggestions (Suggestions'First) else No_Suggestion);
+
+   ---------------------------------------------------------------------------
+   --  Command Suggestions
+   ---------------------------------------------------------------------------
+
+   --  Find suggestions for a misspelled command.
+   --
+   --  A candidate is kept when its case-insensitive edit distance does not
+   --  exceed min (Policy.Max_Distance, max (1, Input'Length / 3)).  A
+   --  Max_Distance of 0 yields an empty result.  The result is ordered
+   --  nearest first, then by name, deduplicated, indexed from 1, and every
+   --  element is a kept candidate; at most Policy.Max_Count are returned.
+   --
+   --  @param Input          The misspelled command entered by user
+   --  @param Valid_Commands Array of valid command names
+   --  @param Policy         The suggestion policy (defaults to Default_Suggestion_Policy)
+   --  @return Array of at most Policy.Max_Count closest matches
+   function Suggest_Command
+     (Input : String_Type; Valid_Commands : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
+      return Suggestion_Array
+   with
+     --@covers llr_19_config.8
+     Post => Suggest_Command'Result'First = 1 and then Suggest_Command'Result'Length <= Policy.Max_Count;
+
+   ---------------------------------------------------------------------------
+   --  Option Suggestions
+   ---------------------------------------------------------------------------
+
+   --  Find suggestions for a misspelled option.
+   --
+   --  Handles both short (-v) and long (--verbose) option formats, with the
+   --  same distance and count rules as Suggest_Command.
+   --
+   --  @param Input         The misspelled option entered by user
+   --  @param Valid_Options Array of valid option names (with prefixes)
+   --  @param Policy        The suggestion policy (defaults to Default_Suggestion_Policy)
+   --  @return Array of at most Policy.Max_Count closest matches
+   function Suggest_Option
+     (Input : String_Type; Valid_Options : String_Array; Policy : Suggestion_Policy := Default_Suggestion_Policy)
+      return Suggestion_Array
+   with
+     --@covers llr_19_config.8
+     Post => Suggest_Option'Result'First = 1 and then Suggest_Option'Result'Length <= Policy.Max_Count;
 
 end Aclida.CLI.Suggestions;
