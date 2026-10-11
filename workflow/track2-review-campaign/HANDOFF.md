@@ -258,3 +258,11 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   `R2-A41-audit-packet.md`, output `R2-A41-review.json` (uncommitted, in `track2-r2`).
 - Then: FULL-PASS files → Opus R2c pass; merge `track2/r2-t` into `track2/r2-retag`; Terra review
   of R2-T diff; merge R2 into integration after config-v2.
+- A41 Terra sample (`R2-A41-review.json`, uncommitted in `track2-r2`): 85/206 sampled routines
+  wrong (41 %), 24/30 files FULL-PASS. delimiter_dispatch full audit added to R2-T (addendum);
+  other 23 files → R2c-E c0cd8f3d (`track2/r2c-e`, wks_f78e7e5d940acc5f), R2c-F f52dd66a
+  (`track2/r2c-f`, wks_8bae1ad18a1029d8), R2c-G f5b8602f (`track2/r2c-g`, wks_e9598882f277149c),
+  all Opus, packet `R2c-EFG-packet.md` (`5c492b7`). Their newly-uncovered lists feed a further
+  test batch (R2-T2) after R2-T.
+- 2026-10-11 ~17h: every Claude agent hit the session limit (reset 19:50); re-prompted at 22:10
+  (same ids): prove 0b1cdd85, R2-T 99cccaca, R2c-E/F/G. Sub-agents are ALWAYS Paseo agents.
