@@ -178,7 +178,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Value_Hint_Kind_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Value_Hint_Kind taxonomy governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Hint : Value_Hint_Kind := No_Hint;
    begin
@@ -207,7 +207,7 @@ package body Aclida_Completion_Tests is
    end Test_Value_Hint_Kind_Values;
 
    procedure Test_Completion_Directive_Constants (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion directive constants governed by the review-verified llr_20_shell.37
       pragma Unreferenced (T);
    begin
       Assert (Directive_Default = Completion_Directive (0), "Directive_Default should equal 0");
@@ -219,7 +219,7 @@ package body Aclida_Completion_Tests is
    end Test_Completion_Directive_Constants;
 
    procedure Test_Directive_Combination (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: combinable completion directives governed by the review-verified llr_20_shell.37
       pragma Unreferenced (T);
       Combined : constant Completion_Directive := Directive_No_Space or Directive_Keep_Order;
    begin
@@ -227,7 +227,7 @@ package body Aclida_Completion_Tests is
    end Test_Directive_Combination;
 
    procedure Test_Completion_Item_Creation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: candidate value/description shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
       Item : constant Completion_Item := (Value => +"yaml", Description => +"YAML output");
    begin
@@ -237,7 +237,7 @@ package body Aclida_Completion_Tests is
    end Test_Completion_Item_Creation;
 
    procedure Test_Empty_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion-result container shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
       Result : constant Completion_Result := Empty_Result;
    begin
@@ -246,7 +246,7 @@ package body Aclida_Completion_Tests is
    end Test_Empty_Result;
 
    procedure Test_Single_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion-result container shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
       Result : constant Completion_Result := Single_Result (+"json", +"JSON output");
       Item   : constant Completion_Item := Completion_Item_Vectors.Element (Result.Items, 1);
@@ -257,7 +257,7 @@ package body Aclida_Completion_Tests is
    end Test_Single_Result;
 
    procedure Test_Append_And_Item_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion-result container shape governed by the review-verified llr_20_shell.38
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
    begin
@@ -306,7 +306,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Completion_Provider_Access_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion provider callback type governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
       Provider : Completion_Provider_Access := null;
    begin
@@ -314,7 +314,7 @@ package body Aclida_Completion_Tests is
    end Test_Completion_Provider_Access_Type;
 
    procedure Test_Completion_Provider_Assignment (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion provider callback type governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
       Provider : Completion_Provider_Access := Static_Completion_Provider'Access;
    begin
@@ -353,7 +353,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Shell_Kind_Enum_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: shell backend enum governed by the review-verified llr_20_shell.32
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind := Shells.Bash;
    begin
@@ -370,7 +370,7 @@ package body Aclida_Completion_Tests is
    end Test_Shell_Kind_Enum_Values;
 
    procedure Test_Parse_Shell_Name_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Parse_Shell_Name governed by the review-verified llr_20_shell.32
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind;
       Found : Boolean;
@@ -436,7 +436,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Create_Argument_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: argument Value_Hint metadata governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => +"output", Description => +"Output file", Value_Hint => File_Path);
@@ -445,7 +445,7 @@ package body Aclida_Completion_Tests is
    end Test_Create_Argument_With_Value_Hint;
 
    procedure Test_Create_Argument_With_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: argument completion-provider metadata governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
       Positional : constant Args.Argument_Access :=
         String_Args.Create_Argument
@@ -459,7 +459,7 @@ package body Aclida_Completion_Tests is
    end Test_Create_Argument_With_Completion_Provider;
 
    procedure Test_Create_Option_With_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: option Value_Hint metadata governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -469,7 +469,7 @@ package body Aclida_Completion_Tests is
    end Test_Create_Option_With_Value_Hint;
 
    procedure Test_Set_And_Get_Value_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Value_Hint getter/setter governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"host", Description => +"Target host");
@@ -479,7 +479,7 @@ package body Aclida_Completion_Tests is
    end Test_Set_And_Get_Value_Hint;
 
    procedure Test_Set_And_Get_Completion_Provider (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: completion-provider getter/setter governed by the review-verified llr_20_shell.35
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"format", Description => +"Output format");
@@ -491,7 +491,7 @@ package body Aclida_Completion_Tests is
    end Test_Set_And_Get_Completion_Provider;
 
    procedure Test_Default_Completion_Metadata (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: default Value_Hint / provider metadata governed by the review-verified llr_20_shell.35 / llr_20_shell.36
       pragma Unreferenced (T);
       Positional    : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => +"input", Description => +"Input value");
@@ -561,7 +561,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Context_Subcommand_With_Empty_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -585,7 +585,7 @@ package body Aclida_Completion_Tests is
    end Test_Context_Subcommand_With_Empty_Prefix;
 
    procedure Test_Context_Option_Value_After_Long_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -607,7 +607,7 @@ package body Aclida_Completion_Tests is
    end Test_Context_Option_Value_After_Long_Option;
 
    procedure Test_Context_After_Double_Dash (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -631,7 +631,7 @@ package body Aclida_Completion_Tests is
    end Test_Context_After_Double_Dash;
 
    procedure Test_Context_Option_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -648,7 +648,7 @@ package body Aclida_Completion_Tests is
    end Test_Context_Option_Prefix;
 
    procedure Test_Context_Flag_Then_Next_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -672,7 +672,7 @@ package body Aclida_Completion_Tests is
    end Test_Context_Flag_Then_Next_Word;
 
    procedure Test_Context_Consumed_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -786,7 +786,7 @@ package body Aclida_Completion_Tests is
    end Visibility_Lookup;
 
    procedure Test_Provider_Invoked_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -815,7 +815,7 @@ package body Aclida_Completion_Tests is
    end Test_Provider_Invoked_For_Option_Value;
 
    procedure Test_Value_Hint_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.29
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -841,7 +841,7 @@ package body Aclida_Completion_Tests is
    end Test_Value_Hint_For_Option_Value;
 
    procedure Test_File_Hint_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: File_Path value hint to file-completion directive mapping governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Result : constant Completion_Result := Apply_Value_Hint (File_Path);
    begin
@@ -854,7 +854,7 @@ package body Aclida_Completion_Tests is
    end Test_File_Hint_Directive;
 
    procedure Test_Dir_Hint_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Dir_Path value hint to dir-completion directive mapping governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       Result : constant Completion_Result := Apply_Value_Hint (Dir_Path);
    begin
@@ -867,7 +867,7 @@ package body Aclida_Completion_Tests is
    end Test_Dir_Hint_Directive;
 
    procedure Test_File_And_Dir_Hints_Differ (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: File_Path / Dir_Path directive distinction governed by the review-verified llr_20_shell.36
       pragma Unreferenced (T);
       File_Result : constant Completion_Result := Apply_Value_Hint (File_Path);
       Dir_Result  : constant Completion_Result := Apply_Value_Hint (Dir_Path);
@@ -877,7 +877,7 @@ package body Aclida_Completion_Tests is
    end Test_File_And_Dir_Hints_Differ;
 
    procedure Test_Positional_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: positional candidate generation is deferred; no test-verified requirement specifies positional completions
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -894,7 +894,7 @@ package body Aclida_Completion_Tests is
    end Test_Positional_Returns_Empty;
 
    procedure Test_Hidden_And_Deprecated_Options_Filtered (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: hidden/deprecated option exclusion from completion candidates; llr_8_parse.14 covers the help exclusion only
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -966,7 +966,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Global_Option_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.25
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -986,7 +986,7 @@ package body Aclida_Completion_Tests is
    end Test_Global_Option_On_Subcommand;
 
    procedure Test_Version_In_Root_Completions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1002,7 +1002,7 @@ package body Aclida_Completion_Tests is
    end Test_Version_In_Root_Completions;
 
    procedure Test_Version_Not_On_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: subcommand completions exclude the built-in --version; no test-verified requirement states this exclusion
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1060,7 +1060,7 @@ package body Aclida_Completion_Tests is
    use type Root_Cmd.Early_Exit_Kind;
 
    procedure Test_Complete_Not_Hijacked_By_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: __complete bypasses the --help early exit; governed by the review-verified llr_20_shell.24
       pragma Unreferenced (T);
       Arguments : constant Args.String_Type_Array := (1 => +"__complete", 2 => +"--", 3 => +"--help");
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
@@ -1069,7 +1069,7 @@ package body Aclida_Completion_Tests is
    end Test_Complete_Not_Hijacked_By_Help;
 
    procedure Test_Complete_Not_Hijacked_By_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: __complete bypasses the --version early exit; governed by the review-verified llr_20_shell.24
       pragma Unreferenced (T);
       Arguments : constant Args.String_Type_Array := (1 => +"__complete", 2 => +"--", 3 => +"--version");
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
@@ -1078,7 +1078,7 @@ package body Aclida_Completion_Tests is
    end Test_Complete_Not_Hijacked_By_Version;
 
    procedure Test_Normal_Help_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_1_cmd.11
       pragma Unreferenced (T);
       Arguments : constant Args.String_Type_Array := (1 => +"--help");
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
@@ -1087,7 +1087,7 @@ package body Aclida_Completion_Tests is
    end Test_Normal_Help_Still_Works;
 
    procedure Test_Normal_Version_Still_Works (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_1_cmd.11
       pragma Unreferenced (T);
       Arguments : constant Args.String_Type_Array := (1 => +"--version");
       Result    : constant Root_Cmd.Early_Exit_Kind := Root_Cmd.Should_Early_Exit (Arguments, 'h', 'V');
@@ -1131,7 +1131,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Cursor_At_Last_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1153,7 +1153,7 @@ package body Aclida_Completion_Tests is
    end Test_Cursor_At_Last_Word;
 
    procedure Test_Cursor_Mid_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1178,7 +1178,7 @@ package body Aclida_Completion_Tests is
    end Test_Cursor_Mid_Line;
 
    procedure Test_Cursor_At_First_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1278,7 +1278,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Format_Output_Trims_Default_Directive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Empty_Result));
    begin
@@ -1288,7 +1288,7 @@ package body Aclida_Completion_Tests is
    end Test_Format_Output_Trims_Default_Directive;
 
    procedure Test_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Result : Completion_Result := Empty_Result;
       Output : String_Type;
@@ -1304,7 +1304,7 @@ package body Aclida_Completion_Tests is
    end Test_Format_Output_With_Items;
 
    procedure Test_Bash_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1313,7 +1313,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Script_Contains_Shell_Env;
 
    procedure Test_Zsh_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
    begin
@@ -1322,7 +1322,7 @@ package body Aclida_Completion_Tests is
    end Test_Zsh_Script_Contains_Shell_Env;
 
    procedure Test_Fish_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Fish_Backend.Generate_Script (+"myapp"));
    begin
@@ -1331,7 +1331,7 @@ package body Aclida_Completion_Tests is
    end Test_Fish_Script_Contains_Shell_Env;
 
    procedure Test_Powershell_Script_Contains_Shell_Env (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Powershell_Backend.Generate_Script (+"myapp"));
    begin
@@ -1341,7 +1341,7 @@ package body Aclida_Completion_Tests is
    end Test_Powershell_Script_Contains_Shell_Env;
 
    procedure Test_Bash_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Bash_Backend.Format_Output (Sample_Result));
    begin
@@ -1351,7 +1351,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Format_Output_With_Items;
 
    procedure Test_Zsh_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Zsh_Backend.Format_Output (Sample_Result));
    begin
@@ -1362,7 +1362,7 @@ package body Aclida_Completion_Tests is
    end Test_Zsh_Format_Output_With_Items;
 
    procedure Test_Fish_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Fish_Backend.Format_Output (Sample_Result));
    begin
@@ -1382,7 +1382,7 @@ package body Aclida_Completion_Tests is
    end Test_Fish_Format_Output_With_Items;
 
    procedure Test_Powershell_Format_Output_With_Items (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.33
       pragma Unreferenced (T);
       Output : constant String := To_Latin_1 (Powershell_Backend.Format_Output (Sample_Result));
    begin
@@ -1402,7 +1402,7 @@ package body Aclida_Completion_Tests is
    end Test_Powershell_Format_Output_With_Items;
 
    procedure Test_Generate_Completions_Excludes_Hidden_Commands (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: hidden subcommand exclusion from Generate_Completions; llr_20_shell.28 covers used-option exclusion only
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -1427,7 +1427,7 @@ package body Aclida_Completion_Tests is
    end Test_Generate_Completions_Excludes_Hidden_Commands;
 
    procedure Test_Generate_Script_Does_Not_Expose_Complete_Command (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1607,7 +1607,7 @@ package body Aclida_Completion_Tests is
    end Read_File_As_String;
 
    procedure Test_Bash_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash     : constant String := Find_Bash_Executable;
       Script   : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
@@ -1642,7 +1642,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Generated_Script_Passes_Syntax_Check;
 
    procedure Test_Bash_Script_Declares_Completion_Function (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1655,7 +1655,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Script_Declares_Completion_Function;
 
    procedure Test_Bash_Script_Registers_Complete_Builtin (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
    begin
@@ -1676,7 +1676,7 @@ package body Aclida_Completion_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Bash_Completion_Function_Populates_COMPREPLY (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash   : constant String := Find_Bash_Executable;
       Script : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
@@ -1824,7 +1824,7 @@ package body Aclida_Completion_Tests is
    end Find_Zsh_Executable;
 
    procedure Test_Zsh_Generated_Script_Passes_Syntax_Check (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Zsh      : constant String := Find_Zsh_Executable;
       Script   : constant String := To_Latin_1 (Zsh_Backend.Generate_Script (+"myapp"));
@@ -1878,7 +1878,7 @@ package body Aclida_Completion_Tests is
    end Find_Shellcheck_Executable;
 
    procedure Test_Bash_Script_Passes_Shellcheck (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Shellcheck : constant String := Find_Shellcheck_Executable;
       Script     : constant String := To_Latin_1 (Bash_Backend.Generate_Script (+"myapp"));
@@ -1916,7 +1916,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Script_Passes_Shellcheck;
 
    procedure Test_Positional_Args_Demo_Version_And_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: required-positional failure and typed positional binding governed by the review-verified llr_8_parse.2
       pragma Unreferenced (T);
       Bash         : constant String := Find_Bash_Executable;
       --  Resolve the crate and the example from the executable path, not from
@@ -2233,7 +2233,7 @@ package body Aclida_Completion_Tests is
    --  previously the script ended with a bare `_<app>` call (which runs the
    --  function at load time) instead of registering it, so nothing completed.
    procedure Test_Zsh_Script_Registers_Compdef (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
    begin
@@ -2245,7 +2245,7 @@ package body Aclida_Completion_Tests is
    --  external bash-completion helpers _init_completion / __ltrim_colon_completions)
    --  and must close the completion function with a '}' (previously missing).
    procedure Test_Bash_Script_Is_Self_Contained (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp"));
    begin
@@ -2259,7 +2259,7 @@ package body Aclida_Completion_Tests is
    --  __complete WITHOUT the leading program name, otherwise the engine cannot
    --  resolve nested/subcommand completion (options of `install` never appear).
    procedure Test_Bash_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Bash_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Bash, +"myapp"));
    begin
@@ -2272,7 +2272,7 @@ package body Aclida_Completion_Tests is
    end Test_Bash_Script_Drops_Program_Name;
 
    procedure Test_Zsh_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Zsh_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Zsh, +"myapp"));
    begin
@@ -2285,7 +2285,7 @@ package body Aclida_Completion_Tests is
    end Test_Zsh_Script_Drops_Program_Name;
 
    procedure Test_Fish_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Fish_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Fish, +"myapp"));
    begin
@@ -2301,7 +2301,7 @@ package body Aclida_Completion_Tests is
    end Test_Fish_Script_Drops_Program_Name;
 
    procedure Test_Powershell_Script_Drops_Program_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       PS_Script : constant String := To_Latin_1 (Shells.Generate_Script (Shells.Powershell, +"myapp"));
    begin

@@ -89,7 +89,7 @@ package body Aclida_Unicode_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Bash_Script_Carries_Ellipsis (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output determinism, not encoding passthrough
       pragma Unreferenced (T);
       Script  : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
       Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
@@ -98,7 +98,7 @@ package body Aclida_Unicode_Completion_Tests is
    end Test_Bash_Script_Carries_Ellipsis;
 
    procedure Test_Bash_Script_Carries_Emoji_ZWJ (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output determinism, not encoding passthrough
       pragma Unreferenced (T);
       Script  : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
       Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
@@ -107,7 +107,7 @@ package body Aclida_Unicode_Completion_Tests is
    end Test_Bash_Script_Carries_Emoji_ZWJ;
 
    procedure Test_Bash_Script_Is_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_20_shell.30
       pragma Unreferenced (T);
       Script : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
    begin
