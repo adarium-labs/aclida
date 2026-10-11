@@ -295,3 +295,11 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - R2-T2 launched: 3bd8997a (codeur-pi), worktree `track2-r2-t2` (wks_3d9d20b4a6fa4214, branch
   `track2/r2-t2` off `4e0ff68`), packet `R2-T2-packet.md` (`df8c89b`). Then Terra review → merge
   → R2 into integration (after config-v2).
+- R2-T2 `69da490` (6 routines, cli 2086): Terra DO NOT SHIP (3 MAJOR: .1 no CLI-token/handler
+  check, .5 setter not exercised, .23 only one masking path) → follow-up sent to 3bd8997a.
+  3 CODE DEFECTS → A46 fix code, AFTER config-v2 + R2 merge (help-builder overlap): "ENV-HELP fix
+  batch" on a branch off integration.
+- config-v2 validate `da9a8b5`: 8/10 green (5 backends 2113, e2e 136 ok both TERM, report 81.13 %,
+  flow set identical); FAIL format drift (19 files) + .pot line refs → impl follow-up 2ebad5b6.
+  Then Terra review → human merge gate → merge. Requirements meta.status moves are the
+  orchestrator's at merge (validate.md note).

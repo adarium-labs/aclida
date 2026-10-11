@@ -1043,3 +1043,12 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   `name` / `identity`; an `"id"` member would pass). SECOND ATTEMPT with an exact prescription:
   the `validators` object has exactly one member `"count": 1`; absent object fails cleanly. Done
   with the A44 Arity fix by the R2-T worker, then a fresh Terra re-review of the diff.
+- A46 (human, 2026-10-12): R2-T2 CODE DEFECTS, Terra-confirmed (statement text unambiguous) —
+  FIX THE CODE for all three: llr_17_env.21 (env help left column lacks `<NAME>` / `[TYPE]`,
+  help-builder.adb:1308), llr_17_env.22 (opt-in option-bound reserved category renders last, not
+  first; no public reposition / hide surface — builder.adb:1240-1252, Sort_Groups_In_Place),
+  llr_17_env.24 (sensitive entity help leaks the clear-text default, builder.adb:520-530 — secret
+  leak). Orchestrator sequencing: config-v2 rewrites help-builder and root_command.ads, so the
+  fixes run on a branch off `track2/w2-integration` AFTER config-v2 and R2 merge; the R2-T2
+  kept-aside tests (verbatim in R2-T2-report.md) enter that commit. A new public reposition / hide
+  API for .22 goes through the ads human checkpoint.
