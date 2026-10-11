@@ -4,6 +4,15 @@
 **Date:** 2026-06-05
 **Status:** Draft
 
+> **Amendment 2026-10-11 (config-v2, ADR-0037 accepted, gate answer A6):** the
+> process-global `Aclida.Defaults.Help_Styles` variable is withdrawn. The help
+> palette becomes `Aclida.CLI.Help.Help_Styles`, set per root
+> (`Set_Help_Styles`) and copied into the help document at build. The error
+> roles move to `Aclida.CLI.Errors.Error_Styles`, an explicit parameter of
+> `Format_Error_Color`. `Error_Hint`, `Suggestion_Invalid`, `Example_Code` and
+> `Hyperlink` are removed. The palette *values* below stand. §3.3 (D2) and
+> §4.3 are superseded by `docs/tech-specs/config-v2.md` §3.7 / §4.7.
+
 **Revision History:**
 - 2026-06-05 Round 0 — Initial draft (16-field palette, four adaptive fields).
 - 2026-06-05 Round 1 — Revisions after review against `existing/help-color-analysis/SYNTHESIS.md`:

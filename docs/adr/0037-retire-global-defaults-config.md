@@ -1,7 +1,8 @@
-# Retire the global `Aclida.Defaults.Config`: texts through the i18n seam, tunables per root
+# Retire the global `Aclida.Defaults.Config` and `Help_Styles`: texts through the i18n seam, tunables and palettes per root
 
-* Status: proposed
-* Deciders: Project maintainers (Track 2 design gate, decision A29)
+* Status: accepted (human design gate 2026-10-11, A1-A6)
+* Deciders: Project maintainers (Track 2 design gate, decision A29; gate answers A1–A6 in
+  `workflow/config-v2/questions.md`)
 * Date: 2026-10-11
 
 ## Context and Problem Statement
@@ -20,6 +21,12 @@ three defects:
   its translation.
 * SPARK-On units (`Help.Builder`, `Help.Renderer`) read a SPARK-excluded
   global through Off islands.
+
+The same package holds a second process-global mutable record,
+`Help_Styles : Help_Styles_Configuration` (20 style roles). The gate brought it
+into scope (A6). Of its roles, 13 colour help, 4 colour only the standalone
+`Errors.Format_Error_Color` (one of them, `Command_Name`, is shared with
+help), and 4 are never read.
 
 How should runtime configuration be shaped so that every exposed knob has an
 effect, each concern has exactly one customisation path, and no out-of-range
@@ -63,11 +70,27 @@ Chosen option: **A**. It is the only option that removes the
 text-override/translation conflict *and* the shared mutable state. It follows
 the existing per-root tunables (`Set_Options_Format_Config`,
 `Set_Section_Order`, `Set_Translation_Function`), and it makes the help
-renderer a function of its input document. The field-by-field decision (5
-wired, 1 kept, 34 removed) is in `docs/tech-specs/config-v2.md` §3.
+renderer a function of its input document. The field-by-field decision for
+`Config` (5 wired, 1 kept, 34 removed) is in `docs/tech-specs/config-v2.md` §3.
 
-The structural choice between A and B/C is put to the human as Q1 in
-`workflow/config-v2/questions.md`. This ADR stays *proposed* until that gate.
+**Scope extension (A6): `Help_Styles`.** It gets the same treatment
+(`config-v2.md` §3.7, §4.7):
+
+* The 13 help roles become the per-root palette `Aclida.CLI.Help.Help_Styles`
+  (`Set_/Get_Help_Styles`), copied into the help document at build and exposed
+  to section renderers through `Styles_Of`. `Usage_Prefix`, previously unread,
+  now styles `Usage:`; its default output is byte-identical.
+* The error roles become `Aclida.CLI.Errors.Error_Styles`, an explicit
+  parameter of `Format_Error_Color` with a default. The standalone formatter
+  has no root to hang a palette on.
+* The 4 unread roles (`Error_Hint`, `Suggestion_Invalid`, `Example_Code`,
+  `Hyperlink`) are removed.
+
+After this ADR, `Aclida.Defaults.Terminal_Width` is the only process-global
+mutable state in `Aclida.Defaults` (A4).
+
+Gate outcome (2026-10-11): Q1–Q5 answered with option A (A1–A5). A6 approved
+this ADR for implementation and added the `Help_Styles` scope.
 
 ### Positive Consequences
 
@@ -85,8 +108,11 @@ The structural choice between A and B/C is put to the human as Q1 in
 * Renaming one framework text now requires a callback instead of an
   assignment. Installing any callback switches envelope annotations to
   whole-span styling (existing D4 behaviour).
-* `Help_Styles` remains a process global. Whether to apply the same treatment
-  is deferred.
+* `Help_Styles` moves out of `Aclida.Defaults`. Restyling help is now
+  per application (`Set_Help_Styles`), and the global "assign each field"
+  recipe goes away.
+* The `Run`-path diagnostics renderer keeps its private fixed palette, as
+  today. Theming it is a possible new capability, not part of this decision.
 
 ## Pros and Cons of the Options
 
@@ -127,6 +153,7 @@ The structural choice between A and B/C is put to the human as Q1 in
   substance unchanged.
 * Strengthens [ADR-0027](0027-i18n-framework-agnostic-translation-seam.md):
   the seam becomes the only text-override path.
-* Extends [ADR-0036](0036-help-extension-pull-facade.md): adds `Layout_Of`.
+* Extends [ADR-0036](0036-help-extension-pull-facade.md): adds `Layout_Of` and `Styles_Of`.
+* Supersedes the global-variable design of `docs/tech-specs/help-styles-defaults.md` (§3.3 D2, §4.3).
 * Tech spec: `docs/tech-specs/config-v2.md`; supersedes parts of
   `docs/tech-specs/unified-defaults-config.md`.

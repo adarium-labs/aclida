@@ -54,3 +54,16 @@ Options:
 - (A) Remove.
 - (B) Wire as a per-root cap truncating dynamic-provider results.
 Recommendation: A.
+
+A1: Option A — per-root range-constrained records (`Help_Layout`, `Suggestion_Policy`) on
+Root_Command, copied into the help document at build. — human design gate, 2026-10-11
+A2: Option A — remove the two built-in name fields; the help builder reads the names from the
+actual built-in flags (renaming = possible later roadmap item). — human design gate, 2026-10-11
+A3: Option A — add `I18n.Compose_Identity`. — human design gate, 2026-10-11
+A4: Option A — `Terminal_Width` stays process-wide (ADR-0016). — human design gate, 2026-10-11
+A5: Option A — remove `Max_Completion_Items`. — human design gate, 2026-10-11
+A6 (scope extension): ADR-0037 is APPROVED for implementation, AND `Help_Styles` (the other
+process-wide mutable record in `Aclida.Defaults`) is IN SCOPE of this same feature, treated
+consistently with A1 (per root, copied into the help document, or removed where the translation /
+renderer-v2 path already covers it — decided per field in the field table). — human design gate,
+2026-10-11

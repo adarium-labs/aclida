@@ -89,3 +89,13 @@ tech_spec_path: docs/tech-specs/config-v2.md
 - Count correction: the record has 40 fields, 13 consumed, so 27 not consumed (not 28).
 - Open questions Q1–Q5 in `questions.md`. The spec is written under the recommended answers.
   The llr task must not start before the gate answers Q1 (it changes .2/.3/.8).
+
+## Design gate (2026-10-11)
+
+- A1–A5: option A on Q1–Q5. A6: ADR-0037 accepted; `Help_Styles` in scope (spec §3.7 / §4.7).
+- Help_Styles (20 roles): 13 → per-root `Aclida.CLI.Help.Help_Styles` (snapshot in the help
+  document, `Styles_Of`; `Usage_Prefix` newly wired, byte-identical default); 3 error roles →
+  `Aclida.CLI.Errors.Error_Styles`, explicit parameter of `Format_Error_Color` (Command_Name
+  duplicated there); 4 removed (Error_Hint, Suggestion_Invalid, Example_Code, Hyperlink).
+- New LLR statements needed for the palettes (no LLR owns Help_Styles today): proposed
+  llr_19_config.13/.14 (spec §6). Next task: llr.

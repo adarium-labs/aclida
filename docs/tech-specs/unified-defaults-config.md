@@ -5,7 +5,7 @@
 **Date:** 2026-05-28  
 **Status:** Approved — 2026-05-28
 
-> **Amendment 2026-10-11 (config-v2, Track 2 A29, ADR-0037 — proposed):** the
+> **Amendment 2026-10-11 (config-v2, Track 2 A29, ADR-0037 — accepted 2026-10-11, A1–A6):** the
 > runtime `Config` record, `String_Default_Func`, the `*_Default` string
 > functions and `Defaults_Category` are withdrawn. The authoritative design is
 > `docs/tech-specs/config-v2.md`. It supersedes §2 (runtime-customization rows),
