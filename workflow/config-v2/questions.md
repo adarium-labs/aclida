@@ -76,3 +76,12 @@ llr_12_help.15/.22, llr_13_help_topics.6. Approve?
 
 A8: approved (human LLR gate, 2026-10-11), including the two proof obligations
 (llr_19_config.8, llr_16_i18n.7) for the prove task.
+
+## Q9 [orchestrator] — ads interface checkpoint
+`00a9371`: per-root Help_Layout / Help_Styles / Suggestion_Policy, Error_Styles, Compose_Identity,
+builtin-name functions; Config, Defaults_Configuration, the 29 text functions, the global
+Help_Styles, Max_Completion_Items and the frozen Suggestions / Errors constants deleted; P3
+capabilities snapshotted into the help IR (test seam forces them), P5 pre-Run builtin names from
+one shared constant. Approve?
+
+A9: approved (human ads checkpoint, 2026-10-11).
