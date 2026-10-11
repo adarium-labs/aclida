@@ -266,3 +266,6 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   test batch (R2-T2) after R2-T.
 - 2026-10-11 ~17h: every Claude agent hit the session limit (reset 19:50); re-prompted at 22:10
   (same ids): prove 0b1cdd85, R2-T 99cccaca, R2c-E/F/G. Sub-agents are ALWAYS Paseo agents.
+- A42 (22:15): claude agents archived, relaunched on codeur-pi (Pi DeepSeek V4.1 Flash):
+  prove eb574a62, R2-T bef79e6b, R2c-E e4ce6d93, R2c-F c290af9d, R2c-G 5a1f349b. Never use
+  claude/* providers for sub-agents. Terra re-review of each result is mandatory.

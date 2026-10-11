@@ -1021,3 +1021,10 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A41 (human): extend R2 with a SAMPLED audit (Terra) of the routine-level tags of the files
   outside the four groups (config-v2 files excluded); only files above 5 % wrong get a full
   Opus R2c pass.
+- A42 (human, 2026-10-11 22:15): sub-agents are Paseo agents on Pi + DeepSeek V4.1 Flash
+  (codeur-pi, thinking medium) — NOT claude/* providers (Opus / Fable). Supersedes the
+  "stronger model" choice of A36 for R2c and the Fable prove worker. The five claude agents
+  (prove 0b1cdd85, R2-T 99cccaca, R2c-E/F/G) were archived (their orphan prover run stopped) and
+  relaunched on codeur-pi: prove eb574a62, R2-T bef79e6b, R2c-E e4ce6d93, R2c-F c290af9d,
+  R2c-G 5a1f349b (same worktrees; partial uncommitted edits handed over for critical review).
+  Terra stays the independent reviewer.
