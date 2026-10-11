@@ -1,0 +1,41 @@
+{
+  "verdict": "DO NOT SHIP",
+  "assertions": [
+    {
+      "what": "The global-hook scope marker is emitted.",
+      "honest": true,
+      "mutation_caught": "Dropping the scope member from the global hook, or changing that hook to an unscoped representation, removes the only expected exact \"global\": true fragment.",
+      "note": "The fixture registers a real global hook using Cmd.No_Command. With this minimal feed, the exact fragment is a meaningful check of that hook's scope disposition."
+    },
+    {
+      "what": "The command-scoped hook scope is emitted as the serve command path.",
+      "honest": true,
+      "mutation_caught": "Dropping the scoped hook's command member or serializing that hook as global makes the exact \"command\": \"serve\" assertion fail.",
+      "note": "The fixture has a real reachable serve subcommand and passes its captured Sub_Id to Add_Dump_Hook. The checked key/value pair is not the command node's \"name\": \"serve\" member, so it does not match that otherwise nearby JSON content."
+    },
+    {
+      "what": "The custom validator is represented with count 1 in the validators object.",
+      "honest": true,
+      "mutation_caught": "Not counting the added custom validator, or reporting a count other than one, fails the assertion.",
+      "note": "Sample_Validator is attached through String_Args.Add_Validator before the option is added to the dump feed. The checked substring is bounded by the first validators object; the minimal fixture has no competing validator-bearing entity."
+    },
+    {
+      "what": "The custom validator has no identity in the emitted validators object.",
+      "honest": false,
+      "mutation_caught": "It catches identities represented with a name or identity spelling, but not every plausible identity representation.",
+      "note": "The assertion at line 1160 rejects the raw substrings name and identity only. A plausible violating emitter mutation such as \"id\": \"Sample_Validator\" gives the custom validator an identity while retaining count 1 and passes both checks. llr_21_command_ir_json_dump.10 says 'no identity in the API, only their count'; it does not limit forbidden identities to those two spellings."
+    }
+  ],
+  "tag_precise": false,
+  "scope_ok": true,
+  "findings": [
+    {
+      "severity": "P2",
+      "file": "libs/cli/tests/src/aclida_command_serialization_tests.adb",
+      "line": 1160,
+      "summary": "The no-identity validator assertion is incomplete, so the routine still cannot honestly be sole full-statement evidence for llr_21_command_ir_json_dump.10.",
+      "evidence": "The new fixture and count assertion exercise the custom-validator disposition, but the negative check searches only name and identity. An emitted id member is an identity and is prohibited by .10's 'only their count' text, yet it passes. The routine remains tagged --@covers llr_21_command_ir_json_dump.10 at line 1090."
+    }
+  ],
+  "summary": "The worker fix soundly creates a reachable serve subcommand, registers both global and command-scoped hooks, and attaches a real custom validator. The two hook scope assertions are mutation-sensitive in this fixture and meet llr_21_command_ir_json_dump.10's hook disposition. The validator-count assertion also has useful coverage. However, the incomplete no-identity check permits an id-based validator identity, contrary to .10 (and the custom-validator clause of .22 if that statement is claimed). Therefore the full .10 tag remains over-broad and the change must not ship as the claimed fix. The reviewed diff changes exactly the test file, R2-T report, and R2-T review JSON; git diff --check is clean. Serena symbol inspection confirmed Emit_Info emits global or command scope for hooks and Emit_Type_Info emits the validators object; reference lookup for Serialize_To_JSON found no symbol-indexed callers."
+}

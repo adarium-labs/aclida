@@ -507,6 +507,7 @@ package body Aclida_Arity_Tests is
    procedure Test_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Segments (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Raw_Counts_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Delimiter_Test_Case) return AUnit.Message_String is
@@ -525,7 +526,9 @@ package body Aclida_Arity_Tests is
       AUnit.Test_Cases.Add_Routine (T, (Test_Custom_Delimiter'Access, AUnit.Format ("Split by custom character")));
       AUnit.Test_Cases.Add_Routine (T, (Test_No_Delimiter'Access, AUnit.Format ("No delimiter returns single value")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Segments'Access, AUnit.Format ("Handle empty segments")));
-      AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Input'Access, AUnit.Format ("Handle empty input")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Empty_Input'Access, AUnit.Format ("Empty input is one empty value")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Empty_Raw_Counts_One_Value'Access, AUnit.Format ("Empty raw value counts as one value (030)")));
    end Register_Tests;
 
    procedure Test_Comma_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -595,13 +598,31 @@ package body Aclida_Arity_Tests is
    end Test_Empty_Segments;
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: '' splits to no value; llr_8_parse.49 wants one empty value (R2c finding F1)
+      --@covers llr_8_parse.49
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter (Empty_String, Comma_Delimiter);
    begin
-      Assert (Value_Count (Result) = 0, "Empty input produces empty list");
-      Assert (Is_Empty (Result), "Is_Empty should be True");
+      Assert (Value_Count (Result) = 1, "Empty input produces one empty value");
+      Assert (not Is_Empty (Result), "one empty value is still a value");
+      Assert (To_Latin_1 (Get_Value (Result, 1)) = "", "The single value is empty");
    end Test_Empty_Input;
+
+   --  llr_8_parse.49: an empty raw value counts toward the arity as ONE empty
+   --  value (splitting "" into one empty value for a delimited option), and
+   --  its acceptability is decided by the argument's conversion/validators.
+   procedure Test_Empty_Raw_Counts_One_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.49
+      pragma Unreferenced (T);
+      Values : Value_List;
+      Result : Arity_Result;
+   begin
+      Result := Parse_And_Validate (Empty_String, Comma_Delimiter, One_Plus, Values);
+      Assert
+        (Value_Count (Values) = 1,
+         "llr_8_parse.49: an empty raw value SHALL split to one empty value, got" & Value_Count (Values)'Image);
+      Assert (To_Latin_1 (Get_Value (Values, 1)) = "", "llr_8_parse.49: the single value SHALL be empty");
+      Assert (Result.Is_Valid, "llr_8_parse.49: one empty value SHALL satisfy a One_Or_More arity");
+   end Test_Empty_Raw_Counts_One_Value;
 
    ---------------------------------------------------------------------------
    --  Test Case: Combined Delimiter + Arity

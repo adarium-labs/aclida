@@ -1258,8 +1258,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Environment_Variable (App, Entity);
       Aclida_Integration_Support.Set_Env (ENV_PRESENCE, "1");
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run :=
-           Aclida_Integration_Support.Run_Captured (App, "");
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
       begin
          Assert (Run.Code = RC.Exit_Success, "presence-mode binding must succeed: " & Run.Stderr);
       end;
@@ -1301,8 +1300,7 @@ package body Aclida_Typed_Env_Vars_Tests is
             Aclida_Integration_Support.Clear_Env (ENV_PRESENCE);
          end if;
          declare
-            Run : constant Aclida_Integration_Support.Captured_Run :=
-              Aclida_Integration_Support.Run_Captured (App, "");
+            Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
          begin
             Assert (Run.Code = RC.Exit_Success, Label & ": the run must succeed: " & Run.Stderr);
          end;
@@ -1311,8 +1309,7 @@ package body Aclida_Typed_Env_Vars_Tests is
             Assert
               (Booleans.Bool_Enums.Get_Value (Entity) = Expect_Value,
                Label & ": the synthesised value SHALL be Presence_Means");
-            Assert
-              (Args.Get_Value_Source (Entity) = VS.Environment, Label & ": the source SHALL be Environment");
+            Assert (Args.Get_Value_Source (Entity) = VS.Environment, Label & ": the source SHALL be Environment");
          else
             Assert
               (Args.Get_Value_Source (Entity) /= VS.Environment,
@@ -1342,8 +1339,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Environment_Variable (App, Entity);
       Aclida_Integration_Support.Set_Env (ENV_PORTS, "11:22:33");
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run :=
-           Aclida_Integration_Support.Run_Captured (App, "");
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
       begin
          Assert (Run.Code = RC.Exit_Success, "a delimited variadic value must bind: " & Run.Stderr);
       end;
@@ -1364,8 +1360,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Add_Environment_Variable (App, Entity);
       Aclida_Integration_Support.Set_Env (ENV_PORTS, "11:not-a-number:33");
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run :=
-           Aclida_Integration_Support.Run_Captured (App, "");
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
       begin
          Assert
            (Run.Code = RC.Exit_Usage_Error,
@@ -1380,10 +1375,10 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Env_Value_Not_Logged (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_17_env.25
       pragma Unreferenced (T);
-      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
-      Secret  : constant Args.Argument_Access :=
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +ENV_SECRET, Sensitive => True);
-      Plain   : constant Args.Argument_Access :=
+      Plain  : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +ENV_PLAIN, Sensitive => False);
    begin
       RC.Add_Environment_Variable (App, Secret);
@@ -1392,8 +1387,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --  A sensitive entity's invalid raw value must not be logged.
       Aclida_Integration_Support.Set_Env (ENV_SECRET, SECRET_RAW);
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run :=
-           Aclida_Integration_Support.Run_Captured (App, "");
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
       begin
          Assert (Run.Code = RC.Exit_Usage_Error, "an invalid sensitive value SHALL be a usage error");
          Assert
@@ -1408,8 +1402,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       --  Contrast: a non-sensitive entity does log the offending value.
       Aclida_Integration_Support.Set_Env (ENV_PLAIN, SECRET_RAW);
       declare
-         Run : constant Aclida_Integration_Support.Captured_Run :=
-           Aclida_Integration_Support.Run_Captured (App, "");
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
       begin
          Assert (Run.Code = RC.Exit_Usage_Error, "an invalid plain value SHALL be a usage error");
          Assert

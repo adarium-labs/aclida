@@ -216,3 +216,72 @@ Gates after the fix:
 2. `gmake test` — exit 0: cli **2079** / 0 / 0; docgen 311 / 0 / 0; style 182 / 0 / 0;
    reflow 87 / 0 / 0; common 90 / 0 / 0; aclida_terminal 28 / 0 / 0.
 3. `gmake trace-check` — `52 file(s): 1 error(s), 0 warning(s)` (only `llr_20_shell.32`, A39).
+
+## Follow-up 2 (A44/A45)
+
+### A45 — strict validator check (`Test_Documented_Coverage_Gaps`)
+
+The re-review (`R2-T-rereview.json`) showed the no-identity check searched only
+for the spellings `name` and `identity`, so an emitter emitting
+`"id": "Sample_Validator"` would still pass. The validator block now parses the
+option's `validators` object and pins its **whole member set** to the schema
+`llr_21_command_ir_json_dump.22` fixes — `{"count":1,"typeValidator":false}` —
+after stripping all JSON-insignificant whitespace:
+
+- `Assert (Val_At > 0, …)` — if `validators` is absent the routine FAILS with an
+  assertion message. The object's brace and the `Normalised` slice are only
+  computed inside `if Val_At > 0` / `if Open_At > 0` guards, so absence never
+  raises `Constraint_Error` while slicing `Text (0 ..)`.
+- `Assert (Object = "{""count"":1,""typeValidator"":false}", …)` — catches ANY
+  extra member as an identity leak (`id`, `name`, `identity`, `kind`, …) and a
+  wrong or missing count.
+
+Mutations caught: (1) dropping/zeroing the count; (2) adding any member beyond
+`count`/`typeValidator` (e.g. `"id": "Sample_Validator"`); (3) omitting the
+`validators` object altogether. Note on the exact wording: `.10` cites
+`.22`, and `.22` mandates `validators {count, typeValidator}`, so a literal
+"exactly one member" check would contradict `.22`; the implemented check admits
+exactly the two documented members and rejects every other one.
+
+### A44 — `Split_By_Char` / `Split_By_Delimiter` / `Parse_And_Validate` fix
+
+`llr_8_parse.49`: `""` must split into ONE empty value for a delimited option.
+
+Library diff (`libs/cli/src/aclida-cli-arity.adb`, comment in `.ads`):
+
+- `Split_By_Char`: the `if Input_Len = 0 then return Empty_Value_List;` branch
+  now appends one `Empty_String` and returns a one-value list.
+- `Split_By_Delimiter`: the `No_Delimiter` branch no longer guards on
+  `Length (Input) > 0`; it appends the whole (possibly empty) input as one value.
+- `.ads` comments for both functions now state the one-empty-value rule; no
+  SPARK/Post contract had to change (`Empty_Value_List` and the `SPARK_Mode =>
+  Off` on `Parse_And_Validate` are untouched). `Delimited_Field_Count` /
+  `Delimited_Field` already documented `""` as one empty field and are unchanged.
+
+Callers (Serena reference lookup returned nothing for these Ada symbols, so the
+fallback grep covered `libs/`): no production caller outside `aclida-cli-arity`
+itself — `Parse_And_Validate` is the only internal caller, and it is not called
+from the library. The only external callers are in
+`aclida_arity_tests.adb`.
+
+Existing test that contradicted the statement: **`Test_Empty_Input`** asserted
+`Split_By_Delimiter ("", Comma) = 0` values (tagged `none:` acknowledging the
+conflict). Its expectation is corrected to exactly one empty value and it is
+retagged `--@covers llr_8_parse.49`. The kept-aside
+`Test_Empty_Raw_Counts_One_Value` (`Parse_And_Validate ("", Comma, One_Plus)` →
+one empty value and a valid arity) is added and registered. No other test
+assumed zero values for `""`.
+
+### Gates after A44/A45 (formatted state)
+
+1. `cd libs/cli && alr build` — Success, 0 compiler messages.
+2. `cd libs/cli && alr build --release` — Success, 0 compiler messages.
+3. `cd libs/cli/tests && alr build` — Success.
+4. `gmake test` — exit 0: cli **2080** / 0 / 0 (+1 new routine); docgen 311 / 0 / 0;
+   style 182 / 0 / 0; reflow 87 / 0 / 0; common 90 / 0 / 0; aclida_terminal 28 / 0 / 0.
+5. `libs/cli/tests/scripts/run-all-backends.sh` — exit 0; `ok` on standard,
+   wide_string, wide_wide_string, vss, uxstring (2080 each, 0/0), all probes pass.
+6. `gmake trace-check` — `52 file(s): 1 error(s), 0 warning(s)` (only
+   `llr_20_shell.32`, A39).
+7. `gmake format` then `git diff --exit-code` — format is idempotent on the
+   committed state (no residual diff).

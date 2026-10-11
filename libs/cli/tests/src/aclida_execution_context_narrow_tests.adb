@@ -387,9 +387,7 @@ package body Aclida_Execution_Context_Narrow_Tests is
    --  compile probe; the captured-handle / strategized path is exercised here.
    ---------------------------------------------------------------------------
 
-   procedure Test_Removed_Name_Accessor_Probe_And_Captured_Path
-     (T : in out AUnit.Test_Cases.Test_Case'Class)
-   is
+   procedure Test_Removed_Name_Accessor_Probe_And_Captured_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_6_execution_context_narrow.4
       pragma Unreferenced (T);
       --  The removed name-based accessor `Get_Option (Ctx, Name)` is detected
@@ -446,8 +444,11 @@ package body Aclida_Execution_Context_Narrow_Tests is
    procedure Test_Migrated_Handler_Reads_The_Same_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_6_execution_context_narrow.11
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("equivalence"), Handler => Equivalence_Handler'Access);
+      App  : constant Root.Root_Command_Access :=
+        Root.New_Root_Command
+          (Name        => To_String_Type ("app"),
+           Description => To_String_Type ("equivalence"),
+           Handler     => Equivalence_Handler'Access);
       Argv : Str_Vec.Vector := Str_Vec.Empty_Vector;
    begin
       Equivalence_Ran := False;
@@ -455,11 +456,14 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Equivalence_Opt_Seen := Empty_String;
       Equivalence_Flag_Seen := False;
 
-      Equivalence_Pos := String_Args.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
+      Equivalence_Pos :=
+        String_Args.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
       Equivalence_Opt :=
-        String_Args.Create_Option (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Port"));
+        String_Args.Create_Option
+          (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Port"));
       Equivalence_Flag :=
-        Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose"));
+        Args.New_Flag
+          (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose"));
 
       Root.Add_Argument (App, Equivalence_Pos);
       Root.Add_Option (App, Equivalence_Opt);
@@ -470,14 +474,14 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Str_Vec.Append (Argv, To_String_Type ("8080"));
       Str_Vec.Append (Argv, To_String_Type ("--verbose"));
 
-      Assert (Root.Run (App, Argv) = Root.Exit_Success, "FUNC-ECN-011: the migrated handler's command line SHALL succeed");
+      Assert
+        (Root.Run (App, Argv) = Root.Exit_Success, "FUNC-ECN-011: the migrated handler's command line SHALL succeed");
       Assert (Equivalence_Ran, "FUNC-ECN-011: the migrated handler SHALL run");
       Assert
         (Equivalence_Pos_Seen = To_String_Type ("input.txt"),
          "FUNC-ECN-011: the handler SHALL see the same positional value");
       Assert
-        (Equivalence_Opt_Seen = To_String_Type ("8080"),
-         "FUNC-ECN-011: the handler SHALL see the same option value");
+        (Equivalence_Opt_Seen = To_String_Type ("8080"), "FUNC-ECN-011: the handler SHALL see the same option value");
       Assert (Equivalence_Flag_Seen, "FUNC-ECN-011: the handler SHALL see the same flag state");
    end Test_Migrated_Handler_Reads_The_Same_Values;
 

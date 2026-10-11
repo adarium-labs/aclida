@@ -786,12 +786,18 @@ package body Aclida_Exit_Code_Tests is
       --  five anystrings backends through run-all-backends.sh, so byte
       --  equality here IS llr_7_exit_codes.12 (same order, same wrapping).
       Expected_Section : constant String :=
-        "Exit status:" & ASCII.LF
-        & "  0  Success" & ASCII.LF
-        & "  1  General failure" & ASCII.LF
-        & "  2  Usage error" & ASCII.LF
-        & "  3  Internal error" & ASCII.LF
-        & "  4  Rejected by a hook" & ASCII.LF;
+        "Exit status:"
+        & ASCII.LF
+        & "  0  Success"
+        & ASCII.LF
+        & "  1  General failure"
+        & ASCII.LF
+        & "  2  Usage error"
+        & ASCII.LF
+        & "  3  Internal error"
+        & ASCII.LF
+        & "  4  Rejected by a hook"
+        & ASCII.LF;
    begin
       Builder.Build_Help_Document
         (Root_Cmd   => R,
