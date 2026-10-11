@@ -11,7 +11,9 @@
 with Distance.Textual.Damerau_Levenshtein;
 with Aclida_Cli_Config;
 
-package body Aclida.CLI.Suggestions is
+package body Aclida.CLI.Suggestions
+  with SPARK_Mode
+is
 
    --  Damerau-Levenshtein at the Unicode code-point level: each
    --  Wide_Wide_Character is exactly one code-point, so the returned
@@ -160,7 +162,33 @@ package body Aclida.CLI.Suggestions is
 
    ---------------------------------------------------------------------------
    --  Private collection helpers (SPARK_Mode => Off islands)
+   --
+   --  The bodies are Off islands (String_Type handling and the distance
+   --  generic); the declarations stay in SPARK so that Suggest_Command /
+   --  Suggest_Option prove their postconditions from the bound on Count
+   --  alone (an entity declared SPARK_Mode => Off is not callable from SPARK
+   --  code).  Both loop over two bounded arrays, hence Always_Terminates.
    ---------------------------------------------------------------------------
+
+   --  Collect the candidates of Valid kept for Input into Buffer, nearest
+   --  first; Count is the number of candidates kept.
+   procedure Collect_Command
+     (Input        : String_Type;
+      Valid        : String_Array;
+      Max_Distance : Suggestion_Distance;
+      Buffer       : out Suggestion_Buffer;
+      Count        : out Natural)
+   with Always_Terminates, Post => Count <= Suggestion_Count'Last;
+
+   --  Same for option names, comparing the bare names and charging one
+   --  edit for a prefix mismatch.
+   procedure Collect_Option
+     (Input        : String_Type;
+      Valid        : String_Array;
+      Max_Distance : Suggestion_Distance;
+      Buffer       : out Suggestion_Buffer;
+      Count        : out Natural)
+   with Always_Terminates, Post => Count <= Suggestion_Count'Last;
 
    procedure Collect_Command
      (Input        : String_Type;
@@ -168,7 +196,7 @@ package body Aclida.CLI.Suggestions is
       Max_Distance : Suggestion_Distance;
       Buffer       : out Suggestion_Buffer;
       Count        : out Natural)
-   with SPARK_Mode => Off, Post => Count <= Suggestion_Count'Last
+   with SPARK_Mode => Off
    is
       Distance : Natural;
       Limit    : constant Natural := Distance_Limit (Input, Max_Distance);
@@ -194,7 +222,7 @@ package body Aclida.CLI.Suggestions is
       Max_Distance : Suggestion_Distance;
       Buffer       : out Suggestion_Buffer;
       Count        : out Natural)
-   with SPARK_Mode => Off, Post => Count <= Suggestion_Count'Last
+   with SPARK_Mode => Off
    is
       Distance     : Natural;
       Input_Bare   : constant String_Type := Strip_Prefix (Input);

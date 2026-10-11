@@ -278,3 +278,79 @@ names with `Natural'Image` (leading space) and expect quote-wrapped `stat1` whil
 unknown-command fallback always emits a `help:` line; and the error-styles
 `Argument_Name` sentinel is unobservable on an `Unknown_Command` error. Implementation
 stopped there per the task escalation rule; docs and e2e were therefore not run.
+
+## PROVE report (2026-10-12)
+
+Scope: help, i18n, suggestions, errors and the root-command layout/styles/policy accessors.
+
+### Flow-error gate (KI-039 comparison, the mandated oracle)
+
+`tools/prove.sh cli -- -k --mode=flow` (gnatprove 15.1.0, default `standard` backend):
+
+| tree | exit | unique `file:line:col: error:` | unique `(file, message)` |
+|---|---|---|---|
+| `track2/w2-integration` @ `448ca2f` | 1 | 943 | 300 |
+| `track2/config-v2` tip (after these edits) | 1 | 943 | 300 |
+
+`comm` on the `(file, message)` sets is empty on both sides: **no new flow error and none
+removed**. The only raw `file:line` movement is in `aclida-cli-commands-root_command.ads/.adb`
+and `aclida-cli-help-renderer.ads` (same messages, shifted line numbers). The flow error set did
+NOT grow.
+
+### Proof mode per unit
+
+`gnatprove -P aclida_cli.gpr --no-subprojects -k --level=2 -u <units>`:
+
+| unit | `446ec20` (pre-prove) | feature tip |
+|---|---|---|
+| `aclida-cli-suggestions.adb` | SPARK_Mode Off, not analysed | On; `Suggest_Command` 3/3 proved, `Suggest_Option` 3/3 proved |
+| `aclida-cli-i18n.adb` | SPARK_Mode Off, not analysed | `Scan_Token` 23/23 proved; `Compose_Identity` 11/14 (Post proved) |
+| `aclida-cli-help.adb` | 1 flow error (`E0004` volatile actual) | error discharged; no new unproved check |
+| `aclida-cli-errors.adb` | SPARK_Mode Off | SPARK_Mode Off (no obligations) |
+| `root_command` accessors | SPARK_Mode Off | SPARK_Mode Off (whole package; skipped) |
+
+`llr_19_config.8`: both `Suggest_*` Posts proved. `llr_16_i18n.7`: `Scan_Token` Post proved; the
+`Compose_Identity` Post proved (the anchor is on the `Post` in the spec).
+
+### Unproved checks, justified
+
+- `aclida-cli-i18n.adb:125/128/132: medium: precondition might fail` — the
+  `Ada.Strings.Unbounded."&"` precondition `Length (Right) <= Natural'Last - Length (Left)`
+  (standard backend: `String_Type = Unbounded_String`). The operands (`Template`, `Params (k)`,
+  the accumulator) are unbounded `String_Type`, so the sum-fits-in-`Natural` precondition cannot
+  be proved without adding a public `Pre` that would reject large inputs — a behaviour change.
+  The LLR Post is proved; `Scan_Token`'s Post is the `--@covers llr_16_i18n.7` anchor.
+- `distance-textual-damerau_levenshtein.adb:78/87/88/126` (overflow / loop invariant), in
+  instantiation at `aclida-cli-suggestions.adb:23` — third-party `distance` crate generic,
+  reachable only through the `SPARK_Mode => Off` `Edit_Distance*` islands. Out of feature scope.
+
+No `pragma Assume`, no `pragma Annotate (GNATprove, …, Assume …)`, no suppressed check, no
+`SPARK_Mode => Off` added to dodge a proof.
+
+### Changes made (proof-enabling only; behaviour identical)
+
+- `aclida-cli-help.adb` `Get_Arity_Description`: the volatile `Termicap.Capabilities.Get` call
+  and the `Side_Effects` `Arity_Description` call are moved to assignment right-hand sides,
+  against locals (`Caps`, `Result`), as SPARK RM 6.1.11 requires. Discharges the only flow
+  error config-v2 introduced; `Result` is returned unchanged.
+- `aclida-cli-help.ads`: `Arity_Description` declaration `with SPARK_Mode => Off` →
+  `with Side_Effects` (body still Off). Declared Off it was not callable from SPARK; declared On
+  it exposed the styling body's `Aclida.Style` global. `Side_Effects` is the idiom already used
+  by `Get_Arity_Description` / `Get_Option_Arity_Description` (KI-039).
+- `aclida-cli-suggestions.adb`: package body `SPARK_Mode` On with Off islands; the collection
+  helpers are declared SPARK-On (`Always_Terminates`, `Post => Count <= Suggestion_Count'Last`)
+  with Off bodies, so `Suggest_*` proves its Post from the count bound. The unnecessary
+  `pragma Loop_Invariant (Insert_Pos = 0)` of the stopped worker was removed (proof of
+  `Suggest_*` is unaffected).
+- `aclida-cli-i18n.adb/.ads`: `Compose_Identity` and `Scan_Token` `SPARK_Mode => On`. `Scan_Token`
+  became a bounded `while` loop with four loop invariants and a loop variant (no `First + 1`
+  overflow); `Compose_Identity` became a `for` loop with a `Skip` counter and a no-params early
+  return. Both rewrite the same algorithm; the 8 `aclida_compose_identity_tests` routines pass
+  unchanged.
+
+### Gates
+
+- `gmake test`: exit 0 — `libs/cli` 2113 run / 0 failed / 0 unexpected; every other crate 0
+  failed.
+- `gmake trace-check-proof`: exit 0 — 52 files, 0 errors, 0 warnings (both proof anchors
+  resolved).

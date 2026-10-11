@@ -99,34 +99,37 @@ package body Aclida.CLI.I18n is
    --  Identity composition for a translation callback that overrides only
    --  some msgids and delegates every other request to it (llr_16_i18n.7).
    --  @relation(FUNC-I18N-007)
-   function Compose_Identity (Request : Translation_Request) return String_Type is
+   function Compose_Identity (Request : Translation_Request) return String_Type with SPARK_Mode => On is
       Template : constant String_Type :=
         (if Request.Kind = Message_Plural and then Request.N /= 1 then Request.Msgid_Plural else Request.Msgid);
       W        : constant Wide_Wide_String := To_Wide_Wide_String (Template);
       Result   : String_Type := Empty_String;
-      I        : Natural;
+      Skip     : Natural := 0;   --  characters of a substituted token still to pass over
    begin
-      if W'Length = 0 then
-         return Empty_String;
+      --  Without parameters no `{k}` token is in range: the selected template
+      --  is returned as is, byte for byte.
+      if Request.Param_Count = 0 then
+         return Template;
       end if;
 
-      I := W'First;
-      while I <= W'Last loop
-         if W (I) = '{' then
+      --  One pass over the code points.  After a substituted token `{k}` the
+      --  Tok.Last - I characters that follow its brace are passed over.
+      for I in W'Range loop
+         if Skip > 0 then
+            Skip := Skip - 1;
+         elsif W (I) = '{' then
             declare
                Tok : constant Token_Scan := Scan_Token (W, I);
             begin
                if Tok.Found and then Tok.Index < Request.Param_Count then
                   Result := Result & Request.Params (Tok.Index + 1);
-                  I := Tok.Last + 1;
+                  Skip := Tok.Last - I;
                else
                   Result := Result & From_Wide_Wide_String ([1 => W (I)]);
-                  I := I + 1;
                end if;
             end;
          else
             Result := Result & From_Wide_Wide_String ([1 => W (I)]);
-            I := I + 1;
          end if;
       end loop;
 
@@ -231,32 +234,36 @@ package body Aclida.CLI.I18n is
    --  Scan a `{` + one or two decimal digits + `}` token at First.  Anything
    --  else sets Found = False, and the caller copies the `{` verbatim.
    --  @relation(FUNC-I18N-007)
-   function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan is
-      Result : Token_Scan;
-      I      : Natural := First + 1;
-      Digit_Count : Natural := 0;
-      Value  : Natural := 0;
+   function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan with SPARK_Mode => On is
+      Result      : Token_Scan;
+      I           : Positive := First;   --  index of the last character consumed
+      Digit_Count : Natural := 0;        --  digits consumed so far, at most two
+      Value       : Natural := 0;        --  decimal value of the digits consumed
 
       function Is_Digit (C : Wide_Wide_Character) return Boolean
       is (C in '0' .. '9');
    begin
-      loop
-         exit when I > Text'Last;
-         if not Is_Digit (Text (I)) then
-            exit;
-         end if;
+      --  Consume the digits that follow the brace.  I never passes Text'Last,
+      --  so I + 1 cannot overflow even when Text'Last = Positive'Last.
+      while I < Text'Last and then Is_Digit (Text (I + 1)) loop
+         pragma Loop_Invariant (I in First .. Text'Last - 1);
+         pragma Loop_Invariant (Digit_Count = I - First);
+         pragma Loop_Invariant (Digit_Count <= 2);
+         pragma Loop_Invariant
+           (if Digit_Count = 0 then Value = 0 elsif Digit_Count = 1 then Value <= 9 else Value <= 99);
+         pragma Loop_Variant (Increases => I);
          if Digit_Count = 2 then
             --  A third digit: not a token.
             return Result;
          end if;
+         I := I + 1;
          Value := Value * 10 + (Wide_Wide_Character'Pos (Text (I)) - Wide_Wide_Character'Pos ('0'));
          Digit_Count := Digit_Count + 1;
-         I := I + 1;
       end loop;
 
-      if Digit_Count >= 1 and then I <= Text'Last and then Text (I) = '}' then
+      if Digit_Count >= 1 and then I < Text'Last and then Text (I + 1) = '}' then
          Result.Found := True;
-         Result.Last := I;
+         Result.Last := I + 1;
          Result.Index := Value;
       end if;
       return Result;

@@ -971,8 +971,9 @@ private
 
    --  Caps-explicit arity composer core (plan P3): the public
    --  Get_Arity_Description calls it with the live terminal capabilities, the
-   --  builder calls it with the document's snapshot.  Excluded from proof
-   --  because it styles.
+   --  builder calls it with the document's snapshot.  Its body is excluded
+   --  from proof (SPARK_Mode => Off island) because it styles; the
+   --  declaration is Side_Effects so that SPARK code may call it (KI-039).
    --
    --  @param Arity           The arity to describe
    --  @param Required_Marker The style of the required marker
@@ -982,7 +983,7 @@ private
      (Arity           : Ari.Arity;
       Required_Marker : Aclida.Style.Style_Type;
       Caps            : Termicap.Capabilities.Terminal_Capabilities) return String_Type
-   with SPARK_Mode => Off;
+   with Side_Effects;
 
    --  Completion of the visible Is_Built declaration (ADR-0036, decision P8):
    --  an expression function in the private part, after the full type.

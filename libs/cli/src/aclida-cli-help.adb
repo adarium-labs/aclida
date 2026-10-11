@@ -435,8 +435,16 @@ is
      (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type := Default_Help_Styles.Required_Marker)
       return String_Type
    is
+      --  Both calls below are SPARK-restricted: Termicap.Capabilities.Get
+      --  and the Side_Effects function Arity_Description may only be called
+      --  as the right-hand side of an assignment (SPARK RM 6.1.11), never as
+      --  an actual parameter or in a return expression.
+      Caps   : Termicap.Capabilities.Terminal_Capabilities;
+      Result : String_Type;
    begin
-      return Arity_Description (Arity, Required_Marker, Termicap.Capabilities.Get);
+      Caps := Termicap.Capabilities.Get;
+      Result := Arity_Description (Arity, Required_Marker, Caps);
+      return Result;
    end Get_Arity_Description;
 
    function Arity_Description

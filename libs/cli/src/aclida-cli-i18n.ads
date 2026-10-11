@@ -174,6 +174,7 @@ package Aclida.CLI.I18n is
    --  @return The selected template with in-range {k} tokens substituted
    function Compose_Identity (Request : Translation_Request) return String_Type
    with
+     SPARK_Mode => On,
      --@covers llr_16_i18n.7
      Post => (if Request.Param_Count = 0 and then Request.Kind /= Message_Plural
               then Length (Compose_Identity'Result) = Length (Request.Msgid));
@@ -327,6 +328,7 @@ private
    --  @return The scan result
    function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan
    with
+     SPARK_Mode => On,
      Pre  => First in Text'Range and then Text (First) = '{',
      --@covers llr_16_i18n.7
      Post => (if Scan_Token'Result.Found
