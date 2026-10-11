@@ -1,0 +1,61 @@
+{
+  "verdict": "SHIPS",
+  "changed": [
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":95,"routine":"Test_Integer_Env_Factory_Returns_Handle","new_tag":"none: factory handle creation only","class":"PRECISE","note":"Only non-null factory result is asserted; the cited llr_17_env.1 clauses are not exercised."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":105,"routine":"Test_Float_Env_Factory_Returns_Handle","new_tag":"none: factory handle creation only","class":"PRECISE","note":"Only non-null factory result is asserted."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":115,"routine":"Test_Fixed_Point_Env_Factory_Returns_Handle","new_tag":"none: factory handle creation only","class":"PRECISE","note":"Only non-null factory result is asserted."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":125,"routine":"Test_Modular_Env_Factory_Returns_Handle","new_tag":"none: factory handle creation only","class":"PRECISE","note":"Only non-null factory result is asserted."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":135,"routine":"Test_Enumeration_Env_Factory_Returns_Handle","new_tag":"none: factory handle creation only","class":"PRECISE","note":"Only non-null factory result is asserted."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":145,"routine":"Test_String_Env_Factory_Returns_Handle","new_tag":"none: factory handle creation only","class":"PRECISE","note":"Only non-null factory result is asserted."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":155,"routine":"Test_Boolean_Value_Mode_Factory_Returns_Handle","new_tag":"none: factory handle creation only","class":"PRECISE","note":"Only non-null factory result is asserted."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":164,"routine":"Test_Boolean_Presence_Mode_Factory_Returns_Handle","new_tag":"none: factory handle creation only","class":"PRECISE","note":"Only non-null factory result is asserted."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":178,"routine":"Test_Integer_Env_Var_Class_Membership","new_tag":"none: class membership establishes only one part of the dedicated-type clause","class":"PRECISE","note":"The sole class-membership assertion cannot establish the remaining llr_17_env.2 clauses."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":220,"routine":"Test_Required_Single_Arity_Registration","new_tag":"none: factory arity storage only","class":"PRECISE","note":"It checks arity storage, not Validate enforcement or the no-default prohibition."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":234,"routine":"Test_Optional_Single_Arity_Registration","new_tag":"none: factory arity storage only","class":"PRECISE","note":"It checks arity storage, not llr_17_env.7 enforcement."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":248,"routine":"Test_One_Or_More_Arity_Registration","new_tag":"none: factory arity storage only","class":"PRECISE","note":"It checks arity storage, not llr_17_env.7 enforcement."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":261,"routine":"Test_Zero_Or_More_Arity_Registration","new_tag":"none: factory arity storage only","class":"PRECISE","note":"It checks arity storage, not llr_17_env.7 enforcement."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":274,"routine":"Test_In_Range_Arity_Registration","new_tag":"none: factory arity storage only","class":"PRECISE","note":"It checks arity storage, not llr_17_env.7 enforcement."},
+    {"file":"libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb","line":182,"routine":"Test_Present_Condition_True","new_tag":"none: mock-callback condition evaluation only","class":"PRECISE","note":"No stored-handle identity or absence of name-based runtime resolution is asserted."},
+    {"file":"libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb","line":191,"routine":"Test_Present_Condition_False","new_tag":"none: mock-callback condition evaluation only","class":"PRECISE","note":"No stored-handle identity or absence of name-based runtime resolution is asserted."},
+    {"file":"libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb","line":201,"routine":"Test_Absent_Condition_True","new_tag":"none: mock-callback condition evaluation only","class":"PRECISE","note":"No stored-handle identity or absence of name-based runtime resolution is asserted."},
+    {"file":"libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb","line":210,"routine":"Test_Absent_Condition_False","new_tag":"none: mock-callback condition evaluation only","class":"PRECISE","note":"No stored-handle identity or absence of name-based runtime resolution is asserted."},
+    {"file":"libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb","line":340,"routine":"Test_Condition_Argument_Access","new_tag":"none: mock-callback condition evaluation only","class":"PRECISE","note":"The display-name assertion does not establish captured-handle runtime identity."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":500,"routine":"Test_Translate_Invokes_Installed_Callback_Simple_Msgid","new_tag":"llr_16_i18n.1","class":"PRECISE","note":"It asserts callback mapping of a simple canonical msgid; it neither supplies parameters/plural data nor renders a framework call site."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":970,"routine":"Test_Root_Get_Translation_Function_Default_Null","new_tag":"none: default callback-pointer getter","class":"PRECISE","note":"No framework-rendered message is routed through the seam."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":981,"routine":"Test_Root_Set_Get_Translation_Function_Roundtrip","new_tag":"none: callback-pointer setter/getter storage","class":"PRECISE","note":"No callback invocation or framework rendering is asserted."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":998,"routine":"Test_Root_Clear_Translation_Function_Restores_Null","new_tag":"none: callback-pointer clearing","class":"PRECISE","note":"No callback invocation or framework rendering is asserted."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":1015,"routine":"Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet","new_tag":"none: installation-timing detail absent from llr_16_i18n.3","class":"PRECISE","note":"It asserts neither callback invocation nor framework-rendered output; A41 is fixed."}
+  ],
+  "original_findings": [
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":95,"fixed":true},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":178,"fixed":true},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":220,"fixed":true},
+    {"file":"libs/cli/tests/src/aclida_concrete_conditions_effects_tests.adb","line":182,"fixed":true},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":500,"fixed":true},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":981,"fixed":true},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":1015,"fixed":true}
+  ],
+  "kept_sample": [
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":443,"routine":"Test_Translate_Identity_When_No_Callback_Installed","tag":"llr_16_i18n.3","class":"PRECISE","evidence":"Deactivates the seam and asserts identity return of the msgid."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":459,"routine":"Test_Translate_Identity_Returns_Msgid_Never_Msgid_Plural","tag":"llr_16_i18n.3","class":"PRECISE","evidence":"Asserts default plural request output remains the msgid."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":788,"routine":"Test_Normalize_Locale_Primary_Subtag_Table","tag":"llr_16_i18n.2","class":"PRECISE","evidence":"Table asserts primary-subtag normalization and C/POSIX empty cases."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":864,"routine":"Test_Root_Set_Locale_Override_Roundtrip","tag":"llr_16_i18n.2","class":"PRECISE","evidence":"Asserts explicit root locale override is readable and replaceable."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":631,"routine":"Test_Plural_Tuple_Transmitted_Exactly_As_Sent","tag":"llr_16_i18n.4","class":"PRECISE","evidence":"Asserts callback receives msgid, plural msgid and n unchanged, and result verbatim."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":1257,"routine":"Test_Parser_Missing_Value_Callback_Params","tag":"llr_16_i18n.4","class":"PRECISE","evidence":"Asserts the routed parser msgid/template parameter order and verbatim callback output."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":1077,"routine":"Test_Arity_Validation_Messages_Identity_Exact","tag":"llr_16_i18n.1","class":"PRECISE","evidence":"Identity goldens assert canonical en-US framework error text across arity messages."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":1907,"routine":"Test_Delimiter_Annotation_Msgid_Through_Seam","tag":"llr_12_help.20 llr_16_i18n.3 llr_16_i18n.4","class":"PRECISE","evidence":"Asserts delimiter annotation request/context/parameter and rendered help annotation."},
+    {"file":"libs/cli/tests/src/aclida_i18n_tests.adb","line":1931,"routine":"Test_Delimiter_Joining_Msgids_Through_Seam","tag":"llr_12_help.20 llr_16_i18n.3 llr_16_i18n.4","class":"PRECISE","evidence":"Asserts two- and three-delimiter joining requests, parameter counts, and rendered output."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":191,"routine":"Test_String_Env_Var_Get_Env_Name","tag":"llr_17_env.2","class":"PRECISE","evidence":"Asserts the factory-stored environment name is returned by Get_Env_Name."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":204,"routine":"Test_Env_Var_Factory_Sets_Env_Explicit","tag":"llr_17_env.2","class":"PRECISE","evidence":"Asserts factory sets Env_Is_Explicit True."},
+    {"file":"libs/cli/tests/src/aclida_env_tests.adb","line":289,"routine":"Test_Mandatory_With_Default_Violates_Precondition","tag":"llr_17_env.7","class":"PRECISE","evidence":"Asserts Required_Single_Arity with Default raises the required precondition failure."}
+  ],
+  "uncovered_checks": [
+    {"statement":"llr_17_env.1","claim":"genuinely unverified","ok":true,"note":"The eight former candidates now only assert Handle /= null; no sampled standalone test asserts the full type/no-token/binding/help/value-source contract."},
+    {"statement":"llr_17_env.5","claim":"genuinely unverified","ok":true,"note":"Empty-value runtime tests found are option-bound; none exercises Empty-versus-Unset and Allow_Empty_Env for a standalone entity."},
+    {"statement":"llr_17_env.15","claim":"verified but mis-tagged by aclida_parse_diagnostics_tests.adb:564","ok":true,"note":"Test_Env_Value_Error sets APP_WORKERS=bogus and asserts the span-less error plus note naming APP_WORKERS."},
+    {"statement":"llr_17_env.21","claim":"genuinely unverified","ok":true,"note":"The scoped help test asserts section/listing presence, not the Definition_Entry placeholder and annotation contract."},
+    {"statement":"llr_17_env.24","claim":"genuinely unverified","ok":true,"note":"Found tests only cover hidden/description storage, not standalone sensitive-help masking or hidden-entry omission."},
+    {"statement":"llr_5_validation_callback_arg_ref.3","claim":"still verified after Present/Absent retags","ok":true,"note":"Test_Effects_Of_Any_Size (aclida_concrete_conditions_effects_tests.adb:711) asserts Must_Have-family referenced-handle retention for 17, zero, and sliced arrays; Test_Relationship_Origins additionally checks retained relationship members."}
+  ],
+  "summary":"All 24 changed tags are precise: every none reason matches its routine and the lone positive replacement is limited to the simple-msgid extension-point behavior it asserts. The seven prior over-broad tags and A41 are fixed. Twelve kept routines across required i18n and env categories are PRECISE. Spot checks support the claimed uncovered list and the llr_17_env.15 mis-tagged evidence. llr_5_validation_callback_arg_ref.3 remains substantively verified by Test_Effects_Of_Any_Size."
+}
