@@ -376,7 +376,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
    --  \uXXXX policy, byte-identically to To_Json_String of the same string.
    --  @relation(REQ-IRJSON-011) @relation(REQ-IRJSON-009)
    procedure Test_Author_Strings_Escaped_Uniformly (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.12 llr_21_command_ir_json_dump.14
+      --@covers llr_21_command_ir_json_dump.12
       pragma Unreferenced (T);
       Accent : constant String_Type :=
         String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#89#)));
