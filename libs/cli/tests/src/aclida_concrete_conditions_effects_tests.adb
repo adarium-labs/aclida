@@ -179,7 +179,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Register_Tests;
 
    procedure Test_Present_Condition_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.3
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       C : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
    begin
@@ -188,7 +188,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Present_Condition_True;
 
    procedure Test_Present_Condition_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.3
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       C : constant Cond_If.Condition_Interface_Ref := Cond.Present (Nonexistent_Arg);
    begin
@@ -198,7 +198,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Present_Condition_False;
 
    procedure Test_Absent_Condition_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.3
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       C : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Nonexistent_Arg);
    begin
@@ -207,7 +207,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Absent_Condition_True;
 
    procedure Test_Absent_Condition_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.3
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       C : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Verbose_Arg);
    begin
@@ -337,7 +337,7 @@ package body Aclida_Concrete_Conditions_Effects_Tests is
    end Test_Condition_Get_Primary_Option;
 
    procedure Test_Condition_Argument_Access (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_5_validation_callback_arg_ref.3
+      --@covers none: condition evaluation through mock callbacks only; the captured-handle storage and absence of name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted
       pragma Unreferenced (T);
       Present_Cond : constant Cond_If.Condition_Interface_Ref := Cond.Present (Verbose_Arg);
       Absent_Cond  : constant Cond_If.Condition_Interface_Ref := Cond.Absent (Nonexistent_Arg);

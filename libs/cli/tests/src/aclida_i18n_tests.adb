@@ -497,7 +497,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    procedure Test_Translate_Invokes_Installed_Callback_Simple_Msgid (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3 llr_16_i18n.4
+      --@covers llr_16_i18n.1
       pragma Unreferenced (T);
       Result : String_Type;
    begin
@@ -967,7 +967,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Get_Translation_Function_Default_Null (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3
+      --@covers none: a getter of the default callback pointer; no framework-rendered message is routed through the seam (llr_16_i18n.3)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -978,7 +978,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Set_Get_Translation_Function_Roundtrip (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3
+      --@covers none: setter/getter storage of a callback pointer; no framework-rendered message is routed through the seam (llr_16_i18n.3)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -995,7 +995,7 @@ package body Aclida_I18n_Tests is
 
    --  @relation(FUNC-I18N-003)
    procedure Test_Root_Clear_Translation_Function_Restores_Null (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3
+      --@covers none: clearing a callback pointer; no framework-rendered message is routed through the seam (llr_16_i18n.3)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -1012,7 +1012,7 @@ package body Aclida_I18n_Tests is
    --  Run / Generate_Help pipeline entry — NOT at Set time.  (The Run-path
    --  activation itself is Phase-6 integration, asserted there.)
    procedure Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet (T : in out I18n_Test) is
-      --@covers llr_16_i18n.3
+      --@covers none: an installation-timing detail absent from llr_16_i18n.3; the routine asserts no callback invocation or framework-rendered output
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);

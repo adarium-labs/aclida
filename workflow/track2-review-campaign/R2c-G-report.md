@@ -226,3 +226,98 @@ checked success/usage codes and the presence of variable names). The eleven
 
 `gmake signoff` / `requirements/signoffs.yaml` were not run or written. Only the
 seven group files above were touched. No merge, rebase or push.
+
+---
+
+## Follow-up (Terra review)
+
+Terra re-sampled 34 routines (18 changed, 16 kept, incl. 10 i18n) and found 7
+non-PRECISE tags (20.6 %), plus the unfixed A41 finding. All 7 are fixed; the
+whole of `aclida_i18n_tests.adb` (51), every factory / registration /
+class-membership / accessor routine of `aclida_env_tests.adb`, and every
+`Present` / `Absent` / condition-construction routine of
+`aclida_concrete_conditions_effects_tests.adb` were re-read against the
+statement text. 24 tag lines changed (only `--@covers`).
+
+### Changed tags (old → new)
+
+`aclida_env_tests.adb` — 14:
+
+| routine | old | new |
+|---|---|---|
+| 8 × `*_Env_Factory_Returns_Handle` (95–164) | `llr_17_env.1` | `none: factory handle creation only (Handle /= null); the hierarchy, binding-phase, help and value-source clauses of llr_17_env.1 are not exercised` |
+| `Test_Integer_Env_Var_Class_Membership` (178) | `llr_17_env.2` | `none: class membership establishes only one part of the dedicated-type clause; the CLI-name absence, Set_Env_Name/Env_Is_Explicit and distinct registration path of llr_17_env.2 are not asserted` |
+| `Test_Required_Single_Arity_Registration` (220) | `llr_17_env.7` | `none: factory arity storage only; Validate presence enforcement and the forbidden declared default of llr_17_env.7 are not exercised` |
+| `Test_Optional_Single_Arity_Registration` (234) | `llr_17_env.7` | same `none:` |
+| `Test_One_Or_More_Arity_Registration` (248) | `llr_17_env.7` | same `none:` |
+| `Test_Zero_Or_More_Arity_Registration` (261) | `llr_17_env.7` | same `none:` |
+| `Test_In_Range_Arity_Registration` (274) | `llr_17_env.7` | same `none:` |
+
+Kept after the re-audit: `Test_String_Env_Var_Get_Env_Name` and
+`Test_Env_Var_Factory_Sets_Env_Explicit` (`.2` — they verify the two
+name/`Env_Is_Explicit` storage clauses the class test does not),
+`Test_Mandatory_With_Default_Violates_Precondition` (`.7` — it does assert the
+forbidden-default clause), the five alias tests, and the three registration
+routines already `none:` from the first pass.
+
+`aclida_concrete_conditions_effects_tests.adb` — 5:
+
+| routine | old | new |
+|---|---|---|
+| `Test_Present_Condition_True` (182), `_False` (191), `Test_Absent_Condition_True` (201), `_False` (210), `Test_Condition_Argument_Access` (340) | `llr_5_validation_callback_arg_ref.3` | `none: condition evaluation through mock callbacks only; the captured-handle storage and absence of name-based runtime identity of llr_5_validation_callback_arg_ref.3 are not asserted` |
+
+Kept: the AND/OR/NOT composition tests (`.14`), the effect tests (`.15`),
+`Test_Effects_Of_Any_Size` (`llr_5.3`), the `none:` introspection/combinator
+routines, and the rule tests from the first pass.
+
+`aclida_i18n_tests.adb` — 5:
+
+| routine | old | new |
+|---|---|---|
+| `Test_Translate_Invokes_Installed_Callback_Simple_Msgid` (500) | `llr_16_i18n.3 llr_16_i18n.4` | `llr_16_i18n.1` — it identifies one message by its msgid; it has no parameters (not `.4`) and does not run a framework-rendered message (not `.3`) |
+| `Test_Root_Get_Translation_Function_Default_Null` (970) | `llr_16_i18n.3` | `none: a getter of the default callback pointer; no framework-rendered message is routed through the seam` |
+| `Test_Root_Set_Get_Translation_Function_Roundtrip` (981) | `llr_16_i18n.3` | `none: setter/getter storage of a callback pointer only` |
+| `Test_Root_Clear_Translation_Function_Restores_Null` (998) | `llr_16_i18n.3` | `none: clearing a callback pointer only` |
+| `Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet` (1015) | `llr_16_i18n.3` | `none: an installation-timing detail absent from llr_16_i18n.3` (the A41 finding) |
+
+The other 46 i18n routines were re-read and kept: the identity / deactivate /
+null-translator default tests (`.3` default clause), the contextual and
+verbatim-fallback seam tests (`.1`/`.3`), the plural and parameter routines
+(`.4`), the locale detection/normalisation/override routines (`.2`), the
+en-US identity goldens and callback parameter-order goldens (`.1`/`.4`), and
+the delimiter annotation/jointing tests (`llr_12_help.20`, `.3`, `.4`). After
+the change `.3` is still verified by the identity/default and delimiter
+routines, and `.1`/`.2`/`.4` remain covered.
+
+### Updated newly-uncovered list
+
+`gmake trace-check` now reports **21** `E-TRACE-UNCOVERED` (the 11 of
+`bf625a8` plus 10). Of the ten new ids, nine are genuinely unverified; the
+tenth, `llr_17_env.15`, is really verified by a **config-v2 file that Group G
+must not edit**:
+
+| statement | status | routine that lost it / real evidence |
+|---|---|---|
+| `llr_17_env.1` | truly unverified | the eight factory handle tests now `none:`; a real test must show the entity is a dedicated `Environment_Variable` with no CLI token, resolved in the binding phase with only environment/default sources |
+| `llr_17_env.5` | truly unverified | `Test_Declared_Default_Kept`, `Test_Out_Of_Scope_Not_Read_Nor_Defaulted`; Empty-vs-Unset and `Set_Allow_Empty_Env` |
+| `llr_17_env.6` | truly unverified | same; unset/empty Boolean entity → `Unset`/`Default`, never `Environment`/`False` |
+| `llr_17_env.9` | truly unverified | the six arity tests; a `Typed_Rule` + `Add_Constraint` mandatory-if rule over environment entities |
+| `llr_17_env.14` | truly unverified | `Test_Out_Of_Scope_Not_Validated`; binding error names the variable, raw value and reason |
+| `llr_17_env.15` | **verified, mis-tagged** | `aclida_parse_diagnostics_tests.adb:564` `Test_Env_Value_Error` asserts `APP_WORKERS=bogus` as a span-less diagnostic with the `= note:` naming the environment variable. That config-v2 file currently cites unrelated parse ids; the correct tag `llr_17_env.15` will be added when the config-v2 files are re-tagged. It is not untested. |
+| `llr_17_env.21` | truly unverified | `Test_Help_Lists_Entities_In_Scope`; `Definition_Entry` placeholder and annotations |
+| `llr_17_env.22` | truly unverified | same; standalone-only listing vs option-bound inline `[env:]` and the opt-in reserved category |
+| `llr_17_env.23` | truly unverified | `Test_Out_Of_Scope_Not_Validated`; standalone sensitive entity raw value in a binding error |
+| `llr_17_env.24` | truly unverified | `Test_Help_Lists_Entities_In_Scope`; sensitive/hidden help masking/omission |
+
+The eleven `bf625a8` ids stay uncovered: `llr_17_env.12/.13/.16/.25`,
+`llr_20_shell.32`, `llr_21_command_ir_json_dump.10`, `llr_3_hooks.7`,
+`llr_6_execution_context_narrow.4/.11`, `llr_7_exit_codes.12`,
+`llr_8_parse.15`.
+
+### Gate (follow-up)
+
+1. `cd libs/cli/tests && alr build` — Success, 0 errors.
+2. `gmake test` — cli **2067 / 0 / 0**; docgen 311, style 182, reflow 87,
+   common 90, aclida_terminal 28 — all 0 failures (unchanged).
+3. `gmake trace-check` — `52 file(s): 21 error(s), 0 warning(s)`, all
+   `E-TRACE-UNCOVERED`; no `E-TRACE-METHOD`.
