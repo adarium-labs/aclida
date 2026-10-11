@@ -113,45 +113,29 @@ nothing is renumbered. **Every existing `--@covers llr_19_config.5|.6|.7|.9` tag
 (`aclida_unified_defaults_tests.adb:40,65,84`) covers the OLD meaning and must be removed or
 retargeted by the test-generation task**, or the trace gate will count a stale test.
 
-Statements (all `status: approved` until the feature merges unless noted):
+The per-statement list that followed (declarations, tests, proof obligations) is now captured
+by `implementation.md` §1 (requirement → declaration → test → body map); the `--@covers`
+retargeting above is §4.1 there.
 
-- llr_19_config.1 amended: constants + Terminal_Width + exit codes; no override record, no
-  access-to-function, no text functions, no Defaults_Category, no global palette (review: absence).
-- .2 rewritten: `Aclida.Defaults.Terminal_Width` variable, the only process global (A1, A4).
-- .3 rewritten: `Help.Help_Layout` (Indent 0..16, Column_Gap 1..8, Left_Column_Cap_Percent
-  10..90), `Default_Help_Layout`, `Root_Command.Set_/Get_Help_Layout`, snapshot at build, renderer
-  reads indent/gap/cap from the document. Constants renamed `Default_Column_Gap`,
-  `Default_Left_Column_Cap_Percent`; `Default_Option_Width` gone.
-- .4 amended: reads `Terminal_Width`; verification review → test.
-- .5 retired in place: titles, `Usage:`, `[OPTIONS]`/`[COMMAND]`, `DEPRECATED`, built-in
-  descriptions are fixed msgids, override only via translation function.
-- .6 retired in place: annotation templates `[default: {0}]`, `Allowed: {0}`, `[env: {0}{1}]`,
-  fragments `, sensitive`, `, empty value accepted` are fixed literals.
-- .7 retired in place: the five error texts are fixed msgids, override only via the seam.
-- .8 rewritten: `Suggestions.Suggestion_Policy` (Max_Distance 0..8, Max_Count 0..16, defaults 3/3),
-  `Policy` parameter on Suggest_Command/Suggest_Option with `Post` length ≤ Max_Count (test + proof),
-  `Root_Command.Set_/Get_Suggestion_Policy`, policy passed at report time.
-- .9 retired in place: every dynamic-provider candidate reaches the completion result (no cap).
-- .10 amended: adds Alire `Max_Suggestion_Input_Length` (16..4096, default 256).
-- .11 rewritten: built-in long names read from `Get_Help_Flag` / `Get_Version_Flag` (A2).
-- .12 unchanged (implemented).
-- .13 new: per-root `Help.Help_Styles` (13 roles), `Default_Help_Styles`, `Set_/Get_Help_Styles`,
-  init in `New_Root_Command`, snapshot at build, `Usage:` styled by `Usage_Prefix`,
-  `Get_Arity_Description` `Required_Marker` parameter (A6). Parent hlr_6_cli_env_config.3.
-- .14 new: `Errors.Error_Styles` (Error_Message, Command_Name, Argument_Name, Suggestion),
-  `Default_Error_Styles`, `Format_Error_Color (Error, Styles)` reads no global (A6).
-- hlr_6_cli_env_config.3 amended (text and umbrella decision): per-root layout / palette /
-  suggestion thresholds, process-wide width, wording only through the seam. **HLR edit, for the
-  human gate.**
-- llr_9_val.5 and llr_15_diagnostics.8 amended: bounds from the root's suggestion policy (defaults
-  unchanged); verification review → test.
-- llr_16_i18n.4 amended (names Compose_Identity as the only, opt-in, substitution); .6 amended
-  (no msgid/template derived from run-time state; implemented_by + Help.Renderer); .7 new:
-  `I18n.Compose_Identity` (test + proof), parent hlr_5_cli_diagnostics.5.
-- llr_12_help.15 amended (width = llr_19_config.4, layout = .3); .22 amended (`Layout_Of`,
-  `Styles_Of`).
-- llr_13_help_topics.6: `Aclida.Defaults` dropped from implemented_by (literal title).
+## Plan hand-over (2026-10-11)
 
-Not yet implemented by code: everything above with `status: approved`. Proof obligations added:
-llr_19_config.8 (Suggest_* postcondition) and llr_16_i18n.7 (Compose_Identity AoRTE) — the prove
-task carries them, or the plan task downgrades them to test only.
+Blueprint: `workflow/config-v2/implementation.md` (base `973c943`). Chain: ads →
+test-generation → example → implementation → prove → validate → review (prove carries
+llr_19_config.8 and llr_16_i18n.7).
+
+For the orchestrator:
+
+- **Before `ads`:** merge `track2/w2-integration` (W3-RF2, RC3, RG3, RE2) into this branch
+  (blueprint §2.1, Rule 1). Rebase-risk files are tabled there; `root_command.adb`
+  `Add_Value_Suggestion` call sites sit inside the RC3 rewrite.
+- **Show the human at the `ads` checkpoint:** P3 (capabilities snapshotted into the help IR;
+  private `Build_Help_Document_With_Capabilities` reached by the test-project seam, so style
+  tests run with colour capabilities without a shipped hook) and P5 (built-in long names
+  before `Run` come from `Builtin_Help_Long_Name` / `Builtin_Version_Long_Name`, sharing one
+  constant with the flag factories).
+- **Tech-spec corrections recorded by the plan:**
+  - The function `Suggestions.Suggestion_Count` is deleted because it clashes with the LLR
+    subtype of the same name (P6).
+  - The `.pot` gains the formerly dynamic msgids; TS §8.6 said "no change" (P13).
+- **Follow-up after RC3 (not this feature):** the stale `Max_Distance` comment in
+  `aclida-cli-types-constrained-enumerations.adb:873`.
