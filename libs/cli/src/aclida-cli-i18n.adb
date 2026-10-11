@@ -96,6 +96,43 @@ package body Aclida.CLI.I18n is
       return Active_Translator /= null;
    end Active_Translation_Installed;
 
+   --  Identity composition for a translation callback that overrides only
+   --  some msgids and delegates every other request to it (llr_16_i18n.7).
+   --  @relation(FUNC-I18N-007)
+   function Compose_Identity (Request : Translation_Request) return String_Type is
+      Template : constant String_Type :=
+        (if Request.Kind = Message_Plural and then Request.N /= 1 then Request.Msgid_Plural else Request.Msgid);
+      W        : constant Wide_Wide_String := To_Wide_Wide_String (Template);
+      Result   : String_Type := Empty_String;
+      I        : Natural;
+   begin
+      if W'Length = 0 then
+         return Empty_String;
+      end if;
+
+      I := W'First;
+      while I <= W'Last loop
+         if W (I) = '{' then
+            declare
+               Tok : constant Token_Scan := Scan_Token (W, I);
+            begin
+               if Tok.Found and then Tok.Index < Request.Param_Count then
+                  Result := Result & Request.Params (Tok.Index + 1);
+                  I := Tok.Last + 1;
+               else
+                  Result := Result & From_Wide_Wide_String ([1 => W (I)]);
+                  I := I + 1;
+               end if;
+            end;
+         else
+            Result := Result & From_Wide_Wide_String ([1 => W (I)]);
+            I := I + 1;
+         end if;
+      end loop;
+
+      return Result;
+   end Compose_Identity;
+
    --  @relation(FUNC-I18N-002)
    function Get_Active_Locale return String_Type is
    begin
@@ -190,5 +227,39 @@ package body Aclida.CLI.I18n is
       Detection_Cached := True;
       return Detected_Cache;
    end Detect_Locale;
+
+   --  Scan a `{` + one or two decimal digits + `}` token at First.  Anything
+   --  else sets Found = False, and the caller copies the `{` verbatim.
+   --  @relation(FUNC-I18N-007)
+   function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan is
+      Result : Token_Scan;
+      I      : Natural := First + 1;
+      Digit_Count : Natural := 0;
+      Value  : Natural := 0;
+
+      function Is_Digit (C : Wide_Wide_Character) return Boolean
+      is (C in '0' .. '9');
+   begin
+      loop
+         exit when I > Text'Last;
+         if not Is_Digit (Text (I)) then
+            exit;
+         end if;
+         if Digit_Count = 2 then
+            --  A third digit: not a token.
+            return Result;
+         end if;
+         Value := Value * 10 + (Wide_Wide_Character'Pos (Text (I)) - Wide_Wide_Character'Pos ('0'));
+         Digit_Count := Digit_Count + 1;
+         I := I + 1;
+      end loop;
+
+      if Digit_Count >= 1 and then I <= Text'Last and then Text (I) = '}' then
+         Result.Found := True;
+         Result.Last := I;
+         Result.Index := Value;
+      end if;
+      return Result;
+   end Scan_Token;
 
 end Aclida.CLI.I18n;

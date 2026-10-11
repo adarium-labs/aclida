@@ -7,7 +7,7 @@
 --  This body no longer uses Ada.Strings.Unbounded byte buffers and no
 --  longer splices ANSI escape sequences directly into String / String_Type
 --  buffers. The styled error path builds a Terminal_Buffer with semantic
---  spans (Defaults.Help_Styles.*) and renders it via
+--  spans (the Error_Styles palette) and renders it via
 --  Aclida.Terminal.Render_To_String_Type, so the resolved capabilities
 --  decide whether ANSI is emitted. The Latin-1 "ANSI" inline package
 --  that bypassed capability detection (Bucket F bug) is gone.
@@ -15,7 +15,6 @@
 --  @relation(FUNC-VAL-005)
 
 with Aclida.Errors;
-with Aclida.Style;
 with Aclida.Terminal;
 with Aclida.CLI.I18n;
 with Aclida.CLI.I18n.Call_Sites;
@@ -62,16 +61,35 @@ package body Aclida.CLI.Errors is
    end Plain_Caps;
 
    --  -------------------------------------------------------------------
+   --  Error palette
+   --  -------------------------------------------------------------------
+
+   --  The default error palette (llr_19_config.14): red+bold Error_Message,
+   --  bright-blue+bold Command_Name, bright magenta Argument_Name, green
+   --  Suggestion.
+   function Default_Error_Styles return Error_Styles is
+   begin
+      return
+        (Error_Message =>
+           Aclida.Style.With_Bold (Aclida.Style.With_Foreground (Aclida.Style.Default_Style, Aclida.Style.Red)),
+         Command_Name  =>
+           Aclida.Style.With_Bold (Aclida.Style.With_Foreground (Aclida.Style.Default_Style, Aclida.Style.Bright_Blue)),
+         Argument_Name => Aclida.Style.With_Foreground (Aclida.Style.Default_Style, Aclida.Style.Bright_Magenta),
+         Suggestion    => Aclida.Style.With_Foreground (Aclida.Style.Default_Style, Aclida.Style.Green));
+   end Default_Error_Styles;
+
+   --  -------------------------------------------------------------------
    --  Buffer Constructors (private helpers, used by the public Format_*)
    --  -------------------------------------------------------------------
 
    --  Build a Terminal_Buffer carrying "a similar name exists: ..." with
    --  each suggestion styled via Help_Styles.Suggestion_Valid.
    function Build_Suggestions_Buffer
-     (Suggestions : Suggestion_Storage; Count : Natural) return Aclida.Terminal.Terminal_Buffer
+     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles)
+      return Aclida.Terminal.Terminal_Buffer
    is
       use type Aclida.Terminal.Terminal_Buffer;
-      Sug_Style : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Suggestion_Valid;
+      Sug_Style : constant Aclida.Style.Style_Type := Styles.Suggestion;
       Result    : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
       if Count = 0 then
@@ -99,7 +117,6 @@ package body Aclida.CLI.Errors is
                Joined : String_Type := Empty_String;
             begin
                for I in 1 .. Count loop
-                  exit when I > Max_Display_Suggestions;
                   if I > 1 then
                      Joined := Joined & To_String_Type (", ");
                   end if;
@@ -128,7 +145,6 @@ package body Aclida.CLI.Errors is
       else
          Result := Aclida.Terminal.Plain (To_String_Type ("similar names exist: "));
          for I in 1 .. Count loop
-            exit when I > Max_Display_Suggestions;
             if I > 1 then
                Result := Result & Aclida.Terminal.Plain (To_String_Type (", "));
             end if;
@@ -146,11 +162,11 @@ package body Aclida.CLI.Errors is
    --  spans use Help_Styles for semantic colour. The same buffer is used
    --  by both Format_Error (rendered with Color=None) and
    --  Format_Error_Color (rendered with the live capabilities).
-   function Build_Error_Buffer (Error : CLI_Error) return Aclida.Terminal.Terminal_Buffer is
+   function Build_Error_Buffer (Error : CLI_Error; Styles : Error_Styles) return Aclida.Terminal.Terminal_Buffer is
       use type Aclida.Terminal.Terminal_Buffer;
-      Header_Style : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Error_Message;
-      Cmd_Style    : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Command_Name;
-      Arg_Style    : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Argument_Name;
+      Header_Style : constant Aclida.Style.Style_Type := Styles.Error_Message;
+      Cmd_Style    : constant Aclida.Style.Style_Type := Styles.Command_Name;
+      Arg_Style    : constant Aclida.Style.Style_Type := Styles.Argument_Name;
       Result       : Aclida.Terminal.Terminal_Buffer := Aclida.Terminal.Empty_Buffer;
    begin
       --  Custom message: return as-is, no styling.
@@ -221,7 +237,7 @@ package body Aclida.CLI.Errors is
          Result :=
            Result
            & Aclida.Terminal.Plain (To_String_Type (" ("))
-           & Build_Suggestions_Buffer (Error.Suggestions, Error.Suggestion_Count)
+           & Build_Suggestions_Buffer (Error.Suggestions, Error.Suggestion_Count, Styles)
            & Aclida.Terminal.Plain (To_String_Type (")"));
       end if;
 
@@ -298,7 +314,8 @@ package body Aclida.CLI.Errors is
    end Make_Error;
 
    function Unknown_Command_Error (Input : String_Type; Valid_Commands : Sug.String_Array) return CLI_Error is
-      Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Input, Valid_Commands);
+      Suggestions : constant Sug.Suggestion_Array :=
+        Sug.Suggest_Command (Input, Valid_Commands, Sug.Default_Suggestion_Policy);
       --  §4.6.H: contextual factory template (ctxt "error"), D4 identity.
       Result      : CLI_Error :=
         Make_Error
@@ -310,7 +327,7 @@ package body Aclida.CLI.Errors is
               Default => To_String_Type ("unknown command '") & Input & To_String_Type ("'")));
    begin
       Result.Provided_Value := Input;
-      Result.Suggestion_Count := Sug.Suggestion_Count (Suggestions);
+      Result.Suggestion_Count := Suggestions'Length;
       for I in 1 .. Result.Suggestion_Count loop
          if I <= Max_Error_Suggestions then
             Result.Suggestions (I) := Suggestions (I);
@@ -320,7 +337,8 @@ package body Aclida.CLI.Errors is
    end Unknown_Command_Error;
 
    function Unknown_Option_Error (Input : String_Type; Valid_Options : Sug.String_Array) return CLI_Error is
-      Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Option (Input, Valid_Options);
+      Suggestions : constant Sug.Suggestion_Array :=
+        Sug.Suggest_Option (Input, Valid_Options, Sug.Default_Suggestion_Policy);
       --  §4.6.H: contextual factory template (ctxt "error"), D4 identity.
       Result      : CLI_Error :=
         Make_Error
@@ -333,7 +351,7 @@ package body Aclida.CLI.Errors is
    begin
       Result.Provided_Value := Input;
       Result.Argument_Name := Input;
-      Result.Suggestion_Count := Sug.Suggestion_Count (Suggestions);
+      Result.Suggestion_Count := Suggestions'Length;
       for I in 1 .. Result.Suggestion_Count loop
          if I <= Max_Error_Suggestions then
             Result.Suggestions (I) := Suggestions (I);
@@ -533,14 +551,17 @@ package body Aclida.CLI.Errors is
    --  Error Formatting (public API)
    --  -------------------------------------------------------------------
 
-   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String_Type is
+   function Format_Suggestions
+     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles := Default_Error_Styles)
+      return String_Type
+   is
       Live : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
       if Count = 0 then
          return Empty_String;
       end if;
       declare
-         Buffer : constant Aclida.Terminal.Terminal_Buffer := Build_Suggestions_Buffer (Suggestions, Count);
+         Buffer : constant Aclida.Terminal.Terminal_Buffer := Build_Suggestions_Buffer (Suggestions, Count, Styles);
       begin
          return
            Aclida.Terminal.Render_To_String_Type (Buffer, Live, Aclida.Terminal.Resolve_Background_Mode (Buffer, Live));
@@ -552,15 +573,15 @@ package body Aclida.CLI.Errors is
       if Error.Has_Custom then
          return Error.Custom_Message;
       end if;
-      return To_Output_String_Plain (Build_Error_Buffer (Error));
+      return To_Output_String_Plain (Build_Error_Buffer (Error, Default_Error_Styles));
    end Format_Error;
 
-   function Format_Error_Color (Error : CLI_Error) return String_Type is
+   function Format_Error_Color (Error : CLI_Error; Styles : Error_Styles := Default_Error_Styles) return String_Type is
    begin
       if Error.Has_Custom then
          return Error.Custom_Message;
       end if;
-      return To_Output_String_Colored (Build_Error_Buffer (Error));
+      return To_Output_String_Colored (Build_Error_Buffer (Error, Styles));
    end Format_Error_Color;
 
    --  -------------------------------------------------------------------

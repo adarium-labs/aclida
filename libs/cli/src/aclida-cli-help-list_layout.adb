@@ -28,7 +28,6 @@
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.Defaults;
 with Aclida.Style;
 with Termicap.Capabilities;
 
@@ -80,13 +79,14 @@ is
    --                   otherwise as Str_S. Separators get the Dim style.
    --  All scanning is done on String_Type via Index_From + Slice; no
    --  Latin-1 byte-buffer pass.
-   procedure Render_Allowed_Values (Buf : in out String_Type; Ann_Indent : Natural; Text : String_Type)
+   procedure Render_Allowed_Values
+     (Buf : in out String_Type; Ann_Indent : Natural; Text : String_Type; Context : Rendering_Context)
    with SPARK_Mode => Off
    is
-      Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
-      Dim   : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Allowed_Annotation;
-      Num   : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.Number_Value;
-      Str_S : constant Aclida.Style.Style_Type := Aclida.Defaults.Help_Styles.String_Value;
+      Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
+      Dim   : constant Aclida.Style.Style_Type := Context.Styles.Allowed_Annotation;
+      Num   : constant Aclida.Style.Style_Type := Context.Styles.Number_Value;
+      Str_S : constant Aclida.Style.Style_Type := Context.Styles.String_Value;
 
       Text_Len : constant Natural := Length (Text);
 
@@ -190,11 +190,14 @@ is
    --  line per value; descriptions are not re-wrapped.
    --  @relation(FUNC-CE-002)
    procedure Render_Allowed_Detailed
-     (Buf : in out String_Type; Ann_Indent : Natural; Details : Aclida.CLI.Arguments.Allowed_Value_Details)
+     (Buf     : in out String_Type;
+      Ann_Indent : Natural;
+      Details : Aclida.CLI.Arguments.Allowed_Value_Details;
+      Context : Rendering_Context)
    with SPARK_Mode => Off
    is
       package AVD renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
-      Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+      Caps      : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
       Count     : constant Natural := Natural (AVD.Length (Details));
       Label_Col : Natural := 0;
    begin
@@ -208,7 +211,7 @@ is
         (Buf,
          Ann_Indent,
          Aclida.Style.Render
-           (Aclida.Defaults.Help_Styles.Allowed_Annotation,
+           (Context.Styles.Allowed_Annotation,
             I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"),
             Caps));
 
@@ -232,13 +235,13 @@ is
             Label   : constant String_Type := I18n_Calls.Tr (Detail.Label, "app-text");
             Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
             Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Label);
-            Line    : String_Type := Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Label, Caps);
+            Line    : String_Type := Aclida.Style.Render (Context.Styles.Placeholder, Label, Caps);
          begin
             if Length (Desc) > 0 then
                Line :=
                  Line
                  & Spaces (Label_Col - Lbl_Len + 3)
-                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Allowed_Annotation, Desc, Caps);
+                 & Aclida.Style.Render (Context.Styles.Allowed_Annotation, Desc, Caps);
             end if;
             Append_Annotation_Line (Buf, Ann_Indent + 2, Line);
          end;
@@ -290,7 +293,8 @@ is
    --  Dispatch on Annotation_Kind. All branches stay in String_Type;
    --  capability-aware styling delegates to Aclida.Style.Render which
    --  itself returns String_Type.
-   procedure Render_Annotation (Buf : in out String_Type; Ann_Indent : Natural; Ann : Aclida.CLI.Help.Annotation)
+   procedure Render_Annotation
+     (Buf : in out String_Type; Ann_Indent : Natural; Ann : Aclida.CLI.Help.Annotation; Context : Rendering_Context)
    with SPARK_Mode => Off
    is
    begin
@@ -310,10 +314,10 @@ is
             Append_Annotation_Line (Buf, Ann_Indent, Delimiters_Annotation (Ann.Text));
 
          when Aclida.CLI.Help.Annot_Allowed_Values          =>
-            Render_Allowed_Values (Buf, Ann_Indent, Ann.Text);
+            Render_Allowed_Values (Buf, Ann_Indent, Ann.Text, Context);
 
          when Aclida.CLI.Help.Annot_Allowed_Values_Detailed =>
-            Render_Allowed_Detailed (Buf, Ann_Indent, Ann.Details);
+            Render_Allowed_Detailed (Buf, Ann_Indent, Ann.Details, Context);
 
          when Aclida.CLI.Help.Annot_Env                     =>
             if Ann.Hide_Name then
@@ -328,7 +332,7 @@ is
                end if;
             else
                declare
-                  Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+                  Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                   Attrs : String_Type := Empty_String;
                begin
                   if Ann.Is_Sensitive then
@@ -341,7 +345,7 @@ is
                     (Buf,
                      Ann_Indent,
                      To_String_Type ("[env: ")
-                     & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, Ann.Env_Name, Caps)
+                     & Aclida.Style.Render (Context.Styles.Literal, Ann.Env_Name, Caps)
                      & Attrs
                      & To_String_Type ("]"));
                end;
@@ -349,8 +353,8 @@ is
 
          when Aclida.CLI.Help.Annot_Deprecated              =>
             declare
-               Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
-               Label : constant String_Type := Aclida.Defaults.Config.Deprecated_Label.all;
+               Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
+               Label : constant String_Type := To_String_Type ("DEPRECATED");
                Inner : constant String_Type :=
                  (if Length (Ann.Text) > 0 then Label & To_String_Type (": ") & Ann.Text else Label);
             begin
@@ -358,7 +362,7 @@ is
                  (Buf,
                   Ann_Indent,
                   To_String_Type ("(")
-                  & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Deprecated_Annotation, Inner, Caps)
+                  & Aclida.Style.Render (Context.Styles.Deprecated_Annotation, Inner, Caps)
                   & To_String_Type (")"));
             end;
 
@@ -372,9 +376,11 @@ is
    --  @relation(FUNC-HELP-001)
    ---------------------------------------------------------------------------
 
-   function Measure_Definition_Width (Entries : Aclida.CLI.Help.Definition_List; Width : Positive) return Natural is
+   function Measure_Definition_Width
+     (Entries : Aclida.CLI.Help.Definition_List; Width : Positive; Cap_Percent : Help_Cap_Percent) return Natural
+   is
       Max_Left : Natural := 0;
-      Cap      : constant Natural := Lay.Percent_Of (Width, 40);
+      Cap      : constant Natural := Lay.Percent_Of (Width, Cap_Percent);
       Count    : constant Natural := Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
    begin
       for I in 1 .. Count loop
@@ -405,15 +411,18 @@ is
    ---------------------------------------------------------------------------
 
    function Render_Definition_List
-     (Entries : Aclida.CLI.Help.Definition_List; Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2)
-      return String_Type
+     (Entries     : Aclida.CLI.Help.Definition_List;
+      Left_Width  : Natural;
+      Total_Width : Positive;
+      Context     : Rendering_Context;
+      Indent      : Natural) return String_Type
    with SPARK_Mode => Off
    is
       Result : String_Type := Empty_String;
       Count  : constant Natural := Natural (Aclida.CLI.Help.Definition_Vectors.Length (Entries));
 
       --  The gap between left and right columns.
-      Gap         : constant Natural := 2;
+      Gap         : constant Natural := Context.Layout.Column_Gap;
       Right_Start : constant Natural := Indent + Left_Width + Gap;
       Indent_S    : constant String_Type := Spaces (Indent);
    begin
@@ -448,7 +457,7 @@ is
                         Ann : constant Aclida.CLI.Help.Annotation :=
                           Aclida.CLI.Help.Annotation_Vectors.Element (E.Annotations, J);
                      begin
-                        Render_Annotation (Result, Ann_Indent, Ann);
+                        Render_Annotation (Result, Ann_Indent, Ann, Context);
                      end;
                   end loop;
                end;

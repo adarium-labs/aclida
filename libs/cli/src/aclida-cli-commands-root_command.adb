@@ -44,7 +44,6 @@ with Aclida.CLI.Completion.Install;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Concrete_Conditions;
 with Aclida.CLI.Validation.Effect_Interface;
-with Aclida.CLI.Suggestions;
 with Aclida.CLI.Diagnostics;
 with Aclida.CLI.Diagnostics.Rendering;
 with Aclida.CLI.Parsing;
@@ -505,7 +504,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  '--allow'".
    --  @relation(FUNC-DIAG-008)
    procedure Add_Suggestions (D : in out Diag.Diagnostic; Suggestions : Sug.Suggestion_Array; Kind : Suggestion_Kind) is
-      Count  : constant Natural := Sug.Suggestion_Count (Suggestions);
+      Count  : constant Natural := Suggestions'Length;
       First  : constant String_Type := (if Count > 0 then Suggestions (Suggestions'First).Name else Empty_String);
       Joined : String_Type := Empty_String;
    begin
@@ -513,13 +512,11 @@ package body Aclida.CLI.Commands.Root_Command is
          return;
       end if;
       for I in Suggestions'Range loop
-         if Suggestions (I).Distance <= Sug.Max_Distance then
-            Diag.Add_Highlight (D, Suggestions (I).Name, Diag.Highlight_Valid);
-            if Length (Joined) > 0 then
-               Joined := Joined & To_String_Type (", ");
-            end if;
-            Joined := Joined & Quoted (Suggestions (I).Name);
+         Diag.Add_Highlight (D, Suggestions (I).Name, Diag.Highlight_Valid);
+         if Length (Joined) > 0 then
+            Joined := Joined & To_String_Type (", ");
          end if;
+         Joined := Joined & Quoted (Suggestions (I).Name);
       end loop;
 
       if Count = 1 then
@@ -599,7 +596,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  A did-you-mean help line for a rejected value of an argument with a
    --  closed set of values (allowed values, enumeration literals).
    --  @relation(FUNC-DIAG-008)
-   procedure Add_Value_Suggestion (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Value : String_Type) is
+   procedure Add_Value_Suggestion
+     (D      : in out Diag.Diagnostic;
+      Arg    : Args.Argument_Access;
+      Value  : String_Type;
+      Policy : Sug.Suggestion_Policy)
+   is
       Values : constant Args.String_Type_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
    begin
@@ -611,7 +613,7 @@ package body Aclida.CLI.Commands.Root_Command is
                Candidates (K) := Args.String_Type_Vectors.Element (Values, Args.String_Type_Vectors.Extended_Index (K));
             end loop;
             Add_Accepted_Highlights (D, Arg);
-            Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates), Value_Suggestion);
+            Add_Suggestions (D, Sug.Suggest_Command (Value, Candidates, Policy), Value_Suggestion);
          end;
       end if;
    end Add_Value_Suggestion;
@@ -661,11 +663,16 @@ package body Aclida.CLI.Commands.Root_Command is
       return False;
    end Has_Positional_Arguments;
 
+   --  Built-in flag long names, shared by the flag factories and by
+   --  Builtin_Help_Long_Name / Builtin_Version_Long_Name (plan P5).
+   Builtin_Help_Long    : constant String := "help";
+   Builtin_Version_Long : constant String := "version";
+
    function Create_Help_Flag return Args.Flag_Access is
    begin
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type ("help"),
+          (Long_Name          => To_String_Type (Builtin_Help_Long),
            Short_Name         => 'h',
            Description        => To_String_Type ("Display this help message and exit"),
            Default_Value      => False,
@@ -677,7 +684,7 @@ package body Aclida.CLI.Commands.Root_Command is
    begin
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type ("version"),
+          (Long_Name          => To_String_Type (Builtin_Version_Long),
            Short_Name         => 'V',
            Description        => To_String_Type ("Display version information and exit"),
            Default_Value      => False,
@@ -691,7 +698,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Use -? as fallback when -h is already taken by user
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type ("help"),
+          (Long_Name          => To_String_Type (Builtin_Help_Long),
            Short_Name         => '?',
            Description        => To_String_Type ("Display this help message and exit"),
            Default_Value      => False,
@@ -704,7 +711,7 @@ package body Aclida.CLI.Commands.Root_Command is
       --  Version flag without short form when -V is already taken by user
       return
         Args.New_Flag
-          (Long_Name          => To_String_Type ("version"),
+          (Long_Name          => To_String_Type (Builtin_Version_Long),
            Description        => To_String_Type ("Display version information and exit"),
            Default_Value      => False,
            No_Negation        => True,
@@ -952,6 +959,9 @@ package body Aclida.CLI.Commands.Root_Command is
       Result.Help_Flag := null;
       Result.Version_Flag := null;
 
+      --  Help palette: assigned here, not a component default (plan P12).
+      Result.Help_Style_Palette := Aclida.CLI.Help.Default_Help_Styles;
+
       --  Initialize metadata containers
       Result.Version := Empty_String;
       --  Authors vector is already initialized empty
@@ -1086,6 +1096,16 @@ package body Aclida.CLI.Commands.Root_Command is
 
    function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
    is (if Has_Short_Name_Conflict (Root, 'V') then Character_Type'Val (0) else 'V');
+
+   function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
+   is (if Get_Help_Flag (Root) /= null
+       then Args.Get_Long_Name (Get_Help_Flag (Root))
+       else To_String_Type (Builtin_Help_Long));
+
+   function Builtin_Version_Long_Name (Root : Root_Command_Access) return String_Type
+   is (if Get_Version_Flag (Root) /= null
+       then Args.Get_Long_Name (Get_Version_Flag (Root))
+       else To_String_Type (Builtin_Version_Long));
 
    ---------------------------------------------------------------------------
    --  Argument, Flag, and Option Management
@@ -2174,7 +2194,8 @@ package body Aclida.CLI.Commands.Root_Command is
                         declare
                            Available   : constant Sug.String_Array :=
                              Collect_Subcommand_Names (Current_Root.Registry, Current_Id);
-                           Suggestions : constant Sug.Suggestion_Array := Sug.Suggest_Command (Arg_Value, Available);
+                           Suggestions : constant Sug.Suggestion_Array :=
+                             Sug.Suggest_Command (Arg_Value, Available, Get_Suggestion_Policy (Current_Root));
                            D           : Diag.Diagnostic :=
                              Diag.Error
                                ("unknown-command",
@@ -2886,6 +2907,43 @@ package body Aclida.CLI.Commands.Root_Command is
       end if;
       return Root.Opt_Format_Config;
    end Get_Options_Format_Config;
+
+   ---------------------------------------------------------------------------
+   --  Help layout, help palette and suggestion policy
+   --  (llr_19_config.3 / .8 / .13)
+   ---------------------------------------------------------------------------
+
+   procedure Set_Help_Layout (Root : Root_Command_Access; Layout : Aclida.CLI.Help.Help_Layout) is
+   begin
+      Root.Help_Layout_Setting := Layout;
+   end Set_Help_Layout;
+
+   function Get_Help_Layout (Root : Root_Command_Access) return Aclida.CLI.Help.Help_Layout is
+   begin
+      return Root.Help_Layout_Setting;
+   end Get_Help_Layout;
+
+   procedure Set_Help_Styles (Root : Root_Command_Access; Styles : Aclida.CLI.Help.Help_Styles) is
+   begin
+      Root.Help_Style_Palette := Styles;
+   end Set_Help_Styles;
+
+   function Get_Help_Styles (Root : Root_Command_Access) return Aclida.CLI.Help.Help_Styles is
+   begin
+      return Root.Help_Style_Palette;
+   end Get_Help_Styles;
+
+   procedure Set_Suggestion_Policy
+     (Root : Root_Command_Access; Policy : Aclida.CLI.Suggestions.Suggestion_Policy)
+   is
+   begin
+      Root.Suggestion_Settings := Policy;
+   end Set_Suggestion_Policy;
+
+   function Get_Suggestion_Policy (Root : Root_Command_Access) return Aclida.CLI.Suggestions.Suggestion_Policy is
+   begin
+      return Root.Suggestion_Settings;
+   end Get_Suggestion_Policy;
 
    ---------------------------------------------------------------------------
    --  Main Entry Point
@@ -4283,7 +4341,8 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Params  => [1 => Display_Name (Reg_Arg)],
                                           Default =>
                                             To_String_Type ("for the argument ") & Quoted (Display_Name (Reg_Arg)))));
-                                 Add_Value_Suggestion (D, Reg_Arg, Positional_Value);
+                                 Add_Value_Suggestion
+                                   (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
                                  Diag.Append (Diags, D);
                                  Run_Conversion_Failed (J) := True;
                               end;
@@ -4358,7 +4417,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   begin
                      Diag.Add_Span (D, Span_Of (Word_Loc, Diag.Secondary));
                      Diag.Add_Span (D, Span_Of (Value_Loc));
-                     Add_Value_Suggestion (D, Reg_Arg, Value);
+                     Add_Value_Suggestion (D, Reg_Arg, Value, Root_Cmd.Suggestion_Settings);
                      Diag.Append (Diags, D);
                      Run_Conversion_Failed (J) := True;
                   end;
@@ -5475,7 +5534,10 @@ package body Aclida.CLI.Commands.Root_Command is
             end;
          elsif Is_Long then
             Add_Suggestions
-              (D, Sug.Suggest_Option (Spelling, Visible_Option_Names (Root_Cmd, Path, Level)), Option_Suggestion);
+              (D,
+               Sug.Suggest_Option
+                 (Spelling, Visible_Option_Names (Root_Cmd, Path, Level), Get_Suggestion_Policy (Root_Cmd)),
+               Option_Suggestion);
          end if;
 
          Add_Shortcut_Note (D);
@@ -5881,7 +5943,7 @@ package body Aclida.CLI.Commands.Root_Command is
                               if not Is_Empty (First_Arg) and then String_Types.Element (First_Arg, 1) /= '-' then
                                  declare
                                     Suggestions : constant Sug.Suggestion_Array :=
-                                      Sug.Suggest_Command (First_Arg, Available);
+                                      Sug.Suggest_Command (First_Arg, Available, Get_Suggestion_Policy (Root_Cmd));
                                     D           : Diag.Diagnostic :=
                                       Diag.Error
                                         ("unknown-command",
@@ -5900,7 +5962,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                     Diag.Add_Span
                                       (D,
                                        Span_Of (AST.Get_Argument_Loc (Parse_Result.Tree, Resolution.Remaining_Args)));
-                                    if Sug.Suggestion_Count (Suggestions) > 0 then
+                                    if Suggestions'Length > 0 then
                                        Add_Suggestions (D, Suggestions, Command_Suggestion);
                                     else
                                        Diag.Add_Help

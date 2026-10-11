@@ -11,6 +11,8 @@
 
 with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Help.List_Layout;
+with Termicap.Capabilities;
+with Termicap.Color;
 
 package body Aclida.CLI.Help.Test_Seam
   with SPARK_Mode => Off
@@ -53,15 +55,45 @@ is
       Definition_Vectors.Append (Fixture.all, Item);
    end Append_Layout_Entry;
 
-   function Measure_Layout_Fixture (Width : Positive) return Natural is
+   --  Plain capabilities (colour disabled) for the layout fixture.
+   function Plain_Caps return Termicap.Capabilities.Terminal_Capabilities is
+      Live : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
    begin
-      return Aclida.CLI.Help.List_Layout.Measure_Definition_Width (Fixture.all, Width);
+      return
+        Termicap.Capabilities.Assemble
+          (TTY_Stdin  => Live.TTY_Stdin,
+           TTY_Stdout => Live.TTY_Stdout,
+           TTY_Stderr => Live.TTY_Stderr,
+           Color      => Termicap.Color.None,
+           Size       => Live.Size,
+           Unicode    => Live.Unicode,
+           Identity   => Live.Identity,
+           DA1        => Live.DA1,
+           Hyperlinks => Live.Hyperlinks);
+   end Plain_Caps;
+
+   function Measure_Layout_Fixture
+     (Width       : Positive;
+      Cap_Percent : Aclida.CLI.Help.Help_Cap_Percent := Aclida.Defaults.Default_Left_Column_Cap_Percent)
+      return Natural
+   is
+   begin
+      return Aclida.CLI.Help.List_Layout.Measure_Definition_Width (Fixture.all, Width, Cap_Percent);
    end Measure_Layout_Fixture;
 
    function Render_Layout_Fixture
-     (Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2) return String_Type is
+     (Left_Width  : Natural;
+      Total_Width : Positive;
+      Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout) return String_Type
+   is
    begin
-      return Aclida.CLI.Help.List_Layout.Render_Definition_List (Fixture.all, Left_Width, Total_Width, Indent);
+      return
+        Aclida.CLI.Help.List_Layout.Render_Definition_List
+          (Fixture.all,
+           Left_Width,
+           Total_Width,
+           (Layout => Layout, Styles => Aclida.CLI.Help.Default_Help_Styles, Caps => Plain_Caps),
+           Layout.Indent);
    end Render_Layout_Fixture;
 
 end Aclida.CLI.Help.Test_Seam;
