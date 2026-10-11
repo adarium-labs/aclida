@@ -1,0 +1,6797 @@
+{
+ "llr_10_constrained_strings.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide a generic package",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall define ``String_Argument`` derived from",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall provide ``Create_Argument`` and ``Create_Option``",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall support string default values and multi-value storage",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall provide built-in string validation for mainstream",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall not expose a regex-specific built-in validation function",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall define string validator access types and provide",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall provide a ``Constraint_Builder`` for captured string",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The package shall provide strongly typed relationship helpers for common",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.10": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall not accept ``Execution_Context`` or string name or index",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The package shall override help-description primitives so that built-in",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.12": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The package specification shall include ``pragma SPARK_Mode (On)`` or an",
+  "backlog": false
+ },
+ "llr_10_constrained_strings.13": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The package specification shall include package-level documentation",
+  "backlog": false
+ },
+ "llr_11_constrained_enumerations.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The ``Aclida.CLI.Types.Constrained.Enumerations`` generic package",
+  "backlog": false
+ },
+ "llr_11_constrained_enumerations.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When converting a string to an enumeration value, the framework shall",
+  "backlog": false
+ },
+ "llr_11_constrained_enumerations.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall perform alias resolution as part of the",
+  "backlog": false
+ },
+ "llr_11_constrained_enumerations.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The alias mechanism shall be available for all consumers of the",
+  "backlog": false
+ },
+ "llr_11_constrained_enumerations.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The ``Aclida.CLI.Types.Constrained.Enumerations`` generic package",
+  "backlog": false
+ },
+ "llr_11_constrained_enumerations.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall leave an enumeration value with no registered",
+  "backlog": false
+ },
+ "llr_11_constrained_enumerations.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall surface value descriptions in generated ``--help``",
+  "backlog": false
+ },
+ "llr_11_constrained_enumerations.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall treat value descriptions as display-only, never",
+  "backlog": false
+ },
+ "llr_12_help.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall automatically generate the help text of a command from",
+  "backlog": false
+ },
+ "llr_12_help.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support exporting the generated help in the terminal",
+  "backlog": false
+ },
+ "llr_12_help.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall let an application customize the structure of the",
+  "backlog": false
+ },
+ "llr_12_help.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall display argument arity information in the help output",
+  "backlog": false
+ },
+ "llr_12_help.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall display the allowed values of an argument in the help",
+  "backlog": false
+ },
+ "llr_12_help.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall display the declared default values of an entity in",
+  "backlog": false
+ },
+ "llr_12_help.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall mark deprecated items in the help output: deprecated",
+  "backlog": false
+ },
+ "llr_12_help.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support categorizing options for organized help output:",
+  "backlog": false
+ },
+ "llr_12_help.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support epilogue text at the bottom of the help output",
+  "backlog": false
+ },
+ "llr_12_help.10": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support both short and long descriptions for commands:",
+  "backlog": false
+ },
+ "llr_12_help.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall support optional descriptions for command categories",
+  "backlog": false
+ },
+ "llr_12_help.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall render a variadic positional argument with an ellipsis",
+  "backlog": false
+ },
+ "llr_12_help.13": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall render a variadic positional argument with an ellipsis",
+  "backlog": false
+ },
+ "llr_12_help.14": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall indicate in the generated help output which options",
+  "backlog": false
+ },
+ "llr_12_help.15": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The generated terminal help shall fit the resolved help width",
+  "backlog": false
+ },
+ "llr_12_help.16": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall state each annotation and built-in row of the generated",
+  "backlog": false
+ },
+ "llr_12_help.17": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "While `Show_Inherited_Options` is true (the default), the framework shall",
+  "backlog": false
+ },
+ "llr_12_help.18": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall let an application declare usage examples per",
+  "backlog": false
+ },
+ "llr_12_help.19": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall let a declaration state a display-only default text (a",
+  "backlog": false
+ },
+ "llr_12_help.20": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall show in the options table how an option takes an",
+  "backlog": false
+ },
+ "llr_12_help.21": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "approved",
+  "text": "When the framework renders a visible section of a built help document for",
+  "backlog": false
+ },
+ "llr_12_help.22": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "approved",
+  "text": "The framework shall provide, for a built help document, total read-only",
+  "backlog": false
+ },
+ "llr_12_help.23": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "approved",
+  "text": "The framework shall provide, for the section at a position not greater",
+  "backlog": false
+ },
+ "llr_12_help.24": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "approved",
+  "text": "The framework shall present every list section of a built help document",
+  "backlog": false
+ },
+ "llr_12_help.25": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "approved",
+  "text": "The framework shall provide `Aclida.CLI.Help.Renderer.Render_Section",
+  "backlog": false
+ },
+ "llr_12_help.26": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "While a custom section renderer runs, the framework shall keep the help",
+  "backlog": false
+ },
+ "llr_12_help.27": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "The framework shall not pass or return, through any public help",
+  "backlog": false
+ },
+ "llr_12_help.28": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "The framework shall keep the help IR records and the definition-list",
+  "backlog": false
+ },
+ "llr_12_help.29": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "When the framework builds a help document, it shall construct each",
+  "backlog": false
+ },
+ "llr_13_help_topics.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall allow an application to declare non-executable,",
+  "backlog": false
+ },
+ "llr_13_help_topics.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall add a `Mode_Topic` literal to the `Command_Mode`",
+  "backlog": false
+ },
+ "llr_13_help_topics.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall expose a topic factory `Make_Topic` in",
+  "backlog": false
+ },
+ "llr_13_help_topics.4": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When `Run` on `Aclida.CLI.Commands.Root_Command` resolves a command whose",
+  "backlog": false
+ },
+ "llr_13_help_topics.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall add a new section kind `Section_Topics` to the",
+  "backlog": false
+ },
+ "llr_13_help_topics.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The terminal help renderer shall emit the topics section with heading",
+  "backlog": false
+ },
+ "llr_13_help_topics.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a user invokes `app help <topic>` or `app <parent> help <topic>`, the",
+  "backlog": false
+ },
+ "llr_13_help_topics.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall make topics valid TAB completion targets:",
+  "backlog": false
+ },
+ "llr_13_help_topics.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When `Run` dispatches to a resolved command that is an execution leaf \u2014",
+  "backlog": false
+ },
+ "llr_14_doc_facts.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall let an application declare its license and contact on",
+  "backlog": false
+ },
+ "llr_14_doc_facts.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall let an application declare the defaults of the",
+  "backlog": false
+ },
+ "llr_14_doc_facts.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall let an application declare per-command documentation",
+  "backlog": false
+ },
+ "llr_14_doc_facts.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall derive two documentation facts without any new",
+  "backlog": false
+ },
+ "llr_15_diagnostics.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall represent every usage error and every warning it",
+  "backlog": false
+ },
+ "llr_15_diagnostics.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall render a diagnostic on standard error in a",
+  "backlog": false
+ },
+ "llr_15_diagnostics.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall render the command line shown in a diagnostic as the",
+  "backlog": false
+ },
+ "llr_15_diagnostics.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall fit the command line of a diagnostic to the width of",
+  "backlog": false
+ },
+ "llr_15_diagnostics.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall point a diagnostic about something that is missing",
+  "backlog": false
+ },
+ "llr_15_diagnostics.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall report several errors of one run with these rules:",
+  "backlog": false
+ },
+ "llr_15_diagnostics.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall give an error of a relationship or typed rule one span",
+  "backlog": false
+ },
+ "llr_15_diagnostics.8": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall express a did-you-mean suggestion as a `help` line of",
+  "backlog": false
+ },
+ "llr_15_diagnostics.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall let a handler and a validator report a diagnostic that",
+  "backlog": false
+ },
+ "llr_15_diagnostics.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall follow `docs/guides/diagnostic-messages.md` for every",
+  "backlog": false
+ },
+ "llr_15_diagnostics.11": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall make a usage error (a parse, validation, constraint or",
+  "backlog": false
+ },
+ "llr_15_diagnostics.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the command line uses a deprecated command on the resolved path or a",
+  "backlog": false
+ },
+ "llr_15_diagnostics.13": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "While an application runs in Collector mode and the run collects surplus",
+  "backlog": false
+ },
+ "llr_16_i18n.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall provide a localization extension point for",
+  "backlog": false
+ },
+ "llr_16_i18n.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall resolve the active locale from the process environment",
+  "backlog": false
+ },
+ "llr_16_i18n.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall provide an application-installable translation",
+  "backlog": false
+ },
+ "llr_16_i18n.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "When a translation callback is installed, the framework shall pass message",
+  "backlog": false
+ },
+ "llr_16_i18n.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall carry gettext-friendly localization metadata on every",
+  "backlog": false
+ },
+ "llr_16_i18n.6": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall make every framework msgid routed through the",
+  "backlog": false
+ },
+ "llr_17_env.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide standalone typed environment-variable access,",
+  "backlog": false
+ },
+ "llr_17_env.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall introduce a dedicated `Environment_Variable` abstract",
+  "backlog": false
+ },
+ "llr_17_env.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall distinguish the three POSIX-distinct environment-lookup",
+  "backlog": false
+ },
+ "llr_17_env.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the variable is `Unset`, the framework shall apply the entity's",
+  "backlog": false
+ },
+ "llr_17_env.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the variable is `Empty`, the framework shall treat it exactly as",
+  "backlog": false
+ },
+ "llr_17_env.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a Boolean environment entity is unset, or is set to the empty string",
+  "backlog": false
+ },
+ "llr_17_env.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall express whether a standalone environment-variable",
+  "backlog": false
+ },
+ "llr_17_env.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a standalone environment-variable entity has",
+  "backlog": false
+ },
+ "llr_17_env.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall express compound mandatory-if rules for standalone",
+  "backlog": false
+ },
+ "llr_17_env.10": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support value-parsing mode and presence-based mode for",
+  "backlog": false
+ },
+ "llr_17_env.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "While a Boolean environment entity is in value-parsing mode, the framework",
+  "backlog": false
+ },
+ "llr_17_env.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "While a Boolean environment entity is in presence-based mode, the framework",
+  "backlog": false
+ },
+ "llr_17_env.13": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "While a Boolean environment entity is in presence-based mode, the framework",
+  "backlog": false
+ },
+ "llr_17_env.14": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the parser binding phase returns an error for a non-sensitive",
+  "backlog": false
+ },
+ "llr_17_env.15": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When an invalid value read from an option-bound environment variable is",
+  "backlog": false
+ },
+ "llr_17_env.16": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a standalone environment-variable entity is declared with a variadic",
+  "backlog": false
+ },
+ "llr_17_env.17": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall decode a variadic raw value by an explicit delimiter",
+  "backlog": false
+ },
+ "llr_17_env.18": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall render registered standalone `Environment_Variable`",
+  "backlog": false
+ },
+ "llr_17_env.19": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall position `Section_Environment_Variables` immediately",
+  "backlog": false
+ },
+ "llr_17_env.20": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall group section entries by each entity's `Category`",
+  "backlog": false
+ },
+ "llr_17_env.21": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall render each section `Definition_Entry` with the",
+  "backlog": false
+ },
+ "llr_17_env.22": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall, by default, list only `Environment_Variable` entities",
+  "backlog": false
+ },
+ "llr_17_env.23": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "While an environment-variable entity is marked sensitive via",
+  "backlog": false
+ },
+ "llr_17_env.24": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "While an environment-variable entity is marked sensitive, the framework",
+  "backlog": false
+ },
+ "llr_17_env.25": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "While an environment-variable entity is marked sensitive, the framework",
+  "backlog": false
+ },
+ "llr_17_env.26": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "While resolving standalone environment-variable entities during the",
+  "backlog": false
+ },
+ "llr_17_env.27": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall complete standalone environment-variable binding",
+  "backlog": false
+ },
+ "llr_17_env.28": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall allow a standalone `Environment_Variable` entity to be",
+  "backlog": false
+ },
+ "llr_17_env.29": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "While an entity inheritable is declared on a command, the framework shall",
+  "backlog": false
+ },
+ "llr_17_env.30": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a run resolves a command, the framework shall consider only the",
+  "backlog": false
+ },
+ "llr_17_env.31": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall list on a command's help the environment entities in",
+  "backlog": false
+ },
+ "llr_17_env.32": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall reject a registration whose environment entities read",
+  "backlog": false
+ },
+ "llr_17_env.33": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall place each environment entity on the Command IR node",
+  "backlog": false
+ },
+ "llr_18_env_prefix_binding.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall include an environment-binding phase in the run",
+  "backlog": false
+ },
+ "llr_18_env_prefix_binding.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall, for each such entity, resolve its effective",
+  "backlog": false
+ },
+ "llr_18_env_prefix_binding.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the resolved name is non-empty and the process environment supplies a",
+  "backlog": false
+ },
+ "llr_18_env_prefix_binding.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall give an explicit `Set_Env_Name` mapping precedence over",
+  "backlog": false
+ },
+ "llr_18_env_prefix_binding.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall make the configured prefix affect runtime value",
+  "backlog": false
+ },
+ "llr_18_env_prefix_binding.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall resolve every effective environment variable name that",
+  "backlog": false
+ },
+ "llr_18_env_prefix_binding.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall remove private or parallel name-derivation logic,",
+  "backlog": false
+ },
+ "llr_18_env_prefix_binding.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall keep the Command IR dump's environment facet output",
+  "backlog": false
+ },
+ "llr_19_config.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall implement the centralised configuration surface as a",
+  "backlog": false
+ },
+ "llr_19_config.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall expose a mutable package-level",
+  "backlog": false
+ },
+ "llr_19_config.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall declare the help-layout constants",
+  "backlog": false
+ },
+ "llr_19_config.4": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall declare in `Aclida.Defaults` the discriminated record",
+  "backlog": false
+ },
+ "llr_19_config.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall declare parameterless expression functions and the",
+  "backlog": false
+ },
+ "llr_19_config.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall declare parameterless expression functions and the",
+  "backlog": false
+ },
+ "llr_19_config.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall declare parameterless expression functions and the",
+  "backlog": false
+ },
+ "llr_19_config.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall declare the numeric suggestion and error-buffer",
+  "backlog": false
+ },
+ "llr_19_config.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall declare `Default_Max_Completion_Items` and expose the",
+  "backlog": false
+ },
+ "llr_19_config.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall declare every SPARK container capacity bound as an",
+  "backlog": false
+ },
+ "llr_19_config.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall declare parameterless expression functions and the",
+  "backlog": false
+ },
+ "llr_19_config.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall declare `Exit_Success`, `Exit_Failure`,",
+  "backlog": false
+ },
+ "llr_1_cmd.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support a hierarchical model of commands and",
+  "backlog": false
+ },
+ "llr_1_cmd.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall allow defining multiple aliases for a single command",
+  "backlog": false
+ },
+ "llr_1_cmd.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support categorizing commands for organized help",
+  "backlog": false
+ },
+ "llr_1_cmd.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support pre-run and post-run hooks for every command",
+  "backlog": false
+ },
+ "llr_1_cmd.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support global middleware for cross-cutting concerns",
+  "backlog": false
+ },
+ "llr_1_cmd.6": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support applications without explicit sub-commands",
+  "backlog": false
+ },
+ "llr_1_cmd.7": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support combining direct mode with sub-commands",
+  "backlog": false
+ },
+ "llr_1_cmd.8": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall allow defining aliases for subcommands so that the",
+  "backlog": false
+ },
+ "llr_1_cmd.9": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support command callbacks (handlers) that execute when",
+  "backlog": false
+ },
+ "llr_1_cmd.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support a built-in ``--version`` (or ``-V``) flag that",
+  "backlog": false
+ },
+ "llr_1_cmd.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide a root command type that serves as the main",
+  "backlog": false
+ },
+ "llr_1_cmd.12": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall automatically add built-in flags to the root command:",
+  "backlog": false
+ },
+ "llr_1_cmd.13": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support a built-in ``help`` subcommand that displays",
+  "backlog": false
+ },
+ "llr_1_cmd.14": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support a built-in ``version`` subcommand that",
+  "backlog": false
+ },
+ "llr_1_cmd.15": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall use deferred flag registration to resolve conflicts",
+  "backlog": false
+ },
+ "llr_1_cmd.16": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide a ``Run`` overload that takes, besides the root",
+  "backlog": false
+ },
+ "llr_1_cmd.17": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall execute a command's middleware chain as per-invocation",
+  "backlog": false
+ },
+ "llr_1_cmd.18": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall reject a nested ``Run``: a ``Run`` invoked from a",
+  "backlog": false
+ },
+ "llr_1_cmd.19": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall represent the outcome of executing a command as a",
+  "backlog": false
+ },
+ "llr_20_shell.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall allow options and arguments to be backed by",
+  "backlog": false
+ },
+ "llr_20_shell.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide an API that associates any option or",
+  "backlog": false
+ },
+ "llr_20_shell.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall resolve the value of an option or argument in the",
+  "backlog": false
+ },
+ "llr_20_shell.4": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall apply the same type-parsing and validation pipeline",
+  "backlog": false
+ },
+ "llr_20_shell.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When an option or argument has an environment variable mapping, the",
+  "backlog": false
+ },
+ "llr_20_shell.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When an option is declared as required, the framework shall treat a",
+  "backlog": false
+ },
+ "llr_20_shell.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When an option is marked as sensitive (for example a password, token or",
+  "backlog": false
+ },
+ "llr_20_shell.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When an option or argument associated with an environment variable accepts",
+  "backlog": false
+ },
+ "llr_20_shell.9": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide an abstract, pluggable value-provider",
+  "backlog": false
+ },
+ "llr_20_shell.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall define `Value_Provider` as an abstract tagged type",
+  "backlog": false
+ },
+ "llr_20_shell.11": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide an API to register one or more",
+  "backlog": false
+ },
+ "llr_20_shell.12": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall populate the **Configuration_Provider** slot",
+  "backlog": false
+ },
+ "llr_20_shell.13": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a provider returns the **Failed** state for an argument, the",
+  "backlog": false
+ },
+ "llr_20_shell.14": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a `Lookup` returns a **Found** result marked `Sensitive` (or the",
+  "backlog": false
+ },
+ "llr_20_shell.15": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall pass the raw `String_Type` values returned by a",
+  "backlog": false
+ },
+ "llr_20_shell.16": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support command shortcuts: a single-token argv",
+  "backlog": false
+ },
+ "llr_20_shell.17": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide an `Enable_Shortcuts` primitive on",
+  "backlog": false
+ },
+ "llr_20_shell.18": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall define `Shortcut_Provider` in package",
+  "backlog": false
+ },
+ "llr_20_shell.19": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide a `Register_Shortcut_Provider` primitive on",
+  "backlog": false
+ },
+ "llr_20_shell.20": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide `Static_Shortcut_Provider` as a concrete",
+  "backlog": false
+ },
+ "llr_20_shell.21": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide `File_Shortcut_Provider` as a concrete",
+  "backlog": false
+ },
+ "llr_20_shell.22": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide a `Register_Builtin_Shortcut_Command`",
+  "backlog": false
+ },
+ "llr_20_shell.23": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall apply the following rules when performing shortcut",
+  "backlog": false
+ },
+ "llr_20_shell.24": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support a runtime callback architecture for",
+  "backlog": false
+ },
+ "llr_20_shell.25": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall correctly resolve the completion context for a",
+  "backlog": false
+ },
+ "llr_20_shell.26": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall expose the completion context type so that it can be",
+  "backlog": false
+ },
+ "llr_20_shell.27": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide an `Is_Empty` predicate on the",
+  "backlog": false
+ },
+ "llr_20_shell.28": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall make the runtime completion callback read the words",
+  "backlog": false
+ },
+ "llr_20_shell.29": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall complete the values of options with declared",
+  "backlog": false
+ },
+ "llr_20_shell.30": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall generate auto-completion scripts for the major",
+  "backlog": false
+ },
+ "llr_20_shell.31": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide a built-in `completion` subcommand on the",
+  "backlog": false
+ },
+ "llr_20_shell.32": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall provide an extensible shell backend architecture",
+  "backlog": false
+ },
+ "llr_20_shell.33": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide deterministic, pinnable golden-output tests",
+  "backlog": false
+ },
+ "llr_20_shell.34": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide per-shell installation guidance that uses",
+  "backlog": false
+ },
+ "llr_20_shell.35": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall allow developers to attach custom completion logic",
+  "backlog": false
+ },
+ "llr_20_shell.36": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support value hints that provide semantic type",
+  "backlog": false
+ },
+ "llr_20_shell.37": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support completion directives that control how the",
+  "backlog": false
+ },
+ "llr_20_shell.38": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support completion candidates with descriptions for",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide a command-IR-to-JSON serialization facility",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall add no new dependency for this feature, hand-rolling",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall accept a supplemental feed (``Make_Dump_Input`` +",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall emit the document as a single JSON object with",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall represent every command in the reachable registry",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a command node declares exit codes, the framework shall carry an",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall emit Aclida category metadata on the object it",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When an environment-variable binding is present in the IR, the framework",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall apply the field-name discipline of ADR-0033 \u00a71:",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.10": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall maintain an explicit coverage audit of the CURRENT",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall expose a hidden built-in subcommand",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall emit the document as byte-UTF-8 regardless of the",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.13": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall produce output that is structurally valid and",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.14": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the root command carries author metadata (the ``Authors`` vector",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.15": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall emit per-option value holders, option and positional",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.16": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a command declares standalone environment entities",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.17": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When an option or flag object is emitted, the framework shall carry the",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.18": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a flag object is emitted, the framework shall describe the flag as",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.19": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a command declares usage examples, the framework shall emit them on",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.20": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When an option or flag is inheritable, the framework shall carry the base",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.21": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall carry the option value surface of ADR-0031, so that",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.22": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall carry the value facts of every value-taking entity",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.23": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall carry the application-wide parser settings, the root",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.24": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall emit the constraints registered with ``Add_Constraint``",
+  "backlog": false
+ },
+ "llr_21_command_ir_json_dump.25": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall emit the documentation facts of llr_14_doc_facts.1 to llr_14_doc_facts.4,",
+  "backlog": false
+ },
+ "llr_22_man_pages.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall derive its entire input from the Command IR",
+  "backlog": false
+ },
+ "llr_22_man_pages.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall encode generated manual pages as ROFF",
+  "backlog": false
+ },
+ "llr_22_man_pages.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall ship as a standalone external tool that",
+  "backlog": false
+ },
+ "llr_22_man_pages.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a command tree has subcommands, the documentation tool shall produce",
+  "backlog": false
+ },
+ "llr_22_man_pages.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall make every generated page contain a ``NAME``",
+  "backlog": false
+ },
+ "llr_22_man_pages.6": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall make every generated page contain a",
+  "backlog": false
+ },
+ "llr_22_man_pages.7": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall make every generated page contain a",
+  "backlog": false
+ },
+ "llr_22_man_pages.8": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall make every generated page contain an",
+  "backlog": false
+ },
+ "llr_22_man_pages.9": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall accept a manual section number that is an",
+  "backlog": false
+ },
+ "llr_22_man_pages.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a command has subcommands, the documentation tool shall include",
+  "backlog": false
+ },
+ "llr_22_man_pages.11": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall derive output filenames as",
+  "backlog": false
+ },
+ "llr_22_man_pages.12": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall begin every generated page with a ROFF",
+  "backlog": false
+ },
+ "llr_22_man_pages.13": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall escape the characters that would misformat",
+  "backlog": false
+ },
+ "llr_22_man_pages.14": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall support the full Unicode repertoire of all",
+  "backlog": false
+ },
+ "llr_22_man_pages.15": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When the Command IR contains environment-variable bindings in scope on a",
+  "backlog": false
+ },
+ "llr_22_man_pages.16": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When the Command IR exposes usage examples (the ``x-aclida-examples``",
+  "backlog": false
+ },
+ "llr_22_man_pages.17": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When the Command IR contains exit-code metadata, the documentation tool",
+  "backlog": false
+ },
+ "llr_22_man_pages.18": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall emit a ``SEE ALSO`` section",
+  "backlog": false
+ },
+ "llr_22_man_pages.19": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When the Command IR exposes author metadata, the documentation tool shall",
+  "backlog": false
+ },
+ "llr_22_man_pages.20": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The documentation tool shall allow the caller to suppress any individual",
+  "backlog": false
+ },
+ "llr_22_man_pages.21": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The design of the documentation tool shall not preclude future",
+  "backlog": false
+ },
+ "llr_22_man_pages.22": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide, for each command, a structured exit-code",
+  "backlog": false
+ },
+ "llr_22_man_pages.23": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a subcommand's parent or any transitive ancestor declares options",
+  "backlog": false
+ },
+ "llr_22_man_pages.24": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall read the dump through its own minimal,",
+  "backlog": false
+ },
+ "llr_22_man_pages.25": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall ship as its own Alire tool crate with its",
+  "backlog": false
+ },
+ "llr_22_man_pages.26": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall emit pure-ASCII ROFF text regardless of the",
+  "backlog": false
+ },
+ "llr_22_man_pages.27": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the ``ENVIRONMENT`` section is emitted, the documentation tool shall",
+  "backlog": false
+ },
+ "llr_22_man_pages.28": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a section's content is wholly determined by a dump facet, the",
+  "backlog": false
+ },
+ "llr_22_man_pages.29": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall present option and argument entries with the",
+  "backlog": false
+ },
+ "llr_22_man_pages.30": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall read the option value surface facets of the",
+  "backlog": false
+ },
+ "llr_22_man_pages.31": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall declare every constraint of its own options",
+  "backlog": false
+ },
+ "llr_22_man_pages.32": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall accept the dump's ``x-aclida-constraints``",
+  "backlog": false
+ },
+ "llr_22_man_pages.33": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall list on a page exactly the constraints in",
+  "backlog": false
+ },
+ "llr_22_man_pages.34": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render one bullet (``.IP \\(bu 2``) per",
+  "backlog": false
+ },
+ "llr_22_man_pages.35": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall accept the dump's typed-value facets as",
+  "backlog": false
+ },
+ "llr_22_man_pages.36": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render an enumeration whose values carry a",
+  "backlog": false
+ },
+ "llr_22_man_pages.37": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render positional entries (``ARGUMENTS``)",
+  "backlog": false
+ },
+ "llr_22_man_pages.38": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render standalone environment entries with",
+  "backlog": false
+ },
+ "llr_22_man_pages.39": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall accept the ``info`` members",
+  "backlog": false
+ },
+ "llr_22_man_pages.40": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render on the root page only, and only when",
+  "backlog": false
+ },
+ "llr_22_man_pages.41": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall render every fact of the ``aclida-2`` dump",
+  "backlog": false
+ },
+ "llr_22_man_pages.42": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall accept the dump's documentation facts and",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When ``--format markdown`` is selected, the documentation tool shall",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall derive every fact documented on a Markdown",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall encode generated documentation as Markdown",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.4": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall emit output directly consumable by common",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall read the Command IR JSON dump document for",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.6": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall expose one binary with a format selector,",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.7": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall document the root command and every",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.8": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall exclude from generation every command marked",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.9": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall begin every generated document \u2014 or, in a",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall omit a heading or attribution whose",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.11": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall include a Usage subsection in every generated",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.12": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall include in the usage line the command name, a",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.13": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall include a Description subsection in every",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.14": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall omit the Description subsection entirely when",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.15": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall include an Options subsection in every",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.16": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When an option or flag carries the ``x-aclida-occurrences`` facet with",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.17": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When an option's occurrence facet is ``\"last-wins\"``, ``Single`` or",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.18": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a boolean flag (no value holder) has a long name whose negation is",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.19": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a command declares positional arguments in the dump, the",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.20": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a command has non-hidden subcommands, the documentation tool shall",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.21": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When the dump carries an ``exitCodes`` facet for a command, the",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.22": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When the dump carries environment facets (per-option and per-positional",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.23": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall list on a command's page the standalone",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.24": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render environment-variable names exactly as",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.25": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When the dump marks topic commands with ``\"x-aclida-parsing-mode\":",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.26": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall emit a SEE ALSO subsection (or equivalent",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.27": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall not invent references absent from, or not",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.28": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a subcommand's parent or any transitive ancestor declares options",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.29": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall derive the inherited set from the dump",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.30": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall escape or wrap user-supplied content so that",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.31": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall not silently truncate or discard text",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.32": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall render all human-readable fields of the",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.33": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall decode the input dump's ``\\uXXXX`` escape",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.34": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall produce byte-identical output in every",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.35": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall not embed wall-clock timestamps, process",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.36": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall omit entirely a section whose source facet is",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.37": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall be a single generic, format-neutral crate",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.38": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall dispatch every format through an additive",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.39": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool's renderers, reader, model and writer shall not",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.40": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool's test fixtures for every output format \u2014 the",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.41": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool's test suite shall include byte-stable golden tests",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.42": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool's test suite, or an explicit test-runner mode,",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.43": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When no checker of an output format is available, the documentation",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.44": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The ``libs/cli/examples/doc_producer_demo/`` example shall serve as the",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.45": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool's golden fixtures of every output format shall be",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.46": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool's Markdown renderer shall build single-backend,",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.47": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall expose a format-selection surface on its",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.48": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall make adding an output format additive \u2014 a",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.49": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When an option entry carries ``x-aclida-default-hint``, the documentation",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.50": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When an option's value holder carries ``\"required\": false``, the",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.51": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When an option's holder carries ``x-aclida-delimiter``, the documentation",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.52": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall document the ``x-aclida-constraints`` of the",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.53": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render argument references and literal values",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.54": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall omit the ``## Constraints`` heading for a",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.55": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When at least one entry of ``x-aclida-type.values`` carries a",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.56": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall add the ``case-insensitive`` description part",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.57": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall carry on Arguments-table rows the same facts,",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.58": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall carry on standalone ENVIRONMENT-table rows the",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.59": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render a multi-valued default as every value",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.60": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render the application facts on the root page",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.61": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall order the sections of a Markdown page in",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.62": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool shall not render the facets that the man renderer",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.63": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The documentation tool's real-producer goldens shall cover every facet",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.64": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The documentation tool shall render the documentation facts of the dump",
+  "backlog": false
+ },
+ "llr_23_markdown_docs.65": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a command carries ``x-aclida-examples`` in the dump, the",
+  "backlog": false
+ },
+ "llr_24_style_color.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The style library shall provide a ``Hex`` convenience function that",
+  "backlog": false
+ },
+ "llr_24_style_color.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The style library shall provide the named convenience constants",
+  "backlog": false
+ },
+ "llr_24_style_color.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall not define a local ``Color_Kind`` enumeration, a",
+  "backlog": false
+ },
+ "llr_24_style_color.4": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall define a type ``Color_Profile`` representing an",
+  "backlog": false
+ },
+ "llr_24_style_color.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall expose a constant ``Empty_Color_Profile``",
+  "backlog": false
+ },
+ "llr_24_style_color.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide two builders that set the true-color slot",
+  "backlog": false
+ },
+ "llr_24_style_color.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall define a ``Result`` instantiation",
+  "backlog": false
+ },
+ "llr_24_style_color.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a builder ``With_Color_256`` that sets",
+  "backlog": false
+ },
+ "llr_24_style_color.9": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When resolving a ``Color_Profile`` against a terminal color level, the",
+  "backlog": false
+ },
+ "llr_24_style_color.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When no defined slot of a ``Color_Profile`` is at or below the terminal's",
+  "backlog": false
+ },
+ "llr_24_style_color.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a third overload of ``With_Foreground``",
+  "backlog": false
+ },
+ "llr_24_style_color.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a third overload of ``With_Background``",
+  "backlog": false
+ },
+ "llr_24_style_color.13": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall let the ``Style_Type`` private record store a",
+  "backlog": false
+ },
+ "llr_25_style_style.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall define a ``Style_Type`` as a ``tagged private``",
+  "backlog": false
+ },
+ "llr_25_style_style.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall expose a constant ``Default_Style`` of type",
+  "backlog": false
+ },
+ "llr_25_style_style.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide ``With_Foreground`` as two pure overloads",
+  "backlog": false
+ },
+ "llr_25_style_style.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide ``With_Background`` as two pure overloads",
+  "backlog": false
+ },
+ "llr_25_style_style.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide the attribute builders ``With_Attribute",
+  "backlog": false
+ },
+ "llr_25_style_style.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a pure ``Merge`` function returning a",
+  "backlog": false
+ },
+ "llr_26_style_render.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a ``Render`` function returning",
+  "backlog": false
+ },
+ "llr_26_style_render.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall delegate all color-level resolution and",
+  "backlog": false
+ },
+ "llr_26_style_render.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the ``Style_Type`` stores a ``Termicap.Downsampling.Color_Index_16``",
+  "backlog": false
+ },
+ "llr_26_style_render.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall emit, for any",
+  "backlog": false
+ },
+ "llr_26_style_render.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When emitting SGR codes for a styled span, the style library shall",
+  "backlog": false
+ },
+ "llr_26_style_render.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall terminate every styled span with a full SGR reset",
+  "backlog": false
+ },
+ "llr_26_style_render.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When package policy determines that no ANSI sequences should be emitted \u2014",
+  "backlog": false
+ },
+ "llr_26_style_render.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall satisfy the strip-round-trip invariant",
+  "backlog": false
+ },
+ "llr_26_style_render.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the ``Style_Type`` stores a ``Termicap.Downsampling.RGB`` or",
+  "backlog": false
+ },
+ "llr_27_style_hyperlink.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall define a ``Hyperlink_Fallback`` enumeration with",
+  "backlog": false
+ },
+ "llr_27_style_hyperlink.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a ``Hyperlink`` function that takes the",
+  "backlog": false
+ },
+ "llr_27_style_hyperlink.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall consult ``Capabilities`` \u2014 the TTY flag of the",
+  "backlog": false
+ },
+ "llr_27_style_hyperlink.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the ``Hyperlink`` function emits an OSC 8 sequence, the style",
+  "backlog": false
+ },
+ "llr_27_style_hyperlink.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the ``Hyperlink`` function does not emit OSC 8 sequences and",
+  "backlog": false
+ },
+ "llr_27_style_hyperlink.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the ``Hyperlink`` function does not emit OSC 8 sequences and",
+  "backlog": false
+ },
+ "llr_27_style_hyperlink.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall validate ``Url_Text`` in the ``Hyperlink`` and",
+  "backlog": false
+ },
+ "llr_27_style_hyperlink.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The style library shall provide a ``Try_Hyperlink`` function alongside",
+  "backlog": false
+ },
+ "llr_28_style_ansi.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a ``Strip_Ansi`` function that returns a",
+  "backlog": false
+ },
+ "llr_28_style_ansi.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall recognize and remove CSI sequences \u2014 beginning",
+  "backlog": false
+ },
+ "llr_28_style_ansi.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall recognize and remove OSC sequences \u2014 beginning",
+  "backlog": false
+ },
+ "llr_28_style_ansi.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall recognize and remove the multi-byte escape-string",
+  "backlog": false
+ },
+ "llr_28_style_ansi.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall recognize and remove single-character ESC",
+  "backlog": false
+ },
+ "llr_28_style_ansi.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When ``Strip_Ansi`` encounters an ``ESC`` byte (0x1B) that is not followed",
+  "backlog": false
+ },
+ "llr_28_style_ansi.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall satisfy the idempotence invariant",
+  "backlog": false
+ },
+ "llr_29_style_width.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a ``Visible_Width`` function returning",
+  "backlog": false
+ },
+ "llr_29_style_width.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall delegate all codepoint-width computation and",
+  "backlog": false
+ },
+ "llr_29_style_width.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall satisfy the render-equivalence invariant",
+  "backlog": false
+ },
+ "llr_2_cmd_prerequisites.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall allow commands to declaratively register prerequisites",
+  "backlog": false
+ },
+ "llr_2_cmd_prerequisites.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support at least state-based, file-existence,",
+  "backlog": false
+ },
+ "llr_2_cmd_prerequisites.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall evaluate prerequisites in registration order,",
+  "backlog": false
+ },
+ "llr_2_cmd_prerequisites.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide a mechanism for prerequisites to return",
+  "backlog": false
+ },
+ "llr_2_cmd_prerequisites.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall integrate command prerequisites with the existing",
+  "backlog": false
+ },
+ "llr_2_cmd_prerequisites.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall support SPARK-compatible prerequisite expressions so",
+  "backlog": false
+ },
+ "llr_2_cmd_prerequisites.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall represent the outcome of evaluating a command's",
+  "backlog": false
+ },
+ "llr_2_cmd_prerequisites.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall compare two prerequisite definitions by their full",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall define a native enumeration type ``Background_Mode",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall obtain the background mode consumed by ``Render``",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the detected background mode is ``Unknown`` (detection failed or was",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The style library shall provide a convenience function",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall map termicap detection results to",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.6": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall define a type ``Adaptive_Color`` that carries",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a constructor ``Adaptive_Color_For (Common",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a constructor ``Adaptive_Color_For (Light",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.9": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a caller supplies a single bare color \u2014 ``Termicap.Downsampling.RGB``,",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.10": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a fourth overload of ``With_Foreground``",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a fourth overload of ``With_Background``",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When ``Render`` processes a ``Style_Type`` whose foreground or background",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.13": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When Phase 1 of llr_30_style_adaptive.12 encounters ``Background_Mode = Unknown``,",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.14": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall extend the ``Style_Type`` private record with the",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.15": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the foreground or the background channel carries an ``Adaptive_Color``",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.16": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a ``Style_Type`` value has both a literal color (set via",
+  "backlog": false
+ },
+ "llr_30_style_adaptive.17": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The style library shall provide a builder",
+  "backlog": false
+ },
+ "llr_31_reflow_options.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall declare, before the options record that names it",
+  "backlog": false
+ },
+ "llr_31_reflow_options.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall declare an options record for ``Wrap`` and",
+  "backlog": false
+ },
+ "llr_31_reflow_options.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall use the portable string type from the",
+  "backlog": false
+ },
+ "llr_31_reflow_options.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall make a default-initialised options value \u2014",
+  "backlog": false
+ },
+ "llr_31_reflow_options.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When the ``Break_On_Hyphens`` option is ``True``, the reflow library shall",
+  "backlog": false
+ },
+ "llr_32_reflow_wrap.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall provide the function",
+  "backlog": false
+ },
+ "llr_32_reflow_wrap.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall, before applying line fitting and while expanding",
+  "backlog": false
+ },
+ "llr_32_reflow_wrap.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall apply a greedy line-fitting algorithm to the",
+  "backlog": false
+ },
+ "llr_32_reflow_wrap.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall prepend ``Initial_Indent`` to the first output",
+  "backlog": false
+ },
+ "llr_32_reflow_wrap.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a ``Word`` token has a visible width greater than the configured",
+  "backlog": false
+ },
+ "llr_32_reflow_wrap.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a ``Word`` token is wider than the available width and the long-word",
+  "backlog": false
+ },
+ "llr_32_reflow_wrap.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall guarantee that every output line produced by",
+  "backlog": false
+ },
+ "llr_32_reflow_wrap.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall preserve the text content of ``Wrap``: applying",
+  "backlog": false
+ },
+ "llr_33_reflow_fill.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The reflow library shall provide the function",
+  "backlog": false
+ },
+ "llr_33_reflow_fill.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The reflow library shall normalise every non-blank newline within a",
+  "backlog": false
+ },
+ "llr_33_reflow_fill.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The reflow library shall apply ``Initial_Indent`` to the first line of the",
+  "backlog": false
+ },
+ "llr_33_reflow_fill.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The reflow library shall detect paragraph boundaries solely from blank",
+  "backlog": false
+ },
+ "llr_33_reflow_fill.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When ``Text`` contains no blank lines, the reflow library shall make",
+  "backlog": false
+ },
+ "llr_34_reflow_indent_dedent.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall provide the function",
+  "backlog": false
+ },
+ "llr_34_reflow_indent_dedent.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall provide the function",
+  "backlog": false
+ },
+ "llr_34_reflow_indent_dedent.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall, for the purposes of ``Dedent``, treat only space",
+  "backlog": false
+ },
+ "llr_34_reflow_indent_dedent.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "If ``Text`` contains no non-empty lines (it is empty, or it consists",
+  "backlog": false
+ },
+ "llr_35_reflow_truncate.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall provide the function",
+  "backlog": false
+ },
+ "llr_35_reflow_truncate.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the visible width of ``Text`` exceeds ``Width``, the reflow library",
+  "backlog": false
+ },
+ "llr_35_reflow_truncate.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the visible width of ``Text`` is less than or equal to ``Width``, the",
+  "backlog": false
+ },
+ "llr_35_reflow_truncate.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When ``Text`` contains ANSI escape sequences and truncation occurs, the",
+  "backlog": false
+ },
+ "llr_35_reflow_truncate.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall perform every visible-width measurement within",
+  "backlog": false
+ },
+ "llr_36_reflow_ansi.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall classify ANSI escape tokens opaquely \u2014 any byte",
+  "backlog": false
+ },
+ "llr_36_reflow_ansi.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall, during the greedy-wrap algorithm, maintain an",
+  "backlog": false
+ },
+ "llr_36_reflow_ansi.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When ANSI is preserved and the active-style stack is non-empty at the",
+  "backlog": false
+ },
+ "llr_36_reflow_ansi.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When ANSI is preserved and the active-style stack is non-empty at the",
+  "backlog": false
+ },
+ "llr_36_reflow_ansi.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall never insert a line break (U+000A) inside an",
+  "backlog": false
+ },
+ "llr_36_reflow_ansi.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When ANSI is not preserved, the reflow library shall omit the end-of-line",
+  "backlog": false
+ },
+ "llr_36_reflow_ansi.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall produce, for ``Width = 10`` and the input",
+  "backlog": false
+ },
+ "llr_36_reflow_ansi.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The reflow library shall treat each ANSI string sequence \u2014 OSC (introducer",
+  "backlog": false
+ },
+ "llr_37_reflow_width.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall compute every visible-width measurement it",
+  "backlog": false
+ },
+ "llr_37_reflow_width.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The reflow library shall thread the ``Ambiguous_Wide`` flag of its options",
+  "backlog": false
+ },
+ "llr_37_reflow_width.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When processing a ``Word`` token that consists of consecutive grapheme",
+  "backlog": false
+ },
+ "llr_37_reflow_width.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall, for Latin and European text, use whitespace",
+  "backlog": false
+ },
+ "llr_37_reflow_width.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The reflow library shall, for mixed-script text (Latin words adjacent to",
+  "backlog": false
+ },
+ "llr_38_reflow_tabs.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall expand horizontal tab characters (U+0009) in the",
+  "backlog": false
+ },
+ "llr_38_reflow_tabs.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall, after the tokenisation step completes, ensure",
+  "backlog": false
+ },
+ "llr_38_reflow_tabs.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The reflow library shall default ``Wrap_Options.Tab_Width`` to 8,",
+  "backlog": false
+ },
+ "llr_39_nfr.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found; verified by inspecting libs/*/src for GNAT.* imports"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall be compiler-independent, containing no",
+  "backlog": false
+ },
+ "llr_39_nfr.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found; verified by inspecting the per-crate Alire manifests and the in-tree shared utilities"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall minimize external dependencies, relying on the Ada",
+  "backlog": false
+ },
+ "llr_39_nfr.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found; verified by the distinct Aclida.CLI.Parsing, Aclida.CLI.Validation and Aclida.CLI.Execution package hierarchies"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall strictly separate the following concerns:",
+  "backlog": false
+ },
+ "llr_39_nfr.4": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test cites this statement; the behavior is exercised by the FUNC-CMD-022 tests of the Run overloads and the Terminal Capture sink"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support in-memory execution for testing, allowing a",
+  "backlog": false
+ },
+ "llr_39_nfr.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "every libs/*/*.gpr passes -gnat2022; every libs/*/alire.toml that pins the prover pins gnatprove ^15.1.0 (and sparklib ^15.1.0); the toolchain Alire resolves today is GNAT 16.1.0, which satisfies the GNAT 15 floor"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall build its library crates in Ada 2022 mode, as its",
+  "backlog": false
+ },
+ "llr_39_nfr.6": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: implemented, no automated test found; verified by inspecting the implemented_by units, each declaring pragma Pure (libs/cli/src/aclida-cli.ads:29, aclida-cli-commands.ads:20, aclida-cli-parsing.ads:31)"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall use pure Ada packages (``pragma Pure``) when possible",
+  "backlog": false
+ },
+ "llr_3_hooks.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support parse-time hooks that execute before the lexer",
+  "backlog": false
+ },
+ "llr_3_hooks.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support validation-time hooks that execute after",
+  "backlog": false
+ },
+ "llr_3_hooks.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall define a set of named, discoverable hook points that",
+  "backlog": false
+ },
+ "llr_3_hooks.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support structured result propagation between hooks at",
+  "backlog": false
+ },
+ "llr_3_hooks.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide a typed, scope-limited ``Hook_Context``",
+  "backlog": false
+ },
+ "llr_3_hooks.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall continue to support the existing execution-context",
+  "backlog": false
+ },
+ "llr_3_hooks.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support application-level ``On_Initialize`` hooks that",
+  "backlog": false
+ },
+ "llr_3_hooks.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support application-level ``On_Finalize`` hooks that",
+  "backlog": false
+ },
+ "llr_3_hooks.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall apply the same priority ordering mechanism to",
+  "backlog": false
+ },
+ "llr_3_hooks.10": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall dispatch every named hook point of llr_3_hooks.3 during",
+  "backlog": false
+ },
+ "llr_3_hooks.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall let each named hook point accept multiple hook",
+  "backlog": false
+ },
+ "llr_3_hooks.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall define per-point short-circuit semantics:",
+  "backlog": false
+ },
+ "llr_3_hooks.13": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide introspection APIs that query the list of all",
+  "backlog": false
+ },
+ "llr_3_hooks.14": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a hook rejection ends the run, the framework shall end the run with a",
+  "backlog": false
+ },
+ "llr_3_hooks.15": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall compare two hook registration entries by their full",
+  "backlog": false
+ },
+ "llr_4_handler_captured_arg_access.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall allow application code to capture the",
+  "backlog": false
+ },
+ "llr_4_handler_captured_arg_access.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a command handler reads a captured positional argument or option, the",
+  "backlog": false
+ },
+ "llr_4_handler_captured_arg_access.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When a command handler reads a captured flag, the framework shall provide",
+  "backlog": false
+ },
+ "llr_4_handler_captured_arg_access.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall ensure that the handle captured at registration refers",
+  "backlog": false
+ },
+ "llr_4_handler_captured_arg_access.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall define argument, option and flag access for handler",
+  "backlog": false
+ },
+ "llr_5_validation_callback_arg_ref.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall define the validation callback access-function types",
+  "backlog": false
+ },
+ "llr_5_validation_callback_arg_ref.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide a distinct callback access-function type that",
+  "backlog": false
+ },
+ "llr_5_validation_callback_arg_ref.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall store in typed validation rules and typed validation",
+  "backlog": false
+ },
+ "llr_5_validation_callback_arg_ref.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall determine argument presence and retrieve argument",
+  "backlog": false
+ },
+ "llr_5_validation_callback_arg_ref.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall not introduce any additional public validation API",
+  "backlog": false
+ },
+ "llr_5_validation_callback_arg_ref.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall keep the observable validation semantics equivalent to",
+  "backlog": false
+ },
+ "llr_5_validation_callback_arg_ref.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall remove from the public validation API the",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall remove the public execution-context accessor",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall remove the public execution-context accessor",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall remove the public execution-context accessor",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall remove the public execution-context accessor",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall remove the public execution-context accessor",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.6": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall remove the ``Arguments`` and ``Options`` collection-view",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.7": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall migrate all library-internal call sites in",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.8": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall migrate all test call sites that invoke the accessors",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.9": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall migrate all example call sites that invoke the",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The execution-context type shall not gain any new public accessor that",
+  "backlog": false
+ },
+ "llr_6_execution_context_narrow.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall keep the observable runtime behaviour of every",
+  "backlog": false
+ },
+ "llr_7_exit_codes.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall allow applications to declare named exit codes with",
+  "backlog": false
+ },
+ "llr_7_exit_codes.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall expose on ``Root_Command`` a builder-style declaration",
+  "backlog": false
+ },
+ "llr_7_exit_codes.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the same numeric code is declared twice on the same command, the",
+  "backlog": false
+ },
+ "llr_7_exit_codes.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide a single uniform declaration entry point per",
+  "backlog": false
+ },
+ "llr_7_exit_codes.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall reuse the canonical constants that",
+  "backlog": false
+ },
+ "llr_7_exit_codes.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall expose on ``Root_Command`` a one-call helper",
+  "backlog": false
+ },
+ "llr_7_exit_codes.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall make bundle installation behave like repeated",
+  "backlog": false
+ },
+ "llr_7_exit_codes.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall scope exit-code declarations per command so that a",
+  "backlog": false
+ },
+ "llr_7_exit_codes.9": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall add a new section kind ``Section_Exit_Codes`` to the",
+  "backlog": false
+ },
+ "llr_7_exit_codes.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall populate the exit-status section from the command's",
+  "backlog": false
+ },
+ "llr_7_exit_codes.11": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall emit the exit-code section in the terminal help",
+  "backlog": false
+ },
+ "llr_7_exit_codes.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall produce the rendered exit-code section deterministically",
+  "backlog": false
+ },
+ "llr_7_exit_codes.13": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall keep the existing runtime exit-code mechanism as the",
+  "backlog": false
+ },
+ "llr_7_exit_codes.14": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall document the mapping convention by which a handler maps",
+  "backlog": false
+ },
+ "llr_7_exit_codes.15": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall keep the names introduced by the exit-code feature",
+  "backlog": false
+ },
+ "llr_7_exit_codes.16": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall reserve its own exit-class codes \u2014 ``Exit_Usage_Error``",
+  "backlog": false
+ },
+ "llr_7_exit_codes.17": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall keep the run's exception handling on the ``Run_Core``",
+  "backlog": false
+ },
+ "llr_8_parse.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall tokenize command-line words into short-option tokens",
+  "backlog": false
+ },
+ "llr_8_parse.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support positional arguments, with required or",
+  "backlog": false
+ },
+ "llr_8_parse.3": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall implement variadic positional arguments whose declared",
+  "backlog": false
+ },
+ "llr_8_parse.4": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support boolean flags (toggles such as",
+  "backlog": false
+ },
+ "llr_8_parse.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall require at least one of a short name or a long name",
+  "backlog": false
+ },
+ "llr_8_parse.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall resolve option conflicts with local priority by",
+  "backlog": false
+ },
+ "llr_8_parse.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall prioritize sub-commands over positional arguments by",
+  "backlog": false
+ },
+ "llr_8_parse.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall treat the standard ``--`` delimiter as terminating",
+  "backlog": false
+ },
+ "llr_8_parse.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall adopt strict mode by default for unknown parameters,",
+  "backlog": false
+ },
+ "llr_8_parse.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall expose an option's value at the effective level",
+  "backlog": false
+ },
+ "llr_8_parse.11": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall store multiple short-form and long-form aliases for",
+  "backlog": false
+ },
+ "llr_8_parse.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support negatable boolean flags with automatic",
+  "backlog": false
+ },
+ "llr_8_parse.13": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support options that accept multiple values through",
+  "backlog": false
+ },
+ "llr_8_parse.14": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall record an option's visibility (visible, hidden,",
+  "backlog": false
+ },
+ "llr_8_parse.15": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support global flags defined at the root command",
+  "backlog": false
+ },
+ "llr_8_parse.16": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "implemented",
+  "text": "The framework shall support a declared arity (number of values) for",
+  "backlog": false
+ },
+ "llr_8_parse.17": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall let an option declare a set of delimiter characters",
+  "backlog": false
+ },
+ "llr_8_parse.18": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall split every value word of a delimited option on every",
+  "backlog": false
+ },
+ "llr_8_parse.19": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall define a polymorphic argument type hierarchy \u2014 an",
+  "backlog": false
+ },
+ "llr_8_parse.20": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support POSIX Utility Syntax Guideline 5 short",
+  "backlog": false
+ },
+ "llr_8_parse.21": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall tokenize a combined short-option cluster by resolving",
+  "backlog": false
+ },
+ "llr_8_parse.22": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall validate short-option characters against the set of",
+  "backlog": false
+ },
+ "llr_8_parse.23": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall recognize the ``++`` token as a variadic separator",
+  "backlog": false
+ },
+ "llr_8_parse.24": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support space-separated option values (``--port",
+  "backlog": false
+ },
+ "llr_8_parse.25": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support resolution of nested sub-commands to",
+  "backlog": false
+ },
+ "llr_8_parse.26": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the unknown-parameter mode in effect is Strict, the framework shall",
+  "backlog": false
+ },
+ "llr_8_parse.27": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the resolved command declares at least one sub-command and the first",
+  "backlog": false
+ },
+ "llr_8_parse.28": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When the unknown-parameter mode is Permissive or Collector, the framework",
+  "backlog": false
+ },
+ "llr_8_parse.29": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When an option occurs on the command line, the framework shall treat its",
+  "backlog": false
+ },
+ "llr_8_parse.30": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall express option arity through a distinct",
+  "backlog": false
+ },
+ "llr_8_parse.31": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall make an option's arity bound only its per-occurrence",
+  "backlog": false
+ },
+ "llr_8_parse.32": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall validate the per-occurrence arity of every option",
+  "backlog": false
+ },
+ "llr_8_parse.33": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall let every option and every flag declare an occurrence",
+  "backlog": false
+ },
+ "llr_8_parse.34": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall reject a second occurrence under ``Single`` with a",
+  "backlog": false
+ },
+ "llr_8_parse.35": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall count occurrences per bound declaration, treat an",
+  "backlog": false
+ },
+ "llr_8_parse.36": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall let an option be declared required through a",
+  "backlog": false
+ },
+ "llr_8_parse.37": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall satisfy a required option only by a value from the",
+  "backlog": false
+ },
+ "llr_8_parse.38": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall report an unsatisfied required option as a validation",
+  "backlog": false
+ },
+ "llr_8_parse.39": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall bind every option and flag occurrence to exactly one",
+  "backlog": false
+ },
+ "llr_8_parse.40": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When no visible declaration exists for an occurrence on its level or on",
+  "backlog": false
+ },
+ "llr_8_parse.41": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall report an out-of-scope occurrence with the precedence",
+  "backlog": false
+ },
+ "llr_8_parse.42": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall reject, through the ``Has_Conflicting_Declaration",
+  "backlog": false
+ },
+ "llr_8_parse.43": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall reject, through the ``Has_Declaration_Capacity",
+  "backlog": false
+ },
+ "llr_8_parse.44": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall reject, through the ``Has_Duplicate_Argument",
+  "backlog": false
+ },
+ "llr_8_parse.45": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall let an option be declared with an optional value",
+  "backlog": false
+ },
+ "llr_8_parse.46": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall bind the implicit values on a bare optional-value",
+  "backlog": false
+ },
+ "llr_8_parse.47": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall keep a declared default independent of the implicit",
+  "backlog": false
+ },
+ "llr_8_parse.48": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall treat an empty command-line element (``\"\"``) as one",
+  "backlog": false
+ },
+ "llr_8_parse.49": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall count an empty value toward the arity of an option",
+  "backlog": false
+ },
+ "llr_8_parse.50": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "If the command line exceeds the token capacity (``Max_Tokens`` crate",
+  "backlog": false
+ },
+ "llr_8_parse.51": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "If an attached value is given to a flag declared without a value, then",
+  "backlog": false
+ },
+ "llr_9_val.1": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall derive validation of every argument value from Ada's",
+  "backlog": false
+ },
+ "llr_9_val.2": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall allow developers to attach custom validation logic \u2014",
+  "backlog": false
+ },
+ "llr_9_val.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall validate declared option and argument relationships",
+  "backlog": false
+ },
+ "llr_9_val.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When evaluating a relationship or a typed rule, the framework shall treat",
+  "backlog": false
+ },
+ "llr_9_val.5": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When a user enters an unknown command or an unknown flag or option, the",
+  "backlog": false
+ },
+ "llr_9_val.6": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide clear and precise error messages that carry",
+  "backlog": false
+ },
+ "llr_9_val.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support built-in value validation including choice",
+  "backlog": false
+ },
+ "llr_9_val.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support static default values for options and",
+  "backlog": false
+ },
+ "llr_9_val.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall display the declared default value of an option or",
+  "backlog": false
+ },
+ "llr_9_val.10": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide type-safe access to argument values in",
+  "backlog": false
+ },
+ "llr_9_val.11": {
+  "verification": [
+   {
+    "method": "review",
+    "justification": "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+   }
+  ],
+  "methods": [
+   "review"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall validate all arguments and options before invoking the",
+  "backlog": false
+ },
+ "llr_9_val.12": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall provide a fully typed constraint API for validating",
+  "backlog": false
+ },
+ "llr_9_val.13": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall support constraints that depend on option values: if",
+  "backlog": false
+ },
+ "llr_9_val.14": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support logical composition of constraint conditions:",
+  "backlog": false
+ },
+ "llr_9_val.15": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall provide reusable constraint effects: ``Must_Have``",
+  "backlog": false
+ },
+ "llr_9_val.16": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall support rule-based constraint validation in which a",
+  "backlog": false
+ },
+ "llr_9_val.17": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall execute constraint validation after argument parsing",
+  "backlog": false
+ },
+ "llr_9_val.18": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall accept the numeric literal syntax of the",
+  "backlog": false
+ },
+ "llr_9_val.19": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The radix-literal rule shall apply to every source that supplies such a",
+  "backlog": false
+ },
+ "llr_9_val.20": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "When converting such a value, the framework shall convert the literal",
+  "backlog": false
+ },
+ "llr_9_val.21": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "implemented",
+  "text": "The framework shall keep showing ranges and default values in decimal in",
+  "backlog": false
+ },
+ "llr_9_val.22": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall allow a typed constraint (``Typed_Rule``,",
+  "backlog": false
+ },
+ "llr_9_val.23": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "When parsing completes, the framework shall evaluate only the constraints",
+  "backlog": false
+ },
+ "llr_9_val.24": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The call ``Add_Constraint (Root, Rule)`` shall keep its meaning: the rule",
+  "backlog": false
+ },
+ "llr_9_val.25": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The command-scoped call shall fail its precondition with an",
+  "backlog": false
+ },
+ "llr_9_val.26": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "implemented",
+  "text": "The framework shall expose the declaration, read-only, through",
+  "backlog": false
+ },
+ "llr_22_man_pages_backlog.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "approved",
+  "text": "The documentation tool shall provide a caller hook that injects",
+  "backlog": true
+ },
+ "llr_22_man_pages_backlog.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "approved",
+  "text": "The documentation tool shall let the caller reorder the optional sections",
+  "backlog": true
+ },
+ "llr_22_man_pages_backlog.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "approved",
+  "text": "The documentation tool shall support emitting output in the ``mdoc(7)``",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "The framework shall keep its overhead low enough that a simple CLI",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.2": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "The framework shall maintain a memory footprint below 5 MB for typical",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.3": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "approved",
+  "text": "The framework shall parse arguments at a rate above 100,000 arguments per",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.4": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "The framework shall function on all major operating systems:",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.5": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "The framework shall maintain test coverage above 95%.",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.6": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "The framework shall follow semantic versioning, preserving backwards",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.7": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "approved",
+  "text": "The framework shall provide exhaustive API documentation with examples",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.8": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "should",
+  "status": "draft",
+  "text": "The framework shall write its parsing and validation logic in",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.9": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "draft",
+  "text": "The framework shall have the following properties formally proven:",
+  "backlog": true
+ },
+ "llr_39_nfr_backlog.10": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "must",
+  "status": "approved",
+  "text": "The framework shall keep the parsed command model \u2014 the parse tree and",
+  "backlog": true
+ },
+ "llr_3_hooks_backlog.1": {
+  "verification": "test",
+  "methods": [
+   "test"
+  ],
+  "priority": "could",
+  "status": "draft",
+  "text": "The framework shall provide a SPARK-compatible state management mechanism",
+  "backlog": true
+ }
+}

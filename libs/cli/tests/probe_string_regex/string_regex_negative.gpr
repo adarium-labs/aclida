@@ -1,0 +1,20 @@
+with "../../aclida_cli.gpr";
+
+--  Negative probe: this project must FAIL to compile.  It calls a regex
+--  operation (`Matches` / `Matches_Regex`) on the string `Constraint_Builder`,
+--  which the shipped library must not expose (FUNC-CS-006 / llr_10_constrained_strings.6).
+--  The selected main comes from the NEGATIVE_MAIN scenario variable.
+project String_Regex_Negative is
+
+   for Create_Missing_Dirs use "True";
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj-negative/" & external ("STRING_TYPE", "standard");
+   for Exec_Dir use "bin-negative/" & external ("STRING_TYPE", "standard");
+   for Main use (external ("NEGATIVE_MAIN", "string_regex_negative_matches.adb"));
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatyM120", "-gnata");
+   end Compiler;
+
+end String_Regex_Negative;

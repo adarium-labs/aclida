@@ -37,7 +37,6 @@ with AUnit.Test_Cases;
 with AUnit.Assertions;   use AUnit.Assertions;
 with Ada.Strings.Fixed;
 with Ada.Environment_Variables;
-with Ada.IO_Exceptions;
 with Aclida.Defaults;
 with Aclida.CLI.Help;    use Aclida.CLI.Help;
 with Aclida.CLI.Command; use Aclida.CLI.Command;
@@ -570,46 +569,30 @@ package body Aclida_Help_Tests is
       --@covers llr_12_help.1
       pragma Unreferenced (T);
 
-      --  U+00E9 LATIN SMALL LETTER E WITH ACUTE: Latin-1 range,
-      --  representable across all anystrings backends.
-      E_Acute   : constant Character_Type := Character_Type'Val (16#E9#);
-      E_Acute_S : constant String_Type := From_Character (E_Acute);
+      --  U+00E9 LATIN SMALL LETTER E WITH ACUTE, encoded as UTF-8 bytes C3 A9.
+      --  Decoding through From_UTF_8 (rather than From_Character) gives the
+      --  expected value the same representation as the description on every
+      --  backend: one code point where Character_Type carries it, the C3 A9
+      --  bytes on the byte-oriented standard backend.
+      E_Acute_UTF8 : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      E_Acute_R    : constant UTF_8_Decode_Result := From_UTF_8 (E_Acute_UTF8);
 
       --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 bytes E2 80 A6.
-      --  From_UTF_8 succeeds on backends whose String_Type can carry
-      --  the codepoint (vss, wide_string, wide_wide_string, uxstring)
-      --  and fails on backends whose Character_Type cannot (standard).
       Ellipsis_UTF8 : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
       Ellipsis_R    : constant UTF_8_Decode_Result := From_UTF_8 (Ellipsis_UTF8);
    begin
-      if not Is_Ok (Ellipsis_R) then
-         --  Backend rejected the UTF-8 sequence. Bucket D not reachable.
+      if not Is_Ok (E_Acute_R) or else not Is_Ok (Ellipsis_R) then
+         --  Backend rejected the UTF-8 sequence; nothing to preserve.
          return;
       end if;
 
       declare
-         Ellipsis : constant String_Type := Get_Value (Ellipsis_R);
-      begin
-         if Length (Ellipsis) /= 1 then
-            --  Backend (notably standard) stores UTF-8 bytes verbatim
-            --  rather than as one Character_Type code point. The Bucket
-            --  D codepoint-loss bug T7 fixes is not observable in that
-            --  representation; the meaningful evidence is collected on
-            --  vss / wide_string / wide_wide_string / uxstring where
-            --  Length (Ellipsis) = 1. Pass trivially here.
-            return;
-         end if;
-      end;
-
-      declare
-         --  Build "Démarche…" from one validated UTF-8 byte string.
-         --  Per-character (From_Character) + heterogeneous concat
-         --  produces a UXString whose internal UTF-8 buffer the
-         --  uxstring backend later fails to validate at Length time
-         --  (Strings_Edit.Utf8 raises DATA_ERROR from inside the help
-         --  builder). Decoding the whole input through From_UTF_8 in
-         --  one shot yields a single well-formed String_Type on every
-         --  backend that reaches this point.
+         E_Acute_S : constant String_Type := Get_Value (E_Acute_R);
+         Ellipsis  : constant String_Type := Get_Value (Ellipsis_R);
+         --  Build "Démarche…" from one validated UTF-8 byte string, so the
+         --  representation reaching the command is well-formed on every
+         --  backend (never a per-character rebuild the uxstring backend
+         --  cannot re-validate at Length time).
          Desc_UTF8 : constant String :=
            "D"
            & Character'Val (16#C3#)
@@ -617,14 +600,11 @@ package body Aclida_Help_Tests is
            & String'("marche")
            & Character'Val (16#E2#)
            & Character'Val (16#80#)
-           & Character'Val (16#A6#);
-         --  U+2026
+           & Character'Val (16#A6#);  --  U+2026
          Desc_R    : constant UTF_8_Decode_Result := From_UTF_8 (Desc_UTF8);
       begin
          if not Is_Ok (Desc_R) then
-            --  Backend rejected the full UTF-8 sequence (should not
-            --  happen on vss / wide_string / wide_wide_string / uxstring,
-            --  but defensive against backend regressions).
+            --  Backend rejected the full UTF-8 sequence; nothing to preserve.
             return;
          end if;
          declare
@@ -636,65 +616,26 @@ package body Aclida_Help_Tests is
                Help : constant String_Type := Root.Generate_Help (App, Width => 40);
             begin
                --  Search the rendered String_Type DIRECTLY -- never via
-               --  To_Latin_1. The bug T7 fixes is precisely the lossy
-               --  round-trip through Latin-1 bytes; converting back at the
-               --  assertion would mask the regression we are guarding
-               --  against.
-               --
-               --  Assertion 1: U+00E9 (Latin-1) survives. This goes
-               --  through Cmd.Get_Description's String return path, which
-               --  is itself lossy for codepoints > U+00FF but byte-identity
-               --  for Latin-1 -- so U+00E9 round-trips intact and reaches
-               --  T7's help-layout, where T7's Slice + Display_Width logic
-               --  must preserve it through word-wrap.
+               --  To_Latin_1. The lossy round-trip through Latin-1 is
+               --  precisely the regression this test guards against;
+               --  converting back at the assertion would mask it.
                Assert
                  (Index (Help, E_Acute_S) > 0,
                   "U+00E9 from command description must survive help wrapping at"
                   & String'(" width 40 (T7 / ADR-0019)"));
-
-            --  XXX(t7-upstream-getters): The U+2026 SURVIVAL in the
-            --  description path is currently blocked by a Bucket D bug
-            --  OUTSIDE T7's documented scope: Aclida.CLI.Command.
-            --  Get_Description returns Standard.String (Latin-1), losing
-            --  U+2026 before help-builder ever calls help-layout. The
-            --  matching survival check on the [default: ...] path -- which
-            --  goes through String_Type-returning getters and so reaches
-            --  T7's help-layout intact -- lives in
-            --  Test_Default_Value_Preserves_Non_Latin1 below and DOES
-            --  pass on vss. Promote the assertion here once the Cmd
-            --  getter is migrated to String_Type (separate Bucket D
-            --  ticket; not blocking T7).
-
-            --  We deliberately do NOT assert "no '?' anywhere in
-            --  Help" here, because the upstream Cmd.Get_Description
-            --  bug noted above introduces a '?' when it lossy-converts
-            --  U+2026 to Latin-1 in the description path. That '?'
-            --  is collateral from the upstream bug, not a T7 /
-            --  help-layout regression. The equivalent no-'?' assert
-            --  on the [default: ...] path -- where the getter chain
-            --  stays in String_Type and the '?' substitution is
-            --  therefore unambiguously a T7 / help-layout signal --
-            --  lives in Test_Default_Value_Preserves_Non_Latin1
-            --  below.
+               Assert
+                 (Index (Help, Ellipsis) > 0,
+                  "U+2026 from command description must survive help wrapping at"
+                  & String'(" width 40 (T7 / ADR-0019)"));
+               Assert
+                 (Index (Help, Desc) > 0,
+                  "the full non-Latin-1 description must appear verbatim in the"
+                  & String'(" help output (T7 / ADR-0019)"));
+               Assert
+                 (Index (Help, To_String_Type ("?")) = 0,
+                  "the description path must not substitute '?' for a non-Latin-1"
+                  & String'(" codepoint (T7 / ADR-0019)"));
             end;
-         exception
-            when Ada.IO_Exceptions.Data_Error =>
-               --  uxstring failure mode of the SAME upstream
-               --  Cmd.Get_Description Bucket D bug noted above.
-               --  On uxstring, the lossy Latin-1 round-trip in the
-               --  getter produces a Standard.String whose bytes are
-               --  no longer well-formed UTF-8 (a lone 0xE9 byte
-               --  from U+00E9 was not paired with the 0xC3 prefix
-               --  the UTF-8 encoding requires). When the help builder
-               --  later calls Length on the rebuilt String_Type,
-               --  Strings_Edit.Utf8 raises DATA_ERROR. T7's help-
-               --  layout itself never sees the codepoint; the
-               --  damage is done upstream. Treat the same way we
-               --  treat the silent '?' substitution on vss: skip
-               --  gracefully (test PASSES), and let the substantive
-               --  coverage on the [default: ...] path -- which is
-               --  String_Type-clean end-to-end -- carry the load.
-               return;
          end;
       end;
    end Test_Description_Preserves_Non_Latin1;

@@ -188,7 +188,6 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       Present_Fn : constant Cond_If.Argument_Present_Function := Mock_Is_Present'Access;
       Result     : constant Boolean := Present_Fn (Present_Arg);
    begin
-      Assert (Present_Fn /= null, "Argument_Present_Function must accept Argument_Access");
       Assert (Result, "Mock callback should return True for present-arg");
    end Test_Present_Function_Accepts_Argument_Access;
 
@@ -200,7 +199,6 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       Value_Fn : constant Cond_If.Argument_Value_Function := Mock_Get_Value'Access;
       Result   : constant String_Type := Value_Fn (Value_Arg);
    begin
-      Assert (Value_Fn /= null, "Argument_Value_Function must accept Argument_Access");
       Assert
         (To_Latin_1 (Result) = "hello-value", "Value callback should return the expected String_Type for value-arg");
    end Test_Value_Function_Returns_String_Type;
@@ -841,8 +839,6 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       Cond_Ref   : constant Cond_If.Condition_Interface_Ref := Cond.Present (Present_Arg);
       Result     : constant Boolean := Cond_Ref.Evaluate (Present_Fn, Value_Fn);
    begin
-      Assert (Present_Fn /= null, "Condition_Interface uses Argument_Access-based callback");
-      Assert (Value_Fn /= null, "Condition_Interface uses Argument_Access-based value callback");
       Assert (Result, "Condition evaluation with new-API callbacks should succeed");
    end Test_Condition_Interface_Has_Only_Handle_Callbacks;
 
@@ -855,8 +851,6 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
       Effect     : constant Eff_If.Effect_Interface_Ref := Eff.Must_Have (Eff.Argument_Access_Array'[1 => Present_Arg]);
       Result     : constant Val.Validation_Result := Effect.Evaluate (Present_Fn, Value_Fn);
    begin
-      Assert (Present_Fn /= null, "Effect_Interface uses Argument_Access-based callback");
-      Assert (Value_Fn /= null, "Effect_Interface uses Argument_Access-based value callback");
       Assert (Val.Single_Results.Is_Success (Result), "Effect evaluation with new-API callbacks should succeed");
    end Test_Effect_Interface_Has_Only_Handle_Callbacks;
 

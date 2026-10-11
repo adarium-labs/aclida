@@ -8,6 +8,7 @@
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Directories;
+with Ada.Command_Line;
 with Ada.Text_IO;
 with Ada.Exceptions;
 with AUnit.Test_Cases;
@@ -1529,6 +1530,54 @@ package body Aclida_Completion_Tests is
       return "";
    end Find_Bash_Executable;
 
+   --  Locate the test crate directory (the directory holding
+   --  aclida_cli_tests.gpr) from the executable's own path, so tests that
+   --  drive shell scripts do not depend on the runner's current working
+   --  directory.  Falls back to walking up from the current directory.
+   function Find_Tests_Dir return String is
+      use Ada.Directories;
+
+      function Walk_Up (Start : String) return String is
+         Dir : UB.Unbounded_String := UB.To_Unbounded_String (Full_Name (Start));
+      begin
+         loop
+            declare
+               Current : constant String := UB.To_String (Dir);
+            begin
+               if Exists (Compose (Current, "aclida_cli_tests.gpr")) then
+                  return Current;
+               end if;
+               exit when Current = "/";
+               declare
+                  Parent : constant String := Containing_Directory (Current);
+               begin
+                  exit when Parent = Current;
+                  Dir := UB.To_Unbounded_String (Parent);
+               end;
+            end;
+         end loop;
+         return "";
+      end Walk_Up;
+
+      Exe_Dir  : constant String :=
+        (if Ada.Command_Line.Command_Name'Length > 0
+         then Ada.Directories.Containing_Directory (Ada.Command_Line.Command_Name)
+         else Ada.Directories.Current_Directory);
+      From_Exe : constant String := Walk_Up (Exe_Dir);
+   begin
+      if From_Exe'Length > 0 then
+         return From_Exe;
+      end if;
+      declare
+         From_Cwd : constant String := Walk_Up (Ada.Directories.Current_Directory);
+      begin
+         if From_Cwd'Length > 0 then
+            return From_Cwd;
+         end if;
+      end;
+      return Ada.Directories.Current_Directory;
+   end Find_Tests_Dir;
+
    procedure Write_String_To_File (Path : String; Content : String) is
       File : Ada.Text_IO.File_Type;
    begin
@@ -1870,13 +1919,15 @@ package body Aclida_Completion_Tests is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Bash         : constant String := Find_Bash_Executable;
-      --  The runner is started from libs/cli/tests (Obj_Dir below is relative too).
-      Tests_Dir    : constant String := Ada.Directories.Current_Directory;
+      --  Resolve the crate and the example from the executable path, not from
+      --  the caller's cwd: the shell driver cds into the example directory
+      --  and writes its scratch files under the crate.  Obj_Dir is absolute.
+      Tests_Dir    : constant String := Find_Tests_Dir;
       Example_Dir  : constant String :=
         Ada.Directories.Compose
           (Ada.Directories.Compose (Ada.Directories.Containing_Directory (Tests_Dir), "examples"),
            "positional_args_demo");
-      Obj_Dir      : constant String := "obj";
+      Obj_Dir      : constant String := Ada.Directories.Compose (Tests_Dir, "obj");
       Script_Path  : constant String := Obj_Dir & String'("/positional_args_demo_check.sh");
       Version_Path : constant String := Obj_Dir & String'("/positional_args_demo_version.txt");
       Missing_Path : constant String := Obj_Dir & String'("/positional_args_demo_missing.txt");
@@ -1895,16 +1946,12 @@ package body Aclida_Completion_Tests is
         & String'("alr build >/dev/null")
         & ASCII.LF
         & String'("./bin/positional_args_demo version > '")
-        & Tests_Dir
-        & String'("/")
         & Version_Path
         & String'("' 2>&1")
         & ASCII.LF
         & String'("set +e")
         & ASCII.LF
         & String'("./bin/positional_args_demo convert only-input > '")
-        & Tests_Dir
-        & String'("/")
         & Missing_Path
         & String'("' 2>&1")
         & ASCII.LF
@@ -1915,14 +1962,22 @@ package body Aclida_Completion_Tests is
         & String'("test ""$status"" -eq 2")
         & ASCII.LF
         & String'("./bin/positional_args_demo convert input.txt output.json json 4 > '")
-        & Tests_Dir
-        & String'("/")
         & Success_Path
         & String'("' 2>&1")
         & ASCII.LF;
    begin
       if Bash = "" then
          return;
+      end if;
+
+      if not Ada.Directories.Exists (Example_Dir) then
+         Assert
+           (False,
+            "positional_args_demo shell-integration test requires the example project at '"
+            & Example_Dir
+            & "' (resolved from test crate '"
+            & Tests_Dir
+            & "'); build or locate libs/cli/examples/positional_args_demo");
       end if;
 
       if not Ada.Directories.Exists (Obj_Dir) then
@@ -1940,7 +1995,15 @@ package body Aclida_Completion_Tests is
          end loop;
          Assert
            (Status = 0,
-            String'("positional_args_demo validation driver failed (exit ") & Integer'Image (Status) & String'(")"));
+            String'("positional_args_demo validation driver failed (exit ")
+            & Integer'Image (Status)
+            & String'("); example dir '")
+            & Example_Dir
+            & String'("', expected binary '")
+            & Example_Dir
+            & String'("/bin/positional_args_demo', script '")
+            & Script_Path
+            & String'("'"));
       end;
 
       declare

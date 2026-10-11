@@ -1,0 +1,57 @@
+{
+  "reviewer": "claude/claude-opus-5-5",
+  "target": "W3 slice 3 @ f0f3743",
+  "verdict": "do_not_ship",
+  "findings": [
+    {
+      "id": "F1",
+      "priority": "P1",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_typed_relationships_tests.adb:91",
+      "statement": "W3-P1 confirmed: all 16 routines in this file build a rule, never read it, and end in Assert (True, ...), so none can fail. They carry 16 of the --@covers llr_9_val.16 / llr_9_val.17 tags. For Implies and for several value-helper variants, these vacuous routines are the only test that names the behavior.",
+      "evidence": "L89-91 `Rule := TR.Mutually_Exclusive ([...]); Assert (True, \"Mutually_Exclusive rule created successfully\");`. The same shape (Rule assigned, never read; Assert (True)) appears at L103, 117, 129, 141, 154, 166, 178, 230, 243, 256, 269, 282, 295, 341, 355. Every routine is tagged `--@covers llr_9_val.16 llr_9_val.17` plus `(covers inherited from the suite banner above; review)`. EXTENT: llr_9_val.17 (must) is genuinely tested elsewhere: aclida_constraint_diagnostics_tests.adb:549 Test_Collects_Every_Failure, :597 Test_Fatal_Short_Circuits, :637/:666/:692/:724/:748 for the conversion and Kleene blocking cases. llr_9_val.16 (should) is tested at :331 Test_Warning_Rule_Does_Not_Block and :611 As_Fatal; With_Id is only checked structurally in introspection. So what is actually untested is the outcome of the relationship and value helpers these 16 routines name. (a) TR.Implies (llr_9_val.3, must, 'conditional requirements') has no failing-path test anywhere. In AUnit it appears only in origin/members checks (aclida_constraint_introspection_tests.adb:318) and in a reachability query (aclida_scoped_constraints_tests.adb:259). In e2e, showcase_app.adb:476 makes the Implies target --checksum required anyway, so the rule can never fire. (b) The integer helpers When_Less_Than_Requires, When_Greater_Than_Requires/Forbids and When_In_Range_Requires/Forbids are never evaluated at validation time. Introspection checks only their described tree (:365-418). The only e2e evaluation is When_Less_Than_Forbids, in relationships_demo.md 'under 18 the nightclub is forbidden'. (c) Co_Occurring with partial presence, Conflicts, and the enumeration When_Value_Forbids are evaluated only by the relationships_demo bbt scenarios, never in AUnit.",
+      "suggested_fix": "Rewrite the 16 routines as outcome tests (each helper with its satisfied and violated cases through Root.Add_Constraint and a parse, asserting the exit code and diagnostic), or delete them and retag; at minimum add a violated-path test for Implies and for each integer value helper."
+    },
+    {
+      "id": "F2",
+      "priority": "P1",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_types_constrained_strings_tests.adb:1365",
+      "statement": "17 routines in this file only check that a call compiles and assert nothing real (Assert (True, \"... compiles\")). They are the only AUnit evidence for the string Constraint_Builder (llr_10_constrained_strings.8, must) and for most string relationship helpers (.9). Two of them stand in for the 'no regex operation' rule (.6, must), which an AUnit test cannot check. The numeric twin of the builder, by contrast, is evaluated in aclida_typed_constraints_tests.adb.",
+      "evidence": "L1084 `Assert (True, \"No built-in regex function exists in String_Args\");`. L1365 `Assert (True, \"Constraints function compiles and returns Constraint_Builder\");`. L1377 Equals, L1389 Not_Equals, L1403 One_Of/Not_One_Of, L1419 all five Length_*, L1433 Starts_With/Ends_With/Contains, L1447 Only_/Without_Characters: each builds the condition, marks it `pragma Unreferenced`, then asserts True. L1460 `Assert (True, \"Constraint_Builder has no Matches or Matches_Regex operation (per FUNC-CS-006)\")`. L1531, 1546, 1564, 1581, 1604, 1620, 1636, 1652 are the same for When_Value_*, When_Not_Value_*, When_One_Of_*, When_Length_*, When_Starts_With_*, When_Ends_With_*, When_Contains_*. No AUnit test calls Evaluate on a string builder condition (grep `Evaluate` returns nothing in this file). aclida_constraint_introspection_tests.adb:442 Test_String_Helpers checks only the operator and literal of each node. The constrained_strings_demo e2e evaluates only Equals, Starts_With, Length_In_Range, When_Value_Requires, When_Starts_With_Forbids and When_Length_In_Range_Requires. String Not_Equals, Not_One_Of, Length_Less/Greater(_Or_Equal), Ends_With, Contains and Without_Characters therefore have no behavioral test found in AUnit or that e2e, nor do the When_Not_Value_*, When_One_Of_*, When_Length_{Less,Greater}_*, When_Ends_With_* and When_Contains_* helpers. Only_Characters is evaluated nowhere in AUnit; possible e2e coverage via the demo's 'character set' scenario was not traced.",
+      "suggested_fix": "Replace the compile-only routines with true/false evaluation tests per builder operation and per helper (mirroring aclida_typed_constraints_tests), and move the negative-API rule .6 to review verification or a compile-must-fail probe instead of Assert (True)."
+    },
+    {
+      "id": "F3",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_help_tests.adb:570",
+      "statement": "Test_Description_Preserves_Non_Latin1 was weakened to get around a defect and was never re-strengthened. It returns early with no assertion on the standard backend. It never asserts that U+2026 survives in the description. It turns an Ada.IO_Exceptions.Data_Error raised while generating help on uxstring into a pass. Its own XXX comment says the strict assertion should come back once Get_Description returns String_Type, and that is now the case.",
+      "evidence": "L589-602 `if Length (Ellipsis) /= 1 then ... Pass trivially here. return;`. L655-666 `XXX(t7-upstream-getters): ... Aclida.CLI.Command.Get_Description returns Standard.String (Latin-1) ... Promote the assertion here once the Cmd getter is migrated to String_Type`. Yet aclida-cli-command.ads:320 is now `function Get_Description (Cmd : Command) return String_Type`. L680-697 `exception when Ada.IO_Exceptions.Data_Error => ... skip gracefully (test PASSES) ... return;`. The census also flags this as the suite's one expected-exception handler that neither asserts nor re-raises. Only the U+00E9 assertion (L644) is real.",
+      "suggested_fix": "Remove the Data_Error handler and the stale XXX, and add the U+2026 survival check and the no-'?' check on the description path, the same way Test_Default_Value_Preserves_Non_Latin1 does."
+    },
+    {
+      "id": "F4",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_help_pipeline_tests.adb:361",
+      "statement": "Three help-pipeline routines assert less than their names and tags claim. Two width tests render at width 40 but accept any line up to 80 columns. The custom-order test checks only that the output is non-empty. A width regression of up to 2x, or an ignored section order, would pass all three.",
+      "evidence": "L347 `--  Walk lines and check none exceed 40 chars` then L360-361 `--  Loose check: no line longer than 80 chars ...` `Assert (Len <= 80, \"No output line should exceed double the width ...\")` in Test_Render_Width_Respected. L761 `Assert (Len <= 80, \"No line in narrow-width output should exceed double the width\");` in Test_Generate_Help_Width_Applied (Width => 40). L791 `Assert (Output'Length > 0, \"Generate_Help after Set_Section_Order must produce non-empty output\");` is the sole assertion of Test_Generate_Help_Custom_Order_Reflected (--@covers llr_12_help.3). Not sole evidence: exact wrap goldens exist in aclida_help_layout_tests.adb (llr_12_help.15, Assert_Text at L428/461/528), and the order is checked in Test_Set_Section_Order_Honored (L660-666).",
+      "suggested_fix": "Assert Len <= Width, allowing only the specified single-word overrun, and assert the requested section order in Custom_Order_Reflected (or delete it as a duplicate of Test_Set_Section_Order_Honored)."
+    },
+    {
+      "id": "F5",
+      "priority": "P3",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_validation_callback_arg_ref_tests.adb:191",
+      "statement": "10 assertions in two files are compile-time tautologies (GNAT -gnatwc reports 'condition is always True'). They add no evidence next to the real assertions beside them.",
+      "evidence": "aclida_validation_callback_arg_ref_tests.adb:191 `Assert (Present_Fn /= null, ...)` on a constant initialised with `Mock_Is_Present'Access`. The same pattern is at :203, :844, :845, :858, :859; each routine also has a real Result assertion. aclida_help_topic_tests.adb:203-205 `Assert (Cmd.Mode_Topic /= Cmd.Mode_Normal and then ... /= Mode_Direct and then ... /= Mode_Hybrid, ...)` compares distinct enumeration literals. aclida_help_topic_tests.adb:356 `Assert (Topic_Id /= Cmd.No_Command, ...)` is guaranteed by the subtype. A related dead-API item: aclida_error_tests.adb:255-268 Test_Help_Hint_Toggle asserts the same output with the toggle on and off ('The formatter no longer appends a \"Use --help\" hint ... whatever the toggle says'), so With_Help_Hint is a no-op kept alive by a test.",
+      "suggested_fix": "Drop the tautological asserts (the type checks are already enforced by compilation), and either delete With_Help_Hint with its test or give the toggle an observable effect."
+    }
+  ]
+}

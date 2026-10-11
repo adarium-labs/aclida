@@ -32,6 +32,7 @@ with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
 with String_Types.Environment;
 with Aclida.CLI.Environment;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
 with Aclida.Errors;
@@ -3341,6 +3342,13 @@ package body Aclida.CLI.Commands.Root_Command is
    Run_Locations         : array (1 .. Max_Custom_Args) of Arg_Location_Vectors.Vector;
    Run_Conversion_Failed : array (1 .. Max_Custom_Args) of Boolean := [others => False];
 
+   --  Per Custom_Args index, the Name of the value provider that supplied the
+   --  current run's value (empty when it did not come from a provider).  Used
+   --  by the validation-failure source note so it names the provider exactly
+   --  as the conversion-failure note does (llr_20_shell.15).  Reset by
+   --  Run_With_Argv.
+   Run_Provider_Name : array (1 .. Max_Custom_Args) of String_Type;
+
    --  Custom_Args index of Handle, 0 when it is not registered.
    function Index_Of (Root_Cmd : Root_Command_Access; Handle : Args.Nullable_Argument_Access) return Natural is
    begin
@@ -3378,7 +3386,12 @@ package body Aclida.CLI.Commands.Root_Command is
    --  A note that names where the value of Arg comes from, when it does not
    --  come from the command line (FUNC-DIAG-005).  Env_Name is the variable
    --  an environment value was read from.
-   procedure Add_Source_Note (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Env_Name : String_Type) is
+   procedure Add_Source_Note
+     (D             : in out Diag.Diagnostic;
+      Arg           : Args.Argument_Access;
+      Env_Name      : String_Type;
+      Provider_Name : String_Type := Empty_String)
+   is
       use type Aclida.CLI.Value_Source.Value_Source;
       Source : constant Aclida.CLI.Value_Source.Value_Source := Args.Get_Value_Source (Arg);
    begin
@@ -3391,16 +3404,32 @@ package body Aclida.CLI.Commands.Root_Command is
                Params  => [1 => Env_Name],
                Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Env_Name)));
       elsif Source = Aclida.CLI.Value_Source.Configuration_Provider then
-         Diag.Add_Note
-           (D,
-            I18n_Calls.Tr_Text
-              (Msgid   => "the value of '{0}' comes from a configuration provider",
-               Ctxt    => "note",
-               Params  => [1 => Display_Name (Arg)],
-               Default =>
-                 To_String_Type ("the value of ")
-                 & Quoted (Display_Name (Arg))
-                 & To_String_Type (" comes from a configuration provider")));
+         if Length (Provider_Name) > 0 then
+            --  Same msgid / wording as the conversion-failure Source_Note in
+            --  Bind_Config_Providers (llr_20_shell.15).
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the value of '{0}' comes from the configuration provider '{1}'",
+                  Ctxt    => "note",
+                  Params  => [1 => Display_Name (Arg), 2 => Provider_Name],
+                  Default =>
+                    To_String_Type ("the value of ")
+                    & Quoted (Display_Name (Arg))
+                    & To_String_Type (" comes from the configuration provider ")
+                    & Quoted (Provider_Name)));
+         else
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the value of '{0}' comes from a configuration provider",
+                  Ctxt    => "note",
+                  Params  => [1 => Display_Name (Arg)],
+                  Default =>
+                    To_String_Type ("the value of ")
+                    & Quoted (Display_Name (Arg))
+                    & To_String_Type (" comes from a configuration provider")));
+         end if;
       elsif Source = Aclida.CLI.Value_Source.Default then
          Diag.Add_Note
            (D,
@@ -3440,7 +3469,7 @@ package body Aclida.CLI.Commands.Root_Command is
             end if;
          end;
       elsif J <= Root_Cmd.Custom_Args.Count then
-         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Env_Name);
+         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Env_Name, Run_Provider_Name (J));
       end if;
    end Point_At_Argument;
 
@@ -3592,7 +3621,7 @@ package body Aclida.CLI.Commands.Root_Command is
       Label    : Translated_Text := Aclida.CLI.I18n.No_Text) is
    begin
       if Run_Locations (J).Is_Empty then
-         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Empty_String);
+         Add_Source_Note (D, Root_Cmd.Custom_Args.Args (J).Arg, Empty_String, Run_Provider_Name (J));
       else
          declare
             Last : constant Arg_Location := Run_Locations (J).Last_Element;
@@ -4459,8 +4488,29 @@ package body Aclida.CLI.Commands.Root_Command is
 
                               when Aclida.CLI.Occurrences.Last_Wins  =>
                                  --  A later occurrence replaces every earlier
-                                 --  value (dispatching reset clears typed
+                                 --  value: validate the replaced values first
+                                 --  (llr_8_parse.32/.34, FUNC-PARSE-025), then
+                                 --  reset (dispatching reset clears typed
                                  --  vectors and flag state).
+                                 if not Run_Conversion_Failed (Target) then
+                                    declare
+                                       V_Result : constant Aclida.CLI.Types.Validation_Result :=
+                                         Args.Validate (Reg_Arg);
+                                    begin
+                                       if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                                          declare
+                                             D : Diag.Diagnostic :=
+                                               Diag.Error
+                                                 ("invalid-value",
+                                                  Aclida.Errors.Get_Message
+                                                    (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
+                                          begin
+                                             Point_At_Argument (Root_Cmd, D, Target);
+                                             Diag.Append (Diags, D);
+                                          end;
+                                       end if;
+                                    end;
+                                 end if;
                                  Args.Reset (Reg_Arg.all);
 
                               when Aclida.CLI.Occurrences.Repeatable =>
@@ -4831,6 +4881,9 @@ package body Aclida.CLI.Commands.Root_Command is
                                  Stamp_Always => True,
                                  Diags        => Diags);
                            end;
+                           --  The validation-failure source note must name this
+                           --  provider too (llr_20_shell.15).
+                           Run_Provider_Name (J) := VP.Name (Handle.Ptr.all);
                            Resolved := True;
                         elsif VP.Is_Failed (Result) then
                            --  Aggregate the failure but keep consulting later
@@ -5444,6 +5497,9 @@ package body Aclida.CLI.Commands.Root_Command is
          Run_Locations (J).Clear;
       end loop;
       Run_Conversion_Failed := [others => False];
+      for J in Run_Provider_Name'Range loop
+         Run_Provider_Name (J) := Empty_String;
+      end loop;
       Diag.Clear_Reported;
 
       --  Activate the translation seam at pipeline entry (FUNC-I18N-003):
@@ -6486,16 +6542,21 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  note naming the source (KI-029: no
                               --  "Validation failed:" prefix).
                               if not Run_Conversion_Failed (J) then
+                                 declare
+                                    V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Reg_Arg);
                                  begin
-                                    Args.Validate (Reg_Arg);
-                                 exception
-                                    when E : Constraint_Error =>
+                                    if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                        declare
-                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                                          D : Diag.Diagnostic :=
+                                            Diag.Error
+                                              ("invalid-value",
+                                               Aclida.Errors.Get_Message
+                                                 (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                        begin
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
                                           Diag.Append (Diags, D);
                                        end;
+                                    end if;
                                  end;
                               end if;
                            end;

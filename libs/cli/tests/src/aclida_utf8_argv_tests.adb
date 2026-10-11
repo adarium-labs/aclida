@@ -26,6 +26,8 @@ package body Aclida_Utf8_Argv_Tests is
 
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
+   use type Root.Exit_Code;
+
    function "+" (S : String) return String_Type renames To_String_Type;
 
    --  "café" as raw UTF-8 bytes (U+00E9 = C3 A9), exactly as the OS hands
@@ -36,19 +38,22 @@ package body Aclida_Utf8_Argv_Tests is
    --  Fixtures
    ---------------------------------------------------------------------------
 
-   --  Library-level no-op handler (a stored access-to-subprogram must
-   --  denote a library-level procedure).
-   procedure Null_Handler (Context : in out Ctx.Execution_Context) is
+   --  Counts handler invocations so a Run that binds the value but skips the
+   --  handler (or fails after binding) is caught.
+   Handler_Invocations : Natural := 0;
+
+   --  Library-level handler spy (a stored access-to-subprogram must denote a
+   --  library-level procedure).
+   procedure Spy_Handler (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
    begin
-      null;
-   end Null_Handler;
+      Handler_Invocations := Handler_Invocations + 1;
+   end Spy_Handler;
 
    function Make_Root return Root.Root_Command_Access is
    begin
       return
-        Root.New_Root_Command
-          (Name => +"utf8app", Description => +"UTF-8 argv fixture", Handler => Null_Handler'Access);
+        Root.New_Root_Command (Name => +"utf8app", Description => +"UTF-8 argv fixture", Handler => Spy_Handler'Access);
    end Make_Root;
 
    --  The decoded "café" (every backend carries U+00E9).
@@ -118,9 +123,11 @@ package body Aclida_Utf8_Argv_Tests is
       Code : Root.Exit_Code;
    begin
       Root.Add_Option (App, Opt);
+      Handler_Invocations := 0;
       Code := Root.Run (App, Argv_Of (+"--name", Cafe));
-      pragma Unreferenced (Code);
 
+      Assert (Code = Root.Exit_Success, "Run must succeed on a valid non-ASCII argv");
+      Assert (Handler_Invocations = 1, "the handler must run exactly once, got" & Handler_Invocations'Image);
       Assert (String_Args.Has_Value (Opt), "--name must be bound");
       Assert
         (String_Args.Get_Value (Opt) = Cafe,
@@ -138,9 +145,11 @@ package body Aclida_Utf8_Argv_Tests is
    begin
       Root.Add_Option (App, Opt);
       Str_Vec.Append (Argv, +"--name=" & Cafe);
+      Handler_Invocations := 0;
       Code := Root.Run (App, Argv);
-      pragma Unreferenced (Code);
 
+      Assert (Code = Root.Exit_Success, "Run must succeed on a valid attached non-ASCII value");
+      Assert (Handler_Invocations = 1, "the handler must run exactly once, got" & Handler_Invocations'Image);
       Assert (String_Args.Has_Value (Opt), "--name=... must be bound");
       Assert
         (String_Args.Get_Value (Opt) = Cafe,
@@ -155,9 +164,11 @@ package body Aclida_Utf8_Argv_Tests is
       Code : Root.Exit_Code;
    begin
       Root.Add_Argument (App, Pos);
+      Handler_Invocations := 0;
       Code := Root.Run (App, Argv_Of (+"--", Cafe));
-      pragma Unreferenced (Code);
 
+      Assert (Code = Root.Exit_Success, "Run must succeed on a valid non-ASCII positional");
+      Assert (Handler_Invocations = 1, "the handler must run exactly once, got" & Handler_Invocations'Image);
       Assert (String_Args.Has_Value (Pos), "the positional after -- must be bound");
       Assert
         (String_Args.Get_Value (Pos) = Cafe,

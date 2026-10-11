@@ -1271,7 +1271,7 @@ private
    procedure Reset (Arg : in out String_Argument);
 
    overriding
-   procedure Validate (Arg : access String_Argument);
+   function Validate (Arg : access String_Argument) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Argument) return String_Type;
@@ -1314,7 +1314,7 @@ private
    procedure Reset (Arg : in out String_Option);
 
    overriding
-   procedure Validate (Arg : access String_Option);
+   function Validate (Arg : access String_Option) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Option) return String_Type;
@@ -1357,7 +1357,7 @@ private
    procedure Reset (Arg : in out String_Environment_Variable);
 
    overriding
-   procedure Validate (Arg : access String_Environment_Variable);
+   function Validate (Arg : access String_Environment_Variable) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : String_Environment_Variable) return String_Type;

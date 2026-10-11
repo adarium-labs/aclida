@@ -1,0 +1,2998 @@
+shared.gpr:3:09: warning: there are no sources of language "Ada" in this project
+error: value 'from-provider' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'
+  = note: the value of '<shell>' comes from the configuration provider 'stub- 1'
+error: value 'provider-name' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'
+  = note: the value of '<shell>' comes from the configuration provider 'stub- 1'
+app
+
+Usage: app [OPTIONS] [COMMAND]
+
+Options:
+  --name <NAME>  A name  [default: the-default]
+  -h, --help     Display this help message and exit
+  -V, --version  Display version information and exit
+
+Commands:
+  help        Display help for a command
+  version     Display version information
+  completion  Generate shell completion scripts
+
+error: value 'winner' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'
+  = note: the value of '<shell>' comes from the configuration provider 'stub- 1'
+error: the configuration provider 'stub- 1' failed for '--name'
+  = note: stub provider failure
+
+error: the configuration provider 'stub- 1' failed for '<command>'
+  = note: stub provider failure
+
+error: the configuration provider 'stub- 1' failed for '<shell>'
+  = note: stub provider failure
+
+error: value 'recovered' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'
+  = note: the value of '<shell>' comes from the configuration provider 'stub- 2'
+
+error: the configuration provider 'stub- 1' failed for '--install'
+  = note: stub provider failure
+
+error: the configuration provider 'stub- 1' failed for '<words>'
+  = note: stub provider failure
+RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.error: the command 'app serve' has no handler
+  = help: attach a handler with Set_Handler, or declare a help topic with Make_Topic
+Remote repositories
+
+Usage: app remote [OPTIONS] [COMMAND]
+
+Options:
+  -h, --help  Display this help message and exit
+
+Commands:
+  list  List remotes
+
+RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.Install something
+
+Usage: app install [OPTIONS]
+
+Options:
+  -h, --help  Display this help message and exit
+
+error: unknown command 'bogus'
+  |
+  | app help bogus
+  |          ^^^^^
+RAW-TOPIC-PAYLOAD tutorial long description. Second free-form line.{
+  "opencli": "0.1",
+  "schema": "aclida-2",
+  "info": {
+    "title": "e2eapp",
+    "summary": "E2E dump app",
+    "version": "",
+    "x-aclida-unknown-params": "strict",
+    "x-aclida-collected-argument-warning": true,
+    "x-aclida-conflict-strategy": "local-priority",
+    "x-aclida-variadic-terminator": "++",
+    "x-aclida-value-source-precedence": [
+      "cli",
+      "environment",
+      "configuration-provider",
+      "default"
+    ]
+  },
+  "conventions": {
+    "groupOptions": true,
+    "optionSeparator": " ",
+    "x-aclida-attached-separator": "="
+  },
+  "command": {
+    "name": "e2eapp",
+    "description": "E2E dump app",
+    "options": [
+      {
+        "name": "--help",
+        "aliases": [
+          "-h"
+        ],
+        "description": "Display this help message and exit",
+        "recursive": true,
+        "x-aclida-no-negation": true,
+        "x-aclida-builtin": true
+      },
+      {
+        "name": "--version",
+        "aliases": [
+          "-V"
+        ],
+        "description": "Display version information and exit",
+        "x-aclida-no-negation": true,
+        "x-aclida-builtin": true
+      }
+    ],
+    "commands": [
+      {
+        "name": "help",
+        "description": "Display help for a command",
+        "x-aclida-long-description": "Display help information for any command.",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "help",
+        "arguments": [
+          {
+            "name": "command",
+            "description": "Command path to show help for",
+            "arity": {
+              "minimum": 0
+            },
+            "x-aclida-type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "x-aclida-examples": [
+          {
+            "command": "e2eapp help",
+            "description": "Show the help of the program"
+          },
+          {
+            "command": "e2eapp help COMMAND",
+            "description": "Show the help of a command"
+          },
+          {
+            "command": "e2eapp help COMMAND SUBCOMMAND",
+            "description": "Show the help of a nested command"
+          }
+        ]
+      },
+      {
+        "name": "version",
+        "description": "Display version information",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "version"
+      },
+      {
+        "name": "completion",
+        "description": "Generate shell completion scripts",
+        "x-aclida-long-description": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "completion",
+        "options": [
+          {
+            "name": "--install",
+            "description": "Auto-install the completion script to the per-shell XDG path",
+            "x-aclida-no-negation": true
+          }
+        ],
+        "arguments": [
+          {
+            "name": "shell",
+            "description": "Shell to generate completions for (auto-detected when omitted)",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "acceptedValues": [
+              "bash",
+              "zsh",
+              "fish",
+              "powershell"
+            ],
+            "x-aclida-type": {
+              "kind": "enumeration",
+              "values": [
+                {
+                  "value": "bash",
+                  "image": "BASH",
+                  "description": "Bash completion script"
+                },
+                {
+                  "value": "zsh",
+                  "image": "ZSH",
+                  "description": "Zsh completion script"
+                },
+                {
+                  "value": "fish",
+                  "image": "FISH",
+                  "description": "Fish completion script"
+                },
+                {
+                  "value": "powershell",
+                  "image": "POWERSHELL",
+                  "aliases": [
+                    "pwsh"
+                  ],
+                  "description": "PowerShell completion script"
+                }
+              ],
+              "caseInsensitive": true
+            },
+            "x-aclida-allowed": "bash, zsh, fish, powershell/pwsh"
+          }
+        ],
+        "x-aclida-examples": [
+          {
+            "command": "e2eapp completion",
+            "description": "Emit the script for the current shell"
+          },
+          {
+            "command": "e2eapp completion bash",
+            "description": "Output the Bash completion script"
+          },
+          {
+            "command": "e2eapp completion zsh",
+            "description": "Output the Zsh completion script"
+          },
+          {
+            "command": "e2eapp completion --install",
+            "description": "Install the script for the current shell"
+          },
+          {
+            "command": "eval \"$(e2eapp completion bash)\"",
+            "description": "Enable completions in the current Bash session"
+          }
+        ]
+      },
+      {
+        "name": "__complete",
+        "description": "Internal: handle TAB completion",
+        "hidden": true,
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "complete",
+        "arguments": [
+          {
+            "name": "words",
+            "description": "Command-line words to complete",
+            "arity": {
+              "minimum": 0
+            },
+            "x-aclida-type": {
+              "kind": "string"
+            },
+            "hidden": true
+          }
+        ]
+      }
+    ]
+  }
+}
+{
+  "opencli": "0.1",
+  "schema": "aclida-2",
+  "info": {
+    "title": "helpapp",
+    "summary": "Help exclusion app",
+    "version": "",
+    "x-aclida-unknown-params": "strict",
+    "x-aclida-collected-argument-warning": true,
+    "x-aclida-conflict-strategy": "local-priority",
+    "x-aclida-variadic-terminator": "++",
+    "x-aclida-value-source-precedence": [
+      "cli",
+      "environment",
+      "configuration-provider",
+      "default"
+    ]
+  },
+  "conventions": {
+    "groupOptions": true,
+    "optionSeparator": " ",
+    "x-aclida-attached-separator": "="
+  },
+  "command": {
+    "name": "helpapp",
+    "description": "Help exclusion app",
+    "options": [
+      {
+        "name": "--help",
+        "aliases": [
+          "-h"
+        ],
+        "description": "Display this help message and exit",
+        "recursive": true,
+        "x-aclida-no-negation": true,
+        "x-aclida-builtin": true
+      },
+      {
+        "name": "--version",
+        "aliases": [
+          "-V"
+        ],
+        "description": "Display version information and exit",
+        "x-aclida-no-negation": true,
+        "x-aclida-builtin": true
+      }
+    ],
+    "commands": [
+      {
+        "name": "help",
+        "description": "Display help for a command",
+        "x-aclida-long-description": "Display help information for any command.",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "help",
+        "arguments": [
+          {
+            "name": "command",
+            "description": "Command path to show help for",
+            "arity": {
+              "minimum": 0
+            },
+            "x-aclida-type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "x-aclida-examples": [
+          {
+            "command": "helpapp help",
+            "description": "Show the help of the program"
+          },
+          {
+            "command": "helpapp help COMMAND",
+            "description": "Show the help of a command"
+          },
+          {
+            "command": "helpapp help COMMAND SUBCOMMAND",
+            "description": "Show the help of a nested command"
+          }
+        ]
+      },
+      {
+        "name": "version",
+        "description": "Display version information",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "version"
+      },
+      {
+        "name": "completion",
+        "description": "Generate shell completion scripts",
+        "x-aclida-long-description": "Generate shell completion scripts for Bash, Zsh, Fish, or PowerShell. When SHELL is omitted, the current shell is auto-detected from the environment.",
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "completion",
+        "options": [
+          {
+            "name": "--install",
+            "description": "Auto-install the completion script to the per-shell XDG path",
+            "x-aclida-no-negation": true
+          }
+        ],
+        "arguments": [
+          {
+            "name": "shell",
+            "description": "Shell to generate completions for (auto-detected when omitted)",
+            "arity": {
+              "minimum": 0,
+              "maximum": 1
+            },
+            "acceptedValues": [
+              "bash",
+              "zsh",
+              "fish",
+              "powershell"
+            ],
+            "x-aclida-type": {
+              "kind": "enumeration",
+              "values": [
+                {
+                  "value": "bash",
+                  "image": "BASH",
+                  "description": "Bash completion script"
+                },
+                {
+                  "value": "zsh",
+                  "image": "ZSH",
+                  "description": "Zsh completion script"
+                },
+                {
+                  "value": "fish",
+                  "image": "FISH",
+                  "description": "Fish completion script"
+                },
+                {
+                  "value": "powershell",
+                  "image": "POWERSHELL",
+                  "aliases": [
+                    "pwsh"
+                  ],
+                  "description": "PowerShell completion script"
+                }
+              ],
+              "caseInsensitive": true
+            },
+            "x-aclida-allowed": "bash, zsh, fish, powershell/pwsh"
+          }
+        ],
+        "x-aclida-examples": [
+          {
+            "command": "helpapp completion",
+            "description": "Emit the script for the current shell"
+          },
+          {
+            "command": "helpapp completion bash",
+            "description": "Output the Bash completion script"
+          },
+          {
+            "command": "helpapp completion zsh",
+            "description": "Output the Zsh completion script"
+          },
+          {
+            "command": "helpapp completion --install",
+            "description": "Install the script for the current shell"
+          },
+          {
+            "command": "eval \"$(helpapp completion bash)\"",
+            "description": "Enable completions in the current Bash session"
+          }
+        ]
+      },
+      {
+        "name": "__complete",
+        "description": "Internal: handle TAB completion",
+        "hidden": true,
+        "x-aclida-parsing-mode": "direct",
+        "x-aclida-builtin": true,
+        "x-aclida-builtin-role": "complete",
+        "arguments": [
+          {
+            "name": "words",
+            "description": "Command-line words to complete",
+            "arity": {
+              "minimum": 0
+            },
+            "x-aclida-type": {
+              "kind": "string"
+            },
+            "hidden": true
+          }
+        ]
+      }
+    ]
+  }
+}
+error: value 'abc' is not an integer in the range 0 .. 65535
+  = note: the value comes from the environment variable 'MYAPP_ACLIDA_PORT'
+error: the value of the environment variable 'MYAPP_ACLIDA_SECRET' is not valid
+error: wrong number of values for '--pair'
+  = note: expected exactly 2 values, got 3
+  = note: the value comes from the environment variable 'MYAPP_PAIR'
+error: unexpected argument '{0}'
+  |
+  | app -- foo
+  |        ^^^
+app: Delimiter fixture
+
+Usage: app [OPTIONS] [COMMAND]
+
+Options:
+  -h, --help     Display this help message and exit
+  -V, --version  Display version information and exit
+
+Commands:
+  help        Display help for a command
+  version     Display version information
+  completion  Generate shell completion scripts
+
+error: unexpected argument '{0}'
+  |
+  | app sub extra
+  |         ^^^^^
+error: unexpected argument '{0}'
+  |
+  | app a b
+  |       ^
+error: unexpected argument '{0}'
+  |
+  | app sub a -- b c
+  |              ^
+error: unexpected argument '{0}'
+  |
+  | app foo
+  |     ^^^
+sub-command
+
+Usage: app sub [OPTIONS]
+
+Options:
+  -h, --help  Display this help message and exit
+
+warning: unexpected argument {0}
+  |
+  | app -- foo
+  |        ^^^
+  = note: the command collects it as an unknown parameter
+warning: unexpected argument {0}
+  |
+  | app sub extra
+  |         ^^^^^
+  = note: the command collects it as an unknown parameter
+warning: unexpected argument {0}
+  |
+  | app a b
+  |       ^
+  = note: the command collects it as an unknown parameter
+warning: unexpected argument {0}
+  |
+  | app sub a -- b c
+  |              ^ ^
+  = note: the command collects it as an unknown parameter
+error: UNERWARTETES ARGUMENT
+  |
+  | app -- foo
+  |        ^^^
+error: unexpected argument '{0}'
+  |
+  | app -- café
+  |        ^^^^
+error: unknown command '{0}'
+  |
+  | app foo
+  |     ^^^
+  = help: to list the commands, run '{0} --help'
+error: unknown command '{0}'
+  |
+  | app foo
+  |     ^^^
+  = help: to list the commands, run '{0} --help'
+error: unknown command '{0}'
+  |
+  | app grp statu
+  |         ^^^^^
+  = help: a similar command exists: '{0}'
+error: unknown command '{0}'
+  |
+  | app grp foo
+  |         ^^^
+  = help: to list the commands, run '{0} --help'
+error: option {0} cannot be used more than once
+  |
+  | app --name a --name b
+  |     ------   ^^^^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+error: option {0} cannot be used more than once
+  |
+  | app -n a -n b
+  |     --   ^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+error: option {0} cannot be used more than once
+  |
+  | app --name a -n b
+  |     ------   ^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+  = note: '{0}' and '{1}' set the same option
+error: option {0} cannot be used more than once
+  |
+  | app -n a --name b
+  |     --   ^^^^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+  = note: '{0}' and '{1}' set the same option
+error: option {0} cannot be used more than once
+  |
+  | app -n a --name=b
+  |     --   ^^^^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+  = note: '{0}' and '{1}' set the same option
+error: option {0} cannot be used more than once
+  |
+  | app --verbose --verbose
+  |     --------- ^^^^^^^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+error: option {0} cannot be used more than once
+  |
+  | app -vv
+  |      -^ second occurrence
+  |      |
+  |      first occurrence
+  = help: remove one of them
+error: option {0} cannot be used more than once
+  |
+  | app -v -v
+  |     -- ^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+error: option {0} cannot be used more than once
+  |
+  | app --color --no-color
+  |     ------- ^^^^^^^^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+  = note: '{0}' and '{1}' set the same option
+error: option {0} cannot be used more than once
+  |
+  | app --name a sub --name b
+  |     ------       ^^^^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+error: option {0} cannot be used more than once
+  |
+  | app --name a --name b
+  |     ------   ^^^^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+app: Occurrence fixture
+
+Usage: app [OPTIONS] [COMMAND]
+
+Options:
+  -n, --name <NAME>  A name
+  -h, --help         Display this help message and exit
+  -V, --version      Display version information and exit
+
+Commands:
+  help        Display help for a command
+  version     Display version information
+  completion  Generate shell completion scripts
+
+error: REWRITTEN BY CATALOG
+  |
+  | app --name a -n b
+  |     ------   ^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+  = note: '{0}' and '{1}' set the same option
+error: unexpected argument '{0}'
+  |
+  | app extra --name a --name b
+  |     ^^^^^
+error: wrong number of values for {0}
+  = note: expected {0} to {1} values, got {2}
+  = note: the value comes from the environment variable '{0}'
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --count ''
+  |     ------- ^^
+error: unexpected argument '{0}'
+  |
+  | app ''
+  |     ^^
+error: wrong number of values for {0}
+  |
+  | app --pair a
+  |     ^^^^^^
+  = note: expected exactly {0} values, got {1}
+error: unexpected argument '{0}'
+  |
+  | app --name a b
+  |     ------   ^
+  = help: repeat the option: '{0}'
+  = note: option {0} takes one value per occurrence
+error: wrong number of values for {0}
+  |
+  | app a
+  |     ^
+  = note: expected exactly {0} values, got {1}
+error: wrong number of values for {0}
+  |
+  | app --pair=a b
+  |     ^^^^^^
+  = note: expected exactly {0} values, got {1}
+error: wrong number of values for {0}
+  |
+  | app --pair a b --pair c
+  |                ^^^^^^
+  = note: expected exactly {0} values, got {1}
+error: wrong number of values for {0}
+  |
+  | app --pair a b --pair c
+  |                ^^^^^^
+  = note: expected exactly {0} values, got {1}
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --count x --count 3
+  |     ------- ^
+error: wrong number of values for {0}
+  = note: expected exactly {0} values, got {1}
+  = note: the value comes from the environment variable '{0}'
+error: wrong number of values for {0}
+  = note: expected exactly {0} values, got {1}
+  = note: the value of '{0}' comes from the configuration provider '{1}'
+error: the option '{0}' is required
+  |
+  | app
+  |    ^ add '{0}' here
+  = help: to give the value from the environment, set '{0}'
+error: the option '{0}' is required
+  |
+  | app
+  |    ^ add '{0}' here
+error: the option '{0}' is required
+  |
+  | app
+  |    ^ add '{0}' here
+  = help: to give the value from the environment, set '{0}'
+app: Occurrence fixture
+
+Usage: app [OPTIONS] [COMMAND]
+
+Options:
+  -o, --output <OUTPUT>  Output  (required)  [default: {0}]
+  -h, --help             Display this help message and exit
+  -V, --version          Display version information and exit
+
+Commands:
+  help        Display help for a command
+  version     Display version information
+  completion  Generate shell completion scripts
+
+error: REWRITTEN BY CATALOG
+  |
+  | app
+  |    ^ add '{0}' here
+error: the option '{0}' is required
+  |
+  | app sub
+  |        ^ add '{0}' here
+error: wrong number of values for {0}
+  |
+  | app --pair a,b,c
+  |     ^^^^^^
+  = note: expected exactly {0} values, got {1}
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --port 80,x
+  |     ------    ^
+error: unexpected argument '{0}'
+  |
+  | app --tag a,b c
+  |     -----     ^
+  = help: repeat the option or use a list: '{0}'
+error: wrong number of values for {0}
+  |
+  | app --tag a,b c,d
+  |     ^^^^^
+  = note: expected {0} to {1} values, got {2}
+error: unexpected argument '{0}'
+  |
+  | app --color never
+  |             ^^^^^
+error: value '{0}' is not one of the allowed values: {1}
+  |
+  | app -cv
+  |      -^
+error: value '{0}' is not one of the allowed values: {1}
+  |
+  | app --color=
+  |     -------^
+error: value '{0}' is not one of the allowed values: {1}
+  |
+  | app -c=
+  |      -^
+error: option {0} cannot be used more than once
+  |
+  | app --color --color=never
+  |     ------- ^^^^^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+error: value '{0}' is not one of the allowed values: {1}
+  = note: the value comes from the environment variable '{0}'
+error: the option '{0}' is required
+  |
+  | app
+  |    ^ add '{0}' here
+error: option {0} cannot be used more than once
+  |
+  | app --x a sub --x b
+  |     ---       ^^^ second occurrence
+  |     |
+  |     first occurrence
+  = help: remove one of them
+error: unknown option '{0}'
+  |
+  | app sub --x b
+  |         ^^^
+  = note: option {0} belongs to the command '{1}'
+error: unknown option '{0}'
+  |
+  | app --subopt v sub
+  |     ^^^^^^^^
+  = help: write '{0}' after the command '{1}'
+error: unknown option '{0}'
+  |
+  | app sub --x b
+  |         ^^^
+  = note: option {0} belongs to the command '{1}'
+error: unknown option '{0}'
+  |
+  | app --subopt v sub --help
+  |     ^^^^^^^^
+  = help: write '{0}' after the command '{1}'
+error: unknown option '{0}'
+  |
+  | app --bogus v sub --help
+  |     ^^^^^^^
+app: Occurrence fixture
+
+Usage: app [OPTIONS] [COMMAND]
+
+Options:
+  -h, --help     Display this help message and exit
+  -V, --version  Display version information and exit
+
+Commands:
+  sub         sub-command
+  help        Display help for a command
+  version     Display version information
+  completion  Generate shell completion scripts
+
+sub-command
+
+Usage: app sub [OPTIONS] [COMMAND]
+
+Options:
+  -h, --help  Display this help message and exit
+
+Commands:
+  sub2  nested sub-command
+
+nested sub-command
+
+Usage: app sub sub2 [OPTIONS]
+
+Options:
+  -h, --help  Display this help message and exit
+
+app 1.2.3
+error: the option '{0}' is required
+  |
+  | app
+  |    ^ add '{0}' here
+error: value '{0}' is not an integer in the range {1}
+  = note: the value comes from the environment variable '{0}'
+error: one of {0} is required
+  |
+  | app config
+  |           ^ add one of them here
+  = help: add one of {0}
+error: one of {0} is required
+  |
+  | app config get
+  |               ^ add one of them here
+  = help: add one of {0}
+error: one of {0} is required
+  |
+  | app config
+  |           ^ add one of them here
+  = help: add one of {0}
+error: options {0} cannot be used together
+  |
+  | app config --prod --staging
+  |            ------ ^^^^^^^^^
+  |            |
+  |            cannot be used with this
+error: one of {0} is required
+  |
+  | app other
+  |          ^ add one of them here
+  = help: add one of {0}
+error: {0} is required
+  |
+  | app
+  |    ^ add it here
+  = help: add {0}
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --checksum 0x1_0000_0000
+  |     ---------- ^^^^^^^^^^^^^
+error: option {0} requires a value
+  |
+  | app --checksum -1
+  |               ^
+  = help: write a value after '{0}'
+error: option {0} requires a value
+  |
+  | app --checksum -0x1
+  |               ^
+  = help: write a value after '{0}'
+error: option {0} requires a value
+  |
+  | app --port -0x1
+  |           ^
+  = help: write a value after '{0}'
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --port 0x1_0000
+  |     ------ ^^^^^^^^
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --port 1e3
+  |     ------ ^^^
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --port 8.0
+  |     ------ ^^^
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --port 0x
+  |     ------ ^^
+error: value '{0}' is not an integer in the range {1}
+  |
+  | app --port '16#G#'
+  |     ------ ^^^^^^^
+error: unknown option '--sink-scope-probe'
+  |
+  | app --sink-scope-probe
+  |     ^^^^^^^^^^^^^^^^^^
+error: unknown option '--sink-scope-probe'
+  |
+  | app --sink-scope-probe
+  |     ^^^^^^^^^^^^^^^^^^
+
+OK Port Number Type Tests : Create option without default
+OK Port Number Type Tests : Create option with default value
+OK Port Number Type Tests : Parse valid port number
+OK Port Number Type Tests : Parse out of range port number
+OK Port Number Type Tests : Parse non-numeric port value
+OK Port Number Type Tests : Store and retrieve multiple values
+OK Port Number Type Tests : Reset stored values
+OK Port Number Type Tests : Create option with full metadata parity
+OK Port Number Type Tests : Create argument with default collection
+OK Port Number Type Tests : Create option with default collection
+OK Custom Validator Tests : Custom validator passes valid value
+OK Custom Validator Tests : Custom validator rejects invalid value
+OK Custom Validator Tests : Multiple validators applied in order
+OK Custom Validator Tests : Type-level validator
+OK Signed Integer Type Tests : Parse and store negative values
+OK Signed Integer Type Tests : Range description for signed type
+OK Positional Argument Tests : Create positional argument
+OK Temperature Float Type Tests : Create option without default
+OK Temperature Float Type Tests : Create option with default value
+OK Temperature Float Type Tests : Parse valid temperature
+OK Temperature Float Type Tests : Parse negative temperature
+OK Temperature Float Type Tests : Parse out of range temperature
+OK Temperature Float Type Tests : Parse non-numeric temperature
+OK Temperature Float Type Tests : Store and retrieve multiple values
+OK Temperature Float Type Tests : Create option with full metadata parity
+OK Temperature Float Type Tests : Create argument with default collection
+OK Temperature Float Type Tests : Create option with default collection
+OK Custom Float Validator Tests : Custom validator passes valid value
+OK Custom Float Validator Tests : Custom validator rejects invalid value
+OK Percentage Float Type Tests : Percentage range validation
+OK Percentage Float Type Tests : Range description for percentage
+OK Currency Fixed-Point Type Tests : Create option without default
+OK Currency Fixed-Point Type Tests : Create option with default value
+OK Currency Fixed-Point Type Tests : Parse valid currency
+OK Currency Fixed-Point Type Tests : Parse out of range currency
+OK Currency Fixed-Point Type Tests : Parse non-numeric currency
+OK Currency Fixed-Point Type Tests : Store and retrieve multiple values
+OK Currency Fixed-Point Type Tests : Create option with full metadata parity
+OK Currency Fixed-Point Type Tests : Create argument with default collection
+OK Currency Fixed-Point Type Tests : Create option with default collection
+OK Custom Fixed-Point Validator Tests : Custom validator passes valid value
+OK Custom Fixed-Point Validator Tests : Custom validator rejects invalid value
+OK Duration Fixed-Point Type Tests : Duration range validation
+OK Duration Fixed-Point Type Tests : Range description for duration
+OK Log Level Enumeration Type Tests : Create option without default
+OK Log Level Enumeration Type Tests : Create option with default value
+OK Log Level Enumeration Type Tests : Parse valid enumeration
+OK Log Level Enumeration Type Tests : Parse case-insensitive enumeration
+OK Log Level Enumeration Type Tests : Parse invalid enumeration
+OK Log Level Enumeration Type Tests : Store and retrieve multiple values
+OK Log Level Enumeration Type Tests : Create option with full metadata parity
+OK Log Level Enumeration Type Tests : Create argument with default collection
+OK Log Level Enumeration Type Tests : Create option with default collection
+OK Log Level Enumeration Type Tests : Default collections preserve representation behavior
+OK Custom Enumeration Validator Tests : Custom validator passes valid value
+OK Custom Enumeration Validator Tests : Custom validator rejects invalid value
+OK Output Format Enumeration Type Tests : Valid values description
+OK Output Format Enumeration Type Tests : Parse enum with underscore
+OK Output Format Enumeration Type Tests : Trim prefix and suffix from enum values
+OK Output Format Enumeration Type Tests : Configure enum separator
+OK Output Format Enumeration Type Tests : Use explicit enum representations
+OK Hash Modular Type Tests : Create option without default
+OK Hash Modular Type Tests : Create option with default value
+OK Hash Modular Type Tests : Parse valid hash
+OK Hash Modular Type Tests : Parse large hash value
+OK Hash Modular Type Tests : Parse negative value (invalid)
+OK Hash Modular Type Tests : Parse value exceeding modulus
+OK Hash Modular Type Tests : Parse non-numeric hash
+OK Hash Modular Type Tests : Store and retrieve multiple values
+OK Hash Modular Type Tests : Create option with full metadata parity
+OK Hash Modular Type Tests : Create argument with default collection
+OK Hash Modular Type Tests : Create option with default collection
+OK Custom Modular Validator Tests : Custom validator passes valid value
+OK Custom Modular Validator Tests : Custom validator rejects invalid value
+OK Byte Modular Type Tests : Byte range validation (0-255)
+OK Byte Modular Type Tests : Range description for byte
+OK Test_Single_Positional_Argument
+OK Test_Multiple_Positional_Arguments
+OK Test_Positional_With_Special_Chars
+OK Test_Single_Short_Option
+OK Test_Multiple_Short_Options
+OK Test_Combined_Short_Options
+OK Test_Short_Option_Cluster_Digits
+OK Test_Short_Option_With_Equals_Value
+OK Test_Single_Long_Option
+OK Test_Long_Option_With_Equals_Value
+OK Test_Long_Option_With_Empty_Value
+OK Test_Multiple_Long_Options
+OK Test_Options_With_Positional_Args
+OK Test_Complex_Command_Line
+OK Test_Delimiter_Forces_Positional
+OK Test_Stdio_Marker
+OK Test_Options_After_Delimiter
+OK Test_Variadic_Separator_Simple
+OK Test_Variadic_Separator_With_Args
+OK Test_Variadic_Separator_With_Options
+OK Test_Variadic_Separator_Multiple
+OK Test_Variadic_Separator_At_End
+OK Test_Variadic_Separator_Does_Not_Force_Positional
+OK Test_Double_Quoted_Argument
+OK Test_Single_Quoted_Argument
+OK Test_Quoted_With_Spaces
+OK Test_Escaped_Characters
+OK Test_Empty_Input
+OK Test_Whitespace_Only
+OK Test_Multiple_Spaces
+OK Test_Long_Option_With_Hyphens
+OK Test_Long_Option_With_Underscores
+OK Test_Long_Option_Non_ASCII_Letter
+OK Test_Tokenize_Args
+OK Test_Tokenize_Args_Non_ASCII
+OK 030: empty argv element is an Argument token
+OK 030: -m= / -o=value / -cnever strip one '='
+OK 029: -vc leaves the next element an Argument
+OK Test_Option_Aware_Numeric_Value
+OK Test_Option_Aware_Letter_Value
+OK Test_Option_Aware_Flag_Then_Option
+OK Test_Option_Aware_Multi_Flag_Then_Option
+OK Test_Option_Aware_All_Flags
+OK Test_Option_Aware_Missing_Value
+OK Test_Option_Aware_No_Defs_Fallback
+OK Test_Question_Mark_Option
+OK Test_Question_Mark_Combined
+OK Test_Question_Mark_With_Defs
+OK Test_At_Sign_Option
+OK Test_Plus_Option
+OK Test_Hash_Option
+OK Test_Exclamation_Option
+OK Test_Equals_Option
+OK Test_Combined_Special_Chars
+OK Test_Special_Char_With_Value
+OK Test_Regression_Lowercase_Option
+OK Test_Regression_Uppercase_Option
+OK Test_Regression_Digit_Option
+OK Test_Regression_Mixed_Options
+OK Test_Double_Dash_Not_Short_Option
+OK Test_Semicolon_Not_Valid
+OK Test_Colon_Not_Valid
+OK 050: past Max_Tokens is a checked lexer error
+OK 050: 60-char short cluster tokenizes cleanly
+OK 022: a declared '=' short option tokenizes
+OK 030: an explicit empty quoted word is kept
+OK 001: quote transitions inside a word
+OK Test_Single_Positional
+OK Test_Multiple_Positionals
+OK Test_Empty_Input
+OK Test_Short_Flag
+OK Test_Short_Option_With_Value
+OK Test_Multiple_Short_Flags
+OK Test_Combined_Short_Flags
+OK Test_Builtin_Help_Version_Bundle
+OK Test_Long_Flag
+OK Test_Long_Option_With_Equals
+OK Test_Multiple_Long_Options
+OK Test_Mixed_Options_And_Args
+OK Test_Complex_Command
+OK Test_Delimiter_Forces_Positional
+OK Test_Stdio_Marker
+OK Test_Options_After_Delimiter
+OK Test_Variadic_Separator_In_Tree
+OK Test_Has_Variadic_Sep_Flag
+OK Test_Multiple_Variadic_Separators
+OK Test_Variadic_Sep_Then_Options
+OK Test_Variadic_Option_Before_Sep
+OK Test_Variadic_Option_Sep_Then_Option
+OK Test_Parse_String_Simple
+OK Test_Parse_String_Complex
+OK Test_Valid_Options
+OK Test_Unknown_Option_Error
+OK Test_Missing_Value_Error
+OK Test_Space_Separated_Long_Option
+OK Test_Space_Separated_Short_Option
+OK Test_Space_Separated_Multiple_Options
+OK Test_Mixed_Equals_And_Space_Syntax
+OK Test_Space_Sep_Option_Followed_By_Option
+OK Test_Space_Sep_Option_At_End
+OK Test_Space_Sep_Option_Before_Delimiter
+OK Test_Space_Sep_Option_Before_Variadic_Sep
+OK Test_Space_Sep_With_Positional_Args
+OK Test_Variadic_Option_Multiple_Values
+OK Test_Variadic_Option_Followed_By_Flag
+OK Test_Variadic_Option_Followed_By_Positional
+OK Test_Has_Option_Query
+OK Test_Get_Option_Value_Query
+OK Test_Has_Flag_Query
+OK Test_Get_Argument_Query
+OK 030: Make_Option with '' has Has_Value
+OK 030: --name= carries ''
+OK 030: a required value takes an empty Argument token
+OK 050: 600 positionals parse (500-node cap gone)
+OK 050: past the node capacity is a parse error
+OK 050: 65 unknown options are a collector parse error
+OK 050: exactly Max_Nodes + sentinel parses through both
+OK 050: Max_Nodes + 1 errors through both entry points
+OK 050: 64 unknown options is the valid boundary
+OK 051: --verbose=x on a flag is a parse error
+OK 051: -v=x on a flag is a parse error
+OK 051: --name=v on a value option still succeeds
+OK 012: exact --no-color beats the no- synthesis (both orders)
+OK 012: --no-colour still negates colour
+OK Validation Result Tests : Create success result
+OK Validation Result Tests : Create failure result
+OK Validation Result Tests : Empty aggregate result
+OK Validation Result Tests : Add errors to aggregate
+OK Validation Result Tests : Convert aggregate to single
+OK Validation Result Tests : Get all errors as string
+OK Validation Result Tests : Aggregate beyond capacity (C7)
+OK Validator Chain Tests : Empty validator chain
+OK Validator Chain Tests : Chain with single validator
+OK Validator Chain Tests : Chain with multiple validators
+OK Validator Chain Tests : Validate first failure mode
+OK Validator Chain Tests : Parameterized validators in a chain (C6)
+OK Validator Chain Tests : Chain beyond capacity (C7)
+OK Built-in String Validator Tests : Not_Empty validator
+OK Built-in String Validator Tests : Not_Blank validator
+OK Built-in String Validator Tests : Max_Length validator
+OK Built-in String Validator Tests : Min_Length validator
+OK Built-in String Validator Tests : Alphanumeric_Only validator
+OK Built-in String Validator Tests : Letters_Only validator
+OK Built-in String Validator Tests : Digits_Only validator
+OK Built-in String Validator Tests : Matches_Pattern validator
+OK Validator Factory Tests : Make_Max_Length_Validator factory
+OK Validator Factory Tests : Make_Min_Length_Validator factory
+OK Validator Factory Tests : Make_Pattern_Validator factory
+OK Validator Factory Tests : Multiple Max_Length validators
+OK Validator Factory Tests : Multiple Min_Length validators
+OK Validator Factory Tests : Multiple Pattern validators
+OK Validator Factory Tests : Five Max_Length validators stay independent (C6)
+OK Application Interface Defaults Tests : Application condition compiles without obsolescent primitive (T8)
+OK Application Interface Defaults Tests : Application effect compiles without obsolescent primitive (T8)
+OK Integer Constraint Builder Tests : Create less than condition
+OK Integer Constraint Builder Tests : Create less or equal condition
+OK Integer Constraint Builder Tests : Create greater than condition
+OK Integer Constraint Builder Tests : Create greater or equal condition
+OK Integer Constraint Builder Tests : Create equals condition
+OK Integer Constraint Builder Tests : Create not equals condition
+OK Integer Constraint Builder Tests : Create in range condition
+OK Integer Constraint Builder Tests : Condition string representation
+OK Integer Constraint Builder Tests : Condition primary option name
+OK Boundary Value Tests : Type minimum value
+OK Boundary Value Tests : Type maximum value
+OK Boundary Value Tests : Zero boundary
+OK Float Constraint Tests : Float comparison constraints
+OK Float Constraint Tests : Float range constraints
+OK Enumeration Constraint Tests : Enum equals condition
+OK Enumeration Constraint Tests : Enum not equals condition
+OK Enumeration Constraint Tests : All enum values
+OK Enumeration Constraint Tests : Enum condition string uses custom representation
+OK Relationship Pattern Creation Tests : Create Mutually_Exclusive rule
+OK Relationship Pattern Creation Tests : Create At_Least_One rule
+OK Relationship Pattern Creation Tests : Create Exactly_One rule
+OK Relationship Pattern Creation Tests : Create Co_Occurring rule
+OK Relationship Pattern Creation Tests : Create Requires (single target)
+OK Relationship Pattern Creation Tests : Create Requires (multiple targets)
+OK Relationship Pattern Creation Tests : Create Implies rule
+OK Relationship Pattern Creation Tests : Create Conflicts rule
+OK Integer Ergonomic Helper Tests : When_Less_Than_Requires
+OK Integer Ergonomic Helper Tests : When_Less_Than_Forbids
+OK Integer Ergonomic Helper Tests : When_Greater_Than_Requires
+OK Integer Ergonomic Helper Tests : When_Greater_Than_Forbids
+OK Integer Ergonomic Helper Tests : When_In_Range_Requires
+OK Integer Ergonomic Helper Tests : When_In_Range_Forbids
+OK Enumeration Ergonomic Helper Tests : When_Value_Requires
+OK Enumeration Ergonomic Helper Tests : When_Value_Forbids
+OK Edit Distance Tests : Identical strings have distance 0
+OK Edit Distance Tests : Single insertion has distance 1
+OK Edit Distance Tests : Single deletion has distance 1
+OK Edit Distance Tests : Single substitution has distance 1
+OK Edit Distance Tests : Empty string distance equals length
+OK Edit Distance Tests : Case insensitive comparison
+OK Command Suggestion Tests : comit suggests commit
+OK Command Suggestion Tests : statsu suggests status
+OK Command Suggestion Tests : Exact match returns distance 0
+OK Command Suggestion Tests : No close match returns empty
+OK Command Suggestion Tests : Multiple close matches sorted by distance
+OK Command Suggestion Tests : Distance > 3 is rejected
+OK Command Suggestion Tests : At most 3 suggestions returned
+OK Option Suggestion Tests : --verbos suggests --verbose
+OK Option Suggestion Tests : -hlp suggests --help
+OK Option Suggestion Tests : Options without prefix
+OK Option Suggestion Tests : Mixed prefix options
+OK Suggestion Utility Tests : Has_Suggestions returns True when valid
+OK Suggestion Utility Tests : Has_Suggestions returns False when empty
+OK Suggestion Utility Tests : Suggestion_Count counts correctly
+OK Suggestion Utility Tests : Best_Suggestion returns No_Suggestion when empty
+OK Completion Types Tests : Value_Hint_Kind enum values exist
+OK Completion Types Tests : Completion_Directive constants exist
+OK Completion Types Tests : Completion directives combine with or
+OK Completion Types Tests : Completion_Item record can be created
+OK Completion Types Tests : Empty_Result returns zero items
+OK Completion Types Tests : Single_Result returns one item
+OK Completion Types Tests : Append updates completion result count
+OK Completion Provider Tests : Completion_Provider_Access type can be declared
+OK Completion Provider Tests : Completion_Provider_Access accepts matching function
+OK Shell Kind Tests : Shell_Kind enum values exist
+OK Shell Kind Tests : Parse_Shell_Name accepts supported shells
+OK Argument Completion Integration Tests : Create_Argument supports Value_Hint
+OK Argument Completion Integration Tests : Create_Argument supports Completion_Provider
+OK Argument Completion Integration Tests : Create_Option supports Value_Hint
+OK Argument Completion Integration Tests : Set_Value_Hint and Get_Value_Hint roundtrip
+OK Argument Completion Integration Tests : Set_Completion_Provider and Get_Completion_Provider roundtrip
+OK Argument Completion Integration Tests : Arguments default to No_Hint and null provider
+OK Analyze_Context Integration Tests : Generate_Completions offers subcommands and options at root
+OK Analyze_Context Integration Tests : Generate_Completions returns empty while waiting for option value
+OK Analyze_Context Integration Tests : Generate_Completions stops offering options after double dash
+OK Analyze_Context Integration Tests : Generate_Completions filters option prefixes at root
+OK Analyze_Context Integration Tests : Generate_Completions resumes normal suggestions after flag
+OK Analyze_Context Integration Tests : Generate_Completions resumes normal suggestions after option value
+OK Argument Lookup Integration Tests : Provider invoked when option expects value via lookup
+OK Argument Lookup Integration Tests : Value hint applied when option expects value via lookup
+OK Argument Lookup Integration Tests : Apply_Value_Hint maps File_Path to file completion directive
+OK Argument Lookup Integration Tests : Apply_Value_Hint maps Dir_Path to dir completion directive
+OK Argument Lookup Integration Tests : File and directory value hints produce distinct directives
+OK Argument Lookup Integration Tests : Positional completion returns empty result
+OK Argument Lookup Integration Tests : Option completions filter hidden and deprecated arguments
+OK Global Option Tests : Subcommand completions include inherited global options
+OK Global Option Tests : Root completions include built-in --version
+OK Global Option Tests : Subcommand completions exclude built-in --version
+OK Early Exit Detection Tests : __complete bypasses --help early exit
+OK Early Exit Detection Tests : __complete bypasses --version early exit
+OK Early Exit Detection Tests : Normal --help still triggers Show_Help
+OK Early Exit Detection Tests : Normal --version still triggers Show_Version
+OK Cursor Position Tests : Cursor at last word completes last word
+OK Cursor Position Tests : Cursor mid-line completes the word at cursor position
+OK Cursor Position Tests : Cursor at first word offers subcommands matching prefix
+OK Completion End-to-End Tests : Format_Output trims Directive_Default image
+OK Completion End-to-End Tests : Format_Output emits directive followed by values
+OK Completion End-to-End Tests : Bash script exports shell name and cursor env
+OK Completion End-to-End Tests : Zsh script exports shell name and cursor env
+OK Completion End-to-End Tests : Fish script exports shell name and cursor env
+OK Completion End-to-End Tests : PowerShell script exports shell name and cursor env
+OK Completion End-to-End Tests : Bash format output serializes directive and values
+OK Completion End-to-End Tests : Zsh format output serializes directive and descriptions
+OK Completion End-to-End Tests : Fish format output serializes directive and descriptions
+OK Completion End-to-End Tests : PowerShell format output serializes directive and descriptions
+OK Completion End-to-End Tests : Generate_Completions excludes hidden subcommands
+OK Completion End-to-End Tests : Generate_Script only uses __complete as callback
+OK Shell Integration (bash) : Generated bash script passes `bash -n` syntax check
+OK Shell Integration (bash) : Generated bash script declares completion function
+OK Shell Integration (bash) : Generated bash script registers via `complete` builtin
+OK Shell Integration (bash) : Sourcing bash script and invoking function populates COMPREPLY
+OK Shell Integration (bash) : Generated zsh script passes `zsh -n` syntax check (skipped if absent)
+OK Shell Integration (bash) : Generated bash script passes shellcheck (skipped if absent)
+OK Shell Integration (bash) : positional_args_demo keeps bare version and blocks missing required positionals
+OK Completion Polish (SHELL-COMP-POLISH) : Format_Output is byte-deterministic per backend
+OK Completion Polish (SHELL-COMP-POLISH) : Generate_Script is byte-deterministic per backend
+OK Completion Polish (SHELL-COMP-POLISH) : Zsh script registers compdef
+OK Completion Polish (SHELL-COMP-POLISH) : Bash script is self-contained (no bash-completion helpers)
+OK Completion Polish (SHELL-COMP-POLISH) : Bash script drops the program name from the __complete words
+OK Completion Polish (SHELL-COMP-POLISH) : Zsh script drops the program name from the __complete words
+OK Completion Polish (SHELL-COMP-POLISH) : Fish script drops the program name from the __complete words
+OK Completion Polish (SHELL-COMP-POLISH) : PowerShell script drops the program name from the __complete words
+OK Completion Polish (SHELL-COMP-POLISH) : Fish emits bare value with no trailing tab when description is empty
+OK Completion Polish (SHELL-COMP-POLISH) : Is_Repeatable follows the occurrence policy
+OK Completion Polish (SHELL-COMP-POLISH) : Already-used non-repeatable options are excluded from suggestions
+OK Completion Polish (SHELL-COMP-POLISH) : Already-used repeatable options remain suggested
+OK Completion Polish (SHELL-COMP-POLISH) : Inherited options resolved along nested command chain
+OK Completion Polish (SHELL-COMP-POLISH) : Subcommand directly after program name yields its option (install --p)
+OK Completion Polish (SHELL-COMP-POLISH) : Global option before subcommand still resolves it (--debug install --p)
+OK Completion Polish (SHELL-COMP-POLISH) : Subcommand completion offers its own options (install --)
+OK Completion Polish (SHELL-COMP-POLISH) : Install guidance contains the XDG install paths
+OK Completion Polish (SHELL-COMP-POLISH) : Completion_Context is constructible from unit tests
+OK Completion Polish (SHELL-COMP-POLISH) : Is_Empty is True with no candidates
+OK Completion Polish (SHELL-COMP-POLISH) : Is_Empty is False when a candidate is present
+OK Completion Install (FUNC-SHELL-016) : bash resolves with XDG_DATA_HOME
+OK Completion Install (FUNC-SHELL-016) : bash falls back to $HOME/.local/share
+OK Completion Install (FUNC-SHELL-016) : bash is undeterminable without HOME/XDG
+OK Completion Install (FUNC-SHELL-016) : zsh resolves under ~/.zfunc
+OK Completion Install (FUNC-SHELL-016) : zsh is undeterminable without HOME
+OK Completion Install (FUNC-SHELL-016) : fish resolves with XDG_CONFIG_HOME
+OK Completion Install (FUNC-SHELL-016) : fish falls back to $HOME/.config
+OK Completion Install (FUNC-SHELL-016) : fish is undeterminable without HOME/XDG
+OK Completion Install (FUNC-SHELL-016) : powershell reports --install unsupported
+OK Completion Install (FUNC-SHELL-016) : Is_Install_Supported maps shells correctly
+OK Completion Install (FUNC-SHELL-016) : Reload_Hint and Unsupported_Message return guidance
+OK Completion Install (FUNC-SHELL-016) : --install writes the script to an injected XDG temp dir
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : ZSH_VERSION detects zsh
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : BASH_VERSION detects bash
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : FISH_VERSION and $version detect fish
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Version variables win in priority order
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : SHELL basename maps to supported shells
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : PSEDITION outranks a stale SHELL variable
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : ComSpec acts as a Windows PowerShell hint
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Unknown SHELL basename is reported as unrecognized
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Empty environment is reported as not detected
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Versions below the minimum are rejected
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Minimum versions are accepted
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Version gate parses decorated values
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Supported_Version_Summary lists all minimums
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Per-kind catalog facts (FUNC-SHELL-009)
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Aggregated listings derive from the catalog
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Parse_Shell_Name accepts catalog aliases
+OK Shell Catalog and Detection (SHELL-COMP-POLISH) : Generate_Usage renders the catalog
+OK Shell Typed Argument (FUNC-SHELL-009) : Typed shell argument parses catalog values and aliases
+OK Shell Typed Argument (FUNC-SHELL-009) : Typed shell argument rejects unknown shells with the listing
+OK Shell Typed Argument (FUNC-SHELL-009) : Typed shell argument exposes catalog text
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC1: --tag a,b completes after the last delimiter, prefix kept
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020: a provider of a delimited option receives the part after the last delimiter
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC2: --tag=quick,d completes to --tag=quick,debug (whole word)
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC2: bash --tag = quick,d completes to quick,debug
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC2: bash --tag = (cursor on '=') completes to =<value>
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC3: --color <TAB> offers sub-commands and options, never the values
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC3: --color <TAB> offers the first positional's candidates
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC4: --color= and --color=n complete the attached value (whole word)
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC4: bash --color = n and --color = complete the attached value
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020 AC5: --name a,b without delimiters filters on a,b as a whole
+OK Delimiter-Aware and Optional-Value Completion (FUNC-SHELL-020) : FUNC-SHELL-020: bash '=' and attached value are not sub-command or positional words
+OK Arity Constructor Tests : Exactly(N) constructor
+OK Arity Constructor Tests : At_Least(N) constructor
+OK Arity Constructor Tests : At_Most(N) constructor
+OK Arity Constructor Tests : In_Range(Min, Max) constructor
+OK Arity Constructor Tests : Convenience constructors
+OK Arity Validation: Exactly N : Exactly(2) accepts 2 values
+OK Arity Validation: Exactly N : Exactly(2) rejects 1 value
+OK Arity Validation: Exactly N : Exactly(2) rejects 3 values
+OK Arity Validation: Exactly N : Exactly(1) error message
+OK Arity Validation: At Least N : At_Least(2) accepts 2 values
+OK Arity Validation: At Least N : At_Least(2) accepts 5 values
+OK Arity Validation: At Least N : At_Least(2) rejects 1 value
+OK Arity Validation: At Least N : At_Least(1) error message
+OK Arity Validation: At Most N : At_Most(3) accepts 3 values
+OK Arity Validation: At Most N : At_Most(3) accepts 1 value
+OK Arity Validation: At Most N : At_Most(0) accepts 0 values
+OK Arity Validation: At Most N : At_Most(3) rejects 5 values
+OK Arity Validation: Range N..M : Range(1,5) accepts 3 values
+OK Arity Validation: Range N..M : Range(1,5) accepts 1 value
+OK Arity Validation: Range N..M : Range(1,5) accepts 5 values
+OK Arity Validation: Range N..M : Range(2,5) rejects 0 values
+OK Arity Validation: Range N..M : Range(1,5) rejects 7 values
+OK Arity Helper Function Tests : Minimum_Required for various arities
+OK Arity Helper Function Tests : Maximum_Allowed for various arities
+OK Arity Helper Function Tests : Describe_Arity human-readable output
+OK Arity Helper Function Tests : Satisfies_Arity boolean check
+OK Delimiter Parsing Tests : Split by comma
+OK Delimiter Parsing Tests : Split by colon
+OK Delimiter Parsing Tests : Split by semicolon
+OK Delimiter Parsing Tests : Split by pipe
+OK Delimiter Parsing Tests : Split by custom character
+OK Delimiter Parsing Tests : No delimiter returns single value
+OK Delimiter Parsing Tests : Handle empty segments
+OK Delimiter Parsing Tests : Handle empty input
+OK Combined Delimiter + Arity Tests : Parse and validate succeeds
+OK Combined Delimiter + Arity Tests : Parse and validate fails with error
+OK Combined Delimiter + Arity Tests : Validate value list directly
+OK Combined Delimiter + Arity Tests : Integration with validation framework
+OK Option_Arity Tests (FUNC-PARSE-024) : Option_Arity: inherited constructors written without qualification
+OK Option_Arity Tests (FUNC-PARSE-024) : Option_Arity: inherited queries apply without conversion
+OK Option_Arity Tests (FUNC-PARSE-024) : Option_Arity: the predicate rejects a minimum of 0
+OK Option_Arity Tests (FUNC-PARSE-024) : Arity keeps accepting Optional / Any_Count / At_Most
+OK Option_Arity Tests (FUNC-PARSE-024) : Word_Capture_Mode: One_Word, Variadic
+OK Test_Make_Command
+OK Test_Make_Root_Command
+OK Test_Command_Accessors
+OK Test_Command_Aliases
+OK Test_Matches_Name_With_Aliases
+OK Test_Case_Insensitive_Matching
+OK Test_Create_Registry
+OK Test_Add_Command
+OK Test_Get_Command
+OK Test_Root_Command_Detection
+OK Test_Add_Subcommand
+OK Test_Nested_Subcommands_2_Levels
+OK Test_Nested_Subcommands_3_Levels
+OK Test_Parent_Child_Relationships
+OK Test_Find_Subcommand
+OK Test_Find_Subcommand_By_Alias
+OK Test_Find_Unknown_Subcommand
+OK Test_Get_Parent_Command
+OK Test_Resolve_Root_Only
+OK Test_Resolve_One_Subcommand
+OK Test_Resolve_Nested_Subcommands
+OK Test_Resolve_Unknown_Subcommand
+OK Test_Resolve_With_Remaining_Args
+OK Test_Resolve_Explicit_Root
+OK Test_Resolve_From_Parse_Tree
+OK Test_Resolve_Mixed_Commands_Args
+OK Test_Resolve_No_Root_Error
+OK Test_Circular_Dependency_Detection
+OK Test_Default_Mode_Is_Normal
+OK Test_Make_Direct_Command
+OK Test_Make_Hybrid_Command
+OK Test_Set_Mode
+OK Test_Set_Direct_Mode
+OK Test_Set_Hybrid_Mode
+OK Test_Direct_Mode_Skips_Resolution
+OK Test_Direct_Mode_Ignores_Subcommands
+OK Test_Direct_Mode_In_Nested_Command
+OK Test_Hybrid_Mode_Matches_Subcommand
+OK Test_Hybrid_Mode_Positional_Fallback
+OK Test_Hybrid_Mode_Mixed_Resolution
+OK Test_Subcommand_Priority
+OK Test_Ambiguous_Name_As_Subcommand
+OK Test_Make_Flag
+OK Test_Make_Negatable_Flag
+OK Test_Negatable_Flag_Default_Value
+OK Test_Non_Negatable_Flag
+OK Test_Make_Version_Flag
+OK Test_Make_Help_Flag
+OK Test_Make_Option
+OK Test_Make_Long_Option
+OK Test_Make_Multi_Option
+OK Test_Make_Short_Only_Flag
+OK Test_Make_Short_Only_Option
+OK Test_Make_Short_Only_Multi_Option
+OK Test_Short_Only_No_Long_Match
+OK Test_Short_Only_Equality
+OK Test_Find_Short_Only_By_Name
+OK Test_Add_Long_Alias
+OK Test_Add_Short_Alias
+OK Test_Matches_Long_Alias
+OK Test_Matches_Short_Alias
+OK Test_Matches_Short
+OK Test_Matches_Long_Case_Insensitive
+OK Test_Matches_Negated
+OK Test_Matches_Any
+OK Test_Standard_Flag_Value
+OK Test_Negatable_Flag_Default
+OK Test_Negatable_Flag_Set
+OK Test_Negatable_Flag_Negated
+OK Test_Single_Option_Value
+OK Test_Option_Default_Value
+OK Test_Multiple_Option_Values
+OK Test_Clear_State
+OK Test_Option_Visibility
+OK Test_Option_Scope
+OK Test_Deprecated_Option
+OK Test_Find_By_Short
+OK Test_Find_By_Long
+OK Test_Find_By_Name
+OK Test_Get_Global_Options
+OK Test_Get_Visible_Options
+OK Test_Get_Local_Option
+OK Test_Get_Option_Chain
+OK Test_To_Basic_Option
+OK Test_To_Basic_Options
+OK Test_Make_Global_Flag
+OK Test_Make_Local_Flag
+OK Test_Get_Global_Options_Mixed
+OK Test_Make_Global_Option
+OK Test_Global_Flag_Propagation
+OK Test_Create_Empty_Context
+OK Test_Create_Context_With_Command
+OK Test_Context_State_Accessors
+OK Test_Context_Command_Name
+OK Test_Set_Exit_Code
+OK Test_Option_Count_After_Add
+OK Test_Option_Access_With_Strategy
+OK Test_Get_Local_Option
+OK Test_Option_Not_Found_Via_Strategy
+OK Test_Metadata_Access
+OK Test_Metadata_Update
+OK Test_Create_Engine
+OK Test_Attach_Handler
+OK Test_Handler_Replacement
+OK Test_Has_Handler
+OK Test_Handler_Execution
+OK Test_Handler_Modifies_Context
+OK Test_Execution_No_Handler
+OK Test_Result_Accessors_Guard_By_Status
+OK Test_Has_Exit_Code_Follows_Status
+OK Test_Handler_Error
+OK Test_Pre_Hook_Execution
+OK Test_Pre_Hook_Order
+OK Test_Global_Pre_Hook
+OK Test_Pre_Hook_Abort
+OK Test_Post_Hook_Execution
+OK Test_Post_Hook_Order
+OK Test_Global_Post_Hook
+OK Test_Post_Hook_After_Error
+OK Test_Full_Hook_Order
+OK Test_Mixed_Hook_Order
+OK Test_Single_Middleware
+OK Test_Middleware_Chain
+OK Test_Middleware_Wrapping
+OK Test_Global_Middleware
+OK Test_Middleware_Error
+OK Test_Middleware_Priority
+OK Test_Middleware_Next_Called_Twice
+OK Test_Nested_Middleware_Chains_Independent
+OK Test_Second_Next_After_Short_Circuit_Is_No_Op
+OK Test_Error_From_Handler
+OK Test_Error_From_Middleware
+OK Test_Error_From_Post_Hook
+OK Test_Full_Execution_Flow
+OK Test_Execution_Phases
+OK Polymorphic Argument Formatting Tests (FUNC-HELP-005) : Arity description for optional args
+OK Polymorphic Argument Formatting Tests (FUNC-HELP-005) : Arity description for required args
+OK Polymorphic Argument Formatting Tests (FUNC-HELP-005) : Arity description for variadic args
+OK Option Categories Tests (FUNC-HELP-009) : Options with categories have category set
+OK Option Categories Tests (FUNC-HELP-009) : Uncategorized options have no category
+OK Option Categories Tests (FUNC-HELP-009) : Category can be reassigned or cleared
+OK Env Var Annotation in Help (FUNC-SHELL-002-E) : Explicit env binding: [env: NAME, sensitive] annotation in option help
+OK Env Var Annotation in Help (FUNC-SHELL-002-E) : Derived env binding: [env: DERIVED_NAME] annotation in option help
+OK Env Var Annotation in Help (FUNC-SHELL-002-E) : Sensitive env binding: env name shown, current value never shown
+OK Env Var Annotation in Help (FUNC-SHELL-002-E) : Environment variables section is disabled by default
+OK Env Var Annotation in Help (FUNC-SHELL-002-E) : Environment variables section renders when enabled
+OK Non-Latin-1 Unicode preservation in help (T7 / ADR-0019) : Description with U+00E9 and U+2026 survives word-wrap at width 40
+OK Non-Latin-1 Unicode preservation in help (T7 / ADR-0019) : Non-Latin-1 default value survives in [default: ...] annotation
+OK Error Category Tests : Make_Error creates basic error
+OK Error Category Tests : Make_Error with command path context
+OK Error Category Tests : All error categories produce valid errors
+OK Suggestion Integration Tests : Unknown command with suggestion
+OK Suggestion Integration Tests : Unknown command without suggestion
+OK Suggestion Integration Tests : Unknown option with suggestion
+OK Suggestion Integration Tests : Unknown option with multiple suggestions
+OK Context Formatting Tests : Command path included in formatted error
+OK Context Formatting Tests : Argument name included in formatted error
+OK Context Formatting Tests : With_Command_Path modifier works
+OK Context Formatting Tests : Help hint can be toggled
+OK Error Factory Function Tests : Missing_Required_Error factory
+OK Error Factory Function Tests : Arity_Error factory
+OK Error Factory Function Tests : Invalid_Value_Error factory
+OK Error Factory Function Tests : Relationship_Error factory
+OK Error Factory Function Tests : Parsing_Error_Create with position
+OK Validation Conversion Tests : From_Validation_Result with failure
+OK Validation Conversion Tests : From_Validation_Result with success
+OK Validation Conversion Tests : From_Aggregate_Result with multiple errors
+OK Validation Conversion Tests : From_Aggregate_Result with no errors
+OK Custom Message Tests : Set_Custom_Message overrides default
+OK Custom Message Tests : Template with single placeholder
+OK Custom Message Tests : Template with multiple placeholders
+OK Custom Message Tests : Template with repeated placeholder
+OK Edge Case Tests : Error with empty context
+OK Edge Case Tests : No_Error constant is valid
+OK Edge Case Tests : Colored output contains ANSI codes
+OK End-to-End Workflow Tests : Parse -> Resolve -> Execute pipeline
+OK End-to-End Workflow Tests : Full pipeline with options and flags
+OK End-to-End Workflow Tests : Full pipeline with positional arguments
+OK End-to-End Workflow Tests : Error propagation through pipeline
+OK Subcommand Resolution Tests : Single level subcommand resolution
+OK Subcommand Resolution Tests : Two level subcommand (config set)
+OK Subcommand Resolution Tests : Subcommand with mixed options
+OK Subcommand Resolution Tests : Subcommand alias resolution
+OK Subcommand Resolution Tests : Unknown subcommand error
+OK Option Parsing Integration Tests : Short option with value (-p 8080)
+OK Option Parsing Integration Tests : Long option with value (--port 8080)
+OK Option Parsing Integration Tests : Boolean flag parsing
+OK Option Parsing Integration Tests : Combined short options (-vd)
+OK Option Parsing Integration Tests : Option with equals (--port=8080)
+OK Option Parsing Integration Tests : Multiple occurrences of same option
+OK Direct/Hybrid Mode Tests : Direct mode skips subcommand resolution
+OK Direct/Hybrid Mode Tests : Hybrid mode checks subcommands first
+OK Direct/Hybrid Mode Tests : Hybrid mode falls back to argument
+OK Direct/Hybrid Mode Tests : Normal mode strict subcommand resolution
+OK Error System Integration Tests : Unknown command error with typo suggestion
+OK Error System Integration Tests : Unknown option error with typo suggestion
+OK Error System Integration Tests : Missing required argument/option error
+OK Error System Integration Tests : Validation error integration
+OK Error System Integration Tests : Error message with ANSI colors
+OK Error System Integration Tests : Error with context (command path, arg name)
+OK Validation Integration Tests : Validator chain with multiple validators
+OK Validation Integration Tests : Collect multiple validation errors
+OK Validation Integration Tests : Pattern-based validation
+OK Validation Integration Tests : String length validation
+OK Hooks and Middleware Tests : Pre-hook executes before handler
+OK Hooks and Middleware Tests : Post-hook executes after handler
+OK Hooks and Middleware Tests : Hooks execute in correct order
+OK Hooks and Middleware Tests : Middleware wraps handler execution
+OK Hooks and Middleware Tests : Global hooks apply to all commands
+OK Edge Cases and Regression Tests : Empty input handling
+OK Edge Cases and Regression Tests : Input with only options, no command
+OK Edge Cases and Regression Tests : Double dash (--) forces positional args
+OK Edge Cases and Regression Tests : Very long argument value
+OK Edge Cases and Regression Tests : Special characters in option values
+OK Edge Cases and Regression Tests : Stdio marker (-) handling
+OK Edge Cases and Regression Tests : Quoted string values
+OK Coverage Gap Tests : Lexer produces all token types
+OK Coverage Gap Tests : Parser error recovery paths
+OK Coverage Gap Tests : Context accessor coverage
+OK Coverage Gap Tests : Registry edge cases
+OK Coverage Gap Tests : All execution status types
+OK Test_New_Root_Command
+OK Test_Builtin_Help_Flag
+OK Test_Builtin_Version_Flag
+OK Test_Root_Command_Accessors
+OK Test_Set_Get_Version
+OK Test_Version_In_Help
+OK Test_Empty_Version
+OK Test_Add_Author
+OK Test_Set_Authors
+OK Test_Get_Authors
+OK Test_Authors_In_Help
+OK Test_Multiple_Authors
+OK Test_Set_Metadata
+OK Test_Get_Metadata
+OK Test_Has_Metadata
+OK Test_Get_Missing_Metadata
+OK Test_Overwrite_Metadata
+OK Test_Set_Get_Long_Description
+OK Test_Long_Description_In_Help
+OK Test_Long_Description_Fallback
+OK Test_Subcommand_Shows_Short_Desc
+OK Test_Generate_Help_Basic
+OK Test_Help_Usage_Line
+OK Test_Help_Options_Section
+OK Test_Add_Argument_Root_Help
+OK Test_Add_Argument_Subcommand_Help
+OK Test_Help_For_Subcommand
+OK Test_Help_Subcommands_List
+OK Test_Help_Hides_Hidden_Subcommands
+OK Test_Add_Subcommand
+OK Test_Find_Subcommand
+OK Test_Subcommand_Count
+OK Test_Add_Nested_Subcommand
+OK Test_Three_Level_Nesting
+OK Test_Find_Nested_Subcommand
+OK Test_Nested_Subcommand_Count
+OK Test_Get_Path_String
+OK Test_Help_Nested_Command_Path
+OK Test_Mixed_Parent_With_Handler
+OK Test_Set_Root_Handler
+OK Test_Set_Subcommand_Handler
+OK Test_Exit_Code_Constants
+OK Test_Builtin_Subcommands_Deferred
+OK Test_Help_In_Commands_List
+OK Test_Help_Subcommand_Id_Tracking
+OK Test_Conflict_Detection_Setup
+OK Test_Fallback_Help_Flag_Character
+OK Test_Set_Get_Category
+OK Test_Multiple_Categories_In_Help
+OK Test_Mixed_Categorized_Uncategorized
+OK Test_Uncategorized_Commands_Header
+OK Test_Category_Alphabetical_Order
+OK Test_Command_Category_Display_Priority_Order
+OK Test_Option_Category_Via_Factory
+OK Test_Option_Category_Via_Setter
+OK Test_Multiple_Option_Categories_In_Help
+OK Test_Mixed_Categorized_Uncategorized_Options
+OK Test_Uncategorized_Options_With_Builtins
+OK Test_Option_Category_Alphabetical_Order
+OK Test_Option_Category_Display_Priority_Order
+OK Test_Set_Get_Epilogue
+OK Test_Single_Line_Epilogue_In_Help
+OK Test_Multi_Line_Epilogue_In_Help
+OK Test_Empty_Epilogue_No_Output
+OK Test_Run_Lifecycle_Ready
+OK POSIX_Short_Option_Separated_Arg
+OK POSIX_Short_Option_Attached_Arg
+OK POSIX_Short_Option_Negative_Arg
+OK POSIX_Short_Option_Attached_Negative
+OK POSIX_Short_Option_Negative_Float_Arg
+OK POSIX_Bundled_Flags
+OK POSIX_Bundled_With_Attached_Value
+OK POSIX_Bundled_With_Separated_Value
+OK POSIX_Separate_Then_Bundled
+OK POSIX_Long_Option_Separated_Arg
+OK POSIX_Long_Option_Equals_Arg
+OK POSIX_Long_Option_Negative_Float
+OK POSIX_Long_Option_Equals_Negative
+OK POSIX_Long_Option_Empty_Value
+OK POSIX_Long_Option_Prefix_Match
+OK POSIX_Long_Option_Ambiguous_Prefix
+OK POSIX_Long_Option_Unique_Prefix
+OK POSIX_Long_Option_Exact_Match_Precedence
+OK POSIX_Numeric_Option_With_Arg
+OK POSIX_Numeric_Option_Attached_Arg
+OK POSIX_Numeric_Option_Negative_Value
+OK POSIX_Numeric_Bundled_Flags
+OK POSIX_Double_Dash_Forces_Positional
+OK POSIX_Double_Dash_Mid_Command
+OK POSIX_Double_Dash_Alone
+OK POSIX_Double_Dash_With_Long_Options
+OK POSIX_Strict_Order_Consumes_Next
+OK POSIX_Strict_Order_Option_As_Value
+OK POSIX_Strict_Order_Mixed
+OK POSIX_Multiple_Values_For_Option
+OK POSIX_Long_Option_Multiple_Values
+OK POSIX_Unknown_Short_Option
+OK POSIX_Unknown_Long_Option
+OK POSIX_Missing_Required_Argument
+OK POSIX_Long_Missing_Required_Argument
+OK POSIX_Empty_String_Argument
+OK POSIX_Argument_With_Equals
+OK POSIX_Argument_With_Spaces
+OK POSIX_Dash_Prefixed_Argument
+OK POSIX_Single_Dash_Stdio
+OK POSIX_Value_With_Quotes
+OK POSIX_Unicode_In_Values
+OK POSIX_Git_Style_Command
+OK POSIX_Find_Style_Command
+OK POSIX_Tar_Style_Combined
+OK POSIX_Curl_Style_Headers
+OK POSIX_Optional_Argument_Present
+OK POSIX_Optional_Argument_Absent
+OK POSIX_Partial_Match_Badger_Bat
+OK POSIX_Argparse_Numeric_Options
+OK POSIX_Options_With_Choices
+OK Concrete Condition Evaluation Tests : Present condition returns true
+OK Concrete Condition Evaluation Tests : Present condition returns false
+OK Concrete Condition Evaluation Tests : Absent condition returns true
+OK Concrete Condition Evaluation Tests : Absent condition returns false
+OK Concrete Condition Evaluation Tests : AND condition with both true
+OK Concrete Condition Evaluation Tests : AND condition with one false
+OK Concrete Condition Evaluation Tests : OR condition with one true
+OK Concrete Condition Evaluation Tests : OR condition with both false
+OK Concrete Condition Evaluation Tests : NOT condition
+OK Concrete Condition Evaluation Tests : Always condition
+OK Concrete Condition Evaluation Tests : Never condition
+OK Concrete Condition Evaluation Tests : Condition to string
+OK Concrete Condition Evaluation Tests : Get primary option name
+OK Concrete Condition Evaluation Tests : Create conditions from Argument_Access
+OK Concrete Condition Evaluation Tests : Condition combinators reject a null child (T9)
+OK Concrete Effect Evaluation Tests : Must have effect succeeds
+OK Concrete Effect Evaluation Tests : Effects of 0 and 17 arguments (KI-030)
+OK Concrete Effect Evaluation Tests : Must have effect fails
+OK Concrete Effect Evaluation Tests : Must have one effect succeeds
+OK Concrete Effect Evaluation Tests : Must have one effect fails
+OK Concrete Effect Evaluation Tests : Must not have effect succeeds
+OK Concrete Effect Evaluation Tests : Must not have effect fails
+OK Concrete Effect Evaluation Tests : Fail effect
+OK Concrete Effect Evaluation Tests : Fail effect with message
+OK Concrete Effect Evaluation Tests : AND effect with both success
+OK Concrete Effect Evaluation Tests : AND effect with one failure
+OK Concrete Effect Evaluation Tests : Effect to string
+OK Concrete Effect Evaluation Tests : Get referenced arguments
+OK Concrete Effect Evaluation Tests : Create effects from Argument_Access
+OK Concrete Effect Evaluation Tests : AND effect with both failures
+OK Concrete Effect Evaluation Tests : Must have with multiple missing
+OK Concrete Effect Evaluation Tests : Must not have with multiple present
+OK Concrete Effect Evaluation Tests : Must have To_String with multiple args
+OK Concrete Effect Evaluation Tests : Must have one To_String
+OK Concrete Effect Evaluation Tests : Must not have To_String
+OK Concrete Effect Evaluation Tests : AND effect To_String
+OK Concrete Effect Evaluation Tests : AND effect Get_Referenced_Arguments
+OK Concrete Effect Evaluation Tests : AND effect with only left failure
+OK Concrete Effect Evaluation Tests : Fail effect To_String with custom message
+OK Concrete Effect Evaluation Tests : Format argument list with 3+ arguments
+OK Concrete Effect Evaluation Tests : Must have To_String with empty args
+OK Concrete Effect Evaluation Tests : Must not have To_String with single arg
+OK Concrete Effect Evaluation Tests : OR effect with both success
+OK Concrete Effect Evaluation Tests : OR effect with left success only
+OK Concrete Effect Evaluation Tests : OR effect with right success only
+OK Concrete Effect Evaluation Tests : OR effect with both failure
+OK Concrete Effect Evaluation Tests : OR effect To_String
+OK Concrete Effect Evaluation Tests : OR effect Get_Referenced_Arguments
+OK Concrete Effect Evaluation Tests : Effect combinators reject a null child (T9)
+OK Typed Rule Evaluation Tests : Rule evaluation succeeds
+OK Typed Rule Evaluation Tests : Rule evaluation fails
+OK Typed Rule Evaluation Tests : Rule with false condition
+OK Typed Rule Evaluation Tests : Rule with custom message
+OK Typed Rule Evaluation Tests : Rule with ID
+OK Typed Rule Evaluation Tests : Rule as warning
+OK Typed Rule Evaluation Tests : Rule with always condition
+OK Typed Rule Evaluation Tests : Rule with null condition
+OK Typed Rule Evaluation Tests : Rule with null effect
+OK Typed Rule Evaluation Tests : Rule auto message generation
+OK Typed Rule Evaluation Tests : Rule with effect error message
+OK Typed Rule Evaluation Tests : Rule with_message method
+OK Typed Rule Evaluation Tests : Rule equality operator
+OK Arguments Module Tests : Test Group Support
+OK Arguments Module Tests : Test Get_Values
+OK Arguments Module Tests : Test Get_Flag_Count
+OK Arguments Module Tests : Test Get_Default_Value
+OK Arguments Module Tests : Test Set_Flag_Value
+OK Arguments Module Tests : Test Is_Set
+OK Arguments Module Tests : Test Default_Value_As_String
+OK Arguments Module Tests : Test Flag Occurrence Counting
+OK Arguments Module Tests : Test Polymorphic Argument Storage
+OK Arguments Module Tests : Test Argument Kind Identification
+OK Arguments Module Tests : Test Uniform Handling
+OK Test_No_Description_Backward_Compat
+OK Test_Short_Description_Same_Line
+OK Test_Long_Description_Next_Line
+OK Test_Multiline_Description
+OK Test_Option_Category_Description
+OK Test_Get_Returns_Empty_When_Not_Set
+OK Test_Set_Category_Convenience
+OK Test_Default_Mode_Is_Strict
+OK Test_Set_Mode_Permissive
+OK Test_Set_Mode_Collector
+OK Test_Set_Per_Command_Mode
+OK Test_Strict_Rejects_Unknown_Long_Option
+OK Test_Strict_Rejects_Unknown_Short_Option
+OK Test_Strict_Accepts_Known_Options
+OK Test_Permissive_Ignores_Unknown_Long_Option
+OK Test_Permissive_Ignores_Unknown_Short_Option
+OK Test_Permissive_Preserves_Known_Options
+OK Test_Collector_Stores_Unknown_Long_Option
+OK Test_Collector_Stores_Unknown_With_Equals_Value
+OK Test_Collector_Stores_Multiple_Unknowns
+OK Test_Collector_Unknown_Is_Long
+OK Test_Collector_Preserves_Known_Options
+OK Test_Context_No_Unknown_Parameters_By_Default
+OK Test_Context_Add_And_Retrieve_Unknown
+OK Test_AST_Empty_Tree_No_Unknowns
+OK Test_AST_Add_Unknown
+OK Test_Default_Strategy_Is_Local_Priority
+OK Test_Set_Strategy_Global_Priority
+OK Test_Set_Strategy_Strict_Error
+OK Test_Set_Strategy_Merge_Values
+OK Test_Add_Flag_To_Subcommand
+OK Test_Add_Option_To_Subcommand
+OK Test_Add_Typed_Option_To_Subcommand
+OK Test_Extended_Option_Default_Origin
+OK Test_Extended_Option_Set_Origin
+OK Test_Context_Get_Local_Option
+OK Test_Context_Get_Root_Option
+OK Test_Context_Get_Parent_Option
+OK Test_Context_Get_Option_Chain
+OK Test_Local_Priority_Returns_Leaf
+OK Test_Global_Priority_Returns_Root
+OK Test_Strict_Error_Single_Level_OK
+OK Test_Merge_Values_Combines
+OK Test_Root_Only_Flag_Still_Works
+OK Test_Root_Only_Option_Still_Works
+OK Env_Source / Read Tests (FUNC-SHELL-002-F) : Read: absent variable yields Source = Unset
+OK Env_Source / Read Tests (FUNC-SHELL-002-F) : Read: empty-string variable yields Source = Empty
+OK Env_Source / Read Tests (FUNC-SHELL-002-F) : Read: non-empty variable yields Source = Present
+OK Env_Source / Read Tests (FUNC-SHELL-002-F) : Read: Present value field matches environment content
+OK Derive_Env_Name Tests (FUNC-SHELL-002-B) : Derive_Env_Name: upper-cases the long name
+OK Derive_Env_Name Tests (FUNC-SHELL-002-B) : Derive_Env_Name: replaces hyphens with underscores
+OK Derive_Env_Name Tests (FUNC-SHELL-002-B) : Derive_Env_Name: prepends prefix with underscore separator
+OK Derive_Env_Name Tests (FUNC-SHELL-002-B) : Derive_Env_Name: no prefix means no leading separator
+OK Derive_Env_Name Tests (FUNC-SHELL-002-B) : Derive_Env_Name: empty long name returns Empty_String
+OK Resolve_Effective_Name Tests (FUNC-SHELL-002-B) : Resolve: explicit name returned unchanged when Env_Is_Explicit=True
+OK Resolve_Effective_Name Tests (FUNC-SHELL-002-B) : Resolve: derives name from long name + prefix when not explicit
+OK Resolve_Effective_Name Tests (FUNC-SHELL-002-B) : Resolve: returns empty when prefix is empty and not explicit
+OK Resolve_Effective_Name Tests (FUNC-SHELL-002-B) : Resolve: returns empty when long name is empty and not explicit
+OK Resolve_Effective_Name Tests (FUNC-SHELL-002-B) : Resolve: explicit name wins over derived name
+OK Decode_Multi_Value Tests (FUNC-SHELL-002-H) : Decode_Multi_Value: no delimiter yields single element
+OK Decode_Multi_Value Tests (FUNC-SHELL-002-H) : Decode_Multi_Value: splits on every occurrence of delimiter
+OK Decode_Multi_Value Tests (FUNC-SHELL-002-H) : Decode_Multi_Value: preserves appearance order of values
+OK Decode_Multi_Value Tests (FUNC-SHELL-002-H) : Decode_Multi_Value: empty raw string yields one empty element
+OK Decode_Multi_Value Tests (FUNC-SHELL-002-H) : Decode_Multi_Value: adjacent delimiters produce empty segments
+OK Argument Env Fields Tests (FUNC-SHELL-002-A/B/G/F) : Set_Env_Name: stored name is retrievable
+OK Argument Env Fields Tests (FUNC-SHELL-002-A/B/G/F) : Set_Env_Name: marks Env_Is_Explicit as True
+OK Argument Env Fields Tests (FUNC-SHELL-002-A/B/G/F) : New argument: Is_Env_Explicit defaults to False
+OK Argument Env Fields Tests (FUNC-SHELL-002-A/B/G/F) : New argument: Is_Sensitive defaults to False
+OK Argument Env Fields Tests (FUNC-SHELL-002-A/B/G/F) : Set_Sensitive True: Is_Sensitive returns True
+OK Argument Env Fields Tests (FUNC-SHELL-002-A/B/G/F) : New argument: Has_Allow_Empty_Env defaults to False
+OK Argument Env Fields Tests (FUNC-SHELL-002-A/B/G/F) : Set_Allow_Empty_Env True: Has_Allow_Empty_Env returns True
+OK Value_Source Precedence Tests (FUNC-SHELL-002-C) : Default Value_Source is Unset
+OK Value_Source Precedence Tests (FUNC-SHELL-002-C) : Set_Value_Source: CLI is stored
+OK Value_Source Precedence Tests (FUNC-SHELL-002-C) : Set_Value_Source: Environment is stored
+OK Value_Source Precedence Tests (FUNC-SHELL-002-C) : Set_Value_Source: Default is stored
+OK Value_Source Precedence Tests (FUNC-SHELL-002-C) : CLI enum literal precedes Environment in precedence order
+OK Env Error Category Tests (FUNC-SHELL-002-D/F) : Invalid_Env_Value_Error: category is Invalid_Env_Value
+OK Env Error Category Tests (FUNC-SHELL-002-D/F) : Invalid_Env_Value_Error: Sensitive=True redacts the value
+OK Env Error Category Tests (FUNC-SHELL-002-D/F) : Invalid_Env_Value_Error: Sensitive=False shows the value
+OK Env Error Category Tests (FUNC-SHELL-002-D/F) : Missing_Required_With_Env_Hint: category is Missing_Required_With_Env_Hint
+OK Env Error Category Tests (FUNC-SHELL-002-D/F) : Missing_Required_With_Env_Hint: formatted message contains env name
+OK Env Error Category Tests (FUNC-SHELL-002-D/F) : Missing_Required_With_Env_Hint: empty env name degrades to basic message
+OK Root_Command Env_Prefix Tests (FUNC-SHELL-002-B) : Root_Command: Env_Prefix defaults to empty string
+OK Root_Command Env_Prefix Tests (FUNC-SHELL-002-B) : Root_Command: Set_Env_Prefix value is returned by Get_Env_Prefix
+OK Root_Command Env_Prefix Tests (FUNC-SHELL-002-B) : Root_Command: empty prefix disables auto naming (Get_Env_Prefix = empty)
+OK Sensitive Value Tests (FUNC-SHELL-002-G) : Is_Sensitive returns True after Set_Sensitive(True)
+OK Sensitive Value Tests (FUNC-SHELL-002-G) : Is_Sensitive returns False after Set_Sensitive(False)
+OK Sensitive Value Tests (FUNC-SHELL-002-G) : Sensitive flag does not affect Env_Name storage
+OK Test_Build_Returns_Document
+OK Test_Build_Width_Propagated
+OK Test_Build_Has_Usage_Section
+OK Test_Build_Has_Options_Section
+OK Test_Build_Hidden_Section_Excluded
+OK Test_Build_Custom_Section_Order
+OK Test_Render_Non_Empty_Output
+OK Test_Render_Width_Respected
+OK Test_Render_Custom_Renderer_Invoked
+OK Test_Render_Hidden_Section_Absent
+OK Test_Word_Wrap_Wraps_Long_Text
+OK Test_Word_Wrap_Preserves_Short_Text
+OK Test_Pad_Right_Exact_Width
+OK Test_Pad_Right_Already_Width
+OK Test_Measure_Definition_Width_Basic
+OK Test_Measure_Definition_Width_Capped
+OK Test_Render_Definition_List_Aligned
+OK Test_Hide_Section_Excludes_From_Output
+OK Test_Show_Section_Restores_Visibility
+OK Test_Hide_Protected_Usage_Section_Is_Ignored
+OK Test_Hide_Protected_Header_Section_Is_Ignored
+OK Test_Set_Section_Order_Honored
+OK Test_Set_Section_Renderer_Invoked
+OK Test_Clear_Section_Renderer_Restores_Default
+OK Test_Set_Command_Category_Display_Priority
+OK Test_Set_Option_Category_Display_Priority
+OK Test_Generate_Help_Returns_Non_Empty
+OK Test_Generate_Help_Width_Applied
+OK Test_Generate_Help_Custom_Order_Reflected
+OK Test_Generate_Help_Hidden_Section_Absent
+OK Test_Generate_Help_Subcommand
+OK Test_Usage_Line_Starts_With_Program_Name
+OK Test_Usage_Line_With_Path_Starts_With_Program_Name
+OK Test_Authors_Single_Line_Two_Authors
+OK Test_Authors_Empty_No_Authors_Line
+OK Test_Default_Value_Annotation_In_Output
+OK Test_Allowed_Values_Annotation_In_Output
+OK Test_Deprecated_Annotation_In_Output
+OK Test_Negatable_Flag_Syntax_In_Output
+OK Test_Visible_Flag_Default_In_Output
+OK Test_Usage_Line_Lists_Positional_Arguments_In_Order
+OK Test_Positional_Arguments_Render_In_Arguments_Section
+OK Test_Options_Section_Excludes_Positional_Arguments
+OK Test_Required_Variadic_Token_In_Usage_Line
+OK Test_Required_Variadic_Token_Not_Old_Form_In_Usage_Line
+OK Test_Required_Variadic_Token_In_Arguments_Table
+OK Test_Required_Variadic_Token_Not_Old_Form_In_Arguments_Table
+OK Test_Optional_Variadic_Token_Shape
+OK Test_Non_Variadic_Has_No_Ellipsis_In_Usage_Line
+OK Test_Variadic_Option_Ellipsis_In_Options_Table
+OK Test_Variadic_Option_No_Old_Form_In_Options_Table
+OK Test_Deprecated_Text_Precedes_Description_In_Default_Output
+OK Test_All_Five_Annotations_In_Canonical_Order
+OK Test_Default_Options_Format_Config_Returns_Config
+OK Test_Set_Get_Options_Format_Config_Roundtrip
+OK Test_Is_Valid_Options_Format_Config_Valid_Config
+OK Test_Is_Valid_Options_Format_Config_Duplicate_Field_Invalid
+OK Test_Field_Description_Placement_New_Line_In_Output
+OK Test_Annotation_Field_Placement_Left_Is_Invalid
+OK Test_Set_Options_Format_Config_Invalid_Config_Raises
+OK Test_Group_Description_Renders_Between_Title_And_Entries
+OK Test_Group_Description_Blank_Line_Before_Entries
+OK Test_Blank_Line_Between_Groups
+OK Test_Default_Hint_Renders_Like_Default
+OK Test_Multi_Value_Default_Renders_Joined
+OK Test_Default_Hint_In_Env_Section
+OK Test_Default_Hint_Not_Translated
+OK Test_Env_Default_Hint_Precondition
+OK Test_Optional_Value_Placeholder
+OK Test_Optional_Value_Multiple_Ellipsis
+OK Test_Delimiter_Annotation
+OK Test_Delimiter_Annotation_IR_And_Order
+OK Test_Value_Surface_Absent_Renders_As_Before
+OK Test_Generate_Help_Releases_On_Normal_Path
+OK Test_Generate_Help_Releases_On_Raising_Renderer
+OK Test_Render_Releases_Merged_List_On_Normal_Path
+OK Test_Render_Releases_Merged_List_On_Raising_Renderer
+OK Test_Render_Unbuilt_Handle_Assertion
+OK Test_Render_Freed_Handle_Assertion
+OK Handler Captured Argument Access Tests : Create_Argument returns non-null capturable handle
+OK Handler Captured Argument Access Tests : Create_Option returns non-null capturable handle
+OK Handler Captured Argument Access Tests : New_Flag returns non-null capturable handle
+OK Handler Captured Argument Access Tests : Captured argument handle provides typed value access
+OK Handler Captured Argument Access Tests : Captured option handle provides typed value access
+OK Handler Captured Argument Access Tests : Captured flag handle provides Is_Set state access
+OK Handler Captured Argument Access Tests : Handle identity preserved from registration to execution
+OK Handler Captured Argument Access Tests : Handler accesses values via captured handles, not context lookups
+OK FUNC-VCAR-001/002: Callback Contract Tests : Argument_Present_Function accepts not-null Argument_Access
+OK FUNC-VCAR-001/002: Callback Contract Tests : Argument_Value_Function returns String_Type via Argument_Access
+OK FUNC-VCAR-001/002: Callback Contract Tests : Flag_Access presence dispatches correctly via Argument_Access
+OK FUNC-VCAR-001/002: Callback Contract Tests : Present callback returns True for present argument
+OK FUNC-VCAR-001/002: Callback Contract Tests : Present callback returns False for absent argument
+OK FUNC-VCAR-003/006: Captured Handle Storage Tests : Must_Have effect evaluates via Argument_Access (not name)
+OK FUNC-VCAR-003/006: Captured Handle Storage Tests : Must_Have_One effect evaluates via Argument_Access (not name)
+OK FUNC-VCAR-003/006: Captured Handle Storage Tests : Must_Not_Have effect evaluates via Argument_Access (not name)
+OK FUNC-VCAR-003/006: Captured Handle Storage Tests : Get_Referenced_Arguments returns display-label String_Type array
+OK FUNC-VCAR-003/006: Captured Handle Storage Tests : Present condition uses Target field (Argument_Access)
+OK FUNC-VCAR-003/006: Captured Handle Storage Tests : Absent condition uses Target field (Argument_Access)
+OK FUNC-VCAR-003/006: Captured Handle Storage Tests : Effect constructors accept Argument_Access_Array (renamed field)
+OK FUNC-VCAR-004/005: No By-Name Lookup Tests : End-to-end: Present condition + Must_Have effect via captured handles
+OK FUNC-VCAR-004/005: No By-Name Lookup Tests : Validation API is callable with handle-only callbacks (FUNC-VCAR-005)
+OK FUNC-VCAR-004/005: No By-Name Lookup Tests : Condition evaluation dispatches via captured handle identity
+OK FUNC-VCAR-004/005: No By-Name Lookup Tests : Effect evaluation dispatches via captured handle identity
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Must_Have passing rule still passes after migration
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Must_Have failing rule still fails after migration
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Must_Not_Have passing rule still passes after migration
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Must_Not_Have failing rule still fails after migration
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Must_Have_One passing rule still passes after migration
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Condition false => rule succeeds (effect not triggered)
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Fail effect still unconditionally fails
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Logical AND condition semantics preserved
+OK FUNC-VCAR-006: Validation Semantics Preserved Tests : Logical OR effect semantics preserved
+OK FUNC-VCAR-007: New API Only (No String-Name Callbacks) : Condition_Interface callback types accept Argument_Access (FUNC-VCAR-007)
+OK FUNC-VCAR-007: New API Only (No String-Name Callbacks) : Effect_Interface callback types accept Argument_Access (FUNC-VCAR-007)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Empty context has no options (FUNC-ECN-006)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Argument values accessible via captured handle (FUNC-ECN-001/002)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Option values accessible via captured handle (FUNC-ECN-003)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Flag state accessible via captured Flag_Access handle (FUNC-ECN-005)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Get_Option with Local_Priority finds added option (FUNC-ECN-004/011)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Get_Option with Root_Priority finds root-level option (FUNC-ECN-004/011)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Get_Option with Global_Priority finds option (FUNC-ECN-004/011)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Get_Local_Option returns local-level value (FUNC-ECN-011)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Get_Parent_Option returns Not-Found on single-level context (FUNC-ECN-011)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Get_Root_Option returns root-level value (FUNC-ECN-011)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Get_Option_Chain returns all values root-to-leaf (FUNC-ECN-011)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : No new by-name or by-index accessor present (FUNC-ECN-010)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Option semantics preserved via captured-handle path (FUNC-ECN-011)
+OK Execution Context Narrowing Tests (FUNC-ECN-001..011) : Unknown-parameter stream unchanged after ECN (FUNC-ECN-006/011)
+OK Package Shape Tests (FUNC-CS-001, FUNC-CS-002) : Package is a full constrained package, not a thin wrapper
+OK Package Shape Tests (FUNC-CS-001, FUNC-CS-002) : String_Argument type derived from Arguments.Argument
+OK Package Shape Tests (FUNC-CS-001, FUNC-CS-002) : String_Option type derived from Arguments.Option
+OK Package Shape Tests (FUNC-CS-001, FUNC-CS-002) : Multiple generic instantiations are independent
+OK Constructor Coverage Tests (FUNC-CS-003) : Create_Argument with name only
+OK Constructor Coverage Tests (FUNC-CS-003) : Create_Argument carries full metadata
+OK Constructor Coverage Tests (FUNC-CS-003) : Create_Option with long name only
+OK Constructor Coverage Tests (FUNC-CS-003) : Create_Option with long and short name
+OK Constructor Coverage Tests (FUNC-CS-003) : Create_Option with short name only is accepted
+OK Constructor Coverage Tests (FUNC-CS-003) : Create_Option carries full metadata fields
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Create_Argument with single default value
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Create_Argument with default value collection
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Create_Option with single default value
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Create_Option with default value collection
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Value_Count returns 1 when single default is set
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Get_Value returns default string value
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Get_Values returns all stored values
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Get_Value_At returns value at 1-based index
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Multiple Add_Value_From_String calls accumulate values
+OK Default Values And Multi-Value Storage Tests (FUNC-CS-004) : Reset clears typed values and restores defaults
+OK Built-In String Validation Tests (FUNC-CS-005) : Length_At_Least: accepts value meeting minimum
+OK Built-In String Validation Tests (FUNC-CS-005) : Length_At_Least: rejects value below minimum
+OK Built-In String Validation Tests (FUNC-CS-005) : Length_At_Most: accepts value within maximum
+OK Built-In String Validation Tests (FUNC-CS-005) : Length_At_Most: rejects value exceeding maximum
+OK Built-In String Validation Tests (FUNC-CS-005) : Length_In_Range: accepts value in range
+OK Built-In String Validation Tests (FUNC-CS-005) : Length_In_Range: rejects value outside range
+OK Built-In String Validation Tests (FUNC-CS-005) : Require_Non_Empty: rejects empty string
+OK Built-In String Validation Tests (FUNC-CS-005) : Allow_Values: accepts allowed member
+OK Built-In String Validation Tests (FUNC-CS-005) : Allow_Values: rejects non-member
+OK Built-In String Validation Tests (FUNC-CS-005) : Forbid_Values: accepts non-forbidden value
+OK Built-In String Validation Tests (FUNC-CS-005) : Forbid_Values: rejects forbidden value
+OK Built-In String Validation Tests (FUNC-CS-005) : Allow_Only_Characters: accepts value with only allowed characters
+OK Built-In String Validation Tests (FUNC-CS-005) : Allow_Only_Characters: rejects value with disallowed character
+OK Built-In String Validation Tests (FUNC-CS-005) : Alphabetic_Characters helper returns both cases by default
+OK Built-In String Validation Tests (FUNC-CS-005) : Alphanumeric_Characters helper returns lowercase plus digits in case-sensitive mode
+OK Built-In String Validation Tests (FUNC-CS-005) : Forbid_Characters: accepts value without forbidden characters
+OK Built-In String Validation Tests (FUNC-CS-005) : Forbid_Characters: rejects value containing forbidden character
+OK Built-In String Validation Tests (FUNC-CS-005) : Allow_Values: error text lists actual allowed values
+OK Built-In String Validation Tests (FUNC-CS-005) : Allow_Only_Characters: error text lists actual allowed characters
+OK Built-In String Validation Tests (FUNC-CS-005) : Allow_Only_Characters: error text uses semantic name for recognized character sets
+OK Built-In String Validation Tests (FUNC-CS-005) : Allow_Only_Characters: error text combines semantic names with extra literal characters
+OK Built-In String Validation Tests (FUNC-CS-005) : Forbid_Characters: error text lists actual forbidden characters
+OK Built-In String Validation Tests (FUNC-CS-005) : Require_Prefix: accepts value with required prefix
+OK Built-In String Validation Tests (FUNC-CS-005) : Require_Prefix: rejects value missing required prefix
+OK Built-In String Validation Tests (FUNC-CS-005) : Require_Suffix: accepts value with required suffix
+OK Built-In String Validation Tests (FUNC-CS-005) : Require_Suffix: rejects value missing required suffix
+OK Built-In String Validation Tests (FUNC-CS-005) : Require_Substring: accepts value containing substring
+OK Built-In String Validation Tests (FUNC-CS-005) : Require_Substring: rejects value missing substring
+OK Regex Absence And Custom Validator Path (FUNC-CS-006) : Package has no built-in Matches_Regex / Pattern subprogram
+OK Regex Absence And Custom Validator Path (FUNC-CS-006) : Regex-style validation works through custom Add_Validator
+OK Validator Registration And Order Tests (FUNC-CS-007) : Instance validator: accepts value that passes
+OK Validator Registration And Order Tests (FUNC-CS-007) : Instance validator: rejects value that fails
+OK Validator Registration And Order Tests (FUNC-CS-007) : Multiple instance validators applied in registration order
+OK Validator Registration And Order Tests (FUNC-CS-007) : Type-level validator: accepts valid value
+OK Validator Registration And Order Tests (FUNC-CS-007) : Type-level validator: rejects invalid value
+OK Validator Registration And Order Tests (FUNC-CS-007) : Validation order: built-in, then type-level, then instance
+OK Constraint Builder API Tests (FUNC-CS-008) : Constraints function returns a Constraint_Builder
+OK Constraint Builder API Tests (FUNC-CS-008) : Constraint_Builder.Equals produces a condition reference
+OK Constraint Builder API Tests (FUNC-CS-008) : Constraint_Builder.Not_Equals produces a condition reference
+OK Constraint Builder API Tests (FUNC-CS-008) : Constraint_Builder.One_Of and Not_One_Of produce condition references
+OK Constraint Builder API Tests (FUNC-CS-008) : Constraint_Builder length conditions produce condition references
+OK Constraint Builder API Tests (FUNC-CS-008) : Constraint_Builder prefix/suffix/contains produce condition references
+OK Constraint Builder API Tests (FUNC-CS-008) : Constraint_Builder character-set conditions produce condition references
+OK Constraint Builder API Tests (FUNC-CS-008) : Constraint_Builder has no Matches or Matches_Regex operation
+OK Relationship Helpers API Tests (FUNC-CS-009) : When_Value_Requires produces Typed_Rule
+OK Relationship Helpers API Tests (FUNC-CS-009) : When_Value_Forbids produces Typed_Rule
+OK Relationship Helpers API Tests (FUNC-CS-009) : When_Not_Value_Requires/Forbids produce Typed_Rule
+OK Relationship Helpers API Tests (FUNC-CS-009) : When_One_Of_Requires/Forbids produce Typed_Rule
+OK Relationship Helpers API Tests (FUNC-CS-009) : When_Length_* helpers produce Typed_Rule
+OK Relationship Helpers API Tests (FUNC-CS-009) : When_Starts_With_Requires/Forbids produce Typed_Rule
+OK Relationship Helpers API Tests (FUNC-CS-009) : When_Ends_With_Requires/Forbids produce Typed_Rule
+OK Relationship Helpers API Tests (FUNC-CS-009) : When_Contains_Requires/Forbids produce Typed_Rule
+OK Captured-Handle-Only Access Tests (FUNC-CS-010) : Typed value access requires captured Argument_Access handle
+OK Captured-Handle-Only Access Tests (FUNC-CS-010) : Has_Typed_Value reflects internal typed string store
+OK Help Text Description Tests (FUNC-CS-011) : Get_Allowed_Values_Description is non-empty when constraints are active
+OK Help Text Description Tests (FUNC-CS-011) : Get_Allowed_Values_Description reflects length bounds
+OK Help Text Description Tests (FUNC-CS-011) : Get_Allowed_Values_Description uses semantic names for recognized character sets
+OK Help Text Description Tests (FUNC-CS-011) : Get_Allowed_Values_Description combines semantic names with extra literal characters
+OK Help Text Description Tests (FUNC-CS-011) : Get_Default_Value_As_String returns the default string
+OK Help Text Description Tests (FUNC-CS-011) : Get_Default_Value_As_String is empty when no default set
+OK Test_Help_Layout_Constants
+OK Test_Help_String_Defaults
+OK Test_Error_Threshold_Constants
+OK Test_Error_String_Defaults
+OK Test_Completion_Defaults
+OK Test_Builtin_Command_Defaults
+OK Test_Config_Default_Initialization
+OK Test_Config_Function_Pointer_Override
+OK Test_Exit_Codes
+OK Test_Hook_Point_Name_Count
+OK Test_Hook_Point_Name_On_Initialize
+OK Test_Hook_Point_Name_On_Pre_Parse
+OK Test_Hook_Point_Name_On_Post_Parse
+OK Test_Hook_Point_Name_On_Validation_Success
+OK Test_Hook_Point_Name_On_Validation_Failure
+OK Test_Hook_Point_Name_On_Command_Not_Found
+OK Test_Hook_Point_Name_On_Parse_Error
+OK Test_Hook_Point_Name_On_Pre_Handler
+OK Test_Hook_Point_Name_On_Post_Handler
+OK Test_Hook_Point_Name_On_Finalize
+OK Test_Get_Hook_Point_Count
+OK Test_Hook_Point_Name_Pipeline_Order
+OK Test_Hook_Result_Continue
+OK Test_Hook_Result_Short_Circuit
+OK Test_Hook_Result_Error
+OK Test_Hook_Result_Enumerations
+OK Test_Hook_Context_Empty
+OK Test_Hook_Context_Insert_And_Retrieve
+OK Test_Hook_Context_Equal_By_Key
+OK Test_Register_Hook_In_Vector_Increments_Count
+OK Test_Register_Global_Hook_In_Vector_Increments_Count
+OK Test_Hook_Count_Empty_Vector
+OK Test_Multiple_Hooks_Same_Point
+OK Test_Hooks_Different_Points_Counted_Separately
+OK Test_Is_Global_Hook_Registered_True
+OK Test_Is_Global_Hook_Registered_False_For_Per_Command
+OK Test_Hook_Priority_Ordering
+OK Test_Hook_Registration_Order_Tiebreaking
+OK Test_Global_Before_Per_Command_Same_Priority
+OK Test_Lifecycle_Stops_On_Error
+OK Test_Lifecycle_Stops_On_Short_Circuit
+OK Test_Event_Runs_All_Hooks
+OK Test_Guaranteed_Stops_Only_On_Error
+OK Test_On_Initialize_Descriptor_Category
+OK Test_On_Finalize_Descriptor_Category
+OK Test_On_Initialize_Descriptor_No_Error
+OK Test_On_Finalize_Descriptor_Runs_On_Error
+OK Test_On_Pre_Parse_Receives_Raw_Args
+OK Test_Error_Points_Are_Event_Category
+OK Test_Lifecycle_Points_Category
+OK Test_Hooks_Equal_Compares_Access_Field
+OK Test_Hook_Vector_Is_Formal_Container
+OK Test_Hook_Context_Is_Formal_Container
+OK Test_Pre_Run_Hook_Subtype_Exists
+OK Test_Post_Run_Hook_Subtype_Exists
+OK Test_Hook_Rejection_On_Initialize
+OK Test_Hook_Rejection_On_Pre_Parse_Prints_Message
+OK Test_Hook_Rejection_On_Post_Parse
+OK Test_Hook_Rejection_On_Validation_Success
+OK Test_Hook_Rejection_On_Pre_Handler
+OK Test_Hook_Rejection_On_Post_Handler
+OK Test_Hook_Rejection_Sysexits_Is_78
+OK Test_Hook_Rejection_Short_Circuit_No_Message
+OK Test_Hook_Short_Circuit_Pre_Handler_Proceeds
+OK Test_Explicit_78_Then_Hook_Still_Exits_78
+OK Test_Explicit_64_Then_Usage_Still_Exits_64
+OK Test_Style_Switch_Usage_And_Hook_Codes
+OK Test_Subcommand_Sysexits_Usage_Exits_64
+OK Test_Subcommand_Sysexits_Hook_Rejection_Exits_78
+OK Test_Pre_Parse_Hook_Rejection_Uses_Root_Code
+OK Test_Root_Sysexits_Subcommand_Plain_Usage_Exits_2
+OK Test_Hook_Context_Shared_Per_Point
+OK Test_Legacy_And_Named_Hooks_Compose_By_Priority
+OK Test_Named_Short_Circuit_Stops_Merged_Chain
+OK Test_Mixed_Priorities_Stable
+OK Test_Hook_Error_Without_Message_Rejects_Run
+OK Test_Subcommand_On_Initialize_Scope
+OK Test_Natural_Last_Priority_Does_Not_Overflow
+OK Test_Short_Circuit_Pre_Parse_Prints_Generic
+OK Test_Short_Circuit_Post_Parse_Prints_Hook_Message
+OK Test_Short_Circuit_Validation_Success_Prints_Generic
+OK Test_Total_Hook_Capacity_Contract
+OK Test_Event_Hook_Error_Warns_And_Continues
+OK Test_Finalize_Hook_Error_Warns
+OK Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv
+OK Test_Add_Prerequisite_Registers_In_Order
+OK Test_Prerequisites_Are_Associated_With_Specific_Commands
+OK Test_Metadata_Prerequisite_Builders
+OK Test_Filesystem_Prerequisite_Builders
+OK Test_Environment_Prerequisite_Builders
+OK Test_Predicate_Prerequisite_Builder
+OK Test_Prerequisite_Equality_Compares_Payload
+OK Test_Satisfied_Evaluation_Rejects_Failure_Accessors
+OK Test_Evaluate_All_Uses_Registration_Order
+OK Test_Evaluate_All_Short_Circuits_On_Failure
+OK Test_Custom_Failure_Message_Is_Reported
+OK Test_Default_Failure_Message_Is_Informative
+OK Test_Execution_Prerequisite_Failure_Stops_Pre_Hooks_And_Handler
+OK Test_Phase_Order_Places_Prerequisites_Between_Validation_And_Pre_Hooks
+OK Test_Pre_Prerequisite_Middleware_Can_Bypass_Checks
+OK Test_Spark_Compatible_Predicate_Is_Represented
+OK Test_Integer_Env_Factory_Returns_Handle
+OK Test_Float_Env_Factory_Returns_Handle
+OK Test_Fixed_Point_Env_Factory_Returns_Handle
+OK Test_Modular_Env_Factory_Returns_Handle
+OK Test_Enumeration_Env_Factory_Returns_Handle
+OK Test_String_Env_Factory_Returns_Handle
+OK Test_Boolean_Value_Mode_Factory_Returns_Handle
+OK Test_Boolean_Presence_Mode_Factory_Returns_Handle
+OK Test_Integer_Env_Var_Class_Membership
+OK Test_String_Env_Var_Get_Env_Name
+OK Test_Env_Var_Factory_Sets_Env_Explicit
+OK Test_Required_Single_Arity_Registration
+OK Test_Optional_Single_Arity_Registration
+OK Test_One_Or_More_Arity_Registration
+OK Test_Zero_Or_More_Arity_Registration
+OK Test_In_Range_Arity_Registration
+OK Test_Mandatory_With_Default_Violates_Precondition
+OK Test_Add_Environment_Variable_Accepted
+OK Test_Over_64_Entities_Registered_Without_Raise
+OK Test_Entity_Registration_Order_Preserved
+OK Test_Alias_Registration_Accepted
+OK Test_Case_Differing_Alias_Same_Value_Is_No_Op
+OK Test_Alias_Conflict_Different_Value_Violates_Pre
+OK Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002) : Integer env var is in Environment_Variable'Class
+OK Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002) : Enumeration env var is in Environment_Variable'Class
+OK Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002) : Float env var is in Environment_Variable'Class
+OK Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002) : Fixed-point env var is in Environment_Variable'Class
+OK Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002) : Modular env var is in Environment_Variable'Class
+OK Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002) : Boolean value-mode env var is in Environment_Variable'Class
+OK Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002) : Boolean presence-mode env var is in Environment_Variable'Class
+OK Type Hierarchy Tests (FUNC-ENV-001, FUNC-ENV-002) : Env var entity is compatible with Argument_Access
+OK Factory Metadata Tests (FUNC-ENV-002) : Factory: Name parameter stored and retrievable
+OK Factory Metadata Tests (FUNC-ENV-002) : Factory: Description parameter stored and retrievable
+OK Factory Metadata Tests (FUNC-ENV-002) : Factory: Env_Is_Explicit is True on created entity
+OK Factory Metadata Tests (FUNC-ENV-002) : Factory: Hidden defaults to False
+OK Factory Metadata Tests (FUNC-ENV-002) : Factory: Hidden => True is stored
+OK Factory Metadata Tests (FUNC-ENV-002) : Factory: Sensitive defaults to False
+OK Factory Metadata Tests (FUNC-ENV-002) : Factory: Sensitive => True is stored
+OK Factory Metadata Tests (FUNC-ENV-002) : Factory: Group_ID is stored
+OK Value Binding Tests (FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-006) : Value: Is_Set returns False before any binding
+OK Value Binding Tests (FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-006) : Value: Add_Value_From_String causes Is_Set = True
+OK Value Binding Tests (FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-006) : Value: typed integer value matches bound string
+OK Value Binding Tests (FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-006) : Value: Has_Value returns True when default is configured
+OK Value Binding Tests (FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-006) : Value: Get_Value_Source returns Unset before binding
+OK Value Binding Tests (FUNC-ENV-003, FUNC-ENV-004, FUNC-ENV-006) : Value: Get_Value_Source reflects Set_Value_Source call
+OK Arity Semantics Tests (FUNC-ENV-005) : Arity: Required_Single_Arity has Minimum_Required = 1
+OK Arity Semantics Tests (FUNC-ENV-005) : Arity: Optional_Single_Arity has Minimum_Required = 0
+OK Arity Semantics Tests (FUNC-ENV-005) : Arity: One_Or_More arity accepted by factory
+OK Arity Semantics Tests (FUNC-ENV-005) : Arity: Zero_Or_More arity accepted by factory
+OK Arity Semantics Tests (FUNC-ENV-005) : Arity: Get_Arity returns the Arity_In value configured at creation
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool value-mode: entity is in Environment_Variable'Class
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool presence-mode: entity is Boolean_Presence_Environment_Variable
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool presence-mode: Get_Presence_Means returns True when set
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool presence-mode: Get_Presence_Means returns False when set
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool value-mode: 'true' parses to True
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool value-mode: '1' parses to True when numeric enabled
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool value-mode: 'yes' parses to True when yes-no enabled
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool value-mode: '0' parses to False when numeric enabled
+OK Boolean Mode Tests (FUNC-ENV-007) : Bool value-mode: '1' rejected when Enable_Numeric => False
+OK Multi-Value Tests (FUNC-ENV-009) : Multi-value: variadic int entity accumulates values
+OK Multi-Value Tests (FUNC-ENV-009) : Multi-value: variadic enum entity preserves binding order
+OK Help Section Tests (FUNC-ENV-010) : Help: Get_Env_Section_In_Help returns False by default
+OK Help Section Tests (FUNC-ENV-010) : Help: Get_Env_Section_In_Help returns True after Set (True)
+OK Help Section Tests (FUNC-ENV-010) : Help: Get_Env_Section_In_Help reflects Set (False)
+OK Sensitive Tests (FUNC-ENV-011) : Sensitive: Is_Sensitive defaults to False
+OK Sensitive Tests (FUNC-ENV-011) : Sensitive: Is_Sensitive = True when Sensitive => True in factory
+OK Sensitive Tests (FUNC-ENV-011) : Sensitive: Is_Sensitive = True after Set_Sensitive (True)
+OK Constraint Group Tests (FUNC-ENV-012) : Group: Group_ID is empty by default
+OK Constraint Group Tests (FUNC-ENV-012) : Group: Group_ID stored when passed to factory
+OK Constraint Group Tests (FUNC-ENV-012) : Group: Group_ID updated via Set_Group_ID setter
+OK Registration Order Tests (FUNC-ENV-013) : Registration: count is zero before any Add_Environment_Variable
+OK Registration Order Tests (FUNC-ENV-013) : Registration: count increments after each Add_Environment_Variable
+OK Registration Order Tests (FUNC-ENV-013) : Registration: Get_Env_Entity returns entity at correct index
+OK Registration Order Tests (FUNC-ENV-013) : Registration: Get_Env_Entity preserves declaration order
+OK Registration Order Tests (FUNC-ENV-013) : Registration: 65 entities accepted without error
+OK Alias Resolution Tests (FUNC-CE-001) : Alias: Add_Alias_For completes without raising
+OK Alias Resolution Tests (FUNC-CE-001) : Alias: registered alias resolves to correct enum value
+OK Alias Resolution Tests (FUNC-CE-001) : Alias: multiple aliases for same value all resolve correctly
+OK Alias Resolution Tests (FUNC-CE-001) : Alias: alias lookup is case-insensitive
+OK Alias Resolution Tests (FUNC-CE-001) : Alias: canonical Ada image still resolves after alias is registered
+OK Alias Resolution Tests (FUNC-CE-001) : Alias: alias registered in Enum_A does not affect Enum_B
+OK Alias Resolution Tests (FUNC-CE-001) : Alias: custom alias on Bool_Enums resolves to Boolean
+OK Alias Resolution Tests (FUNC-CE-001) : Alias: alias registered via env var entity resolves in Add_Value_From_String
+OK Enum Value Description Tests (FUNC-CE-002) : Description: Description_Of is Empty_String when none registered
+OK Enum Value Description Tests (FUNC-CE-002) : Description: Set_Value_Description then Description_Of returns exact text
+OK Enum Value Description Tests (FUNC-CE-002) : Description: re-setting the same value replaces the description
+OK Enum Value Description Tests (FUNC-CE-002) : Description: Clear_Value_Description removes the description
+OK Enum Value Description Tests (FUNC-CE-002) : Description: Reset_Descriptions clears every registered description
+OK Enum Value Description Tests (FUNC-CE-002) : Description: descriptions do not affect parsing/validation
+OK Enum Value Description Tests (FUNC-CE-002) : Description: description and representation facets are independent
+OK Enum Value Description Tests (FUNC-CE-002) : Description: Get_Allowed_Values_Detailed is empty when no descriptions
+OK Enum Value Description Tests (FUNC-CE-002) : Description: Get_Allowed_Values_Detailed carries labels + descriptions in order
+OK Enum Value Description Tests (FUNC-CE-002) : Description: descriptions shared across option and argument entities
+OK Test_Descriptions_Appear_In_Pipeline_Help
+OK Test_All_Labels_Appear_In_Pipeline_Help
+OK Test_No_Descriptions_Single_Line_Fallback
+OK Test_Make_Found_Empty_Values
+OK Test_Make_Found_Multi_Value
+OK Test_Make_Found_Sensitive_True
+OK Test_Make_Found_Sensitive_False
+OK Test_Make_Found_Single_Value
+OK Test_Make_Absent_Status
+OK Test_Make_Skipped_Status
+OK Test_Inspectors_Mutually_Exclusive
+OK Test_Make_Failed_Error_Round_Trip
+OK Test_Empty_Path_Length_Zero
+OK Test_Append_Segment_Grows_Length
+OK Test_Segment_Preserves_Order
+OK Test_Empty_Values_Length_Zero
+OK Test_Append_Grows_Length
+OK Test_Element_Preserves_Order
+OK Test_Register_Three_Providers
+OK Test_Stub_Provider_Name
+OK Test_Stub_Provider_Lookup_Found
+OK Test_String_Default_Count_And_Value
+OK Test_Integer_Default_Count_And_Value
+OK Test_Enumeration_Default_Count_And_Value
+OK Test_No_Default_Count_Zero
+OK Test_Provider_Value_When_Otherwise_Unset
+OK Test_Provider_Beats_Default
+OK Test_Skipped_And_Absent_Fall_Through
+OK Test_First_Found_Wins_No_Merge
+OK Test_Failed_Provider_Does_Not_Abort
+OK 003-F AC1: Repeatable delimited elements split
+OK 003-F AC2: Single exactly 2, 'a,b,c' arity error names the provider
+OK 003-F AC3: no delimiter, one value 'a,b'
+OK Test_Empty_Tokens_Length_Zero
+OK Test_Token_Vector_Append_Grows
+OK Test_Token_Vector_Element_Order
+OK Test_Empty_Entries_Length_Zero
+OK Test_Entries_Append_Round_Trip
+OK Test_Make_Found_Round_Trip
+OK Test_Make_Absent_Status
+OK Test_Make_Failed_Error_Round_Trip
+OK Test_Result_Success
+OK Test_Result_Failure_Round_Trip
+OK Test_Static_Make_Name
+OK Test_Static_Lookup_Empty_Absent
+OK Test_File_Create_Calls_Load
+OK Test_File_Name_Format
+OK Test_Stub_Provider_Name_And_Lookup
+OK Test_Enable_Shortcuts_Idempotent
+OK Test_Register_Shortcut_Provider_Success
+OK Test_Add_Empty_Token_Failure
+OK Test_Add_Empty_Expansion_Failure
+OK Test_Remove_Unknown_Token_Failure
+OK Test_Bind_Shortcuts_Basic_Expansion
+OK Test_Bind_Shortcuts_First_Found_Wins
+OK Test_Bind_Shortcuts_Failed_Provider_Continues
+OK Test_Register_Collides_With_Subcommand_Name
+OK Test_Register_Collides_With_Alias
+OK Test_Register_Collides_With_Earlier_Provider
+OK Test_File_Add_Persists_Via_Save
+OK Test_File_Add_Rollback_On_Save_Failure
+OK Test_Register_Builtin_Adds_Subcommands
+OK Test_Static_Add_Replaces_Duplicate
+OK Unicode Help Renderer Tests : U+2026 ellipsis bytes survive Renderer.Render
+OK Unicode Help Renderer Tests : Emoji ZWJ sequence bytes survive Renderer.Render
+OK Unicode Help Renderer Tests : Renderer.Render returns non-empty output for Unicode input
+OK Unicode Error Formatter Tests : U+2026 and emoji ZWJ bytes survive Format_Error
+OK Unicode Error Formatter Tests : U+2026 and emoji ZWJ bytes survive Format_Error_Color
+OK Unicode Error Formatter Tests : Format_Error_Color still emits ANSI escapes (gate intact)
+OK Unicode Completion Script Tests : U+2026 bytes survive Generate_Script (Bash)
+OK Unicode Completion Script Tests : Emoji ZWJ bytes survive Generate_Script (Bash)
+OK Unicode Completion Script Tests : Generate_Script (Bash) returns non-empty output
+OK Command Exit Code Declaration (REQ-EXIT-002/003) : Make_Command: exit code count defaults to 0
+OK Command Exit Code Declaration (REQ-EXIT-002/003) : Add_Exit_Code: appends distinct codes
+OK Command Exit Code Declaration (REQ-EXIT-002/003) : Add_Exit_Code: redeclared code replaces description (last-write-wins)
+OK Command Exit Code Declaration (REQ-EXIT-002/003) : Has_Exit_Code: False before Add, True after
+OK Command Exit Code Declaration (REQ-EXIT-002/003) : Get_Exit_Code_Entry: index access returns stored entry
+OK Command Exit Code Declaration (REQ-EXIT-002/003) : Defaults constants reused: Exit_Success = 0, Exit_Usage_Error = 2
+OK Exit Code Style Bundles (REQ-EXIT-004) : Style_Plain: installs conventional 0/1/2/3/4
+OK Exit Code Style Bundles (REQ-EXIT-004) : Style_Sysexits: installs BSD sysexits 64..78
+OK Exit Code Style Bundles (REQ-EXIT-004) : Style_None: clears bundle entries, keeps explicit ones
+OK Exit Code Style Bundles (REQ-EXIT-004) : Explicit Add after bundle overrides the bundle description
+OK Exit Code Style Bundles (REQ-EXIT-004) : Explicit declarations survive later style changes
+OK Root Command Exit Code Declarations (REQ-EXIT-002/004/005) : Root Add_Exit_Code: stored and retrievable
+OK Root Command Exit Code Declarations (REQ-EXIT-002/004/005) : Get_Exit_Codes: ascending by code regardless of declaration order
+OK Root Command Exit Code Declarations (REQ-EXIT-002/004/005) : Root Add_Exit_Code with Command_Id: declares on the subcommand
+OK Root Command Exit Code Declarations (REQ-EXIT-002/004/005) : REQ-EXIT-005: root codes are NOT inherited by subcommand help surface
+OK Root Command Exit Code Declarations (REQ-EXIT-002/004/005) : Root Set_Exit_Code_Style: bundle installed via root API
+OK Help IR Exit Code Section (REQ-EXIT-005/006) : Build_Help_Document: contains Section_Exit_Codes when codes are declared
+OK Help IR Exit Code Section (REQ-EXIT-005/006) : Section_Exit_Codes content: ascending by code
+OK Help IR Exit Code Section (REQ-EXIT-005/006) : Build_Help_Document: no Section_Exit_Codes when nothing declared
+OK Help IR Exit Code Section (REQ-EXIT-005/006) : Subcommand help shows only its own declared codes
+OK Terminal Renderer Exit Status Section (REQ-EXIT-007) : Renderer emits an 'Exit status:' section heading
+OK Terminal Renderer Exit Status Section (REQ-EXIT-007) : Renderer lists codes as deterministic 'code  description' lines
+OK Runtime Exit Code Round-Trip (REQ-EXIT-008) : Execution engine propagates the declared code requested by the handler
+OK Reserved Framework-Class Exit Codes (llr_7_exit_codes.16) : Is_Reserved_Exit_Code: 2/3/4/64/78 reserved, 0/1/70 free
+OK Reserved Framework-Class Exit Codes (llr_7_exit_codes.16) : Status overload: 2/3/4 Rejected_Reserved, 0/1/70/5 Declared
+OK Reserved Framework-Class Exit Codes (llr_7_exit_codes.16) : Status overload under Style_Sysexits: 64/78 Rejected_Reserved
+OK Reserved Framework-Class Exit Codes (llr_7_exit_codes.16) : Get_Exit_Code_Style: default None, tracks Plain/Sysexits/None
+OK Reserved Framework-Class Exit Codes (llr_7_exit_codes.16) : Status overload: a full table reports Rejected_Capacity for a new code, Declared for a redeclaration
+OK Command Topic Surface (REQ-TOPIC-002/003) : Mode_Topic is a distinct Command_Mode literal
+OK Command Topic Surface (REQ-TOPIC-002/003) : Is_Topic_Mode True for Make_Topic, False elsewhere
+OK Command Topic Surface (REQ-TOPIC-002/003) : Make_Topic postconditions: name, both descriptions, mode
+OK Command Topic Surface (REQ-TOPIC-002/003) : Make_Topic defaults: empty short and long descriptions
+OK Topic Handler Attachment Prevention (REQ-TOPIC-003) : Add_Subcommand with non-null handler on a topic is rejected
+OK Topic Handler Attachment Prevention (REQ-TOPIC-003) : Add_Subcommand with null handler registers the topic
+OK Topic Handler Attachment Prevention (REQ-TOPIC-003) : Set_Handler on a registered topic is rejected
+OK Topic Handler Attachment Prevention (REQ-TOPIC-003) : Nested Add_Subcommand with handler on a topic is rejected
+OK Dispatch Bypass via Run(Argv) (REQ-TOPIC-004/009) : Run dispatches a topic and reports Exit_Success
+OK Dispatch Bypass via Run(Argv) (REQ-TOPIC-004/009) : Topic dispatch invokes no hooks (pre-handler and finalize)
+OK Dispatch Bypass via Run(Argv) (REQ-TOPIC-004/009) : REQ-TOPIC-009: handler-less leaf yields diagnostic
+OK Dispatch Bypass via Run(Argv) (REQ-TOPIC-004/009) : REQ-TOPIC-009: bare group stays help + Exit_Success
+OK Dispatch Bypass via Run(Argv) (REQ-TOPIC-004/009) : REQ-TOPIC-009: a topic never triggers that diagnostic
+OK Help IR Topics Section (REQ-TOPIC-005) : Build_Help_Document: Section_Topics when a topic exists
+OK Help IR Topics Section (REQ-TOPIC-005) : Section_Topics entries: (name, short description) list
+OK Help IR Topics Section (REQ-TOPIC-005) : Section_Topics lists topics in registration order
+OK Help IR Topics Section (REQ-TOPIC-005) : Default order: Topics right after Subcommands
+OK Help IR Topics Section (REQ-TOPIC-005) : Build_Help_Document: no Section_Topics when no topic exists
+OK Help IR Topics Section (REQ-TOPIC-005) : Hidden topics are excluded from Section_Topics
+OK Help IR Topics Section (REQ-TOPIC-005) : Set_Section_Order / Hide_Section accept Section_Topics
+OK Terminal Renderer Topics Section (REQ-TOPIC-006) : Rendered help contains a 'Topics:' heading with entries
+OK Terminal Renderer Topics Section (REQ-TOPIC-006) : Topics listed in their own section after Commands
+OK Terminal Renderer Topics Section (REQ-TOPIC-006) : No topics = no 'Topics:' section in rendered help
+OK Terminal Renderer Topics Section (REQ-TOPIC-006) : Terminal rendering carries no '[topic]' marker decoration
+OK Terminal Renderer Topics Section (REQ-TOPIC-006) : Defaults: Title_Topics_Default / Config.Title_Topics wired
+OK Built-in Help Routing (REQ-TOPIC-007) : app help <topic> routes to the long description (success)
+OK Built-in Help Routing (REQ-TOPIC-007) : app help <normal-command> keeps existing behaviour (success)
+OK Built-in Help Routing (REQ-TOPIC-007) : app help <unknown> keeps the unknown diagnostic (failure)
+OK Built-in Help Routing (REQ-TOPIC-007) : app help <topic> raises no missing-handler diagnostic
+OK Completion Topics Annotation (REQ-TOPIC-008) : Completions include the topic ('(topic)' marker)
+OK Completion Topics Annotation (REQ-TOPIC-008) : Prefix filtering applies to topics like subcommands
+OK Completion Topics Annotation (REQ-TOPIC-008) : Completions without topics carry no annotation
+OK Document Envelope (REQ-IRJSON-002) : Envelope: opencli/schema/info/command in fixed order
+OK Document Envelope (REQ-IRJSON-002) : Info block: title/summary/version; nothing fabricated
+OK Command-Node Field Mapping (REQ-IRJSON-003) : Command nodes: name, x-aclida-long-description, aliases, etc.
+OK Command-Node Field Mapping (REQ-IRJSON-003) : x-aclida-parsing-mode: direct/hybrid/topic, normal omitted
+OK Command-Node Field Mapping (REQ-IRJSON-003) : commands[] recurses in registration order (no re-sorting)
+OK exitCodes Facet (REQ-IRJSON-004) : exitCodes: declaration order, numeric code, omitted when none
+OK x-aclida-category Facet (REQ-IRJSON-005) : Command category on its own node; no roll-up; uncategorized omitted
+OK x-aclida-category Facet (REQ-IRJSON-005) : Feed option category under a per-option x-aclida-category key
+OK Environment Binding Facet (REQ-IRJSON-006) : Env bindings: explicit name, derived name, no roll-up
+OK Environment Binding Facet (REQ-IRJSON-006) : Options with no binding carry no env keys (effective names only)
+OK x-aclida Namespace Facets (REQ-IRJSON-007, D3) : Topics: x-aclida-parsing-mode topic; no plain topic key
+OK x-aclida Namespace Facets (REQ-IRJSON-007, D3) : x-aclida-unknown-params on explicit override only
+OK x-aclida Namespace Facets (REQ-IRJSON-007, D3) : Registry Option_Def entries still emit (nothing dropped)
+OK Self-Exclusion and Feed Counts (REQ-IRJSON-008/-001) : Excluded captured Id skipped; registry-only form emits it
+OK Self-Exclusion and Feed Counts (REQ-IRJSON-008/-001) : Add_Dump_Arg / Add_Excluded_Command maintain the feed counts
+OK To_Json_String Escaping and Normalization (REQ-IRJSON-009) : Identity for printable ASCII; quote and backslash structural escapes
+OK To_Json_String Escaping and Normalization (REQ-IRJSON-009) : Control chars: \\n \\t \\r \\b \\f; other cp < 0x20 as \\uXXXX
+OK To_Json_String Escaping and Normalization (REQ-IRJSON-009) : Non-ASCII normalized to lowercase \\uXXXX (surrogate pairs too)
+OK Structural Validity, Golden Pinning (REQ-IRJSON-010/-001) : Every emitted document is structurally balanced JSON
+OK Structural Validity, Golden Pinning (REQ-IRJSON-010/-001) : Golden: two-command registry dumps byte-identically (all backends)
+OK Structural Validity, Golden Pinning (REQ-IRJSON-010/-001) : Mutating the registry must not shift unrelated document bytes
+OK Structural Validity, Golden Pinning (REQ-IRJSON-010/-001) : Registry-only overload equals the empty-feed Dump_Input form
+OK End-to-End __dump-registry (REQ-IRJSON-008) : Run with argv __dump-registry dispatches the builtin and exits 0
+OK End-to-End __dump-registry (REQ-IRJSON-008) : The builtin is registered HIDDEN and stays out of help sections
+OK End-to-End __dump-registry (REQ-IRJSON-008) : A hidden dump-like command never reaches completion candidates
+OK End-to-End __dump-registry (REQ-IRJSON-008) : Minimal dump: envelope present, empty facets omitted
+OK Option Value Surface Facets (REQ-IRJSON-018) : 018-AC1: optional-value holder required=false + implicit value
+OK Option Value Surface Facets (REQ-IRJSON-018) : 018-AC2: delimiter, alternatives and word-capture members
+OK Option Value Surface Facets (REQ-IRJSON-018) : 018: member order inside the value holder
+OK Option Value Surface Facets (REQ-IRJSON-018) : 018-AC3: x-aclida-default-hint on options, never with x-aclida-default
+OK Option Value Surface Facets (REQ-IRJSON-018) : 018: x-aclida-default-hint on standalone environment entities
+OK Option Value Surface Facets (REQ-IRJSON-018) : 018: positional objects carry none of the value surface members
+OK Option Value Surface Facets (REQ-IRJSON-018) : 018: the holder arity carries the real per-occurrence minimum
+OK Dump facts match the runtime and the help : A bounded positional keeps its declared maximum; unbounded omits it
+OK Dump facts match the runtime and the help : A positional registered through Add_Option is never dumped as an option
+OK Dump facts match the runtime and the help : The built-in --version flag is dumped on the root, like --help
+OK Dump facts match the runtime and the help : x-aclida-allowed stays; per-value details live in x-aclida-type.values
+OK Dump facts match the runtime and the help : a positional env binding is on the positional (no roll-up)
+OK Dump facts match the runtime and the help : A negative exit code is emitted as a negative number
+OK Dump facts match the runtime and the help : A flag declared Hide_Default_Value carries no x-aclida-default
+OK Dump facts match the runtime and the help : x-aclida-environments is emitted on the root node only
+OK Dump facts match the runtime and the help : A categorized command carries its own x-aclida-category
+OK x-aclida-authors Facet (REQ-IRJSON-011) : Authors present: facet inside info, registration order, pinned layout
+OK x-aclida-authors Facet (REQ-IRJSON-011) : Zero authors: facet omitted entirely, golden bytes untouched
+OK x-aclida-authors Facet (REQ-IRJSON-011) : Author escaping: \\uXXXX, To_Json_String identity, surrogates
+OK x-aclida-authors Facet (REQ-IRJSON-011) : Root-only: exactly one occurrence, never inside subcommand nodes
+OK x-aclida-authors Facet (REQ-IRJSON-011) : Fed order equals Get_Authors order (Set_Authors/Add_Author)
+OK x-aclida-authors Facet (REQ-IRJSON-011) : Adding authors changes only the info block bytes
+OK Command IR dialect aclida-2 (ADR-0033) : info: epilogue, parser settings, providers, shortcuts, hooks
+OK Command IR dialect aclida-2 (ADR-0033) : root metadata, built-in commands and options, --help once
+OK Command IR dialect aclida-2 (ADR-0033) : x-aclida-type of every kind, acceptedValues, flags untyped
+OK Command IR dialect aclida-2 (ADR-0033) : defaults string/array/empty, unbounded arity, positional facets
+OK Command IR dialect aclida-2 (ADR-0033) : x-aclida-environments entry shape
+OK Command IR dialect aclida-2 (ADR-0033) : x-aclida-constraints: relationships, value-driven, rule, references
+OK Command IR dialect aclida-2 (ADR-0033) : per-command unknown-params / collected-argument-warning overrides
+OK Command IR dialect aclida-2 (ADR-0033) : hook scope marker, positional group / env allow-empty, unnamed predicate, precedence, conventions
+OK Env Prefix Runtime Binding: Values and Precedence (REQ-ENVPREF-001) : Prefix + env var present + option absent from argv: binds, Value_Source = Environment
+OK Env Prefix Runtime Binding: Values and Precedence (REQ-ENVPREF-001) : CLI value wins over env value; Value_Source = CLI
+OK Env Prefix Runtime Binding: Values and Precedence (REQ-ENVPREF-001) : Env value beats the declared default; Value_Source = Environment
+OK Env Prefix Runtime Binding: Values and Precedence (REQ-ENVPREF-001) : No env variable: default-count entity is stamped Default
+OK Env Prefix Runtime Binding: Values and Precedence (REQ-ENVPREF-001) : Empty prefix: env never read, entity falls through to the Default slot
+OK Env Prefix Runtime Binding: Values and Precedence (REQ-ENVPREF-001) : Env variable unset: option remains Unset after the environment phase
+OK Env Prefix Runtime Binding: Values and Precedence (REQ-ENVPREF-001) : Env-filled entity is not consulted by registered value providers
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Explicit Set_Env_Name wins over prefix derivation at runtime
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Env set to empty string: entity treated as unset without Allow_Empty_Env
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Env set to empty string: binds '' with Allow_Empty_Env opt-in, Value_Source = Environment
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Malformed env value: aggregate error, Exit_Usage_Error, handler not dispatched
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Sensitive option with malformed env value: env name reported, raw value never revealed
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Variadic option: env value 'a:b:c' decodes to three values in order
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : 002-H AC4: APP_TAGS=a,b:c Repeatable delimited: occurrences [a, b] and [c]
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : 002-H AC5: APP_TAGS=a;b and a,,b split on the declared ',;'
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : 002-H AC6: APP_PAIR=a,b:c Single exactly 2: three values, arity violation
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Flag with env var present: Is_Set = True, Value_Source = Environment
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Flag with env var absent: stays unset
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Named positional Argument: bound from the prefix-derived env name
+OK Env Prefix Runtime Binding: Entity Classes and Value Edges (REQ-ENVPREF-001) : Standalone env entities: explicit-name-only binding preserved under a configured prefix
+OK Env Prefix Single Source of Truth (REQ-ENVPREF-002) : Help [env: NAME] annotation equals Resolve_Effective_Name output
+OK Env Prefix Single Source of Truth (REQ-ENVPREF-002) : Environment Variables section lists the effective names for explicit + derived mappings
+OK Env Prefix Single Source of Truth (REQ-ENVPREF-002) : IR dump x-aclida-env facets equal Resolve_Effective_Name results (explicit + derived)
+OK Env Prefix Single Source of Truth (REQ-ENVPREF-002) : Resolve_Effective_Name: explicit name wins (also with an empty prefix)
+OK Env Prefix Single Source of Truth (REQ-ENVPREF-002) : Resolve_Effective_Name: empty prefix yields Empty_String when not explicit
+OK Env Prefix Single Source of Truth (REQ-ENVPREF-002) : Resolve_Effective_Name: empty long name yields Empty_String when not explicit
+OK Env Prefix Single Source of Truth (REQ-ENVPREF-002) : Resolve_Effective_Name: derivation upper-cases and replaces '-' with '_' under the prefix
+OK Test_Translate_Identity_When_No_Callback_Installed
+OK Test_Translate_Identity_Returns_Msgid_Never_Msgid_Plural
+OK Test_Active_Translation_Installed_False_By_Default
+OK Test_Active_Locale_Empty_When_No_Seam_Active
+OK Test_Translate_Invokes_Installed_Callback_Simple_Msgid
+OK Test_Translate_Contextual_Matches_Msgctxt_And_Msgid
+OK Test_Translate_Context_Mismatch_Returns_Msgid_Verbatim
+OK Test_Translate_Unknown_Msgid_Returned_Verbatim
+OK Test_Deactivate_Restores_Identity_Mapping
+OK Test_Activate_Null_Translator_Behaves_As_Identity
+OK Test_Active_Translation_Installed_True_After_Activate
+OK Test_Plural_Tuple_Transmitted_Exactly_As_Sent
+OK Test_Plural_Count_Forwarded_As_Is_For_All_Values
+OK Test_Params_Arrive_As_Is_In_Documented_Order
+OK Test_Unset_Params_Beyond_Count_Not_Repacked
+OK Test_Callback_Return_Rendered_Verbatim_No_Token_Expansion
+OK Test_Simple_Request_Fields_Forwarded_Without_Post_Processing
+OK Test_Normalize_Locale_Primary_Subtag_Table
+OK Test_Detect_Locale_Follows_Documented_Precedence
+OK Test_Root_Set_Locale_Override_Roundtrip
+OK Test_Root_Set_Locale_Empty_Restores_Detection
+OK Test_Root_Default_Locale_Matches_Environment_Contract
+OK Test_Root_Locale_Override_Is_Per_Root
+OK Test_Root_Get_Translation_Function_Default_Null
+OK Test_Root_Set_Get_Translation_Function_Roundtrip
+OK Test_Root_Clear_Translation_Function_Restores_Null
+OK Test_Root_Set_Translation_Function_Does_Not_Activate_Seam_Yet
+OK Test_Arity_Validation_Messages_Identity_Exact
+OK Test_Describe_Arity_Messages_Identity_Exact
+OK Test_Parser_Missing_Value_Message_Identity
+OK Test_Parser_Unknown_Option_Message_Identity
+OK Test_Prerequisite_Default_Messages_Identity
+OK Test_Validation_Value_Check_Messages_Identity_Exact
+OK Test_Typed_Effect_At_Least_One_Identity
+OK Test_Typed_Rule_Wrapper_Identity
+OK Test_Constrained_Integer_Invalid_Value_Identity
+OK Test_Constrained_Enum_Suggestion_Identity
+OK Test_Constrained_Enum_No_Suggestion_Identity
+OK Test_Constrained_String_Not_In_Allowed_Identity
+OK Test_Constrained_Float_Out_Of_Range_Identity
+OK Test_Shortcut_Add_Empty_Token_Message_Identity
+OK Test_Shortcut_Remove_Unregistered_Token_Message_Identity
+OK Test_Completion_PowerShell_Unsupported_Message_Identity
+OK Test_Completion_Shell_Descriptions_Identity
+OK Test_Arity_Validate_Callback_Params_In_Documented_Order
+OK Test_Parser_Missing_Value_Callback_Params
+OK Test_Prerequisite_Callback_Params_In_Documented_Order
+OK Test_Prerequisite_Equals_Callback_Params_Include_Expected_Value
+OK Test_Validation_Pattern_Callback_Params
+OK Test_Delimiter_Annotation_Msgid_Through_Seam
+OK Test_Delimiter_Joining_Msgids_Through_Seam
+OK Non-ASCII argv values through Run (all backends) : --name café binds the same code points (no double encoding)
+OK Non-ASCII argv values through Run (all backends) : --name=café binds the same code points (attached value)
+OK Non-ASCII argv values through Run (all backends) : -- café binds the same code points (positional after delimiter)
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : AST: empty tree has Delimiter_Index 0
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : AST: Mark_Delimiter records the first position only
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : AST: a -- b c -> Delimiter_Index 1, limit 1
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : AST: -- x -> Delimiter_Index 0, limit 0
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : AST: no delimiter -> limit = Argument_Count
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : AST: a -- b -- c -> second -- is an operand, limit 1
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : Resolve_Command: serve -- start resolves serve only
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : Resolve_Command: -- serve resolves the root only
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : Resolve_Command: serve start -- stop resolves serve start
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : Resolve_Command: serve start unchanged without --
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : Should_Early_Exit: -- --help / -- -h -> Continue
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : Should_Early_Exit: -- --version / x -- -V -> Continue
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : Should_Early_Exit: --help/--version before -- still exit early
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC1: app -- help binds 'help', handler runs
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006: app -- completion binds 'completion'
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC2/023-AC1: app -- foo -> Unexpected argument 'foo'
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC3: app sub -- sub2 binds 'sub2' to sub's positional
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC4: hybrid app -- sub binds to the root positional
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC5: direct app -- version binds 'version'
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC6: app -- --help binds '--help'
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC6: app -- -V binds '-V'
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC7: app -- a -- b binds a, --, b
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC8: app help still prints help
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 006-AC8: app sub x still resolves sub
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC2: app sub extra -> Unexpected argument 'extra'
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC3: direct app a b -> Unexpected argument 'b'
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC4: app sub a -- b c -> Unexpected argument 'b' only
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC5/AC14: app foo (builtins only) -> Unexpected argument
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC6: app sub extra --help -> help wins
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC7: app files a b c d -> 4 values, no error
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC8: Permissive mode silently ignores surplus
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC8: Collector mode silently ignores surplus
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC9: Unexpected argument msgid goes through the callback
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023: Unexpected argument carries decoded code points
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC10: cmd-mode root with positional: foo -> Unknown command
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC11: hybrid root with positional: foo is bound
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC11: hybrid root without positional: foo -> Unknown command
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC12: app grp statu -> Unknown command, grp suggestions
+OK Delimiter operand dispatch & unexpected positionals (FUNC-PARSE-006/023) : 023-AC12: app grp foo -> Unknown command
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : Effective: Root_Default resolves to the root policy
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : Effective: an explicit declaration wins
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : Arguments re-exports equal the Occurrences literals
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : Root default policy: Single, settable
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : Option declaration: Root_Default by default, factory + setter
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : New_Flag records its Occurrences parameter
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : Effective_Occurrences: options and flags
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : Effective_Occurrences: positionals are Single
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : Is_Repeatable follows the effective policy
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC1: --name a --name b -> repeat error '--name'
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC2: -n a -n b -> repeat error '-n'
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC3: mixed spellings report the second spelling
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC4: repeated Single flag (--verbose, -vv)
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC5: --color --no-color on Single -> '--no-color'
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC5/AC17: Last_Wins flag, last spelling decides
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC6: inherited option at two levels, three policies
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC7: Repeatable arity 1 is not greedy
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC8: Last_Wins replaces all values
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC9: env is not an occurrence, CLI replaces it
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC10: root default Last_Wins; explicit Single still errors
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC11: --help wins over the repeat error
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC12: Repeatable 1+ occurrences accumulate
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC13: -vvv counts 3 (Repeatable) / 1 (Last_Wins)
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC14: repeat msgid goes through the callback
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC15: surplus positional reported before the repeat
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC16: --no-x resets a Repeatable count
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC18: Single flag lone spellings
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025-AC19: distinct declarations at two levels
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025: every spelling is an occurrence of the same option
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : 025: one occurrence under the default policy is accepted
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : SHELL-014: used Single option not re-suggested
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : SHELL-014: used Repeatable / Last_Wins option re-suggested
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : SHELL-014: Root_Default resolved against Default_Policy
+OK Option/flag occurrence policy (FUNC-PARSE-025, ADR-0029) : SHELL-014: without lookup, Default_Policy decides
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : AST: Make_Option defaults to an occurrence start, Position 0
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : AST: Make_Option / Make_Flag carry Is_Continuation and Position
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : AST: Nodes_Equal compares Is_Continuation and Position
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : Parser: Def_* Max_Values, Options_Equal
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : Parser: bounded variadic occurrence stops at Max_Values
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : Parser: continuation nodes mark occurrence boundaries
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : Parser: max 1 and attached value never continue
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC1: option factories default to exactly 1
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC2: minimum-0 option arity fails the Option_Arity predicate
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC12: option arities written without qualification
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC13: --tag=a,b c / --tag a,b c split one word
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC14: APP_TAGS=a,b:c Repeatable / Single In_Range (1, 2)
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 030-AC1: -m "" and -m= bind ''
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 030-AC2: --name "" and --name= bind ''
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 030-AC3: --count "" is a conversion error
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 030-AC4: --pair "" b gives two values
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 030-AC5: app "" binds the positional / surplus ''
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 030-AC6: app -- "" binds the operand
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 030-AC7: empty environment variable follows 002-F
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : HELP-020-AC4: Required with a default hint fails the precondition
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : HELP-020-AC2: a default hint binds nothing
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024: Single_Value_Arity is exactly 1, the factory default
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC12: Required with a default fails the precondition
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026: Is_Required follows the declaration, not the arity
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC1: --name v binds one value
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC3: absent option of arity 1 is not required
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC4: --pair a b ok, --pair a arity error
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC5: 1+ option greedy up to the next option
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC6: at most 2, 'c' to positionals
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC7: arity 1 never takes a second token
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC8: positional arity counts total values
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC9: attached form carries exactly one value
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024: every occurrence is validated (Repeatable)
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 025-AC20..22: Last_Wins validates only the surviving occurrence's arity
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC10 / 002-H AC1: env/provider list is one occurrence
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 024-AC11 / 002-H AC2: Repeatable: each value one occurrence
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 002-H AC3: Single arity-1 env value not decoded
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC1: command line satisfies Required
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC2: environment satisfies Required
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC3: provider satisfies Required
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC4: default does not satisfy Required
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC5: short-only Required option missing
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC6: Required option without default missing
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC7: --help wins over Required
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC10: fragment goes through the callback
+OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 026-AC11: Required checked on the resolved path only
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: Delimited_Field_Count / Field, '' 'a,' ',' 'a,,b'
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: empty and multi-character delimiter sets
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: Delimited_Field_Span (empty field First > Last)
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: non-ASCII delimiter U+00B7, code points
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: Set/Get_Delimiters, Canonical_Delimiter, Word_Capture
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: Split_Option_Value
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: Captures_Following_Words, every branch
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: Has_Consistent_Value_Surface (delimiters)
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: Add_Option precondition rejects an inconsistent option
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: Def_* Delimiters, Options_Equal compares them
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC10: the variadic loop counts fields
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: the six typed generics accept Delimiters / Word_Capture
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC6: delimiters on arity 1 fail the precondition
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015: the precondition message names the rule and the fix
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC11: Variadic without delimiters fails the precondition
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC1: --tag a,b;c
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC2: --tag=a,b and -ta,b
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC3: --tag a,,b keeps ''
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC4: --pair a,b ok, --pair a,b,c arity error
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC5: no delimiter, one value 'a,b'
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC7: --tag a,b --tag c (Repeatable)
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC8: --port 80,x conversion error on 'x'
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC9: One_Word hands 'c' on (positional / surplus with list hint)
+OK Option delimiters and word capture (FUNC-PARSE-015) : 015-AC10: Variadic capture, In_Range (1, 3)
+OK Optional-value options (FUNC-PARSE-029) : 029: string overloads A/B/C/D declare and store
+OK Optional-value options (FUNC-PARSE-029) : 029: enumeration overloads A/B/C/D declare and store
+OK Optional-value options (FUNC-PARSE-029) : 029: integers / floats / fixed-point / modular declare
+OK Optional-value options (FUNC-PARSE-029) : 029: Get_Implicit_Value_As_String joins with the canonical delimiter
+OK Optional-value options (FUNC-PARSE-029) : 029: an optional-value option never captures following words
+OK Optional-value options (FUNC-PARSE-029) : 029: Has_Consistent_Value_Surface for optional values
+OK Optional-value options (FUNC-PARSE-029) : 029: Add_Option rejects an inconsistent value surface
+OK Optional-value options (FUNC-PARSE-029) : 029-AC10: declaration preconditions
+OK Optional-value options (FUNC-PARSE-029) : 029 / 028: one spelling, two token shapes: same command vs related levels
+OK Optional-value options (FUNC-PARSE-029) : 029 / 027: the nearest declaration decides the token shape
+OK Optional-value options (FUNC-PARSE-029) : AST: Make_Option_No_Value bare occurrence
+OK Optional-value options (FUNC-PARSE-029) : Parser: Def_* Optional_Value, Options_Equal compares it
+OK Optional-value options (FUNC-PARSE-029) : Parser: bare --color does not consume the next word
+OK Optional-value options (FUNC-PARSE-029) : Parser: --color=never, -cnever, -c=never, --color=, -c=
+OK Optional-value options (FUNC-PARSE-029) : Parser: -vc bare, -cv attached
+OK Optional-value options (FUNC-PARSE-029) : Parser: a separate Option_Value word is not attached (same-element rule)
+OK Optional-value options (FUNC-PARSE-029) : 029-AC1: --color / -c bind Always
+OK Optional-value options (FUNC-PARSE-029) : 029-AC2: --color=never / -cnever / -c=never bind Never
+OK Optional-value options (FUNC-PARSE-029) : 029-AC3: absent option: default Auto
+OK Optional-value options (FUNC-PARSE-029) : 029-AC4: --color never does not capture 'never'
+OK Optional-value options (FUNC-PARSE-029) : 029-AC5: -vc bare, -cv conversion error
+OK Optional-value options (FUNC-PARSE-029) : 029-AC6: --color= / -c= conversion error
+OK Optional-value options (FUNC-PARSE-029) : 029-AC7: Single / Repeatable / Last_Wins with a bare occurrence
+OK Optional-value options (FUNC-PARSE-029) : 029-AC8 / 002-H AC7: environment value, never the implicit value
+OK Optional-value options (FUNC-PARSE-029) : 029-AC9: --tags implicit values a, b
+OK Optional-value options (FUNC-PARSE-029) : 029-AC11: a bare occurrence satisfies Required
+OK Optional-value options (FUNC-PARSE-029) : 029-AC12: -- --color is an operand
+OK Optional-value options (FUNC-PARSE-029) : 029: default and implicit values are independent
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC1/AC9: distinct declarations bind per level; context origin
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC2: inherited declaration receives both occurrences
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC3: each level binds its own declaration
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC4: nearest ancestor declaration wins
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC5: short spellings bind per level
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC6: Inheritable => False not visible below
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC7: app -- --x is an operand
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC10: option before its sub-command word is unknown (Strict)
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC11: Permissive ignores, Collector collects
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC12: sibling-only option is out of scope
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC13: out-of-scope precedence equals unknown option
+OK Option binding by command level (FUNC-PARSE-027) : 027-AC14: built-in -h/--help/--version in scope at every level
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : 005-AC1..3: Required option annotations
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : 005-AC4/5: non-required option annotations
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : 005-AC8: positional arity wording unchanged
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : 005-AC7: new annotation msgids reach the callback
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : 026-AC8 / 005-AC4: (required) follows the declaration
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : 005-AC6: (repeatable) after the arity annotation
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : HELP-015: ellipsis for variadic or Repeatable options only
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : HELP-015: flags show (repeatable) only when Repeatable
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : HELP-015: root default, usage line, (repeatable) msgid
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : IRJSON-014: x-aclida-occurrences on options
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : IRJSON-014: x-aclida-occurrences on flags, never positionals
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : IRJSON-014: registry-only defs follow the root default
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : IRJSON-014 / 026-AC9: "required" follows the declaration
+OK Occurrence policy: help annotations and IR facets (FUNC-HELP-005/015, REQ-IRJSON-014) : IRJSON-014: deterministic output
+OK Per-run state reset: two runs on one root (KI-009) : Required option supplied in run 1, missing in run 2
+OK Per-run state reset: two runs on one root (KI-009) : Option value and Value_Source cleared
+OK Per-run state reset: two runs on one root (KI-009) : Environment value cleared
+OK Per-run state reset: two runs on one root (KI-009) : Standalone environment variable entity cleared
+OK Per-run state reset: two runs on one root (KI-009) : Declared environment default kept across runs
+OK Per-run state reset: two runs on one root (KI-009) : Flag count and value cleared
+OK Per-run state reset: two runs on one root (KI-009) : Positional values cleared
+OK Per-run state reset: two runs on one root (KI-009) : Built-in surface installed once
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Inheritable entity bound on its command and descendants
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Out-of-scope entity neither read nor defaulted
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Out-of-scope invalid value not reported
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Non-inheritable entity on its command only
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Root-level entity global, or root-only when non-inheritable
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Same variable in overlapping scopes conflicts
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Help lists the entities in scope
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Dump: entities on their declaring node, inheritable marker
+OK Command-scoped standalone environment variables (FUNC-ENV-014) : Dump: more than 64 entities, none dropped
+OK Command-scoped constraints (FUNC-VAL-017) : Inheritable rule evaluated on its command and descendants only
+OK Command-scoped constraints (FUNC-VAL-017) : Non-inheritable rule on its command only
+OK Command-scoped constraints (FUNC-VAL-017) : Root-level rule global, or root-only on the root Id
+OK Command-scoped constraints (FUNC-VAL-017) : Scope queries: owner, inheritable, in scope
+OK Command-scoped constraints (FUNC-VAL-017) : Has_Unreachable_Member: visibility of the members
+OK Command-scoped constraints (FUNC-VAL-017) : Add_Constraint precondition and messages
+OK Command-scoped constraints (FUNC-VAL-017) : Diagnostic and help unchanged by the scope
+OK Command-scoped constraints (FUNC-VAL-017) : Dump: rules on their declaring node, recursive marker
+OK Documentation facts in the Command IR (ADR-0035) : info: description, license, contact, man defaults
+OK Documentation facts in the Command IR (ADR-0035) : command: see-also, files, standards, bugs, history, custom sections
+OK Documentation facts in the Command IR (ADR-0035) : built-in commands carry their role
+OK Documentation facts in the Command IR (ADR-0035) : declaration preconditions and messages
+OK Documentation facts in the Command IR (ADR-0035) : help unchanged by the documentation facts
+OK Declaration checks at registration (FUNC-PARSE-028, KI-016) : 028-AC1/027-AC8: conflicting same-named declaration fails the precondition
+OK Declaration checks at registration (FUNC-PARSE-028, KI-016) : 028-AC2: same-shape declarations accepted
+OK Declaration checks at registration (FUNC-PARSE-028, KI-016) : 028-AC3: MAX_DECLARATIONS registrations, one more fails
+OK Declaration checks at registration (FUNC-PARSE-028, KI-016) : 028-AC4: built-ins still fit a full root
+OK Declaration checks at registration (FUNC-PARSE-028, KI-016) : 028-AC5: duplicate positional name on one command fails the precondition
+OK Radix literals for integer and modular values (FUNC-VAL-016, KI-014) : 016-AC1..3: modular literal forms
+OK Radix literals for integer and modular values (FUNC-VAL-016, KI-014) : 016-AC4..6: range and malformed literals
+OK Radix literals for integer and modular values (FUNC-VAL-016, KI-014) : 016-AC7: surrounding spaces ignored
+OK Radix literals for integer and modular values (FUNC-VAL-016, KI-014) : 016-AC8: environment and provider values
+OK Radix literals for integer and modular values (FUNC-VAL-016, KI-014) : 016-AC9: full mod 2**64 range
+OK Radix literals for integer and modular values (FUNC-VAL-016, KI-014) : 016-AC10: help stays decimal
+OK Help encoding: variadic ellipsis bytes (KI-021) : Help written under WCEM=8 keeps U+2026 (-gnatW8 main)
+OK Help encoding: variadic ellipsis bytes (KI-021) : Direct-mode root, optional variadic positional (ls_like)
+OK Help encoding: variadic ellipsis bytes (KI-021) : Sub-command, required variadic positional (positional_args_demo)
+OK Integration: Run with captured sinks (FUNC-CMD-022) : AC1: required --output missing, exact stderr, empty stdout
+OK Integration: Run with captured sinks (FUNC-CMD-022) : Required --output without default: same exact stderr
+OK Integration: Run with captured sinks (FUNC-CMD-022) : Required -o only: '-o: required option...'
+OK Integration: Run with captured sinks (FUNC-CMD-022) : Required on app, app sub: exact stderr; app sub --output x runs
+OK Integration: Run with captured sinks (FUNC-CMD-022) : AC2: --help on stdout sink only
+OK Integration: Run with captured sinks (FUNC-CMD-022) : AC3: --bogus on stderr sink, exact text
+OK Integration: Run with captured sinks (FUNC-CMD-022) : AC4: injection lasts one run (prints one probe line on stderr)
+OK Integration: Run with captured sinks (FUNC-CMD-022) : AC5: completion --install bash, scratch HOME
+OK Integration: Run with captured sinks (FUNC-CMD-022) : AC5: completion --install zsh, scratch HOME
+OK Integration: Run with captured sinks (FUNC-CMD-022) : AC5: completion --install fish, scratch XDG_CONFIG_HOME
+OK Integration: Run with captured sinks (FUNC-CMD-022) : AC5 / FUNC-PARSE-027 AC14: completion --install without shell
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 050: > Max_Tokens is a checked usage error naming the limit
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 050: 65 surplus operands overflow the collector (usage error)
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 050: 65 out-of-scope occurrences overflow the collector (usage error)
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 050: 64 surplus operands fill the collector exactly
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 051: a flag given an attached value is a usage error naming the flag
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 017: a leaked Constraint_Error exits 3 carrying its message
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 017: any other exception names itself, finalizes, and propagates
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 017: a failing finalizer never replaces the original exception
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 008: a raising finalizer on the normal path runs once
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 008: a subcommand-scoped finalizer runs on success
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 008: a subcommand-scoped finalizer runs on a validation error
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 008: a subcommand-scoped finalizer runs on a Constraint_Error
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 008: a subcommand-scoped finalizer runs on the re-raise path
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 018: a nested run from a handler is rejected loudly
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 018: a nested run from a hook is rejected loudly
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 018: a nested run from a middleware is rejected loudly
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 018: a nested run keeps the outer scope and last error
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 018: a nested injected-sink run leaves the inner and outer sinks intact
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 018: a nested run is rejected even under a raising translation callback
+OK Integration: Run with captured sinks (FUNC-CMD-022) : 017: a failing failure report never replaces the original exception
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Quote_Token: minimal POSIX quoting (FUNC-DIAG-003)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Repeat block without color (FUNC-DIAG-002 AC1)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Repeat block with color (FUNC-DIAG-002 AC2)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Highlight roles, clap styles (FUNC-DIAG-002)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Block without span (FUNC-DIAG-002 AC3)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Insertion point (FUNC-DIAG-005)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Character range inside a token
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Span over a quoted token (FUNC-DIAG-003 AC1)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Inline and hanging labels
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Long line: elided gaps (FUNC-DIAG-004 AC1)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Long token: centred window (FUNC-DIAG-004 AC2-3)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Render_All: blocks and empty line (FUNC-DIAG-006)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Sort_By_Position is stable (FUNC-DIAG-006)
+OK Diagnostics: terminal rendering (FUNC-DIAG-002..004) : Translated_Text keeps the data (FUNC-DIAG-001)
+OK Parsing: classification by command level (KI-024, KI-026) : Sub-command --version option (027 AC15)
+OK Parsing: classification by command level (KI-024, KI-026) : Built-in --version at a sub level (027 AC14)
+OK Parsing: classification by command level (KI-024, KI-026) : One short spelling, two shapes (027 AC16)
+OK Parsing: classification by command level (KI-024, KI-026) : Direct mode sub-command word (CMD-006 AC1)
+OK Parsing: classification by command level (KI-024, KI-026) : Token argv locations (DIAG-001)
+OK Parsing: classification by command level (KI-024, KI-026) : Token levels (027 amended)
+OK Diagnostics: parse errors (ADR-0030) : Unknown option with suggestion (DIAG-008 AC3)
+OK Diagnostics: parse errors (ADR-0030) : Option before its command (027 amended)
+OK Diagnostics: parse errors (ADR-0030) : Missing value, insertion point (DIAG-005)
+OK Diagnostics: parse errors (ADR-0030) : Surplus after a list option (023 AC13)
+OK Diagnostics: parse errors (ADR-0030) : Surplus after an option (KI-007)
+OK Diagnostics: parse errors (ADR-0030) : Surplus list form uses ';' of ';,' (023 AC17)
+OK Diagnostics: parse errors (ADR-0030) : No delimiters, no list form (023 AC18)
+OK Diagnostics: parse errors (ADR-0030) : Surplus after a Variadic delimited option (AC19)
+OK Diagnostics: parse errors (ADR-0030) : No 'takes N values' note after an attached form (4.7.4)
+OK Diagnostics: parse errors (ADR-0030) : Repeated option block (DIAG-002 AC1)
+OK Diagnostics: parse errors (ADR-0030) : --verbose --no-verbose (DIAG-010 AC2)
+OK Diagnostics: parse errors (ADR-0030) : Unknown command with suggestion
+OK Diagnostics: parse errors (ADR-0030) : BSD usage exit code (DIAG-011 AC1)
+OK Diagnostics: parse errors (ADR-0030) : Suggestion limits (DIAG-008 AC1-2)
+OK Diagnostics: parse errors (ADR-0030) : Conversion error on the value (DIAG-002)
+OK Diagnostics: parse errors (ADR-0030) : Environment value error names the variable (ENV-008)
+OK Diagnostics: parse errors (ADR-0030) : Value suggestion as a help line (DIAG-008)
+OK Diagnostics: parse errors (ADR-0030) : Collector warning, on and off (DIAG-013)
+OK Diagnostics: parse errors (ADR-0030) : Short form named as typed, long name after (DIAG-010)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Every failing rule is reported together (VAL-015, ADR-0030)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : A Fatal rule short-circuits (VAL-015 amended)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : A short-circuited conversion-failed branch does not stop
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : A presence-only relationship does not stop on a conversion failure
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : A value comparison reading a conversion failure stops
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Unknown or else True is True and does not stop
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Unknown and then True is Unknown and stops
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Mutual exclusion (DIAG-007 AC1)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Requires, help for the missing option
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Condition on a value, With_Message (DIAG-007 AC2-3)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : A default is not present (VAL-003 AC1, KI-032)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : A default does not fire a value condition (VAL-004)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : As_Warning does not block (VAL-016)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : One of, no condition token (DIAG-007)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Forbids under a value condition (DIAG-007)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Requires under a value condition (DIAG-007)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : String condition on a value (DIAG-007)
+OK Diagnostics: constraint errors (FUNC-DIAG-007) : Exactly_One: none, one, two (VAL-003)
+OK Diagnostics: handlers, deprecation, hooks (FUNC-DIAG-009/012) : Report_Error on a captured handle (DIAG-009 AC1)
+OK Diagnostics: handlers, deprecation, hooks (FUNC-DIAG-009/012) : Set_Error message as a diagnostic
+OK Diagnostics: handlers, deprecation, hooks (FUNC-DIAG-009/012) : Deprecated option warning (DIAG-012)
+OK Diagnostics: handlers, deprecation, hooks (FUNC-DIAG-009/012) : Hook points dispatched, finalize on all paths (HOOK-006)
+OK Help layout: wrapping, display width, annotations (KI-020) : FUNC-HELP-016: continuation at description column
+OK Help layout: wrapping, display width, annotations (KI-020) : FUNC-HELP-016: Allowed list wraps like the text
+OK Help layout: wrapping, display width, annotations (KI-020) : FUNC-HELP-016: epilogue wrapped line by line
+OK Help layout: wrapping, display width, annotations (KI-020) : FUNC-HELP-016: ellipsis is one display column
+OK Help layout: wrapping, display width, annotations (KI-020) : T1: layout detailed allowed labels align with wide/combining Unicode
+OK Help layout: wrapping, display width, annotations (KI-020) : T1: renderer detailed allowed labels align with wide/combining Unicode
+OK Help layout: wrapping, display width, annotations (KI-020) : T2: short-only value option keeps its <VALUE> placeholder
+OK Help layout: wrapping, display width, annotations (KI-020) : R2: short-only optional-value option keeps its <VALUE> placeholder
+OK Help layout: wrapping, display width, annotations (KI-020) : FUNC-HELP-017: constrained-string allowed text
+OK Help layout: wrapping, display width, annotations (KI-020) : FUNC-HELP-017: counter shows no default
+OK Help layout: wrapping, display width, annotations (KI-020) : FUNC-HELP-017: built-in rows follow the tree-wide conflicts
+OK Help layout: wrapping, display width, annotations (KI-020) : REQ-IRJSON-015: registry-only flag has no negation
+OK Help layout: wrapping, display width, annotations (KI-020) : REQ-IRJSON-015: counter has no default
+OK Help layout: wrapping, display width, annotations (KI-020) : C5: Measure_Definition_Width at Positive'Last
+OK Help layout: wrapping, display width, annotations (KI-020) : C5: configured renderer measurement at Positive'Last
+OK Help layout: wrapping, display width, annotations (KI-020) : C12: MAX_DECLARATIONS options in one group with 9 categories
+OK Help layout: wrapping, display width, annotations (KI-020) : RRC-F1: a new category beyond the group capacity goes to the overflow group
+OK Help layout: wrapping, display width, annotations (KI-020) : RRC-F2: the overflow group title is translated
+OK Help layout: wrapping, display width, annotations (KI-020) : RRC-F2: the overflow marker is translated
+OK Help layout: wrapping, display width, annotations (KI-020) : Q13: an application category titled 'Other options' keeps its own entries
+OK Help layout: wrapping, display width, annotations (KI-020) : Q13: an application category translated to the overflow title keeps its own entries
+OK Help layout: wrapping, display width, annotations (KI-020) : A16: a late literal 'Other options' category overflows into the overflow group
+OK Help layout: wrapping, display width, annotations (KI-020) : A16: a late translated 'Other options' category overflows into the overflow group
+OK Help layout: wrapping, display width, annotations (KI-020) : R3: limit 2 creates the overflow group and routes later categories into it
+OK Help layout: wrapping, display width, annotations (KI-020) : R3: limit 1 retitles the single group to the overflow group
+OK Help layout: wrapping, display width, annotations (KI-020) : R3: an early overflow-titled category stays a normal group
+OK Help layout: wrapping, display width, annotations (KI-020) : R3: an early translated overflow-title category stays a normal group
+OK Help: inherited options section (KI-022) : FUNC-HELP-018: leaf lists ancestors' options, nearest first
+OK Help: inherited options section (KI-022) : FUNC-HELP-018: middle command lists the root's options
+OK Help: inherited options section (KI-022) : FUNC-HELP-018: no section on the root
+OK Help: inherited options section (KI-022) : FUNC-HELP-018: Show_Inherited_Options False hides it
+OK Help: inherited options section (KI-022) : REQ-IRJSON-017: the dump marks the non-inheritable option
+OK Completion: __complete context and value candidates (KI-027) : FUNC-SHELL-019: option value skipped, leaf resolved
+OK Completion: __complete context and value candidates (KI-027) : FUNC-SHELL-014/019: used option not offered, long or short
+OK Completion: __complete context and value candidates (KI-027) : FUNC-SHELL-019: Allow_Values offered, prefix filtered
+OK Completion: __complete context and value candidates (KI-027) : FUNC-SHELL-019: positional values offered (completion SHELL)
+OK Completion: __complete context and value candidates (KI-027) : FUNC-SHELL-020: bash attached and delimited values
+OK Completion: __complete context and value candidates (KI-027) : FUNC-SHELL-020: zsh attached and delimited values
+OK Completion: __complete context and value candidates (KI-027) : FUNC-SHELL-020: bash bare optional-value option
+OK Completion: __complete context and value candidates (KI-027) : FUNC-SHELL-020: zsh bare optional-value option
+OK Help: per-command usage examples (KI-027) : FUNC-HELP-019: Examples section, per command
+OK Help: per-command usage examples (KI-027) : FUNC-HELP-019: Example_Count / Example_At in declaration order
+OK Help: per-command usage examples (KI-027) : FUNC-HELP-019: Example_Count / Example_At and the count precondition
+OK Help: per-command usage examples (KI-027) : FUNC-HELP-019: completion --help examples with the program name
+OK Help: per-command usage examples (KI-027) : FUNC-HELP-019: help --help examples with the program name
+OK Help: per-command usage examples (KI-027) : REQ-IRJSON-016: examples in the Command IR
+OK facade: document-level queries
+OK facade: Find_Section present/absent
+OK facade: index subtype bounds
+OK facade: unbuilt/freed handle assertion
+OK facade: Kind_Of past count
+OK facade: section titles
+OK facade: env section description
+OK facade: section content kinds
+OK facade: free-text queries
+OK facade: normalised group count
+OK facade: Text_Of on a list section
+OK facade: definition list is one group
+OK facade: group order and metadata
+OK facade: Entry_At round trips
+OK facade: overflow group exposed
+OK facade: entry count bounded
+OK v2: renderer handle + position
+OK v2: buffer materialised with caps
+OK v2: empty buffer renders nothing
+OK v2: no call for a hidden section
+OK v2: Render_Section concatenation equals plain render
+OK v2: Render_Section unstyled
+OK v2: Render_Section ignores override
+OK v2: Render_Section decoration
+OK v2: Render_Section default format
+OK v2: nested Generate_Help from a renderer
+OK v2: public help types within 8 KiB
+OK v2: public layout primitives only
+OK v2: repeated builds leave no builder allocation
+OK v2: no builder temporary survives into the render
+OK v2: raising renderer leaves no allocation
+OK Help pipeline: production --help on an 8 MiB stack (A20) : A20: production --help fits an 8 MiB stack
+OK Help pipeline: production --help on an 8 MiB stack (A20) : A22: public Builder/Renderer handle fits an 8 MiB stack
+OK Help pipeline: production --help on an 8 MiB stack (A20) : v2: custom renderer walking entries and nested help fits an 8 MiB stack
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Exactly_One: none present
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Exactly_One: one present
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Exactly_One: two present
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Exactly_One: three arguments, one argument
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Group helpers with fewer than two arguments
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Origin and members of each relationship helper
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: Exactly_One and Mutually_Exclusive
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: integer When_Less_Than_Requires
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: float When_In_Range_Forbids
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: fixed When_Greater_Than_Requires
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: modular When_Greater_Than_Forbids
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: enumeration When_Value_Requires
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: string When_* helpers
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: composed generic rule
+OK Constraint introspection: Exactly_One, Origin, Describe (ADR-0033) : Describe: typed, string and opaque conditions
+OK Typed-value introspection: Get_Type_Info (ADR-0033 §5) : Untyped argument and flag
+OK Typed-value introspection: Get_Type_Info (ADR-0033 §5) : Integer: bounds, radix, validators, three entity types
+OK Typed-value introspection: Get_Type_Info (ADR-0033 §5) : Modular: bounds and modulus (2**64 too)
+OK Typed-value introspection: Get_Type_Info (ADR-0033 §5) : Float: bounds as help prints them, digits
+OK Typed-value introspection: Get_Type_Info (ADR-0033 §5) : Fixed point: bounds and delta
+OK Typed-value introspection: Get_Type_Info (ADR-0033 §5) : Enumeration: values, images, aliases, descriptions
+OK Typed-value introspection: Get_Type_Info (ADR-0033 §5) : String: every built-in constraint
+OK Typed-value introspection: Get_Type_Info (ADR-0033 §5) : Boolean forms and presence
+
+Total Tests Run:   2055
+Successful Tests:  2055
+Failed Assertions: 0
+Unexpected Errors: 0

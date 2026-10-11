@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Modular;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Modular_Tests is
@@ -335,25 +336,28 @@ package body Aclida_Types_Constrained_Modular_Tests is
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("100"));
-      Aclida.CLI.Arguments.Validate (Byte_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Byte_Opt)),
+         "Byte 100 should pass reserved validation");
       Assert (Byte_Args.Get_Value (Byte_Opt) = 100, "Value should be 100");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Byte_Opt          : Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
-      Validation_Failed : Boolean := False;
+      Byte_Opt : Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
+      Result   : Validation_Result;
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("255"));
-      begin
-         Aclida.CLI.Arguments.Validate (Byte_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Byte 255 should fail reserved validation");
+      Result := Aclida.CLI.Arguments.Validate (Byte_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Byte 255 should fail reserved validation");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Byte value 255 (0xFF) is reserved"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------

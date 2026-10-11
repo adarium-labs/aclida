@@ -606,7 +606,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   procedure Validate (Arg : access Modular_Argument) is
+   function Validate (Arg : access Modular_Argument) return Validation_Result is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
          declare
@@ -614,13 +614,13 @@ package body Aclida.CLI.Types.Constrained.Modular is
             Result : constant Validation_Result := Apply_Validators (Arg, Value);
          begin
             if Validation_Results.Is_Failure (Result) then
-               raise Constraint_Error
-                 with
-                   As_UTF_8
-                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+               return
+                 Validation_Failure
+                   (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
+      return Validation_Success;
    end Validate;
 
    overriding
@@ -686,7 +686,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   procedure Validate (Arg : access Modular_Option) is
+   function Validate (Arg : access Modular_Option) return Validation_Result is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
          declare
@@ -694,13 +694,13 @@ package body Aclida.CLI.Types.Constrained.Modular is
             Result : constant Validation_Result := Apply_Validators_Option (Arg, Value);
          begin
             if Validation_Results.Is_Failure (Result) then
-               raise Constraint_Error
-                 with
-                   As_UTF_8
-                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+               return
+                 Validation_Failure
+                   (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
+      return Validation_Success;
    end Validate;
 
    overriding
@@ -1026,7 +1026,7 @@ package body Aclida.CLI.Types.Constrained.Modular is
    end Reset;
 
    overriding
-   procedure Validate (Arg : access Modular_Environment_Variable) is
+   function Validate (Arg : access Modular_Environment_Variable) return Validation_Result is
    begin
       for I in 1 .. Natural (Value_Vectors.Length (Arg.Typed_Values)) loop
          declare
@@ -1034,13 +1034,13 @@ package body Aclida.CLI.Types.Constrained.Modular is
             Result : constant Validation_Result := Apply_Validators_Env (Arg, Value);
          begin
             if Validation_Results.Is_Failure (Result) then
-               raise Constraint_Error
-                 with
-                   As_UTF_8
-                     (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
+               return
+                 Validation_Failure
+                   (Validation_Failed_Message (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))));
             end if;
          end;
       end loop;
+      return Validation_Success;
    end Validate;
 
    overriding

@@ -278,10 +278,15 @@ package body Aclida_Execution_Context_Narrow_Tests is
       --  Act: Get_Option_Chain collects all values root-to-leaf
       Values := Ctx.Get_Option_Chain (Context, To_String_Type ("format"));
 
-      --  Assert: at least one value was found
+      --  Assert: exactly the one inserted value, with its exact content
       Assert
-        (Natural (Opt.Value_Vectors.Length (Values)) >= 1,
-         "FUNC-ECN-011: Get_Option_Chain SHALL return at least the one inserted value");
+        (Natural (Opt.Value_Vectors.Length (Values)) = 1,
+         "FUNC-ECN-011: Get_Option_Chain SHALL return exactly the one inserted value, got: "
+         & Natural'Image (Natural (Opt.Value_Vectors.Length (Values))));
+      Assert
+        (Opt.Value_Vectors.Element (Values, 1) = To_String_Type ("json"),
+         String'("FUNC-ECN-011: the chained value SHALL be ""json"", got: ")
+         & To_Latin_1 (Opt.Value_Vectors.Element (Values, 1)));
    end Test_Level_Aware_Get_Option_Chain_Returns_Values;
 
    ---------------------------------------------------------------------------

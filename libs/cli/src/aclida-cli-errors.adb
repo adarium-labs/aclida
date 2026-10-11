@@ -225,8 +225,7 @@ package body Aclida.CLI.Errors is
            & Aclida.Terminal.Plain (To_String_Type (")"));
       end if;
 
-      --  No "Use --help" hint: the message states the failure only (the
-      --  Show_Help_Hint field is kept for API compatibility).
+      --  No "Use --help" hint: the message states the failure only.
 
       return Result;
    end Build_Error_Buffer;
@@ -282,8 +281,7 @@ package body Aclida.CLI.Errors is
          Suggestions      => [others => Sug.No_Suggestion],
          Suggestion_Count => 0,
          Custom_Message   => Empty_String,
-         Has_Custom       => False,
-         Show_Help_Hint   => True);
+         Has_Custom       => False);
    end Make_Error;
 
    function Make_Error
@@ -617,13 +615,6 @@ package body Aclida.CLI.Errors is
       Result.Argument_Name := Name;
       return Result;
    end With_Argument_Name;
-
-   function With_Help_Hint (Error : CLI_Error; Show : Boolean) return CLI_Error is
-      Result : CLI_Error := Error;
-   begin
-      Result.Show_Help_Hint := Show;
-      return Result;
-   end With_Help_Hint;
 
    --  -------------------------------------------------------------------
    --  Environment variable error constructors (FUNC-SHELL-002)

@@ -529,3 +529,119 @@ integration gate.
 integrated; no branch remains to merge.
 - KI-039 (GNATprove red on `libs/cli`; this is the `~/.local` proof target,
 not the gnatcov build) and KI-040 remain as recorded.
+
+---
+
+## W3-INT — merge the W3 lines
+
+Track 2 **W3 test-quality remediation** (each line re-reviewed SHIPS), all
+branched from `f0f3743`, plus the W3 review run state. Eight `--no-ff` merges
+in order, one commit each, then two forced integration commits.
+
+### Merge commits
+
+| # | Line | Commit | Content |
+|---|------|--------|---------|
+| 1 | `track2/w3-review` | `249af92` | W3 census, reviewer packet/reports, triage, remediation packet (workflow docs only) |
+| 2 | `track2/w3-ra` | `bd8e95b` | typed relationship outcome tests |
+| 3 | `track2/w3-rd` | `25afdfd` | hook tests |
+| 4 | `track2/w3-re` | `dee9f27` | config tests |
+| 5 | `track2/w3-rg` | `9785208` | provider/env tests + provider named in the validation-failure source note (`Run_Provider_Name`) |
+| 6 | `track2/w3-rf` | `22b0665` | help tests + removal of the no-op `With_Help_Hint` / `Show_Help_Hint` API |
+| 7 | `track2/w3-rb` | `7124682` | constrained-string evaluation tests + regex negative compile probe (`check_string_regex.sh`) |
+| 8 | `track2/w3-rc` | `9fb7e80` | context/parsing tests + result-based dispatching `Validate` (typed overrides) |
+
+Forced integration commits: **`857aa33`** (`style(cli): apply gnatformat to
+the merged W3 test sources`) and the report commit.
+
+### Conflicts and resolutions
+
+- **`libs/cli/po/aclida_cli.pot` (W3-RG × W3-RF) at merge 6.** Never
+hand-merged: took `ours` (RG) to unblock the merge, then regenerated after
+the last merge (merge 8) with the pre-built extractor
+(`tools/i18n_extract/scripts/regen_pot.sh --no-build`, binary from the
+`track2-w2-ra` worktree). `214 framework entries, 44 application-catalogue
+sites`; the RG provider msgid
+(`"the value of '{0}' comes from the configuration provider '{1}'"`) is
+present and the deleted help-hint msgids are gone; `--check` reports up to
+date.
+- **`aclida_types_constrained_strings_tests.adb` (W3-RB × W3-RC) at merge
+8 — SEMANTIC merge.** One textual conflict, in the `with` clause:
+`Aclida.CLI.Validation.Typed_Rules` (RB, needed for the `Rules` rename) vs
+`Aclida.Errors` (RC, needed for `Aclida.Errors.Get_Message` on the result's
+error). Kept **both** withs. The body then keeps RB's evaluation tests and
+helpers (`Condition_True`, `Rule_Succeeds` / `Rule_Fails` on `Rules.Evaluate`)
+AND RC's result-based validation helpers (`Validation_Fails`,
+`Validation_Error_Message` over `Args.Validate` +
+`Validation_Results.Is_Failure` / `Get_Error`). RB's rewrite intentionally
+replaced the old compile-only routines with evaluation tests (and the regex
+negative probe), so those are absent by design; all 77 of RB's tests and all
+of RC's non-compile-only tests are present.
+- **`aclida_env_tests.adb` (W3-RG test × W3-RC API) at merge 8 — semantic,
+not textual.** W3-RG added `Args.Validate (Opt);` as a procedure call, but
+W3-RC changed the dispatching `Validate` to return
+`Aclida.CLI.Types.Validation_Result` (the test crate then failed to compile:
+`function name found in procedure call`). Migrated the call to capture the
+result and assert `not Validation_Results.Is_Failure (...)`, matching the
+pattern RC used elsewhere; no assertion weakened.
+- **`docs/features.md` (W3-RF × W3-RC).** Auto-merged, no marker; verified
+both notes survive — RC's `Validation-result migration (Track 2 A34)`) and
+RF's ``Help-hint removal (Track 2 A30)``, alongside all earlier notes.
+- **`docs/requirements-migration-map.md`.** Not touched by any W3 line; no
+conflict. `gmake validate-reqs` regenerated it with no diff.
+
+### Non-conflicting multi-line files reviewed
+
+- `libs/cli/src/aclida-cli-commands-root_command.adb` (W3-RG × W3-RC):
+verified both W3-RG's `Run_Provider_Name` plumbing / provider-named source
+note and W3-RC's result-based `Validate` at the Last_Wins steps and the
+normal validation step are present; the library builds clean.
+- `libs/cli/tests/scripts/run-all-backends.sh` (W3-RB + the pre-existing
+help-surface probe): verified both `check_help_surface.sh` and
+`check_string_regex.sh` run after each backend's AUnit suite.
+- The five W3 test files that were not formatter-clean (RA/RD/RE/RB/RC) were
+formatted by `gmake format` and committed as `857aa33` (formatting only).
+
+### Gates (full integration gate, incl. `gmake report`)
+
+1. **Builds** — every library crate debug **and** release (`libs/cli`,
+`libs/docgen`, `libs/style`, `libs/reflow`, `libs/common`,
+`libs/aclida_terminal`): all `Success`, **0 aclida compiler messages**.
+Every example: debug on all five backends through
+`run_e2e.sh --all-backends`, and **all 35 example / example-aggregate crates
+build in release** (`alr build --release`, 0 failures).
+2. `gmake format && git diff --exit-code`: **clean** (after `857aa33`).
+3. `gmake test`: cli **2067**, docgen 311, style 182, reflow 87, common 90,
+terminal 28 — 0 failures / 0 errors, exit 0.
+4. `libs/cli/tests/scripts/run-all-backends.sh`: `ok` on all five — standard /
+wide_string / wide_wide_string / vss / uxstring, **2067 tests each, 0 failed /
+0 errors**; each backend runs the help-surface probes (positive
+`rendered_bytes=91` + size gate + 8 negative probes) and the string-regex
+absence probe (`Constraint_Builder has no Matches` and
+`no Matches_Regex`). Manifests restored.
+5. `tools/run_e2e.sh --all-backends`: `TERM=dumb` — 136 `ok`, 4 `skip`,
+0 `FAIL`; `TERM=xterm-256color` — 136 `ok`, 4 `skip`, 0 `FAIL`; both exit 0.
+6. `gmake validate-reqs`: exit 0 — `57 file(s): 0 error(s), 1 warning(s)`,
+violations 0, 707 statements. `gmake trace-check`: exit 0 —
+`code_inventory.json: 107 packages`; `test_inventory.json: 126 packages,
+2620 checks`; 52 files, 0 errors / 0 warnings. `gmake check-workflow`: exit 0.
+`regen_pot.sh --check --no-build`: up to date.
+7. **`gmake report`: exit 0.** Coverage (`stmt+mcdc`, GNATcoverage FSF 26.2):
+**fully_covered 20960, partially_covered 1520, not_covered 3424,
+undetermined 0** (exempted 0, disabled 0) — **≈80.9 %** fully covered (up from
+W2-INT4's ≈80.3 %: 20777 / 25883); the report ends with `obligations: 7 of 19
+need human review`.
+8. `tools/prove.sh cli -- -k --mode=flow`: exit 1 (the known KI-039 legality
+errors), **error set not grown vs `f0f3743`** — 1303 error lines on both the
+merged tree and `f0f3743` (run in a temporary detached worktree), and the
+normalized error sets are **identical** (300 unique normalized error lines,
+`diff` empty). No `pragma Assume`, no suppressed check.
+
+### Open points
+
+- All eight W3 lines and the W3 review run state are integrated; no W3 branch
+remains to merge.
+- KI-039 remains red at the unchanged error set (SPARK legality, not the
+legacy help surface); KI-040 remains as recorded.
+- The one `W-RS3` requirements warning on `llr_1_cmd.yaml:319` remains
+pre-existing and unfixed.
