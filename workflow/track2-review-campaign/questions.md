@@ -941,3 +941,18 @@ RRF-3 (`positional_args_demo` shell-integration test fails in a fresh worktree).
 - A31 (human): apply every test-only recommendation (RG2, RE2, RF2 width helper, `---invalid`
   kept as a TAG-GAP regression, the 63 tags to R2, investigate the `positional_args_demo`
   fragility).
+
+## W3 follow-ups (orchestrator, 2026-10-11) — ANSWERED (A32, A33)
+
+- W3-RE2 `0257165` re-review: one P2 (duplicate `@relation(FUNC-CONF-051)` added) — removed
+  inline by the orchestrator (`22aa75b`, trace-check 0 errors); W3-RE line done.
+- Q32 — W3-RG2 found a second code defect: a provider value that converts but fails a validator
+  is reported without the provider's Name (llr_20_shell.15 requires provider Name + argument
+  long name; `root_command.adb` ~3389-3404 vs the conversion path ~4744-4758).
+  A32 (human): fix the CODE (W3-RG3), LLR unchanged.
+- Q33 — config-v2 design gate (ADR-0037 "retire Aclida.Defaults.Config", spec
+  `docs/tech-specs/config-v2.md`, `0c7c250` on `track2/config-v2`): Q1 per-root vs slimmed
+  global; Q2 built-in names; Q3 Compose_Identity; Q4 Terminal_Width; Q5 Max_Completion_Items.
+  A33 (human): Q1 A per-root records; Q2 read the real built-in flags; Q3-Q5 as recommended
+  (add Compose_Identity, Terminal_Width process-wide, remove Max_Completion_Items); ADR-0037
+  APPROVED, and `Help_Styles` brought INTO the same feature (consistent with Q1 A).
