@@ -203,3 +203,46 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   A a85e0bd3, B d5668b51, C ca9bf67b, D 85c322fc. Then: merge the four groups into
   `track2/r2-retag`, R2-T writes the missing tests (W3 rule), new Terra sample, merge R2 into
   integration.
+
+## CONSOLIDATED STATE 2026-10-11 (read this first in a new session)
+
+Integration branch: `track2/w2-integration` head `448ca2f` (W1 + W2 + help contract v2 + W2-COV +
+all W3 lines; full gate green incl. `gmake report` ≈80.9 %). Nothing on `main`.
+Decisions: `questions.md` A1-A41 (this branch). Feature run states live on their own branches.
+
+In flight:
+1. config-v2 (A29 / A33, ADR-0037 retire Aclida.Defaults.Config + Help_Styles): branch
+   `track2/config-v2` (worktree `track2-config-v2`, workspace `wks_aaa332786c01628e`), run state
+   `workflow/config-v2/` (plan.md, questions.md A1-A11, implementation.md). Done: architecture,
+   llr, plan, ads, test-generation, example, implementation (cli 2113, 5 backends, e2e). Running:
+   prove (Fable) 0b1cdd85. Next: validate (codeur-pi; full gate incl. run-all-backends all five,
+   run_e2e --all-backends, `gmake report`) → review (Terra) → merge into `track2/w2-integration`
+   with the full gate (it already contains the W3 merge `42f0ddf`).
+2. R2 re-tagging (A35-A37, A38-A41): branches `track2/r2b-{a,b,c,d}` (off `track2/r2-retag`
+   `562528f`; worktrees `track2-r2b-{a,b,c,d}`). R2c (Opus) done: A `5ca3dbe`, B `d0fa797`
+   (+ 3-tag fix by d5668b51 running), C `a7cf013`, D `ab4e81f`; Terra samples C / D SHIPS, A ok on
+   its files. Next:
+   a. merge r2b-a..d into `track2/r2-retag` (disjoint files);
+   b. R2-T (tests, W3 rule — a failing new test = code defect reported): real tests for
+      llr_8_parse.7 (sub-command vs positional priority; retag the 25 delimiter_dispatch routines
+      honestly), llr_8_parse.15 (amended per A38: user root global flags + `--help`, `--version`
+      root-only), llr_21_command_ir_json_dump.10, llr_17_env.12/.13/.16/.17/.25 (standalone env
+      binding), llr_6_execution_context_narrow.11, llr_7_exit_codes.12 (pinned narrow-width
+      rendered section, same assertion on every backend via run-all-backends),
+      llr_6_execution_context_narrow.4 (A40 negative compile probe + companion AUnit tag),
+      `Split_By_Delimiter ("")` vs llr_8_parse.49; amend llr_8_parse.15 (A38) and llr_20_shell.34
+      text (meta.decision); llr_20_shell.32 stays uncovered until the A39 feature (waiver or
+      backlog note in the meantime — ask the human if trace-check must stay green);
+   c. A41 sampled Terra audit of the routine-level tags in the files outside the four groups
+      (exclude the nine config-v2 files); full Opus R2c only for files > 5 % wrong;
+   d. merge `track2/r2-retag` into `track2/w2-integration` (after config-v2 merges, to avoid
+      conflicts on the nine config-v2 test files), full gate.
+3. After R2 + config-v2 merged: close W3 in `plan.md`; schedule the A39 feature
+   (application-registered shell backends: architecture → ADR → human gate → chain); then W4
+   (build system, scripts, examples, CI — includes the test-crate `-gnatyc` / `--@covers` style
+   conflict, the shared-Alire-cache build races seen when several worktrees build the tracer at
+   once, the W4-T1 PTY harness, W4-T2 toolchain items) and W5 (docs).
+
+Process rules in force: Pi / omp agents must `activate_project` Serena on their worktree first
+(memory `pi-agents-use-serena`); re-review every fix diff with a fresh Terra; a failed re-review
+goes to the human with facts in French; the orchestrator re-runs every oracle itself.
