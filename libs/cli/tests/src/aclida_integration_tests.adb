@@ -271,7 +271,7 @@ package body Aclida_Integration_Tests is
    end Register_Tests;
 
    procedure Test_Parse_Resolve_Execute (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.19
+      --@covers none: parse-resolve-execute smoke test asserting only success and handler invocation; handler callbacks are review-verified (llr_1_cmd.9) and the discriminated result of llr_1_cmd.19 is not inspected
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Engine      : Exe.Execution_Engine := Exe.Create_Engine;
@@ -306,7 +306,7 @@ package body Aclida_Integration_Tests is
    end Test_Parse_Resolve_Execute;
 
    procedure Test_Full_Pipeline_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.19
+      --@covers none: option/flag values are injected into the context by the test, not bound by the parser; handler callbacks are review-verified (llr_1_cmd.9) and llr_1_cmd.19's result structure is not inspected
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Engine      : Exe.Execution_Engine := Exe.Create_Engine;
@@ -363,7 +363,7 @@ package body Aclida_Integration_Tests is
    end Test_Full_Pipeline_With_Options;
 
    procedure Test_Full_Pipeline_With_Args (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.19
+      --@covers none: the positional value is injected into a captured handle by the test, not bound by the parser; handler callbacks are review-verified (llr_1_cmd.9) and llr_1_cmd.19's result structure is not inspected
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Engine      : Exe.Execution_Engine := Exe.Create_Engine;
@@ -460,7 +460,7 @@ package body Aclida_Integration_Tests is
    end Register_Tests;
 
    procedure Test_Single_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7
+      --@covers none: subcommand resolution in a registry whose root declares no positional argument, so llr_8_parse.7's subcommand-over-positional priority is not discriminated; hierarchy is review-verified (llr_1_cmd.1)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -482,7 +482,7 @@ package body Aclida_Integration_Tests is
    end Test_Single_Level_Subcommand;
 
    procedure Test_Two_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.7
+      --@covers none: nested subcommand resolution with no competing positional, so llr_8_parse.7's priority is not discriminated; hierarchy is review-verified (llr_1_cmd.1)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -504,7 +504,7 @@ package body Aclida_Integration_Tests is
    end Test_Two_Level_Subcommand;
 
    procedure Test_Subcommand_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.15
+      --@covers none: a root option before the subcommand word resolves, but the option is not declared global and nothing checks propagation to or binding in the subcommand (llr_8_parse.15)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -541,7 +541,7 @@ package body Aclida_Integration_Tests is
    end Test_Subcommand_Alias_Resolution;
 
    procedure Test_Unknown_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.27
+      --@covers none: conditional resolution-status check (either Unknown_Cmd or a tautological Remaining_Args >= 0); no unknown-command diagnostic or suggestion of llr_8_parse.27 is produced
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -604,7 +604,7 @@ package body Aclida_Integration_Tests is
    end Register_Tests;
 
    procedure Test_Short_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success and a non-empty tree; the short-option token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-p 8080"));
    begin
@@ -613,7 +613,7 @@ package body Aclida_Integration_Tests is
    end Test_Short_Option_With_Value;
 
    procedure Test_Long_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success; the long-option token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--port 8080"));
    begin
@@ -621,7 +621,7 @@ package body Aclida_Integration_Tests is
    end Test_Long_Option_With_Value;
 
    procedure Test_Boolean_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success; the long-option token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose --daemon"));
    begin
@@ -629,7 +629,7 @@ package body Aclida_Integration_Tests is
    end Test_Boolean_Flag;
 
    procedure Test_Combined_Short_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success of -vd; the short-option token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-vd"));
    begin
@@ -637,7 +637,7 @@ package body Aclida_Integration_Tests is
    end Test_Combined_Short_Options;
 
    procedure Test_Option_With_Equals_Sign (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success of --port=8080; the attached value of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--port=8080"));
    begin
@@ -645,7 +645,7 @@ package body Aclida_Integration_Tests is
    end Test_Option_With_Equals_Sign;
 
    procedure Test_Multiple_Same_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.35
+      --@covers none: asserts only parse success of a repeated option; no occurrence is counted or bound (llr_8_parse.35)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--file a.txt --file b.txt"));
    begin
@@ -823,7 +823,7 @@ package body Aclida_Integration_Tests is
    end Register_Tests;
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.27
+      --@covers none: formats a legacy Aclida.CLI.Errors value built directly by the test; the parser's choice of the unknown-command diagnostic (llr_8_parse.27) is not exercised and suggestions are review-verified (llr_9_val.5)
       pragma Unreferenced (T);
       Valid_Commands : constant Sug.String_Array :=
         [1 => To_String_Type ("serve"), 2 => To_String_Type ("config"), 3 => To_String_Type ("help")];
@@ -837,7 +837,7 @@ package body Aclida_Integration_Tests is
    end Test_Unknown_Command_With_Suggestion;
 
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.40
+      --@covers none: formats a legacy Aclida.CLI.Errors value built directly by the test; no occurrence is parsed under an unknown-parameter mode (llr_8_parse.40) and suggestions are review-verified (llr_9_val.5)
       pragma Unreferenced (T);
       Valid_Options : constant Sug.String_Array :=
         [1 => To_String_Type ("--port"), 2 => To_String_Type ("--daemon"), 3 => To_String_Type ("--output")];
@@ -849,7 +849,7 @@ package body Aclida_Integration_Tests is
    end Test_Unknown_Option_With_Suggestion;
 
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.38
+      --@covers none: formats a legacy Aclida.CLI.Errors value built directly by the test; the Validation failed: header, translated fragment and usage exit code of llr_8_parse.38 are not exercised
       pragma Unreferenced (T);
       Error     : constant Err.CLI_Error := Err.Missing_Required_Error (To_String_Type ("--output"), True);
       Formatted : constant String := As_UTF_8 (Err.Format_Error (Error));
@@ -865,7 +865,7 @@ package body Aclida_Integration_Tests is
    end Test_Missing_Required_Error;
 
    procedure Test_Validation_Error_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: converts a hand-built Validation_Result into a legacy Aclida.CLI.Errors value; no built-in validator of llr_9_val.7 runs (error messages are review-verified, llr_9_val.6)
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result :=
         Val.Validation_Failure (To_String_Type ("Port must be between 1 and 65_535"));
@@ -1165,7 +1165,7 @@ package body Aclida_Integration_Tests is
    end Test_Hook_Execution_Order;
 
    procedure Test_Middleware_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.17
+      --@covers none: a single middleware runs and calls the handler; the per-invocation chain state, nesting and single-Next rules of llr_1_cmd.17 are not exercised (middleware support is review-verified, llr_1_cmd.5)
       pragma Unreferenced (T);
       Engine  : Exe.Execution_Engine := Exe.Create_Engine;
       Ctx_Obj : Ctx.Execution_Context;
@@ -1266,7 +1266,7 @@ package body Aclida_Integration_Tests is
    end Register_Tests;
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: empty-input parser acceptance; no option word is tokenized, so llr_8_parse.1 does not apply
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (Empty_String);
    begin
@@ -1275,7 +1275,7 @@ package body Aclida_Integration_Tests is
    end Test_Empty_Input;
 
    procedure Test_Only_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success of two long options; the token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose --debug"));
    begin
@@ -1283,7 +1283,7 @@ package body Aclida_Integration_Tests is
    end Test_Only_Options;
 
    procedure Test_Double_Dash_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.8
+      --@covers none: asserts only parse success; nothing checks that the words after -- are operands rather than options (llr_8_parse.8)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-- --not-an-option file.txt"));
    begin
@@ -1292,7 +1292,7 @@ package body Aclida_Integration_Tests is
    end Test_Double_Dash_Delimiter;
 
    procedure Test_Very_Long_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success of a 500-character value; the token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Long_Str  : constant String (1 .. 500) := [others => 'x'];
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type (String'("--value ") & Long_Str));
@@ -1301,7 +1301,7 @@ package body Aclida_Integration_Tests is
    end Test_Very_Long_Argument;
 
    procedure Test_Special_Characters_In_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success of a slash-bearing value; the token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--path /usr/local/bin"));
    begin
@@ -1309,7 +1309,7 @@ package body Aclida_Integration_Tests is
    end Test_Special_Characters_In_Value;
 
    procedure Test_Stdio_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success of a lone dash; the stdio-marker classification is stated by no test-verified statement and llr_8_parse.1 covers option tokens
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("- file.txt"));
    begin
@@ -1317,7 +1317,7 @@ package body Aclida_Integration_Tests is
    end Test_Stdio_Marker;
 
    procedure Test_Quoted_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only parse success of a quoted value; the token classification of llr_8_parse.1 is not inspected
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--message ""hello world"""));
    begin
@@ -1363,7 +1363,7 @@ package body Aclida_Integration_Tests is
    end Register_Tests;
 
    procedure Test_Lexer_All_Token_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only tokenize success and a non-empty token list per word; the short/long-option token kinds of llr_8_parse.1 are never checked
       pragma Unreferenced (T);
       Result : Lex.Tokenize_Result;
    begin
@@ -1399,7 +1399,7 @@ package body Aclida_Integration_Tests is
    end Test_Lexer_All_Token_Types;
 
    procedure Test_Parser_Error_Recovery (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: pins the positional classification of a triple-dash word, which no test-verified statement specifies (llr_8_parse.1 defines short and long option tokens only)
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("---invalid"));
    begin
@@ -1440,7 +1440,7 @@ package body Aclida_Integration_Tests is
    end Test_Registry_Edge_Cases;
 
    procedure Test_Execution_All_Statuses (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_1_cmd.19
+      --@covers none: asserts only the No_Handler status value; the variant exit-code structure of llr_1_cmd.19 is not inspected
       pragma Unreferenced (T);
       Engine  : Exe.Execution_Engine := Exe.Create_Engine;
       Ctx_Obj : Ctx.Execution_Context;

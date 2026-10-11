@@ -1,0 +1,270 @@
+{
+  "version": 1,
+  "verdict": "DO NOT SHIP",
+  "findings": [
+    {
+      "id": "R2B-B-001",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_integration_tests.adb",
+      "line": 1269,
+      "summary": "`Test_Empty_Input` wrongly cites `llr_8_parse.1`.",
+      "evidence": "The routine only parses `Empty_String` and asserts success. `llr_8_parse.1` requires tokenization of short-option and long-option forms; the test contains neither form nor inspects lexer output.",
+      "suggested_fix": "Replace with `--@covers none: empty-input parser acceptance; no test-verified LLR applies`."
+    },
+    {
+      "id": "R2B-B-002",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_integration_tests.adb",
+      "line": 1286,
+      "summary": "`Test_Double_Dash_Delimiter` overstates coverage of `llr_8_parse.8`.",
+      "evidence": "The routine parses `-- --not-an-option file.txt` and asserts only `Is_Success`; its comment says post-delimiter tokens should be positional, but it never checks that behavior. `llr_8_parse.8` requires every token after `--` to be an operand and never an option, flag, or subcommand.",
+      "suggested_fix": "Either assert the produced parse/resolution tree treats both following words as operands, or use a specific `none:` reason."
+    },
+    {
+      "id": "R2B-B-003",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_command_options_tests.adb",
+      "line": 163,
+      "summary": "`Test_Make_Multi_Option` is too broad for `llr_8_parse.13`.",
+      "evidence": "It checks only the factory-created object's kind and `Accepts_Multiple` predicate. `llr_8_parse.13` requires repeated specification, multi-value occurrences, delimiter-separated accumulation, and handler accessibility; none is exercised.",
+      "suggested_fix": "Use `none:` for the factory/property test, or extend the routine to parse and bind multiple values before retaining `llr_8_parse.13`."
+    },
+    {
+      "id": "R2B-B-004",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_command_options_tests.adb",
+      "line": 698,
+      "summary": "`Test_Make_Local_Flag` wrongly cites the global-flags requirement `llr_8_parse.15`.",
+      "evidence": "The routine only verifies that a default and explicit `Scope_Local` declaration remain local. It creates no root/subcommand tree and does not exercise root-defined global flags, propagation, or before/after-subcommand placement required by `llr_8_parse.15`.",
+      "suggested_fix": "Replace with `--@covers none: local-scope declaration defaults; no test-verified LLR applies`."
+    },
+    {
+      "id": "R2B-B-005",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_command_options_tests.adb",
+      "line": 715,
+      "summary": "`Test_Get_Global_Options_Mixed` is too broad for `llr_8_parse.15`.",
+      "evidence": "It filters an in-memory vector by the `Scope_Global` field. It does not establish a root command, subcommand propagation, or legal placement before/after a subcommand, which are the actual `llr_8_parse.15` behaviors.",
+      "suggested_fix": "Use `none:` for collection filtering, or replace/extend it with an end-to-end root/subcommand resolution test."
+    },
+    {
+      "id": "R2B-B-006",
+      "severity": "P3",
+      "file": "workflow/track2-review-campaign/R2b-B-report.md",
+      "line": 423,
+      "summary": "The added report has a blank line at EOF.",
+      "evidence": "`git diff --check 562528f..HEAD` reports `new blank line at EOF` at this line.",
+      "suggested_fix": "Remove the trailing blank line."
+    }
+  ],
+  "checks": [
+    {
+      "name": "Diff scope and content",
+      "result": "Source changes are comment/tag-only in the six modified Ada test files; the seventh named Group B file, `aclida_cli_hooks_tests.adb`, is byte-identical to `562528f`. The only non-source addition is the requested Markdown report. `git diff --check` fails solely for the report's blank line at EOF."
+    },
+    {
+      "name": "Thirty-routine sample",
+      "result": "31 routines were sampled across completion, integration, command_options, command_serialization, shortcuts, unicode_completion, and cli_hooks. Five tags were too broad/wrong: 5/31 = 16.1%, exceeding the 10% DO NOT SHIP threshold."
+    },
+    {
+      "name": "Uniformity / copied-banner scan",
+      "result": "No identical current multi-statement tag set mirrors the former banners. In particular, the former command-options `.14 .15` and shortcuts `.22 .23` banners were not copied wholesale. There is nevertheless over-broad single-statement reuse, notably `llr_8_parse.1` on unrelated integration smoke tests."
+    },
+    {
+      "name": "Serialization payload-tag claim",
+      "result": "Confirmed on sampled unchanged-payload routines: `Test_Envelope_Markers_And_Order` (`.4`), `Test_Command_Field_Mapping` (`.5`), and `Test_Builtin_Version_Flag` (`.18`) have precise tags. The worker's four suite-12 positional cases are corrected, not left as `.18`: declared maximum=`.22`, never-an-option=`.5`, allowed-details=`.22`, positional-env=`.8`."
+    },
+    {
+      "name": "LLR reachability",
+      "result": "No formerly cited LLR identifier lost all test-suite citations in the before/after scan. The stated gained evidence is plausible: `.22`/`.23` appear in shortcuts, `.14`/`.15` in command-options, IR dump `.4`–`.13`, `.21`, and `.25` have routine-level citations, and `llr_12_help.3` remains cited by help-pipeline tests. The worker-reported build/test/trace gates were not re-run in this read-only review."
+    }
+  ],
+  "sample": [
+    {
+      "file": "aclida_completion_tests.adb",
+      "routine": "Test_Context_Option_Value_After_Long_Option",
+      "tag": "llr_20_shell.28",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_completion_tests.adb",
+      "routine": "Test_Provider_Invoked_For_Option_Value",
+      "tag": "llr_20_shell.29",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_completion_tests.adb",
+      "routine": "Test_Bash_Script_Passes_Shellcheck",
+      "tag": "llr_20_shell.30",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_completion_tests.adb",
+      "routine": "Test_Format_Output_With_Items",
+      "tag": "llr_20_shell.33",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_completion_tests.adb",
+      "routine": "Test_Hidden_And_Deprecated_Options_Filtered",
+      "tag": "none: hidden/deprecated completion filtering is not test-verified",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_completion_tests.adb",
+      "routine": "Test_Completion_Item_Creation",
+      "tag": "none: candidate shape belongs to review-verified llr_20_shell.38",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_integration_tests.adb",
+      "routine": "Test_Subcommand_With_Options",
+      "tag": "llr_8_parse.15",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_integration_tests.adb",
+      "routine": "Test_Double_Dash_Delimiter",
+      "tag": "llr_8_parse.8",
+      "verdict": "too broad"
+    },
+    {
+      "file": "aclida_integration_tests.adb",
+      "routine": "Test_Unknown_Option_With_Suggestion",
+      "tag": "llr_8_parse.40",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_integration_tests.adb",
+      "routine": "Test_Middleware_Execution",
+      "tag": "llr_1_cmd.17",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_integration_tests.adb",
+      "routine": "Test_Error_Color_Output",
+      "tag": "none: ANSI formatting has no test-verified LLR",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_integration_tests.adb",
+      "routine": "Test_Empty_Input",
+      "tag": "llr_8_parse.1",
+      "verdict": "wrong"
+    },
+    {
+      "file": "aclida_command_options_tests.adb",
+      "routine": "Test_Make_Multi_Option",
+      "tag": "llr_8_parse.13",
+      "verdict": "too broad"
+    },
+    {
+      "file": "aclida_command_options_tests.adb",
+      "routine": "Test_Option_Visibility",
+      "tag": "llr_8_parse.14",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_command_options_tests.adb",
+      "routine": "Test_Make_Local_Flag",
+      "tag": "llr_8_parse.15",
+      "verdict": "wrong"
+    },
+    {
+      "file": "aclida_command_options_tests.adb",
+      "routine": "Test_Get_Global_Options_Mixed",
+      "tag": "llr_8_parse.15",
+      "verdict": "too broad"
+    },
+    {
+      "file": "aclida_command_options_tests.adb",
+      "routine": "Test_Find_By_Name",
+      "tag": "none: collection lookup has no test-verified LLR",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_command_serialization_tests.adb",
+      "routine": "Test_Envelope_Markers_And_Order",
+      "tag": "llr_21_command_ir_json_dump.4",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_command_serialization_tests.adb",
+      "routine": "Test_Command_Field_Mapping",
+      "tag": "llr_21_command_ir_json_dump.5",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_command_serialization_tests.adb",
+      "routine": "Test_Positional_Declared_Maximum",
+      "tag": "llr_21_command_ir_json_dump.22",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_command_serialization_tests.adb",
+      "routine": "Test_Positional_Never_An_Option",
+      "tag": "llr_21_command_ir_json_dump.5",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_command_serialization_tests.adb",
+      "routine": "Test_Builtin_Version_Flag",
+      "tag": "llr_21_command_ir_json_dump.18",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_shortcuts_tests.adb",
+      "routine": "Test_Bind_Shortcuts_Basic_Expansion",
+      "tag": "llr_20_shell.23",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_shortcuts_tests.adb",
+      "routine": "Test_Register_Builtin_Adds_Subcommands",
+      "tag": "llr_20_shell.22",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_shortcuts_tests.adb",
+      "routine": "Test_File_Add_Persists_Via_Save",
+      "tag": "none: behavior belongs to review-verified llr_20_shell.21",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_shortcuts_tests.adb",
+      "routine": "Test_Enable_Shortcuts_Idempotent",
+      "tag": "none: activation belongs to review-verified llr_20_shell.17",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_unicode_completion_tests.adb",
+      "routine": "Test_Bash_Script_Carries_Ellipsis",
+      "tag": "none: non-Latin-1 byte preservation is not test-verified",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_unicode_completion_tests.adb",
+      "routine": "Test_Bash_Script_Carries_Emoji_ZWJ",
+      "tag": "none: non-Latin-1 byte preservation is not test-verified",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_unicode_completion_tests.adb",
+      "routine": "Test_Bash_Script_Is_Non_Empty",
+      "tag": "llr_20_shell.30",
+      "verdict": "precise"
+    },
+    {
+      "file": "aclida_cli_hooks_tests.adb",
+      "routine": "Test_Hook_Vector_Is_Formal_Container",
+      "tag": "none: BACKLOG FUNC-HOOK-005 / llr_3_hooks_backlog.1",
+      "verdict": "none justified"
+    },
+    {
+      "file": "aclida_cli_hooks_tests.adb",
+      "routine": "Test_Hook_Context_Is_Formal_Container",
+      "tag": "none: BACKLOG FUNC-HOOK-005 / llr_3_hooks_backlog.1",
+      "verdict": "none justified"
+    }
+  ]
+}

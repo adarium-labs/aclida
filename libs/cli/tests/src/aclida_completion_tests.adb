@@ -353,7 +353,7 @@ package body Aclida_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Shell_Kind_Enum_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: shell backend enum governed by the review-verified llr_20_shell.32
+      --@covers none: the four built-in Shell_Kind literals exist; no additional shell backend is registered, so the test-verified llr_20_shell.32 (extensible backends) is not exercised
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind := Shells.Bash;
    begin
@@ -370,7 +370,7 @@ package body Aclida_Completion_Tests is
    end Test_Shell_Kind_Enum_Values;
 
    procedure Test_Parse_Shell_Name_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Parse_Shell_Name governed by the review-verified llr_20_shell.32
+      --@covers none: Parse_Shell_Name maps the four built-in names; no additional shell backend is registered, so the test-verified llr_20_shell.32 is not exercised
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind;
       Found : Boolean;
@@ -786,7 +786,7 @@ package body Aclida_Completion_Tests is
    end Visibility_Lookup;
 
    procedure Test_Provider_Invoked_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.29
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -815,7 +815,7 @@ package body Aclida_Completion_Tests is
    end Test_Provider_Invoked_For_Option_Value;
 
    procedure Test_Value_Hint_For_Option_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.29
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -877,7 +877,7 @@ package body Aclida_Completion_Tests is
    end Test_File_And_Dir_Hints_Differ;
 
    procedure Test_Positional_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: positional candidate generation is deferred; no test-verified requirement specifies positional completions
+      --@covers llr_20_shell.28
       pragma Unreferenced (T);
       Registry     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id      : Cmd.Command_Id;
@@ -2336,7 +2336,7 @@ package body Aclida_Completion_Tests is
    --  and Is_Repeatable takes the root default policy.
    --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
    procedure Test_Is_Repeatable_Contract (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28 llr_8_parse.33 llr_8_parse.34 llr_8_parse.35
+      --@covers llr_8_parse.33
       pragma Unreferenced (T);
       Single_Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"verbose", Description => +"Single-use flag");
@@ -2930,7 +2930,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Zsh_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9")));
@@ -2942,7 +2942,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Bash_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -2954,7 +2954,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Fish_Versions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       Modern : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.7.1")));
@@ -2969,7 +2969,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Priority_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       Zsh_Wins       : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -2984,7 +2984,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       function Detect_Via (Shell_Path : String) return Shell_Detect.Shell_Detection
       is (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
@@ -3000,7 +3000,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_PS_Edition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -3013,7 +3013,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_ComSpec_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -3025,7 +3025,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Unknown_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
@@ -3036,7 +3036,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_No_Signal (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));
@@ -3121,7 +3121,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Shell_Catalog_Facts (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers none: static facts of the built-in shell catalog (names, aliases, probe variables); no additional backend is registered (llr_20_shell.32)
       pragma Unreferenced (T);
    begin
       Assert (To_Latin_1 (Shells.Kind_Name (Shells.Bash)) = "bash", "bash must have a lowercase canonical name");
@@ -3164,7 +3164,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Supported_Shell_Listings (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.34
+      --@covers none: catalog-derived listing strings; no install path is resolved or written (llr_20_shell.34) and no backend is registered (llr_20_shell.32)
       pragma Unreferenced (T);
    begin
       Assert
@@ -3180,7 +3180,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Parse_Shell_Name_Aliases (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers none: alias and case-insensitive parsing of built-in shell names; no additional backend is registered (llr_20_shell.32) and no completion subcommand runs (llr_20_shell.34)
       pragma Unreferenced (T);
       Shell : Shells.Shell_Kind;
       Found : Boolean;
@@ -3200,7 +3200,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Generate_Usage_Lists_Catalog (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Usage : constant String := To_Latin_1 (Shells.Generate_Usage (+"myapp"));
    begin
@@ -3264,7 +3264,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Argument_Parses (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
@@ -3279,7 +3279,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Argument_Rejects_Unknown (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin
@@ -3322,7 +3322,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-009)
    procedure Test_Typed_Shell_Catalog_Text (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.32
+      --@covers none: representation and description text of the shell enumeration derived from the static catalog; no additional backend is registered (llr_20_shell.32)
       pragma Unreferenced (T);
       Arg : constant Shell_Args.Shell_Enums.Argument_Access := Shell_Args.Shell_Enums.Create_Argument (+"shell");
    begin

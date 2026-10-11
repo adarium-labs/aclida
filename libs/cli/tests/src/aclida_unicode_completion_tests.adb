@@ -107,7 +107,7 @@ package body Aclida_Unicode_Completion_Tests is
    end Test_Bash_Script_Carries_Emoji_ZWJ;
 
    procedure Test_Bash_Script_Is_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.30
+      --@covers none: asserts only that the Bash script is non-empty; no content, shell syntax or TAB-completion behaviour of llr_20_shell.30 is checked
       pragma Unreferenced (T);
       Script : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
    begin

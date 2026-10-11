@@ -1039,7 +1039,7 @@ package body Aclida_Command_Serialization_Tests is
    end Test_Unknown_Params_Facet;
 
    procedure Test_Unmatched_Registry_Option_Still_Emits (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.5 llr_21_command_ir_json_dump.10
+      --@covers llr_21_command_ir_json_dump.5
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"d3app", +"D3 fixture");
@@ -1140,7 +1140,7 @@ package body Aclida_Command_Serialization_Tests is
    end Test_Self_Exclusion_By_Id;
 
    procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.11
+      --@covers none: Dump_Input feed counters (Add_Dump_Arg / Add_Excluded_Command); no document is emitted, so neither the __dump-registry behaviour of llr_21_command_ir_json_dump.11 nor the review-verified feed API (llr_21_command_ir_json_dump.3) is test-verified here
       pragma Unreferenced (T);
       Reg        : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
@@ -1421,7 +1421,7 @@ package body Aclida_Command_Serialization_Tests is
    end Test_Mutation_Changes_Only_Subtree;
 
    procedure Test_Registry_Only_Equals_Feed_Form (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.13
+      --@covers none: equivalence of the two Serialize_To_JSON entry points on one registry; the entry-point API is review-verified (llr_21_command_ir_json_dump.1 / .3) and no determinism across runs or mutation of .13 is exercised
       pragma Unreferenced (T);
       Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Direct : constant String_Type := Ser.Serialize_To_JSON (Reg, Cmd.Command_Id (1));
@@ -1579,7 +1579,7 @@ package body Aclida_Command_Serialization_Tests is
    end Test_Dump_Not_In_Completions;
 
    procedure Test_Minimal_Dump_Omits_Empty_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.4
+      --@covers llr_21_command_ir_json_dump.4 llr_21_command_ir_json_dump.5
       pragma Unreferenced (T);
       --  Root-only registry with an empty description: every optional facet
       --  is unset, so the document is the envelope, info and the root name.
@@ -1938,7 +1938,7 @@ package body Aclida_Command_Serialization_Tests is
    --  after x-aclida-default's place; an entry with a default and no hint
    --  carries no hint member.
    procedure Test_Environment_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.16
+      --@covers llr_21_command_ir_json_dump.16 llr_21_command_ir_json_dump.21
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"vsenv", +"Environment fixture");
@@ -2013,7 +2013,7 @@ package body Aclida_Command_Serialization_Tests is
    --  REQ-IRJSON-018 / tech spec section 4.9: the option holder's minimum
    --  is the real per-occurrence minimum (previously hard-coded to 1).
    procedure Test_Holder_Real_Minimum (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.21
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       Pair      : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -2193,7 +2193,7 @@ package body Aclida_Command_Serialization_Tests is
    end Test_Positional_Never_An_Option;
 
    procedure Test_Builtin_Version_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_21_command_ir_json_dump.18
+      --@covers llr_21_command_ir_json_dump.8 llr_21_command_ir_json_dump.18 llr_21_command_ir_json_dump.20 llr_21_command_ir_json_dump.23
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Root.New_Root_Command (+"verapp", +"Version fixture");
    begin
