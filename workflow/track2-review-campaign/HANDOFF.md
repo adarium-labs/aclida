@@ -288,3 +288,10 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   68705d96 running (incl. caller analysis), then human decision on the defect.
 - R2-T2 (after R2-T merge): llr_17_env.1/.5/.6/.9/.14/.21/.22/.23/.24 need real tests; .15 tag
   on `aclida_parse_diagnostics_tests.adb:564` at the config-v2-files retag.
+- R2-T: P2 fix `496e7d2`, A45 strict validator check `d6fd8ab`, A44 Arity empty-split fix
+  `d61e622` (cli 2080, 5 backends) — Terra re-review 2 SHIPS → merged `track2/r2-retag` `4e0ff68`;
+  trace-check 11 = llr_17_env.1/.5/.6/.9/.14/.15/.21/.22/.23/.24 + shell.32. Orchestrator re-run of
+  build + gmake test on 4e0ff68 in progress.
+- R2-T2 launched: 3bd8997a (codeur-pi), worktree `track2-r2-t2` (wks_3d9d20b4a6fa4214, branch
+  `track2/r2-t2` off `4e0ff68`), packet `R2-T2-packet.md` (`df8c89b`). Then Terra review → merge
+  → R2 into integration (after config-v2).
