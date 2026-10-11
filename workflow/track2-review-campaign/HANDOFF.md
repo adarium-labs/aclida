@@ -141,3 +141,12 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   1856c787-1ca2-4732-a2bd-6cb17f6826d7; slice 3 validation / help — Opus integrity lead
   0e4c7a51-96e7-4339-a8e5-71d48a2d238a. Then: review-orchestrator merge → `W3-triage.md` →
   P0/P1 remediation, P2/P3 human gate.
+- W3 phase 2 done: 3 reports (`8067d01`, `W3-review-{terra,sol,opus}.json`), triage `2571ca2`
+  `W3-triage.md` (5 P1 T3-C1..C5, 10 P2 + 1 P3 T3-N1..N11); human A26 (take all) + A27 (regex
+  rule as a negative compile probe). Remediation packet `3cf1596` `W3-remediation-packet.md`
+  (on `track2/w3-review`); rule: strengthen the test, a strengthened test that fails = CODE
+  DEFECT reported, never weakened. Seven workers, each in `track2-w3-r<x>` off `f0f3743`:
+  RA 99de6f00 (typed relationships), RB 207e35aa (constrained strings + regex probe),
+  RC e87140f1 (parsing / context), RD ad0f3952 (hooks), RE 626d7e1d (config), RF 992a189c
+  (help), RG 30ae1ada (providers / env). Then: Terra re-review per batch, merge into
+  `track2/w2-integration` with the full gate (incl. `gmake report`), R2 re-tagging, close W3.
