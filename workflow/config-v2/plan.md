@@ -11,6 +11,6 @@ this worktree (`~/.paseo/worktrees/17iq30tk/track2-config-v2`, workspace `wks_aa
 - [x] test-generation — oracle-passed (`6625c7c`; 89/91 test units -gnatc OK — the 2 seam bodies are implementation-owned per blueprint §6.10; trace-check 0 errors, the 6 previously uncovered LLRs now covered; elaboration review clean)
 - [x] example — oracle-passed (`36156c1`; example sources -gnatc OK, re-run by the orchestrator; human API checkpoint 2026-10-11, A10)
 - [x] implementation — oracle-passed (`b429f7a` `68d5de5` + A11 follow-up `626c836` tests, `cf26bd2` translator activated before the build; orchestrator re-run: gmake test 0 failures (cli 2113), trace-check-code 0; worker: 5 backends 2113 + probes, release build, e2e help_demo byte-identical, .pot up to date; open: aclida_scoped_constraints_tests:372 assertion adapted to Compose_Identity, help_styles_demo error formatting gated on capabilities)
-- [ ] prove — in-progress
-- [ ] validate — todo
+- [x] prove — worker-passed (`f0ac76c`; codeur-pi after the Fable worker was stopped, A42: Suggest_Command / Suggest_Option Posts 3/3, Scan_Token 23/23, Compose_Identity Post proved, 3 unproved Unbounded "&" length preconditions at i18n.adb:125/128/132 justified; flow error set identical to `448ca2f` (943 / 300 unique); gmake test cli 2113, trace-check-proof 0) — full oracle re-run in validate
+- [ ] validate — in-progress
 - [ ] review — todo
