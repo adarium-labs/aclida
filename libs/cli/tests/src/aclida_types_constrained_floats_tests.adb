@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Floats_Tests is
@@ -316,26 +317,28 @@ package body Aclida_Types_Constrained_Floats_Tests is
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Prob_Opt.all, To_String_Type ("0.5"));
-      Aclida.CLI.Arguments.Validate (Prob_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Prob_Opt)),
+         "Probability 0.5 should pass non-zero validation");
       Assert (abs (Prob_Args.Get_Value (Prob_Opt) - 0.5) < 0.0001, "Value should be 0.5");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Prob_Opt          : Prob_Args.Argument_Access :=
-        Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
-      Validation_Failed : Boolean := False;
+      Prob_Opt : Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
+      Result   : Validation_Result;
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Prob_Opt.all, To_String_Type ("0.0"));
-      begin
-         Aclida.CLI.Arguments.Validate (Prob_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Probability 0.0 should fail non-zero validation");
+      Result := Aclida.CLI.Arguments.Validate (Prob_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Probability 0.0 should fail non-zero validation");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Probability must be greater than 0"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------

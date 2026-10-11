@@ -439,7 +439,15 @@ package body Aclida_Env_Tests is
       Args.Add_Value_From_String (Opt.all, To_String_Type ("rouge"));
       --  The validator accepts exactly Red; it can only pass if it received the
       --  resolved typed value (a raw alias or a mis-resolved value would fail).
-      Args.Validate (Opt);
+      --  The dispatching Validate now returns a result instead of raising
+      --  (W3-RC), so the migration asserts the success explicitly.
+      declare
+         Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Opt);
+      begin
+         Assert
+           (not Aclida.CLI.Types.Validation_Results.Is_Failure (Result),
+            "the validator must receive the resolved typed value and accept it");
+      end;
       Assert (Color_Envs.Get_Value (Opt) = Red, "the conversion pipeline must carry the resolved typed value");
    end Test_Alias_Conversion_Pipeline_Resolves_Typed_Value;
 

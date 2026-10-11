@@ -1441,17 +1441,18 @@ package body Aclida_Integration_Tests is
    end Test_Lexer_All_Token_Types;
 
    procedure Test_Parser_Error_Recovery (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: TAG-GAP (---invalid classification not specified by any requirement; pins current lexer behavior)
       pragma Unreferenced (T);
+      Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("---invalid"));
    begin
-      --  Parser should handle malformed input gracefully
-      declare
-         Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("---invalid"));
-      begin
-         --  Either succeeds or fails gracefully
-         null;
-      end;
+      --  A word whose third character is a dash is not a long-option token
+      --  (llr_8_parse.1): the lexer/parser treat it as a positional argument,
+      --  preserving the word rather than dropping it or raising.
+      Assert (Par.Is_Success (Result), "a triple-dash word must parse as a positional, not an error");
+      Assert (Result.Tree.Argument_Count = 1, "the positional must be preserved in the parse tree");
+      Assert
+        (AST.Get_Argument (Result.Tree, 1) = To_String_Type ("---invalid"),
+         "the positional value must be the original word, got: " & As_UTF_8 (AST.Get_Argument (Result.Tree, 1)));
    end Test_Parser_Error_Recovery;
 
    procedure Test_Context_All_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class) is

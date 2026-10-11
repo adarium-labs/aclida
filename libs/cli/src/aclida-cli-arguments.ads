@@ -120,6 +120,7 @@ with SPARK.Containers.Formal.Unbounded_Vectors;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Occurrences;
+with Aclida.CLI.Types;
 with Aclida.CLI.Value_Source;
 with String_Types; use String_Types;
 
@@ -724,8 +725,12 @@ package Aclida.CLI.Arguments is
    --  Resets the argument to its initial state (clears values)
    procedure Reset (Argument_Instance : in out Abstract_Argument) is abstract;
 
-   --  Validates the argument's current state
-   procedure Validate (Argument_Instance : access Abstract_Argument) is abstract;
+   --  Validates the argument's current state and reports the outcome through
+   --  Aclida.CLI.Types.Validation_Result instead of raising (CONOPS §7.1: no
+   --  exception as control flow).  A genuinely unexpected exception raised by
+   --  a user validator still propagates (this channel catches nothing).
+   function Validate (Argument_Instance : access Abstract_Argument) return Aclida.CLI.Types.Validation_Result
+   is abstract;
 
    ---------------------------------------------------------------------------
    --  Help Generation Primitives (Dispatching)
@@ -1422,7 +1427,7 @@ private
    procedure Reset (Argument_Instance : in out Argument);
 
    overriding
-   procedure Validate (Argument_Instance : access Argument);
+   function Validate (Argument_Instance : access Argument) return Aclida.CLI.Types.Validation_Result;
 
    ---------------------------------------------------------------------------
    --  Option Type - Private Part
@@ -1499,7 +1504,7 @@ private
    procedure Reset (Flag_Instance : in out Flag);
 
    overriding
-   procedure Validate (Flag_Instance : access Flag);
+   function Validate (Flag_Instance : access Flag) return Aclida.CLI.Types.Validation_Result;
 
    overriding
    function Get_Default_Value_As_String (Flag_Instance : access Flag) return String_Type;

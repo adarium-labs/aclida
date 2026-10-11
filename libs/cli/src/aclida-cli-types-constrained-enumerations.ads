@@ -958,7 +958,7 @@ private
    procedure Reset (Arg : in out Enum_Argument);
 
    overriding
-   procedure Validate (Arg : access Enum_Argument);
+   function Validate (Arg : access Enum_Argument) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enum_Argument) return String_Type;
@@ -1007,7 +1007,7 @@ private
    procedure Reset (Arg : in out Enum_Option);
 
    overriding
-   procedure Validate (Arg : access Enum_Option);
+   function Validate (Arg : access Enum_Option) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enum_Option) return String_Type;
@@ -1056,7 +1056,7 @@ private
    procedure Reset (Arg : in out Enumeration_Environment_Variable);
 
    overriding
-   procedure Validate (Arg : access Enumeration_Environment_Variable);
+   function Validate (Arg : access Enumeration_Environment_Variable) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Enumeration_Environment_Variable) return String_Type;

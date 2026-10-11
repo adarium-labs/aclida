@@ -23,6 +23,7 @@ with Aclida.CLI.Occurrences;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Value_Source;
@@ -742,6 +743,21 @@ package body Aclida_Option_Arity_Tests is
       Assert_Arity_Usage_Error (Root.Run (App, Argv ("--pair a b --pair c")), "Repeatable second occurrence short");
    end Test_Every_Occurrence_Is_Validated;
 
+   --  How many times Reject_Above_Hundred ran; a test uses it to prove the
+   --  validator did (or did not) run on a replaced Last_Wins value.
+   Validator_Invocations : Natural := 0;
+
+   --  Custom validator: a count above 100 is rejected even when the value
+   --  converts to a valid integer.
+   function Reject_Above_Hundred (Value : Count_Value) return Aclida.CLI.Types.Validation_Result is
+   begin
+      Validator_Invocations := Validator_Invocations + 1;
+      if Value > 100 then
+         return Aclida.CLI.Types.Validation_Failure (To_String_Type ("count must be at most 100"));
+      end if;
+      return Aclida.CLI.Types.Validation_Success;
+   end Reject_Above_Hundred;
+
    --  Last_Wins: only the surviving occurrence is arity-checked (FUNC-PARSE-025
    --  AC20/AC21); a replaced occurrence is still converted (AC22).
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
@@ -787,6 +803,73 @@ package body Aclida_Option_Arity_Tests is
          Assert (Arity_Calls = 0, "025-AC22: the error is a conversion error, not an arity error");
       end;
    end Test_Last_Wins_Validates_Surviving_Occurrence;
+
+   --  AC23: under Last_Wins a replaced occurrence is still validated
+   --  (llr_8_parse.32/.34): the first value converts but fails a validator.
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
+   procedure Test_Last_Wins_Validates_Replaced_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.32 llr_8_parse.34
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Count : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"count", Description => +"count", Occurrences => Occ.Last_Wins);
+   begin
+      Int_Args.Add_Validator (Count, Reject_Above_Hundred'Access);
+      Root.Add_Option (App, Count);
+      --  The replaced occurrence (500) converts to a valid integer but must
+      --  fail the validator; the surviving occurrence (5) passes.
+      Assert
+        (Root.Run (App, Argv ("--count 500 --count 5")) = Root.Exit_Usage_Error,
+         "a replaced Last_Wins value that fails a validator is a usage error");
+      Assert (No_Handler_Ran, "no handler may run when a replaced value fails validation");
+   end Test_Last_Wins_Validates_Replaced_Value;
+
+   --  RC2-003: a positive custom-validator case under Last_Wins (the replaced
+   --  occurrence passes the validator, so the run succeeds and the handler
+   --  runs once).
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
+   procedure Test_Last_Wins_Positive_Custom_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.32 llr_8_parse.34
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := New_App;
+      Count : constant Args.Argument_Access :=
+        Int_Args.Create_Option (Long_Name => +"count", Description => +"count", Occurrences => Occ.Last_Wins);
+   begin
+      Int_Args.Add_Validator (Count, Reject_Above_Hundred'Access);
+      Root.Add_Option (App, Count);
+      Reset_Spies;
+      Validator_Invocations := 0;
+      Assert_Ok (Root.Run (App, Argv ("--count 100 --count 5")), "025-AC23 positive");
+      Assert (Root_Ran, "025-AC23 positive: the handler must run once");
+      Assert (Validator_Invocations >= 1, "025-AC23 positive: the validator must have run");
+   end Test_Last_Wins_Positive_Custom_Validator;
+
+   --  RC2-001 regression: when an earlier Last_Wins occurrence failed
+   --  conversion, its converted values are not separately validated — only the
+   --  conversion diagnostic is produced.  The spy proves the validator never
+   --  ran on the replaced value.
+   --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-025)
+   procedure Test_Last_Wins_Conversion_Failure_Skips_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_8_parse.32 llr_8_parse.34
+      pragma Unreferenced (T);
+      App  : constant Root.Root_Command_Access := New_App;
+      Pair : constant Args.Argument_Access :=
+        Int_Args.Create_Option
+          (Long_Name => +"pair", Description => +"pair", Arity_In => Ari.Exactly (2), Occurrences => Occ.Last_Wins);
+   begin
+      Int_Args.Add_Validator (Pair, Reject_Above_Hundred'Access);
+      Root.Add_Option (App, Pair);
+      Reset_Spies;
+      Validator_Invocations := 0;
+      --  First occurrence: 500 converts but is validator-rejected, "abc"
+      --  fails conversion.  The replaced value must not be re-validated, so
+      --  only the conversion diagnostic is produced.
+      Assert
+        (Root.Run (App, Argv ("--pair 500 abc --pair 5 6")) = Root.Exit_Usage_Error,
+         "the conversion failure of a replaced value is a usage error");
+      Assert (No_Handler_Ran, "no handler may run");
+      Assert (Validator_Invocations = 0, "a replaced occurrence that failed conversion must not be re-validated");
+   end Test_Last_Wins_Conversion_Failure_Skips_Validation;
 
    --  AC10 + FUNC-SHELL-002-H AC1: env / provider list validated as ONE
    --  occurrence for a Single option.
@@ -1485,6 +1568,18 @@ package body Aclida_Option_Arity_Tests is
         (T,
          (Test_Last_Wins_Validates_Surviving_Occurrence'Access,
           AUnit.Format ("025-AC20..22: Last_Wins validates only the surviving occurrence's arity")));
+      Add_Routine
+        (T,
+         (Test_Last_Wins_Validates_Replaced_Value'Access,
+          AUnit.Format ("025-AC23: Last_Wins validates a replaced, converted value")));
+      Add_Routine
+        (T,
+         (Test_Last_Wins_Positive_Custom_Validator'Access,
+          AUnit.Format ("025-AC23 positive: Last_Wins with a passing custom validator")));
+      Add_Routine
+        (T,
+         (Test_Last_Wins_Conversion_Failure_Skips_Validation'Access,
+          AUnit.Format ("RC2-001: a conversion-failed replaced value is not re-validated")));
       Add_Routine
         (T,
          (Test_AC10_Source_List_Is_One_Occurrence'Access,

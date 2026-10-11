@@ -48,6 +48,7 @@ with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Prerequisites;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -329,16 +330,16 @@ package body Aclida_I18n_Tests is
          return Ada.Exceptions.Exception_Message (E);
    end Add_Value_Raised_Message;
 
-   --  Validate the typed argument and return the Constraint_Error message
-   --  the validation raised ("" when the argument validates cleanly).
-   function Validate_Raised_Message (Arg : Args.Argument_Access) return String is
+   --  Validate the typed argument and return its failure message ("" when it
+   --  validates cleanly).
+   function Validate_Failure_Message (Arg : Args.Argument_Access) return String is
+      Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Arg);
    begin
-      Args.Validate (Arg);
+      if Aclida.CLI.Types.Validation_Results.Is_Failure (Result) then
+         return As_UTF_8 (Errs.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
+      end if;
       return "";
-   exception
-      when E : Constraint_Error =>
-         return Ada.Exceptions.Exception_Message (E);
-   end Validate_Raised_Message;
+   end Validate_Failure_Message;
 
    ---------------------------------------------------------------------------
    --  Call-Site Sweep Test Data (library-level, captured-handle discipline)
@@ -1669,9 +1670,9 @@ package body Aclida_I18n_Tests is
       Format_Args.Allow_Values (Arg, Allowed);
       Args.Add_Value_From_String (Arg.all, To_String_Type ("x"));
       declare
-         Message : constant String := Validate_Raised_Message (Arg);
+         Message : constant String := Validate_Failure_Message (Arg);
       begin
-         Assert (Message'Length > 0, "A value outside the allowed set shall raise Constraint_Error on Validate");
+         Assert (Message'Length > 0, "A value outside the allowed set shall return a validation failure on Validate");
          Assert
            (Message = "value 'x' is not one of the allowed values: 'a', 'b'",
             String'("String allowed-values identity golden mismatch, got '") & Message & String'("'"));

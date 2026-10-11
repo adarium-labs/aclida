@@ -8,13 +8,13 @@
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Containers;
-with Ada.Exceptions;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
 with Aclida.CLI.Validation.Typed_Rules;
+with Aclida.Errors;
 with String_Types;     use String_Types;
 
 package body Aclida_Types_Constrained_Strings_Tests is
@@ -690,28 +690,20 @@ package body Aclida_Types_Constrained_Strings_Tests is
           AUnit.Format ("Require_Substring: rejects value missing substring")));
    end Register_Tests;
 
-   --  Helper: run Validate and return whether it raised
-   function Validation_Raises (Arg : String_Args.Argument_Access) return Boolean is
-      Failed : Boolean := False;
+   --  Helper: run Validate and report whether it returns a failure
+   function Validation_Fails (Arg : String_Args.Argument_Access) return Boolean is
+      Result : constant Validation_Result := Aclida.CLI.Arguments.Validate (Arg);
    begin
-      begin
-         Aclida.CLI.Arguments.Validate (Arg);
-      exception
-         when Constraint_Error =>
-            Failed := True;
-      end;
-      return Failed;
-   end Validation_Raises;
+      return Validation_Results.Is_Failure (Result);
+   end Validation_Fails;
 
    function Validation_Error_Message (Arg : String_Args.Argument_Access) return String is
+      Result : constant Validation_Result := Aclida.CLI.Arguments.Validate (Arg);
    begin
-      begin
-         Aclida.CLI.Arguments.Validate (Arg);
-         return "";
-      exception
-         when E : Constraint_Error =>
-            return Ada.Exceptions.Exception_Message (E);
-      end;
+      if Validation_Results.Is_Failure (Result) then
+         return As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)));
+      end if;
+      return "";
    end Validation_Error_Message;
 
    function Contains (Source : String; Fragment : String) return Boolean is
@@ -741,7 +733,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Length_At_Least (Arg, 3);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("alice"));
-      Assert (not Validation_Raises (Arg), "Value 'alice' (5 chars) must pass Length_At_Least(3)");
+      Assert (not Validation_Fails (Arg), "Value 'alice' (5 chars) must pass Length_At_Least(3)");
    end Test_Length_At_Least_Accepts_Valid;
 
    --  @relation(FUNC-CS-005)
@@ -752,7 +744,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Length_At_Least (Arg, 5);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("al"));
-      Assert (Validation_Raises (Arg), "Value 'al' (2 chars) must fail Length_At_Least(5)");
+      Assert (Validation_Fails (Arg), "Value 'al' (2 chars) must fail Length_At_Least(5)");
    end Test_Length_At_Least_Rejects_Short;
 
    --  @relation(FUNC-CS-005)
@@ -763,7 +755,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Length_At_Most (Arg, 8);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("short"));
-      Assert (not Validation_Raises (Arg), "Value 'short' (5 chars) must pass Length_At_Most(8)");
+      Assert (not Validation_Fails (Arg), "Value 'short' (5 chars) must pass Length_At_Most(8)");
    end Test_Length_At_Most_Accepts_Valid;
 
    --  @relation(FUNC-CS-005)
@@ -774,7 +766,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Length_At_Most (Arg, 4);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("toolong"));
-      Assert (Validation_Raises (Arg), "Value 'toolong' (7 chars) must fail Length_At_Most(4)");
+      Assert (Validation_Fails (Arg), "Value 'toolong' (7 chars) must fail Length_At_Most(4)");
    end Test_Length_At_Most_Rejects_Long;
 
    --  @relation(FUNC-CS-005)
@@ -785,7 +777,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Length_In_Range (Arg, Min => 8, Max => 32);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("mysecret"));
-      Assert (not Validation_Raises (Arg), "Value 'mysecret' (8 chars) must pass Length_In_Range(8, 32)");
+      Assert (not Validation_Fails (Arg), "Value 'mysecret' (8 chars) must pass Length_In_Range(8, 32)");
    end Test_Length_In_Range_Accepts_Valid;
 
    --  @relation(FUNC-CS-005)
@@ -796,7 +788,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Length_In_Range (Arg, Min => 8, Max => 32);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("short"));
-      Assert (Validation_Raises (Arg), "Value 'short' (5 chars) must fail Length_In_Range(8, 32)");
+      Assert (Validation_Fails (Arg), "Value 'short' (5 chars) must fail Length_In_Range(8, 32)");
    end Test_Length_In_Range_Rejects_Out_Of_Range;
 
    --  @relation(FUNC-CS-005)
@@ -807,7 +799,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Require_Non_Empty (Arg);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, Empty_String);
-      Assert (Validation_Raises (Arg), "Empty string must fail Require_Non_Empty");
+      Assert (Validation_Fails (Arg), "Empty string must fail Require_Non_Empty");
    end Test_Require_Non_Empty_Rejects_Empty;
 
    --  @relation(FUNC-CS-005)
@@ -820,7 +812,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Allow_Values (Arg, Allowed);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("json"));
-      Assert (not Validation_Raises (Arg), "'json' must pass Allow_Values ([json, yaml, toml])");
+      Assert (not Validation_Fails (Arg), "'json' must pass Allow_Values ([json, yaml, toml])");
    end Test_Allow_Values_Accepts_Member;
 
    --  @relation(FUNC-CS-005)
@@ -833,7 +825,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Allow_Values (Arg, Allowed);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("xml"));
-      Assert (Validation_Raises (Arg), "'xml' must fail Allow_Values ([json, yaml, toml])");
+      Assert (Validation_Fails (Arg), "'xml' must fail Allow_Values ([json, yaml, toml])");
    end Test_Allow_Values_Rejects_Non_Member;
 
    --  @relation(FUNC-CS-005)
@@ -845,7 +837,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Forbid_Values (Arg, Forbidden);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("staging"));
-      Assert (not Validation_Raises (Arg), "'staging' must pass Forbid_Values ([prod, production])");
+      Assert (not Validation_Fails (Arg), "'staging' must pass Forbid_Values ([prod, production])");
    end Test_Forbid_Values_Accepts_Non_Member;
 
    --  @relation(FUNC-CS-005)
@@ -857,7 +849,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Forbid_Values (Arg, Forbidden);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("prod"));
-      Assert (Validation_Raises (Arg), "'prod' must fail Forbid_Values ([prod, production])");
+      Assert (Validation_Fails (Arg), "'prod' must fail Forbid_Values ([prod, production])");
    end Test_Forbid_Values_Rejects_Member;
 
    --  @relation(FUNC-CS-005)
@@ -868,7 +860,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Allow_Only_Characters (Arg, Allowed_Characters => To_String_Type ("abcdefghijklmnopqrstuvwxyz-"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("my-service"));
-      Assert (not Validation_Raises (Arg), "'my-service' must pass Allow_Only_Characters (lowercase + '-')");
+      Assert (not Validation_Fails (Arg), "'my-service' must pass Allow_Only_Characters (lowercase + '-')");
    end Test_Allow_Only_Characters_Accepts_Valid;
 
    --  @relation(FUNC-CS-005)
@@ -879,7 +871,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Allow_Only_Characters (Arg, Allowed_Characters => To_String_Type ("abcdefghijklmnopqrstuvwxyz-"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("My_Service"));
-      Assert (Validation_Raises (Arg), "'My_Service' (uppercase + underscore) must fail Allow_Only_Characters");
+      Assert (Validation_Fails (Arg), "'My_Service' (uppercase + underscore) must fail Allow_Only_Characters");
    end Test_Allow_Only_Characters_Rejects_Invalid;
 
    --  @relation(FUNC-CS-005)
@@ -915,7 +907,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Forbid_Characters (Arg, Forbidden_Characters => To_String_Type (" \t\n"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("abc123"));
-      Assert (not Validation_Raises (Arg), "'abc123' must pass Forbid_Characters (whitespace)");
+      Assert (not Validation_Fails (Arg), "'abc123' must pass Forbid_Characters (whitespace)");
    end Test_Forbid_Characters_Accepts_Valid;
 
    --  @relation(FUNC-CS-005)
@@ -926,7 +918,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Forbid_Characters (Arg, Forbidden_Characters => To_String_Type (" "));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("has space"));
-      Assert (Validation_Raises (Arg), "'has space' must fail Forbid_Characters (' ')");
+      Assert (Validation_Fails (Arg), "'has space' must fail Forbid_Characters (' ')");
    end Test_Forbid_Characters_Rejects_Forbidden;
 
    --  @relation(FUNC-CS-005)
@@ -1036,7 +1028,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Require_Prefix (Arg, Prefix => To_String_Type ("svc-"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("svc-auth"));
-      Assert (not Validation_Raises (Arg), "'svc-auth' must pass Require_Prefix('svc-')");
+      Assert (not Validation_Fails (Arg), "'svc-auth' must pass Require_Prefix('svc-')");
    end Test_Require_Prefix_Accepts_Correct;
 
    --  @relation(FUNC-CS-005)
@@ -1047,7 +1039,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Require_Prefix (Arg, Prefix => To_String_Type ("svc-"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("auth-service"));
-      Assert (Validation_Raises (Arg), "'auth-service' must fail Require_Prefix('svc-')");
+      Assert (Validation_Fails (Arg), "'auth-service' must fail Require_Prefix('svc-')");
    end Test_Require_Prefix_Rejects_Wrong;
 
    --  @relation(FUNC-CS-005)
@@ -1058,7 +1050,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Require_Suffix (Arg, Suffix => To_String_Type (".json"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("config.json"));
-      Assert (not Validation_Raises (Arg), "'config.json' must pass Require_Suffix('.json')");
+      Assert (not Validation_Fails (Arg), "'config.json' must pass Require_Suffix('.json')");
    end Test_Require_Suffix_Accepts_Correct;
 
    --  @relation(FUNC-CS-005)
@@ -1069,7 +1061,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Require_Suffix (Arg, Suffix => To_String_Type (".json"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("config.yaml"));
-      Assert (Validation_Raises (Arg), "'config.yaml' must fail Require_Suffix('.json')");
+      Assert (Validation_Fails (Arg), "'config.yaml' must fail Require_Suffix('.json')");
    end Test_Require_Suffix_Rejects_Wrong;
 
    --  @relation(FUNC-CS-005)
@@ -1080,7 +1072,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Require_Substring (Arg, Substring => To_String_Type ("://"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("https://example.com"));
-      Assert (not Validation_Raises (Arg), "'https://example.com' must pass Require_Substring('://')");
+      Assert (not Validation_Fails (Arg), "'https://example.com' must pass Require_Substring('://')");
    end Test_Require_Substring_Accepts_Containing;
 
    --  @relation(FUNC-CS-005)
@@ -1091,7 +1083,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Require_Substring (Arg, Substring => To_String_Type ("://"));
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("example.com"));
-      Assert (Validation_Raises (Arg), "'example.com' must fail Require_Substring('://')");
+      Assert (Validation_Fails (Arg), "'example.com' must fail Require_Substring('://')");
    end Test_Require_Substring_Rejects_Missing;
 
    ---------------------------------------------------------------------------
@@ -1141,11 +1133,11 @@ package body Aclida_Types_Constrained_Strings_Tests is
       String_Args.Add_Validator (Arg, Validate_Starts_With_Https'Access);
 
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("https://example.com"));
-      Assert (not Validation_Raises (Arg), "HTTPS URL must pass custom validator");
+      Assert (not Validation_Fails (Arg), "HTTPS URL must pass custom validator");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("http://example.com"));
-      Assert (Validation_Raises (Arg), "HTTP URL must fail custom validator checking for 'https://'");
+      Assert (Validation_Fails (Arg), "HTTP URL must fail custom validator checking for 'https://'");
    end Test_Regex_Via_Custom_Validator;
 
    ---------------------------------------------------------------------------
@@ -1234,7 +1226,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("alice"));
-      Assert (not Validation_Raises (Arg), "'alice' must pass instance validator Reject_Admin");
+      Assert (not Validation_Fails (Arg), "'alice' must pass instance validator Reject_Admin");
    end Test_Instance_Validator_Accepts_Valid;
 
    --  @relation(FUNC-CS-007)
@@ -1245,7 +1237,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Add_Validator (Arg, Reject_Admin'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("admin"));
-      Assert (Validation_Raises (Arg), "'admin' must fail instance validator Reject_Admin");
+      Assert (Validation_Fails (Arg), "'admin' must fail instance validator Reject_Admin");
    end Test_Instance_Validator_Rejects_Invalid;
 
    --  @relation(FUNC-CS-007)
@@ -1259,17 +1251,17 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
       --  "admin" fails first validator
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("admin"));
-      Assert (Validation_Raises (Arg), "'admin' must fail the first validator");
+      Assert (Validation_Fails (Arg), "'admin' must fail the first validator");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "root" passes first, fails second
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("root"));
-      Assert (Validation_Raises (Arg), "'root' must fail the second validator");
+      Assert (Validation_Fails (Arg), "'root' must fail the second validator");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "bob" passes both
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("bob"));
-      Assert (not Validation_Raises (Arg), "'bob' must pass both validators");
+      Assert (not Validation_Fails (Arg), "'bob' must pass both validators");
    end Test_Multiple_Instance_Validators_Order;
 
    --  @relation(FUNC-CS-007)
@@ -1280,7 +1272,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Set_Type_Validator (Arg, Type_Require_Lowercase'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("lowercase-slug"));
-      Assert (not Validation_Raises (Arg), "'lowercase-slug' must pass type-level lowercase validator");
+      Assert (not Validation_Fails (Arg), "'lowercase-slug' must pass type-level lowercase validator");
    end Test_Type_Validator_Accepts_Valid;
 
    --  @relation(FUNC-CS-007)
@@ -1291,7 +1283,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
    begin
       String_Args.Set_Type_Validator (Arg, Type_Require_Lowercase'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("Mixed-Case"));
-      Assert (Validation_Raises (Arg), "'Mixed-Case' must fail type-level lowercase validator");
+      Assert (Validation_Fails (Arg), "'Mixed-Case' must fail type-level lowercase validator");
    end Test_Type_Validator_Rejects_Invalid;
 
    --  @relation(FUNC-CS-007)
@@ -1312,22 +1304,22 @@ package body Aclida_Types_Constrained_Strings_Tests is
 
       --  "ab" is too short — must fail at built-in stage
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("ab"));
-      Assert (Validation_Raises (Arg), "'ab' must fail built-in Length_At_Least(3)");
+      Assert (Validation_Fails (Arg), "'ab' must fail built-in Length_At_Least(3)");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "UPPERCASE" passes length but fails type validator
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("UPPERCASE"));
-      Assert (Validation_Raises (Arg), "'UPPERCASE' must fail type-level lowercase check");
+      Assert (Validation_Fails (Arg), "'UPPERCASE' must fail type-level lowercase check");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "admin" passes length and type, fails instance
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("admin"));
-      Assert (Validation_Raises (Arg), "'admin' must fail instance validator");
+      Assert (Validation_Fails (Arg), "'admin' must fail instance validator");
 
       Aclida.CLI.Arguments.Reset (Arg.all);
       --  "alice" passes all
       Aclida.CLI.Arguments.Add_Value_From_String (Arg.all, To_String_Type ("alice"));
-      Assert (not Validation_Raises (Arg), "'alice' must pass all validation stages");
+      Assert (not Validation_Fails (Arg), "'alice' must pass all validation stages");
    end Test_Validation_Order_Builtin_Then_Type_Then_Instance;
 
    ---------------------------------------------------------------------------

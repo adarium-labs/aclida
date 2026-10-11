@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Fixed_Point_Tests is
@@ -322,26 +323,29 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("5.00"));
-      Aclida.CLI.Arguments.Validate (Amount_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Amount_Opt)),
+         "Amount 5.00 should pass min transaction validation");
       Assert (Currency_Args.Get_Value (Amount_Opt) = 5.00, "Value should be 5.00");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Amount_Opt        : Currency_Args.Argument_Access :=
+      Amount_Opt : Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
-      Validation_Failed : Boolean := False;
+      Result     : Validation_Result;
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("0.50"));
-      begin
-         Aclida.CLI.Arguments.Validate (Amount_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Amount 0.50 should fail min transaction validation");
+      Result := Aclida.CLI.Arguments.Validate (Amount_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Amount 0.50 should fail min transaction validation");
+      Assert
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Minimum transaction amount is 1.00"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------

@@ -99,6 +99,20 @@
 | **Type-safe handler value access** — `Has_Value` / `Get_Value` on typed constrained packages. | Implemented | `FUNC-VAL-008`, constrained-type packages |
 | **Typo correction / suggestions** — Levenshtein-distance based suggestions for misspelled commands/options. | Implemented | `FUNC-VAL-004`, `Aclida.CLI.Suggestions` |
 
+> **Validation-result migration (Track 2 A34).** The dispatching `Validate`
+> operation of `Aclida.CLI.Arguments` — and every typed constrained
+> argument / option / environment-variable override in
+> `Aclida.CLI.Types.Constrained.{Integers,Floats,Fixed_Point,Modular,Enumerations,Strings}`
+> — now returns `Aclida.CLI.Types.Validation_Result` instead of raising
+> `Constraint_Error` on a validation failure. Replace a `begin … Validate …
+> exception when Constraint_Error` with a result check:
+> `Result : constant Validation_Result := …Validate (Arg);` then
+> `Validation_Results.Is_Failure (Result)`, and read the message with
+> `Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))`.
+> This aligns the API with the "failures are result values, never exceptions"
+> rule (CONOPS §7.1). The conversion channel is unchanged: a bad value still
+> makes `Add_Value_From_String` raise `Constraint_Error`.
+
 > **Validator migration (RRB-F1).** `Make_Max_Length_Validator`,
 > `Make_Min_Length_Validator` and `Make_Pattern_Validator` now return a
 > self-contained `Parameterized_Validator`, not a `String_Validator_Function`.
