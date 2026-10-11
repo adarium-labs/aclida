@@ -1033,3 +1033,9 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   the Root_Command setter; `Test_Consistent_Value_Surface` → llr_8_parse.46 / llr_12_help.19: the
   consistency predicate guarding declaration, not the factory rejection itself). ACCEPTED: a test
   that asserts one clause the statement states is valid evidence (R2 rule 1); F merged.
+- A44 (human, 2026-10-11): CODE DEFECT llr_8_parse.49 — `Aclida.CLI.Arity.Split_By_Char`
+  (arity.adb:402) returns 0 values for "" (so `Split_By_Delimiter` / `Parse_And_Validate` too);
+  the user path `--tags=` (Arguments.Split_Option_Value) already yields one empty value; no other
+  library caller. FIX THE CODE: "" splits into one empty value; the R2-T test kept aside enters
+  the commit. Done on `track2/r2-t` by the R2-T worker after the P2 re-review, full gate + Terra
+  review of the fix diff. (Not chosen: unify the two split implementations; amend the statement.)
