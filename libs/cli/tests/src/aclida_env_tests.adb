@@ -460,6 +460,8 @@ package body Aclida_Env_Tests is
       --  Registered on one entity of the instantiation, the alias is shared by
       --  every entity category of that instantiation.
       Color_Envs.Add_Alias_For (Arg, Blue, To_String_Type ("bleu"));
+      Args.Add_Value_From_String (Arg.all, To_String_Type ("bleu"));
+      Assert (Color_Envs.Get_Value (Arg) = Blue, "the positional argument itself resolves the alias");
       Args.Add_Value_From_String (Opt.all, To_String_Type ("bleu"));
       Assert (Color_Envs.Get_Value (Opt) = Blue, "an option resolves the alias registered on the argument");
       Args.Add_Value_From_String (Env_Var.all, To_String_Type ("bleu"));

@@ -75,3 +75,114 @@ stopped under rule 2 and no library code was touched.
 ## Commit
 
 `test(shell): assert provider precedence/pipeline and env alias resolution (W3-RG)`
+
+---
+
+## W3-RG2
+
+Follow-up batch (human decision A31, re-review of `4da326c`). Same worktree /
+branch, tests only.
+
+### RG-01 (llr_20_shell.15) — CODE DEFECT
+
+**Stopped under rule 2.** A `Root.Run` test whose provider value coerces
+successfully (`"12345"` is a valid `Port_Range`) but is rejected by a
+registered custom validator does return `Exit_Usage_Error` and runs no
+handler, but the diagnostic **omits the provider's `Name`**:
+
+```
+error: port 12345 is not allowed
+  = note: the value of '--port' comes from a configuration provider
+```
+
+The affected argument (`--port`) **is** named; the provider name (`stub- 1`) is
+not. `llr_20_shell.15` requires the diagnostic to identify "the value source by
+the provider's `Name` **and** the affected argument's long name". The validating
+path builds its note through `Point_At_Argument` → `Add_Source_Note`
+(`aclida-cli-commands-root_command.adb:3389-3404`), whose
+`Configuration_Provider` branch emits only `the value of '{0}' comes from a
+configuration provider` — it never carries the provider `Name` (unlike the
+conversion-failure `Source_Note` built in `Bind_Source_Elements`,
+`aclida-cli-commands-root_command.adb:4744-4758`).
+
+The failing test is withheld from the commit (verbatim):
+
+```ada
+   --  llr_20_shell.15: a provider value that coerces successfully but is then
+   --  rejected by a registered validator is a usage error, the handler does
+   --  not run, and the diagnostic names both the provider and the argument.
+   procedure Test_Provider_Value_Validator_Rejection_Named (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.15
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String, Handler => Port_Handler'Access);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"12345", others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Port_Handler_Runs := 0;
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a provider value rejected by a registered validator must be a usage error");
+         Assert (Port_Handler_Runs = 0, "no handler must run after a provider-value validation failure");
+         Assert (Contains (Run.Stderr, P_Name), "the diagnostic must name the provider: " & Run.Stderr);
+         Assert (Contains (Run.Stderr, "port"), "the diagnostic must name the affected argument: " & Run.Stderr);
+      end;
+   end Test_Provider_Value_Validator_Rejection_Named;
+```
+
+AUnit output (verbatim):
+
+```
+FAIL Test_Provider_Value_Validator_Rejection_Named
+    the diagnostic must name the provider: error: port 12345 is not allowed
+  = note: the value of '--port' comes from a configuration provider
+
+    at aclida_value_providers_tests.adb:723
+```
+
+The **positive counterpart is kept** in the commit:
+`Test_Provider_Value_Validator_Acceptance` `--@covers llr_20_shell.15` — a
+provider value `"8080"` passes the registered validator, binds
+(`Int_Args.Get_Value = 8080`, source `Configuration_Provider`), the run is
+`Exit_Success` and the handler runs exactly once. Supporting helpers
+`Reject_Port_12345` and `Port_Handler` (spy) are also in the commit.
+
+### RG-02 (llr_11_constrained_enumerations.4) — done
+
+`Test_Alias_Shared_Across_Entity_Categories`
+(`libs/cli/tests/src/aclida_env_tests.adb`) now also resolves through the
+positional argument: `Args.Add_Value_From_String (Arg.all, "bleu")` then asserts
+`Color_Envs.Get_Value (Arg) = Blue`. Together with the existing option,
+standalone env-var and Boolean env-var checks, the routine exercises every
+entity category; a per-entity (rather than per-instantiation) alias store now
+fails it.
+
+### RG-03 — done
+
+`Test_Environment_Value_Beats_Provider`
+(`libs/cli/tests/src/aclida_value_providers_tests.adb`) now restores
+`ACLIDA_W3RG_TOKEN` on every path: the run and its assertions sit in a block
+with `exception when others => Aclida_Integration_Support.Restore_Env; raise;`,
+and the normal-path `Restore_Env` after the block is kept. An assertion failure
+can no longer leak the variable into later tests.
+
+### Gate
+
+| Step | Command | Result |
+|---|---|---|
+| 1 | `cd libs/cli/tests && alr build` | success, 0 errors; no new warning in the touched files |
+| 2 | `gmake test` | exit 0; 6 suites, `Failed Assertions: 0`, `Unexpected Errors: 0` (cli 2061, docgen 311, style 182, reflow 87, layout 90, terminal 28) |
+| 3 | `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` | exit 0; `ok uxstring` (2061 tests, 0 failed, 0 errors), `ok wide_wide_string` (2061 tests, 0 failed, 0 errors); help-surface probes ok |
+| 4 | `gmake trace-check` | exit 0; `52 file(s): 0 error(s), 0 warning(s)` |
+
+### Commit
+
+`test(shell): exercise provider validation acceptance and harden alias/env tests (W3-RG2)`

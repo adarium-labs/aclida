@@ -18,6 +18,7 @@ with AUnit.Test_Caller;
 with String_Types; use String_Types;
 with Aclida.Errors;
 with Aclida.CLI.Arguments;
+with Aclida.CLI.Types;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Context;
 with Aclida.CLI.Value_Source;
@@ -43,6 +44,30 @@ package body Aclida_Value_Providers_Tests is
 
    type Port_Range is range 0 .. 65_535;
    package Int_Args is new Aclida.CLI.Types.Constrained.Integers (T => Port_Range);
+
+   --  Rejects one otherwise-valid port: the conversion of "12345" succeeds,
+   --  only the registered validator rejects it (llr_20_shell.15).
+   function Reject_Port_12345 (Value : Port_Range) return Aclida.CLI.Types.Validation_Result;
+
+   function Reject_Port_12345 (Value : Port_Range) return Aclida.CLI.Types.Validation_Result is
+   begin
+      if Value = 12_345 then
+         return Aclida.CLI.Types.Validation_Failure (To_String_Type ("port 12345 is not allowed"));
+      end if;
+
+      return Aclida.CLI.Types.Validation_Success;
+   end Reject_Port_12345;
+
+   --  Handler spy: the provider-validation scenarios check whether a handler ran.
+   Port_Handler_Runs : Natural := 0;
+
+   procedure Port_Handler (Context : in out Aclida.CLI.Context.Execution_Context);
+
+   procedure Port_Handler (Context : in out Aclida.CLI.Context.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Port_Handler_Runs := Port_Handler_Runs + 1;
+   end Port_Handler;
 
    type Log_Level is (Trace, Debug, Info, Warn, Err);
    pragma Unreferenced (Trace, Debug, Warn, Err);
@@ -627,13 +652,21 @@ package body Aclida_Value_Providers_Tests is
       Args.Set_Env_Name (Opt.all, +"ACLIDA_W3RG_TOKEN");
       Root.Register_Value_Provider (R.all, P'Unchecked_Access);
       Aclida_Integration_Support.Set_Env ("ACLIDA_W3RG_TOKEN", "from-env");
-      Code := Root.Run (R);
+      begin
+         Code := Root.Run (R);
 
-      Assert (Code = Root.Exit_Success, "the run succeeds");
-      Assert
-        (To_Latin_1 (Args.Get_Value (Opt)) = "from-env", "an environment value must win over a registered provider");
-      Assert
-        (Args.Get_Value_Source (Opt) = VS.Environment, "the source is Environment, never Configuration_Provider");
+         Assert (Code = Root.Exit_Success, "the run succeeds");
+         Assert
+           (To_Latin_1 (Args.Get_Value (Opt)) = "from-env",
+            "an environment value must win over a registered provider");
+         Assert
+           (Args.Get_Value_Source (Opt) = VS.Environment, "the source is Environment, never Configuration_Provider");
+      exception
+         when others =>
+            --  Restore the process environment before propagating the failure.
+            Aclida_Integration_Support.Restore_Env;
+            raise;
+      end;
       Aclida_Integration_Support.Restore_Env;
    end Test_Environment_Value_Beats_Provider;
 
@@ -662,6 +695,32 @@ package body Aclida_Value_Providers_Tests is
             "the diagnostic must name the provider as the value source: " & Run.Stderr);
       end;
    end Test_Provider_Value_Conversion_Failure_Named;
+
+   --  Positive counterpart of llr_20_shell.15: a valid typed provider value
+   --  passes the validator, binds, and the run succeeds with the handler once.
+   procedure Test_Provider_Value_Validator_Acceptance (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.15
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String, Handler => Port_Handler'Access);
+      Opt  : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P    : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"8080", others => <>);
+      Code : Root.Exit_Code;
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Port_Handler_Runs := 0;
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      Code := Root.Run (R);
+
+      Assert (Code = Root.Exit_Success, "a valid typed provider value must bind and succeed");
+      Assert (Port_Handler_Runs = 1, "the handler must run once for a valid provider value");
+      Assert (Int_Args.Get_Value (Opt) = Port_Range (8080), "the typed provider value must be bound");
+      Assert
+        (Args.Get_Value_Source (Opt) = VS.Configuration_Provider,
+         "the source of a provider-bound value must be Configuration_Provider");
+   end Test_Provider_Value_Validator_Acceptance;
 
    ---------------------------------------------------------------------------
    --  Declared delimiters on provider elements (FUNC-SHELL-003-F amended,
@@ -873,6 +932,9 @@ package body Aclida_Value_Providers_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Provider_Value_Conversion_Failure_Named", Test_Provider_Value_Conversion_Failure_Named'Access));
+      S.Add_Test
+        (Caller.Create
+           ("Test_Provider_Value_Validator_Acceptance", Test_Provider_Value_Validator_Acceptance'Access));
 
       --  Declared delimiters on provider elements (FUNC-SHELL-003-F, ADR-0031)
       S.Add_Test
