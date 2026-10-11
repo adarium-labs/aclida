@@ -1,0 +1,25 @@
+{
+  "verdict": "SHIPS",
+  "a45": {
+    "ok": true,
+    "mutations_caught": [
+      "any extra validator-object member, including id, name, identity, or kind",
+      "missing validators object",
+      "missing opening or closing validators-object brace"
+    ],
+    "note": "llr_21_command_ir_json_dump.10 defers the custom-validator representation to .22; .22 specifies validators {count, typeValidator}. The test pins exactly {\"count\":1,\"typeValidator\":false}, so id fails. All slices are conditionally guarded after a positive Index result; an absent validators object raises the AUnit assertion without slicing. Normalised removes JSON whitespace without changing member syntax; the expected object has no string values, and any added member remains visible and fails the exact comparison."
+  },
+  "a44": {
+    "ok": true,
+    "non_empty_unchanged": true,
+    "callers": [
+      "Serena find_referencing_symbols: no external references reported for Split_By_Char, Split_By_Delimiter, or Parse_And_Validate",
+      "text search of libs/: only Aclida.CLI.Arity internals and aclida_arity_tests.adb call these APIs; no production code or example relies on zero values for empty input"
+    ],
+    "aorte_note": "The new empty path returns before every Element/Slice use and appends once to an initially empty bounded list (within Append's precondition). Existing positive-index and length arithmetic is not reached for empty input. Non-empty splitting paths are unchanged; No_Delimiter now appends the input directly, including the new empty case.",
+    "tests_note": "Test_Empty_Input now matches llr_8_parse.49: one empty value, nonempty list. Test_Empty_Raw_Counts_One_Value is registered and would fail on the old implementation (zero values and invalid One_Plus result). libs/cli/tests built and all 2080 standard-backend AUnit tests passed."
+  },
+  "format_only": true,
+  "findings": [],
+  "summary": "A45 implements the prescribed exact validator-object assertion safely and catches id. A44 correctly makes empty input one value through both delimiter paths while preserving non-empty behavior. The three claimed formatting-only test-file changes preserve semantics, including the byte-identical exit-section string."
+}
