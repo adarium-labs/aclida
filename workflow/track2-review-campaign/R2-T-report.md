@@ -185,3 +185,34 @@ files and none of the 23 excluded files (ADDENDUM b) were touched.
 4. `gmake trace-check` — `52 file(s): 1 error(s), 0 warning(s)`, the single error being
    `llr_20_shell.32` (A39, deliberately uncovered). `gmake validate-reqs` — exit 0,
    0 errors (1 pre-existing `W-RS3` warning on `llr_1_cmd.17`), migration 0 violations.
+
+## Follow-up (Terra review)
+
+Terra (`R2-T-review.json`) found one P2: `Test_Documented_Coverage_Gaps`
+(`aclida_command_serialization_tests.adb`) was tagged for all of
+`llr_21_command_ir_json_dump.10` but did not assert two of the dispositions the
+statement lists — (a) the emitted hook COMMAND SCOPE and (b) the custom-validator
+disposition (only a count, no identity). Both are now asserted on the dumped IR;
+the single full-statement tag is honest again.
+
+Assertions added to `Test_Documented_Coverage_Gaps`:
+
+- (a) Hook command scope. The fixture now adds a **global** hook (`No_Command`,
+  emits `"global": true`) and a **command-scoped** hook on a real `serve`
+  sub-command (emits `"command": "serve"`, its command path). Asserts both scope
+  markers are present, alongside the existing point/priority/no-description checks.
+  Catches: the emitter dropping or mis-scoping a hook's command scope.
+- (b) Custom-validator disposition. The fixture attaches a custom instance
+  validator to the dumped option; the test slices the option's `"validators"`
+  object and asserts `"count": 1` and that no `name`/`identity` member exists.
+  Catches: a validator identity (name/id) being emitted, or the count being lost.
+
+No assertion failed against the current code, so no new CODE DEFECT; the
+`llr_8_parse.49` defect above is left untouched for the human.
+
+Gates after the fix:
+
+1. `cd libs/cli/tests && alr build` — Success, 0 errors.
+2. `gmake test` — exit 0: cli **2079** / 0 / 0; docgen 311 / 0 / 0; style 182 / 0 / 0;
+   reflow 87 / 0 / 0; common 90 / 0 / 0; aclida_terminal 28 / 0 / 0.
+3. `gmake trace-check` — `52 file(s): 1 error(s), 0 warning(s)` (only `llr_20_shell.32`, A39).

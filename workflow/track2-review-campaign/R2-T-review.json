@@ -1,0 +1,133 @@
+{
+  "verdict": "DO NOT SHIP",
+  "items": [
+    {
+      "item": "On_Initialize lifecycle test",
+      "statement": "llr_3_hooks.7",
+      "routines": ["Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line"],
+      "honest": true,
+      "mutation_caught": "Removing On_Initialize from empty, invalid, or normal Run paths; moving it after On_Pre_Parse; or invoking it twice.",
+      "note": "Exercises Root.Run through the public integration API on valid, empty, unknown-option, and unknown-subcommand input. It asserts the required order, once-per-run cardinality, and later pipeline point."
+    },
+    {
+      "item": "Subcommand priority",
+      "statement": "llr_8_parse.7",
+      "routines": ["Test_Subcommand_Has_Priority_Over_Positional"],
+      "honest": true,
+      "mutation_caught": "Changing resolution so a same-named positional consumes x before subcommand lookup.",
+      "note": "Creates the required collision through Root.Run in command and hybrid modes, and asserts both selected handler and absence/presence of the positional value."
+    },
+    {
+      "item": "Global help, root declaration of version, and inherited user flag",
+      "statement": "llr_8_parse.15",
+      "routines": ["Test_Global_Flags_Around_Nested_Sub_Commands"],
+      "honest": true,
+      "mutation_caught": "Stopping inherited root flags or help from resolving around nested commands; inheriting --version into nested help; or changing the root-built-in result selected from a nested command.",
+      "note": "The A38 amendment has meta.decision and matches the implemented distinction: --version is root-only in declaration/help visibility but its built-in spelling remains recognized at a descendant and prints the root version, as the amended text explicitly says."
+    },
+    {
+      "item": "Command IR coverage audit",
+      "statement": "llr_21_command_ir_json_dump.10",
+      "routines": ["Test_Documented_Coverage_Gaps"],
+      "honest": false,
+      "mutation_caught": "It catches changes to the three checked dispositions (hook description, i18n msgid object shape, and @relation emission).",
+      "note": "The public serializer is exercised, but .10 also requires hook command scope and the custom-validator disposition (only count, no identity). The routine asserts neither scope nor validator count/identity, so its sole full-statement tag is over-broad."
+    },
+    {
+      "item": "Standalone typed environment binding",
+      "statement": "llr_17_env.12/.13/.16/.25",
+      "routines": ["Test_Presence_Mode_Feeds_Synthesised_Value", "Test_Presence_Mode_Synthesis_Matrix", "Test_Variadic_Env_Decodes_In_Order", "Test_Variadic_Env_Error_Names_Variable", "Test_Sensitive_Env_Value_Not_Logged"],
+      "honest": true,
+      "mutation_caught": "Bypassing Add_Value_From_String/presence synthesis; treating empty disallowed variables as present; losing multi-value ordering or source-name diagnostics; or emitting a sensitive raw environment value.",
+      "note": "Each uses Root.Run with real environment state and asserts requirement-specific values, sources, arity/error behavior, and redaction rather than a copied renderer output."
+    },
+    {
+      "item": "Execution-context migrated-handler equivalence",
+      "statement": "llr_6_execution_context_narrow.11",
+      "routines": ["Test_Migrated_Handler_Reads_The_Same_Values"],
+      "honest": true,
+      "mutation_caught": "A captured-handle handler receiving a different positional, option, or flag state after migration.",
+      "note": "Uses Root.Run and a real handler with captured public handles; it asserts all three observable kinds."
+    },
+    {
+      "item": "Removed name-based execution-context accessor",
+      "statement": "llr_6_execution_context_narrow.4",
+      "routines": ["execution_context_negative_get_option.adb", "Test_Removed_Name_Accessor_Probe_And_Captured_Path"],
+      "honest": true,
+      "mutation_caught": "Restoring the two-argument Get_Option (Ctx, Name) overload, or breaking the retained strategized overload.",
+      "note": "The compile probe is the evidence for removal; its AUnit companion positively exercises the retained overload."
+    },
+    {
+      "item": "Cross-backend exit-code rendering",
+      "statement": "llr_7_exit_codes.12",
+      "routines": ["Test_Render_Exit_Section_Narrow_Pinned"],
+      "honest": true,
+      "mutation_caught": "Changing code order, spacing, newline, or wrapping of the width-40 exit section on any backend.",
+      "note": "It invokes the public help builder/renderer and compares a requirement-appropriate pinned section. run-all-backends wires the identical routine on all five configured backends."
+    },
+    {
+      "item": "Shell detection amendment and retags",
+      "statement": "llr_20_shell.34",
+      "routines": ["Test_Detect_Via_Zsh_Version", "Test_Detect_Via_Bash_Version", "Test_Detect_Via_Fish_Versions", "Test_Detect_Priority_Order", "Test_Detect_Via_Shell_Var", "Test_Detect_Via_PS_Edition", "Test_Detect_ComSpec_Fallback", "Test_Detect_Unknown_Shell_Var", "Test_Detect_No_Signal"],
+      "honest": true,
+      "mutation_caught": "Changing version-variable priority, edition/weak-hint/SHELL fallback, unrecognized-shell status, or no-signal status.",
+      "note": "The amendment has the required meta.decision and describes Detect consistently with positional selection: detection is fallback-only and does not override an explicit positional. The retagged routines test the new detection clauses."
+    }
+  ],
+  "probe": {
+    "ok": true,
+    "note": "Reviewed source and executed check_execution_context.sh standard. The application-style probe calls exactly Get_Option (Context, Name), and the script accepts only the compiler marker `missing argument for parameter \"Strategy\" in call to \"Get_Option\"`; therefore an unrelated compile failure cannot satisfy it. It is wired after AUnit, help-surface, and string-regex checks for each backend."
+  },
+  "amendments": [
+    {
+      "id": "llr_8_parse.15",
+      "ok": true,
+      "note": "Has A38 meta.decision. It correctly separates globally accepted --help and inheritable user root flags from root-only declaration/help visibility of --version, while stating the code's descendant recognition of the root built-in spelling."
+    },
+    {
+      "id": "llr_20_shell.34",
+      "ok": true,
+      "note": "Has the required R2c meta.decision and accurately specifies Detect's priority sequence, version/status outcomes, case/.exe SHELL handling, weak hints, and non-override of explicit positional selection."
+    }
+  ],
+  "delimiter_sample": [
+    {"line": 417, "routine": "Test_Resolve_Stops_At_Delimiter", "tag": "llr_8_parse.8", "class": "PRECISE"},
+    {"line": 472, "routine": "Test_Early_Exit_Ignores_Help_After_Delimiter", "tag": "llr_8_parse.8", "class": "PRECISE"},
+    {"line": 494, "routine": "Test_Early_Exit_Before_Delimiter_Still_Works", "tag": "llr_8_parse.8", "class": "PRECISE"},
+    {"line": 547, "routine": "Test_Delimiter_Operand_Without_Positional_Is_Unexpected", "tag": "llr_8_parse.26 llr_8_parse.8", "class": "PRECISE"},
+    {"line": 563, "routine": "Test_Subcommand_Name_After_Delimiter_Binds_To_Sub_Positional", "tag": "llr_8_parse.8", "class": "PRECISE"},
+    {"line": 719, "routine": "Test_Subcommand_Has_Priority_Over_Positional", "tag": "llr_8_parse.7", "class": "PRECISE"},
+    {"line": 798, "routine": "Test_Leaf_Sub_Extra_Is_Unexpected", "tag": "llr_8_parse.26", "class": "PRECISE"},
+    {"line": 846, "routine": "Test_Unknown_Command_On_Builtins_Only_Root", "tag": "llr_8_parse.26", "class": "PRECISE"},
+    {"line": 860, "routine": "Test_Help_Flag_Wins_Over_Surplus", "tag": "none: help early-exit, no parsed surplus", "class": "PRECISE"},
+    {"line": 876, "routine": "Test_Variadic_Absorbs_All_Values", "tag": "none: no surplus exists", "class": "PRECISE"},
+    {"line": 978, "routine": "Test_Permissive_Mode_Ignores_Surplus", "tag": "llr_8_parse.28", "class": "PRECISE"},
+    {"line": 987, "routine": "Test_Collector_Mode_Ignores_Surplus", "tag": "llr_8_parse.28", "class": "PRECISE"},
+    {"line": 1040, "routine": "Test_Command_Mode_Root_With_Positional_Reports_Unknown_Command", "tag": "llr_8_parse.27 llr_8_parse.8", "class": "PRECISE"},
+    {"line": 1082, "routine": "Test_Hybrid_Root_With_Positional_Binds_Word", "tag": "llr_8_parse.27", "class": "PRECISE"}
+  ],
+  "rules": {
+    "ok": true,
+    "note": "git diff --name-only contains 17 files: tests/probe/scripts, the two permitted LLR files, migration map, and report; no library source and none of the nine config-v2 test files. git diff --check is clean. Changed test text contains no Assert (True...) and no added swallowed exception handler."
+  },
+  "code_defect": {
+    "confirmed": true,
+    "option_path_note": "Confirmed at aclida-cli-arity.adb:402: Split_By_Char returns Empty_Value_List for zero-length Input, and Split_By_Delimiter plus Parse_And_Validate preserve that zero count. This violates llr_8_parse.49's explicit delimited-option rule. The user-facing --tags= path does bind one empty field: Root_Command.Bind_Source_Elements calls Arguments.Split_Option_Value, which uses Delimited_Field_Count/Delimited_Field rather than Split_By_Delimiter; its public postcondition also requires a non-empty vector. The worker's scope statement is correct.",
+    "callers_affected": [
+      "Aclida.CLI.Arity.Parse_And_Validate: its empty delimited input would become one empty value and One_Plus would validate instead of fail.",
+      "Direct public Split_By_Delimiter callers: no production-library caller outside aclida-cli-arity.adb was found; the direct arity tests, including Test_Empty_Input, would change from zero fields to one empty field.",
+      "Split_By_Char: reached by Split_By_Delimiter for every actual delimiter; no independent production caller was found."
+    ],
+    "note": "The existing Test_Empty_Input still asserts the contrary historical behavior (zero values), but was correctly retagged none. This is a code defect in the public Arity API, not in the normal option-binding path."
+  },
+  "findings": [
+    {
+      "severity": "P2",
+      "file": "libs/cli/tests/src/aclida_command_serialization_tests.adb",
+      "line": 1076,
+      "summary": "Test_Documented_Coverage_Gaps is tagged as complete evidence for llr_21_command_ir_json_dump.10 but omits two mandatory audit dispositions.",
+      "evidence": "The requirement requires emitted hook command scope and the custom-validator disposition (no identity, count only). The routine checks hook point/priority/no-description, plain i18n string, and absence of @relation, but contains no assertion for hook scope, validator count, or absence of validator identity."
+    }
+  ],
+  "summary": "Most new evidence is public-API, mutation-sensitive, and precisely tagged; the negative probe is sound and the two amendments are internally consistent. Do not ship until the IR-audit routine covers the remaining explicit llr_21_command_ir_json_dump.10 dispositions (or its tag is narrowed and complete evidence is added). The independently confirmed llr_8_parse.49 Arity defect remains a separate existing code defect and does not affect --tags=."
+}

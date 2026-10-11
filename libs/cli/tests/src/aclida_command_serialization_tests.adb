@@ -31,6 +31,7 @@ with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Hooks;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Parsing.Parser;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
 with Aclida.Containers.String_Vectors;
@@ -1074,27 +1075,56 @@ package body Aclida_Command_Serialization_Tests is
    --  gap dispositions on a CURRENT dumped IR.  The audit table itself is a
    --  document obligation; what is runtime-observable is that every facet the
    --  audit lists as a gap keeps the documented disposition.
+   --  A custom instance validator: the API exposes no identity for it, so the
+   --  coverage audit can only document/count it (llr_21_command_ir_json_dump.10
+   --  / .22).
+   function Sample_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result;
+
+   function Sample_Validator (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+      pragma Unreferenced (Value);
+   begin
+      return Aclida.CLI.Types.Validation_Success;
+   end Sample_Validator;
+
    procedure Test_Documented_Coverage_Gaps (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.10
       pragma Unreferenced (T);
-      Reg     : constant Cmd.Command_Registry := Make_Minimal_Reg;
-      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
+      Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
+      Sub_C   : Cmd.Command := Cmd.Make_Command (+"serve", +"Serve command");
+      Root_Id : Cmd.Command_Id;
+      Sub_Id  : Cmd.Command_Id;
       Opt     : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"sample", Description => +"Plain translatable text");
-      Input   : Ser.Dump_Input :=
-        Ser.Make_Dump_Input (Reg, Root_Id, App_Version => +"1.0", Env_Prefix => Empty_String);
+      Input   : Ser.Dump_Input;
       Doc     : String_Type;
    begin
+      Cmd.Add_Command (Reg, Root_C, Root_Id);
+      Cmd.Add_Subcommand (Reg, Root_Id, Sub_C, Sub_Id);
+      Input := Ser.Make_Dump_Input (Reg, Root_Id, App_Version => +"1.0", Env_Prefix => Empty_String);
+
+      --  One global hook and one command-scoped hook: the audit's documented
+      --  hook gap is "only point, priority and command scope are emitted"
+      --  (handler code and descriptions are not data).
       Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Initialize, 7, Cmd.No_Command);
+      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Pre_Handler, 3, Sub_Id);
+      String_Args.Add_Validator (Opt, Sample_Validator'Access);
       Ser.Add_Dump_Arg (Input, Cmd.No_Command, Opt);
       Doc := Ser.Serialize_To_JSON (Input);
 
-      --  Documented gap: hook implementations are not data.  Only each
-      --  registered hook's point, priority and scope are emitted; a hook
-      --  carries no description (the API has none).
       Assert (Doc_Contains (Doc, """x-aclida-hooks"""), "the hooks facet is emitted");
       Assert (Doc_Contains (Doc, """point"": ""on-initialize"""), "the hook point is emitted");
       Assert (Doc_Contains (Doc, """priority"""), "the hook priority is emitted");
+
+      --  Documented gap (a): hook command scope is part of the emitted data.
+      --  A global hook carries "global": true; a command-scoped hook carries
+      --  its command path.
+      Assert
+        (Doc_Contains (Doc, """global"": true"),
+         "a global hook's command scope SHALL be emitted as a global marker");
+      Assert
+        (Doc_Contains (Doc, """command"": ""serve"""),
+         "a command-scoped hook's command scope SHALL be emitted as its command path");
       declare
          Text      : constant String := To_Latin_1 (Doc);
          Hooks_At  : constant Natural := Ada.Strings.Fixed.Index (Text, """x-aclida-hooks""");
@@ -1113,6 +1143,24 @@ package body Aclida_Command_Serialization_Tests is
         (Doc_Contains (Doc, """description"": ""Plain translatable text"""),
          "translatable text is emitted as a plain string");
       Assert (not Doc_Contains (Doc, """msgid"""), "no TranslatableText object shape is emitted this slice");
+
+      --  Documented gap (b): a custom validator has no identity in the API,
+      --  so only its count is representable -- never a name or an id.
+      declare
+         Text    : constant String := To_Latin_1 (Doc);
+         Val_At  : constant Natural := Ada.Strings.Fixed.Index (Text, """validators""");
+         Val_End : constant Natural := Ada.Strings.Fixed.Index (Text (Val_At .. Text'Last), "}");
+         Inside  : constant String := Text (Val_At .. Val_End);
+      begin
+         Assert (Val_At > 0 and then Val_End > Val_At, "the option carries a validators object");
+         Assert
+           (Ada.Strings.Fixed.Index (Inside, """count"": 1") > 0,
+            "the custom validator SHALL be represented by its count");
+         Assert
+           (Ada.Strings.Fixed.Index (Inside, "name") = 0
+            and then Ada.Strings.Fixed.Index (Inside, "identity") = 0,
+            "a custom validator SHALL have no identity in the dump (the API has none)");
+      end;
 
       --  Documented gap: StrictDoc @relation ids are source annotations, not
       --  runtime IR data, so they are not representable in the dump.
