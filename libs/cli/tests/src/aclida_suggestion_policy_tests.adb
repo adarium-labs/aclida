@@ -47,11 +47,13 @@ package body Aclida_Suggestion_Policy_Tests is
    function Root_With_Commands return Root.Root_Command_Access is
       App : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Suggestion policy");
+      --  No Natural'Image here: its sign slot would yield "stat 1".
+      Names : constant array (1 .. 4) of String_Type := [+"stat1", +"stat2", +"stat3", +"stat4"];
    begin
-      for I in 1 .. 4 loop
+      for I in Names'Range loop
          declare
             Id  : Cmd.Command_Id;
-            Sub : Cmd.Command := Cmd.Make_Command (+("stat" & Natural'Image (I)), +"sub");
+            Sub : Cmd.Command := Cmd.Make_Command (Names (I), +"sub");
          begin
             Root.Add_Subcommand (Root => App, Cmd => Sub, Child_Id => Id);
          end;
@@ -163,7 +165,15 @@ package body Aclida_Suggestion_Policy_Tests is
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, "statuz");
       begin
-         Assert (not Has (Run.Stderr, "help:"), "distance 0 renders no help suggestion line");
+         --  The unknown-command fallback ("to list the commands, run
+         --  'app --help'") is a generic help line, not a suggestion: it stays.
+         Assert
+           (not Has (Run.Stderr, "'stat1'")
+            and then not Has (Run.Stderr, "'stat2'")
+            and then not Has (Run.Stderr, "'stat3'")
+            and then not Has (Run.Stderr, "'stat4'"),
+            "distance 0 renders no candidate suggestion, got" & LF & Run.Stderr);
+         Assert (Has (Run.Stderr, "help:"), "the generic help fallback is still rendered");
       end;
    end Test_Suggestion_Policy_Distance_Reaches_Report;
 
@@ -213,8 +223,10 @@ package body Aclida_Suggestion_Policy_Tests is
          Run_Off : constant Integ.Captured_Run := Integ.Run_Captured (Off, "statuz");
          Run_On  : constant Integ.Captured_Run := Integ.Run_Captured (On, "statuz");
       begin
-         Assert (not Has (Run_Off.Stderr, "help:"), "the distance-0 root carries no suggestion");
-         Assert (Has (Run_On.Stderr, "help:"), "the default root keeps its suggestion");
+         Assert
+           (not Has (Run_Off.Stderr, "'stat1'"),
+            "the distance-0 root carries no candidate, got" & LF & Run_Off.Stderr);
+         Assert (Has (Run_On.Stderr, "'stat1'"), "the default root keeps its suggestion");
       end;
    end Test_Suggestion_Policy_Roots_Isolated;
 

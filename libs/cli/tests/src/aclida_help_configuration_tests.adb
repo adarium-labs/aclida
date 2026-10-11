@@ -135,8 +135,13 @@ package body Aclida_Help_Configuration_Tests is
            Allow_Empty_Env => True);
       Legacy  : constant Arg.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"legacy", Description => +"Legacy flag", Is_Deprecated => True);
-      Longopt : constant Arg.Argument_Access :=
-        String_Args.Create_Option (Long_Name => +"the-thirty-column-option-name", Description => +"ZDESCRIPTION");
+      --  A 30-column flag (no value placeholder): --the-thirty-column-option-name
+      --  is 31 columns with the -- prefix, so a 60 % cap keeps it on one line.
+      Longopt : constant Arg.Flag_Access :=
+        Arg.New_Flag
+          (Long_Name   => +"the-thirty-column-option-name",
+           Description => +"ZDESCRIPTION",
+           No_Negation => True);
       Input   : constant Arg.Argument_Access :=
         String_Args.Create_Argument (Name => +"input", Description => +"Input file", Arity_In => Ari.Exactly (1));
       Cat     : constant Arg.Category_Access :=
@@ -146,6 +151,7 @@ package body Aclida_Help_Configuration_Tests is
       Values  : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
       Root.Set_Version (R, +"1.0.0");
+      Root.Set_Long_Description (R, +"Probe application with a long description");
       String_Args.Value_Vectors.Append (Values, +"always");
       String_Args.Value_Vectors.Append (Values, +"never");
       String_Args.Allow_Values (Colour, Values);
@@ -154,9 +160,10 @@ package body Aclida_Help_Configuration_Tests is
       Root.Add_Option (R, Colour);
       Root.Add_Option (R, Secret);
       Root.Add_Option (R, Legacy);
-      Root.Add_Option (R, Longopt);
+      Root.Add_Flag (R, Longopt);
       Root.Add_Argument (R, Input);
       Root.Set_Env_Section_In_Help (R, True);
+      Root.Set_Show_Option_Env_In_Env_Section (R, True);
       Root.Add_Subcommand (Root => R, Cmd => Sub, Child_Id => Sub_Id);
       Root.Add_Example (R, Help.Make_Example (+"Run the probe", +"probe run"));
       return R;

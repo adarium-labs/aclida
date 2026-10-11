@@ -187,10 +187,14 @@ package body Aclida_Error_Styles_Tests is
          Assert (Index (Errs.Format_Error_Color (E, S), Prefix) > 0, "Command_Name styles the command path");
       end;
       declare
-         S : Errs.Error_Styles := D;
+         --  Build_Error_Buffer renders Argument_Name only for these
+         --  categories; Unknown_Command (Sample_Error) keeps it out.
+         E_Arg : constant Errs.CLI_Error :=
+           Errs.With_Command_Path (Errs.Missing_Required_Error (+"file"), +"app");
+         S     : Errs.Error_Styles := D;
       begin
          S.Argument_Name := Sentinel;
-         Assert (Index (Errs.Format_Error_Color (E, S), Prefix) > 0, "Argument_Name styles the argument name");
+         Assert (Index (Errs.Format_Error_Color (E_Arg, S), Prefix) > 0, "Argument_Name styles the argument name");
       end;
       declare
          S : Errs.Error_Styles := D;

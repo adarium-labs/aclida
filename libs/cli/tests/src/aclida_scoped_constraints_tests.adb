@@ -368,8 +368,11 @@ package body Aclida_Scoped_Constraints_Tests is
            Aclida_Integration_Support.Run_Captured (Scoped.App, "config");
       begin
          Assert (S.Code = Root.Exit_Usage_Error, "scoped: config is a usage error");
-         --  New_App installs the translation spy: messages keep their msgid.
-         Assert (Has (S.Stderr, "one of {0} is required"), "the At_Least_One diagnostic: " & S.Stderr);
+         --  New_App installs a spy that delegates to Compose_Identity
+         --  (llr_16_i18n.4), so the diagnostic carries the substituted list.
+         Assert
+           (Has (S.Stderr, "one of '--prod', '--staging' is required"),
+            "the At_Least_One diagnostic: " & S.Stderr);
          Assert (S.Stderr = G.Stderr, "same diagnostic as the root-level rule:" & ASCII.LF & S.Stderr & G.Stderr);
       end;
       Assert

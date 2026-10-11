@@ -120,7 +120,10 @@ package body Aclida_Occurrence_Test_Support is
             Arity_Param_2 := Request.Params (2);
          end if;
       end if;
-      return Request.Msgid;
+      --  llr_16_i18n.4: placeholder substitution happens only when the
+      --  callback asks for it, so a spy that wants the composed wording
+      --  delegates to Compose_Identity (a verbatim return leaves {N}).
+      return Aclida.CLI.I18n.Compose_Identity (Request);
    end Spy_Translate;
 
    ---------------------------------------------------------------------------
