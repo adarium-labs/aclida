@@ -970,3 +970,14 @@ overrides — the Track 3 X3 item); RC2-003 (P2) no positive custom-validator ca
   `Constraint_Error` for a validation failure; genuinely unexpected exceptions still
   propagate. Plus RC2-001 guard + regression test and RC2-003 positive test (W3-RC3). The
   conversion channel (also `Constraint_Error`-based) stays for Track 3 X3.
+
+## R2 result (orchestrator, 2026-10-11) — ANSWERED (A35)
+
+Q35 — R2 (`2fc77db` + report `f7fdc7b`, comment-only, gmake test = base, trace-check 0, no LLR
+lost evidence) moved 823 routines from banner tags to routine level by COPYING the banner's tag
+set, without checking what each routine exercises (only `aclida_root_command_tests.adb` and
+`aclida_concrete_conditions_effects_tests.adb` really narrowed): the metric looks precise, the
+evidence is not.
+- A35 (human, 2026-10-11): real narrowing — keep the two genuinely narrowed files, revert the
+  banner copies to the honest banner state, then an R2b batch narrows routine by routine in
+  parallel groups, each re-reviewed by Terra on a sample of tags.
