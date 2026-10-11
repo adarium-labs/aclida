@@ -269,3 +269,15 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - A42 (22:15): claude agents archived, relaunched on codeur-pi (Pi DeepSeek V4.1 Flash):
   prove eb574a62, R2-T bef79e6b, R2c-E e4ce6d93, R2c-F c290af9d, R2c-G 5a1f349b. Never use
   claude/* providers for sub-agents. Terra re-review of each result is mandatory.
+- R2c-E `d231df2` Terra SHIPS (0/30) → merged into `track2/r2-retag` `fd7a8a5` (+ A41 JSON
+  `3e5844d`). R2c-F `f2a99f1` Terra DO NOT SHIP 2/36 (accessor-only routines on parse
+  statements) → follow-up sent to c290af9d. R2c-G `a73fb84` Terra DO NOT SHIP 7/34 (i18n kept
+  unchecked, env factory, Present condition; A41 i18n:1015 unfixed) → follow-up sent to
+  5a1f349b. Fix diffs then get a FRESH Terra re-review (one attempt; failure → human).
+- Carry to the config-v2-files retag (after config-v2 merge): `aclida_parse_diagnostics_tests.adb:564`
+  `Test_Env_Value_Error` really verifies llr_17_env.15 (untagged).
+- Weak tests reported by R2c E/F/G (not tag issues, later batch): help_pipeline duplicate
+  `or else` disjunct; root_command Test_Empty_Epilogue_No_Output / Test_Fallback_Help_Flag_Character;
+  near-unfalsifiable non-empty asserts; Test_Set_Per_Command_Mode never reads back; Assert (True)
+  routines in group F; 8 env factory `/= null` tests; i18n goldens never vary the seam.
+  Requirement gap: `--help` wins over required/repeat validation (no test-verified LLR).
