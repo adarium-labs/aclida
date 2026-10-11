@@ -119,8 +119,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Env_Name_Stores_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
@@ -134,8 +133,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Env_Name_Sets_Explicit_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
@@ -147,8 +145,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Default_Env_Is_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"port", Description => +"Port number");
@@ -159,8 +156,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Default_Sensitive_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.7
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"password", Description => +"Password");
@@ -171,8 +167,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Sensitive_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.7
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"password", Description => +"Password");
@@ -184,8 +179,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Default_Allow_Empty_Env_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
@@ -195,8 +189,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Allow_Empty_Env_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.3
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
@@ -266,8 +259,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Default_Value_Source_Is_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Unset Value_Source default is not stated by any test-verified LLR
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
@@ -278,7 +270,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Value_Source_CLI (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
@@ -290,7 +281,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Value_Source_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
@@ -304,7 +294,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Value_Source_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
@@ -320,7 +309,6 @@ package body Aclida_Env_Mapping_Tests is
    --  in Ada enumeration order — lower position = higher priority).
    procedure Test_CLI_Enum_Ordinal_Before_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert
@@ -405,8 +393,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Invalid_Env_Value_Error_Has_Correct_Category (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the Invalid_Env_Value error category is stated by review-verified llr_20_shell.4
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
@@ -422,8 +409,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_20_shell.7
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
@@ -445,8 +431,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: a non-sensitive env error naming its source is stated by review-verified llr_20_shell.4
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Invalid_Env_Value_Error
@@ -465,7 +450,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Missing_Required_With_Env_Hint_Has_Correct_Category (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
@@ -480,7 +464,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Missing_Required_With_Env_Hint_Includes_Env_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
@@ -497,7 +480,6 @@ package body Aclida_Env_Mapping_Tests is
    procedure Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
@@ -560,7 +542,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Default_Env_Prefix_Is_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
@@ -571,7 +552,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Env_Prefix_Is_Retrievable (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
@@ -584,7 +564,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Set_Env_Prefix_Empty_Disables_Auto_Naming (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
@@ -643,7 +622,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"api-key", Description => +"API key");
@@ -656,7 +634,6 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Non_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
@@ -668,8 +645,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Sensitive_Does_Not_Affect_Env_Name_Storage (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.7
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_18_env_prefix_binding.4
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"api-key", Description => +"API key");

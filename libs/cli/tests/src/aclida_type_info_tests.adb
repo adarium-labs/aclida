@@ -104,8 +104,7 @@ package body Aclida_Type_Info_Tests is
    end Name;
 
    procedure Test_Untyped_And_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       Plain : Plain_Argument;
       Flag  : constant Args.Flag_Access := Args.New_Flag (Long_Name => +"verbose");
@@ -118,8 +117,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Untyped_And_Flag;
 
    procedure Test_Integer (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := Port_Args.Create_Option (Long_Name => +"port");
       Pos : constant Args.Argument_Access := Port_Args.Create_Argument (Name => +"port");
@@ -143,8 +141,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Integer;
 
    procedure Test_Modular (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       B : constant Args.Argument_Access := Byte_Args.Create_Option (Long_Name => +"byte");
       W : constant Args.Argument_Access := Word_Args.Create_Environment_Variable (Name => +"WORD");
@@ -160,8 +157,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Modular;
 
    procedure Test_Float (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       R : constant Args.Argument_Access := Ratio_Args.Create_Option (Long_Name => +"ratio");
       E : constant Args.Argument_Access := Ratio_Args.Create_Environment_Variable (Name => +"RATIO");
@@ -176,8 +172,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Float;
 
    procedure Test_Fixed (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       M : constant Args.Argument_Access := Money_Args.Create_Option (Long_Name => +"price");
       C : constant Args.Argument_Access := Coarse_Args.Create_Argument (Name => +"offset");
@@ -192,8 +187,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Fixed;
 
    procedure Test_Enumeration (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       F : constant Args.Argument_Access := Format_Args.Create_Option (Long_Name => +"format");
       I : Args.Type_Info;
@@ -224,8 +218,7 @@ package body Aclida_Type_Info_Tests is
    end Test_Enumeration;
 
    procedure Test_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       S       : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
       Bare    : constant Args.Argument_Access := Text_Args.Create_Environment_Variable (Name => +"NAME");
@@ -277,8 +270,7 @@ package body Aclida_Type_Info_Tests is
    end Test_String;
 
    procedure Test_Boolean (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_21_command_ir_json_dump.22
       pragma Unreferenced (T);
       All_Forms : constant Args.Argument_Access := Bools.Create_Environment_Variable (Name => +"DEBUG");
       No_Digits : constant Args.Argument_Access :=
