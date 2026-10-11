@@ -208,7 +208,8 @@ package body Aclida_Unified_Defaults_Tests is
         (not Is_Empty (Aclida.Defaults.Builtin_Help_Description_Default),
          "Builtin_Help_Description_Default should be non-empty");
       Assert
-        (not Is_Empty (Aclida.Defaults.Builtin_Version_Long_Default), "Builtin_Version_Long_Default should be non-empty");
+        (not Is_Empty (Aclida.Defaults.Builtin_Version_Long_Default),
+         "Builtin_Version_Long_Default should be non-empty");
       Assert
         (not Is_Empty (Aclida.Defaults.Builtin_Version_Description_Default),
          "Builtin_Version_Description_Default should be non-empty");
@@ -269,14 +270,15 @@ package body Aclida_Unified_Defaults_Tests is
    procedure Test_Config_Terminal_Width_Reaches_Help (T : in out Defaults_Test) is
       --@covers llr_19_config.3
       pragma Unreferenced (T);
-      App : constant Root.Root_Command_Access :=
+      App          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Terminal width"));
-      Opt : constant Arg.Argument_Access :=
+      Opt          : constant Arg.Argument_Access :=
         String_Args.Create_Option
           (Long_Name   => To_String_Type ("verbose"),
-           Description => To_String_Type
-             ("A deliberately long option description that wraps at different column widths so the"
-              & " rendered help text is not byte-identical between the narrow and the wide render"));
+           Description =>
+             To_String_Type
+               ("A deliberately long option description that wraps at different column widths so the"
+                & " rendered help text is not byte-identical between the narrow and the wide render"));
       Saved        : constant Aclida.Defaults.Defaults_Configuration := Aclida.Defaults.Config;
       Default_Help : String_Type;
    begin
@@ -294,12 +296,8 @@ package body Aclida_Unified_Defaults_Tests is
          Explicit_45 : constant String_Type := Root.Generate_Help (App, Width => 45);
          Wide_Help   : constant String_Type := Root.Generate_Help (App, Width => 120);
       begin
-         Assert
-           (Default_Help = Explicit_45,
-            "Generate_Help must derive its default width from Config.Terminal_Width");
-         Assert
-           (Default_Help /= Wide_Help,
-            "The Config-driven render must be the 45-column render, not the wide one");
+         Assert (Default_Help = Explicit_45, "Generate_Help must derive its default width from Config.Terminal_Width");
+         Assert (Default_Help /= Wide_Help, "The Config-driven render must be the 45-column render, not the wide one");
       end;
    end Test_Config_Terminal_Width_Reaches_Help;
 

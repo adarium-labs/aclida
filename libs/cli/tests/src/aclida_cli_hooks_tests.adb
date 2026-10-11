@@ -230,8 +230,7 @@ package body Aclida_CLI_Hooks_Tests is
    Hook_Metadata_Seen : String_Type := Empty_String;
 
    procedure Context_Scope_Writer_Hook
-     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
-   is
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result) is
    begin
       Hks.Hook_Context_Vectors.Append
         (Hook_Ctx, (Key => To_String_Type ("shared"), Value => To_String_Type ("payload")));
@@ -240,8 +239,7 @@ package body Aclida_CLI_Hooks_Tests is
    end Context_Scope_Writer_Hook;
 
    procedure Context_Scope_Reader_Hook
-     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
-   is
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result) is
    begin
       Hook_Context_Seen := Empty_String;
       for I in 1 .. Natural (Hks.Hook_Context_Vectors.Length (Hook_Ctx)) loop
@@ -1577,10 +1575,7 @@ package body Aclida_CLI_Hooks_Tests is
       --  the writer that populated the first one is not reached again.
       Hook_Context_Seen := To_String_Type ("sentinel");
       Hks.Register_Global_Hook_In_Vector
-        (Hooks      => Repeated,
-         Hook_Point => Hks.On_Pre_Handler,
-         Hook       => Context_Scope_Reader_Hook'Access,
-         Priority   => 10);
+        (Hooks => Repeated, Hook_Point => Hks.On_Pre_Handler, Hook => Context_Scope_Reader_Hook'Access, Priority => 10);
       Hks.Execute_Hooks_At_Point
         (Hooks      => Repeated,
          Hook_Point => Hks.On_Pre_Handler,

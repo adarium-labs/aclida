@@ -22,7 +22,7 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Validation.Typed_Relationships;
 
 with Aclida_Integration_Support;
-with String_Types;     use String_Types;
+with String_Types; use String_Types;
 
 package body Aclida_Typed_Relationships_Tests is
 
@@ -79,25 +79,21 @@ package body Aclida_Typed_Relationships_Tests is
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line);
       begin
-         Assert
-           (Run.Code = Root.Exit_Success, Label & ": expected exit 0, got" & Run.Code'Image & LF & Run.Stderr);
+         Assert (Run.Code = Root.Exit_Success, Label & ": expected exit 0, got" & Run.Code'Image & LF & Run.Stderr);
          Assert (Handler_Ran, Label & ": the handler must run");
          Assert (not Has (Run.Stderr, "error:"), Label & ": no error expected, got" & LF & Run.Stderr);
       end;
    end Assert_Satisfied;
 
    --  A violated run: usage error, the expected diagnostic, no handler.
-   procedure Assert_Violated
-     (App : Root.Root_Command_Access; Line : String; Message : String; Label : String)
-   is
+   procedure Assert_Violated (App : Root.Root_Command_Access; Line : String; Message : String; Label : String) is
    begin
       Handler_Ran := False;
       declare
          Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line);
       begin
          Assert
-           (Run.Code = Root.Exit_Usage_Error,
-            Label & ": expected usage error, got" & Run.Code'Image & LF & Run.Stderr);
+           (Run.Code = Root.Exit_Usage_Error, Label & ": expected usage error, got" & Run.Code'Image & LF & Run.Stderr);
          Assert (Has (Run.Stderr, Message), Label & ": expected [" & Message & "], got" & LF & Run.Stderr);
          Assert (not Handler_Ran, Label & ": no handler may run");
       end;
@@ -134,8 +130,7 @@ package body Aclida_Typed_Relationships_Tests is
    overriding
    procedure Register_Tests (T : in out Pattern_Creation_Test) is
    begin
-      AUnit.Test_Cases.Add_Routine
-        (T, (Test_Mutually_Exclusive'Access, AUnit.Format ("Mutually_Exclusive evaluated")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_Mutually_Exclusive'Access, AUnit.Format ("Mutually_Exclusive evaluated")));
       AUnit.Test_Cases.Add_Routine (T, (Test_At_Least_One'Access, AUnit.Format ("At_Least_One evaluated")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Exactly_One'Access, AUnit.Format ("Exactly_One evaluated")));
       AUnit.Test_Cases.Add_Routine (T, (Test_Co_Occurring'Access, AUnit.Format ("Co_Occurring evaluated")));
@@ -169,8 +164,8 @@ package body Aclida_Typed_Relationships_Tests is
    procedure Test_At_Least_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.3
       pragma Unreferenced (T);
-      App       : constant Root.Root_Command_Access := New_App;
-      From_File : constant Args.Flag_Access := Switch ("from-file");
+      App        : constant Root.Root_Command_Access := New_App;
+      From_File  : constant Args.Flag_Access := Switch ("from-file");
       From_Stdin : constant Args.Flag_Access := Switch ("from-stdin");
    begin
       Root.Add_Flag (App, From_File);
@@ -283,8 +278,7 @@ package body Aclida_Typed_Relationships_Tests is
 
       Assert_Satisfied (App, "", "neither is present");
       Assert_Satisfied (App, "--json", "one of the two is accepted");
-      Assert_Violated
-        (App, "--json --xml", "options '--json', '--xml' cannot be used together", "the two conflict");
+      Assert_Violated (App, "--json --xml", "options '--json', '--xml' cannot be used together", "the two conflict");
    end Test_Conflicts;
 
    ---------------------------------------------------------------------------
@@ -471,8 +465,7 @@ package body Aclida_Typed_Relationships_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T, (Test_When_Value_Requires'Access, AUnit.Format ("When_Value_Requires evaluated")));
-      AUnit.Test_Cases.Add_Routine
-        (T, (Test_When_Value_Forbids'Access, AUnit.Format ("When_Value_Forbids evaluated")));
+      AUnit.Test_Cases.Add_Routine (T, (Test_When_Value_Forbids'Access, AUnit.Format ("When_Value_Forbids evaluated")));
    end Register_Tests;
 
    procedure Test_When_Value_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is

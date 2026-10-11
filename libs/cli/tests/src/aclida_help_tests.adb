@@ -574,8 +574,8 @@ package body Aclida_Help_Tests is
       --  expected value the same representation as the description on every
       --  backend: one code point where Character_Type carries it, the C3 A9
       --  bytes on the byte-oriented standard backend.
-      E_Acute_UTF8  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
-      E_Acute_R     : constant UTF_8_Decode_Result := From_UTF_8 (E_Acute_UTF8);
+      E_Acute_UTF8 : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
+      E_Acute_R    : constant UTF_8_Decode_Result := From_UTF_8 (E_Acute_UTF8);
 
       --  U+2026 HORIZONTAL ELLIPSIS encoded as UTF-8 bytes E2 80 A6.
       Ellipsis_UTF8 : constant String := Character'Val (16#E2#) & Character'Val (16#80#) & Character'Val (16#A6#);
@@ -601,7 +601,7 @@ package body Aclida_Help_Tests is
            & Character'Val (16#E2#)
            & Character'Val (16#80#)
            & Character'Val (16#A6#);  --  U+2026
-         Desc_R : constant UTF_8_Decode_Result := From_UTF_8 (Desc_UTF8);
+         Desc_R    : constant UTF_8_Decode_Result := From_UTF_8 (Desc_UTF8);
       begin
          if not Is_Ok (Desc_R) then
             --  Backend rejected the full UTF-8 sequence; nothing to preserve.

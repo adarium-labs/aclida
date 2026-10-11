@@ -86,8 +86,7 @@ package body Aclida_Types_Constrained_Strings_Tests is
       return String_Args.Create_Option (Long_Name => To_String_Type (Name));
    end Make_Option;
 
-   function Condition_True (Cond : Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref) return Boolean
-   is
+   function Condition_True (Cond : Aclida.CLI.Validation.Condition_Interface.Condition_Interface_Ref) return Boolean is
    begin
       return Cond.Evaluate (Is_Present'Access, Get_Value'Access);
    end Condition_True;
@@ -1531,11 +1530,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
         (T, (Test_When_Value_Forbids'Access, AUnit.Format ("When_Value_Forbids forbids / does not apply")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_When_Not_Value_Helpers'Access,
-          AUnit.Format ("When_Not_Value_Requires/Forbids evaluate their rules")));
+         (Test_When_Not_Value_Helpers'Access, AUnit.Format ("When_Not_Value_Requires/Forbids evaluate their rules")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_When_One_Of_Helpers'Access, AUnit.Format ("When_One_Of_Requires/Forbids evaluate their rules")));
+        (T, (Test_When_One_Of_Helpers'Access, AUnit.Format ("When_One_Of_Requires/Forbids evaluate their rules")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_When_Length_Helpers'Access, AUnit.Format ("When_Length_* helpers evaluate their rules")));
       AUnit.Test_Cases.Add_Routine
@@ -1544,12 +1541,9 @@ package body Aclida_Types_Constrained_Strings_Tests is
           AUnit.Format ("When_Starts_With_Requires/Forbids evaluate their rules")));
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_When_Ends_With_Helpers'Access,
-          AUnit.Format ("When_Ends_With_Requires/Forbids evaluate their rules")));
+         (Test_When_Ends_With_Helpers'Access, AUnit.Format ("When_Ends_With_Requires/Forbids evaluate their rules")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_When_Contains_Helpers'Access,
-          AUnit.Format ("When_Contains_Requires/Forbids evaluate their rules")));
+        (T, (Test_When_Contains_Helpers'Access, AUnit.Format ("When_Contains_Requires/Forbids evaluate their rules")));
    end Register_Tests;
 
    --  @relation(FUNC-CS-009)
@@ -1652,8 +1646,8 @@ package body Aclida_Types_Constrained_Strings_Tests is
    procedure Test_When_Length_Helpers (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
-      Source : constant String_Args.Argument_Access := Make_Option ("name");
-      Target : constant String_Args.Argument_Access := Make_Option ("other");
+      Source  : constant String_Args.Argument_Access := Make_Option ("name");
+      Target  : constant String_Args.Argument_Access := Make_Option ("other");
       Targets : constant String_Args.Argument_Access_Array := [1 => Target];
       R_Lt_R  : constant String_Args.Typed_Rule := String_Args.When_Length_Less_Than_Requires (Source, 5, Targets);
       R_Lt_F  : constant String_Args.Typed_Rule := String_Args.When_Length_Less_Than_Forbids (Source, 5, Targets);
