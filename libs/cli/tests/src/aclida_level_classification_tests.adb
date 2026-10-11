@@ -143,7 +143,7 @@ package body Aclida_Level_Classification_Tests is
 
    --  FUNC-PARSE-027 AC16: a root flag -x and a sub-command option -x
    procedure Test_Short_Spelling_Two_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.39
+      --@covers llr_8_parse.39 llr_8_parse.41
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);

@@ -627,7 +627,7 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Short_Only_Option_Keeps_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.15
+      --@covers llr_12_help.14
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Single : constant Args.Argument_Access := Strs.Create_Option (Short_Name => 'x', Description => +"Xray");
@@ -653,7 +653,7 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Short_Only_Optional_Value_Keeps_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.15
+      --@covers llr_12_help.20
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Single : constant Args.Argument_Access :=
@@ -824,7 +824,7 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Measure_Definition_Width_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.15
+      --@covers none: overflow-free width arithmetic at Positive'Last (absence of run-time error) is not stated by any test-verified LLR
       pragma Unreferenced (T);
       Entry_1  : Help.Definition_Entry;
       Measured : Natural;
@@ -844,7 +844,7 @@ package body Aclida_Help_Layout_Tests is
    end Test_Measure_Definition_Width_At_Positive_Last;
 
    procedure Test_Configured_Renderer_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.15
+      --@covers none: overflow-free configured rendering at Positive'Last (absence of run-time error) is not stated by any test-verified LLR
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Config : Root.Options_Format_Config;
@@ -869,7 +869,7 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Max_Options_And_Many_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers none: help at MAX_DECLARATIONS options with 9 categories renders every option (capacity robustness); no grouping (llr_12_help.8) or width (llr_12_help.15) is asserted
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -910,7 +910,7 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Overflow_Group_Holds_New_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers llr_12_help.8
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Doc : Help.Help_Document;
@@ -958,7 +958,7 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Overflow_Group_Title_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers llr_16_i18n.1 llr_16_i18n.3
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
       Doc : Help.Help_Document;
@@ -988,7 +988,7 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Group_Title_Translated;
 
    procedure Test_Overflow_Marker_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers llr_16_i18n.3 llr_16_i18n.4
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Doc      : Help.Help_Document;
@@ -1025,7 +1025,7 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Overflow_App_Category_Named_Overflow_Title (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers llr_12_help.8 llr_12_help.24
       pragma Unreferenced (T);
       App            : constant Root.Root_Command_Access := New_App;
       Doc            : Help.Help_Document;
@@ -1085,7 +1085,7 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_App_Category_Named_Overflow_Title;
 
    procedure Test_Overflow_Category_Translated_To_Overflow_Title (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers llr_12_help.8 llr_12_help.24
       pragma Unreferenced (T);
       App            : constant Root.Root_Command_Access := New_App;
       Doc            : Help.Help_Document;
@@ -1180,7 +1180,7 @@ package body Aclida_Help_Layout_Tests is
    end Add_Categories_Then_Collision;
 
    procedure Test_Overflow_Late_Literal_Collision (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers llr_12_help.24
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Doc      : Help.Help_Document;
@@ -1203,7 +1203,7 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Late_Literal_Collision;
 
    procedure Test_Overflow_Late_Translated_Collision (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers llr_12_help.24
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_App;
       Doc      : Help.Help_Document;
@@ -1259,7 +1259,7 @@ package body Aclida_Help_Layout_Tests is
    end Routed_Contains;
 
    procedure Test_Overflow_Seam_Limit_Two (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers none: builder overflow routing at group limit 2 through the internal test seam; no test-verified LLR states the overflow routing policy
       pragma Unreferenced (T);
       First    : Seam.Routed_Group;
       Overflow : Seam.Routed_Group;
@@ -1302,7 +1302,7 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Seam_Limit_Two;
 
    procedure Test_Overflow_Seam_Limit_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers none: builder overflow routing at group limit 1 through the internal test seam; no test-verified LLR states the overflow routing policy
       pragma Unreferenced (T);
       Only : Seam.Routed_Group;
    begin
@@ -1329,7 +1329,7 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Seam_Limit_One;
 
    procedure Test_Overflow_Seam_Collision_Before_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers none: builder overflow routing of an early overflow-titled category through the internal test seam; no test-verified LLR states the overflow routing policy
       pragma Unreferenced (T);
       First    : Seam.Routed_Group;
       Overflow : Seam.Routed_Group;
@@ -1357,7 +1357,7 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Seam_Collision_Before_Overflow;
 
    procedure Test_Overflow_Seam_Collision_Before_Overflow_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.8 llr_12_help.15
+      --@covers none: builder overflow routing of an early translated overflow-titled category through the internal test seam; no test-verified LLR states the overflow routing policy
       pragma Unreferenced (T);
       First    : Seam.Routed_Group;
       Overflow : Seam.Routed_Group;

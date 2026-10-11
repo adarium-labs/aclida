@@ -219,7 +219,7 @@ package body Test_Category_Descriptions is
    ---------------------------------------------------------------------------
 
    procedure Test_Get_Returns_Empty_When_Not_Set (T : in out Category_Description_Test) is
-      --@covers llr_12_help.11
+      --@covers none: Get_Category default of an uncategorised command; no help is rendered, so no category description of llr_12_help.11 is exercised
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));

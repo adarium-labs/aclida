@@ -132,7 +132,7 @@ package body Aclida_Unicode_Help_Tests is
    end Register_Tests;
 
    procedure Test_Ellipsis_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.15
+      --@covers none: asserts only that the U+2026 bytes reach the rendered help; no display-column width, padding or wrapping is measured (not llr_12_help.15)
       pragma Unreferenced (T);
       Output  : constant String_Type := Render_Unicode_Help;
       Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
@@ -141,7 +141,7 @@ package body Aclida_Unicode_Help_Tests is
    end Test_Ellipsis_Survives;
 
    procedure Test_Emoji_ZWJ_Survives (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.15
+      --@covers none: asserts only that the emoji-ZWJ bytes reach the rendered help; no display-column width, padding or wrapping is measured (not llr_12_help.15)
       pragma Unreferenced (T);
       Output  : constant String_Type := Render_Unicode_Help;
       Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);

@@ -119,7 +119,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Env_Name_Stores_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.4
+      --@covers none: Set_Env_Name/Get_Env_Name storage round-trip; the explicit-name API is review-verified llr_20_shell.2 and no precedence over derivation (llr_18_env_prefix_binding.4) is exercised
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
@@ -133,7 +133,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Env_Name_Sets_Explicit_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.4
+      --@covers none: Is_Env_Explicit marker storage; no precedence over derivation (llr_18_env_prefix_binding.4) is exercised
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
@@ -145,7 +145,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Default_Env_Is_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.4
+      --@covers none: default of the Is_Env_Explicit marker is not stated by any test-verified LLR
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"port", Description => +"Port number");
@@ -156,7 +156,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Default_Sensitive_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.7
+      --@covers none: the not-sensitive default is not stated by any test-verified LLR; no redaction asserted (llr_20_shell.7)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"password", Description => +"Password");
@@ -179,7 +179,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Default_Allow_Empty_Env_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.3
+      --@covers none: Allow_Empty_Env storage default; no empty-value binding exercised (llr_18_env_prefix_binding.3)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
@@ -189,7 +189,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Allow_Empty_Env_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.3
+      --@covers none: Allow_Empty_Env setter storage; no empty-value binding exercised (llr_18_env_prefix_binding.3)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
@@ -269,7 +269,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Value_Source_CLI (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.3
+      --@covers none: Set/Get_Value_Source storage round-trip; no precedence resolution (llr_20_shell.3)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
@@ -280,7 +280,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Value_Source_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.3
+      --@covers none: Set/Get_Value_Source storage round-trip; no precedence resolution (llr_20_shell.3)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
@@ -293,7 +293,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Value_Source_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.3
+      --@covers none: Set/Get_Value_Source storage round-trip; no precedence resolution (llr_20_shell.3)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"port", Description => +"Port");
    begin
@@ -308,7 +308,7 @@ package body Aclida_Env_Mapping_Tests is
    --  CLI > Environment > Default in precedence, which maps to CLI < Environment
    --  in Ada enumeration order — lower position = higher priority).
    procedure Test_CLI_Enum_Ordinal_Before_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.3
+      --@covers none: Value_Source literal order only; no value is resolved, so the precedence of llr_20_shell.3 is not exercised
       pragma Unreferenced (T);
    begin
       Assert
@@ -449,7 +449,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Missing_Required_With_Env_Hint_Has_Correct_Category (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers none: error-category accessor of the constructor; neither the env-hinted message nor the required-satisfaction rule of llr_20_shell.6 is asserted
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
@@ -479,7 +479,7 @@ package body Aclida_Env_Mapping_Tests is
 
    procedure Test_Missing_Required_With_Empty_Env_Name_Degrades_Gracefully (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
-      --@covers llr_20_shell.6
+      --@covers none: degradation with an empty env name is not stated by any test-verified LLR
       pragma Unreferenced (T);
       Err       : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
@@ -563,7 +563,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Env_Prefix_Empty_Disables_Auto_Naming (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.4
+      --@covers none: Get_Env_Prefix after a reset to empty; no derivation is attempted, so the disabling of llr_18_env_prefix_binding.4 is not exercised
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
@@ -633,7 +633,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Non_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.7
+      --@covers none: un-marking via Set_Sensitive (False) is not stated by any test-verified LLR; no redaction asserted (llr_20_shell.7)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
@@ -645,7 +645,7 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Sensitive_Does_Not_Affect_Env_Name_Storage (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.4
+      --@covers none: env-name storage independent of the sensitive marker is not stated by any test-verified LLR
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"api-key", Description => +"API key");

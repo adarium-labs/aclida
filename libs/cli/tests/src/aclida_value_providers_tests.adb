@@ -409,7 +409,7 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_String_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers llr_21_command_ir_json_dump.22
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"anonymous");
@@ -421,7 +421,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_String_Default_Count_And_Value;
 
    procedure Test_Integer_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers llr_21_command_ir_json_dump.22
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Default => Port_Range (8080));
@@ -433,7 +433,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Integer_Default_Count_And_Value;
 
    procedure Test_Enumeration_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers llr_21_command_ir_json_dump.22
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Enum_Args.Create_Option (Long_Name => +"level", Description => +"Log level", Default => Info);
@@ -445,7 +445,7 @@ package body Aclida_Value_Providers_Tests is
    end Test_Enumeration_Default_Count_And_Value;
 
    procedure Test_No_Default_Count_Zero (T : in out Value_Providers_Test) is
-      --@covers llr_21_command_ir_json_dump.22
+      --@covers none: Default_Count accessor on a bare option; no Command IR is serialized (not llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"flagless", Description => +"No default here");
@@ -456,14 +456,11 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
    --  Precedence / Binding Behaviour
    --
-   --  EXPECTED-RED until the Phase-6 provider binding phase is wired into Run.
    --  These tests encode the FUNC-SHELL-003-C/-D precedence contract: Run must
    --  consult registered providers for arguments left Unset after the CLI and
    --  environment phases, set Value_Source = Configuration_Provider on a
    --  provider hit, honour first-Found-wins (no merge), let Skipped/Absent fall
-   --  through, and never abort on a Failed provider.  They build only against
-   --  the public API and MUST COMPILE; assertion failures here are the intended
-   --  TDD RED state, not a build break.
+   --  through, and never abort on a Failed provider.
    ---------------------------------------------------------------------------
 
    procedure Test_Provider_Value_When_Otherwise_Unset (T : in out Value_Providers_Test) is
@@ -790,7 +787,7 @@ package body Aclida_Value_Providers_Tests is
    --  the handler sees a, b, c.
    --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_003F_AC1_Repeatable_Elements_Split (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.15 llr_8_parse.18
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := New_Delimited_Root;
       Opt  : constant Args.Argument_Access :=
@@ -824,7 +821,7 @@ package body Aclida_Value_Providers_Tests is
    --  the provider as source.
    --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_003F_AC2_Single_Arity_Violation_Names_Provider (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_8_parse.17 llr_8_parse.18 llr_8_parse.29 llr_8_parse.30 llr_8_parse.31 llr_8_parse.32
+      --@covers llr_20_shell.15 llr_8_parse.18 llr_8_parse.32
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access := New_Delimited_Root;
       Opt : constant Args.Argument_Access :=
@@ -858,7 +855,7 @@ package body Aclida_Value_Providers_Tests is
    --  value 'a,b'.
    --  @relation(FUNC-SHELL-003-F) @relation(FUNC-PARSE-015)
    procedure Test_003F_AC3_No_Delimiter_No_Split (T : in out Value_Providers_Test) is
-      --@covers llr_20_shell.15 llr_8_parse.17 llr_8_parse.18
+      --@covers llr_20_shell.15 llr_8_parse.17
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access := New_Delimited_Root;
       Opt  : constant Args.Argument_Access :=

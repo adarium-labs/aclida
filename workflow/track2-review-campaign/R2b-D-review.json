@@ -1,0 +1,123 @@
+{
+  "verdict": "DO NOT SHIP",
+  "findings": [
+    {
+      "id": "R2B-D-001",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_execution_tests.adb",
+      "line": "892, 908, 929, 948, 964, 980, 1133",
+      "summary": "Seven newly narrowed middleware tags incorrectly cite llr_1_cmd.17.",
+      "evidence": "llr_1_cmd.17 specifically requires nested execution-chain isolation and that a second Next call is a no-op. Test_Single_Middleware, Test_Middleware_Chain, Test_Middleware_Wrapping, Test_Global_Middleware, Test_Middleware_Error, Test_Middleware_Priority, and Test_Full_Execution_Flow test ordinary wrapping, ordering, global registration, or error behavior only. Dedicated unchanged routines Test_Middleware_Next_Called_Twice, Test_Nested_Middleware_Chains_Independent, and Test_Second_Next_After_Short_Circuit_Is_No_Op actually exercise llr_1_cmd.17.",
+      "suggested_fix": "Replace these seven routine tags with --@covers none: <specific reason>, unless another test-verified LLR precisely states the individual ordinary middleware behavior."
+    },
+    {
+      "id": "R2B-D-002",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_type_info_tests.adb",
+      "line": "107, 120, 144, 160, 175, 190, 221, 273",
+      "summary": "All eight pure Get_Type_Info routines are uniformly and incorrectly tagged llr_21_command_ir_json_dump.22.",
+      "evidence": "llr_21_command_ir_json_dump.22 requires facts to be carried in serialized Command-IR holders as x-aclida-type, acceptedValues, arity, and defaults. The routines directly inspect Args.Type_Info returned by Get_Type_Info and never construct or inspect a JSON dump. For example Test_Integer only asserts fields on Info (Opt), Info (Pos), and Info (Env). This is the same banner-to-body mismatch identified by the worker, not a correction of it.",
+      "suggested_fix": "Use --@covers none: Get_Type_Info unit contract has no applicable test-verified LLR for these routines, or add/retag end-to-end IR serialization tests that inspect the required JSON fields."
+    },
+    {
+      "id": "R2B-D-003",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_exit_code_tests.adb",
+      "line": "741",
+      "summary": "Test_Render_Typed_Codes_In_Order still incorrectly claims llr_7_exit_codes.12.",
+      "evidence": "llr_7_exit_codes.12 requires identical rendered output on all supported string backends. This routine renders once using the active backend and asserts only that three English descriptions occur in ascending order. It performs no second-backend run or cross-backend byte comparison. The worker explicitly recorded this unresolved concern.",
+      "suggested_fix": "Remove llr_7_exit_codes.12 from this routine. Retain llr_7_exit_codes.11; attach .12 only to a test/evidence mechanism that compares the required backends."
+    },
+    {
+      "id": "R2B-D-004",
+      "severity": "P2",
+      "file": "libs/cli/tests/src/aclida_unicode_help_tests.adb",
+      "line": "134, 143",
+      "summary": "Unicode byte-preservation smoke tests are too broadly tagged llr_12_help.15.",
+      "evidence": "Test_Ellipsis_Survives asserts only that the U+2026 UTF-8 byte sequence is present; Test_Emoji_ZWJ_Survives asserts only that an emoji-ZWJ byte sequence is present. llr_12_help.15 requires display-column measurement, including ellipsis as one column and wide characters as two columns, on every backend. Neither routine asserts layout width, padding, wrapping, display width, or cross-backend behavior.",
+      "suggested_fix": "Use --@covers none: Unicode byte-preservation smoke test has no applicable test-verified LLR, or extend the tests to verify the specific display-column behavior before retaining .15."
+    }
+  ],
+  "checks": [
+    {
+      "check": "Diff scope and content",
+      "result": "PASS",
+      "evidence": "git diff 562528f..HEAD changes the 17 requested Ada test files plus workflow/track2-review-campaign/R2b-D-report.md. All Ada-source additions/removals are comment/tag lines; no test logic, assertions, registrations, or executable declarations changed. git diff --check was clean."
+    },
+    {
+      "check": "Sample size and distribution",
+      "result": "FAIL",
+      "evidence": "38 routines were sampled across all 17 requested files. 18/38 are wrong or too broad (47.4%), exceeding the 10% DO NOT SHIP threshold."
+    },
+    {
+      "check": "Suspicious uniformity / copying",
+      "result": "FAIL",
+      "evidence": "The eight type-info routines were uniformly changed to llr_21_command_ir_json_dump.22 although none serializes Command IR. The seven ordinary middleware routines were uniformly changed to llr_1_cmd.17 despite exercising neither of that statement's two defining properties. This is prohibited tag copying, not per-routine narrowing."
+    },
+    {
+      "check": "Worker look-wrong note: level_classification banner versus bodies",
+      "result": "FIXED",
+      "evidence": "The sampled new llr_8_parse.39/.41 tags align with visible-declaration binding, built-in version scope, and level-aware token classification; the obsolete diagnostics banner tag is gone."
+    },
+    {
+      "check": "Worker look-wrong note: type_info banner versus pure Get_Type_Info tests",
+      "result": "STILL WRONG",
+      "evidence": "All eight routines now cite the IR serialization statement .22 but inspect only Get_Type_Info values."
+    },
+    {
+      "check": "Worker look-wrong note: execution .11 pasted onto engine-internal tests",
+      "result": "PARTIALLY FIXED",
+      "evidence": "The inappropriate llr_6_execution_context_narrow.11 tag was removed from the engine-construction/registration routines and replaced by justified none tags. However, seven ordinary middleware tests received the equally inapplicable llr_1_cmd.17 tag."
+    },
+    {
+      "check": "Worker look-wrong note: llr_7_exit_codes.12 cross-backend carriers",
+      "result": "STILL WRONG",
+      "evidence": "The help-layout carrier no longer bears .12, but Test_Render_Typed_Codes_In_Order still bears .12 while testing one backend only."
+    },
+    {
+      "check": "LLR gains, losses, and report gate claims",
+      "result": "PARTIAL",
+      "evidence": "The report's listed LLR IDs are present in the new routine-level tags and the diff leaves existing tag lines available, so the no-last-evidence-dropped claim is mechanically plausible. However, the claimed routine-level gain for llr_7_exit_codes.12 is not semantically valid because its sole new/remaining carrier does not test cross-backend determinism. Reported build/trace gates were not rerun for this read-only review."
+    }
+  ],
+  "sample": [
+    {"file":"aclida_application_diagnostics_tests.adb","routine":"Test_Report_Error","tag":"llr_15_diagnostics.9","verdict":"precise"},
+    {"file":"aclida_diagnostics_rendering_tests.adb","routine":"Test_Long_Line_Gaps","tag":"llr_15_diagnostics.4","verdict":"precise"},
+    {"file":"aclida_env_mapping_tests.adb","routine":"Test_Set_Env_Name_Stores_Name","tag":"llr_18_env_prefix_binding.4","verdict":"precise"},
+    {"file":"aclida_env_prefix_runtime_tests.adb","routine":"Test_Env_Binds_Option_Absent_From_Argv","tag":"llr_18_env_prefix_binding.1/.2/.3/.5","verdict":"precise"},
+    {"file":"aclida_value_providers_tests.adb","routine":"Test_Provider_Beats_Default","tag":"llr_20_shell.3","verdict":"precise"},
+    {"file":"aclida_environment_tests.adb","routine":"Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores","tag":"llr_18_env_prefix_binding.4","verdict":"precise"},
+    {"file":"aclida_execution_tests.adb","routine":"Test_Create_Engine","tag":"none: internal Execution_Engine construction has no test-verified requirement","verdict":"precise"},
+    {"file":"aclida_execution_tests.adb","routine":"Test_Single_Middleware","tag":"llr_1_cmd.17","verdict":"wrong"},
+    {"file":"aclida_execution_tests.adb","routine":"Test_Middleware_Chain","tag":"llr_1_cmd.17","verdict":"wrong"},
+    {"file":"aclida_execution_tests.adb","routine":"Test_Middleware_Wrapping","tag":"llr_1_cmd.17","verdict":"wrong"},
+    {"file":"aclida_execution_tests.adb","routine":"Test_Global_Middleware","tag":"llr_1_cmd.17","verdict":"wrong"},
+    {"file":"aclida_execution_tests.adb","routine":"Test_Middleware_Error","tag":"llr_1_cmd.17","verdict":"wrong"},
+    {"file":"aclida_execution_tests.adb","routine":"Test_Middleware_Priority","tag":"llr_1_cmd.17","verdict":"wrong"},
+    {"file":"aclida_execution_tests.adb","routine":"Test_Full_Execution_Flow","tag":"llr_1_cmd.17","verdict":"wrong"},
+    {"file":"aclida_exit_code_tests.adb","routine":"Test_New_Command_Has_No_Codes","tag":"llr_7_exit_codes.2","verdict":"precise"},
+    {"file":"aclida_exit_code_tests.adb","routine":"Test_Render_Typed_Codes_In_Order","tag":"llr_7_exit_codes.11 llr_7_exit_codes.12","verdict":"too broad"},
+    {"file":"aclida_help_examples_tests.adb","routine":"Test_Dump_Carries_Examples","tag":"llr_21_command_ir_json_dump.19","verdict":"precise"},
+    {"file":"aclida_help_layout_tests.adb","routine":"Test_Constrained_String_Allowed_Text","tag":"llr_12_help.16","verdict":"precise"},
+    {"file":"aclida_inherited_help_tests.adb","routine":"Test_Leaf_Lists_Ancestor_Options","tag":"none: Inherited Options is review-verified llr_12_help.17","verdict":"precise"},
+    {"file":"aclida_level_classification_tests.adb","routine":"Test_Sub_Command_Version_Option","tag":"llr_8_parse.39 llr_8_parse.41","verdict":"precise"},
+    {"file":"aclida_type_info_tests.adb","routine":"Test_Untyped_And_Flag","tag":"llr_21_command_ir_json_dump.22","verdict":"wrong"},
+    {"file":"aclida_type_info_tests.adb","routine":"Test_Integer","tag":"llr_21_command_ir_json_dump.22","verdict":"wrong"},
+    {"file":"aclida_type_info_tests.adb","routine":"Test_Modular","tag":"llr_21_command_ir_json_dump.22","verdict":"wrong"},
+    {"file":"aclida_type_info_tests.adb","routine":"Test_Float","tag":"llr_21_command_ir_json_dump.22","verdict":"wrong"},
+    {"file":"aclida_type_info_tests.adb","routine":"Test_Fixed","tag":"llr_21_command_ir_json_dump.22","verdict":"wrong"},
+    {"file":"aclida_type_info_tests.adb","routine":"Test_Enumeration","tag":"llr_21_command_ir_json_dump.22","verdict":"wrong"},
+    {"file":"aclida_type_info_tests.adb","routine":"Test_String","tag":"llr_21_command_ir_json_dump.22","verdict":"wrong"},
+    {"file":"aclida_type_info_tests.adb","routine":"Test_Boolean","tag":"llr_21_command_ir_json_dump.22","verdict":"wrong"},
+    {"file":"aclida_unicode_error_tests.adb","routine":"Test_Plain_Format_Survives","tag":"none: legacy Format_Error has no test-verified LLR","verdict":"precise"},
+    {"file":"aclida_unicode_help_tests.adb","routine":"Test_Ellipsis_Survives","tag":"llr_12_help.15","verdict":"too broad"},
+    {"file":"aclida_unicode_help_tests.adb","routine":"Test_Emoji_ZWJ_Survives","tag":"llr_12_help.15","verdict":"too broad"},
+    {"file":"aclida_utf8_argv_tests.adb","routine":"Test_Positional_After_Delimiter_Non_ASCII","tag":"llr_8_parse.8","verdict":"precise"},
+    {"file":"test_category_descriptions.adb","routine":"Test_Short_Description_Same_Line","tag":"llr_12_help.11","verdict":"precise"},
+    {"file":"aclida_diagnostics_rendering_tests.adb","routine":"Test_Quote_Token","tag":"none: review-verified llr_15_diagnostics.3","verdict":"precise"},
+    {"file":"aclida_env_mapping_tests.adb","routine":"Test_Invalid_Env_Value_Error_Has_Correct_Category","tag":"none: review-verified llr_20_shell.4","verdict":"precise"},
+    {"file":"aclida_help_layout_tests.adb","routine":"Test_IR_Builtin_Help_Has_No_Negation","tag":"llr_21_command_ir_json_dump.18","verdict":"precise"},
+    {"file":"aclida_inherited_help_tests.adb","routine":"Test_Dump_Marks_Non_Inheritable","tag":"llr_21_command_ir_json_dump.20","verdict":"precise"},
+    {"file":"aclida_application_diagnostics_tests.adb","routine":"Test_Deprecated_Option","tag":"llr_15_diagnostics.12","verdict":"precise"}
+  ]
+}

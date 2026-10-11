@@ -313,7 +313,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Env_Value_Beats_Declared_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.3
+      --@covers llr_18_env_prefix_binding.3 llr_20_shell.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -346,7 +346,7 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_No_Env_Variable_Falls_Through_To_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1
+      --@covers llr_20_shell.3
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");

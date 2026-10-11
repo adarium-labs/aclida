@@ -85,7 +85,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Read_Returns_Unset_When_Variable_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_17_env.3
       pragma Unreferenced (T);
       --  Arrange: ensure the variable is absent
       Var_Name : constant String := "ACLIDA_TEST_ABSENT_VAR_12345";
@@ -105,7 +105,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Read_Returns_Empty_When_Variable_Set_To_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_17_env.3
       pragma Unreferenced (T);
       Var_Name : constant String := "ACLIDA_TEST_EMPTY_VAR_12345";
    begin
@@ -125,7 +125,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Read_Returns_Present_With_Value_When_Variable_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_17_env.3
       pragma Unreferenced (T);
       Var_Name  : constant String := "ACLIDA_TEST_PRESENT_VAR_12345";
       Var_Value : constant String := "hello";
@@ -146,7 +146,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Read_Present_Value_Matches_Set_Content (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
+      --@covers llr_17_env.3
       pragma Unreferenced (T);
       Var_Name  : constant String := "ACLIDA_TEST_VALUE_VAR_12345";
       Var_Value : constant String := "my-secret-value";
@@ -262,7 +262,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Derive_Env_Name_Empty_Prefix_No_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.4
+      --@covers none: Derive_Env_Name helper output without a prefix; llr_18_env_prefix_binding.4 disables derivation for an empty prefix, so this helper case is not a stated behaviour
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"foo-bar", Prefix => Empty_String);
    begin
@@ -510,7 +510,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Decode_Multi_Value_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.8
+      --@covers llr_17_env.17
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       Result : constant Args.String_Type_Vectors.Vector :=

@@ -333,3 +333,229 @@ LLRs dropped 52 → 30, exactly by these):
 | `aclida_utf8_argv_tests.adb` | `Test_Option_Value_Non_ASCII` | none: TAG-GAP, no requirement cited by the legacy test | none: non-ASCII argv binding has no dedicated test-verified LLR | --name café binds the same code points (no double encoding) |
 | `aclida_utf8_argv_tests.adb` | `Test_Attached_Option_Value_Non_ASCII` | none: TAG-GAP, no requirement cited by the legacy test | none: non-ASCII attached-value binding has no dedicated test-verified LLR | --name=café binds the same code points (attached value) |
 | `aclida_utf8_argv_tests.adb` | `Test_Positional_After_Delimiter_Non_ASCII` | none: TAG-GAP, no requirement cited by the legacy test | llr_8_parse.8 | -- café binds the same code points (positional after delimiter) |
+
+## R2c
+
+Worker: Opus (human decision A36: a stronger model re-audits every routine),
+same worktree and branch, on top of `f5c8ae4`. Rules: R2 packet RULES 1–5,
+A35 (no copied banner set) and A37 (honesty over coverage).
+
+Method: every routine of the seventeen Group D files (264 routines) was read —
+what it calls and what it asserts — against the full text of every statement it
+cites (`requirements/llr/*.yaml`). A tag was kept only when the routine verifies
+what the statement says; otherwise it was replaced by the precise statement(s)
+or by a routine-specific `--@covers none: <reason>`. Comment/tag lines only: two
+non-tag comment fixes besides the tags (`aclida_execution_tests.adb` lines
+1003/1025 cited `llr_1_cmd.5` for the re-entrancy tests, now `llr_1_cmd.17`;
+the stale "EXPECTED-RED until Phase-6" note in `aclida_value_providers_tests.adb`
+is removed — those tests are green). No test logic, assertion or registration
+changed (`git diff` has no non-comment line).
+
+### Review findings (R2b-D-review.json)
+
+| finding | applied |
+|---|---|
+| R2B-D-001 — seven ordinary middleware routines cite `llr_1_cmd.17` | `Test_Single_Middleware`, `Test_Middleware_Chain`, `Test_Global_Middleware`, `Test_Middleware_Error`, `Test_Middleware_Priority` → `none:` (ordinary middleware is review-verified `llr_1_cmd.5`); `Test_Middleware_Wrapping`, `Test_Full_Execution_Flow` → `llr_1_cmd.4` (they assert pre-hooks before and post-hooks after the handler). `.17` stays only on the three re-entrancy routines. |
+| R2B-D-002 — eight `Get_Type_Info` routines cite `llr_21_command_ir_json_dump.22` | all eight → routine-specific `none:` (no Command IR is serialized). `.22` keeps its two real carriers in `aclida_command_serialization_aclida2_tests.adb`. The same mistake on four `Default_Count`/`Get_Default_Value` routines of `aclida_value_providers_tests.adb` is fixed the same way. |
+| R2B-D-003 — `Test_Render_Typed_Codes_In_Order` cites the cross-backend `llr_7_exit_codes.12` | `.12` removed, `.11` kept. `.12` is now uncovered (below). |
+| R2B-D-004 — byte-only Unicode smoke tests cite `llr_12_help.15` | both → `none:` (no display width measured). `.15` keeps its real carriers in `aclida_help_layout_tests.adb`. |
+
+### Per-routine changes (86 routines; old → new)
+
+
+### cli_parsing_lexer — `aclida_cli_parsing_lexer_tests.adb`
+
+| routine | old (R2b) | new (R2c) | reason |
+|---|---|---|---|
+| `Test_Double_Quoted_Argument` | `llr_8_parse.1` | `none: …` | quote removal in Tokenize has no test-verified LLR; llr_8_parse.1 is about option tokens |
+| `Test_Single_Quoted_Argument` | `llr_8_parse.1` | `none: …` | quote removal in Tokenize has no test-verified LLR; llr_8_parse.1 is about option tokens |
+| `Test_Quoted_With_Spaces` | `llr_8_parse.1` | `none: …` | quote removal in Tokenize has no test-verified LLR; llr_8_parse.1 is about option tokens |
+| `Test_Escaped_Characters` | `llr_8_parse.1` | `none: …` | escape decoding in Tokenize has no test-verified LLR; llr_8_parse.1 is about option tokens |
+| `Test_Empty_Input` | `llr_8_parse.1` | `none: …` | whitespace word splitting in Tokenize has no test-verified LLR; no option token is asserted |
+| `Test_Whitespace_Only` | `llr_8_parse.1` | `none: …` | whitespace word splitting in Tokenize has no test-verified LLR; no option token is asserted |
+| `Test_Multiple_Spaces` | `llr_8_parse.1` | `none: …` | whitespace word splitting in Tokenize has no test-verified LLR; no option token is asserted |
+| `Test_Tokenize_Args_Non_ASCII` | `llr_8_parse.1` | `none: …` | argv code-point preservation has no test-verified LLR; no option token kind is asserted |
+| `Test_Double_Dash_Not_Short_Option` | `llr_8_parse.8` | `none: …` | lexes a lone '--' only; llr_8_parse.8 is about the tokens after it (none here) |
+| `Test_Short_Cluster_No_Exception` | `llr_8_parse.50` | `none: …` | a 60-char cluster stays under Max_Tokens; llr_8_parse.50's overflow is not reached |
+| `Test_Quoted_Empty_Word_Is_Argument` | `llr_8_parse.1 llr_8_parse.48` | `llr_8_parse.48` | a quoted `""` word becomes one empty Argument token, also after `--` (.48); no option token, so .1 dropped |
+
+### cli_parsing_parser — `aclida_cli_parsing_parser_tests.adb`
+
+| routine | old (R2b) | new (R2c) | reason |
+|---|---|---|---|
+| `Test_Unknown_Option_Error` | `llr_8_parse.40` | `none: …` | asserts a parser error only; llr_8_parse.40's diagnostic, exit code and modes are unchecked |
+| `Test_Missing_Value_Error` | `none: missing required value; llr_8_parse.21 (space-separated value) is review-verified` | `none: …` | a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified |
+| `Test_Space_Sep_Option_Followed_By_Option` | `none: llr_8_parse.21 (space-separated option values) is review-verified` | `none: …` | a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified |
+| `Test_Space_Sep_Option_At_End` | `none: llr_8_parse.21 (space-separated option values) is review-verified` | `none: …` | a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified |
+| `Test_Space_Separated_Long_Option` | `none: llr_8_parse.21 (space-separated option values) is review-verified` | `none: …` | llr_8_parse.24 (space-separated option values) is review-verified |
+| `Test_Space_Separated_Short_Option` | `none: llr_8_parse.21 (space-separated option values) is review-verified` | `none: …` | llr_8_parse.24 (space-separated option values) is review-verified |
+| `Test_Space_Separated_Multiple_Options` | `none: llr_8_parse.21 (space-separated option values) is review-verified` | `none: …` | llr_8_parse.24 (space-separated option values) is review-verified |
+| `Test_Mixed_Equals_And_Space_Syntax` | `none: llr_8_parse.21 (space-separated option values) is review-verified` | `none: …` | llr_8_parse.24 (space-separated option values) is review-verified |
+| `Test_Space_Sep_With_Positional_Args` | `none: llr_8_parse.21 (space-separated option values) is review-verified` | `none: …` | llr_8_parse.24 (space-separated option values) is review-verified |
+| `Test_Long_Option_Equals_Empty_Has_Value` | `llr_8_parse.48` | `llr_8_parse.1` | `--name=` is a long option with an (empty) attached value (.1); it is not an empty command-line element (.48) |
+| `Test_Six_Hundred_Positionals_Succeed` | `llr_8_parse.50` | `none: …` | 600 positionals stay under the node capacity; llr_8_parse.50's overflow is not reached |
+| `Test_Value_Option_Attached_Value_Still_Succeeds` | `llr_8_parse.51` | `none: …` | attached value of a value option (llr_8_parse.24, review); llr_8_parse.51 is about flags |
+
+### posix_compliance — `aclida_posix_compliance_tests.adb`
+
+| routine | old (R2b) | new (R2c) | reason |
+|---|---|---|---|
+| `Test_Short_Option_Attached_Negative` | `llr_8_parse.1` | `llr_8_parse.1 llr_8_parse.22` | asserts the `x` short-option token (.1) and that `-` is not an option character, so `-1` stays the value (.22) |
+| `Test_Bundled_With_Attached_Value` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Long_Option_Empty_Value` | `llr_8_parse.48` | `llr_8_parse.1` | `--foo=` is a long option with an (empty) attached value (.1); not an empty element (.48) |
+| `Test_Long_Option_Ambiguous_Prefix` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Long_Option_Exact_Match_Precedence` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Double_Dash_Alone` | `llr_8_parse.8` | `none: …` | a lone '--' leaves no operand; llr_8_parse.8 is about the tokens after it |
+| `Test_Strict_Order_Option_As_Value` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Missing_Required_Argument` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Long_Missing_Required_Argument` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Empty_String_Argument` | `llr_8_parse.48` | `llr_8_parse.1` | `--foo=` is a long option with an (empty) attached value (.1); not an empty element (.48) |
+| `Test_Argument_With_Spaces` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Value_With_Quotes` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Find_Style_Command` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Tar_Style_Combined` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Curl_Style_Headers` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Optional_Argument_Present` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Optional_Argument_Absent` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Partial_Match_Badger_Bat` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+| `Test_Options_With_Choices` | `llr_8_parse.1` | `none: …` | asserts only that tokenization succeeds; no token kind or value is checked |
+
+### command — `aclida_command_tests.adb`
+
+| routine | old (R2b) | new (R2c) | reason |
+|---|---|---|---|
+| `Test_Make_Root_Command` | `llr_1_cmd.11` | `none: …` | registry root marker; llr_1_cmd.11 is the Root_Command type (built-ins, Run, metadata) |
+| `Test_Root_Command_Detection` | `llr_1_cmd.11` | `none: …` | registry root marker; llr_1_cmd.11 is the Root_Command type (built-ins, Run, metadata) |
+| `Test_Resolve_One_Subcommand` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified |
+| `Test_Resolve_Nested_Subcommands` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified |
+| `Test_Resolve_With_Remaining_Args` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified |
+| `Test_Resolve_Explicit_Root` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified |
+| `Test_Resolve_From_Parse_Tree` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified |
+| `Test_Resolve_Mixed_Commands_Args` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified |
+| `Test_Subcommand_Priority` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified |
+| `Test_Ambiguous_Name_As_Subcommand` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_8_parse.25 is review-verified |
+| `Test_Hybrid_Mode_Matches_Subcommand` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_1_cmd.7 is review-verified |
+| `Test_Hybrid_Mode_Mixed_Resolution` | `llr_8_parse.7` | `none: …` | no positional competes, so llr_8_parse.7 is not exercised; llr_1_cmd.7 is review-verified |
+
+### arity — `aclida_arity_tests.adb`
+
+| routine | old (R2b) | new (R2c) | reason |
+|---|---|---|---|
+| `Test_No_Delimiter` | `llr_8_parse.18` | `none: …` | No_Split keeps the word whole; llr_8_parse.18 is about splitting a delimited option |
+| `Test_Empty_Input` | `llr_8_parse.18` | `none: …` | '' splits to no value; llr_8_parse.49 wants one empty value (R2c finding F1) |
+| `Test_Option_Arity_Positional_Arity_Unchanged` | `llr_8_parse.30` | `llr_8_parse.16` | positional `Arity` keeps Optional / Any_Count / At_Most, i.e. the positional-only optional arity of .16; nothing about `Option_Arity` (.30) |
+| `Test_Word_Capture_Mode_Literals` | `llr_8_parse.17` | `none: …` | checks the enumeration literals only; llr_8_parse.17's option declaration is not run |
+
+### arguments — `aclida_arguments_tests.adb`
+
+| routine | old (R2b) | new (R2c) | reason |
+|---|---|---|---|
+| `Test_Get_Flag_Count` | `llr_8_parse.12` | `none: …` | unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing |
+| `Test_Flag_Occurrence_Counting` | `llr_8_parse.12` | `none: …` | unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing |
+| `Test_Get_Default_Value` | `llr_9_val.8` | `none: …` | reads the stored default; llr_9_val.8 (applied when the value is absent) is not run |
+| `Test_Default_Value_As_String` | `llr_9_val.9` | `none: …` | the default's string image; llr_9_val.9's help output is not rendered |
+
+Unchanged after the audit (178 routines): the tag was read against its
+statement and kept, including `aclida_diagnostics_rendering_tests.adb`,
+`aclida_help_examples_tests.adb`, `aclida_inherited_help_tests.adb`,
+`aclida_application_diagnostics_tests.adb`, `aclida_unicode_error_tests.adb` and
+`aclida_utf8_argv_tests.adb` in full.
+
+### Uncovered after R2c
+
+`gmake trace-check` reports `E-TRACE-UNCOVERED` for exactly these three
+test-verified statements; their only former carriers did not verify them.
+Batch R2-T must write the tests (or a human must re-classify the statement).
+
+1. **`llr_6_execution_context_narrow.4`** — removal of
+   `Get_Option (Ctx : Execution_Context; Name : String_Type)` without a
+   deprecated alias. Former carriers (`Test_Option_Access_With_Strategy`,
+   `Test_Option_Not_Found_Via_Strategy`) call the *retained* level-aware
+   overload, which proves nothing about the removal. A real check is a
+   compile-time negative probe: a unit that calls
+   `Aclida.CLI.Context.Get_Option (Context, Name)` (two arguments) must be
+   rejected by the compiler, in the style of the negative probes of
+   `libs/cli/tests/scripts/check_help_surface.sh` (run per backend by
+   `run-all-backends.sh`). Because the trace inventory only reads Ada test
+   routines, R2-T must also decide where the `--@covers` evidence lives (an
+   AUnit routine cannot observe a compile error), or the human re-classifies
+   the statement as `review` (as its siblings `.1`–`.3` and `.5`–`.10` are;
+   A8 allows it with a `meta.decision`).
+2. **`llr_6_execution_context_narrow.11`** — migrated command handlers and
+   example programs keep their pre-migration observable behaviour (same
+   argument, option and flag values for the same command line). Former
+   carriers exercised `Add_Option` / `Get_Option` on a bare context or plain
+   handler dispatch; none runs a migrated handler or example. A real test runs
+   each migrated handler (or example application) through `Run` with fixed
+   argv sets and asserts, through the captured handles, the values and flag
+   states recorded from the pre-migration behaviour (golden values per input).
+   The bbt end-to-end scenarios over the examples (`gmake e2e`) are the
+   natural host for the example half, but they carry no `--@covers` in the
+   trace inventory; an AUnit routine with the migrated handlers is needed for
+   the trace.
+3. **`llr_7_exit_codes.12`** — the rendered exit-code section is identical on
+   all supported string backends (standard, wide string, wide wide string,
+   uxstring), same code order and same wrapping. `Test_Render_Typed_Codes_In_Order`
+   renders once on the active backend and checks only the relative order of
+   three descriptions — no wrapping, no byte comparison, no second backend.
+   Needed: a byte-exact golden routine that renders a fixed exit-code
+   declaration set (enough codes and a long description so the section wraps
+   at a narrow width, e.g. 40 columns) and compares the whole `Exit status:`
+   section with one pinned expected text. `run-all-backends.sh` can host the
+   cross-backend half without change: it already builds and runs the whole
+   AUnit suite under `standard`, `wide_string`, `wide_wide_string`, `vss` and
+   `uxstring`, so the same golden assertion passing on every backend is the
+   identity proof (one expected text, five runs). A script-level byte diff of
+   per-backend renders (a probe writing the section to
+   `obj/<backend>/exit_section.txt`, compared after the loop) would also work
+   but adds a mechanism the golden routine does not need.
+
+### Weak evidence kept (listed, not fixed — Rule 1)
+
+- `llr_7_exit_codes.8` is now carried only by `Test_Help_Omits_Section_When_None`
+  (the omission clause). No routine builds a sub-command's help and asserts
+  that an ancestor's code is *absent* (`Test_Help_Subcommand_Shows_Own_Only`
+  checks only that the sub-command's section exists, so it became `none:`).
+- `llr_20_shell.7` (`Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value`,
+  `Test_Sensitive_Malformed_Env_Redacts_Value`): the redaction is asserted on
+  an `Invalid_Env_Value_Error` the test builds itself and formats, not on the
+  stderr of the run (the second routine checks the run's exit code and the
+  handler, then the formatter). `Run_Captured` now exists and could pin the
+  run's actual diagnostic.
+- `test_category_descriptions.adb`: `Test_Short_Description_Same_Line` and
+  `Test_Long_Description_Next_Line` keep `llr_12_help.11` for "a category may
+  carry a description shown in the help", but their assertions are
+  `Contains` checks — neither the same-line nor the next-line placement their
+  names promise is asserted.
+
+### Gate
+
+| gate | result |
+|---|---|
+| tests build (`gmake test` builds every suite) | `Success: Build finished` |
+| `gmake test` | cli 2067/0 failed/0 errors, docgen 311/0, style 182/0, reflow 87/0, common 90/0, aclida_terminal 28/0 — identical to `f5c8ae4` |
+| `gmake trace-check` | `52 file(s): 3 error(s), 0 warning(s)` — the three `E-TRACE-UNCOVERED` above and nothing else |
+
+### Census after R2c (W3 `census_tags.py`, `libs/cli/tests/src`)
+
+| census item | before (`f5c8ae4`) | after |
+|---|---:|---:|
+| registered test routines | 2053 | 2053 |
+| routines with no `--@covers` | 0 | 0 |
+| routines tagged `--@covers none:` | 321 | 373 |
+| routines carrying an inherited/banner tag | 540 | 540 |
+| routines carrying a routine-level tag | 1513 | 1513 |
+| `--@covers` lines | 2069 | 2067 |
+| tag ids not found in `requirements/` | 0 | 0 |
+| tag ids on non-test-verified LLRs | 0 | 0 |
+| reached **only** by inherited tags | 30 | 29 |
+| reached only by routine-level tags | 180 | 177 |
+| reached by both | 56 | 57 |
+| reached by no tag | 145 | **148** |
+
+The three new "reached by no tag" are exactly the Uncovered list above;
+`llr_17_env.17` moved from inherited-only to both (new routine-level carrier
+`Test_Decode_Multi_Value_Preserves_Order`). The two removed `--@covers` lines
+are the second tag line of `Test_Help_Contains_Exit_Section` and
+`Test_Help_Exit_Section_Ordered` (one line per routine now). Group D files no
+longer carry any inherited tag (the 540 are outside Group D).
