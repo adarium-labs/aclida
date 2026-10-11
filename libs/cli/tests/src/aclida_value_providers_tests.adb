@@ -716,7 +716,9 @@ package body Aclida_Value_Providers_Tests is
             "a provider value rejected by a registered validator must be a usage error");
          Assert (Port_Handler_Runs = 0, "no handler must run after a provider-value validation failure");
          Assert (Contains (Run.Stderr, P_Name), "the diagnostic must name the provider: " & Run.Stderr);
-         Assert (Contains (Run.Stderr, "port"), "the diagnostic must name the affected argument: " & Run.Stderr);
+         Assert
+           (Contains (Run.Stderr, "the value of '--port' comes from the configuration provider '" & P_Name & "'"),
+            "the source note must name the argument and the provider: " & Run.Stderr);
       end;
    end Test_Provider_Value_Validator_Rejection_Named;
 

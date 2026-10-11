@@ -264,3 +264,5 @@ references only**, with `0` changed `msgid` / `msgctxt` / `msgstr` lines. The
 ### Commit
 
 `fix(shell): name the provider in the validation-failure source note (W3-RG3)`
+
+RG-RER-01 (re-review of `d9b28f4`): the rejection test's vacuous `Contains (Run.Stderr, "port")` is replaced by an assertion on the complete source-note fragment `the value of '--port' comes from the configuration provider '<P_Name>'`, so the note itself must name the argument and the provider.
