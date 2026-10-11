@@ -358,3 +358,21 @@ Docs: `docs/features.md` — migration note for the `Validate` signature change
    `aclida-cli-commands-root_command.adb` instantiation errors (line 77 → 78,
    caused by the added `with Aclida.CLI.Types;`). No `pragma Assume`, no
    suppressed check.
+
+## W3-RC3-001 (P2 follow-up)
+
+The migrated non-string typed-validator failure tests in
+`aclida_types_constrained_{integers,floats,fixed_point,modular,enumerations}_tests.adb`
+no longer assert only `Is_Failure`. Each now stores the result, asserts
+`Validation_Results.Is_Failure (Result)`, and asserts the preserved message
+`Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))` equals the
+validator's expected text (`Validation_Failed_Message` is identity in these
+typed packages): `Test_Custom_Validator_Failure` in floats/fixed_point/modular/
+enumerations, and in the integer suite `Test_Custom_Validator_Failure`
+(first validator), `Test_Multiple_Validators` (one first-validator failure and
+one later-validator failure: `Port 8080 is reserved for development`) and
+`Test_Type_Validator` (type-level validator). Gate: tests build; `gmake test`
+cli `2059/2059` 0 failed / 0 errors; `run-all-backends.sh uxstring
+wide_wide_string` `2059 tests passed` each, 0 failed / 0 errors; `gmake
+trace-check` `52 file(s): 0 error(s), 0 warning(s)` (2612 checks);
+`gmake format && git diff --exit-code` clean.

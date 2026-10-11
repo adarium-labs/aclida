@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Integers_Tests is
@@ -342,18 +343,25 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Result   : Validation_Result;
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail non-privileged validation");
       Assert
-        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
-         "Port 80 should fail non-privileged validation");
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Result   : Validation_Result;
    begin
       --  Add both validators
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
@@ -361,16 +369,26 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Test port 80 - should fail first validator
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail first validator");
       Assert
-        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
-         "Port 80 should fail first validator");
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         "the first validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
 
       --  Reset and test port 8080 - should pass first, fail second
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8080"));
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Port 8080 should fail second validator");
       Assert
-        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
-         "Port 8080 should fail second validator");
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Port 8080 is reserved for development"),
+         "the later validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
 
       --  Reset and test port 9000 - should pass both
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
@@ -384,15 +402,21 @@ package body Aclida_Types_Constrained_Integers_Tests is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
+      Result   : Validation_Result;
    begin
       --  Set type-level validator
       Port_Args.Set_Type_Validator (Port_Opt, Validate_Non_Privileged'Access);
 
       --  Test port 80 - should fail type validator
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
+      Result := Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Port 80 should fail type-level validator");
       Assert
-        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
-         "Port 80 should fail type-level validator");
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Port must be >= 1024 (non-privileged)"),
+         "the type-level validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
 
       --  Reset and test port 3000 - should pass type validator
       Aclida.CLI.Arguments.Reset (Port_Opt.all);

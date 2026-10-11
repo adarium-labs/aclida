@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Floats_Tests is
@@ -326,12 +327,18 @@ package body Aclida_Types_Constrained_Floats_Tests is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Prob_Opt : Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
+      Result   : Validation_Result;
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Prob_Opt.all, To_String_Type ("0.0"));
+      Result := Aclida.CLI.Arguments.Validate (Prob_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Probability 0.0 should fail non-zero validation");
       Assert
-        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Prob_Opt)),
-         "Probability 0.0 should fail non-zero validation");
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Probability must be greater than 0"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------

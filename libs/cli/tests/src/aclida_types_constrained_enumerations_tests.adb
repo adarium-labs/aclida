@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Enumerations_Tests is
@@ -344,12 +345,18 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
+      Result  : Validation_Result;
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("debug"));
+      Result := Aclida.CLI.Arguments.Validate (Log_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Debug level should fail production-safe validation");
       Assert
-        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Log_Opt)),
-         "Debug level should fail production-safe validation");
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Debug level not allowed in production"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------

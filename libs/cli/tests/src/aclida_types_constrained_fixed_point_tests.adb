@@ -11,6 +11,7 @@ with Aclida.CLI.Completion; use Aclida.CLI.Completion;
 with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Arguments;
+with Aclida.Errors;
 with String_Types;          use String_Types;
 
 package body Aclida_Types_Constrained_Fixed_Point_Tests is
@@ -333,12 +334,18 @@ package body Aclida_Types_Constrained_Fixed_Point_Tests is
       pragma Unreferenced (T);
       Amount_Opt : Currency_Args.Argument_Access :=
         Currency_Args.Create_Option (Long_Name => To_String_Type ("amount"));
+      Result     : Validation_Result;
    begin
       Currency_Args.Add_Validator (Amount_Opt, Validate_Min_Transaction'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Amount_Opt.all, To_String_Type ("0.50"));
+      Result := Aclida.CLI.Arguments.Validate (Amount_Opt);
+      Assert (Validation_Results.Is_Failure (Result), "Amount 0.50 should fail min transaction validation");
       Assert
-        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Amount_Opt)),
-         "Amount 0.50 should fail min transaction validation");
+        (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result))
+         = To_String_Type ("Minimum transaction amount is 1.00"),
+         "the validator message must be preserved, got '"
+         & As_UTF_8 (Aclida.Errors.Get_Message (Validation_Results.Get_Error (Result)))
+         & "'");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------
