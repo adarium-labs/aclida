@@ -1,6 +1,6 @@
 --  Help Styles Demo Example Project
 --
---  Visual demonstration of the Aclida.Defaults Help_Styles palette.
+--  Visual demonstration of the per-root help palette and the error palette.
 
 with "../../aclida_cli.gpr";
 

@@ -201,3 +201,57 @@ Files changed and their interface:
 Notes for the downstream tasks: P11's "`Aclida.CLI.I18n.Compose_Identity` On" is expressed as the
 contract only; the package carries no package-level `SPARK_Mode` aspect today, as §3.8 specifies.
 Bodies are stale and expected to fail to build until `implementation`.
+
+## EXAMPLE hand-over (2026-10-12)
+
+Oracle re-run by the example task: every changed example source passes
+`alr exec -- gprbuild -P <example>.gpr -c -u -gnatc <file>` with no warning.
+`showcase_app` changed comments only. `help_demo` untouched.
+
+Files changed:
+
+- `libs/cli/examples/defaults_demo/src/defaults_demo.adb` — rewritten on the
+  config-v2 surface: framework constants, `Aclida.Defaults.Terminal_Width :=
+  (Forced, 60)`, `Root.Set_Help_Layout` / `Set_Suggestion_Policy` plus their
+  getters, `Root.Set_Translation_Function`, `Aclida_Cli_Config.
+  Max_Suggestion_Input_Length`, exit codes.
+- `libs/cli/examples/defaults_demo/src/defaults_demo_i18n.{ads,adb}` — **new**:
+  the library-level `Rename_Options` callback (`Options:` → `Flags:`, otherwise
+  `Compose_Identity`).
+- `libs/cli/examples/defaults_demo/tests/defaults_demo.md` — rewritten.
+- `libs/cli/examples/help_styles_demo/src/help_styles_demo_main.adb` —
+  rewritten: 13 help roles from `Help.Default_Help_Styles`, 4 error roles from
+  `Errors.Default_Error_Styles`, a three-role per-root override applied with
+  `Set_Help_Styles`, the `(others => Aclida.Style.Default_Style)` recipe, and
+  `Errors.Format_Error_Color (Err, Custom)`.
+- `libs/cli/examples/help_styles_demo/tests/help_styles_demo.md` — rewritten.
+- `libs/cli/examples/help_styles_demo/README.md`, `alire.toml`, `.gpr`;
+  `libs/cli/examples/defaults_demo/alire.toml`, `.gpr`; `libs/cli/examples/
+  README.md` §10 — comments / descriptions.
+- `libs/cli/examples/showcase_app/src/showcase_app.adb`, `alire.toml` —
+  comments only.
+
+API usability findings:
+
+- **Callback accessibility (expected, not a defect).** `Set_Translation_Function`
+  stores an access value, so the callback must be library-level (ADR-0015).
+  `defaults_demo` therefore needed a second compilation unit
+  (`defaults_demo_i18n`); a "single-file" example cannot declare the callback in
+  the main procedure. `showcase_app` already had the same shape, so this is
+  consistent.
+- `Default_Help_Styles` / `Default_Error_Styles` are functions, not constants
+  (plan P12), so a library-level constant cannot capture them. Examples call
+  them at run time; natural, but the type cannot be "renames"-ed.
+- Setting one palette role is clean: `Custom : Help.Help_Styles :=
+  Help.Default_Help_Styles; Custom.Literal := …;` — no need to fill 13 fields.
+  The plain recipe `(others => Aclida.Style.Default_Style)` is a one-liner.
+- `Get_Help_Layout (App).Indent` returns the `Help_Indent` subtype directly; no
+  conversion is needed at a `Natural` parameter. Natural to read.
+- The generated help text is not byte-observable from the example task (the
+  library bodies are stale until `implementation`). The e2e goldens therefore
+  assert markers (`Flags:`, `Help rendered with the per-root palette:`) rather
+  than full help bodies; `validate` re-runs `gmake e2e` after implementation.
+- `Aclida.Defaults.Terminal_Width` remains a mutable global; the demo assigns it
+  before any help generation, as the spec requires.
+
+No blocking question. No API workaround was needed.

@@ -7,13 +7,17 @@
 --  Package: Help_Styles_Demo_Main
 --
 --  Purpose:
---     Visual demonstration of the Aclida.Defaults.Help_Styles palette.
---     Renders all 17 role-specific styles with representative sample text,
---     shows a runtime field override, and reports the detected background mode.
+--     Visual demonstration of the per-root help palette and the standalone
+--     error palette (config-v2):
+--       * 13 help roles from Aclida.CLI.Help.Default_Help_Styles;
+--       * 4 error roles from Aclida.CLI.Errors.Default_Error_Styles;
+--       * a custom palette applied to one root with Set_Help_Styles;
+--       * the "plain palette" recipe (others => Aclida.Style.Default_Style);
+--       * Errors.Format_Error_Color (Error, Styles) with a custom palette.
 --
 --  Responsibilities:
---     * Display all 17 Help_Styles_Configuration fields with labelled samples.
---     * Demonstrate field-level runtime override (Error_Message → Bright_Red+Bold).
+--     * Render every help and error role with a labelled sample.
+--     * Show the per-root override and the plain-palette recipe.
 --     * Print the detected Background_Mode for adaptive-colour context.
 --
 --  External Effects: Writes styled text (ANSI sequences on capable terminals)
@@ -23,12 +27,21 @@
 --  SPARK Status: Not applicable.
 
 with Ada.Text_IO;
-with Aclida.Defaults;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Errors;
+with Aclida.CLI.Help;
 with Aclida.Style;
 with String_Types; use String_Types;
 with Termicap.Capabilities;
 
 procedure Help_Styles_Demo_Main is
+
+   package IO renames Ada.Text_IO;
+   package Args renames Aclida.CLI.Arguments;
+   package Errors renames Aclida.CLI.Errors;
+   package Help renames Aclida.CLI.Help;
+   package Root renames Aclida.CLI.Commands.Root_Command;
 
    --  Active detection: stdout capabilities with hyperlink support refined by
    --  one bounded XTVERSION query when the passive result is Likely_Supported.
@@ -40,112 +53,164 @@ procedure Help_Styles_Demo_Main is
       return To_Latin_1 (Aclida.Style.Render (Style_Value, To_String_Type (Sample), Caps));
    end Rendered;
 
-   --  Label column width: "Deprecated_Annotation:" is 22 chars; pad to 24.
+   --  Label column width: "Placeholder_Delimiter:" is 22 chars; pad to 24.
    Label_Width : constant := 24;
 
    --  Print one palette row: left-aligned label (padded to Label_Width) then the
    --  styled sample.
    procedure Print_Field (Label : String; Style_Value : Aclida.Style.Style_Type; Sample : String) is
-      Padded      : String (1 .. Label_Width) := (others => ' ');
+      Padded      : String (1 .. Label_Width) := [others => ' '];
       Colon_Label : constant String := Label & ":";
    begin
       if Colon_Label'Length <= Label_Width then
          Padded (1 .. Colon_Label'Length) := Colon_Label;
       end if;
-      Ada.Text_IO.Put_Line (Padded & Rendered (Style_Value, Sample));
+      IO.Put_Line (Padded & Rendered (Style_Value, Sample));
    end Print_Field;
 
-   --  Variant of Print_Field where the caller has already rendered the sample
-   --  (used for Hyperlink whose output is String_Type, not plain String).
-   procedure Print_Field_Rendered (Label : String; Rendered_Sample : String) is
-      Padded      : String (1 .. Label_Width) := (others => ' ');
-      Colon_Label : constant String := Label & ":";
-   begin
-      if Colon_Label'Length <= Label_Width then
-         Padded (1 .. Colon_Label'Length) := Colon_Label;
-      end if;
-      Ada.Text_IO.Put_Line (Padded & Rendered_Sample);
-   end Print_Field_Rendered;
-
-   --  Short alias so field access reads cleanly below.
-   HS : Aclida.Defaults.Help_Styles_Configuration renames Aclida.Defaults.Help_Styles;
+   --  A root with one flag, enough to put the styled roles on screen.
+   function New_Probe_Root return Root.Root_Command_Access
+   is (Root.New_Root_Command
+         (Name        => To_String_Type ("myapp"),
+          Description => To_String_Type ("A demonstration application."),
+          Handler     => null));
 
 begin
 
    ---------------------------------------------------------------------------
-   --  1. Default palette
+   --  1. Default palettes
    ---------------------------------------------------------------------------
 
-   Ada.Text_IO.New_Line;
-   Ada.Text_IO.Put_Line (Rendered (HS.Section_Header, "1. Default palette"));
+   IO.New_Line;
+   IO.Put_Line (Rendered (Help.Default_Help_Styles.Section_Header, "1. Default palettes"));
 
-   Print_Field ("Section_Header", HS.Section_Header, "Section Header:");
-   Print_Field ("Usage_Prefix", HS.Usage_Prefix, "Usage:");
-   Print_Field ("Literal", HS.Literal, "--verbose, -v");
-   Print_Field ("Placeholder", HS.Placeholder, "<FILE>");
-   Print_Field ("Command_Name", HS.Command_Name, "build");
-   Print_Field ("Argument_Name", HS.Argument_Name, "<input>");
-   Print_Field ("Required_Marker", HS.Required_Marker, "*");
-   Print_Field ("Default_Annotation", HS.Default_Annotation, "[default: 8080]");
-   Print_Field ("Allowed_Annotation", HS.Allowed_Annotation, "Allowed: trace|debug|info");
-   Print_Field ("Env_Annotation", HS.Env_Annotation, "[env: MY_APP_PORT]");
-   Print_Field ("Deprecated_Annotation", HS.Deprecated_Annotation, "(DEPRECATED: use --new-flag instead)");
-   Print_Field ("Error_Message", HS.Error_Message, "Error: missing required argument");
-   Print_Field ("Error_Hint", HS.Error_Hint, "Try `myapp --help`.");
-   Print_Field ("Suggestion_Valid", HS.Suggestion_Valid, "did you mean `--verbose`?");
-   Print_Field ("Suggestion_Invalid", HS.Suggestion_Invalid, "--verboze");
-   Print_Field ("Example_Code", HS.Example_Code, "  $ myapp build --release");
+   declare
+      HS : constant Help.Help_Styles := Help.Default_Help_Styles;
+      ES : constant Errors.Error_Styles := Errors.Default_Error_Styles;
+   begin
+      IO.Put_Line ("Help roles (13):");
+      Print_Field ("Section_Header", HS.Section_Header, "Section Header:");
+      Print_Field ("Usage_Prefix", HS.Usage_Prefix, "Usage:");
+      Print_Field ("Literal", HS.Literal, "--verbose, -v");
+      Print_Field ("Placeholder", HS.Placeholder, "<FILE>");
+      Print_Field ("Placeholder_Delimiter", HS.Placeholder_Delimiter, "[");
+      Print_Field ("Command_Name", HS.Command_Name, "build");
+      Print_Field ("Required_Marker", HS.Required_Marker, "*");
+      Print_Field ("Default_Annotation", HS.Default_Annotation, "[default: 8080]");
+      Print_Field ("Allowed_Annotation", HS.Allowed_Annotation, "Allowed: trace|debug|info");
+      Print_Field ("Env_Annotation", HS.Env_Annotation, "[env: MY_APP_PORT]");
+      Print_Field ("Deprecated_Annotation", HS.Deprecated_Annotation, "(DEPRECATED: use --new-flag instead)");
+      Print_Field ("Number_Value", HS.Number_Value, "8080");
+      Print_Field ("String_Value", HS.String_Value, "info");
 
-   --  Hyperlink: exercises OSC 8 via Aclida.Style.Hyperlink (separate from
-   --  rendering the HS.Hyperlink Style_Type — the function itself builds the
-   --  escape sequence).
-   Print_Field_Rendered
-     ("Hyperlink",
-      To_Latin_1
-        (Aclida.Style.Hyperlink
-           (Url_Text     => To_String_Type ("https://github.com/aclida-cli/aclida"),
-            Label_Text   => To_String_Type ("aclida"),
-            Capabilities => Caps)));
-
-   ---------------------------------------------------------------------------
-   --  2. Runtime override
-   ---------------------------------------------------------------------------
-
-   Ada.Text_IO.New_Line;
-   Ada.Text_IO.Put_Line (Rendered (HS.Section_Header, "2. Runtime override"));
-
-   Ada.Text_IO.Put_Line ("Before override:");
-   Print_Field ("Error_Message", HS.Error_Message, "Error: missing required argument");
-
-   Aclida.Defaults.Help_Styles.Error_Message :=
-     Aclida.Style.New_Style.With_Foreground (Aclida.Style.Bright_Red).With_Bold;
-
-   Ada.Text_IO.Put_Line ("After override (Bright_Red + Bold):");
-   Print_Field ("Error_Message", HS.Error_Message, "Error: missing required argument");
+      IO.New_Line;
+      IO.Put_Line ("Error roles (4):");
+      Print_Field ("Error_Message", ES.Error_Message, "Error: missing required argument");
+      Print_Field ("Command_Name", ES.Command_Name, "build");
+      Print_Field ("Argument_Name", ES.Argument_Name, "--port");
+      Print_Field ("Suggestion", ES.Suggestion, "did you mean --verbose?");
+   end;
 
    ---------------------------------------------------------------------------
-   --  3. Background mode
+   --  2. Per-root palette override
    ---------------------------------------------------------------------------
 
-   Ada.Text_IO.New_Line;
-   Ada.Text_IO.Put_Line (Rendered (HS.Section_Header, "3. Background mode"));
+   IO.New_Line;
+   IO.Put_Line (Rendered (Help.Default_Help_Styles.Section_Header, "2. Per-root palette override"));
+
+   declare
+      Custom : Help.Help_Styles := Help.Default_Help_Styles;
+      App    : constant Root.Root_Command_Access := New_Probe_Root;
+   begin
+      --  Start from the default palette and change three roles.
+      Custom.Section_Header := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Bright_Cyan).With_Bold;
+      Custom.Literal := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Bright_Green);
+      Custom.Placeholder := Aclida.Style.New_Style.With_Underline;
+
+      Root.Set_Help_Styles (App, Custom);
+
+      Root.Add_Flag
+        (App,
+         Args.New_Flag
+           (Long_Name   => To_String_Type ("verbose"),
+            Short_Name  => 'v',
+            Description => To_String_Type ("Enable verbose output")));
+
+      IO.Put_Line ("Changed roles:");
+      Print_Field ("Section_Header", Custom.Section_Header, "Section Header:");
+      Print_Field ("Literal", Custom.Literal, "--verbose, -v");
+      Print_Field ("Placeholder", Custom.Placeholder, "<FILE>");
+
+      IO.New_Line;
+      IO.Put_Line ("Help rendered with the per-root palette:");
+      IO.Put_Line (To_Latin_1 (Root.Generate_Help (App, Width => 60)));
+   end;
+
+   ---------------------------------------------------------------------------
+   --  3. Plain palette
+   ---------------------------------------------------------------------------
+
+   IO.New_Line;
+   IO.Put_Line (Rendered (Help.Default_Help_Styles.Section_Header, "3. Plain palette"));
+
+   declare
+      Plain : constant Help.Help_Styles := (others => Aclida.Style.Default_Style);
+      App   : constant Root.Root_Command_Access := New_Probe_Root;
+   begin
+      Root.Set_Help_Styles (App, Plain);
+
+      IO.Put_Line ("Section_Header:         " & Rendered (Plain.Section_Header, "Section Header:"));
+      IO.Put_Line ("Error_Message:          " & Rendered (Errors.Default_Error_Styles.Error_Message, "Error: sample"));
+      IO.Put_Line ("Plain palette recipe: (others => Aclida.Style.Default_Style)");
+   end;
+
+   ---------------------------------------------------------------------------
+   --  4. Error palette
+   ---------------------------------------------------------------------------
+
+   IO.New_Line;
+   IO.Put_Line (Rendered (Help.Default_Help_Styles.Section_Header, "4. Error palette"));
+
+   declare
+      Custom : Errors.Error_Styles := Errors.Default_Error_Styles;
+      Err    : constant Errors.CLI_Error :=
+        Errors.Unknown_Command_Error
+          (Input          => To_String_Type ("comit"),
+           Valid_Commands => [To_String_Type ("commit"), To_String_Type ("checkout"), To_String_Type ("cherry-pick")]);
+   begin
+      IO.Put_Line ("Default error palette:");
+      IO.Put_Line (To_Latin_1 (Errors.Format_Error_Color (Err)));
+
+      Custom.Error_Message := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Bright_Red).With_Bold;
+
+      IO.New_Line;
+      IO.Put_Line ("After override (Error_Message -> Bright_Red + Bold):");
+      IO.Put_Line (To_Latin_1 (Errors.Format_Error_Color (Err, Custom)));
+   end;
+
+   ---------------------------------------------------------------------------
+   --  5. Background mode
+   ---------------------------------------------------------------------------
+
+   IO.New_Line;
+   IO.Put_Line (Rendered (Help.Default_Help_Styles.Section_Header, "5. Background mode"));
 
    declare
       Mode : constant Aclida.Style.Background_Mode := Aclida.Style.Current_Background_Mode;
    begin
       case Mode is
          when Aclida.Style.Unknown =>
-            Ada.Text_IO.Put_Line ("Detected mode: Unknown (TTY probe failed or not a TTY)");
+            IO.Put_Line ("Detected mode: Unknown (TTY probe failed or not a TTY)");
 
          when Aclida.Style.Dark    =>
-            Ada.Text_IO.Put_Line ("Detected mode: Dark");
+            IO.Put_Line ("Detected mode: Dark");
 
          when Aclida.Style.Light   =>
-            Ada.Text_IO.Put_Line ("Detected mode: Light");
+            IO.Put_Line ("Detected mode: Light");
       end case;
-      Ada.Text_IO.Put_Line ("Adaptive styles (e.g. Suggestion_Invalid) resolve against this mode.");
+      IO.Put_Line ("Adaptive styles resolve against this mode.");
    end;
 
-   Ada.Text_IO.New_Line;
+   IO.New_Line;
 
 end Help_Styles_Demo_Main;

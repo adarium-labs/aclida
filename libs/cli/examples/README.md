@@ -133,20 +133,23 @@ cd completion_demo && alr build && ./bin/completion_demo --help
 ```
 
 ### 10. defaults_demo
-**Project-wide configuration constants and runtime overrides**
+**Framework defaults, per-root tunables and the text-override seam**
 
-- Demonstrates: The unified `Aclida.Defaults` package — numeric constants,
-  string expression functions, the mutable `Config` record, and Alire-generated
-  compile-time capacity bounds
+- Demonstrates: the config-v2 surface — the `Aclida.Defaults` constants and
+  the one process-wide `Terminal_Width`, the per-root `Help_Layout` and
+  `Suggestion_Policy` records, text overrides through the translation callback
+  plus `Aclida.CLI.I18n.Compose_Identity`, and the Alire-generated
+  `Aclida_Cli_Config` capacities
 - Requirements: FUNC-CONF-001 .. FUNC-CONF-052
 - Features:
-  - Help layout dimensions (`Default_Terminal_Width`, `Default_Indent`, etc.)
-  - Help section title and annotation functions (`Title_Options_Default`, etc.)
-  - Runtime override of string defaults via `Config.<field>` function pointers
-  - Error message template functions and suggestion threshold constants
-  - Crate metadata (name, version, build profile) from the Alire-generated
-    `Aclida_Cli_Config` unit
-  - Built-in flag name/description function defaults
+  - Framework constants (`Default_Indent`, `Default_Column_Gap`,
+    `Default_Left_Column_Cap_Percent`, suggestion thresholds)
+  - `Aclida.Defaults.Terminal_Width := (Forced, 60)` before help generation
+  - `Root.Set_Help_Layout` / `Root.Set_Suggestion_Policy` per root
+  - A callback that renames `Options:` to `Flags:` and delegates the rest to
+    `Compose_Identity`
+  - Crate metadata (name, version, build profile) and
+    `Max_Suggestion_Input_Length` from the Alire-generated `Aclida_Cli_Config`
   - Named `Exit_Code` constants instead of magic numbers
 
 ```bash

@@ -1,18 +1,22 @@
-# Defaults Demo Example - Unified Defaults Configuration
+# Defaults Demo Example - Framework Defaults and Per-Root Tunables
 #
-# Demonstrates: The unified Aclida.Defaults package providing runtime
-# configuration via Config, compile-time capacity bounds via Alire
-# crate configuration (Aclida_Cli_Config), and exit code constants
-# (FUNC-CONF-001 .. FUNC-CONF-061).
+# Demonstrates: the config-v2 surface - the framework default constants in
+# Aclida.Defaults, the one process-wide Terminal_Width setting, the per-root
+# Help_Layout and Suggestion_Policy records, text overrides through the i18n
+# seam, compile-time capacity bounds via Alire crate configuration
+# (Aclida_Cli_Config), and the exit code constants
+# (FUNC-CONF-001 .. FUNC-CONF-052).
 #
-#   Aclida.Defaults            - unified runtime defaults:
-#                                 * Config record for layout, strings,
-#                                   thresholds, completion
-#                                 * Function-pointer string defaults
-#                                 * Exit_Code constants
-#   Aclida_Cli_Config          - Alire-generated compile-time config:
-#                                 * capacity bounds (Max_Tokens, etc.)
-#                                 * build profile, crate metadata
+#   Aclida.Defaults             - framework defaults:
+#                                  * constants (indent, gap, cap, thresholds)
+#                                  * the Terminal_Width variable
+#                                  * Exit_Code constants
+#   Aclida.CLI.Help.Help_Layout - per-root help layout record
+#   Aclida.CLI.Suggestions      - per-root Suggestion_Policy record
+#   Aclida.CLI.I18n             - translation callback + Compose_Identity
+#   Aclida_Cli_Config           - Alire-generated compile-time config:
+#                                  * capacity bounds (Max_Tokens, etc.)
+#                                  * build profile, crate metadata
 #
 # Usage:
 #   alr build
@@ -21,17 +25,13 @@
 # Requirements:
 #   @relation(FUNC-CONF-001) @relation(FUNC-CONF-002)
 #   @relation(FUNC-CONF-003) @relation(FUNC-CONF-010)
-#   @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
-#   @relation(FUNC-CONF-020) @relation(FUNC-CONF-021)
-#   @relation(FUNC-CONF-030) @relation(FUNC-CONF-040)
-#   @relation(FUNC-CONF-050) @relation(FUNC-CONF-051)
-#   @relation(FUNC-CONF-052) @relation(FUNC-CONF-060)
-#   @relation(FUNC-CONF-061)
+#   @relation(FUNC-CONF-021) @relation(FUNC-CONF-040)
+#   @relation(FUNC-CONF-052)
 
 name = "defaults_demo"
 version = "0.1.0-dev"
 authors = ["Aclida Contributors"]
-description = "Demonstrates project-wide configuration constants from Aclida.Defaults"
+description = "Framework defaults, per-root tunables and the i18n text seam"
 licenses = "Apache-2.0 WITH LLVM-exception"
 
 [[depends-on]]

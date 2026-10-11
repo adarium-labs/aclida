@@ -37,7 +37,8 @@
 #           parameterized message kinds, then cleared again before Run so
 #           the rendered help below stays stock en-US
 #   * Prerequisites: directory exists, environment variable present
-#   * Built-ins kept at framework defaults - Aclida.Defaults is NOT modified.
+#   * Built-ins and the help palette kept at framework defaults - no per-root
+#           layout, palette or suggestion policy is set.
 #
 # Usage examples:
 #   alr build
