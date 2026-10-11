@@ -197,3 +197,9 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   A 2bb2dbc9, B 1892a022, C 242e2c00, D 91dab3ab.
 - config-v2: example `36156c1` approved (A10); implementation task b834bdd0 running
   (`.ai/.impl-lock` set — remove when it finishes).
+- R2b sample reviews: all four DO NOT SHIP (10-20 % wrong tags; weak tags kept to preserve the
+  last evidence) → A36 / A37. R2c (Opus, full re-audit of every routine, honest tags, uncovered
+  statements listed for R2-T; findings JSON `R2b-<X>-review.json` in each group worktree):
+  A a85e0bd3, B d5668b51, C ca9bf67b, D 85c322fc. Then: merge the four groups into
+  `track2/r2-retag`, R2-T writes the missing tests (W3 rule), new Terra sample, merge R2 into
+  integration.
