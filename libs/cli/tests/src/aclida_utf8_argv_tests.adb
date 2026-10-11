@@ -115,7 +115,7 @@ package body Aclida_Utf8_Argv_Tests is
    end Register_Tests;
 
    procedure Test_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: non-ASCII argv binding has no dedicated test-verified LLR
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
       Opt  : constant Args.Argument_Access :=
@@ -135,7 +135,7 @@ package body Aclida_Utf8_Argv_Tests is
    end Test_Option_Value_Non_ASCII;
 
    procedure Test_Attached_Option_Value_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: non-ASCII attached-value binding has no dedicated test-verified LLR
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
       Opt  : constant Args.Argument_Access :=
@@ -157,7 +157,7 @@ package body Aclida_Utf8_Argv_Tests is
    end Test_Attached_Option_Value_Non_ASCII;
 
    procedure Test_Positional_After_Delimiter_Non_ASCII (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := Make_Root;
       Pos  : constant Args.Argument_Access := String_Args.Create_Argument (Name => +"word", Description => +"A word");

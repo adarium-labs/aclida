@@ -285,8 +285,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Create_Empty_Context (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Execution_Context construction and state have no test-verified requirement
       pragma Unreferenced (T);
       Context : constant Ctx.Execution_Context := Ctx.Create_Context;
    begin
@@ -298,8 +297,7 @@ package body Aclida_Execution_Tests is
    end Test_Create_Empty_Context;
 
    procedure Test_Create_Context_With_Command (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Execution_Context construction and state have no test-verified requirement
       pragma Unreferenced (T);
       Context : constant Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -309,8 +307,7 @@ package body Aclida_Execution_Tests is
    end Test_Create_Context_With_Command;
 
    procedure Test_Context_State_Accessors (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_3_hooks.6
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -338,8 +335,7 @@ package body Aclida_Execution_Tests is
    --  as internal body tests registered in Suite below.
 
    procedure Test_Context_Command_Name (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: context command-name state has no test-verified requirement
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -359,8 +355,7 @@ package body Aclida_Execution_Tests is
    end Test_Context_Command_Name;
 
    procedure Test_Set_Exit_Code (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: context exit-code state has no test-verified requirement
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -388,7 +383,7 @@ package body Aclida_Execution_Tests is
 
    --  @relation(FUNC-ECN-011)
    procedure Test_Option_Count_After_Add (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
+      --@covers none: Add_Option/Option_Count bookkeeping on a bare context; no migrated handler or example runs (not llr_6_execution_context_narrow.11)
       pragma Unreferenced (T);
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
@@ -408,7 +403,7 @@ package body Aclida_Execution_Tests is
    --  @relation(FUNC-ECN-004)
    --  @relation(FUNC-ECN-011)
    procedure Test_Option_Access_With_Strategy (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11 llr_6_execution_context_narrow.4
+      --@covers none: exercises the retained level-aware Get_Option overload; verifies neither the removal of Get_Option (Ctx, Name) nor handler behaviour equivalence
       pragma Unreferenced (T);
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
@@ -429,7 +424,7 @@ package body Aclida_Execution_Tests is
 
    --  @relation(FUNC-ECN-011)
    procedure Test_Get_Local_Option (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
+      --@covers none: Get_Local_Option lookup on a bare context has no test-verified requirement
       pragma Unreferenced (T);
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
@@ -451,7 +446,7 @@ package body Aclida_Execution_Tests is
    --  @relation(FUNC-ECN-004)
    --  @relation(FUNC-ECN-011)
    procedure Test_Option_Not_Found_Via_Strategy (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11 llr_6_execution_context_narrow.4
+      --@covers none: exercises the retained level-aware Get_Option overload; verifies neither the removal of Get_Option (Ctx, Name) nor handler behaviour equivalence
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Ctx.Option_Result;
@@ -468,8 +463,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Metadata_Access (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_3_hooks.6
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -486,8 +480,7 @@ package body Aclida_Execution_Tests is
    end Test_Metadata_Access;
 
    procedure Test_Metadata_Update (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_3_hooks.6
       pragma Unreferenced (T);
       Context : Ctx.Execution_Context := Create_Test_Context;
    begin
@@ -503,8 +496,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Create_Engine (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: internal Execution_Engine construction has no test-verified requirement
       pragma Unreferenced (T);
       Engine : constant Exec.Execution_Engine := Exec.Create_Engine;
    begin
@@ -515,8 +507,7 @@ package body Aclida_Execution_Tests is
    end Test_Create_Engine;
 
    procedure Test_Attach_Handler (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: internal handler-registration API has no test-verified requirement
       pragma Unreferenced (T);
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
    begin
@@ -528,8 +519,7 @@ package body Aclida_Execution_Tests is
    end Test_Attach_Handler;
 
    procedure Test_Handler_Replacement (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: internal handler-registration API has no test-verified requirement
       pragma Unreferenced (T);
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
    begin
@@ -542,8 +532,7 @@ package body Aclida_Execution_Tests is
    end Test_Handler_Replacement;
 
    procedure Test_Has_Handler (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: internal handler-registration API has no test-verified requirement
       pragma Unreferenced (T);
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
    begin
@@ -559,8 +548,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Handler_Execution (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: plain handler dispatch is review-verified llr_1_cmd.9; no migrated handler or example equivalence (not llr_6_execution_context_narrow.11)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -575,8 +563,7 @@ package body Aclida_Execution_Tests is
    end Test_Handler_Execution;
 
    procedure Test_Handler_Modifies_Context (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_3_hooks.6
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -594,8 +581,7 @@ package body Aclida_Execution_Tests is
    end Test_Handler_Modifies_Context;
 
    procedure Test_Execution_No_Handler (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: asserts only the Exec_No_Handler status value, not the exit-code/message structure of llr_1_cmd.19
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -701,8 +687,7 @@ package body Aclida_Execution_Tests is
    end Test_Has_Exit_Code_Follows_Status;
 
    procedure Test_Handler_Error (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_3_hooks.6
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -721,8 +706,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Pre_Hook_Execution (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -738,8 +722,7 @@ package body Aclida_Execution_Tests is
    end Test_Pre_Hook_Execution;
 
    procedure Test_Pre_Hook_Order (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -757,8 +740,7 @@ package body Aclida_Execution_Tests is
    end Test_Pre_Hook_Order;
 
    procedure Test_Global_Pre_Hook (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -774,8 +756,7 @@ package body Aclida_Execution_Tests is
    end Test_Global_Pre_Hook;
 
    procedure Test_Pre_Hook_Abort (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -795,8 +776,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Post_Hook_Execution (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -812,8 +792,7 @@ package body Aclida_Execution_Tests is
    end Test_Post_Hook_Execution;
 
    procedure Test_Post_Hook_Order (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -830,8 +809,7 @@ package body Aclida_Execution_Tests is
    end Test_Post_Hook_Order;
 
    procedure Test_Global_Post_Hook (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -847,8 +825,7 @@ package body Aclida_Execution_Tests is
    end Test_Global_Post_Hook;
 
    procedure Test_Post_Hook_After_Error (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -869,8 +846,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Full_Hook_Order (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -887,8 +863,7 @@ package body Aclida_Execution_Tests is
    end Test_Full_Hook_Order;
 
    procedure Test_Mixed_Hook_Order (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -914,8 +889,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Single_Middleware (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: ordinary middleware wrapping is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -931,8 +905,7 @@ package body Aclida_Execution_Tests is
    end Test_Single_Middleware;
 
    procedure Test_Middleware_Chain (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -953,8 +926,7 @@ package body Aclida_Execution_Tests is
    end Test_Middleware_Chain;
 
    procedure Test_Middleware_Wrapping (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -973,8 +945,7 @@ package body Aclida_Execution_Tests is
    end Test_Middleware_Wrapping;
 
    procedure Test_Global_Middleware (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: global middleware is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -990,8 +961,7 @@ package body Aclida_Execution_Tests is
    end Test_Global_Middleware;
 
    procedure Test_Middleware_Error (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: middleware failure stopping the chain is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1007,8 +977,7 @@ package body Aclida_Execution_Tests is
    end Test_Middleware_Error;
 
    procedure Test_Middleware_Priority (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1031,7 +1000,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    --  Calling Next twice from one middleware must not run the handler twice;
-   --  the second call is a no-op (N5, llr_1_cmd.5).
+   --  the second call is a no-op (N5, llr_1_cmd.17).
    procedure Test_Middleware_Next_Called_Twice (T : in out Execution_Test) is
       --@covers llr_1_cmd.17
       pragma Unreferenced (T);
@@ -1053,7 +1022,7 @@ package body Aclida_Execution_Tests is
    end Test_Middleware_Next_Called_Twice;
 
    --  A nested chain run from inside a middleware must not corrupt the outer
-   --  chain: each stage keeps its own state (N5, llr_1_cmd.5).
+   --  chain: each stage keeps its own state (N5, llr_1_cmd.17).
    procedure Test_Nested_Middleware_Chains_Independent (T : in out Execution_Test) is
       --@covers llr_1_cmd.17
       pragma Unreferenced (T);
@@ -1112,8 +1081,7 @@ package body Aclida_Execution_Tests is
    end Test_Second_Next_After_Short_Circuit_Is_No_Op;
 
    procedure Test_Error_From_Handler (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.19
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1128,8 +1096,7 @@ package body Aclida_Execution_Tests is
    end Test_Error_From_Handler;
 
    procedure Test_Error_From_Middleware (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: asserts only the Exec_Middleware_Error status; middleware is review-verified llr_1_cmd.5 and no exit code is read (llr_1_cmd.19)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1143,8 +1110,7 @@ package body Aclida_Execution_Tests is
    end Test_Error_From_Middleware;
 
    procedure Test_Error_From_Post_Hook (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1164,8 +1130,7 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Full_Execution_Flow (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_1_cmd.4
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1189,8 +1154,7 @@ package body Aclida_Execution_Tests is
    end Test_Full_Execution_Flow;
 
    procedure Test_Execution_Phases (T : in out Execution_Test) is
-      --@covers llr_6_execution_context_narrow.11
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Execution_Context phase progression has no test-verified requirement
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;

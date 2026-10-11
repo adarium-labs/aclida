@@ -85,8 +85,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Read_Returns_Unset_When_Variable_Absent (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_17_env.3
       pragma Unreferenced (T);
       --  Arrange: ensure the variable is absent
       Var_Name : constant String := "ACLIDA_TEST_ABSENT_VAR_12345";
@@ -106,8 +105,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Read_Returns_Empty_When_Variable_Set_To_Empty_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_17_env.3
       pragma Unreferenced (T);
       Var_Name : constant String := "ACLIDA_TEST_EMPTY_VAR_12345";
    begin
@@ -127,8 +125,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Read_Returns_Present_With_Value_When_Variable_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_17_env.3
       pragma Unreferenced (T);
       Var_Name  : constant String := "ACLIDA_TEST_PRESENT_VAR_12345";
       Var_Value : constant String := "hello";
@@ -149,8 +146,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Read_Present_Value_Matches_Set_Content (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.6
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_17_env.3
       pragma Unreferenced (T);
       Var_Name  : constant String := "ACLIDA_TEST_VALUE_VAR_12345";
       Var_Value : constant String := "my-secret-value";
@@ -231,7 +227,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Derive_Env_Name_Uppercases_Long_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"port", Prefix => Empty_String);
    begin
@@ -242,7 +237,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Derive_Env_Name_Replaces_Hyphens_With_Underscores (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"database-url", Prefix => Empty_String);
    begin
@@ -255,7 +249,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Derive_Env_Name_Prepends_Prefix_With_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"database-url", Prefix => +"MYAPP");
    begin
@@ -269,8 +262,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Derive_Env_Name_Empty_Prefix_No_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: Derive_Env_Name helper output without a prefix; llr_18_env_prefix_binding.4 disables derivation for an empty prefix, so this helper case is not a stated behaviour
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"foo-bar", Prefix => Empty_String);
    begin
@@ -283,7 +275,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Derive_Env_Name_Empty_Long_Name_Returns_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => Empty_String, Prefix => +"MYAPP");
    begin
@@ -359,7 +350,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Resolve_Uses_Explicit_Name_When_Env_Is_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Explicit : constant String_Type := +"MY_CUSTOM_VAR";
       Result   : constant String_Type :=
@@ -375,7 +365,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Resolve_Derives_Name_When_Not_Explicit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
@@ -392,7 +381,6 @@ package body Aclida_Environment_Tests is
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
@@ -407,7 +395,6 @@ package body Aclida_Environment_Tests is
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : constant String_Type :=
         Env.Resolve_Effective_Name
@@ -420,7 +407,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Resolve_Explicit_Name_Overrides_Derivation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_18_env_prefix_binding.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Both prefix and long name are set, but Env_Is_Explicit wins
       Result : constant String_Type :=
@@ -499,7 +485,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Decode_Multi_Value_Single_Element_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       Result : constant Args.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"hello", Delimiter => ':');
@@ -512,7 +497,6 @@ package body Aclida_Environment_Tests is
 
    procedure Test_Decode_Multi_Value_Splits_On_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       Result : constant Args.String_Type_Vectors.Vector := Env.Decode_Multi_Value (Raw => +"a:b:c", Delimiter => ':');
@@ -526,8 +510,7 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Decode_Multi_Value_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_17_env.17
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       Result : constant Args.String_Type_Vectors.Vector :=
@@ -544,7 +527,6 @@ package body Aclida_Environment_Tests is
    procedure Test_Decode_Multi_Value_Empty_Raw_Produces_One_Empty_Element (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       --@covers llr_20_shell.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       Result : constant Args.String_Type_Vectors.Vector :=
@@ -560,7 +542,6 @@ package body Aclida_Environment_Tests is
      (T : in out AUnit.Test_Cases.Test_Case'Class)
    is
       --@covers llr_20_shell.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       use Args.String_Type_Vectors;
       --  "a::b" split on ':' should give ["a", "", "b"]
