@@ -190,3 +190,10 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   table report, then a Terra sample review of the tags.
 - config-v2: test-generation `6625c7c` oracle-passed; example task cd8fcf21 running (API
   checkpoint next), then implementation → prove → validate → review.
+- R2b done: A `bea3bf0` (271 routines, inherited 190 → 0, TAG-GAP 51 → 0, gained llr_8_parse.19),
+  B `4face42` (233, gained 17 incl. llr_21_command_ir_json_dump.25 newly reached), C `f022ac2`
+  (215, gained 13), D `f5c8ae4` (222, gained 22); none lost; gmake test 2067 and trace-check 0
+  on each. Terra sample reviews (≥30 routines each, DO NOT SHIP above 10 % wrong / any copying):
+  A 2bb2dbc9, B 1892a022, C 242e2c00, D 91dab3ab.
+- config-v2: example `36156c1` approved (A10); implementation task b834bdd0 running
+  (`.ai/.impl-lock` set — remove when it finishes).
