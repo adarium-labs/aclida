@@ -256,3 +256,135 @@ addition above (already committed after formatting).
    `llr_20_shell.32` (A39). The six tested statements no longer appear.
 5. `gmake format` — clean; `git diff` before commit shows only the addition in
    (1). After commit, `gmake format && git diff --exit-code` exits 0.
+
+---
+
+## Follow-up (Terra review)
+
+Terra (`R2-T2-review.json`) returned DO NOT SHIP with three MAJOR findings on
+`llr_17_env.1`, `.5` and `.23`; the three PART-2 defects (`.21`, `.22`, `.24`)
+stay as reported and are fixed later (A46, after config-v2). The review JSON is
+committed with this work. All changes are tests only.
+
+### Finding 1 — `llr_17_env.1`: no-CLI-token and handler-time captured handle
+
+`Test_Standalone_Entity_Dedicated_And_Bound` (`aclida_typed_env_vars_tests.adb:1550`)
+now registers an optional positional and a command handler (the library-level
+spy `Captured_Handle_Handler` records `Is_Set`, `Get_Value` and
+`Get_Value_Source` of the entity) and additionally asserts:
+
+- a `--ACLIDA_R2T2_ONE=5555` token is rejected as a usage error — the entity is
+  never an option/flag;
+- a bare `5555` token binds the *positional* (`Extra`) and the entity's value
+  still comes from the environment (`Is_Set`, typed `9090`, source
+  `Environment`);
+- the handler ran exactly once and read the same environment value/source
+  through the captured handle during `Run`.
+
+Mutation caught: the entity being matchable as a CLI token, a CLI token
+overriding the environment, or the captured handle not being readable inside a
+handler.
+
+### Finding 2 — `llr_17_env.5`: the named `Set_Allow_Empty_Env` API
+
+`Test_Empty_Env_Unset_Or_Allow_Empty` (`:1629`) now declares `By_Set` via
+`Create_Environment_Variable` and opts it in with the statement's setter
+`Args.Set_Allow_Empty_Env (By_Set.all, True)`; the factory
+`Allow_Empty_Env => True` form is kept as the extra `By_Fact` check. Both are
+asserted to be `Is_Set`, source `Environment`, `Has_Value`, with the empty raw
+string bound. The empty-without-opt-in (Unset) and empty-with-default (Default)
+clauses are unchanged.
+
+### Finding 3 — `llr_17_env.23`: every raw-value surface
+
+Surfaces enumerated with `find_referencing_symbols`/source search on the
+sensitivity flag (`Arguments.Is_Sensitive`) and the env diagnostic builders
+(`Root_Command.Env_Value_Error`, `Errors.Invalid_Env_Value_Error`,
+`Command_Serialization.Emit_Environment_Entry`):
+
+| surface | code path | test | result |
+|---|---|---|---|
+| standalone scalar conversion | `Env_Value_Error` via `Bind_Env_Entities` (root_command.adb:4634) | `Test_Sensitive_Env_Error_Masks_Value` (`:1815`) | masked |
+| standalone variadic element conversion | `Env_Value_Error` via `Bind_Env_Entities` (root_command.adb:4623) | `Test_Sensitive_Variadic_Env_Masks_Value` (`:1843`) | masked |
+| presence-mode Boolean conversion | `Env_Value_Error` (root_command.adb:4599) | — | synthesises `true`/`false`; the raw value is never an input, so no raw-value surface |
+| option-bound env conversion | `Env_Value_Error` via `Bind_Source_Elements` (root_command.adb:4773) | `Test_Sensitive_Option_Env_Masks_Value` (`:1869`) | masked |
+| constraint / relationship diagnostic | `Constraint_Diagnostic` (root_command.adb:3651) | `Test_Sensitive_Env_Constraint_Masks_Value` (`:1899`) | value-free (the diagnostic names arguments through `Custom_Args`; standalone env entities are not in that table, so they are not named — a separate observation, not a value leak) |
+| registry dump / log | `Command_Serialization.Emit_Environment_Entry` | `Test_Sensitive_Env_Dump_Masks_Value` (`:1926`) | value-free (`__dump-registry` names and flags the entity, no current value) |
+| public error constructor | `Errors.Invalid_Env_Value_Error (Sensitive => True)` | `Test_Sensitive_Env_Error_Constructor_Redacts` (`:1954`) | masks with `<redacted>` |
+| standalone-env validator failure | `Arguments.Validate` is never invoked on standalone env entities (they are not in `Custom_Args`; the validation loop at root_command.adb:6546 iterates `Custom_Args` only) | — | path does not exist for standalone entities |
+| logging / warning emitter | none in `libs/cli` (no Logger/Log/Warn unit) | — | no such surface |
+
+### CODE DEFECT (new) — `llr_17_env.23`: a sensitive option-bound env value leaks through a failing validator's message
+
+The option-bound validation diagnostic (root_command.adb:6546-6558) emits the
+validator's message verbatim and `Point_At_Argument` adds only a source note; no
+sensitive redaction is applied. With a sensitive option bound to an environment
+variable and a validator whose failure message embeds the typed value (== the
+raw string for a string option), the raw value appears in stderr. Failing test,
+verbatim (kept out of the commit, per Rule 3):
+
+```ada
+   --  A failing validator whose message embeds the value it was given (the
+   --  typed value, i.e. the raw string for a string entity/option).
+   function Reject_Embedding_Value (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      return Aclida.CLI.Types.Validation_Failure (To_String_Type ("value '") & Value & To_String_Type ("' is rejected"));
+   end Reject_Embedding_Value;
+
+   --  llr_17_env.23 (validator): a validation failure triggered by a sensitive
+   --  option bound to an environment variable must not echo the value, even
+   --  though the validator's own message embeds it.
+   procedure Test_Sensitive_Option_Env_Validator_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23
+      pragma Unreferenced (T);
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Opt : constant Args.Argument_Access := Str_Args.Create_Option (Long_Name => +"token", Description => +"Token");
+   begin
+      Args.Set_Env_Name (Opt.all, +ENV_SENS_VAL);
+      Args.Set_Sensitive (Opt.all, True);
+      Str_Args.Add_Validator (Opt, Reject_Embedding_Value'Access);
+      RC.Add_Option (App, Opt);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_VAL, SECRET_BAD);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "llr_17_env.23: the validator failure SHALL be a usage error");
+         Assert
+           (not Has (Run.Stderr, SECRET_BAD),
+            "llr_17_env.23 (validator): the raw sensitive value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, ENV_SENS_VAL),
+            "llr_17_env.23 (validator): the diagnostic SHALL name the variable, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_VAL);
+   end Test_Sensitive_Option_Env_Validator_Masks_Value;
+```
+
+Runtime failure, verbatim:
+
+```
+FAIL Standalone env-var statement coverage (FUNC-ENV-001/004/005/008/011) : Sensitive option-bound env validator failure is masked (FUNC-ENV-011)
+    llr_17_env.23 (validator): the raw sensitive value SHALL be omitted, stderr: error: value 'ACLIDA_R2T2_SECRET_BAD' is rejected
+  = note: the value comes from the environment variable 'ACLIDA_R2T2_SENS_VAL'
+```
+
+Scope/spec: `llr_17_env.23` explicitly covers "the diagnostic of a ... validation
+error"; the framework runs the validator and emits its message, so the raw value
+must not surface. Fix scope (for A46): redact the sensitive entity's value in
+the `"invalid-value"`/validation diagnostic path (or suppress value-bearing
+validator text for sensitive entities), plus the retained regression test.
+
+### Raw gate counts (follow-up)
+
+1. `cd libs/cli/tests && alr build` — Success, **0 errors**, no new warning in
+   the touched region.
+2. `gmake test` — **exit 0**: cli **2091 / 2091** (0 failed / 0 errors; 2086 +
+   5 new passing routines), docgen 311 / 0 / 0, style 182 / 0 / 0, reflow
+   87 / 0 / 0, common 90 / 0 / 0, aclida_terminal 28 / 0 / 0.
+3. `libs/cli/tests/scripts/run-all-backends.sh uxstring wide_wide_string` —
+   **exit 0**: `ok uxstring`, `ok wide_wide_string`.
+4. `gmake trace-check` — `52 file(s): 5 error(s), 0 warning(s)`:
+   `llr_17_env.15`, `.21`, `.22`, `.24` and `llr_20_shell.32`, exactly as
+   expected (the new validator path is kept out as the defect above; `.1/.5/.6`
+   `.9/.14/.23` remain covered).
+5. `gmake format && git diff --exit-code` — exit 0, no drift.
