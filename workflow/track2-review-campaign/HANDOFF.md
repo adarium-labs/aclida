@@ -165,3 +165,10 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   validation-failure note A32, re-review P2 nit applied). Remaining: RC3 (A34 validation result
   channel refactor) worker e87140f1. config-v2: llr `55e011a` approved (A8); plan task
   5fd128f0 running.
+- W3 RC closed: RC2 `ba2845a` (Last_Wins validates replaced values, A28) + RC3 `89db77e` (A34:
+  dispatching `Validate` returns `Aclida.CLI.Types.Validation_Result`, no Constraint_Error for
+  validation failures; Run_Conversion_Failed guard; tests) + `4b82a92` (message assertions);
+  re-review SHIPS. All seven W3 lines closed. W3-INT (merge w3-review + RA RD RE RG RF RB RC into
+  `track2/w2-integration`, full gate incl. `gmake report`) running with integration agent
+  15b46244. Next: R2 re-tagging; config-v2 continues (plan task 5fd128f0; merge integration into
+  `track2/config-v2` before its `ads` task).
