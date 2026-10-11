@@ -27,8 +27,8 @@ package I18n_Extract is
 
    --  Catalogue membership of one call site (FUNC-I18N-006): framework
    --  catalog entries (static literals) go into the emitted skeleton;
-   --  application entries (IR-carried app-text pass-throughs and
-   --  Aclida.Defaults.Config-derived templates) are listed as comments.
+   --  application entries (IR-carried pass-through sites) are listed as
+   --  comments.
    type Catalogue is (C_Framework, C_Application);
 
    --  One recognized Call_Sites consultation.

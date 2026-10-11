@@ -614,7 +614,7 @@ is
       Is_Root_C : constant Boolean := Target_Cmd_Id = Root.Get_Command_Id (Root_Cmd);
 
       --  Built-in flag descriptions (§4.6.C, ctxt "builtin-description"):
-      --  msgid = the canonical en-US source from Aclida.Defaults.Config.
+      --  msgid = the fixed published literal.
       Builtin_Help_Long    : constant String_Type := Root.Builtin_Help_Long_Name (Root_Cmd);
       Builtin_Help_Desc    : constant String_Type :=
         I18n_Calls.Tr (To_String_Type ("Display this help message and exit"), "builtin-description");

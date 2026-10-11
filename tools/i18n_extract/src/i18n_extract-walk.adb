@@ -319,9 +319,8 @@ package body I18n_Extract.Walk is
       --  Classification (FUNC-I18N-006):
       --    * framework catalogue — a static msgid; the entry is emitted.
       --    * application catalogue — a dynamic msgid on a plain/contextual
-      --      consultation (IR-carried "app-text" pass-through, an
-      --      Aclida.Defaults.Config-derived title/label, or a
-      --      Tr_Template_ST Config-composed template); noted as a comment.
+      --      consultation (IR-carried "app-text" pass-through, or an
+      --      IR-carried framework label); noted as a comment.
       --    * extraction failure — a dynamic msgid where the framework owns
       --      the message (the plural tuple): the framework msgid must be
       --      statically extractable.
