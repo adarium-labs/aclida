@@ -92,3 +92,76 @@ rename through the translation callback + Compose_Identity) and help_styles_demo
 Help_Styles, plain palette, Error_Styles) migrated; example sources -gnatc OK (orchestrator re-run).
 
 A10: approved (human API checkpoint, 2026-10-11): reads naturally, continue.
+
+## Q11 [implementation] — Nine frozen tests contradict the specs / each other; implementation is blocked
+The implementation bodies are in place and the library + test binaries build with zero
+compiler messages: `gmake test` = 2113 run, 2104 pass, 9 failed assertions, 0 unexpected
+errors; `gmake trace-check-code` clean (52 files, 0 errors); `alr build` and
+`alr build --release` clean. The nine failures are not fixable in the bodies without
+either editing the tests or changing behaviour the rest of the suite pins. Evidence per
+test (observed vs. what the test asserts):
+
+1. `aclida_help_configuration_tests.adb:Test_Help_Layout_Cap_Reaches_Help` (line 328).
+   Fixture `Longopt` is `Create_Option (Long_Name => "the-thirty-column-option-name", …)`;
+   `Create_Option` defaults to `Single_Value_Arity`, so the left column is
+   `--the-thirty-column-option-name <THE_THIRTY_COLUMN_OPTION_NAME>` (65 columns). The
+   test asserts that at `Left_Column_Cap_Percent => 60` (cap 48 at width 80) "the
+   description stays on the option line (left width 30 ≤ 48)" — impossible: 65 > 48.
+   The blueprint (§4.2) describes a 30-column *flag*, not a value option. Probes: both
+   cap 60 and cap 20 render the option name on its own line, description on the next.
+
+2. `…:Test_Section_Renderer_Sees_Layout` (439) and `…:Test_Section_Renderer_Sees_Styles`
+   (692). Both install the override on `Help.Section_Description` and assert it is called.
+   `New_Probe_Root` sets only the short description; for the root, `Fill_Section`
+   (`Section_Description`) keeps `Desc` empty and sets `Visible := False`, so the builder
+   drops the section and `Renderer.Render` never dispatches an override for it (the
+   documented contract: "The renderer never calls an override for an invisible section",
+   `aclida-cli-help.ads`). The fixture needs a long description (or a different section).
+
+3. `…:Test_Fixed_Help_Msgids_Without_Translator` (730). Asserts the literal
+   `Environment variables:`. The fixture calls `Set_Env_Section_In_Help (R, True)` but
+   not `Set_Show_Option_Env_In_Env_Section`, whose default is `False` and which gates the
+   only pass that would list the fixture's `--secret` env binding. No standalone
+   `Environment_Variable` entity is registered, so the env section is legitimately empty
+   and dropped (llr_17_env.18: standalone entities, enabled by
+   `Set_Env_Section_In_Help`).
+
+4. `…:Test_Override_Callback_Renames_Help_Texts` (778). Asserts a callback renames the
+   built section title `Options:` → `Flags:` and the usage prefix `Usage:` → `Use:`.
+   `Root_Command.Generate_Help_Core` activates `Root_Cmd.Translator` **after**
+   `Build_Help_Document` (the existing, pre-config-v2 order; the builder bakes titles and
+   the usage prefix into the IR). Activating *before* the build makes this test pass but
+   then breaks the two pre-existing `aclida_occurrence_help_ir_tests` rendered-help tests
+   (`Test_Help_Required_Follows_Declaration`, `Test_Help_Repeatable_Annotation_Order`),
+   which expect the arity annotations to be composed with the identity/default (their
+   `New_App` translator `Spy_Translate` returns `Request.Msgid` verbatim, so a build-time
+   activation yields `(at least {0} values)` instead of `(at least 3 values)`). The two
+   expectations cannot both hold with a single activation point.
+
+5-7. `aclida_suggestion_policy_tests.adb` `Test_Suggestion_Policy_Distance_Reaches_Report`
+   (166), `Test_Suggestion_Policy_Count_Reaches_Report` (180),
+   `Test_Suggestion_Policy_Roots_Isolated` (216). Fixture `Root_With_Commands` builds the
+   sub-commands as `+"stat" & Natural'Image (I)`, i.e. names `"stat 1" … "stat 4"`
+   (leading space; a scratch probe prints `stat 1` — `Natural'Image` always has the sign
+   slot). The tests then look for `'stat1'`/`'stat2'`, which can never appear. In addition
+   the "distance 0 renders no help line" assertions also fail because the unknown-command
+   branch's `else` fallback (`to list the commands, run '{0} --help'`) is itself rendered
+   as a `help:` line whenever `Suggest_Command` returns an empty array — suppressing the
+   suggestion via policy necessarily produces that fallback.
+
+8. `aclida_error_styles_tests.adb:Test_Error_Styles_Parameter` (193). `Sample_Error` is
+   `With_Argument_Name (With_Command_Path (Unknown_Command_Error (…), "app"), "file")`.
+   `Errors.Build_Error_Buffer` renders `Error.Argument_Name` only for
+   `Missing_Required | Arity_Mismatch | Invalid_Value | Validation_Error`; for
+   `Unknown_Command` the argument name is not part of the output, so setting the
+   sentinel on the `Argument_Name` role is unobservable. (The other three roles in the
+   same test pass.)
+
+Question for the test-generation task: rewrite the fixtures/assertions above (flag for
+the cap test; long description or a rendered section for the renderer probes;
+`Set_Show_Option_Env_In_Env_Section` or a standalone env entity; decide the activation
+point and align the occurrence tests; trim `Natural'Image` and account for the
+unknown-command fallback; use an argument-category error for the `Argument_Name` role).
+The implementation bodies are committed at `b429f7a` and build clean on
+`libs/cli`; docs / `.pot` / e2e were not run because the gate is blocked. No library body
+was adjusted to accommodate a wrong test.
