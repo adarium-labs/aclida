@@ -2930,7 +2930,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Zsh_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9")));
@@ -2942,7 +2942,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Bash_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -2954,7 +2954,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Fish_Versions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Modern : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("FISH_VERSION", "3.7.1")));
@@ -2969,7 +2969,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Priority_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Zsh_Wins       : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -2984,7 +2984,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       function Detect_Via (Shell_Path : String) return Shell_Detect.Shell_Detection
       is (Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", Shell_Path))));
@@ -3000,7 +3000,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Via_PS_Edition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -3013,7 +3013,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_ComSpec_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env
@@ -3025,7 +3025,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_Unknown_Shell_Var (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/tcsh")));
@@ -3036,7 +3036,7 @@ package body Aclida_Completion_Tests is
 
    --  @relation(FUNC-SHELL-016)
    procedure Test_Detect_No_Signal (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: environment-based shell detection (Shells.Detect) is listed in llr_20_shell.34's implemented_by, but no clause of its text states detection behaviour
+      --@covers llr_20_shell.34
       pragma Unreferenced (T);
       Detection : constant Shell_Detect.Shell_Detection :=
         Shell_Detect.Detect_Shell_From_Env (Shell_Detect.Env_Binding_Array'(1 => E ("ACLIDA_NOT_A_SHELL_PROBE", "1")));

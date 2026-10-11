@@ -283,9 +283,19 @@ description:
   15:
     text: |-
       The framework shall support global flags defined at the root command
-      level, propagated to all sub-commands and placeable before or after the
-      sub-command word, with the built-in ``--help`` and ``--version`` flags
-      global by default.
+      level, propagated to all sub-commands and placeable before, between or
+      after the sub-command words, including after nested sub-commands.
+
+      * A user-declared root flag is global when it is inheritable (the
+        default, llr_8_parse.39).
+      * The built-in ``--help`` flag is global: it is accepted before or after
+        nested sub-command words and is listed in the help of every command.
+      * The built-in ``--version`` flag is ROOT-ONLY: it is declared on the
+        root command alone, is not inheritable (it is not listed in a
+        sub-command's help, llr_21_command_ir_json_dump.18 and .20) and always
+        reports the root application's version; a sub-command may declare its
+        own ``--version`` (llr_8_parse.39), and where it does not, the built-in
+        spelling stays recognized at its level (llr_8_parse.41).
     parent_req:
       - hlr_2_cli_parsing.3
     verification: test
@@ -295,6 +305,7 @@ description:
       legacy: [FUNC-PARSE-013]
       priority: should
       status: implemented
+      decision: "A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands"
 
   # --- FUNC-PARSE-014 ---
   16:

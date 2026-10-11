@@ -11,13 +11,16 @@
 --    @relation(FUNC-ENV-007) @relation(FUNC-ENV-009) @relation(FUNC-ENV-010)
 --    @relation(FUNC-ENV-011) @relation(FUNC-ENV-012) @relation(FUNC-ENV-013)
 
+with Ada.Strings.Fixed;
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
 with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.CLI.Types;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida_Integration_Support;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Booleans;
@@ -36,6 +39,7 @@ package body Aclida_Typed_Env_Vars_Tests is
 
    use type VS.Value_Source;
    use type Args.Argument_Access;
+   use type RC.Exit_Code;
 
    ---------------------------------------------------------------------------
    --  Generic instantiations (package-body level)
@@ -1188,6 +1192,258 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  Suite Registration
    ---------------------------------------------------------------------------
 
+   ---------------------------------------------------------------------------
+   --  Test Case 11: Binding_Phase_Test (FUNC-ENV-007 / FUNC-ENV-008 / FUNC-ENV-009 / FUNC-ENV-011)
+   --
+   --  Exercises the standalone environment-variable binding phase of Run
+   --  through the public API, unlike the direct Add_Value_From_String tests
+   --  above: presence-mode synthesis (llr_17_env.12/.13), variadic decoding
+   --  (llr_17_env.16) and sensitive raw-value non-retention (llr_17_env.25).
+   ---------------------------------------------------------------------------
+
+   type Binding_Phase_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Binding_Phase_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Binding_Phase_Test);
+   overriding
+   procedure Set_Up (T : in out Binding_Phase_Test);
+   overriding
+   procedure Tear_Down (T : in out Binding_Phase_Test);
+
+   procedure Test_Presence_Mode_Feeds_Synthesised_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Presence_Mode_Synthesis_Matrix (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Variadic_Env_Decodes_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Variadic_Env_Error_Names_Variable (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Env_Value_Not_Logged (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   ENV_PRESENCE : constant String := "ACLIDA_R2T_PRESENCE";
+   ENV_PORTS    : constant String := "ACLIDA_R2T_PORTS";
+   ENV_SECRET   : constant String := "ACLIDA_R2T_SECRET";
+   ENV_PLAIN    : constant String := "ACLIDA_R2T_PLAIN";
+   SECRET_RAW   : constant String := "ACLIDA_R2T_TOPSECRET";
+
+   function Has (Text : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Text, Pattern) > 0);
+
+   overriding
+   function Name (T : Binding_Phase_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Standalone env-var binding phase (FUNC-ENV-007/008/009/011)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Binding_Phase_Test) is
+      pragma Unreferenced (T);
+   begin
+      Aclida_Integration_Support.Restore_Env;
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Binding_Phase_Test) is
+      pragma Unreferenced (T);
+   begin
+      Aclida_Integration_Support.Restore_Env;
+   end Tear_Down;
+
+   procedure Test_Presence_Mode_Feeds_Synthesised_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.12
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Entity : constant Args.Argument_Access :=
+        Booleans.Create_Presence_Environment_Variable (Name => +ENV_PRESENCE, Presence_Means => True);
+   begin
+      RC.Add_Environment_Variable (App, Entity);
+      Aclida_Integration_Support.Set_Env (ENV_PRESENCE, "1");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "presence-mode binding must succeed: " & Run.Stderr);
+      end;
+      Assert (Args.Is_Set (Entity), "llr_17_env.12: Is_Set SHALL be True after a present variable");
+      Assert (Booleans.Bool_Enums.Has_Value (Entity), "llr_17_env.12: Has_Value SHALL be True, as in value mode");
+      Assert (Booleans.Bool_Enums.Get_Value (Entity), "llr_17_env.12: Get_Value SHALL be the synthesised True");
+      Assert
+        (Args.Get_Value_Source (Entity) = VS.Environment,
+         "llr_17_env.12: the value source SHALL be Environment, as in value mode");
+      Assert (Booleans.Bool_Enums.Value_Count (Entity) = 1, "llr_17_env.12: exactly one value");
+      Assert
+        (not Aclida.CLI.Types.Validation_Results.Is_Failure (Args.Validate (Entity)),
+         "llr_17_env.12: Validate SHALL pass exactly as in value-parsing mode");
+      Aclida_Integration_Support.Clear_Env (ENV_PRESENCE);
+   end Test_Presence_Mode_Feeds_Synthesised_Value;
+
+   procedure Test_Presence_Mode_Synthesis_Matrix (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.13
+      pragma Unreferenced (T);
+
+      procedure Check
+        (Presence_Means : Boolean;
+         Env_Value      : String;
+         Allow_Empty    : Boolean;
+         Set_Var        : Boolean;
+         Expect_Set     : Boolean;
+         Expect_Value   : Boolean;
+         Label          : String)
+      is
+         App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+         Entity : constant Args.Argument_Access :=
+           Booleans.Create_Presence_Environment_Variable
+             (Name => +ENV_PRESENCE, Presence_Means => Presence_Means, Allow_Empty_Env => Allow_Empty);
+      begin
+         RC.Add_Environment_Variable (App, Entity);
+         if Set_Var then
+            Aclida_Integration_Support.Set_Env (ENV_PRESENCE, Env_Value);
+         else
+            Aclida_Integration_Support.Clear_Env (ENV_PRESENCE);
+         end if;
+         declare
+            Run : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (App, "");
+         begin
+            Assert (Run.Code = RC.Exit_Success, Label & ": the run must succeed: " & Run.Stderr);
+         end;
+         Assert (Args.Is_Set (Entity) = Expect_Set, Label & ": Is_Set SHALL match the text");
+         if Expect_Set then
+            Assert
+              (Booleans.Bool_Enums.Get_Value (Entity) = Expect_Value,
+               Label & ": the synthesised value SHALL be Presence_Means");
+            Assert
+              (Args.Get_Value_Source (Entity) = VS.Environment, Label & ": the source SHALL be Environment");
+         else
+            Assert
+              (Args.Get_Value_Source (Entity) /= VS.Environment,
+               Label & ": nothing SHALL be synthesised (Unset or Default)");
+         end if;
+      end Check;
+   begin
+      --  Presence_Means => True (FORCE_COLOR-style)
+      Check (True, "1", False, True, True, True, "force: present non-empty");
+      Check (True, "", True, True, True, True, "force: empty with Allow_Empty_Env");
+      Check (True, "", False, True, False, False, "force: empty without Allow_Empty_Env");
+      Check (True, "", False, False, False, False, "force: unset");
+      --  Presence_Means => False (NO_COLOR-style)
+      Check (False, "1", False, True, True, False, "nocolor: present non-empty");
+      Check (False, "", True, True, True, False, "nocolor: empty with Allow_Empty_Env");
+      Check (False, "", False, True, False, False, "nocolor: empty without Allow_Empty_Env");
+      Check (False, "", False, False, False, False, "nocolor: unset");
+   end Test_Presence_Mode_Synthesis_Matrix;
+
+   procedure Test_Variadic_Env_Decodes_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.16
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_PORTS, Arity_In => Aclida.CLI.Arity.One_Plus);
+   begin
+      RC.Add_Environment_Variable (App, Entity);
+      Aclida_Integration_Support.Set_Env (ENV_PORTS, "11:22:33");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "a delimited variadic value must bind: " & Run.Stderr);
+      end;
+      Assert (Port_Ints.Value_Count (Entity) = 3, "llr_17_env.16: Decode_Multi_Value SHALL yield three elements");
+      Assert (Port_Ints.Get_Value_At (Entity, 1) = 11, "llr_17_env.16: the first element is converted in order");
+      Assert (Port_Ints.Get_Value_At (Entity, 2) = 22, "llr_17_env.16: the second element is converted in order");
+      Assert (Port_Ints.Get_Value_At (Entity, 3) = 33, "llr_17_env.16: the third element is converted in order");
+      Aclida_Integration_Support.Clear_Env (ENV_PORTS);
+   end Test_Variadic_Env_Decodes_In_Order;
+
+   procedure Test_Variadic_Env_Error_Names_Variable (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.16
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_PORTS, Arity_In => Aclida.CLI.Arity.One_Plus);
+   begin
+      RC.Add_Environment_Variable (App, Entity);
+      Aclida_Integration_Support.Set_Env (ENV_PORTS, "11:not-a-number:33");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.16: a failing element SHALL produce a usage error, got" & Run.Code'Image);
+         Assert
+           (Has (Run.Stderr, ENV_PORTS),
+            "llr_17_env.16: the error SHALL identify the source variable, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_PORTS);
+   end Test_Variadic_Env_Error_Names_Variable;
+
+   procedure Test_Sensitive_Env_Value_Not_Logged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.25
+      pragma Unreferenced (T);
+      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret  : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_SECRET, Sensitive => True);
+      Plain   : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_PLAIN, Sensitive => False);
+   begin
+      RC.Add_Environment_Variable (App, Secret);
+      RC.Add_Environment_Variable (App, Plain);
+
+      --  A sensitive entity's invalid raw value must not be logged.
+      Aclida_Integration_Support.Set_Env (ENV_SECRET, SECRET_RAW);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "an invalid sensitive value SHALL be a usage error");
+         Assert
+           (not Has (Run.Stderr, SECRET_RAW),
+            "llr_17_env.25: the raw sensitive value SHALL NOT be logged, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, ENV_SECRET),
+            "llr_17_env.25: the sensitive diagnostic SHALL still name the variable, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SECRET);
+
+      --  Contrast: a non-sensitive entity does log the offending value.
+      Aclida_Integration_Support.Set_Env (ENV_PLAIN, SECRET_RAW);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "an invalid plain value SHALL be a usage error");
+         Assert
+           (Has (Run.Stderr, SECRET_RAW),
+            "the contrast fixture: a non-sensitive invalid value is shown, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_PLAIN);
+   end Test_Sensitive_Env_Value_Not_Logged;
+
+   overriding
+   procedure Register_Tests (T : in out Binding_Phase_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Presence_Mode_Feeds_Synthesised_Value'Access,
+          AUnit.Format ("Presence mode feeds the synthesised boolean (FUNC-ENV-007)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Presence_Mode_Synthesis_Matrix'Access,
+          AUnit.Format ("Presence synthesis: unset / empty / Allow_Empty_Env (FUNC-ENV-007)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Variadic_Env_Decodes_In_Order'Access,
+          AUnit.Format ("Variadic env decodes and converts in order (FUNC-ENV-009)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Variadic_Env_Error_Names_Variable'Access,
+          AUnit.Format ("Variadic env error names the variable (FUNC-ENV-009)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Env_Value_Not_Logged'Access,
+          AUnit.Format ("Sensitive env raw value is not logged (FUNC-ENV-011)")));
+   end Register_Tests;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
@@ -1202,6 +1458,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Result.Add_Test (new Sensitive_Test);
       Result.Add_Test (new Constraint_Group_Test);
       Result.Add_Test (new Registration_Order_Test);
+      Result.Add_Test (new Binding_Phase_Test);
       return Result;
    end Suite;
 

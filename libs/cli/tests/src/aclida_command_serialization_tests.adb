@@ -28,6 +28,7 @@ with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
+with Aclida.CLI.Hooks;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -940,6 +941,9 @@ package body Aclida_Command_Serialization_Tests is
    --  @relation(REQ-IRJSON-001)
    procedure Test_Unmatched_Registry_Option_Still_Emits (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  llr_21_command_ir_json_dump.10: the coverage-audit gap dispositions
+   procedure Test_Documented_Coverage_Gaps (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    overriding
    function Name (T : Namespace_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -962,6 +966,10 @@ package body Aclida_Command_Serialization_Tests is
         (T,
          (Test_Unmatched_Registry_Option_Still_Emits'Access,
           AUnit.Format ("Registry Option_Def entries still emit (nothing dropped)")));    --  @relation(REQ-IRJSON-001)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Documented_Coverage_Gaps'Access,
+          AUnit.Format ("Coverage-audit gap dispositions on a dumped IR (REQ-IRJSON-007)")));
    end Register_Tests;
 
    procedure Test_Topic_Facet_Namespace (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -1061,6 +1069,55 @@ package body Aclida_Command_Serialization_Tests is
       Assert (Position_Of (Doc, """--file""") > 0, "Unmatched registry Option_Def entries are still emitted (D3)");
       Assert (not Doc_Contains (Doc, """x-aclida-deprecated"""), "An undeclared option carries no deprecation facet");
    end Test_Unmatched_Registry_Option_Still_Emits;
+
+   --  llr_21_command_ir_json_dump.10: re-validate the documented coverage-audit
+   --  gap dispositions on a CURRENT dumped IR.  The audit table itself is a
+   --  document obligation; what is runtime-observable is that every facet the
+   --  audit lists as a gap keeps the documented disposition.
+   procedure Test_Documented_Coverage_Gaps (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_21_command_ir_json_dump.10
+      pragma Unreferenced (T);
+      Reg     : constant Cmd.Command_Registry := Make_Minimal_Reg;
+      Root_Id : constant Cmd.Command_Id := Cmd.Command_Id (1);
+      Opt     : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"sample", Description => +"Plain translatable text");
+      Input   : Ser.Dump_Input :=
+        Ser.Make_Dump_Input (Reg, Root_Id, App_Version => +"1.0", Env_Prefix => Empty_String);
+      Doc     : String_Type;
+   begin
+      Ser.Add_Dump_Hook (Input, Aclida.CLI.Hooks.On_Initialize, 7, Cmd.No_Command);
+      Ser.Add_Dump_Arg (Input, Cmd.No_Command, Opt);
+      Doc := Ser.Serialize_To_JSON (Input);
+
+      --  Documented gap: hook implementations are not data.  Only each
+      --  registered hook's point, priority and scope are emitted; a hook
+      --  carries no description (the API has none).
+      Assert (Doc_Contains (Doc, """x-aclida-hooks"""), "the hooks facet is emitted");
+      Assert (Doc_Contains (Doc, """point"": ""on-initialize"""), "the hook point is emitted");
+      Assert (Doc_Contains (Doc, """priority"""), "the hook priority is emitted");
+      declare
+         Text      : constant String := To_Latin_1 (Doc);
+         Hooks_At  : constant Natural := Ada.Strings.Fixed.Index (Text, """x-aclida-hooks""");
+         Hooks_End : constant Natural :=
+           Ada.Strings.Fixed.Index (Text (Hooks_At .. Text'Last), "]");
+      begin
+         Assert (Hooks_At > 0 and then Hooks_End > Hooks_At, "the hooks facet is a closed array");
+         Assert
+           (Ada.Strings.Fixed.Index (Text (Hooks_At .. Hooks_End), "description") = 0,
+            "a hook carries no description -- documented gap");
+      end;
+
+      --  Documented gap: translatable fields are emitted as PLAIN STRINGS this
+      --  slice; no TranslatableText {msgid, default} object shape.
+      Assert
+        (Doc_Contains (Doc, """description"": ""Plain translatable text"""),
+         "translatable text is emitted as a plain string");
+      Assert (not Doc_Contains (Doc, """msgid"""), "no TranslatableText object shape is emitted this slice");
+
+      --  Documented gap: StrictDoc @relation ids are source annotations, not
+      --  runtime IR data, so they are not representable in the dump.
+      Assert (not Doc_Contains (Doc, "@relation"), "traceability ids are not representable in the dump");
+   end Test_Documented_Coverage_Gaps;
 
    ---------------------------------------------------------------------------
    --  Suite 7: self-exclusion + feed count contracts

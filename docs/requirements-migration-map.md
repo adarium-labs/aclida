@@ -348,7 +348,7 @@ violations: 0
 | FUNC-PARSE-010 | Draft | Should | 1:1 | `llr_8_parse.12` | implemented | W1 triage T6 / A1 (3): an exact long-name match beats the no- negation synthesis at the same visibility level, independently of declaration order |
 | FUNC-PARSE-011 | Draft | Should | 1:1 | `llr_8_parse.13` | implemented |  |
 | FUNC-PARSE-012 | Implemented | Should | 1:1 | `llr_8_parse.14` | implemented |  |
-| FUNC-PARSE-013 | Implemented | Should | 1:1 | `llr_8_parse.15` | implemented |  |
+| FUNC-PARSE-013 | Implemented | Should | 1:1 | `llr_8_parse.15` | implemented | A38 (human, 2026-10-11): --help is global, --version is root-only (declared on the root, not inheritable), matching the code and llr_21_command_ir_json_dump.18/.20; user-declared root global flags are accepted after nested sub-commands |
 | FUNC-PARSE-014 | Draft | Could | 1:1 | `llr_8_parse.16` | implemented |  |
 | FUNC-PARSE-015 | Draft | Should | split | `llr_8_parse.17`, `llr_8_parse.18` | implemented | split: declaration, and splitting/counting are independent mechanisms |
 | FUNC-PARSE-005 | Implemented | Must | 1:1 | `llr_8_parse.6` | implemented |  |
@@ -411,7 +411,7 @@ violations: 0
 | FUNC-SHELL-013 | Approved | Must | merge | `llr_20_shell.33` | implemented | merged: FUNC-SHELL-013 (Fish candidate format and its golden test) is one acceptance case of the per-backend golden-output rule; priority raised to must to keep FUNC-SHELL-013's |
 | FUNC-SHELL-014 | Draft | Should | merge | `llr_20_shell.28` | implemented | merged: FUNC-SHELL-014 defined the same already-used-option exclusion (its occurrence-policy and inherited-option rules are kept here) |
 | FUNC-SHELL-015 | Approved | Should | 1:1 | `llr_20_shell.25` | implemented |  |
-| FUNC-SHELL-016 | Approved | Should | 1:1 | `llr_20_shell.34` | implemented |  |
+| FUNC-SHELL-016 | Approved | Should | 1:1 | `llr_20_shell.34` | implemented | R2c ruling: statement did not describe its implemented detection |
 | FUNC-SHELL-017 | Approved | Should | 1:1 | `llr_20_shell.26` | implemented |  |
 | FUNC-SHELL-018 | Approved | Should | 1:1 | `llr_20_shell.27` | implemented |  |
 | FUNC-SHELL-019 | Approved | Should | merge | `llr_20_shell.28` | implemented | merged: FUNC-SHELL-014 defined the same already-used-option exclusion (its occurrence-policy and inherited-option rules are kept here) |

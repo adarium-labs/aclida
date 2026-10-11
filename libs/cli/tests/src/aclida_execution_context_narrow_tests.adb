@@ -27,19 +27,24 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.Types.Constrained.Strings;
+with Aclida.Containers.String_Vectors;
 
 package body Aclida_Execution_Context_Narrow_Tests is
 
    package Args renames Aclida.CLI.Arguments;
    package Cmd renames Aclida.CLI.Command;
    package Opt renames Aclida.CLI.Command.Options;
+   package Root renames Aclida.CLI.Commands.Root_Command;
    package Ctx renames Aclida.CLI.Context;
    package AST renames Aclida.CLI.Parsing.AST;
+   package Str_Vec renames Aclida.Containers.String_Vectors;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
+   use type Root.Exit_Code;
    use type Args.Argument_Access;
    use type Args.Flag_Access;
 
@@ -378,6 +383,105 @@ package body Aclida_Execution_Context_Narrow_Tests is
    end Test_Unknown_Parameter_Stream_Unchanged;
 
    ---------------------------------------------------------------------------
+   --  FUNC-ECN-004: the removed name-based Get_Option is covered by a negative
+   --  compile probe; the captured-handle / strategized path is exercised here.
+   ---------------------------------------------------------------------------
+
+   procedure Test_Removed_Name_Accessor_Probe_And_Captured_Path
+     (T : in out AUnit.Test_Cases.Test_Case'Class)
+   is
+      --@covers llr_6_execution_context_narrow.4
+      pragma Unreferenced (T);
+      --  The removed name-based accessor `Get_Option (Ctx, Name)` is detected
+      --  by the negative compile probe
+      --  tests/probe_execution_context/execution_context_negative_get_option.adb,
+      --  run on every backend by scripts/check_execution_context.sh: an
+      --  application calling the two-argument Get_Option must be rejected by
+      --  the compiler (missing Strategy).  This routine verifies the retained
+      --  alternative positively.
+      Context  : Ctx.Execution_Context := Make_Context;
+      Test_Opt : Opt.Extended_Option;
+      Result   : Ctx.Option_Result;
+   begin
+      Test_Opt := Opt.Make_Option ('o', To_String_Type ("output"), To_String_Type ("Output file"));
+      Opt.Add_Value (Test_Opt, To_String_Type ("result.bin"));
+      Ctx.Add_Option (Context, Test_Opt);
+
+      --  The retained strategized overload, not the removed by-name one.
+      Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Local_Priority);
+      Assert
+        (Ctx.Has_Value (Result) and then Ctx.Get_Value (Result) = To_String_Type ("result.bin"),
+         "FUNC-ECN-004: the retained strategized Get_Option SHALL find the option added via Add_Option");
+   end Test_Removed_Name_Accessor_Probe_And_Captured_Path;
+
+   ---------------------------------------------------------------------------
+   --  FUNC-ECN-011: a migrated handler observes the same argument, option and
+   --  flag values for a given command line (captured handles only).
+   ---------------------------------------------------------------------------
+
+   Equivalence_Pos  : Args.Nullable_Argument_Access := null;
+   Equivalence_Opt  : Args.Nullable_Argument_Access := null;
+   Equivalence_Flag : Args.Flag_Access := null;
+
+   Equivalence_Pos_Seen  : String_Type := Empty_String;
+   Equivalence_Opt_Seen  : String_Type := Empty_String;
+   Equivalence_Flag_Seen : Boolean := False;
+   Equivalence_Ran       : Boolean := False;
+
+   procedure Equivalence_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Equivalence_Ran := True;
+      if Equivalence_Pos /= null and then Equivalence_Pos.Is_Set then
+         Equivalence_Pos_Seen := String_Args.Get_Value (Equivalence_Pos);
+      end if;
+      if Equivalence_Opt /= null and then Equivalence_Opt.Is_Set then
+         Equivalence_Opt_Seen := String_Args.Get_Value (Equivalence_Opt);
+      end if;
+      if Equivalence_Flag /= null then
+         Equivalence_Flag_Seen := Equivalence_Flag.Is_Set;
+      end if;
+   end Equivalence_Handler;
+
+   procedure Test_Migrated_Handler_Reads_The_Same_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_6_execution_context_narrow.11
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("equivalence"), Handler => Equivalence_Handler'Access);
+      Argv : Str_Vec.Vector := Str_Vec.Empty_Vector;
+   begin
+      Equivalence_Ran := False;
+      Equivalence_Pos_Seen := Empty_String;
+      Equivalence_Opt_Seen := Empty_String;
+      Equivalence_Flag_Seen := False;
+
+      Equivalence_Pos := String_Args.Create_Argument (Name => To_String_Type ("input"), Description => To_String_Type ("Input file"));
+      Equivalence_Opt :=
+        String_Args.Create_Option (Long_Name => To_String_Type ("port"), Short_Name => 'p', Description => To_String_Type ("Port"));
+      Equivalence_Flag :=
+        Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v', Description => To_String_Type ("Verbose"));
+
+      Root.Add_Argument (App, Equivalence_Pos);
+      Root.Add_Option (App, Equivalence_Opt);
+      Root.Add_Flag (App, Equivalence_Flag);
+
+      Str_Vec.Append (Argv, To_String_Type ("input.txt"));
+      Str_Vec.Append (Argv, To_String_Type ("--port"));
+      Str_Vec.Append (Argv, To_String_Type ("8080"));
+      Str_Vec.Append (Argv, To_String_Type ("--verbose"));
+
+      Assert (Root.Run (App, Argv) = Root.Exit_Success, "FUNC-ECN-011: the migrated handler's command line SHALL succeed");
+      Assert (Equivalence_Ran, "FUNC-ECN-011: the migrated handler SHALL run");
+      Assert
+        (Equivalence_Pos_Seen = To_String_Type ("input.txt"),
+         "FUNC-ECN-011: the handler SHALL see the same positional value");
+      Assert
+        (Equivalence_Opt_Seen = To_String_Type ("8080"),
+         "FUNC-ECN-011: the handler SHALL see the same option value");
+      Assert (Equivalence_Flag_Seen, "FUNC-ECN-011: the handler SHALL see the same flag state");
+   end Test_Migrated_Handler_Reads_The_Same_Values;
+
+   ---------------------------------------------------------------------------
    --  AUnit Test Case registration
    ---------------------------------------------------------------------------
 
@@ -477,6 +581,18 @@ package body Aclida_Execution_Context_Narrow_Tests is
       Test_Unknown_Parameter_Stream_Unchanged;
    end Wrap_Unknown_Parameter_Stream_Unchanged;
 
+   procedure Wrap_Removed_Name_Accessor_Probe_And_Captured_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Test_Removed_Name_Accessor_Probe_And_Captured_Path (T);
+   end Wrap_Removed_Name_Accessor_Probe_And_Captured_Path;
+
+   procedure Wrap_Migrated_Handler_Reads_The_Same_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Test_Migrated_Handler_Reads_The_Same_Values (T);
+   end Wrap_Migrated_Handler_Reads_The_Same_Values;
+
    overriding
    function Name (T : ECN_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
@@ -561,6 +677,18 @@ package body Aclida_Execution_Context_Narrow_Tests is
         (T,
          (Wrap_Unknown_Parameter_Stream_Unchanged'Access,
           AUnit.Format ("Unknown-parameter stream unchanged after ECN (FUNC-ECN-006/011)")));
+
+      --  FUNC-ECN-004 (A40): negative compile probe + retained path
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Wrap_Removed_Name_Accessor_Probe_And_Captured_Path'Access,
+          AUnit.Format ("Removed Get_Option (Ctx, Name) probe; strategized path (FUNC-ECN-004)")));
+
+      --  FUNC-ECN-011: behaviour equivalence through captured handles
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Wrap_Migrated_Handler_Reads_The_Same_Values'Access,
+          AUnit.Format ("Migrated handler reads the same values (FUNC-ECN-011)")));
    end Register_Tests;
 
    ---------------------------------------------------------------------------

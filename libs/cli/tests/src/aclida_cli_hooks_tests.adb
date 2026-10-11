@@ -1931,6 +1931,153 @@ package body Aclida_CLI_Hooks_Tests is
    end Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv;
 
    ---------------------------------------------------------------------------
+   --  R2-T: On_Initialize ordering spies (llr_3_hooks.7)
+   --
+   --  Each spy appends its point to the execution-order log, so one run's log
+   --  is the sequence of hook points it reached.
+   ---------------------------------------------------------------------------
+
+   procedure Initialize_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("init");
+      Result := Hks.Hook_Continue;
+   end Initialize_Order_Hook;
+
+   procedure Pre_Parse_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("pre_parse");
+      Result := Hks.Hook_Continue;
+   end Pre_Parse_Order_Hook;
+
+   procedure Post_Parse_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("post_parse");
+      Result := Hks.Hook_Continue;
+   end Post_Parse_Order_Hook;
+
+   procedure Parse_Error_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("parse_error");
+      Result := Hks.Hook_Continue;
+   end Parse_Error_Order_Hook;
+
+   procedure Not_Found_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("not_found");
+      Result := Hks.Hook_Continue;
+   end Not_Found_Order_Hook;
+
+   procedure Validation_Success_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("validated");
+      Result := Hks.Hook_Continue;
+   end Validation_Success_Order_Hook;
+
+   procedure Pre_Handler_Order_Hook
+     (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
+   is
+      pragma Unreferenced (Context, Hook_Ctx);
+   begin
+      Append_Order_Log ("pre_handler");
+      Result := Hks.Hook_Continue;
+   end Pre_Handler_Order_Hook;
+
+   --  Number of occurrences of Item in the comma-separated order log.
+   function Order_Log_Count (Item : String) return Natural is
+   begin
+      return Ada.Strings.Fixed.Count ("," & Get_Order_Log & ",", "," & Item & ",");
+   end Order_Log_Count;
+
+   --  True when the order log starts with the two entries First, Second.
+   function Order_Log_Starts_With (First, Second : String) return Boolean is
+      Log    : constant String := Get_Order_Log & ",";
+      Prefix : constant String := First & "," & Second & ",";
+   begin
+      return Log'Length >= Prefix'Length and then Log (Log'First .. Log'First + Prefix'Length - 1) = Prefix;
+   end Order_Log_Starts_With;
+
+   procedure Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line (T : in out Hooks_Test) is
+      --@covers llr_3_hooks.7
+      pragma Unreferenced (T);
+      Sub_Id : Cmd.Command_Id;
+      App    : constant Root.Root_Command_Access := New_Sub_App_With_Handler (Sub_Id);
+
+      --  Run App on Line and check the On_Initialize contract on the log;
+      --  Then_Point is a hook point the run must reach after initialization
+      --  (so the order is observed, not vacuous); Alternative, when not
+      --  empty, is accepted in its place.
+      procedure Check (Line, Then_Point : String; Alternative : String := ""; Expect_Success : Boolean) is
+      begin
+         Clear_Order_Log;
+         Occ.Reset_Spies;
+         declare
+            Run : constant Integ.Captured_Run := Integ.Run_Captured (App, Line);
+         begin
+            Assert
+              (Order_Log_Count ("init") = 1,
+               "'" & Line & "': On_Initialize runs exactly once, log '" & Get_Order_Log & "'");
+            Assert
+              (Order_Log_Starts_With ("init", "pre_parse"),
+               "'" & Line & "': On_Initialize runs first, before On_Pre_Parse, log '" & Get_Order_Log & "'");
+            Assert
+              (Order_Log_Count (Then_Point) = 1 or else (Alternative /= "" and then Order_Log_Count (Alternative) = 1),
+               "'" & Line & "': the run reaches " & Then_Point & " after On_Initialize, log '" & Get_Order_Log & "'");
+            if Expect_Success then
+               Assert (Run.Code = 0, "'" & Line & "' is a valid line and exits 0, got" & Run.Code'Image);
+            else
+               Assert (Run.Code /= 0, "'" & Line & "' is an invalid line and exits non-zero");
+               Assert (Occ.No_Handler_Ran, "'" & Line & "': no handler runs on an invalid line");
+            end if;
+         end;
+      end Check;
+   begin
+      Root.Register_Global_Hook (App, Hks.On_Pre_Handler, Pre_Handler_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Validation_Success, Validation_Success_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Command_Not_Found, Not_Found_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Parse_Error, Parse_Error_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Post_Parse, Post_Parse_Order_Hook'Access);
+      Root.Register_Global_Hook (App, Hks.On_Pre_Parse, Pre_Parse_Order_Hook'Access);
+      --  Registered last and at the lowest priority value of all: its first
+      --  place in the log comes from the pipeline, not from the registration.
+      Root.Register_Global_Hook (App, Hks.On_Initialize, Initialize_Order_Hook'Access, Priority => 1_000);
+
+      --  A valid line: the parse, validation and pre-handler points follow.
+      Check ("sub", Then_Point => "pre_handler", Expect_Success => True);
+      Assert (Occ.Sub_Ran, "the valid line runs the subcommand handler");
+      Assert
+        (Order_Log_Count ("post_parse") = 1 and then Order_Log_Count ("validated") = 1,
+         "the valid line parses and validates after On_Initialize, log '" & Get_Order_Log & "'");
+
+      --  An empty line still initializes first.
+      Check ("", Then_Point => "pre_handler", Expect_Success => True);
+      Assert (Occ.Root_Ran, "the empty line runs the root handler");
+
+      --  An unknown option: parsing fails after On_Initialize.
+      Check ("--bogus", Then_Point => "parse_error", Expect_Success => False);
+
+      --  An unknown subcommand word: resolution fails after On_Initialize.
+      Check ("nosuchcmd", Then_Point => "not_found", Alternative => "parse_error", Expect_Success => False);
+   end Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line;
+
+   ---------------------------------------------------------------------------
    --  Test Suite
    ---------------------------------------------------------------------------
 
@@ -2107,6 +2254,12 @@ package body Aclida_CLI_Hooks_Tests is
       S.Add_Test
         (Caller.Create
            ("Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv", Test_Parse_Error_Hook_Reads_Diagnostic_And_Argv'Access));
+
+      --  R2-T (A37): On_Initialize ordering on valid, empty and invalid lines
+      S.Add_Test
+        (Caller.Create
+           ("Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line",
+            Test_On_Initialize_Runs_First_Once_Even_On_Invalid_Line'Access));
 
       return S;
    end Suite;
