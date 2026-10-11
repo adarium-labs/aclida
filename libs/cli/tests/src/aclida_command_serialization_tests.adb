@@ -1120,16 +1120,14 @@ package body Aclida_Command_Serialization_Tests is
       --  A global hook carries "global": true; a command-scoped hook carries
       --  its command path.
       Assert
-        (Doc_Contains (Doc, """global"": true"),
-         "a global hook's command scope SHALL be emitted as a global marker");
+        (Doc_Contains (Doc, """global"": true"), "a global hook's command scope SHALL be emitted as a global marker");
       Assert
         (Doc_Contains (Doc, """command"": ""serve"""),
          "a command-scoped hook's command scope SHALL be emitted as its command path");
       declare
          Text      : constant String := To_Latin_1 (Doc);
          Hooks_At  : constant Natural := Ada.Strings.Fixed.Index (Text, """x-aclida-hooks""");
-         Hooks_End : constant Natural :=
-           Ada.Strings.Fixed.Index (Text (Hooks_At .. Text'Last), "]");
+         Hooks_End : constant Natural := Ada.Strings.Fixed.Index (Text (Hooks_At .. Text'Last), "]");
       begin
          Assert (Hooks_At > 0 and then Hooks_End > Hooks_At, "the hooks facet is a closed array");
          Assert
@@ -1145,21 +1143,51 @@ package body Aclida_Command_Serialization_Tests is
       Assert (not Doc_Contains (Doc, """msgid"""), "no TranslatableText object shape is emitted this slice");
 
       --  Documented gap (b): a custom validator has no identity in the API,
-      --  so only its count is representable -- never a name or an id.
+      --  so only its count is representable.  llr_21_command_ir_json_dump.22
+      --  (which .10 cites) fixes the object's member set to {count,
+      --  typeValidator}; any other member -- an id, a name, an identity, a
+      --  kind, ... -- is a leaked identity and must fail.
       declare
-         Text    : constant String := To_Latin_1 (Doc);
-         Val_At  : constant Natural := Ada.Strings.Fixed.Index (Text, """validators""");
-         Val_End : constant Natural := Ada.Strings.Fixed.Index (Text (Val_At .. Text'Last), "}");
-         Inside  : constant String := Text (Val_At .. Val_End);
+         Text   : constant String := To_Latin_1 (Doc);
+         Val_At : constant Natural := Ada.Strings.Fixed.Index (Text, """validators""");
+
+         --  The JSON-insignificant whitespace removed, so only members remain.
+         function Normalised (S : String) return String is
+            Result : String (1 .. S'Length);
+            Last   : Natural := 0;
+         begin
+            for C of S loop
+               if C /= ' ' and then C /= ASCII.LF and then C /= ASCII.CR and then C /= ASCII.HT then
+                  Last := Last + 1;
+                  Result (Last) := C;
+               end if;
+            end loop;
+            return Result (1 .. Last);
+         end Normalised;
       begin
-         Assert (Val_At > 0 and then Val_End > Val_At, "the option carries a validators object");
-         Assert
-           (Ada.Strings.Fixed.Index (Inside, """count"": 1") > 0,
-            "the custom validator SHALL be represented by its count");
-         Assert
-           (Ada.Strings.Fixed.Index (Inside, "name") = 0
-            and then Ada.Strings.Fixed.Index (Inside, "identity") = 0,
-            "a custom validator SHALL have no identity in the dump (the API has none)");
+         Assert (Val_At > 0, "the option SHALL carry a validators object (documented .22 facet)");
+         if Val_At > 0 then
+            declare
+               Open_At : constant Natural := Ada.Strings.Fixed.Index (Text (Val_At .. Text'Last), "{");
+            begin
+               Assert (Open_At > 0, "the validators object SHALL open with a brace");
+               if Open_At > 0 then
+                  declare
+                     Close_At : constant Natural := Ada.Strings.Fixed.Index (Text (Open_At .. Text'Last), "}");
+                     Object   : constant String :=
+                       (if Close_At > Open_At then Normalised (Text (Open_At .. Close_At)) else "");
+                  begin
+                     Assert (Close_At > Open_At, "the validators object SHALL close with a brace");
+                     Assert
+                       (Object = "{""count"":1,""typeValidator"":false}",
+                        "the custom validator SHALL be represented by its count and nothing else "
+                        & "(no id/name/identity/kind): got ["
+                        & Object
+                        & "]");
+                  end;
+               end if;
+            end;
+         end if;
       end;
 
       --  Documented gap: StrictDoc @relation ids are source annotations, not
