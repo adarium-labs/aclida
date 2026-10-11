@@ -1,70 +1,96 @@
 meta:
   legacy_file: docs/requirements/02-functional/cli/config.sdoc
 context: |-
-  Configuration architecture: the centralised `Aclida.Defaults` surface, the
-  compile-time SPARK capacity bounds carried by Alire configuration variables,
-  and the canonical exit-code constants.
+  Configuration architecture (tech spec config-v2, ADR-0037): the framework
+  default constants and the one process-wide terminal-width setting in
+  `Aclida.Defaults`; the per-root help layout, help style palette and
+  suggestion policy carried by the root command and copied into the help
+  document at build time; the error style palette passed explicitly to the
+  standalone error formatter; the compile-time SPARK capacity bounds carried by
+  Alire configuration variables; and the canonical exit-code constants.
+  Framework wording is not configuration: it is the published msgid inventory
+  of llr_16_i18n, replaced only through the translation function. Statements
+  5, 6, 7 and 9 are retired in place (their legacy requirements are retired in
+  requirements/legacy_dispositions.yaml; the slots state the replacement
+  contract so no statement is renumbered).
 description:
   1:
     text: |-
       The framework shall implement the centralised configuration surface as a
-      single `Aclida.Defaults` package — exposing every framework-level default
-      value, layout dimension, formatting constant and error-message template
-      as a named, overridable reference in place of scattered magic numbers and
-      magic strings — declaring a `Defaults_Category` enumeration covering the
-      seven configuration domains — help, errors, completion, parsing,
-      commands, hooks and prerequisites — with every runtime-tunable default in
-      that package and every compile-time SPARK container capacity managed
-      through Alire `[configuration.variables]` and accessed via the generated
-      `Aclida_Cli_Config` package.
+      single `Aclida.Defaults` package declaring every framework-level default
+      value and layout dimension as a named constant, together with the
+      process-wide `Terminal_Width` setting (llr_19_config.2) and the exit-code
+      constants (llr_19_config.12), declaring no record of run-time overrides,
+      no access-to-function value, no default-text function and no
+      process-global style palette, with every compile-time SPARK container
+      capacity managed through Alire `[configuration.variables]` and accessed
+      via the generated `Aclida_Cli_Config` package.
     parent_req:
       - hlr_6_cli_env_config.3
     verification:
       - method: review
-        justification: "TEST-GAP: implemented, no automated test found"
+        justification: "The absence of a declaration in a package specification admits no test routine or proof aspect to carry a --@covers tag; checked by reading the Aclida.Defaults specification against the list."
     implemented_by:
       - Aclida.Defaults
     meta:
       legacy: [FUNC-CONF-002, FUNC-CONF-001]
       priority: must
-      status: implemented
-      decision: "merged: FUNC-CONF-001 (one centralised Aclida.Defaults surface replacing magic numbers and strings) was the umbrella of this package rule"
+      status: approved
+      decision: "merged: FUNC-CONF-001 (one centralised Aclida.Defaults surface replacing magic numbers and strings) was the umbrella of this package rule. amended (Track 2 A29 / A33, ADR-0037, config-v2 design-gate answers A1 and A6): Aclida.Defaults keeps constants, the terminal width and the exit codes; the Defaults_Configuration record, its Config variable, String_Default_Func, the *_Default text functions, the Defaults_Category enumeration and the Help_Styles variable are removed; framework texts are i18n msgids (llr_16_i18n)."
 
   2:
     text: |-
-      The framework shall expose a mutable package-level
-      `Config : Defaults_Configuration` variable in `Aclida.Defaults` that
-      application code can assign, carrying `Positive` or `Natural` fields for
-      numeric defaults and `String_Default_Func` access-to-function fields for
-      every string default, initialised to the framework's standard values from
-      parameterless expression functions declared in the same package.
+      The framework shall expose in `Aclida.Defaults` a mutable package-level
+      variable `Terminal_Width : Terminal_Width_Config`, initialised in its
+      declaration to `Default_Terminal_Width`, as the only process-wide
+      configuration value of the framework.
     parent_req:
       - hlr_6_cli_env_config.3
     verification: test
     implemented_by:
       - Aclida.Defaults
-      - Aclida.Defaults.Config
+      - Aclida.Defaults.Terminal_Width
     meta:
       legacy: [FUNC-CONF-003]
       priority: should
-      status: implemented
+      status: approved
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A4): the mutable Config : Defaults_Configuration record with String_Default_Func fields is replaced by the single process-wide Terminal_Width variable (ADR-0016 unchanged apart from the name); every other tunable is per root (llr_19_config.3, .8, .13)."
 
   3:
     text: |-
-      The framework shall declare the help-layout constants
-      `Default_Terminal_Width`, `Default_Indent`, `Default_Option_Width`,
-      `Default_Definition_List_Gap` and `Default_Width_Cap_Percent` in
-      `Aclida.Defaults`, with every help-rendering reference using them and the
-      corresponding `Config` fields initialised to them.
+      The framework shall declare in `Aclida.CLI.Help` the record
+      `Help_Layout`, whose fields `Indent : Help_Indent` (`Natural range
+      0 .. 16`), `Column_Gap : Help_Column_Gap` (`Positive range 1 .. 8`) and
+      `Left_Column_Cap_Percent : Help_Cap_Percent` (`Positive range 10 .. 90`)
+      default to the `Aclida.Defaults` constants `Default_Indent` (2),
+      `Default_Column_Gap` (2) and `Default_Left_Column_Cap_Percent` (40), and
+      the constant `Default_Help_Layout`; store one `Help_Layout` per root
+      command, initialised to `Default_Help_Layout`, replaced by
+      `Set_Help_Layout (Root, Layout)` and read by `Get_Help_Layout (Root)`;
+      have the help builder copy the root's layout into the help document when
+      the document is built, so that a layout set afterwards does not affect
+      that document; and have the terminal renderer take every two-column row
+      indent and annotation indent from `Indent`, the space between the left
+      and the description column from `Column_Gap` and the left-column width cap
+      from `Left_Column_Cap_Percent` percent of the help width, all from the
+      layout copied into the document being rendered.
     parent_req:
       - hlr_6_cli_env_config.3
     verification: test
     implemented_by:
       - Aclida.Defaults
+      - Aclida.CLI.Help.Help_Layout
+      - Aclida.CLI.Help.Default_Help_Layout
+      - Aclida.CLI.Commands.Root_Command.Set_Help_Layout
+      - Aclida.CLI.Commands.Root_Command.Get_Help_Layout
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help.List_Layout
     meta:
       legacy: [FUNC-CONF-010]
       priority: must
-      status: implemented
+      status: approved
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the help-layout knobs become the per-root range-constrained Help_Layout record snapshotted into the help document; Option_Width is removed (the left column is sized from content and capped); Default_Definition_List_Gap and Default_Width_Cap_Percent are renamed Default_Column_Gap and Default_Left_Column_Cap_Percent; the renderer's hard-coded indent 2, gap 2 and cap 40 are replaced by the document's layout."
 
   4:
     text: |-
@@ -73,105 +99,133 @@ description:
       variants `Auto` carrying `Fallback` and `Forced` carrying `Value`) and
       expose `Resolved_Terminal_Width`, which returns the forced value verbatim
       or, in `Auto` mode, the detected column count when stdout is a TTY and the
-      configured fallback otherwise, used as the default expression for every
-      width parameter and never bypassed by direct scalar reads of
-      `Config.Terminal_Width`.
+      configured fallback otherwise, read from the `Terminal_Width` variable,
+      used as the default expression for every width parameter and never
+      bypassed by direct scalar reads of `Terminal_Width`.
     parent_req:
       - hlr_6_cli_env_config.3
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.Defaults
       - Aclida.Defaults.Resolved_Terminal_Width
     meta:
       legacy: [FUNC-CONF-013]
       priority: should
-      status: implemented
+      status: approved
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A4): the setting is the Terminal_Width variable instead of the Config.Terminal_Width field; verification promoted from review to test (a forced width of 45 renders like Width => 45)."
 
   5:
     text: |-
-      The framework shall declare parameterless expression functions and the
-      matching `String_Default_Func` fields for every section title and
-      usage-line tag — options, arguments, commands, environment, examples, see
-      also and inherited options titles, the `[OPTIONS]` and `[COMMAND]` tags,
-      and the usage prefix — and obtain them in help-building code via
-      `Config.<field>.all`.
+      The framework shall produce the help section titles, the usage prefix
+      `Usage:`, the usage-line tags `[OPTIONS]` and `[COMMAND]`, the
+      `DEPRECATED` label and the built-in help and version flag descriptions
+      from the fixed published msgids of the i18n message inventory, with no
+      run-time override value, so that installing a translation function
+      (llr_16_i18n.3) is the only way to replace them and, with no translation
+      function installed, the rendered text is the msgid itself.
     parent_req:
       - hlr_6_cli_env_config.3
     verification: test
     implemented_by:
-      - Aclida.Defaults
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help.List_Layout
     meta:
-      legacy: [FUNC-CONF-011]
       priority: must
-      status: implemented
+      status: approved
+      origin: synthesized
+      decision: "retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A3): FUNC-CONF-011 (String_Default_Func fields for titles, tags and the usage prefix) is retired in legacy_dispositions.yaml; this slot states the replacement contract, one text-override path through the i18n seam, so no statement is renumbered."
 
   6:
     text: |-
-      The framework shall declare parameterless expression functions and the
-      matching `Config` fields for all annotation formatting templates — default,
-      allowed, environment, sensitive, allow-empty, deprecated and bare
-      deprecated prefixes, suffixes and markers — and assemble annotation text
-      from them rather than from inline string literals.
+      The framework shall assemble the help annotations from the fixed
+      published templates `[default: {0}]`, `Allowed: {0}` and `[env: {0}{1}]`
+      and the fixed fragments `, sensitive` and `, empty value accepted`,
+      independent of any run-time state, so that the msgids a translation
+      function receives for annotations are always exactly these literals.
     parent_req:
       - hlr_6_cli_env_config.3
     verification: test
     implemented_by:
-      - Aclida.Defaults
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help.List_Layout
     meta:
-      legacy: [FUNC-CONF-012]
       priority: should
-      status: implemented
+      status: approved
+      origin: synthesized
+      decision: "retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A3): FUNC-CONF-012 (Config fields for annotation prefixes and suffixes) is retired in legacy_dispositions.yaml; the annotation templates were derived from the active Config fragments (i18n.md §4.4 D4), which made the msgid set run-time dependent; they become fixed literals (llr_16_i18n.6)."
 
   7:
     text: |-
-      The framework shall declare parameterless expression functions and the
-      matching `Config` fields for every hard-coded error-message template —
-      unknown command, unknown option, missing required argument, invalid value
-      and relationship violation — and obtain message text in error-reporting
-      code via `Config.<field>.all`.
+      The framework shall produce the error messages for an unknown command, an
+      unknown option, a missing required argument, an invalid value and a
+      relationship violation from the fixed published msgids of the i18n
+      message inventory, with no run-time override value, so that installing a
+      translation function (llr_16_i18n.3) is the only way to replace them.
     parent_req:
       - hlr_6_cli_env_config.3
     verification: test
     implemented_by:
-      - Aclida.Defaults
+      - Aclida.CLI.Errors
+      - Aclida.CLI.Commands.Root_Command
     meta:
-      legacy: [FUNC-CONF-020]
       priority: must
-      status: implemented
+      status: approved
+      origin: synthesized
+      decision: "retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): FUNC-CONF-020 (Config Msg_* error templates, never read by the error factories) is retired in legacy_dispositions.yaml; this slot states the replacement contract, the i18n seam."
 
   8:
     text: |-
-      The framework shall declare the numeric suggestion and error-buffer
-      threshold constants — maximum Levenshtein distance, maximum suggestions,
-      maximum error length, maximum substitutions and maximum string length —
-      in `Aclida.Defaults` with matching `Config` fields initialised to them so
-      that application code may tune them at runtime.
+      The framework shall declare in `Aclida.CLI.Suggestions` the record
+      `Suggestion_Policy`, whose fields `Max_Distance : Suggestion_Distance`
+      (`Natural range 0 .. 8`) and `Max_Count : Suggestion_Count` (`Natural
+      range 0 .. 16`) default to the `Aclida.Defaults` constants
+      `Default_Max_Levenshtein_Distance` (3) and `Default_Max_Suggestions` (3),
+      and the constant `Default_Suggestion_Policy`; have `Suggest_Command` and
+      `Suggest_Option` take a `Policy` parameter defaulting to
+      `Default_Suggestion_Policy`, keep only candidates whose distance does not
+      exceed `Policy.Max_Distance` (a value of 0 yields no suggestion) and
+      return at most `Policy.Max_Count` candidates, stated by a postcondition;
+      store one `Suggestion_Policy` per root command, initialised to
+      `Default_Suggestion_Policy`, replaced by `Set_Suggestion_Policy (Root,
+      Policy)` and read by `Get_Suggestion_Policy (Root)`; and have the root
+      command pass its current policy each time it computes the suggestions of
+      an unknown command or an unknown option.
     parent_req:
       - hlr_6_cli_env_config.3
-    verification: test
+    verification:
+      - method: test
+      - method: proof
     implemented_by:
+      - Aclida.CLI.Suggestions.Suggestion_Policy
+      - Aclida.CLI.Suggestions.Default_Suggestion_Policy
+      - Aclida.CLI.Suggestions.Suggest_Command
+      - Aclida.CLI.Suggestions.Suggest_Option
+      - Aclida.CLI.Commands.Root_Command.Set_Suggestion_Policy
+      - Aclida.CLI.Commands.Root_Command.Get_Suggestion_Policy
+      - Aclida.CLI.Commands.Root_Command
       - Aclida.Defaults
     meta:
       legacy: [FUNC-CONF-021]
       priority: should
-      status: implemented
+      status: approved
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the suggestion thresholds were frozen into package constants at elaboration and Max_Suggestions was ignored; they become the per-root range-constrained Suggestion_Policy read at report time. Max_Error_Length and Max_Substitutions are removed (no consumer); Max_String_Length becomes the compile-time capacity Max_Suggestion_Input_Length (llr_19_config.10)."
 
   9:
     text: |-
-      The framework shall declare `Default_Max_Completion_Items` and expose the
-      runtime-tunable `Config.Max_Completion_Items` field, read by the completion
-      subsystem wherever an upper bound is needed.
+      When a dynamic completion provider returns candidates, the framework
+      shall include every returned candidate in the completion result, applying
+      no framework-level limit on the number of items.
     parent_req:
       - hlr_6_cli_env_config.3
     verification: test
     implemented_by:
-      - Aclida.Defaults
+      - Aclida.CLI.Completion
     meta:
-      legacy: [FUNC-CONF-030]
       priority: should
-      status: implemented
+      status: approved
+      origin: synthesized
+      decision: "retired in place (Track 2 A29, ADR-0037, config-v2 design-gate answer A5): FUNC-CONF-030 (Default_Max_Completion_Items and Config.Max_Completion_Items, never read) is retired in legacy_dispositions.yaml; no surveyed framework caps candidates and the shells page them, so this slot states the absence of a cap."
 
   10:
     text: |-
@@ -179,13 +233,15 @@ description:
       Alire `[configuration.variables]` entry in `libs/cli/alire.toml` that
       generates the `Aclida_Cli_Config` package, whose constants are used
       directly as discriminant values and generic capacity parameters, rather
-      than placing those bounds in the runtime `Aclida.Defaults.Config`
-      variable.
+      than placing those bounds in a run-time variable of `Aclida.Defaults`.
 
       The variable set covers the lexer token buffer, option and command
       capacities, path depth, stored values, help-section and annotation limits,
       chained validators, collected errors, metadata, hooks, middleware,
-      handlers and prerequisites.
+      handlers and prerequisites, and the maximum input length of the
+      suggestion edit-distance computation, `Max_Suggestion_Input_Length`
+      (`Integer`, range 16 .. 4096, default 256), which is the length bound of
+      the distance instantiation in `Aclida.CLI.Suggestions`.
     parent_req:
       - hlr_6_cli_env_config.4
     verification:
@@ -193,26 +249,31 @@ description:
         justification: "TEST-GAP: implemented, no automated test found"
     implemented_by:
       - Aclida_Cli_Config
+      - Aclida.CLI.Suggestions
     meta:
       legacy: [FUNC-CONF-040]
       priority: must
-      status: implemented
+      status: approved
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): adds Max_Suggestion_Input_Length, which replaces the run-time Config.Max_String_Length field that could never reach the generic formal it fed."
 
   11:
     text: |-
-      The framework shall declare parameterless expression functions and the
-      matching `Config` fields for the built-in `--help` and `--version` flag
-      names and descriptions in `Aclida.Defaults`, obtained by the help builder
-      via `Config.<field>.all` so that application-level overrides take effect.
+      The help builder shall display, for the built-in help and version flags,
+      the long names read from the root command's built-in flag objects
+      (`Get_Help_Flag (Root)`, `Get_Version_Flag (Root)`) that the parser
+      accepts, so that the rendered names cannot differ from the accepted ones.
     parent_req:
       - hlr_6_cli_env_config.3
     verification: test
     implemented_by:
-      - Aclida.Defaults
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Commands.Root_Command.Get_Help_Flag
+      - Aclida.CLI.Commands.Root_Command.Get_Version_Flag
     meta:
       legacy: [FUNC-CONF-051]
       priority: should
-      status: implemented
+      status: approved
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A2): the never-read Builtin_Help_Long / Builtin_Version_Long fields are removed; the builder reads the names from the real built-in flags (renaming or disabling a built-in is a possible later roadmap item); the built-in descriptions become inventory msgids (llr_19_config.5)."
 
   12:
     text: |-
@@ -230,3 +291,63 @@ description:
       legacy: [FUNC-CONF-052]
       priority: could
       status: implemented
+
+  13:
+    text: |-
+      The framework shall declare in `Aclida.CLI.Help` the record `Help_Styles`
+      of thirteen `Aclida.Style.Style_Type` roles — `Section_Header`,
+      `Usage_Prefix`, `Literal`, `Placeholder`, `Placeholder_Delimiter`,
+      `Command_Name`, `Required_Marker`, `Default_Annotation`,
+      `Allowed_Annotation`, `Env_Annotation`, `Deprecated_Annotation`,
+      `Number_Value` and `String_Value` — and the function
+      `Default_Help_Styles` returning the default palette; store one
+      `Help_Styles` per root command, initialised by `New_Root_Command` to
+      `Default_Help_Styles`, replaced by `Set_Help_Styles (Root, Styles)` and
+      read by `Get_Help_Styles (Root)`; and have the help builder copy the
+      root's palette into the help document when the document is built, so
+      that every styled help span — the `Usage:` prefix included, styled with
+      `Usage_Prefix` — takes its style from the role of the copied palette, a
+      palette set afterwards does not affect that document, and
+      `Get_Arity_Description` takes the required-marker style as a
+      `Required_Marker` parameter defaulting to the default palette's role.
+    parent_req:
+      - hlr_6_cli_env_config.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Help_Styles
+      - Aclida.CLI.Help.Default_Help_Styles
+      - Aclida.CLI.Help.Get_Arity_Description
+      - Aclida.CLI.Commands.Root_Command.Set_Help_Styles
+      - Aclida.CLI.Commands.Root_Command.Get_Help_Styles
+      - Aclida.CLI.Commands.Root_Command.New_Root_Command
+      - Aclida.CLI.Help.Builder
+      - Aclida.CLI.Help.Renderer
+      - Aclida.CLI.Help.List_Layout
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: "synthesized (Track 2 A29 / A33, ADR-0037, config-v2 design-gate answer A6): the process-wide Aclida.Defaults.Help_Styles record had no owning requirement; its thirteen help roles become a per-root palette snapshotted into the help document, consistent with Help_Layout (A1). The unread roles Error_Hint, Suggestion_Invalid, Example_Code and Hyperlink are removed; the error roles move to llr_19_config.14. Parent hlr_6_cli_env_config.3 (the runtime-overridable configuration umbrella) chosen over hlr_4_cli_help.6 (layout fit) because the statement is about where a tunable lives, not how help fits the width."
+
+  14:
+    text: |-
+      The framework shall declare in `Aclida.CLI.Errors` the record
+      `Error_Styles` of the `Aclida.Style.Style_Type` roles `Error_Message`,
+      `Command_Name`, `Argument_Name` and `Suggestion`, and the function
+      `Default_Error_Styles` returning the default error palette; and have
+      `Format_Error_Color (Error, Styles)`, whose `Styles` parameter defaults
+      to `Default_Error_Styles`, style the error header, the command name, the
+      argument name and the suggestions from that parameter only, reading no
+      process-global style value.
+    parent_req:
+      - hlr_6_cli_env_config.3
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Errors.Error_Styles
+      - Aclida.CLI.Errors.Default_Error_Styles
+      - Aclida.CLI.Errors.Format_Error_Color
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: "synthesized (Track 2 A29 / A33, ADR-0037, config-v2 design-gate answer A6): the standalone error formatter has no root, so its three Help_Styles roles (Error_Message, Argument_Name, Suggestion_Valid renamed Suggestion) plus Command_Name become an explicit parameter with a default instead of a global read; default output is byte-identical."

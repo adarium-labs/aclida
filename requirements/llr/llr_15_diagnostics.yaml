@@ -213,13 +213,13 @@ description:
       the resolved command, or the allowed values of the argument; a candidate
       appears once; and a candidate is kept only when its case-insensitive edit
       distance to the input is at most `max (1, L / 3)`, where `L` is the length
-      of the input without its dashes, and at most 3, with at most 3 candidates,
-      the nearest first and then in name order.
+      of the input without its dashes, and at most the `Max_Distance` of the
+      root command's suggestion policy (3 by default, llr_19_config.8), with at
+      most its `Max_Count` candidates (3 by default), the nearest first and then
+      in name order.
     parent_req:
       - hlr_5_cli_diagnostics.2
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Suggestions
       - Aclida.CLI.Commands.Root_Command
@@ -227,8 +227,9 @@ description:
     meta:
       legacy: [FUNC-DIAG-008]
       priority: must
-      status: implemented
+      status: approved
       legacy_parent: [FUNC-VAL-004]
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the fixed bounds 3 / 3 become the root's Suggestion_Policy (defaults unchanged); verification promoted to test (the policy tests observe the help lines of the diagnostic)."
   9:
     text: |-
       The framework shall let a handler and a validator report a diagnostic that

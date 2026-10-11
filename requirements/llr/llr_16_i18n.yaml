@@ -94,7 +94,8 @@ description:
       interpolate or localize message text itself and does not expand placeholder
       tokens (`%s`, `%1`-style, `{0}`-style, ...) in any rendered message:
       substitution and plural-form selection are the host i18n framework's
-      responsibility. For plural-capable messages the callback receives the tuple
+      responsibility, the only framework substitution being the opt-in
+      `Compose_Identity` helper a callback may call (llr_16_i18n.7). For plural-capable messages the callback receives the tuple
       (`msgid`, `msgid_plural`, `n`) with the count `n` as-is, and the framework
       does not pre-select a plural form. The fixed per-msgid parameter order is
       part of the framework's published message inventory, so a host catalog can
@@ -111,8 +112,9 @@ description:
     meta:
       legacy: [FUNC-I18N-004]
       priority: could
-      status: implemented
+      status: approved
       legacy_parent: [FUNC-I18N-001]
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A3): names the opt-in Compose_Identity helper (llr_16_i18n.7) as the one framework substitution, called only by a host callback; the rendering path still expands nothing."
   5:
     text: |-
       The framework shall carry gettext-friendly localization metadata on every
@@ -144,8 +146,10 @@ description:
       The framework shall make every framework msgid routed through the
       translation seam statically extractable, so a source extractor can
       enumerate the call sites without running the program: call sites pass a
-      literal, or a literal composed from static literals, at the call.
-      Messages ordered by a count are routed through a dedicated seam
+      literal, or a literal composed from static literals, at the call, and no
+      msgid or template is derived from run-time state — the help annotation
+      templates `[default: {0}]`, `Allowed: {0}` and `[env: {0}{1}]` included
+      (llr_19_config.6). Messages ordered by a count are routed through a dedicated seam
       consultation helper carrying the full ngettext tuple (`msgctxt`, `msgid`,
       `msgid_plural`, `N`, ordered parameters); with no translation callback
       installed the helper returns the call site's historical composition
@@ -168,8 +172,32 @@ description:
       - Aclida.CLI.I18n.Call_Sites.Tr_Text_Plural
       - Aclida.CLI.I18n.Call_Sites
       - Aclida.CLI.I18n
+      - Aclida.CLI.Help.Renderer
     meta:
       legacy: [FUNC-I18N-006]
       priority: must
-      status: implemented
+      status: approved
       legacy_parent: [FUNC-I18N-004]
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answers A1 and A3): the annotation templates of the renderer's translator branch were derived from the active Config fragments (i18n.md §4.4 D4), so the msgid set depended on run-time state; they become the published literals and the extracted catalogue no longer depends on run-time state."
+  7:
+    text: |-
+      The framework shall provide in `Aclida.CLI.I18n` the total function
+      `Compose_Identity (Request : Translation_Request) return String_Type`,
+      which selects `Msgid`, or for a `Message_Plural` request `Msgid` when
+      `N = 1` and `Msgid_Plural` otherwise, and returns it with every
+      `{k}` token whose decimal index `k` is less than `Param_Count` replaced by
+      `Params (k + 1)` and every other character, an out-of-range or malformed
+      token included, copied verbatim, so that a translation callback that
+      overrides some msgids can delegate every other request to it.
+    parent_req:
+      - hlr_5_cli_diagnostics.5
+    verification:
+      - method: test
+      - method: proof
+    implemented_by:
+      - Aclida.CLI.I18n.Compose_Identity
+    meta:
+      priority: should
+      status: approved
+      origin: synthesized
+      decision: "synthesized (Track 2 A29, ADR-0037, config-v2 design-gate answer A3): installing any callback switches templated messages to the D4 path where the framework substitutes nothing; with the Config text fields removed, the helper keeps an override-only callback to a few lines. Pure and SPARK_Mode On (proof: absence of run-time errors, total without Pre); scanned through To_Wide_Wide_String so it is backend-portable."
