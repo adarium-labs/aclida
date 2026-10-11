@@ -159,3 +159,9 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   task (quotidien) 866e6c91-e78f-4dd4-a48f-e3fdc3aa09b8 → HUMAN GATE on the ADR. R2 re-tagging
   (incl. the 63 blanket llr_12_help.9/.10 tags of `aclida_root_command_tests.adb`) after the W3
   lines merge.
+- W3 lines closed (each re-reviewed SHIPS): RA `5544f05`, RB (branch head), RD `f10a917`,
+  RE `22aa75b` (RE2 + orchestrator tag fix), RF `ad0ae7d` (RF2: With_Help_Hint deleted A30,
+  width helper, positional_args_demo cwd-independent), RG `cdcd7c9` (RG3: provider named in the
+  validation-failure note A32, re-review P2 nit applied). Remaining: RC3 (A34 validation result
+  channel refactor) worker e87140f1. config-v2: llr `55e011a` approved (A8); plan task
+  5fd128f0 running.
