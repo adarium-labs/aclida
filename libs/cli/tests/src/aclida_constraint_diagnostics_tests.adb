@@ -163,8 +163,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  FUNC-DIAG-007 AC1: mutual exclusion, primary on the last occurrence
    procedure Test_Mutually_Exclusive (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.7 llr_9_val.3
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Json_F : constant Args.Flag_Access := Switch ("json");
@@ -193,8 +192,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  Requires: primary on the option that requires, a help for the other
    procedure Test_Requires (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.7 llr_9_val.3
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Output : constant Args.Argument_Access := Value_Option ("output");
@@ -220,8 +218,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  FUNC-DIAG-007 AC2-3: a condition on a value, With_Message kept
    procedure Test_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.7 llr_9_val.13 llr_9_val.14
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Vip_F : constant Args.Flag_Access := Switch ("vip");
@@ -254,8 +251,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  FUNC-VAL-003 AC1 (KI-032): a default does not make an option present
    procedure Test_Default_Not_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.4 llr_15_diagnostics.7
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Tmp_F  : constant Args.Flag_Access := Switch ("tmp");
@@ -291,8 +287,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  value condition on that option does not fire when it is not on the
    --  command line.
    procedure Test_Default_Value_Condition_Not_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.4 llr_9_val.13
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Age : constant Args.Argument_Access :=
@@ -329,8 +324,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  llr_9_val.16: a rule marked As_Warning is reported on stderr but does
    --  not block the run; an error rule still returns the usage code.
    procedure Test_Warning_Rule_Does_Not_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.16
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_9_val.16 llr_9_val.17
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Vip_F : constant Args.Flag_Access := Switch ("vip");
@@ -374,8 +368,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  Must_Have_One without a condition token: the insertion point is the
    --  primary span, the wording says "one of"
    procedure Test_Requires_One_Of (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.7 llr_9_val.15
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Ssl_F : constant Args.Flag_Access := Switch ("ssl");
@@ -405,8 +398,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  Forbids under a condition on a value: the secondary span is on the
    --  value, and a note shows the condition
    procedure Test_Forbids_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.7 llr_9_val.13
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := New_Plain_App;
       Night_F : constant Args.Flag_Access := Switch ("nightclub");
@@ -436,8 +428,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  Requires under a condition on a value: the message says when, the
    --  insertion point is the primary span, the value a secondary one
    procedure Test_Requires_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.7 llr_9_val.13
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := New_Plain_App;
       Age      : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age", Description => +"age");
@@ -465,8 +456,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  A string condition reads a value too: "when '--format' = 'json',
    --  '--email' is required"
    procedure Test_String_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.7 llr_9_val.13 llr_10_constrained_strings.9
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Format : constant Args.Argument_Access := Value_Option ("format");
@@ -493,8 +483,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  Exactly_One (FUNC-VAL-003): none -> one-of required, two -> the
    --  exclusion diagnostic, one -> runs
    procedure Test_Exactly_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3 llr_9_val.4
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_15_diagnostics.7 llr_9_val.3
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Json_F : constant Args.Flag_Access := Switch ("json");

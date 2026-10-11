@@ -80,8 +80,7 @@ package body Aclida_Enum_Description_Help_Tests is
    end Make_Plain_Root;
 
    procedure Test_Descriptions_Appear_In_Pipeline_Help (T : in out Enum_Desc_Help_Test) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.7
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Described_Root;
       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
@@ -96,8 +95,7 @@ package body Aclida_Enum_Description_Help_Tests is
    end Test_Descriptions_Appear_In_Pipeline_Help;
 
    procedure Test_All_Labels_Appear_In_Pipeline_Help (T : in out Enum_Desc_Help_Test) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.7
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Described_Root;
       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
@@ -109,8 +107,7 @@ package body Aclida_Enum_Description_Help_Tests is
    end Test_All_Labels_Appear_In_Pipeline_Help;
 
    procedure Test_No_Descriptions_Single_Line_Fallback (T : in out Enum_Desc_Help_Test) is
-      --@covers llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Plain_Root;
       Output : constant String := To_Latin_1 (Root.Generate_Help (R, Width => 80));
