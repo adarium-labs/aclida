@@ -217,7 +217,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Required_Single_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers llr_17_env.7
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Int_Envs.Create_Environment_Variable
@@ -231,7 +231,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Optional_Single_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers llr_17_env.7
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -245,7 +245,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_One_Or_More_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers llr_17_env.7
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -258,7 +258,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Zero_Or_More_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers llr_17_env.7
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -271,7 +271,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_In_Range_Arity_Registration (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers llr_17_env.7
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Str_Envs.Create_Environment_Variable
@@ -285,7 +285,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-005)
    procedure Test_Mandatory_With_Default_Violates_Precondition (T : in out Env_Test) is
-      --@covers llr_17_env.7 llr_17_env.8 llr_17_env.9
+      --@covers llr_17_env.7
       pragma Unreferenced (T);
       --  Pre on the Integer Create_Environment_Variable overload that accepts Default:
       --    Pre => Aclida.CLI.Arity.Minimum_Required (Arity_In) = 0
@@ -316,7 +316,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Add_Environment_Variable_Accepted (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Root   : constant Root_Cmd.Root_Command_Access :=
         Root_Cmd.New_Root_Command
@@ -334,7 +334,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Over_64_Entities_Registered_Without_Raise (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Batch_Count : constant Positive := 80;
       Root        : constant Root_Cmd.Root_Command_Access :=
@@ -356,7 +356,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-ENV-013)
    procedure Test_Entity_Registration_Order_Preserved (T : in out Env_Test) is
-      --@covers llr_17_env.26 llr_17_env.27
+      --@covers none: registration count/order accessors (Get_Env_Entity_Count/Get_Env_Entity) are not governed by a test-verified LLR; no binding phase runs
       pragma Unreferenced (T);
       Sample_Count : constant Positive := 5;
       Root         : constant Root_Cmd.Root_Command_Access :=
@@ -409,7 +409,7 @@ package body Aclida_Env_Tests is
 
    --  @relation(FUNC-CE-001)
    procedure Test_Case_Differing_Alias_Same_Value_Is_No_Op (T : in out Env_Test) is
-      --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2
+      --@covers llr_11_constrained_enumerations.1
       pragma Unreferenced (T);
       Handle : constant Args.Argument_Access :=
         Color_Envs.Create_Environment_Variable (Name => To_String_Type ("COLOR_ENV2"));
