@@ -156,7 +156,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Flag_To_Subcommand (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: per-command registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -175,7 +175,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Option_To_Subcommand (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: per-command registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -190,7 +190,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Add_Typed_Option_To_Subcommand (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: per-command registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App      : Root.Root_Command_Access;
       Child_Id : Cmd.Command_Id;
@@ -213,7 +213,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Extended_Option_Default_Origin (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: origin bookkeeping is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Ext : constant Opt.Extended_Option :=
         Opt.Make_Flag (Short => 'v', Long => To_String_Type ("verbose"), Description => To_String_Type ("Verbose"));
@@ -223,7 +223,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Extended_Option_Set_Origin (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: origin bookkeeping is not a behaviour stated by a test-verified LLR
       pragma Unreferenced (T);
       Ext : Opt.Extended_Option :=
         Opt.Make_Flag (Short => 'v', Long => To_String_Type ("verbose"), Description => To_String_Type ("Verbose"));
@@ -238,7 +238,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Local_Option (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: the level accessors verify llr_8_parse.10, whose verification is review
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -273,7 +273,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Root_Option (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: the level accessors verify llr_8_parse.10, whose verification is review
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -307,7 +307,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Parent_Option (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: the level accessors verify llr_8_parse.10, whose verification is review
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -342,7 +342,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Context_Get_Option_Chain (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: the level accessors verify llr_8_parse.10, whose verification is review
       pragma Unreferenced (T);
       App       : Root.Root_Command_Access;
       Root_Id   : Cmd.Command_Id;
@@ -557,7 +557,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Root_Only_Flag_Still_Works (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App     : constant Root.Root_Command_Access := Make_Test_App;
       Verbose : constant Args.Flag_Access :=
@@ -573,7 +573,7 @@ package body Aclida_Conflict_Resolution_Tests is
 
    --  @relation(FUNC-PARSE-005)
    procedure Test_Root_Only_Option_Still_Works (T : in out Conflict_Test) is
-      --@covers llr_8_parse.6
+      --@covers none: registration success is setup, not the conflict-resolution behaviour of llr_8_parse.6
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := Make_Test_App;
       Output : constant Args.Argument_Access :=
