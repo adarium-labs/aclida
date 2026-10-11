@@ -909,7 +909,7 @@ private
    procedure Reset (Arg : in out Integer_Argument);
 
    overriding
-   procedure Validate (Arg : access Integer_Argument);
+   function Validate (Arg : access Integer_Argument) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Integer_Argument) return String_Type;
@@ -947,7 +947,7 @@ private
    procedure Reset (Arg : in out Integer_Option);
 
    overriding
-   procedure Validate (Arg : access Integer_Option);
+   function Validate (Arg : access Integer_Option) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Integer_Option) return String_Type;
@@ -985,7 +985,7 @@ private
    procedure Reset (Arg : in out Integer_Environment_Variable);
 
    overriding
-   procedure Validate (Arg : access Integer_Environment_Variable);
+   function Validate (Arg : access Integer_Environment_Variable) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Integer_Environment_Variable) return String_Type;

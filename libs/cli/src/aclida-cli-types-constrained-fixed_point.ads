@@ -850,7 +850,7 @@ private
    procedure Reset (Arg : in out Fixed_Argument);
 
    overriding
-   procedure Validate (Arg : access Fixed_Argument);
+   function Validate (Arg : access Fixed_Argument) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Fixed_Argument) return String_Type;
@@ -888,7 +888,7 @@ private
    procedure Reset (Arg : in out Fixed_Option);
 
    overriding
-   procedure Validate (Arg : access Fixed_Option);
+   function Validate (Arg : access Fixed_Option) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Fixed_Option) return String_Type;
@@ -926,7 +926,7 @@ private
    procedure Reset (Arg : in out Fixed_Point_Environment_Variable);
 
    overriding
-   procedure Validate (Arg : access Fixed_Point_Environment_Variable);
+   function Validate (Arg : access Fixed_Point_Environment_Variable) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Fixed_Point_Environment_Variable) return String_Type;

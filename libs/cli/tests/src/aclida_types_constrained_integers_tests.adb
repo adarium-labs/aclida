@@ -332,32 +332,28 @@ package body Aclida_Types_Constrained_Integers_Tests is
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8443"));
-      Aclida.CLI.Arguments.Validate (Port_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Eligible port should pass non-privileged validation");
       Assert (Port_Args.Get_Value (Port_Opt) = 8443, "Value should be 8443");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Validation_Failed : Boolean := False;
+      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Port 80 should fail non-privileged validation");
+      Assert
+        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Port 80 should fail non-privileged validation");
    end Test_Custom_Validator_Failure;
 
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Validation_Failed : Boolean;
+      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       --  Add both validators
       Port_Args.Add_Validator (Port_Opt, Validate_Non_Privileged'Access);
@@ -365,71 +361,45 @@ package body Aclida_Types_Constrained_Integers_Tests is
 
       --  Test port 80 - should fail first validator
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Port 80 should fail first validator");
+      Assert
+        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Port 80 should fail first validator");
 
       --  Reset and test port 8080 - should pass first, fail second
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("8080"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Port 8080 should fail second validator");
+      Assert
+        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Port 8080 should fail second validator");
 
       --  Reset and test port 9000 - should pass both
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("9000"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (not Validation_Failed, "Port 9000 should pass both validators");
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Port 9000 should pass both validators");
    end Test_Multiple_Validators;
 
    procedure Test_Type_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Port_Opt          : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
-      Validation_Failed : Boolean;
+      Port_Opt : Port_Args.Argument_Access := Port_Args.Create_Option (Long_Name => To_String_Type ("port"));
    begin
       --  Set type-level validator
       Port_Args.Set_Type_Validator (Port_Opt, Validate_Non_Privileged'Access);
 
       --  Test port 80 - should fail type validator
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("80"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Port 80 should fail type-level validator");
+      Assert
+        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Port 80 should fail type-level validator");
 
       --  Reset and test port 3000 - should pass type validator
       Aclida.CLI.Arguments.Reset (Port_Opt.all);
       Aclida.CLI.Arguments.Add_Value_From_String (Port_Opt.all, To_String_Type ("3000"));
-      Validation_Failed := False;
-      begin
-         Aclida.CLI.Arguments.Validate (Port_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (not Validation_Failed, "Port 3000 should pass type-level validator");
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Port_Opt)),
+         "Port 3000 should pass type-level validator");
    end Test_Type_Validator;
 
    ---------------------------------------------------------------------------

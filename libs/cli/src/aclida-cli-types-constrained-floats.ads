@@ -851,7 +851,7 @@ private
    procedure Reset (Arg : in out Float_Argument);
 
    overriding
-   procedure Validate (Arg : access Float_Argument);
+   function Validate (Arg : access Float_Argument) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Float_Argument) return String_Type;
@@ -889,7 +889,7 @@ private
    procedure Reset (Arg : in out Float_Option);
 
    overriding
-   procedure Validate (Arg : access Float_Option);
+   function Validate (Arg : access Float_Option) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Float_Option) return String_Type;
@@ -927,7 +927,7 @@ private
    procedure Reset (Arg : in out Float_Environment_Variable);
 
    overriding
-   procedure Validate (Arg : access Float_Environment_Variable);
+   function Validate (Arg : access Float_Environment_Variable) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Float_Environment_Variable) return String_Type;

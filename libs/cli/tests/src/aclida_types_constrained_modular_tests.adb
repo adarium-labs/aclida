@@ -335,25 +335,22 @@ package body Aclida_Types_Constrained_Modular_Tests is
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("100"));
-      Aclida.CLI.Arguments.Validate (Byte_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Byte_Opt)),
+         "Byte 100 should pass reserved validation");
       Assert (Byte_Args.Get_Value (Byte_Opt) = 100, "Value should be 100");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Byte_Opt          : Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
-      Validation_Failed : Boolean := False;
+      Byte_Opt : Byte_Args.Argument_Access := Byte_Args.Create_Option (Long_Name => To_String_Type ("byte"));
    begin
       Byte_Args.Add_Validator (Byte_Opt, Validate_Not_Reserved'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Byte_Opt.all, To_String_Type ("255"));
-      begin
-         Aclida.CLI.Arguments.Validate (Byte_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Byte 255 should fail reserved validation");
+      Assert
+        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Byte_Opt)),
+         "Byte 255 should fail reserved validation");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------

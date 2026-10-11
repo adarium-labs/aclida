@@ -843,7 +843,7 @@ private
    procedure Reset (Arg : in out Modular_Argument);
 
    overriding
-   procedure Validate (Arg : access Modular_Argument);
+   function Validate (Arg : access Modular_Argument) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Modular_Argument) return String_Type;
@@ -881,7 +881,7 @@ private
    procedure Reset (Arg : in out Modular_Option);
 
    overriding
-   procedure Validate (Arg : access Modular_Option);
+   function Validate (Arg : access Modular_Option) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Modular_Option) return String_Type;
@@ -919,7 +919,7 @@ private
    procedure Reset (Arg : in out Modular_Environment_Variable);
 
    overriding
-   procedure Validate (Arg : access Modular_Environment_Variable);
+   function Validate (Arg : access Modular_Environment_Variable) return Validation_Result;
 
    overriding
    function Get_Allowed_Values_Description (Arg : Modular_Environment_Variable) return String_Type;

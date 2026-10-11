@@ -245,3 +245,116 @@ tag instead of `llr_8_parse.1`:
 6. `gmake format && git diff --exit-code` — rc 0, no diff after the committed
    tree was formatted (the formatter also normalised three W3-RC lines; they
    are included in this commit).
+
+---
+
+# W3-RC3 — refactor: validation returns an explicit result (A34)
+
+On top of `ba2845a` (`track2/w3-rc`).
+
+## New `Validate` shape
+
+`Validate` is no longer a procedure that raises `Constraint_Error` on a
+validation failure. The abstract operation of `Aclida.CLI.Arguments` and every
+override now return `Aclida.CLI.Types.Validation_Result`
+(`Validation_Success` / `Validation_Failure (Message)`); the dependency graph
+allows the reuse — `Aclida.CLI.Types` depends only on `Aclida.Errors`,
+`Aclida.Results` and `String_Types`, so `Aclida.CLI.Arguments` can `with` it
+with no cycle.
+
+```ada
+--  Aclida.CLI.Arguments
+function Validate (Argument_Instance : access Abstract_Argument)
+  return Aclida.CLI.Types.Validation_Result is abstract;
+```
+
+Every typed override returns the **first** failing value's result (its message
+is `Validation_Failed_Message (Get_Message (Get_Error (Result)))`, identical to
+the old exception text) and `Validation_Success` when the argument is clean.
+The strings override also consumes the built-in constraint check, which is now
+`function Check_String_Constraints (...) return Validation_Result` instead of
+ten `raise Constraint_Error` sites. No caller catches anything: a genuinely
+unexpected exception from a user validator still propagates. The conversion
+channel (`Add_Value_From_String`, Track 3 X3) is untouched.
+
+Both library call sites consume the result and keep the exact diagnostic
+(text, `invalid-value` code, pointing):
+- Step 7.4 `Last_Wins`, now guarded by `if not Run_Conversion_Failed (Target)`
+  (RC2-001);
+- Step 7.6d, unchanged guard, now reads the message from the result with
+  `Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result))`.
+
+## Units changed
+
+Library (`libs/cli/src/`):
+- `aclida-cli-arguments.ads`, `aclida-cli-arguments.adb` — abstract + `Argument`
+  + `Flag` `Validate` return the result; added `with Aclida.CLI.Types;`.
+- `aclida-cli-commands-root_command.adb` — both call sites consume the result;
+  added `with Aclida.CLI.Types;`.
+- `aclida-cli-types-constrained-{integers,floats,fixed_point,modular,enumerations}.ads/.adb`
+  — declarations and bodies: `function Validate (...) return Validation_Result`.
+- `aclida-cli-types-constrained-strings.ads/.adb` — same, plus
+  `Check_String_Constraints` converted to a result-returning function; dropped
+  the now-unused `with Aclida.Errors;`.
+
+Tests (`libs/cli/tests/src/`):
+- `aclida_types_constrained_{integers,floats,fixed_point,modular,enumerations,strings}_tests.adb`
+  — the `Constraint_Error` catches become result checks
+  (`Validation_Results.Is_Failure`); in strings the helpers become
+  `Validation_Fails` (renamed from `Validation_Raises`) and
+  `Validation_Error_Message` reads the result's message.
+- `aclida_i18n_tests.adb` — `Validate_Raised_Message` becomes
+  `Validate_Failure_Message`; the golden string is unchanged.
+- `aclida_option_arity_tests.adb` — new RC2-001 regression test and RC2-003
+  positive test (below).
+
+Docs: `docs/features.md` — migration note for the `Validate` signature change
+(Track 2 A34). No LLR/ADR amendment was needed: `llr_9_val.yaml` already states
+"Failures are result values, never exceptions used for control flow (CONOPS
+§7.1)", and no LLR or ADR described `Validate` as raising.
+
+## New tests and red → green evidence
+
+- **RC2-003 positive** — `Test_Last_Wins_Positive_Custom_Validator`
+  (`--@covers llr_8_parse.32 llr_8_parse.34`): `--count 100 --count 5` with
+  `Reject_Above_Hundred` → `Assert_Ok` (`Exit_Success`, no arity/required
+  error), `Root_Ran` true (handler ran), `Validator_Invocations >= 1`.
+  Passes on the refactored tree.
+- **RC2-001 regression** — `Test_Last_Wins_Conversion_Failure_Skips_Validation`
+  (`--@covers llr_8_parse.32 llr_8_parse.34`): a multi-value `Last_Wins`
+  option whose earlier occurrence has the validator-rejected 500 AND the
+  conversion-failed `abc`; the test asserts usage error, no handler, and
+  `Validator_Invocations = 0` (the replaced value is not re-validated).
+  Red (guard temporarily replaced by `if Target >= 1 then`, then restored):
+  `Total Tests Run: 2059 / Successful: 2058 / Failed Assertions: 1`,
+  `FAIL … RC2-001: a conversion-failed replaced value is not re-validated …
+  at aclida_option_arity_tests.adb:876`.
+  Green (guard restored): `2059 / 2059 / 0 / 0`.
+
+## W3-RC3 gate (raw counts)
+
+1. `cd libs/cli && alr build` and `alr build --release` — both rc 0; no
+   compiler message from the changed sources (only the pre-existing
+   `shared.gpr` warning).
+2. Every library crate and example builds: `gmake test` rc 0
+   (cli `2059/2059`, docgen `311/311`, style `182/182`, reflow `87/87`,
+   terminal `90/90`, layout `28/28`, all 0 failed / 0 errors);
+   `TERM=dumb tools/run_e2e.sh` rc 0 builds and runs all 28 example/docgen
+   scenarios.
+3. `libs/cli/tests/scripts/run-all-backends.sh` (ALL FIVE) — rc 0:
+   `ok standard`, `ok wide_string`, `ok wide_wide_string`, `ok vss`,
+   `ok uxstring`; each backend `2059 tests passed`, `Failed Assertions: 0`,
+   `Unexpected Errors: 0`.
+4. `TERM=dumb tools/run_e2e.sh` — rc 0 with **no golden change** (no new
+   modified/untracked file outside the intended edits after the run).
+5. `gmake validate-reqs` — rc 0: `violations: 0`. `gmake trace-check` — rc 0:
+   `52 file(s): 0 error(s), 0 warning(s)` (`test_inventory.json: 126 packages,
+   2612 checks`).
+6. `gmake format && git diff --exit-code` — rc 0, no diff on the committed
+   tree (the formatter normalised the new call sites before the commit).
+7. `tools/prove.sh cli -- -k --mode=flow` — rc 1 (the known KI-039 legality
+   errors). Error set vs `ba2845a`: **not grown** — 1303 error lines on both
+   sides; normalised sets differ only by a one-line shift of the same two
+   `aclida-cli-commands-root_command.adb` instantiation errors (line 77 → 78,
+   caused by the added `with Aclida.CLI.Types;`). No `pragma Assume`, no
+   suppressed check.

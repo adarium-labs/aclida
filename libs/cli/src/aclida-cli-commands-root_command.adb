@@ -32,6 +32,7 @@ with Aclida.CLI.Parsing.AST;
 with Aclida.CLI.I18n.Call_Sites;
 with String_Types.Environment;
 with Aclida.CLI.Environment;
+with Aclida.CLI.Types;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Value_Source;
 with Aclida.Errors;
@@ -4463,17 +4464,25 @@ package body Aclida.CLI.Commands.Root_Command is
                                  --  (llr_8_parse.32/.34, FUNC-PARSE-025), then
                                  --  reset (dispatching reset clears typed
                                  --  vectors and flag state).
-                                 begin
-                                    Args.Validate (Reg_Arg);
-                                 exception
-                                    when E : Constraint_Error =>
-                                       declare
-                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
-                                       begin
-                                          Point_At_Argument (Root_Cmd, D, Target);
-                                          Diag.Append (Diags, D);
-                                       end;
-                                 end;
+                                 if not Run_Conversion_Failed (Target) then
+                                    declare
+                                       V_Result : constant Aclida.CLI.Types.Validation_Result :=
+                                         Args.Validate (Reg_Arg);
+                                    begin
+                                       if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                                          declare
+                                             D : Diag.Diagnostic :=
+                                               Diag.Error
+                                                 ("invalid-value",
+                                                  Aclida.Errors.Get_Message
+                                                    (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
+                                          begin
+                                             Point_At_Argument (Root_Cmd, D, Target);
+                                             Diag.Append (Diags, D);
+                                          end;
+                                       end if;
+                                    end;
+                                 end if;
                                  Args.Reset (Reg_Arg.all);
 
                               when Aclida.CLI.Occurrences.Repeatable =>
@@ -6499,16 +6508,21 @@ package body Aclida.CLI.Commands.Root_Command is
                               --  note naming the source (KI-029: no
                               --  "Validation failed:" prefix).
                               if not Run_Conversion_Failed (J) then
+                                 declare
+                                    V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Reg_Arg);
                                  begin
-                                    Args.Validate (Reg_Arg);
-                                 exception
-                                    when E : Constraint_Error =>
+                                    if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
                                        declare
-                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                                          D : Diag.Diagnostic :=
+                                            Diag.Error
+                                              ("invalid-value",
+                                               Aclida.Errors.Get_Message
+                                                 (Aclida.CLI.Types.Validation_Results.Get_Error (V_Result)));
                                        begin
                                           Point_At_Argument (Root_Cmd, D, J, Env_Name => Env_Name);
                                           Diag.Append (Diags, D);
                                        end;
+                                    end if;
                                  end;
                               end if;
                            end;

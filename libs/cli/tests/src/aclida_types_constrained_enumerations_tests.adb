@@ -334,26 +334,22 @@ package body Aclida_Types_Constrained_Enumerations_Tests is
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("info"));
-      Aclida.CLI.Arguments.Validate (Log_Opt);
+      Assert
+        (not Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Log_Opt)),
+         "Info level should pass production-safe validation");
       Assert (Log_Args.Get_Value (Log_Opt) = Info, "Value should be Info");
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      Log_Opt           : Log_Args.Argument_Access :=
-        Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
-      Validation_Failed : Boolean := False;
+      Log_Opt : Log_Args.Argument_Access := Log_Args.Create_Option (Long_Name => To_String_Type ("log-level"));
    begin
       Log_Args.Add_Validator (Log_Opt, Validate_Production_Safe'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Log_Opt.all, To_String_Type ("debug"));
-      begin
-         Aclida.CLI.Arguments.Validate (Log_Opt);
-      exception
-         when Constraint_Error =>
-            Validation_Failed := True;
-      end;
-      Assert (Validation_Failed, "Debug level should fail production-safe validation");
+      Assert
+        (Validation_Results.Is_Failure (Aclida.CLI.Arguments.Validate (Log_Opt)),
+         "Debug level should fail production-safe validation");
    end Test_Custom_Validator_Failure;
 
    ---------------------------------------------------------------------------
