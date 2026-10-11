@@ -1,0 +1,64 @@
+{
+ "runner": 2055,
+ "physical": 2060,
+ "genuine": 2041,
+ "helper_tests": 19,
+ "wrappers": [
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Empty_Context_Has_No_Options"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Argument_Values_Via_Captured_Handle"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Option_Values_Via_Captured_Handle"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Flag_State_Via_Captured_Handle"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Level_Aware_Get_Option_Local_Priority"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Level_Aware_Get_Option_Root_Priority"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Level_Aware_Get_Option_Global_Priority"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Level_Aware_Get_Local_Option"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Level_Aware_Get_Parent_Option_No_Parent"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Level_Aware_Get_Root_Option"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Level_Aware_Get_Option_Chain_Returns_Values"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_No_New_By_Name_Or_Index_Accessor"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Option_Semantics_Preserved"
+  ],
+  [
+   "aclida_execution_context_narrow_tests.adb",
+   "Wrap_Unknown_Parameter_Stream_Unchanged"
+  ]
+ ]
+}

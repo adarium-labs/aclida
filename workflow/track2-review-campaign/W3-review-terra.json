@@ -1,0 +1,57 @@
+{
+  "reviewer": "pi/openai/gpt-5.6-terra",
+  "target": "W3 slice 1 @ f0f3743",
+  "verdict": "do_not_ship",
+  "findings": [
+    {
+      "id": "F1",
+      "priority": "P1",
+      "confidence": "high",
+      "category": "coverage",
+      "file": "libs/cli/tests/src/aclida_unified_defaults_tests.adb:23",
+      "statement": "The sole tests tagged for seven configuration LLRs check only selected default constants for non-emptiness or copied numeric values, leaving the required Config fields and consuming subsystems unexercised.",
+      "evidence": "The only CLI test tags for llr_19_config.3/.5/.6/.7/.8/.9/.11 are in this file. At lines 23-35, `Test_Help_Layout_Constants` asserts constants such as `Default_Indent = 2`, but llr_19_config.3 also requires \"the corresponding Config fields initialised to them\" and every help-rendering reference to use them. At lines 40-48, `Test_Help_String_Defaults` is tagged for llr_19_config.5 and `.6` yet only asserts six values are non-empty, e.g. `not Is_Empty (Aclida.Defaults.Title_Options_Default)`; it does not exercise the required Config function fields, the remaining title/tag defaults, annotation templates, or help building. At lines 53-60, 65-79, 84-87, and 92-105, the tests similarly inspect only constants/default functions and never their required matching Config fields or the completion/error/help consumers. LLRs .3, .5, .6, and .7 are `priority: must` and `verification: test`.",
+      "suggested_fix": "Replace the broad defaults-only checks with independently tagged tests that exercise every required Config field and prove the relevant help, completion, and error paths obtain their values through Config."
+    },
+    {
+      "id": "F2",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_value_providers_tests.adb:342",
+      "statement": "The three-provider registration test is vacuous and does not exercise either of the precedence and provider-value-pipeline requirements it cites.",
+      "evidence": "Lines 343-344 tag `--@covers llr_20_shell.15 llr_20_shell.3`; lines 352-360 only call `Root.Register_Value_Provider` three times and conclude `Assert (True, \"Registering three providers must succeed\")`. The test's own comment says ordering is \"only directly observable via the binding phase\" and that it asserts only registration. LLR .3 requires CLI/environment/provider/default precedence, while llr_20_shell.15 requires provider results to undergo coercion, validation, delimiter decoding, arity handling, and diagnostic reporting; none is invoked or asserted here.",
+      "suggested_fix": "Retag this as a registration API test if a matching requirement exists, and add binding tests with controlled providers that assert the LLR .3 precedence and llr_20_shell.15 acceptance criteria."
+    },
+    {
+      "id": "F3",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_integration_tests.adb:1444",
+      "statement": "Test_Parser_Error_Recovery both cites an unrelated help-customization requirement and contains no assertion, so it is not evidence for any required behavior.",
+      "evidence": "Lines 1444-1445 declare `--@covers llr_12_help.3`; lines 1448-1453 only evaluate `Par.Parse_String (To_String_Type (\"---invalid\"))` into `Result` and execute `null`. LLR .3 requires help-section reordering, hiding, and custom rendering, which this parser-only call cannot exercise; the test also accepts either parser success or failure as its comment states.",
+      "suggested_fix": "Replace it with a parser test that asserts the specified malformed-input result and tag it to the applicable parsing requirement, while moving llr_12_help.3 evidence to help customization tests."
+    },
+    {
+      "id": "F4",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_env_tests.adb:376",
+      "statement": "Two alias tests cite enumeration registration, resolution, pipeline integration, and cross-entity scope requirements while asserting only that registration did not raise.",
+      "evidence": "At lines 376-385, `Test_Alias_Registration_Accepted` tags `llr_11_constrained_enumerations.1` through `.4`, calls `Add_Alias_For`, then has only `Assert (True, \"Add_Alias_For must accept ...\")`. At lines 389-399, `Test_Case_Differing_Alias_Same_Value_Is_No_Op` carries the same four tags, performs registrations, and ends with another `Assert (True, ...)`. LLR .2 requires conversion to resolve aliases and return the associated enum result, .3 requires resolution through `Add_Value_From_String`/`Parse_Results`, and .4 requires availability across arguments, options, standalone typed environment variables, and Boolean environment variables; neither routine performs a conversion or exercises those entity types.",
+      "suggested_fix": "Retag the routines narrowly to the registration behavior they actually check, add observable duplicate/conflict assertions, and cover resolution, conversion-pipeline integration, and all required entity categories in dedicated tests."
+    },
+    {
+      "id": "F5",
+      "priority": "P2",
+      "confidence": "high",
+      "category": "tests",
+      "file": "libs/cli/tests/src/aclida_root_command_tests.adb:866",
+      "statement": "The root and subcommand handler tests incorrectly cite epilogue and long-description help requirements that they never exercise.",
+      "evidence": "At lines 866-875, `Test_Set_Root_Handler` tags `llr_12_help.9 llr_12_help.10`, calls `Root.Set_Handler`, and concludes `Assert (True, \"Setting root handler should succeed\")`. At lines 878-892, `Test_Set_Subcommand_Handler` has the same tags and only finds a subcommand then calls `Root.Set_Handler`, again ending with `Assert (True, ...)`. LLR .9 requires `Set_Epilogue` output at the bottom of generated help with preserved line breaks; llr_12_help.10 requires short and long descriptions set through `Set_Long_Description` and displayed in help. Neither test sets, builds, renders, or asserts help text.",
+      "suggested_fix": "Remove these help tags or associate the handler behavior with its actual requirement, and retain llr_12_help.9/.10 only on rendered-help tests that assert the required epilogue and long-description output."
+    }
+  ]
+}
