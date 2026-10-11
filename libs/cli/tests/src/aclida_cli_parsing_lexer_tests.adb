@@ -391,7 +391,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Double_Quoted_Argument (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: quote removal in Tokenize has no test-verified LLR; llr_8_parse.1 is about option tokens
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello"""));
    begin
@@ -401,7 +401,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Double_Quoted_Argument;
 
    procedure Test_Single_Quoted_Argument (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: quote removal in Tokenize has no test-verified LLR; llr_8_parse.1 is about option tokens
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("'hello'"));
    begin
@@ -411,7 +411,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Single_Quoted_Argument;
 
    procedure Test_Quoted_With_Spaces (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: quote removal in Tokenize has no test-verified LLR; llr_8_parse.1 is about option tokens
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello world"""));
    begin
@@ -421,7 +421,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Quoted_With_Spaces;
 
    procedure Test_Escaped_Characters (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: escape decoding in Tokenize has no test-verified LLR; llr_8_parse.1 is about option tokens
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello\nworld"""));
    begin
@@ -438,7 +438,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Empty_Input (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: whitespace word splitting in Tokenize has no test-verified LLR; no option token is asserted
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type (""));
    begin
@@ -448,7 +448,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Empty_Input;
 
    procedure Test_Whitespace_Only (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: whitespace word splitting in Tokenize has no test-verified LLR; no option token is asserted
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("   "));
    begin
@@ -457,7 +457,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Whitespace_Only;
 
    procedure Test_Multiple_Spaces (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: whitespace word splitting in Tokenize has no test-verified LLR; no option token is asserted
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("arg1    arg2     arg3"));
    begin
@@ -538,7 +538,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Tokenize_Args;
 
    procedure Test_Tokenize_Args_Non_ASCII (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: argv code-point preservation has no test-verified LLR; no option token kind is asserted
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       --  "café" as UTF-8 bytes, decoded once (portable across backends).
@@ -1018,7 +1018,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test that -- is NOT a short option (it's delimiter)
    procedure Test_Double_Dash_Not_Short_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.8
+      --@covers none: lexes a lone '--' only; llr_8_parse.8 is about the tokens after it (none here)
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--"));
    begin
@@ -1073,7 +1073,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Capacity_Overflow_Is_Error;
 
    procedure Test_Short_Cluster_No_Exception (T : in out Lexer_Test) is
-      --@covers llr_8_parse.50
+      --@covers none: a 60-char cluster stays under Max_Tokens; llr_8_parse.50's overflow is not reached
       pragma Unreferenced (T);
       Cluster_Len : constant := 60;
       Cluster     : String (1 .. Cluster_Len);
@@ -1144,7 +1144,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  also after --; unquoted whitespace still separates without producing
    --  empty words.
    procedure Test_Quoted_Empty_Word_Is_Argument (T : in out Lexer_Test) is
-      --@covers llr_8_parse.1 llr_8_parse.48
+      --@covers llr_8_parse.48
       pragma Unreferenced (T);
       Between : constant Tokenize_Result := Tokenize (To_String_Type ("a " & '"' & '"' & " b"));
       Operand : constant Tokenize_Result := Tokenize (To_String_Type ("-- " & '"' & '"'));

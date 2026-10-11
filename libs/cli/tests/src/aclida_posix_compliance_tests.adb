@@ -132,7 +132,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Short_Option_Negative_Arg;
 
    procedure Test_Short_Option_Attached_Negative (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers llr_8_parse.1 llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x-1"));
    begin
@@ -168,7 +168,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Bundled_Flags;
 
    procedure Test_Bundled_With_Attached_Value (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -xza = -x flag, -z with attached value "a"
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-xza"));
@@ -244,7 +244,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Equals_Negative;
 
    procedure Test_Long_Option_Empty_Value (T : in out POSIX_Test) is
-      --@covers llr_8_parse.48
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
@@ -270,7 +270,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Prefix_Match;
 
    procedure Test_Long_Option_Ambiguous_Prefix (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  TODO: Test ambiguity detection (--ba between --badger and --bat)
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--ba"));
@@ -288,7 +288,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Long_Option_Unique_Prefix;
 
    procedure Test_Long_Option_Exact_Match_Precedence (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  TODO: When --ba option exists alongside --badger
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--ba=X"));
@@ -375,7 +375,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Double_Dash_Mid_Command;
 
    procedure Test_Double_Dash_Alone (T : in out POSIX_Test) is
-      --@covers llr_8_parse.8
+      --@covers none: a lone '--' leaves no operand; llr_8_parse.8 is about the tokens after it
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--");
    begin
@@ -412,7 +412,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Strict_Order_Consumes_Next;
 
    procedure Test_Strict_Order_Option_As_Value (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -s -d where -s requires arg: -s gets "-d" as value
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-s -d"));
@@ -484,7 +484,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Unknown_Long_Option;
 
    procedure Test_Missing_Required_Argument (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -x alone when -x requires argument - error detected by parser
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-x"));
@@ -493,7 +493,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Missing_Required_Argument;
 
    procedure Test_Long_Missing_Required_Argument (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--foo"));
    begin
@@ -505,7 +505,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Empty_String_Argument (T : in out POSIX_Test) is
-      --@covers llr_8_parse.48
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Parse_OK ("--foo=");
    begin
@@ -524,7 +524,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Argument_With_Equals;
 
    procedure Test_Argument_With_Spaces (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--msg=""hello world"""));
    begin
@@ -551,7 +551,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Single_Dash_Stdio;
 
    procedure Test_Value_With_Quotes (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name='John Doe'"));
    begin
@@ -580,7 +580,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Git_Style_Command;
 
    procedure Test_Find_Style_Command (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-name *.txt -type f"));
    begin
@@ -588,7 +588,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Find_Style_Command;
 
    procedure Test_Tar_Style_Combined (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  -xvzf archive.tar.gz = -x -v -z -f archive.tar.gz
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-xvzf archive.tar.gz"));
@@ -597,7 +597,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Tar_Style_Combined;
 
    procedure Test_Curl_Style_Headers (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result :=
         Lex.Tokenize (To_String_Type ("-X POST -H ""Content-Type: application/json"""));
@@ -610,7 +610,7 @@ package body Aclida_POSIX_Compliance_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Optional_Argument_Present (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsNargsOptional
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-w 2"));
@@ -619,7 +619,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Optional_Argument_Present;
 
    procedure Test_Optional_Argument_Absent (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-w"));
    begin
@@ -627,7 +627,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Optional_Argument_Absent;
 
    procedure Test_Partial_Match_Badger_Bat (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsDoubleDashPartialMatch
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--bad"));
@@ -647,7 +647,7 @@ package body Aclida_POSIX_Compliance_Tests is
    end Test_Argparse_Numeric_Options;
 
    procedure Test_Options_With_Choices (T : in out POSIX_Test) is
-      --@covers llr_8_parse.1
+      --@covers none: asserts only that tokenization succeeds; no token kind or value is checked
       pragma Unreferenced (T);
       --  From Python argparse TestOptionalsChoices
       Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-f a"));

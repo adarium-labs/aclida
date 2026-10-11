@@ -414,7 +414,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Valid_Options;
 
    procedure Test_Unknown_Option_Error (T : in out Parser_Test) is
-      --@covers llr_8_parse.40
+      --@covers none: asserts a parser error only; llr_8_parse.40's diagnostic, exit code and modes are unchecked
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--unknown-option"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -433,7 +433,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Unknown_Option_Error;
 
    procedure Test_Missing_Value_Error (T : in out Parser_Test) is
-      --@covers none: missing required value; llr_8_parse.21 (space-separated value) is review-verified
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--output"));  --  Missing value
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -456,7 +456,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Space_Separated_Long_Option (T : in out Parser_Test) is
-      --@covers none: llr_8_parse.21 (space-separated option values) is review-verified
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -479,7 +479,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Long_Option;
 
    procedure Test_Space_Separated_Short_Option (T : in out Parser_Test) is
-      --@covers none: llr_8_parse.21 (space-separated option values) is review-verified
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("-o output.txt"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -501,7 +501,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Short_Option;
 
    procedure Test_Space_Separated_Multiple_Options (T : in out Parser_Test) is
-      --@covers none: llr_8_parse.21 (space-separated option values) is review-verified
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000 --host localhost"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -528,7 +528,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Separated_Multiple_Options;
 
    procedure Test_Mixed_Equals_And_Space_Syntax (T : in out Parser_Test) is
-      --@covers none: llr_8_parse.21 (space-separated option values) is review-verified
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port 3000 --name=test -v"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -558,7 +558,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Mixed_Equals_And_Space_Syntax;
 
    procedure Test_Space_Sep_Option_Followed_By_Option (T : in out Parser_Test) is
-      --@covers none: llr_8_parse.21 (space-separated option values) is review-verified
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--port --verbose"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -578,7 +578,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_Followed_By_Option;
 
    procedure Test_Space_Sep_Option_At_End (T : in out Parser_Test) is
-      --@covers none: llr_8_parse.21 (space-separated option values) is review-verified
+      --@covers none: a missing option value has no test-verified LLR; llr_8_parse.24 is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--verbose --port"));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -634,7 +634,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    end Test_Space_Sep_Option_Before_Variadic_Sep;
 
    procedure Test_Space_Sep_With_Positional_Args (T : in out Parser_Test) is
-      --@covers none: llr_8_parse.21 (space-separated option values) is review-verified
+      --@covers none: llr_8_parse.24 (space-separated option values) is review-verified
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result :=
         Lex.Tokenize (To_String_Type ("--output result.txt input1.txt input2.txt"));
@@ -837,7 +837,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    --  --name= : the attached empty value is a value (030 AC2).
    --  @relation(FUNC-PARSE-030)
    procedure Test_Long_Option_Equals_Empty_Has_Value (T : in out Parser_Test) is
-      --@covers llr_8_parse.48
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name="));
       Options    : Par.Option_Vector (Par.Max_Options);
@@ -911,7 +911,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Six_Hundred_Positionals_Succeed (T : in out Parser_Test) is
-      --@covers llr_8_parse.50
+      --@covers none: 600 positionals stay under the node capacity; llr_8_parse.50's overflow is not reached
       pragma Unreferenced (T);
       Count  : constant Natural := 600;
       Tokens : Tok.Token_Vector := Tok.Empty_Vector (Tok.Token_Count (Count + 1));
@@ -1088,7 +1088,7 @@ package body Aclida_CLI_Parsing_Parser_Tests is
 
    --  A value-taking option keeps the attached form (GNU convention).
    procedure Test_Value_Option_Attached_Value_Still_Succeeds (T : in out Parser_Test) is
-      --@covers llr_8_parse.51
+      --@covers none: attached value of a value option (llr_8_parse.24, review); llr_8_parse.51 is about flags
       pragma Unreferenced (T);
       Lex_Result : constant Lex.Tokenize_Result := Lex.Tokenize (To_String_Type ("--name=v"));
       Options    : Par.Option_Vector (Par.Max_Options);

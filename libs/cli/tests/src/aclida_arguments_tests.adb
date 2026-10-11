@@ -135,7 +135,7 @@ package body Aclida_Arguments_Tests is
    end Test_Get_Values;
 
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.12
+      --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing
       pragma Unreferenced (T);
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
    begin
@@ -154,7 +154,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-VAL-007)
    procedure Test_Get_Default_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.8
+      --@covers none: reads the stored default; llr_9_val.8 (applied when the value is absent) is not run
       pragma Unreferenced (T);
       Flag_False : constant Args.Flag_Access :=
         Args.New_Flag (Long_Name => To_String_Type ("flag1"), Default_Value => False);
@@ -200,7 +200,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-VAL-007)
    procedure Test_Default_Value_As_String (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.9
+      --@covers none: the default's string image; llr_9_val.9's help output is not rendered
       pragma Unreferenced (T);
       --  Flag with default False
       Flag_False : constant Args.Flag_Access :=
@@ -235,7 +235,7 @@ package body Aclida_Arguments_Tests is
 
    --  @relation(FUNC-PARSE-010)
    procedure Test_Flag_Occurrence_Counting (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.12
+      --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing
       pragma Unreferenced (T);
       Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v');
    begin

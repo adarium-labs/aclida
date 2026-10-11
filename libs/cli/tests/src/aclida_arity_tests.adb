@@ -577,7 +577,7 @@ package body Aclida_Arity_Tests is
    end Test_Custom_Delimiter;
 
    procedure Test_No_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.18
+      --@covers none: No_Split keeps the word whole; llr_8_parse.18 is about splitting a delimited option
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter (To_String_Type ("single,value"), No_Split);
    begin
@@ -595,7 +595,7 @@ package body Aclida_Arity_Tests is
    end Test_Empty_Segments;
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.18
+      --@covers none: '' splits to no value; llr_8_parse.49 wants one empty value (R2c finding F1)
       pragma Unreferenced (T);
       Result : constant Value_List := Split_By_Delimiter (Empty_String, Comma_Delimiter);
    begin
@@ -833,7 +833,7 @@ package body Aclida_Arity_Tests is
    --  Positional arities keep the Arity type and its full constructor set.
    --  @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-014)
    procedure Test_Option_Arity_Positional_Arity_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.30
+      --@covers llr_8_parse.16
       pragma Unreferenced (T);
       Opt  : constant Arity := Optional;
       Any  : constant Arity := Any_Count;
@@ -846,7 +846,7 @@ package body Aclida_Arity_Tests is
 
    --  @relation(FUNC-PARSE-015)
    procedure Test_Word_Capture_Mode_Literals (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.17
+      --@covers none: checks the enumeration literals only; llr_8_parse.17's option declaration is not run
       pragma Unreferenced (T);
    begin
       Assert (Word_Capture_Mode'First = One_Word, "One_Word is the first (default) mode");
