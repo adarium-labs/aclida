@@ -172,3 +172,11 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   `track2/w2-integration`, full gate incl. `gmake report`) running with integration agent
   15b46244. Next: R2 re-tagging; config-v2 continues (plan task 5fd128f0; merge integration into
   `track2/config-v2` before its `ads` task).
+- W3-INT merged (`448ca2f` on `track2/w2-integration`; merges 249af92 … 9fb7e80; full gate green
+  incl. `gmake report` ≈80.9 %, 2067 x5 + help-surface + regex probes, e2e 136 ok / 4 skip both
+  TERM, prove flow set identical); merge-resolution review SHIPS (d8663311).
+- config-v2: plan `946c306`; integration merged into `track2/config-v2` (`42f0ddf`); ads task
+  6ae5b0da running (interface checkpoint next).
+- R2 re-tagging: packet `c271cc4` `R2-packet.md`; branch `track2/r2-retag` off `448ca2f`
+  (worktree `track2-r2`, workspace `wks_6b467568717276aa`); agent 83de1426 (excludes the files
+  config-v2 rewrites). W3 closes after config-v2 + R2 merge.
