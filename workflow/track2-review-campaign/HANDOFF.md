@@ -150,3 +150,12 @@ building); plain file tools only for builds, git, goldens, non-code files. Faste
   RC e87140f1 (parsing / context), RD ad0f3952 (hooks), RE 626d7e1d (config), RF 992a189c
   (help), RG 30ae1ada (providers / env). Then: Terra re-review per batch, merge into
   `track2/w2-integration` with the full gate (incl. `gmake report`), R2 re-tagging, close W3.
+- W3 status 2026-10-11: RA (`5544f05`), RB, RD (`f10a917`) SHIPS. Follow-ups after A28-A31:
+  RC2 (Last_Wins CODE fix + `---invalid` TAG-GAP) worker e87140f1; RG2 (3 test completions)
+  worker 30ae1ada; RE2 (Config restore exception-safe, non-vacuous Terminal_Width, comments)
+  worker 626d7e1d; RF2 (delete With_Help_Hint, untrimmed width helper, positional_args_demo
+  fragility) worker 992a189c. DESIGN `config-v2` (A29): branch `track2/config-v2` off `f0f3743`
+  (worktree `track2-config-v2`, workspace `wks_aaa332786c01628e`), notes `d5c3346`, architecture
+  task (quotidien) 866e6c91-e78f-4dd4-a48f-e3fdc3aa09b8 → HUMAN GATE on the ADR. R2 re-tagging
+  (incl. the 63 blanket llr_12_help.9/.10 tags of `aclida_root_command_tests.adb`) after the W3
+  lines merge.
