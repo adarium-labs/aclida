@@ -8,8 +8,8 @@ amendment of `unified-defaults-config.md` (UNIFIED-DEFAULTS-CONFIG)
 (FUNC-I18N-001..004, the published message inventory)
 **ADR:** ADR-0037 (accepted — human design gate 2026-10-11, A1–A6)
 **Date:** 2026-10-11
-**Status:** Approved for implementation (design gate 2026-10-11: A1–A5 take the recommended
-options of Q1–Q5; A6 extends the scope to `Aclida.Defaults.Help_Styles`, §3.7 / §4.7)
+**Status:** Implemented (2026-10-11; bodies at `b429f7a`, A11 test/docs follow-up) — design gate 2026-10-11: A1–A5 take the recommended
+options of Q1–Q5; A6 extends the scope to `Aclida.Defaults.Help_Styles`, §3.7 / §4.7
 **Feature run state:** `workflow/config-v2/`
 
 > Why a new document rather than an in-place edit: `unified-defaults-config.md`
@@ -643,7 +643,12 @@ commit (trace gate).
 5. `Errors`: drop the three constants and the display cap. `Completion`: drop
    the constant.
 6. `I18n`: `Compose_Identity`. `i18n.md` §4.4 / §4.6 amendment, and `.pot`
-   regeneration (no msgid changes expected; check the diff).
+   regeneration. **Correction (2026-10-11, P13):** the prediction "no msgid
+   changes" was wrong. Making the framework titles, `DEPRECATED`, the built-in
+   descriptions and the annotation envelopes literal call-site strings makes the
+   extractor emit them as real catalogue entries; the `.pot` gains those msgids
+   (and the comment list shrinks to the IR-carried pass-through sites). The
+   regenerated `libs/cli/po/aclida_cli.pot` reflects this.
 7. Help styles (A6): move the type and `Default_Help_Styles` to
    `Aclida.CLI.Help` (13 fields, renamed `Help_Styles`); add
    `Help_Document_IR.Styles`, `Styles_Of`, and `Set_/Get_Help_Styles`, with the

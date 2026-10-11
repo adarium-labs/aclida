@@ -34,6 +34,7 @@ with Aclida.CLI.Help;
 with Aclida.Style;
 with String_Types; use String_Types;
 with Termicap.Capabilities;
+with Termicap.Color;
 
 procedure Help_Styles_Demo_Main is
 
@@ -42,6 +43,8 @@ procedure Help_Styles_Demo_Main is
    package Errors renames Aclida.CLI.Errors;
    package Help renames Aclida.CLI.Help;
    package Root renames Aclida.CLI.Commands.Root_Command;
+
+   use type Termicap.Color.Color_Level;
 
    --  Active detection: stdout capabilities with hyperlink support refined by
    --  one bounded XTVERSION query when the passive result is Likely_Supported.
@@ -52,6 +55,16 @@ procedure Help_Styles_Demo_Main is
    begin
       return To_Latin_1 (Aclida.Style.Render (Style_Value, To_String_Type (Sample), Caps));
    end Rendered;
+
+   --  Format_Error_Color always emits SGR (its documented contract).
+   --  Gate it on the detected capabilities so a piped run stays plain.
+   function Error_Text (Err : Errors.CLI_Error; Styles : Errors.Error_Styles) return String is
+   begin
+      if Caps.Color = Termicap.Color.None then
+         return To_Latin_1 (Errors.Format_Error (Err));
+      end if;
+      return To_Latin_1 (Errors.Format_Error_Color (Err, Styles));
+   end Error_Text;
 
    --  Label column width: "Placeholder_Delimiter:" is 22 chars; pad to 24.
    Label_Width : constant := 24;
@@ -179,13 +192,13 @@ begin
            Valid_Commands => [To_String_Type ("commit"), To_String_Type ("checkout"), To_String_Type ("cherry-pick")]);
    begin
       IO.Put_Line ("Default error palette:");
-      IO.Put_Line (To_Latin_1 (Errors.Format_Error_Color (Err)));
+      IO.Put_Line (Error_Text (Err, Errors.Default_Error_Styles));
 
       Custom.Error_Message := Aclida.Style.New_Style.With_Foreground (Aclida.Style.Bright_Red).With_Bold;
 
       IO.New_Line;
       IO.Put_Line ("After override (Error_Message -> Bright_Red + Bold):");
-      IO.Put_Line (To_Latin_1 (Errors.Format_Error_Color (Err, Custom)));
+      IO.Put_Line (Error_Text (Err, Custom));
    end;
 
    ---------------------------------------------------------------------------

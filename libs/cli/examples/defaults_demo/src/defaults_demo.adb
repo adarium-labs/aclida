@@ -17,9 +17,8 @@
 --      5. Alire-generated compile-time configuration (Aclida_Cli_Config);
 --      6. the Exit_Code constants.
 --
---  There is no Aclida.Defaults.Config record any more: tunable numbers are
---  per-root records, and framework wording is overridden only through the
---  i18n seam (ADR-0037).
+--  Tunable numbers are per-root records; framework wording is overridden
+--  only through the i18n seam (ADR-0037).
 --
 --  Requirements Coverage:
 --    @relation(FUNC-CONF-001) @relation(FUNC-CONF-002)

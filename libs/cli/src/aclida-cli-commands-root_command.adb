@@ -2580,6 +2580,15 @@ package body Aclida.CLI.Commands.Root_Command is
       Document : Aclida.CLI.Help.Help_Document;
       Result   : String_Type;
    begin
+      --  Pipeline-entry seam activation (FUNC-I18N-003): the root's callback
+      --  + effective locale become the process-wide active seam *before* the
+      --  builder bakes framework literals (section titles, usage prefix,
+      --  built-in descriptions) and the annotation templates, so a callback
+      --  can rename them (llr_19_config.5, llr_16_i18n.4).  A null Translator
+      --  installs the identity mapping: the default output stays
+      --  byte-identical (FUNC-I18N-003).
+      --  @relation(FUNC-I18N-003) @relation(llr_19_config.5) @relation(llr_16_i18n.4)
+      Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
       begin
          Aclida.CLI.Help.Builder.Build_Help_Document
            (Root_Cmd   => Root_Cmd,
@@ -2588,11 +2597,6 @@ package body Aclida.CLI.Commands.Root_Command is
             Use_Path   => Use_Path,
             Width      => Width,
             Document   => Document);
-         --  Pipeline-entry seam activation (FUNC-I18N-003): the root's
-         --  callback + effective locale become the process-wide active seam
-         --  (null Translator = identity, byte-identical default).
-         --  @relation(FUNC-I18N-003)
-         Aclida.CLI.I18n.Activate (Root_Cmd.Translator, Get_Locale (Root_Cmd));
          Result := Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd);
       exception
          when others =>
