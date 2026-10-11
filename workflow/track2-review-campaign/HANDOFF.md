@@ -281,3 +281,10 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   near-unfalsifiable non-empty asserts; Test_Set_Per_Command_Mode never reads back; Assert (True)
   routines in group F; 8 env factory `/= null` tests; i18n goldens never vary the seam.
   Requirement gap: `--help` wins over required/repeat validation (no test-verified LLR).
+- R2c-F (A43) and R2c-G (Terra re-review SHIPS) merged → `track2/r2-retag` `c5d8b72`; trace-check
+  21 uncovered (R2-T closes 10 of them). config-v2 prove worker-passed `f0ac76c` (plan `db16d7e`);
+  validate d90ade20 running. R2-T `f0e408c` (cli 2079, 5 backends, trace 1 = shell.32): CODE
+  DEFECT `Split_By_Char ("")` → 0 values vs llr_8_parse.49 (arity.adb:402) — Terra review
+  68705d96 running (incl. caller analysis), then human decision on the defect.
+- R2-T2 (after R2-T merge): llr_17_env.1/.5/.6/.9/.14/.21/.22/.23/.24 need real tests; .15 tag
+  on `aclida_parse_diagnostics_tests.adb:564` at the config-v2-files retag.

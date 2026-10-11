@@ -1028,3 +1028,8 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   relaunched on codeur-pi: prove eb574a62, R2-T bef79e6b, R2c-E e4ce6d93, R2c-F c290af9d,
   R2c-G 5a1f349b (same worktrees; partial uncommitted edits handed over for critical review).
   Terra stays the independent reviewer.
+- A43 (human, 2026-10-11): R2c-F re-review flagged 2 "unit-level" kept tags
+  (`Test_Effective_Root_Default_Resolves_To_Root` → llr_8_parse.33: resolution function only, not
+  the Root_Command setter; `Test_Consistent_Value_Surface` → llr_8_parse.46 / llr_12_help.19: the
+  consistency predicate guarding declaration, not the factory rejection itself). ACCEPTED: a test
+  that asserts one clause the statement states is valid evidence (R2 rule 1); F merged.
