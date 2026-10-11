@@ -124,6 +124,12 @@ package Aclida_Env_Tests is
    procedure Test_Case_Differing_Alias_Same_Value_Is_No_Op (T : in out Env_Test);
 
    --  @relation(FUNC-CE-001)
+   procedure Test_Alias_Conversion_Pipeline_Resolves_Typed_Value (T : in out Env_Test);
+
+   --  @relation(FUNC-CE-001)
+   procedure Test_Alias_Shared_Across_Entity_Categories (T : in out Env_Test);
+
+   --  @relation(FUNC-CE-001)
    procedure Test_Alias_Conflict_Different_Value_Violates_Pre (T : in out Env_Test);
 
    ---------------------------------------------------------------------------

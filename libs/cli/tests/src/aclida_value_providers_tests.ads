@@ -138,6 +138,21 @@ package Aclida_Value_Providers_Tests is
    --  @relation(FUNC-SHELL-003-D)
    procedure Test_Failed_Provider_Does_Not_Abort (T : in out Value_Providers_Test);
 
+   --  @relation(FUNC-SHELL-003-C)
+   procedure Test_CLI_Value_Beats_Provider (T : in out Value_Providers_Test);
+
+   --  @relation(FUNC-SHELL-003-C)
+   procedure Test_Environment_Value_Beats_Provider (T : in out Value_Providers_Test);
+
+   --  @relation(FUNC-SHELL-003-F)
+   procedure Test_Provider_Value_Conversion_Failure_Named (T : in out Value_Providers_Test);
+
+   --  @relation(FUNC-SHELL-003-F)
+   procedure Test_Provider_Value_Validator_Rejection_Named (T : in out Value_Providers_Test);
+
+   --  @relation(FUNC-SHELL-003-F)
+   procedure Test_Provider_Value_Validator_Acceptance (T : in out Value_Providers_Test);
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite;
 
 end Aclida_Value_Providers_Tests;
