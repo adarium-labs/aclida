@@ -6,7 +6,7 @@
 -------------------------------------------------------------------------------
 --
 --  Requirements Verification:
---    @relation(FUNC-VAL-014) @relation(FUNC-VAL-015)
+--    @relation(FUNC-VAL-003) @relation(FUNC-VAL-011)
 
 with AUnit;
 with AUnit.Test_Suites;
