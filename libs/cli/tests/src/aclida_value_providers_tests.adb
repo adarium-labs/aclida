@@ -368,8 +368,7 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Register_Three_Providers (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt  : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"declared-default");
       P1   : aliased Stub_Provider :=
@@ -615,9 +614,9 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_CLI_Value_Beats_Provider (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider with Id => 1, Match_Name => +"token", Canned_Value => +"from-provider", others => <>);
    begin
@@ -629,10 +628,8 @@ package body Aclida_Value_Providers_Tests is
       begin
          Assert (Run.Code = Root.Exit_Success, "the run succeeds");
          Assert
-           (To_Latin_1 (Args.Get_Value (Opt)) = "from-cli",
-            "a command-line value must win over a registered provider");
-         Assert
-           (Args.Get_Value_Source (Opt) = VS.CLI, "the source is CLI, never Configuration_Provider");
+           (To_Latin_1 (Args.Get_Value (Opt)) = "from-cli", "a command-line value must win over a registered provider");
+         Assert (Args.Get_Value_Source (Opt) = VS.CLI, "the source is CLI, never Configuration_Provider");
       end;
    end Test_CLI_Value_Beats_Provider;
 
@@ -641,9 +638,9 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Environment_Value_Beats_Provider (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.3
       pragma Unreferenced (T);
-      R    : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
-      Opt  : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
+      R    : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      Opt  : constant Args.Argument_Access :=
+        String_Args.Create_Option (Long_Name => +"token", Description => +"Auth token");
       P    : aliased Stub_Provider :=
         (VP.Value_Provider with Id => 1, Match_Name => +"token", Canned_Value => +"from-provider", others => <>);
       Code : Root.Exit_Code;
@@ -657,8 +654,7 @@ package body Aclida_Value_Providers_Tests is
 
          Assert (Code = Root.Exit_Success, "the run succeeds");
          Assert
-           (To_Latin_1 (Args.Get_Value (Opt)) = "from-env",
-            "an environment value must win over a registered provider");
+           (To_Latin_1 (Args.Get_Value (Opt)) = "from-env", "an environment value must win over a registered provider");
          Assert
            (Args.Get_Value_Source (Opt) = VS.Environment, "the source is Environment, never Configuration_Provider");
       exception
@@ -676,8 +672,7 @@ package body Aclida_Value_Providers_Tests is
    procedure Test_Provider_Value_Conversion_Failure_Named (T : in out Value_Providers_Test) is
       --@covers llr_20_shell.15
       pragma Unreferenced (T);
-      R   : constant Root.Root_Command_Access :=
-        Root.New_Root_Command (Name => +"app", Description => Empty_String);
+      R   : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => Empty_String);
       Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
       P   : aliased Stub_Provider :=
         (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"not-a-number", others => <>);
@@ -695,6 +690,35 @@ package body Aclida_Value_Providers_Tests is
             "the diagnostic must name the provider as the value source: " & Run.Stderr);
       end;
    end Test_Provider_Value_Conversion_Failure_Named;
+
+   --  llr_20_shell.15: a provider value that coerces successfully but is then
+   --  rejected by a registered validator is a usage error, the handler does
+   --  not run, and the diagnostic names both the provider and the argument.
+   procedure Test_Provider_Value_Validator_Rejection_Named (T : in out Value_Providers_Test) is
+      --@covers llr_20_shell.15
+      pragma Unreferenced (T);
+      R   : constant Root.Root_Command_Access :=
+        Root.New_Root_Command (Name => +"app", Description => Empty_String, Handler => Port_Handler'Access);
+      Opt : constant Args.Argument_Access := Int_Args.Create_Option (Long_Name => +"port", Description => +"A port");
+      P   : aliased Stub_Provider :=
+        (VP.Value_Provider with Id => 1, Match_Name => +"port", Canned_Value => +"12345", others => <>);
+   begin
+      Int_Args.Add_Validator (Opt, Reject_Port_12345'Access);
+      Port_Handler_Runs := 0;
+      Root.Add_Option (R, Opt);
+      Root.Register_Value_Provider (R.all, P'Unchecked_Access);
+      declare
+         Run    : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (R, "");
+         P_Name : constant String := To_Latin_1 (VP.Value_Provider'Class (P).Name);
+      begin
+         Assert
+           (Run.Code = Root.Exit_Usage_Error,
+            "a provider value rejected by a registered validator must be a usage error");
+         Assert (Port_Handler_Runs = 0, "no handler must run after a provider-value validation failure");
+         Assert (Contains (Run.Stderr, P_Name), "the diagnostic must name the provider: " & Run.Stderr);
+         Assert (Contains (Run.Stderr, "port"), "the diagnostic must name the affected argument: " & Run.Stderr);
+      end;
+   end Test_Provider_Value_Validator_Rejection_Named;
 
    --  Positive counterpart of llr_20_shell.15: a valid typed provider value
    --  passes the validator, binds, and the run succeeds with the handler once.
@@ -934,7 +958,9 @@ package body Aclida_Value_Providers_Tests is
            ("Test_Provider_Value_Conversion_Failure_Named", Test_Provider_Value_Conversion_Failure_Named'Access));
       S.Add_Test
         (Caller.Create
-           ("Test_Provider_Value_Validator_Acceptance", Test_Provider_Value_Validator_Acceptance'Access));
+           ("Test_Provider_Value_Validator_Rejection_Named", Test_Provider_Value_Validator_Rejection_Named'Access));
+      S.Add_Test
+        (Caller.Create ("Test_Provider_Value_Validator_Acceptance", Test_Provider_Value_Validator_Acceptance'Access));
 
       --  Declared delimiters on provider elements (FUNC-SHELL-003-F, ADR-0031)
       S.Add_Test

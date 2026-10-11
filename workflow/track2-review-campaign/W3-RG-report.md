@@ -186,3 +186,81 @@ can no longer leak the variable into later tests.
 ### Commit
 
 `test(shell): exercise provider validation acceptance and harden alias/env tests (W3-RG2)`
+
+---
+
+## W3-RG3
+
+Follow-up (human decision A32, 2026-10-11): fix the RG-01 defect — the
+provider source note on the validation-failure path now names the provider.
+Library change authorized for this item only.
+
+### Library diff summary
+
+`libs/cli/src/aclida-cli-commands-root_command.adb`, 47 insertions / 13
+deletions:
+
+- New run-scoped `Run_Provider_Name : array (1 .. Max_Custom_Args) of
+  String_Type` (next to `Run_Conversion_Failed`, ~3341), cleared in
+  `Run_With_Argv` (~5475) like the other per-run state.
+- `Bind_Config_Providers` records the winning provider's `Name` when a
+  `Found` result supplies a value (`Run_Provider_Name (J) := VP.Name
+  (Handle.Ptr.all);`, ~4861).
+- `Add_Source_Note` gains a `Provider_Name : String_Type := Empty_String`
+  parameter (~3385). For `Configuration_Provider`, when a name is known it now
+  emits the **same msgid and wording as the conversion-failure path**
+  (`"the value of '{0}' comes from the configuration provider '{1}'"`, Params
+  `[Display_Name (Arg), Provider_Name]`, ~3408); the old `"…a configuration
+  provider"` wording is kept as the no-name fallback.
+- `Point_At_Argument` (~3468) and `Point_At_Word` (~3620) pass
+  `Run_Provider_Name (J)` to `Add_Source_Note`.
+
+Every other diagnostic is unchanged.
+
+### Red → green
+
+`Test_Provider_Value_Validator_Rejection_Named` (`--@covers llr_20_shell.15`,
+registered in the suite) is committed verbatim. With the library fix reverted
+the suite reported `Total Tests Run: 2062 / Successful: 2061 / Failed
+Assertions: 1`:
+
+```
+FAIL Test_Provider_Value_Validator_Rejection_Named
+    the diagnostic must name the provider: error: port 12345 is not allowed
+  = note: the value of '--port' comes from a configuration provider
+
+    at aclida_value_providers_tests.adb:723
+```
+
+With the fix applied the same suite reports `Total Tests Run: 2062 /
+Successful: 2062 / Failed Assertions: 0 / Unexpected Errors: 0`, and the
+validation-failure diagnostic now reads (provider name + argument name):
+`= note: the value of '--port' comes from the configuration provider 'stub- 1'`.
+
+### msgid change
+
+**No msgid added or removed.** The fix reuses the existing
+`"the value of '{0}' comes from the configuration provider '{1}'"` msgid; the
+old `"the value of '{0}' comes from a configuration provider"` msgid stays as
+the no-name fallback. `libs/cli/po/aclida_cli.pot` was regenerated because the
+added source lines shift every `#:` reference for
+`aclida-cli-commands-root_command.adb`; the diff is **63 lines of `#:`
+references only**, with `0` changed `msgid` / `msgctxt` / `msgstr` lines. The
+`--check` run is clean.
+
+### Gate
+
+| Step | Command | Result |
+|---|---|---|
+| 1a | `cd libs/cli && alr build` | success, 0 compiler messages (no warning/error) |
+| 1b | `cd libs/cli && alr build --release` | success, 0 compiler messages |
+| 2 | `gmake test` | exit 0; 6 suites, `Failed Assertions: 0`, `Unexpected Errors: 0` (cli 2062, docgen 311, style 182, reflow 87, layout 90, terminal 28) |
+| 3 | `libs/cli/tests/scripts/run-all-backends.sh` | exit 0; all five `ok` (standard, wide_string, wide_wide_string, vss, uxstring), 2062 tests each, `Failed Assertions: 0`, `Unexpected Errors: 0` |
+| 4 | `TERM=dumb tools/run_e2e.sh` | exit 0; 28 scenarios, all `ok`, no failure (goldens unchanged) |
+| 5 | `gmake trace-check` | exit 0; `52 file(s): 0 error(s), 0 warning(s)` |
+| 6 | `tools/i18n_extract/scripts/regen_pot.sh --check --no-build` | exit 0; `libs/cli/po/aclida_cli.pot is up to date` |
+| 7 | `gmake format && git diff --exit-code` | clean (see commit note) |
+
+### Commit
+
+`fix(shell): name the provider in the validation-failure source note (W3-RG3)`
