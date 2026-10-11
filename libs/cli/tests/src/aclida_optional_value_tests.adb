@@ -418,7 +418,7 @@ package body Aclida_Optional_Value_Tests is
    --  never captures the following words, even with an arity maximum > 1.
    --  @relation(FUNC-PARSE-029)
    procedure Test_Captures_Following_Words_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.46
+      --@covers none: the routine only queries the Args.Captures_Following_Words declaration property; no bare optional-value occurrence is parsed (llr_8_parse.46)
       pragma Unreferenced (T);
       Tags   : constant Args.Argument_Access := New_Tags;
       Ranged : constant Args.Argument_Access :=

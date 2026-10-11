@@ -207,8 +207,11 @@ Rule applied: **behaviour, not plumbing**; **narrowest true statement**; only
 
 - routines audited: **192**
 - kept: **37**
-- retagged: **127**
-- `none:`: **28**
+- retagged: **126**
+- `none:`: **29**
+
+(The per-file tables above reflect the first pass; the four tags changed by the
+Terra follow-up are listed in the *Follow-up (Terra review)* section.)
 
 ## Review findings
 
@@ -277,3 +280,51 @@ routines of the same file; no statement lost its last test evidence.
 Code re-tag commit: `d24cb099a7fd7594f660ed4756ccb35c20034bbb`
 (`refactor: retag R2c group F option/parsing test routines`).
 This report is committed separately.
+
+## Follow-up (Terra review)
+
+Terra re-sampled 36 group-F routines and found 2 over-broad tags (see
+`R2c-F-review.json`). Both findings, plus 2 further accessor-only routines found
+while re-sweeping, are fixed. Only `--@covers` lines changed.
+
+Sweep: every group-F routine that does **not** run a parse / lexer / completion
+engine / `Root.Run` / splitter / conversion was re-read. Any that cited a
+statement whose text describes that runtime behaviour was retagged.
+
+| file | routine | old | new | reason |
+|---|---|---|---|---|
+| `aclida_optional_value_tests` | `Test_Captures_Following_Words_False` | `llr_8_parse.46` | `none:` | queries only the `Args.Captures_Following_Words` declaration property; no bare optional-value occurrence is parsed |
+| `aclida_option_delimiter_tests` | `Test_Captures_Following_Words` | `llr_8_parse.17 llr_8_parse.31` | `llr_8_parse.17` | declaration word-capture property/state; no parse and no one-word handoff |
+| `aclida_occurrence_policy_tests` | `Test_Is_Repeatable_Follows_Policy` | `llr_20_shell.28 llr_8_parse.33` | `llr_8_parse.33` | reads the `Is_Repeatable` property; never runs the completion engine that `.28` describes |
+| `aclida_option_arity_tests` | `Test_Is_Required_Follows_Declaration` | `llr_8_parse.31 llr_8_parse.36` | `llr_8_parse.36` | reads `Is_Required`; arity-never-mandatory is a declaration property, not a `Run` behaviour |
+
+Accessor-only routines were **kept** on a declaration tag where the cited
+statement literally states the clause the routine checks: factory-default arity
+(`.29`), positional-only optional arity (`llr_8_parse.16`), `Option_Arity`
+(`.30`), Required declaration precondition (`.36`), default-hint precondition
+(`llr_12_help.19`), occurrence-policy declaration/effective resolution (`.33`),
+delimiter declaration and its declaration-time rejections (`.17`), the
+optional-value declaration and its declaration-time rejections (`.45`/`.46`),
+the conflict-strategy API (`.6`), the unknown-parameter mode API (`.9`), and
+decimal help rendering (`llr_9_val.21`).
+
+### Newly uncovered after the follow-up
+
+**None.** `llr_8_parse.46` stays covered by the parse/`Run` optional-value
+tests (`Test_Parser_Bare_Long_Does_Not_Consume`, `Test_Parser_Same_Element_Rule`,
+`Test_AC1_Bare_Occurrence_Binds_Implicit`, `Test_AC4_No_Greedy_Capture`,
+`Test_AC9_Implicit_Value_List`); `llr_20_shell.28` by the four completion tests
+plus `aclida_completion_tests` / `aclida_completion_runtime_tests`;
+`llr_8_parse.31` and `.33` by many other routines.
+
+### Gate (follow-up)
+
+- `cd libs/cli/tests && alr build` — Success, zero errors.
+- `gmake test` — exit 0: cli **2067 run / 2067 ok / 0 failed / 0 unexpected**
+  (unchanged); docgen 311, style 182, reflow 87, common 90, aclida_terminal 28,
+  all 0 failures.
+- `gmake trace-check` — `52 file(s): 11 error(s), 0 warning(s)`, the same 11
+  `E-TRACE-UNCOVERED` statements as `bf625a8`; no new uncovered id, no
+  `E-TRACE-METHOD`.
+
+Final group totals: audited **192**, kept **37**, retagged **126**, `none:` **29**.

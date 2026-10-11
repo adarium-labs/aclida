@@ -521,7 +521,7 @@ package body Aclida_Option_Arity_Tests is
    --  the arity never does.
    --  @relation(FUNC-PARSE-026) @relation(FUNC-PARSE-024)
    procedure Test_Is_Required_Follows_Declaration (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.31 llr_8_parse.36
+      --@covers llr_8_parse.36
       pragma Unreferenced (T);
       Plain    : constant Args.Argument_Access := New_Opt ("plain");
       Wide     : constant Args.Argument_Access := New_Opt ("wide", Arity_In => Ari.At_Least (3));

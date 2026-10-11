@@ -282,7 +282,7 @@ package body Aclida_Occurrence_Policy_Tests is
    --  FUNC-SHELL-014: a further occurrence is legal iff Repeatable or Last_Wins.
    --  @relation(FUNC-SHELL-014) @relation(FUNC-PARSE-025)
    procedure Test_Is_Repeatable_Follows_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_20_shell.28 llr_8_parse.33
+      --@covers llr_8_parse.33
       pragma Unreferenced (T);
       Single_Opt : constant Args.Argument_Access := New_Name (Occ.Single);
       Rep_Opt    : constant Args.Argument_Access := New_Name (Occ.Repeatable);

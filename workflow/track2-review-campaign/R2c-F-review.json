@@ -1,0 +1,91 @@
+{
+  "verdict": "DO NOT SHIP",
+  "sampled": {
+    "count": 36,
+    "changed": 29,
+    "kept": 7,
+    "by_file": {
+      "aclida_option_arity_tests.adb": 9,
+      "aclida_occurrence_policy_tests.adb": 6,
+      "aclida_optional_value_tests.adb": 5,
+      "aclida_option_delimiter_tests.adb": 5,
+      "aclida_conflict_resolution_tests.adb": 4,
+      "aclida_unknown_parameter_tests.adb": 3,
+      "aclida_option_level_binding_tests.adb": 2,
+      "aclida_radix_literal_tests.adb": 2
+    }
+  },
+  "wrong": 2,
+  "rate": "5.56% (2/36)",
+  "a41_rechecks": [
+    {
+      "file": "aclida_option_arity_tests.adb",
+      "line": 244,
+      "routine": "Test_Make_Option_Defaults_Start_Of_Occurrence",
+      "fixed": true,
+      "note": "The former llr_8_parse.30 family tag was removed and replaced by a true none: tag; the routine only inspects AST constructor state."
+    },
+    {
+      "file": "aclida_occurrence_policy_tests.adb",
+      "line": 139,
+      "routine": "Test_Effective_Root_Default_Resolves_To_Root",
+      "fixed": true,
+      "note": "The former llr_8_parse.34 tag was narrowed to llr_8_parse.33; the body checks Root_Default resolution, not second-occurrence rejection."
+    },
+    {
+      "file": "aclida_option_level_binding_tests.adb",
+      "line": 114,
+      "routine": "Test_AC1_AC9_Distinct_Declarations_Bind_Per_Level",
+      "fixed": true,
+      "note": "The former llr_8_parse.40 tag was removed; llr_8_parse.39 precisely covers the asserted per-level/nearest binding."
+    },
+    {
+      "file": "aclida_radix_literal_tests.adb",
+      "line": 255,
+      "routine": "Test_AC10_Help_Stays_Decimal",
+      "fixed": true,
+      "note": "The former llr_9_val.18 tag was replaced by llr_9_val.21, which is the decimal-rendering behaviour actually asserted."
+    }
+  ],
+  "coverage_claims": [
+    {
+      "statement": "llr_8_parse.27",
+      "still_verified_by": "aclida_parse_diagnostics_tests.adb: Test_Unknown_Command",
+      "ok": true
+    },
+    {
+      "statement": "llr_8_parse.28",
+      "still_verified_by": "aclida_parse_diagnostics_tests.adb: Test_Collected_Argument_Warning",
+      "ok": true
+    },
+    {
+      "statement": "llr_8_parse.43",
+      "still_verified_by": "aclida_declaration_checks_tests.adb: Test_AC3_Capacity",
+      "ok": true
+    },
+    {
+      "statement": "llr_8_parse.44",
+      "still_verified_by": "aclida_declaration_checks_tests.adb: Test_AC5_Duplicate_Positional_Rejected",
+      "ok": true
+    }
+  ],
+  "findings": [
+    {
+      "file": "libs/cli/tests/src/aclida_optional_value_tests.adb",
+      "line": 421,
+      "routine": "Test_Captures_Following_Words_False",
+      "tag": "llr_8_parse.46",
+      "class": "OVER-BROAD",
+      "evidence": "The body only queries Args.Captures_Following_Words on declarations (and mutates that declaration property). It never parses a bare optional-value option followed by a word, nor observes that word being handed on. llr_8_parse.46 requires parser binding: implicit values on a bare occurrence and that the following word is never consumed."
+    },
+    {
+      "file": "libs/cli/tests/src/aclida_option_delimiter_tests.adb",
+      "line": 455,
+      "routine": "Test_Captures_Following_Words",
+      "tag": "llr_8_parse.31",
+      "class": "OVER-BROAD",
+      "evidence": "This is an accessor/state test for Captures_Following_Words. It performs no parse and asserts neither variadic consumption of bare tokens nor the one-word handoff that llr_8_parse.31 specifies. llr_8_parse.17 is the applicable declaration-level statement."
+    }
+  ],
+  "summary": "All four applicable Terra A41 findings are fixed, and the four statements completely dropped by group F still have real tests (not merely surviving tags). However, 2 of 36 weighted samples are non-PRECISE, a 5.56% wrong rate above the campaign's 5% ship threshold. The report's blanket claim that every retained/retagged routine was audited honestly is therefore not sustained."
+}

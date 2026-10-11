@@ -452,7 +452,7 @@ package body Aclida_Option_Delimiter_Tests is
    --  Captures_Following_Words, every branch.
    --  @relation(FUNC-PARSE-015) @relation(FUNC-PARSE-024)
    procedure Test_Captures_Following_Words (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.17 llr_8_parse.31
+      --@covers llr_8_parse.17
       pragma Unreferenced (T);
       Single    : constant Args.Argument_Access := New_Plain ("name");
       Multi     : constant Args.Argument_Access := New_Plain ("files", Ari.One_Plus);
