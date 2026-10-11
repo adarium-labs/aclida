@@ -1039,3 +1039,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   library caller. FIX THE CODE: "" splits into one empty value; the R2-T test kept aside enters
   the commit. Done on `track2/r2-t` by the R2-T worker after the P2 re-review, full gate + Terra
   review of the fix diff. (Not chosen: unify the two split implementations; amend the statement.)
+- A45 (human, 2026-10-11): R2-T re-review failed (validator "no identity" check only rejects
+  `name` / `identity`; an `"id"` member would pass). SECOND ATTEMPT with an exact prescription:
+  the `validators` object has exactly one member `"count": 1`; absent object fails cleanly. Done
+  with the A44 Arity fix by the R2-T worker, then a fresh Terra re-review of the diff.
