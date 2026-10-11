@@ -96,6 +96,13 @@ package body Aclida.CLI.I18n is
       return Active_Translator /= null;
    end Active_Translation_Installed;
 
+   --  True when the concatenation Left & Right cannot exceed the underlying
+   --  string-length bound (i.e. when the concatenation precondition holds).
+   --  Keeps Compose_Identity total even at the representational length limit.
+   function Can_Append (Left, Right : String_Type) return Boolean
+   is (Length (Left) <= Natural'Last - Length (Right))
+   with SPARK_Mode => On;
+
    --  Identity composition for a translation callback that overrides only
    --  some msgids and delegates every other request to it (llr_16_i18n.7).
    --  @relation(FUNC-I18N-007)
@@ -113,23 +120,39 @@ package body Aclida.CLI.I18n is
       end if;
 
       --  One pass over the code points.  After a substituted token `{k}` the
-      --  Tok.Last - I characters that follow its brace are passed over.
+      --  Tok.Last - I characters that follow its brace are passed over.  Every
+      --  append is guarded by Can_Append so the underlying concatenation
+      --  length precondition is discharged at each step.
+      --
+      --  Overflow behaviour (practically unreachable here, the request and
+      --  parameter strings come from the small framework message inventory):
+      --  a composition that would exceed Natural'Last is not representable as
+      --  a String_Type, so the function returns the selected template
+      --  unchanged instead of a truncated substitution.  The llr_16_i18n.7
+      --  Post only constrains the no-parameter case, which returns before any
+      --  append, so it holds for this fallback too.
       for I in W'Range loop
          if Skip > 0 then
             Skip := Skip - 1;
-         elsif W (I) = '{' then
-            declare
-               Tok : constant Token_Scan := Scan_Token (W, I);
-            begin
-               if Tok.Found and then Tok.Index < Request.Param_Count then
-                  Result := Result & Request.Params (Tok.Index + 1);
-                  Skip := Tok.Last - I;
-               else
-                  Result := Result & From_Wide_Wide_String ([1 => W (I)]);
-               end if;
-            end;
          else
-            Result := Result & From_Wide_Wide_String ([1 => W (I)]);
+            declare
+               Piece : String_Type := From_Wide_Wide_String ([1 => W (I)]);
+            begin
+               if W (I) = '{' then
+                  declare
+                     Tok : constant Token_Scan := Scan_Token (W, I);
+                  begin
+                     if Tok.Found and then Tok.Index < Request.Param_Count then
+                        Piece := Request.Params (Tok.Index + 1);
+                        Skip := Tok.Last - I;
+                     end if;
+                  end;
+               end if;
+               if not Can_Append (Result, Piece) then
+                  return Template;
+               end if;
+               Result := Result & Piece;
+            end;
          end if;
       end loop;
 

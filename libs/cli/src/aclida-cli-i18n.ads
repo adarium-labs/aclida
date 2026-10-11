@@ -168,7 +168,9 @@ package Aclida.CLI.I18n is
    --  with every `{k}` token whose decimal index k is less than
    --  Request.Param_Count replaced by Request.Params (k + 1) and every other
    --  character — an out-of-range or malformed token included — copied
-   --  verbatim.  Total, with no precondition.
+   --  verbatim.  Total, with no precondition: a composition that would exceed
+   --  the underlying length limit returns the selected template unchanged
+   --  (a defined, non-raising fallback).
    --
    --  @param Request The message to compose (Msgid or plural pick + params)
    --  @return The selected template with in-range {k} tokens substituted

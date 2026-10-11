@@ -80,7 +80,8 @@ is
 
    --  Strip option prefix ("--" or "-") from an option string.  Preserves
    --  String_Type representation end-to-end; no byte-level re-encoding.
-   function Strip_Prefix (Option : String_Type) return String_Type with SPARK_Mode => Off is
+   --  SPARK-provable: only Length / Element / Slice, no third-party call.
+   function Strip_Prefix (Option : String_Type) return String_Type is
       Len : constant Natural := Length (Option);
    begin
       if Len >= 2 and then Element (Option, 1) = '-' and then Element (Option, 2) = '-' then
@@ -93,7 +94,8 @@ is
    end Strip_Prefix;
 
    --  Get prefix ("--" or "-") from an option string; Empty_String otherwise.
-   function Get_Prefix (Option : String_Type) return String_Type with SPARK_Mode => Off is
+   --  SPARK-provable: only Length / Element / To_String_Type, no third-party call.
+   function Get_Prefix (Option : String_Type) return String_Type is
       Len : constant Natural := Length (Option);
    begin
       if Len >= 2 and then Element (Option, 1) = '-' and then Element (Option, 2) = '-' then
@@ -158,14 +160,25 @@ is
    function Distance_Limit (Input : String_Type; Max_Distance : Suggestion_Distance) return Natural
    is (Natural'Min (Max_Distance, Natural'Max (1, To_Wide_Wide_String (Input)'Length / 3)));
 
+   --  Edit-distance computation is the ONLY part of the suggestion engine
+   --  excluded from proof: Edit_Distance and
+   --  Edit_Distance_Case_Insensitive call the third-party
+   --  Distance.Textual.Damerau_Levenshtein generic, whose body lives outside
+   --  this crate's proof scope.  Their declarations stay in SPARK (the
+   --  package spec is SPARK_Mode On) and promise no more than the Natural
+   --  result type, so the proved collectors below assume nothing about the
+   --  returned value.
+
    ---------------------------------------------------------------------------
-   --  Private collection helpers (SPARK_Mode => Off islands)
+   --  Private collection helpers
    --
-   --  The bodies are Off islands (String_Type handling and the distance
-   --  generic); the declarations stay in SPARK so that Suggest_Command /
-   --  Suggest_Option prove their postconditions from the bound on Count
-   --  alone (an entity declared SPARK_Mode => Off is not callable from SPARK
-   --  code).  Both loop over two bounded arrays, hence Always_Terminates.
+   --  The bodies are SPARK (policy filtering, bounded-buffer insertion and
+   --  counting) and prove their Count bound directly; the only excluded call
+   --  is the case-insensitive edit distance
+   --  (Edit_Distance_Case_Insensitive), whose Off body wraps the
+   --  third-party Distance generic with a contract that claims nothing
+   --  beyond the Natural result.  Both loop over two bounded arrays, hence
+   --  Always_Terminates.
    ---------------------------------------------------------------------------
 
    --  Collect the candidates of Valid kept for Input into Buffer, nearest
@@ -194,7 +207,6 @@ is
       Max_Distance : Suggestion_Distance;
       Buffer       : out Suggestion_Buffer;
       Count        : out Natural)
-   with SPARK_Mode => Off
    is
       Distance : Natural;
       Limit    : constant Natural := Distance_Limit (Input, Max_Distance);
@@ -208,6 +220,7 @@ is
          end if;
       end loop;
       for I in Buffer'Range loop
+         pragma Loop_Invariant (Count <= I - Buffer'First);
          if Buffer (I).Distance <= Max_Distance then
             Count := Count + 1;
          end if;
@@ -220,7 +233,6 @@ is
       Max_Distance : Suggestion_Distance;
       Buffer       : out Suggestion_Buffer;
       Count        : out Natural)
-   with SPARK_Mode => Off
    is
       Distance     : Natural;
       Input_Bare   : constant String_Type := Strip_Prefix (Input);
@@ -245,6 +257,7 @@ is
          end;
       end loop;
       for I in Buffer'Range loop
+         pragma Loop_Invariant (Count <= I - Buffer'First);
          if Buffer (I).Distance <= Max_Distance then
             Count := Count + 1;
          end if;
