@@ -255,3 +255,26 @@ API usability findings:
   before any help generation, as the spec requires.
 
 No blocking question. No API workaround was needed.
+
+## IMPLEMENTATION hand-over (2026-10-12) — BLOCKED on nine test-fixture defects
+
+State: all §6 library bodies are written (`b429f7a`); the `.pot` is regenerated with the
+new fixed msgids and the extractor/call-sites comments de-Config-ised (`68d5de5`).
+`libs/cli` builds clean (`alr build`, `alr build --release`); `gmake trace-check-code`
+is clean (52 files, 0 errors); the standard AUnit run is 2113 tests / 2104 pass / 9 fail,
+0 unexpected errors; the same 9 fail on `uxstring` and `wide_wide_string` (no new
+backend-specific failure, so `Compose_Identity` and the literals are portable). The
+standard help-surface probe reports `help_layout=12 B`, `help_styles=1976 B` (both
+`< 8192`). String handling changed (Compose_Identity, fixed literals, extractor), so the
+backend run applies.
+
+The nine failures are frozen-test defects, not library gaps — full evidence in
+`questions.md` Q11: cap test uses a value option where the 30-column expectation needs a
+flag; section-renderer probes target a section the root never emits; the env-title test
+never enables `Show_Option_Env`/registers a standalone env entity; the rename test needs
+build-time seam activation, which breaks the pre-existing occurrence rendered-help tests
+that require build-time identity for arity; the three suggestion-policy tests build
+names with `Natural'Image` (leading space) and expect quote-wrapped `stat1` while the
+unknown-command fallback always emits a `help:` line; and the error-styles
+`Argument_Name` sentinel is unobservable on an `Unknown_Command` error. Implementation
+stopped there per the task escalation rule; docs and e2e were therefore not run.
