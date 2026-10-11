@@ -63,7 +63,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Validation_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : Validation_Result := Validation_Success;
    begin
@@ -72,7 +71,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Validation_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : Validation_Result := Validation_Failure (To_String_Type ("Test error"));
    begin
@@ -81,7 +79,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Aggregate_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate;
    begin
@@ -92,7 +89,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Aggregate_Add_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate;
    begin
@@ -109,7 +105,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Aggregate_To_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Agg_Empty   : Aggregate_Result := Create_Aggregate;
       Agg_Error   : Aggregate_Result := Create_Aggregate;
@@ -127,7 +122,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Get_All_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate;
       Msg : constant String := As_UTF_8 (Get_All_Errors (Create_Aggregate));
@@ -148,7 +142,6 @@ package body Aclida_Validation_Tests is
    --  discriminant is bounded without an index failure.
    procedure Test_Aggregate_Capacity_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate (Max_Errors => 2);
    begin
@@ -206,7 +199,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Empty_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Chain  : Validator_Chain := Create_Chain;
       Result : Aggregate_Result := Create_Aggregate;
@@ -218,7 +210,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Single_Validator (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Chain       : Validator_Chain := Create_Chain;
       Result_OK   : Aggregate_Result := Create_Aggregate;
@@ -236,7 +227,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Multiple_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Chain  : Validator_Chain := Create_Chain;
       Result : Aggregate_Result := Create_Aggregate;
@@ -261,7 +251,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Validate_First_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Chain  : Validator_Chain := Create_Chain;
       Result : Validation_Result;
@@ -283,7 +272,6 @@ package body Aclida_Validation_Tests is
    --  Add_String_Validator overload accepts it directly.
    procedure Test_Parameterized_Validators_In_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Chain  : Validator_Chain := Create_Chain;
       Result : Aggregate_Result := Create_Aggregate;
@@ -305,7 +293,6 @@ package body Aclida_Validation_Tests is
    --  Beyond the chain capacity the dropped validator is observable.
    procedure Test_Chain_Capacity_Truncation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Chain : Validator_Chain := Create_Chain;
    begin
@@ -362,7 +349,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Not_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert (Single_Results.Is_Success (Not_Empty (To_String_Type ("hello"))), "'hello' should not be empty");
@@ -373,7 +359,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Not_Blank (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert (Single_Results.Is_Success (Not_Blank (To_String_Type ("hello"))), "'hello' should not be blank");
@@ -385,7 +370,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Max_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert (Single_Results.Is_Success (Max_Length (To_String_Type ("hi"), 5)), "'hi' should pass max length 5");
@@ -398,7 +382,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Min_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert (Single_Results.Is_Success (Min_Length (To_String_Type ("hello"), 3)), "'hello' should pass min length 3");
@@ -409,7 +392,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Alphanumeric_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert
@@ -427,7 +409,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Letters_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert (Single_Results.Is_Success (Letters_Only (To_String_Type ("Hello"))), "'Hello' should be letters only");
@@ -437,7 +418,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Digits_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert (Single_Results.Is_Success (Digits_Only (To_String_Type ("12345"))), "'12345' should be digits only");
@@ -448,7 +428,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Matches_Pattern (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       --  Literal matching (case-insensitive)
@@ -541,7 +520,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Make_Max_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : constant Parameterized_Validator := Make_Max_Length_Validator (10);
    begin
@@ -552,7 +530,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Make_Min_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : constant Parameterized_Validator := Make_Min_Length_Validator (5);
    begin
@@ -562,7 +539,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Make_Pattern (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.txt"));
    begin
@@ -573,7 +549,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Multiple_Max_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V2 : constant Parameterized_Validator := Make_Max_Length_Validator (20);
       V3 : constant Parameterized_Validator := Make_Max_Length_Validator (30);
@@ -592,7 +567,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Multiple_Min_Length_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V2 : constant Parameterized_Validator := Make_Min_Length_Validator (2);
       V3 : constant Parameterized_Validator := Make_Min_Length_Validator (3);
@@ -607,7 +581,6 @@ package body Aclida_Validation_Tests is
 
    procedure Test_Multiple_Pattern_Validators (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V2 : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.doc"));
       V3 : constant Parameterized_Validator := Make_Pattern_Validator (To_String_Type ("*.pdf"));
@@ -624,7 +597,6 @@ package body Aclida_Validation_Tests is
    --  creating many of them never rewrites an earlier one.
    procedure Test_Five_Max_Length_Validators_Independent (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       V1 : constant Parameterized_Validator := Make_Max_Length_Validator (1);
       V2 : constant Parameterized_Validator := Make_Max_Length_Validator (2);

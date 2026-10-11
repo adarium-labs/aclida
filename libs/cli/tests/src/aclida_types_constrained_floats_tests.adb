@@ -110,7 +110,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -125,7 +125,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.8
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -140,7 +140,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Temp (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: conversion of a valid literal through the constrained float package is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
@@ -150,7 +150,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Parse_Valid_Temp;
 
    procedure Test_Parse_Negative_Temp (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: conversion of a valid literal through the constrained float package is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
@@ -159,7 +159,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Parse_Negative_Temp;
 
    procedure Test_Parse_Invalid_Temp_Out_Of_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
       Temp_Opt     : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
       Parse_Failed : Boolean := False;
@@ -175,7 +175,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Parse_Invalid_Temp_Out_Of_Range;
 
    procedure Test_Parse_Invalid_Temp_Not_Number (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: rejection of a non-numeric literal is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt     : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
       Parse_Failed : Boolean := False;
@@ -190,7 +190,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Parse_Invalid_Temp_Not_Number;
 
    procedure Test_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: multi-value storage on the constrained float package is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
@@ -205,7 +205,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Multiple_Values;
 
    procedure Test_Create_Option_With_Metadata_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: the option metadata-parity surface is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -248,7 +248,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.8
       pragma Unreferenced (T);
       Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
       Temp_Arg : Temp_Args.Argument_Access :=
@@ -261,7 +261,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.8
       pragma Unreferenced (T);
       Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
       Temp_Opt : Temp_Args.Argument_Access :=
@@ -311,7 +311,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Validate_Non_Zero;
 
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
       Prob_Opt : Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
    begin
@@ -324,7 +324,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Custom_Validator_Success;
 
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
       Prob_Opt : Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
       Result   : Validation_Result;
@@ -369,7 +369,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Register_Tests;
 
    procedure Test_Percentage_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.7
       pragma Unreferenced (T);
       Pct_Opt      : Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("percent"));
       Parse_Failed : Boolean;
@@ -404,7 +404,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Percentage_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.21 llr_12_help.5
       pragma Unreferenced (T);
       Desc : constant String_Type := Pct_Args.Range_Description;
    begin
