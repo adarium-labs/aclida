@@ -389,7 +389,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Envelope_Markers_And_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Doc    : constant String_Type := Ser.Serialize_To_JSON (Reg, Cmd.Command_Id (1));
@@ -432,7 +431,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Info_Identity_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg         : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Root_Id     : constant Cmd.Command_Id := Cmd.Command_Id (1);
@@ -508,7 +506,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Command_Field_Mapping (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
@@ -568,7 +565,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Parsing_Modes_Four_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"modes", +"Mode fixture");
@@ -613,7 +609,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Subcommands_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.5
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"ordapp", +"Order fixture");
@@ -672,7 +667,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Exit_Codes_Declaration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"exitapp", +"Exit code fixture");
@@ -748,7 +742,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Category_Emit_All_Or_None (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"catapp", +"Category fixture");
@@ -780,7 +773,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Option_Category_Emit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.7
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"optcat", +"Option category fixture");
@@ -849,7 +841,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Explicit_And_Derived_Env_Names (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"svc", +"Service application");
@@ -902,7 +893,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_No_Binding_Omits_Env_Keys (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.8
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"quiet", +"No env bindings");
@@ -976,7 +966,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Topic_Facet_Namespace (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.10 llr_21_command_ir_json_dump.9
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"nsapp", +"Namespace fixture");
@@ -1009,7 +998,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Unknown_Params_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.10 llr_21_command_ir_json_dump.9
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"unkapp", +"Unknown-params fixture");
@@ -1052,7 +1040,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Unmatched_Registry_Option_Still_Emits (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.10 llr_21_command_ir_json_dump.9
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"d3app", +"D3 fixture");
@@ -1117,7 +1104,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Self_Exclusion_By_Id (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.11
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg      : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"excapp", +"Exclusion fixture");
@@ -1155,7 +1141,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Feed_Count_Contracts (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.11
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg        : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Root_Id    : constant Cmd.Command_Id := Cmd.Command_Id (1);
@@ -1225,7 +1210,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Identity_And_Structural_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Plain   : constant String_Type := To_String_Type ("plain ascii 123 !?/");
       Quoted  : constant String_Type := To_String_Type ("a" & '"' & "b");
@@ -1242,7 +1226,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Control_Char_Escapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       NL  : constant String_Type := To_String_Type ("a" & ASCII.LF & "b");
       Tab : constant String_Type := To_String_Type ("a" & ASCII.HT & "b");
@@ -1262,7 +1245,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Non_Ascii_Normalization (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.12
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       E_Acute : constant String_Type :=
         String_Types.Get_Value (String_Types.From_UTF_8 (Character'Val (16#C3#) & Character'Val (16#A9#)));
@@ -1373,7 +1355,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Structural_Balance_Multiple_Docs (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.13
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg         : constant Cmd.Command_Registry := Make_Two_Command_Reg;
       Root_Id     : constant Cmd.Command_Id := Cmd.Command_Id (1);
@@ -1390,7 +1371,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Golden_Two_Command_Fixture (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.13
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Doc : constant String_Type := Ser.Serialize_To_JSON (Make_Two_Command_Reg, Cmd.Command_Id (1));
    begin
@@ -1404,7 +1384,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Mutation_Changes_Only_Subtree (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.13
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg       : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C    : Cmd.Command := Cmd.Make_Root_Command (+"app", +"Test application");
@@ -1443,7 +1422,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Registry_Only_Equals_Feed_Form (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.13
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg    : constant Cmd.Command_Registry := Make_Minimal_Reg;
       Direct : constant String_Type := Ser.Serialize_To_JSON (Reg, Cmd.Command_Id (1));
@@ -1521,7 +1499,6 @@ package body Aclida_Command_Serialization_Tests is
    --  registration through Run.  RED until Phase 6 lands the body.
    procedure Test_Run_Dump_Registry_Exits_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"e2eapp", Description => +"E2E dump app");
@@ -1533,7 +1510,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Dump_Builtin_Hidden_Out_Of_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"helpapp", Description => +"Help exclusion app");
@@ -1578,7 +1554,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Dump_Not_In_Completions (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C   : Cmd.Command := Cmd.Make_Root_Command (+"myapp", +"Test application");
@@ -1605,7 +1580,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Minimal_Dump_Omits_Empty_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       --  Root-only registry with an empty description: every optional facet
       --  is unset, so the document is the envelope, info and the root name.
@@ -1795,7 +1769,6 @@ package body Aclida_Command_Serialization_Tests is
    --  Its arity stays the per-occurrence arity (minimum >= 1).
    procedure Test_Optional_Value_Holder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.21
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Implicits : String_Args.Value_Vector := String_Args.Value_Vectors.Empty_Vector;
    begin
@@ -1840,7 +1813,6 @@ package body Aclida_Command_Serialization_Tests is
    --  more than one), x-aclida-word-capture "variadic" (only Variadic).
    procedure Test_Delimiter_And_Word_Capture_Holder (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.21
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Tag    : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -1888,7 +1860,6 @@ package body Aclida_Command_Serialization_Tests is
    --  x-aclida-implicit-value.
    procedure Test_Holder_Member_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.21
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Vtag  : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -1929,7 +1900,6 @@ package body Aclida_Command_Serialization_Tests is
    --  and never together with x-aclida-default.
    procedure Test_Option_Default_Hint_Member (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.21
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Source : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -1969,7 +1939,6 @@ package body Aclida_Command_Serialization_Tests is
    --  carries no hint member.
    procedure Test_Environment_Entity_Default_Hint (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.21
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"vsenv", +"Environment fixture");
@@ -2019,7 +1988,6 @@ package body Aclida_Command_Serialization_Tests is
    --  default hint included.
    procedure Test_Positional_Carries_No_Surface_Members (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.21
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Input_Pos : constant Args.Argument_Access :=
         String_Args.Create_Argument
@@ -2046,7 +2014,6 @@ package body Aclida_Command_Serialization_Tests is
    --  is the real per-occurrence minimum (previously hard-coded to 1).
    procedure Test_Holder_Real_Minimum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.21
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Pair      : constant Args.Argument_Access :=
         String_Args.Create_Option
@@ -2174,7 +2141,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Positional_Declared_Maximum (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Few  : constant Args.Argument_Access :=
         String_Args.Create_Argument
@@ -2205,7 +2171,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Positional_Never_An_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App      : constant Root.Root_Command_Access := Root.New_Root_Command (+"posapp", +"Positional fixture");
       Conv     : Cmd.Command := Cmd.Make_Command (+"conv", +"Convert");
@@ -2229,7 +2194,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Builtin_Version_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := Root.New_Root_Command (+"verapp", +"Version fixture");
    begin
@@ -2270,7 +2234,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Allowed_With_Details (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Shade : constant Args.Argument_Access :=
         Shade_Enums.Create_Option (Long_Name => +"shade", Description => +"Shade");
@@ -2294,7 +2257,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Positional_Env_In_Rollup (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Target : constant Args.Argument_Access :=
         String_Args.Create_Argument
@@ -2307,7 +2269,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Negative_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : Cmd.Command := Cmd.Make_Root_Command (+"negapp", +"Negative exit code fixture");
@@ -2326,7 +2287,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Hidden_Flag_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Quiet : constant Args.Argument_Access :=
         Args.Argument_Access
@@ -2345,7 +2305,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Environments_On_Root_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"envapp", +"Environment fixture");
@@ -2380,7 +2339,6 @@ package body Aclida_Command_Serialization_Tests is
 
    procedure Test_Command_Own_Category (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_21_command_ir_json_dump.18
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Reg     : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_C  : constant Cmd.Command := Cmd.Make_Root_Command (+"catapp", +"Category fixture");

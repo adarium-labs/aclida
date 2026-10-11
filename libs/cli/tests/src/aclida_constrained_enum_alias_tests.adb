@@ -107,7 +107,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    procedure Test_Add_Alias_For_Does_Not_Raise (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_NOOP");
       Raised : Boolean := False;
@@ -123,7 +122,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    procedure Test_Single_Alias_Resolved_In_Parse (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_SINGLE");
    begin
@@ -135,7 +133,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    procedure Test_Multiple_Aliases_For_Same_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity_1 : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_MULTI_1");
       Entity_2 : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_MULTI_2");
@@ -156,7 +153,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    procedure Test_Alias_Lookup_Is_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_CASE");
    begin
@@ -170,7 +166,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    procedure Test_Canonical_Image_Still_Resolves_With_Alias_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_CANONICAL");
    begin
@@ -183,7 +178,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    procedure Test_Alias_Does_Not_Leak_Into_Other_Instantiation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity_A : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"LEAK_A");
       Entity_B : constant Args.Argument_Access := Enum_B.Create_Environment_Variable (Name => +"LEAK_B");
@@ -205,7 +199,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    procedure Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"BOOL_CUSTOM_ALIAS");
    begin
@@ -218,7 +211,6 @@ package body Aclida_Constrained_Enum_Alias_Tests is
 
    procedure Test_Env_Var_Entity_Participates_In_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_11_constrained_enumerations.1 llr_11_constrained_enumerations.2 llr_11_constrained_enumerations.3 llr_11_constrained_enumerations.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"ALIAS_ENV_ENTITY");
    begin

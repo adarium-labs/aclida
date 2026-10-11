@@ -272,7 +272,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Parse_Resolve_Execute (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Engine      : Exe.Execution_Engine := Exe.Create_Engine;
@@ -308,7 +307,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Full_Pipeline_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Engine      : Exe.Execution_Engine := Exe.Create_Engine;
@@ -366,7 +364,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Full_Pipeline_With_Args (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Engine      : Exe.Execution_Engine := Exe.Create_Engine;
@@ -408,7 +405,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Pipeline_Error_Propagation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -465,7 +461,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Single_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -488,7 +483,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Two_Level_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -511,7 +505,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Subcommand_With_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -527,7 +520,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Subcommand_Alias_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -550,7 +542,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Unknown_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry    : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res   : Par.Parse_Result;
@@ -614,7 +605,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Short_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-p 8080"));
    begin
@@ -624,7 +614,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Long_Option_With_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--port 8080"));
    begin
@@ -633,7 +622,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Boolean_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose --daemon"));
    begin
@@ -642,7 +630,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Combined_Short_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-vd"));
    begin
@@ -651,7 +638,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Option_With_Equals_Sign (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--port=8080"));
    begin
@@ -660,7 +646,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Multiple_Same_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--file a.txt --file b.txt"));
    begin
@@ -706,7 +691,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Direct_Mode_No_Subcommand (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id  : Cmd.Command_Id;
@@ -727,7 +711,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Hybrid_Mode_Subcommand_Priority (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id  : Cmd.Command_Id;
@@ -759,7 +742,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Hybrid_Mode_Arg_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root_Id  : Cmd.Command_Id;
@@ -782,7 +764,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Normal_Mode_Strict_Resolution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry  : constant Cmd.Command_Registry := Create_Integration_Registry;
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("notacommand"));
@@ -843,7 +824,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Valid_Commands : constant Sug.String_Array :=
         [1 => To_String_Type ("serve"), 2 => To_String_Type ("config"), 3 => To_String_Type ("help")];
@@ -858,7 +838,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Valid_Options : constant Sug.String_Array :=
         [1 => To_String_Type ("--port"), 2 => To_String_Type ("--daemon"), 3 => To_String_Type ("--output")];
@@ -871,7 +850,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Error     : constant Err.CLI_Error := Err.Missing_Required_Error (To_String_Type ("--output"), True);
       Formatted : constant String := As_UTF_8 (Err.Format_Error (Error));
@@ -888,7 +866,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Validation_Error_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result :=
         Val.Validation_Failure (To_String_Type ("Port must be between 1 and 65_535"));
@@ -902,7 +879,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Error_Color_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Error   : constant Err.CLI_Error :=
         Err.Make_Error
@@ -918,7 +894,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Error_Context_Information (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Error     : constant Err.CLI_Error :=
         Err.Make_Error
@@ -969,7 +944,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Validator_Chain_Integration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Chain : Val.Validator_Chain := Val.Create_Chain;
    begin
@@ -995,7 +969,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Multiple_Validation_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Chain : Val.Validator_Chain := Val.Create_Chain;
    begin
@@ -1013,7 +986,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Pattern_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       --  Test pattern with wildcard
@@ -1035,7 +1007,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Length_Validation (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       --  Test max length
@@ -1102,7 +1073,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Pre_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exe.Execution_Engine := Exe.Create_Engine;
       Ctx_Obj : Ctx.Execution_Context;
@@ -1133,7 +1103,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Post_Hook_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exe.Execution_Engine := Exe.Create_Engine;
       Ctx_Obj : Ctx.Execution_Context;
@@ -1163,7 +1132,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Hook_Execution_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exe.Execution_Engine := Exe.Create_Engine;
       Ctx_Obj : Ctx.Execution_Context;
@@ -1198,7 +1166,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Middleware_Execution (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exe.Execution_Engine := Exe.Create_Engine;
       Ctx_Obj : Ctx.Execution_Context;
@@ -1228,7 +1195,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Global_Hook_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exe.Execution_Engine := Exe.Create_Engine;
       Ctx_Obj : Ctx.Execution_Context;
@@ -1301,7 +1267,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Empty_Input (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (Empty_String);
    begin
@@ -1311,7 +1276,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Only_Options (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--verbose --debug"));
    begin
@@ -1320,7 +1284,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Double_Dash_Delimiter (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("-- --not-an-option file.txt"));
    begin
@@ -1330,7 +1293,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Very_Long_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Long_Str  : constant String (1 .. 500) := [others => 'x'];
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type (String'("--value ") & Long_Str));
@@ -1340,7 +1302,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Special_Characters_In_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--path /usr/local/bin"));
    begin
@@ -1349,7 +1310,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Stdio_Marker (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("- file.txt"));
    begin
@@ -1358,7 +1318,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Quoted_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Parse_Res : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("--message ""hello world"""));
    begin
@@ -1405,7 +1364,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Lexer_All_Token_Types (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Result : Lex.Tokenize_Result;
    begin
@@ -1457,7 +1415,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Context_All_Accessors (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Ctx_Obj : Ctx.Execution_Context := Ctx.Create_Context;
    begin
@@ -1473,7 +1430,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Registry_Edge_Cases (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
    begin
@@ -1485,7 +1441,6 @@ package body Aclida_Integration_Tests is
 
    procedure Test_Execution_All_Statuses (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.3
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Engine  : Exe.Execution_Engine := Exe.Create_Engine;
       Ctx_Obj : Ctx.Execution_Context;

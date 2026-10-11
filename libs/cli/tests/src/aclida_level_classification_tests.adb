@@ -94,7 +94,6 @@ package body Aclida_Level_Classification_Tests is
    --  FUNC-PARSE-027 AC15: a sub-command's value-taking --version
    procedure Test_Sub_Command_Version_Option (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App        : constant Root.Root_Command_Access := New_Plain_App;
       Install_Id : constant Cmd.Command_Id := Add_Sub (App, "install", Sub_Handler'Access);
@@ -132,7 +131,6 @@ package body Aclida_Level_Classification_Tests is
    --  FUNC-PARSE-027 AC14 (unchanged): the built-in at a sub-command level
    procedure Test_Builtin_Version_At_Sub_Level (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -146,7 +144,6 @@ package body Aclida_Level_Classification_Tests is
    --  FUNC-PARSE-027 AC16: a root flag -x and a sub-command option -x
    procedure Test_Short_Spelling_Two_Shapes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -177,7 +174,6 @@ package body Aclida_Level_Classification_Tests is
    --  sub-command words first; "--" passes the word as a value
    procedure Test_Direct_Mode_Sub_Command_Word (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_Plain_App;
       Name : constant Args.Argument_Access := New_Pos ("name");
@@ -212,7 +208,6 @@ package body Aclida_Level_Classification_Tests is
    --  FUNC-DIAG-001: argv locations of the tokens
    procedure Test_Token_Locations (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Defs   : constant Lex.Lexer_Option_Def_Array :=
         [(Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True)];
@@ -233,7 +228,6 @@ package body Aclida_Level_Classification_Tests is
    --  Levels: a token records the level of its element
    procedure Test_Token_Levels (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.1
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Defs   : constant Lex.Leveled_Option_Def_Array :=
         [(Def => (Short_Name => 'x', Requires_Value => False), Level => 0, Inherited => True),

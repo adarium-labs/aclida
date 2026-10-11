@@ -135,7 +135,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-003 AC1-3
    procedure Test_Quote_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       TAB : constant Character := Ada.Characters.Latin_1.HT;
    begin
@@ -150,7 +149,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-002 AC1
    procedure Test_Repeat_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
    begin
       Assert_Text (Plain_Text (Render.Render (Repeat_Diagnostic)), REPEAT_BLOCK, "repeat block");
@@ -159,7 +157,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-002 AC2: the same characters with SGR sequences
    procedure Test_Repeat_Block_Color (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Red_Bold    : constant String := ESC & "[1;31m";
       Dim         : constant String := ESC & "[2m";
@@ -223,7 +220,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  and suggested values green, a quoted name bold; the quotes plain
    procedure Test_Highlight_Roles (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Red_Bold    : constant String := ESC & "[1;31m";
       Dim         : constant String := ESC & "[2m";
@@ -308,7 +304,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-002 AC3: no span, no command line
    procedure Test_No_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       D : Diag.Diagnostic := Diag.Error ("invalid-env-value", Text ("value 'bogus' is not allowed"));
    begin
@@ -329,7 +324,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-005: an insertion point after the command path
    procedure Test_Insertion (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       D : Diag.Diagnostic := Diag.Error ("missing-required-option", Text ("the option '--age' is required"));
    begin
@@ -351,7 +345,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  A character range inside one token (--port=abc: the value only)
    procedure Test_Range_In_Token (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       D : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value 'abc' is not an integer"));
    begin
@@ -380,7 +373,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-003 AC1: a span covers the quoted form
    procedure Test_Quoted_Span (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       D    : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value 'a b' is not an integer"));
       Args : Diag.String_List := Argv ("app --count");
@@ -404,7 +396,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  Three labels: one inline, two hanging (rustc order)
    procedure Test_Three_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       D : Diag.Diagnostic := Diag.Error ("constraint-exclusive", Text ("options cannot be used together"));
    begin
@@ -436,7 +427,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-004 AC1: gaps between far spans become an ellipsis
    procedure Test_Long_Line_Gaps (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       D    : Diag.Diagnostic := Diag.Error ("repeated-option", Text ("option '--x' cannot be used more than once"));
       Args : Diag.String_List := Argv ("app --x 1");
@@ -471,7 +461,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-004 AC2-3: one long token, a window centred on the span
    procedure Test_Long_Token_Window (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       D      : Diag.Diagnostic := Diag.Error ("invalid-value", Text ("value is too long"));
       Args   : Diag.String_List := Argv ("app --name");
@@ -512,7 +501,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-006: blocks separated by one empty line
    procedure Test_Render_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       List : Diag.Diagnostic_List;
       A    : Diag.Diagnostic := Diag.Error ("a", Text ("first problem"));
@@ -530,7 +518,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-006: sort by primary token, span-less last, stable
    procedure Test_Sort_By_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       List : Diag.Diagnostic_List;
 
@@ -564,7 +551,6 @@ package body Aclida_Diagnostics_Rendering_Tests is
    --  FUNC-DIAG-001 AC2: the value keeps msgid, context and parameters
    procedure Test_Translated_Text_Data (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_15_diagnostics.4 llr_15_diagnostics.6
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       M : constant Diag.Translated_Text :=
         Calls.Tr_Text
