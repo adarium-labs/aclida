@@ -209,7 +209,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Reset_Descriptions_Clears_All (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.5
+      --@covers none: the Reset_Descriptions test-isolation helper is not governed by a test-verified LLR
       pragma Unreferenced (T);
    begin
       Log_Enums.Set_Value_Description (Debug, +"d");
@@ -285,7 +285,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Detailed_Empty_When_No_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.7
+      --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is rendered
       pragma Unreferenced (T);
       Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
       Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Entity.all);
@@ -303,7 +303,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Detailed_Non_Empty_Labels_And_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.7
+      --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is rendered
       pragma Unreferenced (T);
       use type Args.Allowed_Value_Detail_Vectors.Extended_Index;
       Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");

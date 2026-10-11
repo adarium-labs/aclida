@@ -1,0 +1,157 @@
+{
+  "verdict": "DO NOT SHIP",
+  "findings": [
+    {
+      "id": "R2BC-001",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_typed_env_vars_tests.adb",
+      "line": 821,
+      "summary": "Variadic direct-add test is wrongly tagged as evidence for llr_17_env.16 and llr_17_env.17.",
+      "evidence": "Test_Variadic_Int_Accepts_Multiple_Values calls Add_Value_From_String three times and checks stored values. It never calls or exercises Decode_Multi_Value, any delimiter, binding, or Validate_Arity. The worker explicitly acknowledges this in R2b-C-report.md:74-79 but retains both tags solely to preserve coverage.",
+      "suggested_fix": "Replace the tag with --@covers none: direct value accumulation does not exercise binding-time multi-value decoding, delimiter handling, or arity validation. Report llr_17_env.16 and llr_17_env.17 as uncovered test gaps until appropriate binding tests exist."
+    },
+    {
+      "id": "R2BC-002",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_typed_env_vars_tests.adb",
+      "line": 689,
+      "summary": "Presence-mode setup routines are wrongly tagged as llr_17_env.12/.13 evidence.",
+      "evidence": "Test_Bool_Presence_Mode_Is_Presence_Type only checks the concrete type. Test_Presence_Means_True_Stored and Test_Presence_Means_False_Stored only round-trip the constructor flag. None binds an environment value, synthesises true/false, tests Allow_Empty_Env, or checks the normal conversion pipeline required by llr_17_env.12/.13. The report admits this at lines 80-83.",
+      "suggested_fix": "Use --@covers llr_17_env.10 only if the declaration-mode selection is accepted as verified by the type test; use --@covers none for the flag-storage tests. Mark llr_17_env.12 and llr_17_env.13 uncovered until binding-pipeline tests are added."
+    },
+    {
+      "id": "R2BC-003",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_typed_env_vars_tests.adb",
+      "line": 973,
+      "summary": "Sensitive factory flag test is wrongly tagged as llr_17_env.25 evidence.",
+      "evidence": "Test_Sensitive_True_Via_Factory asserts only Is_Sensitive after factory construction. llr_17_env.25 requires that the raw string is not retained beyond conversion and is neither cached nor logged. The report explicitly concedes this at lines 84-87.",
+      "suggested_fix": "Replace with --@covers none: sensitive-flag construction does not verify raw-value retention or logging. Record llr_17_env.25 as a test coverage gap."
+    },
+    {
+      "id": "R2BC-004",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_types_constrained_enumerations_tests.adb",
+      "line": 252,
+      "summary": "Enumeration default-collection constructor tests are wrongly tagged llr_9_val.8.",
+      "evidence": "Test_Create_Argument_Default_Collection and Test_Create_Option_Default_Collection assert immediate constructor state and stored collection values. They do not perform parsing with an absent explicit user value, which is the application behavior in llr_9_val.8. The worker labels this merely the 'closest available' mapping in R2b-C-report.md:96-99 and 224-225.",
+      "suggested_fix": "Use --@covers none with a constructor-storage rationale, and report llr_9_val.8 uncovered unless an end-to-end/default-resolution test verifies application when no explicit value is supplied."
+    },
+    {
+      "id": "R2BC-005",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_types_constrained_integers_tests.adb",
+      "line": 252,
+      "summary": "Integer default-collection constructor tests are wrongly tagged llr_9_val.8.",
+      "evidence": "Both Test_Create_Argument_Default_Collection and Test_Create_Option_Default_Collection inspect values immediately after construction; neither verifies default application in the absence of user input. Report table rows 242-243 identify the same admitted 'closest' mapping.",
+      "suggested_fix": "Change both to specific --@covers none tags and report llr_9_val.8 uncovered unless separate resolution tests exist."
+    },
+    {
+      "id": "R2BC-006",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_types_constrained_modular_tests.adb",
+      "line": 269,
+      "summary": "Modular default-collection constructor tests are wrongly tagged llr_9_val.8.",
+      "evidence": "The two routines inspect factory-created default vectors, not the specified behavior of applying a default when no explicit input is supplied. Report table rows 275-276 document the same intentional closest-match retagging.",
+      "suggested_fix": "Use --@covers none for both routines and leave llr_9_val.8 uncovered pending suitable resolution tests."
+    },
+    {
+      "id": "R2BC-007",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_types_constrained_floats_tests.adb",
+      "line": 250,
+      "summary": "Float default-collection constructor tests are wrongly tagged llr_9_val.8.",
+      "evidence": "The routines prove only that factory defaults are accessible immediately, not that defaults are applied when explicit input is omitted. Report table rows 289-290 calls this the closest available statement.",
+      "suggested_fix": "Replace both tags with specific none reasons and disclose the llr_9_val.8 coverage gap."
+    },
+    {
+      "id": "R2BC-008",
+      "severity": "P1",
+      "file": "libs/cli/tests/src/aclida_types_constrained_fixed_point_tests.adb",
+      "line": 255,
+      "summary": "Fixed-point default-collection constructor tests are wrongly tagged llr_9_val.8.",
+      "evidence": "The routines assert factory state only, rather than the no-explicit-user-value behavior required by llr_9_val.8. Report table rows 302-303 identifies the same closest-match rationale.",
+      "suggested_fix": "Use --@covers none for both routines and report llr_9_val.8 uncovered unless a parser/default-resolution routine actually verifies it."
+    },
+    {
+      "id": "R2BC-009",
+      "severity": "P2",
+      "file": "libs/cli/tests/src/aclida_types_constrained_enumerations_tests.adb",
+      "line": 423,
+      "summary": "Parsing/configuration tests are tagged as help-output evidence.",
+      "evidence": "Test_Prefix_And_Suffix_Are_Removed, Test_Separator_Is_Configurable, and Test_Explicit_Value_Representation_Is_Used are tagged llr_12_help.5 while their stated assertions test parsing and representation configuration. llr_12_help.5 requires allowed values, bounds, or a type placeholder in help output.",
+      "suggested_fix": "Retag these routines with specific none reasons unless a relevant test-verified enumeration parsing LLR applies; do not use a help-rendering requirement for parser configuration."
+    }
+  ],
+  "checks": [
+    {
+      "check": "Diff scope and comment-only source changes",
+      "result": "PASS",
+      "evidence": "The 13 changed Ada test files contain only added/removed Ada comment/tag lines; the separate added report is documentation. No changed non-comment source line was found in git diff 562528f..HEAD."
+    },
+    {
+      "check": "At least 30 routines sampled across all 13 requested files",
+      "result": "FAIL",
+      "evidence": "39 routines were sampled across all 13 files. 17 are wrong or too broad (43.6%), exceeding the 10% DO NOT SHIP threshold."
+    },
+    {
+      "check": "Suspicious uniformity / banner-copying",
+      "result": "FAIL",
+      "evidence": "The inherited suite-banner sets were removed, so there is no literal banner set copied onto every routine. However, the five constrained-type suites repeat the same knowingly 'closest' llr_9_val.8 mapping for constructor/default-collection tests, and the report confirms this was intentional. This is systematic non-evidence retagging, not acceptable per-routine narrowing."
+    },
+    {
+      "check": "Worker's retained weak evidence",
+      "result": "FAIL",
+      "evidence": "The report expressly retains wrong tags to avoid losing final test nodes: llr_17_env.16/.17, llr_17_env.12/.13, llr_17_env.25, and llr_9_val.8. A last-node concern cannot make a routine evidence for behavior it does not execute."
+    },
+    {
+      "check": "LLRs gained and none lost",
+      "result": "FAIL",
+      "evidence": "The report's mechanical tag census is plausible: it states 13 gained routine-level nodes and zero lost test nodes. But several retained nodes are false evidence, so the substantive claim that no test-verified requirement was lost is not valid under A35. The honest result is uncovered gaps for llr_17_env.12, .13, .16, .17, .25 and llr_9_val.8 where no other genuine test exists."
+    },
+    {
+      "check": "Gate claims",
+      "result": "PLAUSIBLE BUT NOT SUFFICIENT",
+      "evidence": "Comment-only edits make the claimed gmake test and trace-check outcomes plausible. They validate syntax/tag inventory, not semantic correctness of a --@covers relationship; trace-check passing cannot override knowingly false evidence."
+    }
+  ],
+  "sample": [
+    {"file":"aclida_typed_env_vars_tests.adb","routine":"Test_Int_Env_Var_Is_Environment_Variable_Class","tag":"llr_17_env.2","verdict":"precise"},
+    {"file":"aclida_typed_env_vars_tests.adb","routine":"Test_Bool_Presence_Mode_Is_Presence_Type","tag":"llr_17_env.12","verdict":"wrong"},
+    {"file":"aclida_typed_env_vars_tests.adb","routine":"Test_Presence_Means_True_Stored","tag":"llr_17_env.13","verdict":"wrong"},
+    {"file":"aclida_typed_env_vars_tests.adb","routine":"Test_Presence_Means_False_Stored","tag":"llr_17_env.13","verdict":"wrong"},
+    {"file":"aclida_typed_env_vars_tests.adb","routine":"Test_Variadic_Int_Accepts_Multiple_Values","tag":"llr_17_env.16 llr_17_env.17","verdict":"wrong"},
+    {"file":"aclida_typed_env_vars_tests.adb","routine":"Test_Sensitive_True_Via_Factory","tag":"llr_17_env.25","verdict":"wrong"},
+    {"file":"aclida_validation_tests.adb","routine":"Test_Matches_Pattern","tag":"llr_9_val.7","verdict":"precise"},
+    {"file":"aclida_validation_tests.adb","routine":"Test_Application_Effect_Compiles_And_Evaluates","tag":"llr_9_val.15","verdict":"precise"},
+    {"file":"aclida_typed_constraints_tests.adb","routine":"Test_Create_In_Range","tag":"llr_9_val.12","verdict":"precise"},
+    {"file":"aclida_typed_constraints_tests.adb","routine":"Test_Enum_Condition_Uses_Custom_Representation","tag":"llr_9_val.12","verdict":"precise"},
+    {"file":"aclida_types_constrained_enumerations_tests.adb","routine":"Test_Parse_Case_Insensitive","tag":"llr_11_constrained_enumerations.2","verdict":"precise"},
+    {"file":"aclida_types_constrained_enumerations_tests.adb","routine":"Test_Create_Argument_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_types_constrained_enumerations_tests.adb","routine":"Test_Create_Option_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_types_constrained_enumerations_tests.adb","routine":"Test_Separator_Is_Configurable","tag":"llr_12_help.5","verdict":"wrong"},
+    {"file":"aclida_types_constrained_enumerations_tests.adb","routine":"Test_Valid_Values_Description","tag":"llr_12_help.5","verdict":"too broad"},
+    {"file":"aclida_types_constrained_integers_tests.adb","routine":"Test_Parse_Invalid_Port_Out_Of_Range","tag":"llr_9_val.7","verdict":"precise"},
+    {"file":"aclida_types_constrained_integers_tests.adb","routine":"Test_Create_Argument_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_types_constrained_integers_tests.adb","routine":"Test_Create_Option_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_types_constrained_modular_tests.adb","routine":"Test_Parse_Invalid_Hash_Too_Large","tag":"llr_9_val.7","verdict":"precise"},
+    {"file":"aclida_types_constrained_modular_tests.adb","routine":"Test_Create_Argument_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_types_constrained_modular_tests.adb","routine":"Test_Create_Option_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_types_constrained_floats_tests.adb","routine":"Test_Parse_Invalid_Temp_Out_Of_Range","tag":"llr_9_val.7","verdict":"precise"},
+    {"file":"aclida_types_constrained_floats_tests.adb","routine":"Test_Create_Argument_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+       {"file":"aclida_types_constrained_floats_tests.adb","routine":"Test_Create_Option_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_types_constrained_fixed_point_tests.adb","routine":"Test_Parse_Invalid_Currency_Out_Of_Range","tag":"llr_9_val.7","verdict":"precise"},
+    {"file":"aclida_types_constrained_fixed_point_tests.adb","routine":"Test_Create_Argument_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_types_constrained_fixed_point_tests.adb","routine":"Test_Create_Option_Default_Collection","tag":"llr_9_val.8","verdict":"wrong"},
+    {"file":"aclida_constraint_introspection_tests.adb","routine":"Test_Exactly_One_Two","tag":"llr_9_val.3","verdict":"precise"},
+    {"file":"aclida_constraint_introspection_tests.adb","routine":"Test_Composed_Typed_Rule","tag":"llr_9_val.13 llr_9_val.15","verdict":"precise"},
+    {"file":"aclida_constraint_diagnostics_tests.adb","routine":"Test_Default_Not_Present","tag":"llr_9_val.4 llr_15_diagnostics.7","verdict":"precise"},
+    {"file":"aclida_constraint_diagnostics_tests.adb","routine":"Test_Fatal_Short_Circuits","tag":"llr_9_val.17","verdict":"precise"},
+    {"file":"aclida_constrained_enum_description_tests.adb","routine":"Test_Set_Then_Description_Of_Returns_Exact","tag":"llr_11_constrained_enumerations.5","verdict":"precise"},
+    {"file":"aclida_constrained_enum_description_tests.adb","routine":"Test_Description_Is_Display_Only","tag":"llr_11_constrained_enumerations.8","verdict":"precise"},
+    {"file":"aclida_constrained_enum_alias_tests.adb","routine":"Test_Alias_Lookup_Is_Case_Insensitive","tag":"llr_11_constrained_enumerations.1","verdict":"precise"},
+    {"file":"aclida_constrained_enum_alias_tests.adb","routine":"Test_Env_Var_Entity_Participates_In_Alias_Resolution","tag":"llr_11_constrained_enumerations.4","verdict":"precise"},
+    {"file":"aclida_enum_description_help_tests.adb","routine":"Test_Descriptions_Appear_In_Pipeline_Help","tag":"llr_11_constrained_enumerations.7","verdict":"precise"},
+    {"file":"aclida_enum_description_help_tests.adb","routine":"Test_No_Descriptions_Single_Line_Fallback","tag":"llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7","verdict":"precise"}
+  ]
+}

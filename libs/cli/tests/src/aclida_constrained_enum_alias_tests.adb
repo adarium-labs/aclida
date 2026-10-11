@@ -177,7 +177,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    end Test_Canonical_Image_Still_Resolves_With_Alias_Present;
 
    procedure Test_Alias_Does_Not_Leak_Into_Other_Instantiation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.1
+      --@covers llr_11_constrained_enumerations.2
       pragma Unreferenced (T);
       Entity_A : constant Args.Argument_Access := Enum_A.Create_Environment_Variable (Name => +"LEAK_A");
       Entity_B : constant Args.Argument_Access := Enum_B.Create_Environment_Variable (Name => +"LEAK_B");
@@ -198,7 +198,7 @@ package body Aclida_Constrained_Enum_Alias_Tests is
    end Test_Alias_Does_Not_Leak_Into_Other_Instantiation;
 
    procedure Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_11_constrained_enumerations.4
+      --@covers llr_11_constrained_enumerations.4 llr_17_env.11
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"BOOL_CUSTOM_ALIAS");
    begin

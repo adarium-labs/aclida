@@ -291,7 +291,7 @@ package body Aclida_Constraint_Introspection_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Relationship_Origins (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.3
+      --@covers llr_5_validation_callback_arg_ref.3
       pragma Unreferenced (T);
       A : constant Args.Argument_Access := Handle (Switch ("a"));
       B : constant Args.Argument_Access := Handle (Switch ("b"));
@@ -319,7 +319,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  The relationship trees: Exactly_One is Always -> exactly-one, the
    --  exclusion an or of the pairs -> Fail
    procedure Test_Relationship_Trees (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.3 llr_9_val.16
+      --@covers none: the Describe_Condition / Describe_Effect introspection trees are not governed by a test-verified LLR
       pragma Unreferenced (T);
       A    : constant Args.Argument_Access := Handle (Switch ("a"));
       B    : constant Args.Argument_Access := Handle (Switch ("b"));
@@ -428,7 +428,7 @@ package body Aclida_Constraint_Introspection_Tests is
    end Test_Enumeration_Helper;
 
    procedure Test_String_Helpers (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13
+      --@covers llr_10_constrained_strings.9
       pragma Unreferenced (T);
       Name  : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");
       Extra : constant Args.Argument_Access := Handle (Switch ("extra"));
@@ -476,7 +476,7 @@ package body Aclida_Constraint_Introspection_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Composed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13 llr_9_val.15
+      --@covers llr_9_val.14 llr_9_val.15
       pragma Unreferenced (T);
       use Conds;
       use Effects;
@@ -541,7 +541,7 @@ package body Aclida_Constraint_Introspection_Tests is
    --  Typed and string conditions inside a composed rule; an opaque
    --  condition is Op_Unknown; Must_Have_One and Never
    procedure Test_Composed_Typed_Rule (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.13 llr_9_val.15
+      --@covers llr_9_val.13 llr_9_val.14 llr_9_val.15 llr_10_constrained_strings.8
       pragma Unreferenced (T);
       Age    : constant Args.Argument_Access := Age_Args.Create_Option (Long_Name => +"age");
       Name   : constant Args.Argument_Access := Text_Args.Create_Option (Long_Name => +"name");

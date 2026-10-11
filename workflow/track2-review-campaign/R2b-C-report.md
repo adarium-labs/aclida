@@ -344,3 +344,166 @@ rebase or push.
 | `aclida_enum_description_help_tests.adb` | `Test_Descriptions_Appear_In_Pipeline_Help` | `llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8 (inherited)` | `llr_11_constrained_enumerations.7` | descriptions surfaced in --help — asserts "Pipeline --help must contain the 'debug' value description" |
 | `aclida_enum_description_help_tests.adb` | `Test_All_Labels_Appear_In_Pipeline_Help` | `llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8 (inherited)` | `llr_11_constrained_enumerations.7` | descriptions surfaced in --help — asserts "Detailed block must list the 'debug' label" |
 | `aclida_enum_description_help_tests.adb` | `Test_No_Descriptions_Single_Line_Fallback` | `llr_11_constrained_enumerations.5 llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7 llr_11_constrained_enumerations.8 (inherited)` | `llr_11_constrained_enumerations.6 llr_11_constrained_enumerations.7` | value without description behaves unchanged; descriptions surfaced in --help — asserts "Enum option without descriptions must render the single-line 'Allowed: a, b, c' form" |
+
+## R2c
+
+Re-audit by a stronger model (human decision **A36**), under **A35** (no copied
+banner set) and **A37** (honesty over coverage: a tag stays only when the routine
+verifies what the statement says; the "keep the last evidence" exception of packet
+RULE 3 no longer applies). Every one of the 230 routines of the 13 files was re-read
+(calls and assertions) against the full text of each cited statement
+(`requirements/llr/*.yaml`). Only `--@covers` lines changed: no assertion, logic or
+registration edit.
+
+### Rule applied
+
+- **Behaviour, not plumbing.** A statement about the parser binding phase
+  (`llr_17_env.12/.13/.16/.17/.26`), help output (`llr_9_val.9`, `llr_12_help.5`,
+  `llr_11_constrained_enumerations.7`, `llr_17_env.18`) or default application
+  (`llr_9_val.8`) is not verified by a routine that calls the underlying
+  accessor/helper directly and never runs the binding phase, renders help or omits a
+  user value. Such routines are now `none:`, and the reason names the statement left
+  unexercised.
+- **Narrowest true statement.** Where a precise statement exists, it replaces the
+  approximate one: `llr_15_diagnostics.7` (the null-default clause for
+  application conditions/effects), `llr_5_validation_callback_arg_ref.3` (captured
+  handles stored as rule `Members`), `llr_10_constrained_strings.8/.9` (string
+  builders/helpers), `llr_9_val.14/.15` (composition/effects), and
+  `llr_11_constrained_enumerations.2` (canonical-image / per-instantiation lookup).
+
+### Review findings (R2b-C-review.json)
+
+| finding | applied |
+|---|---|
+| R2BC-001 | `Test_Variadic_Int_Accepts_Multiple_Values` (and the identical `Test_Variadic_Enum_Preserves_Order`) → `none:`; `llr_17_env.16/.17` uncovered |
+| R2BC-002 | `Test_Bool_Presence_Mode_Is_Presence_Type` → `llr_17_env.10`; both `Test_Presence_Means_*_Stored` → `none:`; `llr_17_env.12/.13` uncovered |
+| R2BC-003 | `Test_Sensitive_True_Via_Factory` → `none:`; `llr_17_env.25` uncovered |
+| R2BC-004..008 | every `*_Default_Collection` routine of the five constrained suites → `none:`, and also the same-shaped `Test_Create_Option_With_Default` in each suite; `llr_9_val.8` stays covered outside Group C (trace-check confirms) |
+| R2BC-009 | `Test_Prefix_And_Suffix_Are_Removed`, `Test_Separator_Is_Configurable`, `Test_Explicit_Value_Representation_Is_Used` → `none:`; `Test_Valid_Values_Description` (the "too broad" sample row) → `none:` |
+
+### Per-routine changes (67 routines: 50 tag → `none:`, 16 tag → other tag, 1 `none:` → tag)
+
+| file | routine | old | new | reason |
+|---|---|---|---|---|
+| `typed_env_vars` | `Test_Entity_Not_Set_Before_Binding` | `llr_17_env.26` | `none` | initial state of a fresh entity; the parser binding phase (llr_17_env.26) is not run |
+| `typed_env_vars` | `Test_Add_Value_From_String_Makes_Is_Set_True` | `llr_17_env.26` | `none` | direct Add_Value_From_String on the entity; the parser binding phase (llr_17_env.26) is not run |
+| `typed_env_vars` | `Test_Typed_Value_Available_After_Binding` | `llr_17_env.26` | `none` | direct Add_Value_From_String on the entity; the parser binding phase (llr_17_env.26) is not run |
+| `typed_env_vars` | `Test_Default_Value_Available_Without_Binding` | `llr_17_env.26` | `llr_17_env.8` | Optional_Single_Arity entity with a declared default exposes it via Has_Value/Get_Value; no binding phase runs (not .26) |
+| `typed_env_vars` | `Test_Value_Source_Initially_Unset` | `llr_17_env.26` | `none` | initial value source of a fresh entity; the parser binding phase (llr_17_env.26) is not run |
+| `typed_env_vars` | `Test_Value_Source_Reflects_Set_Source` | `llr_17_env.26` | `none` | Set_Value_Source / Get_Value_Source round-trip; the parser binding phase (llr_17_env.26) is not run |
+| `typed_env_vars` | `Test_Bool_Value_Mode_Is_Env_Variable_Class` | `llr_17_env.10` | `llr_17_env.2` | asserts only that the value-mode factory yields an Environment_Variable; selects no mode |
+| `typed_env_vars` | `Test_Bool_Presence_Mode_Is_Presence_Type` | `llr_17_env.12` | `llr_17_env.10` | the presence-mode factory yields the distinct presence type: mode chosen per entity at declaration (R2BC-002) |
+| `typed_env_vars` | `Test_Presence_Means_True_Stored` | `llr_17_env.13` | `none` | Presence_Means constructor round-trip; no presence-based synthesis or binding (llr_17_env.12/.13) |
+| `typed_env_vars` | `Test_Presence_Means_False_Stored` | `llr_17_env.13` | `none` | Presence_Means constructor round-trip; no presence-based synthesis or binding (llr_17_env.12/.13) |
+| `typed_env_vars` | `Test_Variadic_Int_Accepts_Multiple_Values` | `llr_17_env.16 llr_17_env.17` | `none` | direct Add_Value_From_String accumulation; no Decode_Multi_Value, delimiter or Validate_Arity (llr_17_env.16/.17) |
+| `typed_env_vars` | `Test_Variadic_Enum_Preserves_Order` | `llr_17_env.16` | `none` | direct Add_Value_From_String accumulation; no Decode_Multi_Value, delimiter or Validate_Arity (llr_17_env.16/.17) |
+| `typed_env_vars` | `Test_Env_Section_In_Help_Default_False` | `llr_17_env.18` | `none` | Get_Env_Section_In_Help default only; no help is rendered (llr_17_env.18) |
+| `typed_env_vars` | `Test_Env_Section_In_Help_Set_True` | `llr_17_env.18` | `none` | Set/Get_Env_Section_In_Help round-trip only; no help is rendered (llr_17_env.18) |
+| `typed_env_vars` | `Test_Env_Section_In_Help_Toggled_Back_To_False` | `llr_17_env.18` | `none` | Set/Get_Env_Section_In_Help round-trip only; no help is rendered (llr_17_env.18) |
+| `typed_env_vars` | `Test_Sensitive_True_Via_Factory` | `llr_17_env.25` | `none` | sensitive-flag storage only; raw-value retention and logging (llr_17_env.25) are not exercised |
+| `validation` | `Test_Validation_Success` | `llr_9_val.7` | `none` | the Validation_Result constructors are not governed by a test-verified LLR |
+| `validation` | `Test_Validation_Failure` | `llr_9_val.7` | `none` | the Validation_Result constructors are not governed by a test-verified LLR |
+| `validation` | `Test_Aggregate_Empty` | `llr_9_val.7` | `none` | Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR |
+| `validation` | `Test_Aggregate_Add_Errors` | `llr_9_val.7` | `none` | Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR |
+| `validation` | `Test_Aggregate_To_Single` | `llr_9_val.7` | `none` | Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR |
+| `validation` | `Test_Get_All_Errors` | `llr_9_val.7` | `none` | Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR |
+| `validation` | `Test_Aggregate_Capacity_Overflow` | `llr_9_val.7` | `none` | Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR |
+| `validation` | `Test_Empty_Chain` | `llr_9_val.7` | `none` | an empty Validator_Chain runs no validator; no value validation is exercised |
+| `validation` | `Test_Chain_Capacity_Truncation` | `llr_9_val.7` | `none` | Validator_Chain capacity bookkeeping is not governed by a test-verified LLR |
+| `validation` | `Test_Application_Condition_Compiles_And_Evaluates` | `llr_9_val.14` | `llr_15_diagnostics.7` | application condition overriding no obsolescent primitive compiles and evaluates: the null-default clause of diagnostics.7, not an AND/OR/NOT composition |
+| `validation` | `Test_Application_Effect_Compiles_And_Evaluates` | `llr_9_val.15` | `llr_15_diagnostics.7` | application effect with neutral Get_Referenced_Arguments default: the null-default clause of diagnostics.7, not one of the val.15 reusable effects |
+| `types_constrained_enumerations` | `Test_Create_Option_With_Default` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_enumerations` | `Test_Create_Argument_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_enumerations` | `Test_Create_Option_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_enumerations` | `Test_Default_Collection_Preserves_Representations` | `llr_9_val.9` | `none` | Get_Default_Value_As_String spelling only; no help output (llr_9_val.9) is rendered |
+| `types_constrained_enumerations` | `Test_Valid_Values_Description` | `llr_12_help.5` | `none` | Valid_Values_Description is non-empty; no help output (llr_12_help.5) is rendered |
+| `types_constrained_enumerations` | `Test_Underscore_Enum` | `none: enumeration representation/separator parsing is not governed by a test-verified LLR` | `llr_11_constrained_enumerations.2` | 'plain_text' / 'PLAIN_TEXT' resolve through the canonical Ada image, case-insensitively |
+| `types_constrained_enumerations` | `Test_Prefix_And_Suffix_Are_Removed` | `llr_12_help.5` | `none` | representation prefix/suffix configuration is not governed by a test-verified LLR |
+| `types_constrained_enumerations` | `Test_Separator_Is_Configurable` | `llr_12_help.5` | `none` | representation separator configuration is not governed by a test-verified LLR |
+| `types_constrained_enumerations` | `Test_Explicit_Value_Representation_Is_Used` | `llr_12_help.5` | `none` | explicit value representations (Set_Value_Representation) are not governed by a test-verified LLR |
+| `types_constrained_integers` | `Test_Create_Option_With_Default` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_integers` | `Test_Create_Argument_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_integers` | `Test_Create_Option_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_integers` | `Test_Range_Description` | `llr_9_val.21 llr_12_help.5` | `none` | Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered |
+| `types_constrained_modular` | `Test_Create_Option_With_Default` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_modular` | `Test_Create_Argument_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_modular` | `Test_Create_Option_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_modular` | `Test_Range_Description` | `llr_9_val.21 llr_12_help.5` | `none` | Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered |
+| `types_constrained_floats` | `Test_Create_Option_With_Default` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_floats` | `Test_Create_Argument_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_floats` | `Test_Create_Option_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_floats` | `Test_Range_Description` | `llr_9_val.21 llr_12_help.5` | `none` | Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered |
+| `types_constrained_fixed_point` | `Test_Create_Option_With_Default` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_fixed_point` | `Test_Create_Argument_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_fixed_point` | `Test_Create_Option_Default_Collection` | `llr_9_val.8` | `none` | constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised |
+| `types_constrained_fixed_point` | `Test_Range_Description` | `llr_9_val.21 llr_12_help.5` | `none` | Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered |
+| `constraint_introspection` | `Test_Relationship_Origins` | `llr_9_val.3` | `llr_5_validation_callback_arg_ref.3` | asserts each rule's Members are the captured handles it was built from; no validation runs (not val.3) |
+| `constraint_introspection` | `Test_Relationship_Trees` | `llr_9_val.3 llr_9_val.16` | `none` | the Describe_Condition / Describe_Effect introspection trees are not governed by a test-verified LLR |
+| `constraint_introspection` | `Test_String_Helpers` | `llr_9_val.13` | `llr_10_constrained_strings.9` | constrained-string When_* Requires/Forbids helpers build the right value leaf |
+| `constraint_introspection` | `Test_Composed_Rule` | `llr_9_val.13 llr_9_val.15` | `llr_9_val.14 llr_9_val.15` | presence-only rule: no value condition (not val.13); asserts and/or/not condition and effect composition |
+| `constraint_introspection` | `Test_Composed_Typed_Rule` | `llr_9_val.13 llr_9_val.15` | `llr_9_val.13 llr_9_val.14 llr_9_val.15 llr_10_constrained_strings.8` | adds the typed/non-typed condition mix (val.14) and the Only/Without_Characters builders (strings.8) |
+| `constraint_diagnostics` | `Test_Value_Condition` | `llr_15_diagnostics.7 llr_9_val.13` | `llr_15_diagnostics.7 llr_9_val.13 llr_9_val.14` | the rule is `Present (vip) and Less_Than (age, 18)`, the val.14 mixed-composition example, evaluated both ways |
+| `constraint_diagnostics` | `Test_Default_Value_Condition_Not_Present` | `llr_9_val.4 llr_9_val.13 llr_15_diagnostics.7` | `llr_9_val.4 llr_9_val.13` | asserts only that the message appears, not spans or labels (drop diagnostics.7) |
+| `constraint_diagnostics` | `Test_Warning_Rule_Does_Not_Block` | `llr_9_val.16` | `llr_9_val.16 llr_9_val.17` | also asserts warning does not prevent the handler and error-severity does (val.17) |
+| `constraint_diagnostics` | `Test_Requires_One_Of` | `llr_15_diagnostics.7 llr_9_val.3` | `llr_15_diagnostics.7 llr_9_val.15` | a generic Rule with the Must_Have_One effect, not a declared relationship helper |
+| `constraint_diagnostics` | `Test_String_Value_Condition` | `llr_15_diagnostics.7 llr_9_val.13` | `llr_15_diagnostics.7 llr_9_val.13 llr_10_constrained_strings.9` | built through the constrained-string When_Value_Requires helper |
+| `constrained_enum_description` | `Test_Reset_Descriptions_Clears_All` | `llr_11_constrained_enumerations.5` | `none` | the Reset_Descriptions test-isolation helper is not governed by a test-verified LLR |
+| `constrained_enum_description` | `Test_Detailed_Empty_When_No_Descriptions` | `llr_11_constrained_enumerations.7` | `none` | Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is rendered |
+| `constrained_enum_description` | `Test_Detailed_Non_Empty_Labels_And_Descriptions` | `llr_11_constrained_enumerations.7` | `none` | Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is rendered |
+| `constrained_enum_alias` | `Test_Alias_Does_Not_Leak_Into_Other_Instantiation` | `llr_11_constrained_enumerations.1` | `llr_11_constrained_enumerations.2` | alias search limited to the current instantiation is llr_11_constrained_enumerations.2, not the registration rule of .1 |
+| `constrained_enum_alias` | `Test_Bool_Custom_Alias_Resolved_Via_Bool_Enums` | `llr_11_constrained_enumerations.4` | `llr_11_constrained_enumerations.4 llr_17_env.11` | an extra Boolean alias via Add_Alias_For is also llr_17_env.11 |
+
+The other 163 routines were re-audited and keep their tag. Notable confirmations:
+the `llr_9_val.12` builder tests (typed builders return a polymorphic
+`Condition_Interface_Ref`, and condition text is generated automatically), the `llr_9_val.7` built-in /
+custom / range validator tests, the `llr_17_env.2` type and factory tests, the
+`llr_17_env.7` arity tests, the `llr_17_env.11` Boolean literal tests, the
+`llr_11_constrained_enumerations.1/.2/.4/.5/.8` alias and description tests, and the
+`llr_9_val.3/.4/.13/.16/.17` + `llr_15_diagnostics.7` end-to-end diagnostic tests.
+
+### Uncovered after R2c
+
+These test-verified statements now have no routine in `libs/cli/tests` (exactly the
+`E-TRACE-UNCOVERED` errors of the gate). Batch **R2-T** must write each test:
+
+| statement | behaviour a real test must check |
+|---|---|
+| `llr_17_env.12` | Run a root with a presence-mode Boolean entity and the variable set. The binding phase feeds the synthesised `true`/`false` through `Add_Value_From_String`, so `Is_Set`, `Has_Value`, `Get_Value`, `Get_Value_Source = Environment`, `Validate` and arity behave as in value-parsing mode. |
+| `llr_17_env.13` | With `Presence_Means => True` and `=> False`, run with the variable present and non-empty (synthesises the `Presence_Means` value), empty with and without `Allow_Empty_Env` (present only with it), and unset (synthesises nothing: `Value_Source.Unset`, or `Default` when a default is declared). |
+| `llr_17_env.16` | Run a variadic entity (`One_Or_More`, `At_Least (N)`, `In_Range`, `Zero_Or_More`) with a delimited value. The binding phase decodes through `Decode_Multi_Value`, converts each element in order and checks the count with `Validate_Arity`. On a bad element or a bad count it returns an error that names the first failing element and the variable, with no truncated vector. |
+| `llr_17_env.17` | With each `Delimiter_Spec` (`Comma`, `Colon`, `Semi`, `Pipe`, `Custom`), the raw value splits on that delimiter only. Whitespace is not split (`"a b"` stays one element) and `++` is not interpreted. |
+| `llr_17_env.25` | A sensitive entity bound from the environment does not keep the raw string after conversion. Nothing that can be read back (accessors, the Command IR dump, the diagnostics/log sink) contains the raw value, success or conversion failure alike. |
+
+### Gate
+
+1. Tests build; `gmake test` exit 0: cli **2067** tests, 0 failed assertions,
+   0 unexpected errors (identical to `f022ac2`). docgen 311, style 182, reflow 87,
+   common 90, aclida_terminal 28: all 0 failures.
+2. `gmake trace-check` — `52 file(s): 5 error(s), 0 warning(s)`, all
+   `E-TRACE-UNCOVERED` on exactly `llr_17_env.12`, `.13`, `.16`, `.17`, `.25` (the
+   list above). No other error. (A first run failed while building `ada_tracer`
+   alongside a parallel `gmake test` (`gnatcoll-string_builders.ali` not found). Run on its own, the build is clean.)
+
+### Census after R2c (W3 scripts, whole `libs/cli/tests/src`)
+
+| census item | after R2b (`f022ac2`) | after R2c |
+|---|---:|---:|
+| registered test routines | 2053 | 2053 |
+| routines with no `--@covers` tag | 0 | 0 |
+| `none:` routines | 240 | 289 |
+| inherited-tag routines | 617 | 617 |
+| routine-level routines | 1436 | 1436 |
+| `--@covers` lines | 2069 | 2069 |
+| unknown ids / non-test ids | 0 / 0 | 0 / 0 |
+| test-verified LLRs only inherited | 39 | 39 |
+| test-verified LLRs only routine-level | 176 | 172 |
+| reached by both | — | 50 |
+| reached by no cli tag | 145 | 150 |
+
+"Reached by no cli tag" rose by exactly the five uncovered statements above. Group C
+now has 93 `none:` routines out of 230 (it had 44): typed_env_vars 29, validation 9,
+enumerations 11, integers 11, modular 10, floats 10, fixed_point 9, introspection 1,
+enum_description 3, the other four suites 0.
+
+`gmake signoff` / `requirements/signoffs.yaml` were not run or written. No merge,
+rebase or push.

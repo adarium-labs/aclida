@@ -218,7 +218,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
 
    --  FUNC-DIAG-007 AC2-3: a condition on a value, With_Message kept
    procedure Test_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.13
+      --@covers llr_15_diagnostics.7 llr_9_val.13 llr_9_val.14
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Vip_F : constant Args.Flag_Access := Switch ("vip");
@@ -287,7 +287,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  value condition on that option does not fire when it is not on the
    --  command line.
    procedure Test_Default_Value_Condition_Not_Present (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.4 llr_9_val.13 llr_15_diagnostics.7
+      --@covers llr_9_val.4 llr_9_val.13
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_Plain_App;
       Age : constant Args.Argument_Access :=
@@ -324,7 +324,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  llr_9_val.16: a rule marked As_Warning is reported on stderr but does
    --  not block the run; an error rule still returns the usage code.
    procedure Test_Warning_Rule_Does_Not_Block (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.16
+      --@covers llr_9_val.16 llr_9_val.17
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Vip_F : constant Args.Flag_Access := Switch ("vip");
@@ -368,7 +368,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  Must_Have_One without a condition token: the insertion point is the
    --  primary span, the wording says "one of"
    procedure Test_Requires_One_Of (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.3
+      --@covers llr_15_diagnostics.7 llr_9_val.15
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := New_Plain_App;
       Ssl_F : constant Args.Flag_Access := Switch ("ssl");
@@ -456,7 +456,7 @@ package body Aclida_Constraint_Diagnostics_Tests is
    --  A string condition reads a value too: "when '--format' = 'json',
    --  '--email' is required"
    procedure Test_String_Value_Condition (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_15_diagnostics.7 llr_9_val.13
+      --@covers llr_15_diagnostics.7 llr_9_val.13 llr_10_constrained_strings.9
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_Plain_App;
       Format : constant Args.Argument_Access := Value_Option ("format");

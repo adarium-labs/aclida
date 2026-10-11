@@ -62,7 +62,7 @@ package body Aclida_Validation_Tests is
    end Register_Tests;
 
    procedure Test_Validation_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: the Validation_Result constructors are not governed by a test-verified LLR
       pragma Unreferenced (T);
       Result : Validation_Result := Validation_Success;
    begin
@@ -70,7 +70,7 @@ package body Aclida_Validation_Tests is
    end Test_Validation_Success;
 
    procedure Test_Validation_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: the Validation_Result constructors are not governed by a test-verified LLR
       pragma Unreferenced (T);
       Result : Validation_Result := Validation_Failure (To_String_Type ("Test error"));
    begin
@@ -78,7 +78,7 @@ package body Aclida_Validation_Tests is
    end Test_Validation_Failure;
 
    procedure Test_Aggregate_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate;
    begin
@@ -88,7 +88,7 @@ package body Aclida_Validation_Tests is
    end Test_Aggregate_Empty;
 
    procedure Test_Aggregate_Add_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate;
    begin
@@ -104,7 +104,7 @@ package body Aclida_Validation_Tests is
    end Test_Aggregate_Add_Errors;
 
    procedure Test_Aggregate_To_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Agg_Empty   : Aggregate_Result := Create_Aggregate;
       Agg_Error   : Aggregate_Result := Create_Aggregate;
@@ -121,7 +121,7 @@ package body Aclida_Validation_Tests is
    end Test_Aggregate_To_Single;
 
    procedure Test_Get_All_Errors (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate;
       Msg : constant String := As_UTF_8 (Get_All_Errors (Create_Aggregate));
@@ -141,7 +141,7 @@ package body Aclida_Validation_Tests is
    --  Max_Errors is refused by the subtype, and filling past a lower
    --  discriminant is bounded without an index failure.
    procedure Test_Aggregate_Capacity_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Agg : Aggregate_Result := Create_Aggregate (Max_Errors => 2);
    begin
@@ -198,7 +198,7 @@ package body Aclida_Validation_Tests is
    end Register_Tests;
 
    procedure Test_Empty_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: an empty Validator_Chain runs no validator; no value validation is exercised
       pragma Unreferenced (T);
       Chain  : Validator_Chain := Create_Chain;
       Result : Aggregate_Result := Create_Aggregate;
@@ -292,7 +292,7 @@ package body Aclida_Validation_Tests is
 
    --  Beyond the chain capacity the dropped validator is observable.
    procedure Test_Chain_Capacity_Truncation (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.7
+      --@covers none: Validator_Chain capacity bookkeeping is not governed by a test-verified LLR
       pragma Unreferenced (T);
       Chain : Validator_Chain := Create_Chain;
    begin
@@ -695,7 +695,7 @@ package body Aclida_Validation_Tests is
    end Register_Tests;
 
    procedure Test_Application_Condition_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.14
+      --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       Condition  : constant Cond_If.Condition_Interface_Ref := new Application_Condition;
       Present_Fn : constant Cond_If.Argument_Present_Function := Always_Absent'Access;
@@ -709,7 +709,7 @@ package body Aclida_Validation_Tests is
    end Test_Application_Condition_Compiles_And_Evaluates;
 
    procedure Test_Application_Effect_Compiles_And_Evaluates (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.15
+      --@covers llr_15_diagnostics.7
       pragma Unreferenced (T);
       Effect     : constant Eff_If.Effect_Interface_Ref := new Application_Effect;
       Present_Fn : constant Eff_If.Argument_Present_Function := Always_Absent'Access;

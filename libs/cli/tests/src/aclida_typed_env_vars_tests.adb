@@ -425,7 +425,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Register_Tests;
 
    procedure Test_Entity_Not_Set_Before_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.26
+      --@covers none: initial state of a fresh entity; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"UNBOUND_PORT");
    begin
@@ -433,7 +433,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Entity_Not_Set_Before_Binding;
 
    procedure Test_Add_Value_From_String_Makes_Is_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.26
+      --@covers none: direct Add_Value_From_String on the entity; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"BOUND_PORT");
    begin
@@ -442,7 +442,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Add_Value_From_String_Makes_Is_Set_True;
 
    procedure Test_Typed_Value_Available_After_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.26
+      --@covers none: direct Add_Value_From_String on the entity; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"TYPED_PORT");
    begin
@@ -452,7 +452,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Typed_Value_Available_After_Binding;
 
    procedure Test_Default_Value_Available_Without_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.26
+      --@covers llr_17_env.8
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
@@ -464,7 +464,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Default_Value_Available_Without_Binding;
 
    procedure Test_Value_Source_Initially_Unset (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.26
+      --@covers none: initial value source of a fresh entity; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"SOURCE_PORT");
    begin
@@ -473,7 +473,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Value_Source_Initially_Unset;
 
    procedure Test_Value_Source_Reflects_Set_Source (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.26
+      --@covers none: Set_Value_Source / Get_Value_Source round-trip; the parser binding phase (llr_17_env.26) is not run
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"ENV_SOURCE_PORT");
    begin
@@ -676,7 +676,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Register_Tests;
 
    procedure Test_Bool_Value_Mode_Is_Env_Variable_Class (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.10
+      --@covers llr_17_env.2
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +"FEAT_FLAG");
    begin
@@ -686,7 +686,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Bool_Value_Mode_Is_Env_Variable_Class;
 
    procedure Test_Bool_Presence_Mode_Is_Presence_Type (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.12
+      --@covers llr_17_env.10
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => +"NO_COLOR", Presence_Means => False);
@@ -697,7 +697,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Bool_Presence_Mode_Is_Presence_Type;
 
    procedure Test_Presence_Means_True_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.13
+      --@covers none: Presence_Means constructor round-trip; no presence-based synthesis or binding (llr_17_env.12/.13)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => +"FORCE_COLOR", Presence_Means => True);
@@ -708,7 +708,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Presence_Means_True_Stored;
 
    procedure Test_Presence_Means_False_Stored (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.13
+      --@covers none: Presence_Means constructor round-trip; no presence-based synthesis or binding (llr_17_env.12/.13)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Booleans.Create_Presence_Environment_Variable (Name => +"NO_COLOR_2", Presence_Means => False);
@@ -818,7 +818,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Register_Tests;
 
    procedure Test_Variadic_Int_Accepts_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.16 llr_17_env.17
+      --@covers none: direct Add_Value_From_String accumulation; no Decode_Multi_Value, delimiter or Validate_Arity (llr_17_env.16/.17)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
@@ -834,7 +834,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Variadic_Int_Accepts_Multiple_Values;
 
    procedure Test_Variadic_Enum_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.16
+      --@covers none: direct Add_Value_From_String accumulation; no Decode_Multi_Value, delimiter or Validate_Arity (llr_17_env.16/.17)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Level_Enums.Create_Environment_Variable
@@ -890,7 +890,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Register_Tests;
 
    procedure Test_Env_Section_In_Help_Default_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.18
+      --@covers none: Get_Env_Section_In_Help default only; no help is rendered (llr_17_env.18)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-1");
    begin
@@ -898,7 +898,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Env_Section_In_Help_Default_False;
 
    procedure Test_Env_Section_In_Help_Set_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.18
+      --@covers none: Set/Get_Env_Section_In_Help round-trip only; no help is rendered (llr_17_env.18)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-2");
    begin
@@ -909,7 +909,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Env_Section_In_Help_Set_True;
 
    procedure Test_Env_Section_In_Help_Toggled_Back_To_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.18
+      --@covers none: Set/Get_Env_Section_In_Help round-trip only; no help is rendered (llr_17_env.18)
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"help-test-app-3");
    begin
@@ -970,7 +970,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Sensitive_Default_False_On_Entity;
 
    procedure Test_Sensitive_True_Via_Factory (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.25
+      --@covers none: sensitive-flag storage only; raw-value retention and logging (llr_17_env.25) are not exercised
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"SECRET_DB_PORT", Sensitive => True);

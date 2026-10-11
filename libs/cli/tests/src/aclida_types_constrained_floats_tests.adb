@@ -125,7 +125,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.8
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -248,7 +248,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.8
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised
       pragma Unreferenced (T);
       Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
       Temp_Arg : Temp_Args.Argument_Access :=
@@ -261,7 +261,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.8
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised
       pragma Unreferenced (T);
       Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
       Temp_Opt : Temp_Args.Argument_Access :=
@@ -404,7 +404,7 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Percentage_Range;
 
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_9_val.21 llr_12_help.5
+      --@covers none: Range_Description string only; no help output (llr_12_help.5, llr_9_val.21) is rendered
       pragma Unreferenced (T);
       Desc : constant String_Type := Pct_Args.Range_Description;
    begin
