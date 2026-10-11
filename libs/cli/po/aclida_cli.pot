@@ -129,7 +129,7 @@ msgctxt "builtin-description"
 msgid "Display version information"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:686
+#: src/aclida-cli-errors.adb:677
 msgctxt "error"
 msgid " (or set the environment variable '{0}')"
 msgstr ""
@@ -344,7 +344,7 @@ msgctxt "error"
 msgid "only one of the options {0} may be given"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:643
+#: src/aclida-cli-errors.adb:634
 msgctxt "error"
 msgid "option '--{0}': environment variable '{1}' has the value '{2}', which is not of the type '{3}'"
 msgstr ""
@@ -379,7 +379,7 @@ msgctxt "error"
 msgid "options {0} must not be present"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6360 src/aclida-cli-errors.adb:362 src/aclida-cli-errors.adb:678
+#: src/aclida-cli-commands-root_command.adb:6360 src/aclida-cli-errors.adb:360 src/aclida-cli-errors.adb:669
 msgctxt "error"
 msgid "the argument '{0}' is required"
 msgstr ""
@@ -489,12 +489,12 @@ msgctxt "error"
 msgid "the length of the value is {0}, expected at most {1}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:378
+#: src/aclida-cli-errors.adb:376
 msgctxt "error"
 msgid "the number of values of '{0}' must be {1}, got {2}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:672
+#: src/aclida-cli-errors.adb:663
 msgctxt "error"
 msgid "the option '--{0}' is required"
 msgstr ""
@@ -509,7 +509,7 @@ msgctxt "error"
 msgid "the option '{0}' is not defined"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:6449 src/aclida-cli-errors.adb:356
+#: src/aclida-cli-commands-root_command.adb:6449 src/aclida-cli-errors.adb:354
 msgctxt "error"
 msgid "the option '{0}' is required"
 msgstr ""
@@ -643,12 +643,12 @@ msgctxt "error"
 msgid "unexpected argument '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:2180 src/aclida-cli-commands-root_command.adb:5832 src/aclida-cli-errors.adb:308
+#: src/aclida-cli-commands-root_command.adb:2180 src/aclida-cli-commands-root_command.adb:5832 src/aclida-cli-errors.adb:306
 msgctxt "error"
 msgid "unknown command '{0}'"
 msgstr ""
 
-#: src/aclida-cli-commands-root_command.adb:5366 src/aclida-cli-errors.adb:330
+#: src/aclida-cli-commands-root_command.adb:5366 src/aclida-cli-errors.adb:328
 msgctxt "error"
 msgid "unknown option '{0}'"
 msgstr ""
@@ -673,7 +673,7 @@ msgctxt "error"
 msgid "value '{0}' is not in the range {1}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:413
+#: src/aclida-cli-errors.adb:411
 msgctxt "error"
 msgid "value '{0}' is not of the type '{1}'"
 msgstr ""
@@ -715,7 +715,7 @@ msgctxt "error"
 msgid "wrong number of values for {0}"
 msgstr ""
 
-#: src/aclida-cli-errors.adb:444
+#: src/aclida-cli-errors.adb:442
 msgctxt "error"
 msgid "{0} (at position {1})"
 msgstr ""

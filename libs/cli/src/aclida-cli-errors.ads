@@ -109,9 +109,6 @@ package Aclida.CLI.Errors is
       --  Custom message override
       Custom_Message : String_Type;
       Has_Custom     : Boolean;
-
-      --  Optional: show help hint
-      Show_Help_Hint : Boolean;
    end record;
 
    --  Empty error constant
@@ -341,10 +338,6 @@ package Aclida.CLI.Errors is
    --  Add argument name context
    function With_Argument_Name (Error : CLI_Error; Name : String_Type) return CLI_Error;
 
-   --  Enable/disable help hint.  Kept for API compatibility: the formatter
-   --  no longer appends a "Use --help" hint (the message states the failure).
-   function With_Help_Hint (Error : CLI_Error; Show : Boolean) return CLI_Error;
-
 private
 
    No_Error : constant CLI_Error :=
@@ -358,7 +351,6 @@ private
       Suggestions      => [others => Sug.No_Suggestion],
       Suggestion_Count => 0,
       Custom_Message   => Empty_String,
-      Has_Custom       => False,
-      Show_Help_Hint   => True);
+      Has_Custom       => False);
 
 end Aclida.CLI.Errors;

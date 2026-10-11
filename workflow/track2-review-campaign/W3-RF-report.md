@@ -124,3 +124,80 @@ yields the single byte `16#E9#` on `standard`, while the description carries the
 `C3 A9`; the assertion could never match regardless of library correctness. Building the
 expected value through `From_UTF_8` fixes the comparison; the description is confirmed present
 verbatim (`Index (Help, Desc) > 0` passes) and no `?` is introduced. No library code was touched.
+
+## W3-RF2 (A30 + A31 follow-ups)
+
+### A30 — delete the no-op help-hint API (authorized library change)
+**API removal list** (checked with `find_referencing_symbols` and an exhaustive repo grep; no
+example, docgen or requirement referenced it):
+- `libs/cli/src/aclida-cli-errors.ads`
+  - record component `CLI_Error.Show_Help_Hint : Boolean` and its comment;
+  - function `With_Help_Hint (Error : CLI_Error; Show : Boolean) return CLI_Error` + comment;
+  - `No_Error` aggregate: `Show_Help_Hint => True` removed.
+- `libs/cli/src/aclida-cli-errors.adb`
+  - `Make_Error` aggregate: `Show_Help_Hint => True` removed;
+  - `With_Help_Hint` body removed;
+  - comment updated ("the message states the failure only").
+- `libs/cli/tests/src/aclida_error_tests.adb`: `Test_Help_Hint_Toggle` deleted (declaration,
+  registration, body). Suite total 2054 → 2053.
+- `docs/features.md`: one-line migration note added in §9 (Error Handling) — replace
+  `With_Help_Hint (E, B)` with `E`, drop record components naming `Show_Help_Hint`.
+- Requirements: an exhaustive grep of `requirements/` and `docs/` for `Help_Hint`,
+  `Show_Help_Hint`, `--help hint` and `help hint` found **no statement promising the toggle**, so
+  no LLR/HLR amendment was needed (the only hit is a generic "env/help hints" phrase in the
+  legacy lineage `docs/requirements/02-functional/cli/i18n.sdoc`, not this API).
+- Behaviour unchanged: `Build_Error_Buffer` never read the field.
+- i18n: the hint text was never a msgid (`libs/cli/po/aclida_cli.pot` has no hint entry), so no
+  msgid was removed. Deleting the code shifted `aclida-cli-errors.adb` source lines by 2, so the
+  `.pot` was regenerated and only its `#:` reference lines changed (no msgid/msgstr).
+
+### RRF-1 — `Line_Fits_Width` measures the untrimmed line
+Rewritten (llr_12_help.15): if the untrimmed `Line'Length <= Width` it fits; otherwise the line
+is accepted only when it holds exactly one non-whitespace word whose own length exceeds `Width`.
+Leading indentation no longer masks an over-width multi-word line, and indentation can no longer
+make a fitting word pass. Both width tests (`Test_Render_Width_Respected`,
+`Test_Generate_Help_Width_Applied`, `--@covers llr_12_help.1`) exercise the stricter helper.
+
+### RRF-3 — `positional_args_demo` shell-integration test
+**Root cause.** The test resolved the example directory and its scratch `obj/` dir from the
+process's *current working directory* (`Tests_Dir := Current_Directory`, `Example_Dir :=
+Containing_Directory (Tests_Dir) / "examples" / "positional_args_demo"`, `Obj_Dir := "obj"`).
+That is only correct when the runner is launched from `libs/cli/tests`. Launched from the
+worktree root (e.g. `./libs/cli/tests/bin/standard/aclida_cli_tests`), `Example_Dir` became
+`<worktree>/examples/positional_args_demo` (missing the `libs/cli` segment), the generated bash
+driver's `cd` failed, and the test reported the opaque `positional_args_demo validation driver
+failed (exit 1)` without naming the missing artifact. The reviewer ran the binary outside
+`libs/cli/tests` in a fresh worktree; because the example was not pre-built, the failure that
+surfaced was the driver's rather than the build. My gate passed only because it always launches
+from `libs/cli/tests`.
+
+**Fix (no weakening).**
+- Added `Find_Tests_Dir`, which locates the crate directory holding `aclida_cli_tests.gpr` by
+  walking up from `Ada.Command_Line.Command_Name` (the executable path) and, failing that, from
+  the current directory; the example and the scratch dir are derived from it. The test is now
+  cwd-independent.
+- `Obj_Dir` is now absolute and the generated script writes its outputs to absolute paths.
+- Added a precondition that fails with a message naming the artifact when the example project is
+  absent: `positional_args_demo shell-integration test requires the example project at
+  '<Example_Dir>' …`.
+- The driver-failure message now names `Example_Dir`, the expected binary
+  `<Example_Dir>/bin/positional_args_demo` and the script path.
+- Verified: passes launched from the worktree root and from `libs/cli/tests`, and from the root
+  with the example's `bin/`, `obj/`, `config/` deleted (it rebuilds via `alr build` as before).
+
+### W3-RF2 gates (raw)
+1. `cd libs/cli && alr build` — Success, no error/warning from library sources;
+   `alr build --release` — Success, zero compiler messages.
+2. `gmake test` (exit 0) — cli 2053/0/0; docgen 311/0/0; style 182/0/0; reflow 87/0/0;
+   common 90/0/0; aclida_terminal 28/0/0 (Total/Failed/Unexpected).
+3. `libs/cli/tests/scripts/run-all-backends.sh` (all five, exit 0): standard 2053/0/0,
+   wide_string 2053/0/0, wide_wide_string 2053/0/0, vss 2053/0/0, uxstring 2053/0/0; help-surface
+   probes passed.
+4. `TERM=dumb tools/run_e2e.sh` (exit 0) — 28/28 suites ok, 0 failed.
+5. `gmake validate-reqs` (exit 0) — 707 statements, 0 violations; `gmake trace-check` (exit 0) —
+   `52 file(s): 0 error(s), 0 warning(s)`.
+6. `tools/i18n_extract/scripts/regen_pot.sh --check --no-build` (exit 0) — `.pot` up to date
+   after regeneration (only `#:` references moved; no msgid removed).
+
+### RRF-2
+Not in this batch: the 63 blanket `llr_12_help.9/.10` tags remain for the R2 re-tagging batch.

@@ -93,20 +93,34 @@ package body Aclida_Help_Pipeline_Tests is
       return Ada.Strings.Fixed.Index (Source, Pattern) > 0;
    end Contains;
 
-   --  Spec llr_12_help.15: every rendered line fits Width, except a single
-   --  word wider than Width, which is emitted unbroken on its own line.
+   --  Spec llr_12_help.15: the untrimmed rendered line must fit Width. The
+   --  only permitted overrun is a line holding exactly one non-whitespace word
+   --  whose own length exceeds Width; leading indentation must not push a
+   --  fitting word over the width.
    function Line_Fits_Width (Line : String; Width : Positive) return Boolean is
-      First : Natural := Line'First;
-      Last  : Natural := Line'Last;
+      Word_Count   : Natural := 0;
+      Longest_Word : Natural := 0;
+      Current_Word : Natural := 0;
    begin
-      while First <= Last and then Line (First) = ' ' loop
-         First := First + 1;
+      if Line'Length <= Width then
+         return True;
+      end if;
+      for C of Line loop
+         if C = ' ' or else C = ASCII.HT then
+            if Current_Word > 0 then
+               Word_Count := Word_Count + 1;
+               Longest_Word := Natural'Max (Longest_Word, Current_Word);
+               Current_Word := 0;
+            end if;
+         else
+            Current_Word := Current_Word + 1;
+         end if;
       end loop;
-      while Last >= First and then Line (Last) = ' ' loop
-         Last := Last - 1;
-      end loop;
-      return (Last - First + 1) <= Width
-        or else Ada.Strings.Fixed.Index (Line (First .. Last), String'(" ")) = 0;
+      if Current_Word > 0 then
+         Word_Count := Word_Count + 1;
+         Longest_Word := Natural'Max (Longest_Word, Current_Word);
+      end if;
+      return Word_Count = 1 and then Longest_Word > Width;
    end Line_Fits_Width;
 
    ---------------------------------------------------------------------------

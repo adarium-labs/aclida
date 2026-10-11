@@ -202,7 +202,6 @@ package body Aclida_Error_Tests is
    procedure Test_Command_Path_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Argument_Name_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_With_Command_Path_Modifier (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_Hint_Toggle (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Context_Test_Case) return AUnit.Message_String is
@@ -220,7 +219,6 @@ package body Aclida_Error_Tests is
         (T, (Test_Argument_Name_In_Error'Access, AUnit.Format ("Argument name included in formatted error")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_With_Command_Path_Modifier'Access, AUnit.Format ("With_Command_Path modifier works")));
-      AUnit.Test_Cases.Add_Routine (T, (Test_Help_Hint_Toggle'Access, AUnit.Format ("Help hint can be toggled")));
    end Register_Tests;
 
    procedure Test_Command_Path_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -250,29 +248,6 @@ package body Aclida_Error_Tests is
    begin
       Assert (As_UTF_8 (Get_Command_Path (Modified)) = "myapp run", "Command path should be set by modifier");
    end Test_With_Command_Path_Modifier;
-
-   procedure Test_Help_Hint_Toggle (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: With_Help_Hint is a retained no-op in the formatter; the
-      --  test pins its only observable effect (the Show_Help_Hint field) and
-      --  the unchanged rendering (API decision, not a requirement)
-      pragma Unreferenced (T);
-      Err               : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test"));
-      No_Hint           : constant CLI_Error := With_Help_Hint (Err, False);
-      Re_Enabled        : constant CLI_Error := With_Help_Hint (No_Hint, True);
-      Formatted_With    : constant String := As_UTF_8 (Format_Error (Err));
-      Formatted_Without : constant String := As_UTF_8 (Format_Error (No_Hint));
-   begin
-      --  Observable effect of the toggle: it flips the record field.
-      Assert (Err.Show_Help_Hint, "errors default to Show_Help_Hint = True");
-      Assert (not No_Hint.Show_Help_Hint, "With_Help_Hint (False) must clear Show_Help_Hint");
-      Assert (Re_Enabled.Show_Help_Hint, "With_Help_Hint (True) must set Show_Help_Hint");
-      --  The formatter no longer appends a "Use --help" hint: the message
-      --  states the failure only, whatever the toggle says.
-      Assert (Formatted_With = "error: Test", "Default formatting should be 'error: Test', got: " & Formatted_With);
-      Assert
-        (Formatted_Without = Formatted_With,
-         "The formatter must ignore Show_Help_Hint and render identically, got: " & Formatted_Without);
-   end Test_Help_Hint_Toggle;
 
    ---------------------------------------------------------------------------
    --  Test Case: Factory Functions
