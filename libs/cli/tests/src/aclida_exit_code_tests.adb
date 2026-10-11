@@ -188,6 +188,10 @@ package body Aclida_Exit_Code_Tests is
    --  @relation(REQ-EXIT-007)
    procedure Test_Render_Typed_Codes_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   --  llr_7_exit_codes.12: the narrow-width rendered section is byte-pinned
+   --  and identical on every string backend.
+   procedure Test_Render_Exit_Section_Narrow_Pinned (T : in out AUnit.Test_Cases.Test_Case'Class);
+
    ---------------------------------------------------------------------------
    --  Suite 6: Runtime round-trip  @relation(REQ-EXIT-008)
    ---------------------------------------------------------------------------
@@ -712,6 +716,10 @@ package body Aclida_Exit_Code_Tests is
          (Test_Render_Typed_Codes_In_Order'Access,
           AUnit.Format
             ("Renderer lists codes as deterministic 'code  description' lines")));  --  @relation(REQ-EXIT-007)
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Render_Exit_Section_Narrow_Pinned'Access,
+          AUnit.Format ("Renderer pins the narrow exit section on every backend (REQ-EXIT-007)")));
    end Register_Tests;
 
    procedure Test_Render_Exit_Status_Heading (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -760,6 +768,52 @@ package body Aclida_Exit_Code_Tests is
       Assert (Pos_0 > 0 and then Pos_2 > 0 and then Pos_4 > 0, "All declared code descriptions must render");
       Assert (Pos_0 < Pos_2 and then Pos_2 < Pos_4, "Rendered entries must appear in ascending code order");
    end Test_Render_Typed_Codes_In_Order;
+
+   --  llr_7_exit_codes.12: build the same root at a narrow width and pin the
+   --  exact rendered bytes.  The test runs on all five anystrings backends
+   --  through run-all-backends.sh, so byte equality here IS the cross-backend
+   --  determinism requirement (same code order, same wrapping).
+   procedure Test_Render_Exit_Section_Narrow_Pinned (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_7_exit_codes.12
+      pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := Make_Exit_Root;
+      Path : constant Cmd.Command_Path := Root_Path_Of (R);
+      Doc  : Help.Help_Document;
+
+      --  Exact expected bytes of the exit-code section at width 40: the
+      --  section title, then every code in ascending order, each as
+      --  "  <code>  <description>" with a single LF.  The test runs on all
+      --  five anystrings backends through run-all-backends.sh, so byte
+      --  equality here IS llr_7_exit_codes.12 (same order, same wrapping).
+      Expected_Section : constant String :=
+        "Exit status:"
+        & ASCII.LF
+        & "  0  Success"
+        & ASCII.LF
+        & "  1  General failure"
+        & ASCII.LF
+        & "  2  Usage error"
+        & ASCII.LF
+        & "  3  Internal error"
+        & ASCII.LF
+        & "  4  Rejected by a hook"
+        & ASCII.LF;
+   begin
+      Builder.Build_Help_Document
+        (Root_Cmd   => R,
+         Command_Id => Root.Get_Command_Id (R),
+         Path       => Path,
+         Use_Path   => True,
+         Width      => 40,
+         Document   => Doc);
+      declare
+         Got : constant String := To_Latin_1 (Renderer.Render (Doc));
+      begin
+         Assert
+           (Contains (Got, Expected_Section),
+            "the rendered exit section SHALL match the pinned bytes on every backend; got: [" & Got & "]");
+      end;
+   end Test_Render_Exit_Section_Narrow_Pinned;
 
    ---------------------------------------------------------------------------
    --  Suite 6 bodies

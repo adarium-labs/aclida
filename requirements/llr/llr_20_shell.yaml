@@ -933,6 +933,18 @@ description:
       that path, and reports the written location together with any required
       reload or `compinit`/`exec` follow-up action, reporting a clear error and
       a non-zero exit when the path cannot be determined.
+
+      When the target shell is not named by that positional argument, the
+      framework may detect it from the process environment through
+      ``Aclida.CLI.Completion.Shells.Detect``: the version variables of the
+      supported shells in a fixed priority order (Zsh, Bash, Fish,
+      PowerShell), then the edition markers, then the basename of ``$SHELL``
+      (matched case-insensitively after a trailing ``.exe`` is stripped),
+      then the weak hint variables; a recognized shell below its minimum
+      version is reported as unsupported, a ``$SHELL`` basename outside the
+      catalog as unrecognized, and no usable signal as not detected.
+      Detection is the only automatic selection mechanism and never
+      overrides an explicitly named positional shell.
     parent_req:
       - hlr_7_cli_shell.3
     verification: test
@@ -943,7 +955,7 @@ description:
       legacy: [FUNC-SHELL-016]
       priority: should
       status: implemented
-
+      decision: "R2c ruling: statement did not describe its implemented detection"
   35:
     text: |-
       The framework shall allow developers to attach custom completion logic
