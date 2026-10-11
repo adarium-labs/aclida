@@ -8,8 +8,8 @@ this worktree (`~/.paseo/worktrees/17iq30tk/track2-config-v2`, workspace `wks_aa
 - [x] llr — oracle-passed (llr_19_config .5/.6/.7/.9 retired in place + FUNC-CONF-011/012/020/030 retired in legacy_dispositions; .1-.4/.8/.10/.11 amended; new .13 help palette / .14 error palette; llr_16_i18n.7 Compose_Identity; knock-on llr_9_val.5, llr_15_diagnostics.8, llr_16_i18n.4/.6, llr_12_help.15/.22, llr_13_help_topics.6, hlr_6_cli_env_config.3) — human LLR gate approved 2026-10-11 (A8), oracle re-run by the orchestrator: validate-reqs 0 errors
 - [x] plan — oracle-passed (`946c306`; P1-P13 incl. P3 capabilities stored in the help document for colour tests, P5 builtin names before Run, P6 Suggestion_Count function removed, P13 .pot changes); integration (W3) merged into this branch `42f0ddf` before ads
 - [x] ads — oracle-passed (`00a9371`; 10 library specs -gnatc OK, trace-check-code 0 errors; human interface checkpoint 2026-10-11, A9)
-- [ ] test-generation — in-progress
-- [ ] example — todo
+- [x] test-generation — oracle-passed (`6625c7c`; 89/91 test units -gnatc OK — the 2 seam bodies are implementation-owned per blueprint §6.10; trace-check 0 errors, the 6 previously uncovered LLRs now covered; elaboration review clean)
+- [ ] example — in-progress
 - [ ] implementation — todo
 - [ ] prove — todo
 - [ ] validate — todo
