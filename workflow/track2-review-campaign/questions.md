@@ -981,3 +981,19 @@ evidence is not.
 - A35 (human, 2026-10-11): real narrowing — keep the two genuinely narrowed files, revert the
   banner copies to the honest banner state, then an R2b batch narrows routine by routine in
   parallel groups, each re-reviewed by Terra on a sample of tags.
+
+## R2b sample reviews (orchestrator, 2026-10-11) — ANSWERED (A36, A37)
+
+Q36/Q37 — the four R2b groups (A `bea3bf0`, B `4face42`, C `f022ac2`, D `f5c8ae4`) all got DO NOT
+SHIP from their Terra sample reviews: no banner copying any more, but 10-20 % of the sampled tags
+too broad or wrong (A: quoted-word tests on llr_8_parse.1, resolution tests on .7; B: empty input
+on llr_8_parse.1, factory tests on .13 / .15; C: weak tags kept "to avoid dropping the last
+evidence" on llr_17_env.12/.13/.16/.17/.25 and llr_9_val.8; D: ordinary middleware on
+llr_1_cmd.17, Get_Type_Info on llr_21_command_ir_json_dump.22, one backend on
+llr_7_exit_codes.12, byte-only Unicode checks on llr_12_help.15). Correcting them honestly leaves
+several LLRs with NO test (trace-check requires complete coverage).
+- A36 (human, 2026-10-11): an R2c pass per group by a STRONGER model (not codeur-pi) applying the
+  findings AND re-auditing EVERY routine of the group, then a new Terra sample.
+- A37 (human): write the missing tests (a targeted test batch R2-T after R2c, W3 rule: a failing
+  new test = code defect reported; llr_7_exit_codes.12 needs a cross-backend comparison, to be
+  checked in run-all-backends).
