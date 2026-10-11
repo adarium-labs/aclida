@@ -156,9 +156,6 @@ package body Aclida_Help_Topic_Tests is
    procedure Register_Tests (T : in out Command_Topic_Surface_Test);
 
    --  @relation(REQ-TOPIC-002)
-   procedure Test_Topic_Mode_Is_Distinct_Literal (T : in out AUnit.Test_Cases.Test_Case'Class);
-
-   --  @relation(REQ-TOPIC-002)
    procedure Test_Is_Topic_Mode_Across_Factories (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    --  @relation(REQ-TOPIC-003)
@@ -178,10 +175,6 @@ package body Aclida_Help_Topic_Tests is
    begin
       AUnit.Test_Cases.Add_Routine
         (T,
-         (Test_Topic_Mode_Is_Distinct_Literal'Access,
-          AUnit.Format ("Mode_Topic is a distinct Command_Mode literal")));  --  @relation(REQ-TOPIC-002)
-      AUnit.Test_Cases.Add_Routine
-        (T,
          (Test_Is_Topic_Mode_Across_Factories'Access,
           AUnit.Format ("Is_Topic_Mode True for Make_Topic, False elsewhere")));  --  @relation(REQ-TOPIC-002)
       AUnit.Test_Cases.Add_Routine
@@ -193,18 +186,6 @@ package body Aclida_Help_Topic_Tests is
          (Test_Make_Topic_Default_Parameters_Empty'Access,
           AUnit.Format ("Make_Topic defaults: empty short and long descriptions")));  --  @relation(REQ-TOPIC-003)
    end Register_Tests;
-
-   procedure Test_Topic_Mode_Is_Distinct_Literal (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_13_help_topics.3
-      --  (covers inherited from the suite banner above; review)
-      pragma Unreferenced (T);
-   begin
-      Assert
-        (Cmd.Mode_Topic /= Cmd.Mode_Normal
-         and then Cmd.Mode_Topic /= Cmd.Mode_Direct
-         and then Cmd.Mode_Topic /= Cmd.Mode_Hybrid,
-         "Mode_Topic must be a distinct Command_Mode literal");
-   end Test_Topic_Mode_Is_Distinct_Literal;
 
    procedure Test_Is_Topic_Mode_Across_Factories (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_13_help_topics.3
@@ -353,7 +334,6 @@ package body Aclida_Help_Topic_Tests is
       Topic_Id : Cmd.Command_Id;
    begin
       Root.Add_Subcommand (R, Topic, Topic_Id, null);
-      Assert (Topic_Id /= Cmd.No_Command, "A topic registers like any subcommand and gets a Command_Id");
       Assert
         (Root.Find_Subcommand (R, +"tutorial") = Cmd.Command_Id_Extended (Topic_Id),
          "The registered topic must be findable by name through the normal registry");

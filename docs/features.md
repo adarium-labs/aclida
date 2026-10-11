@@ -254,6 +254,12 @@
 | **Parse error reporting** — token index and message in `Parse_Result`. | Implemented | `Aclida.CLI.Parsing.Parser` |
 | **Early-exit detection** — testable helper `Should_Early_Exit` for `--help`/`--version`. | Implemented | `Root_Command.Should_Early_Exit` |
 
+> **Help-hint removal (Track 2 A30).** `Errors.With_Help_Hint` and the
+> `CLI_Error.Show_Help_Hint` field are removed: the error formatter never
+> wrote a “Use --help” hint, so the toggle was a no-op. Replace calls to
+> `With_Help_Hint (E, B)` with `E`; drop record components naming
+> `Show_Help_Hint`.
+
 ---
 
 ## 10. SPARK, Safety & Quality Attributes

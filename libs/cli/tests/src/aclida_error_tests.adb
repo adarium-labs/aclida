@@ -202,7 +202,6 @@ package body Aclida_Error_Tests is
    procedure Test_Command_Path_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Argument_Name_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_With_Command_Path_Modifier (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Help_Hint_Toggle (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Context_Test_Case) return AUnit.Message_String is
@@ -220,7 +219,6 @@ package body Aclida_Error_Tests is
         (T, (Test_Argument_Name_In_Error'Access, AUnit.Format ("Argument name included in formatted error")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_With_Command_Path_Modifier'Access, AUnit.Format ("With_Command_Path modifier works")));
-      AUnit.Test_Cases.Add_Routine (T, (Test_Help_Hint_Toggle'Access, AUnit.Format ("Help hint can be toggled")));
    end Register_Tests;
 
    procedure Test_Command_Path_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -250,22 +248,6 @@ package body Aclida_Error_Tests is
    begin
       Assert (As_UTF_8 (Get_Command_Path (Modified)) = "myapp run", "Command path should be set by modifier");
    end Test_With_Command_Path_Modifier;
-
-   procedure Test_Help_Hint_Toggle (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
-      pragma Unreferenced (T);
-      Err               : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test"));
-      No_Hint           : constant CLI_Error := With_Help_Hint (Err, False);
-      Formatted_With    : constant String := As_UTF_8 (Format_Error (Err));
-      Formatted_Without : constant String := As_UTF_8 (Format_Error (No_Hint));
-   begin
-      --  The formatter no longer appends a "Use --help" hint: the message
-      --  states the failure only, whatever the toggle says.
-      Assert (Formatted_With = "error: Test", "Default formatting should be 'error: Test', got: " & Formatted_With);
-      Assert
-        (Formatted_Without = "error: Test",
-         "Disabled hint formatting should be 'error: Test', got: " & Formatted_Without);
-   end Test_Help_Hint_Toggle;
 
    ---------------------------------------------------------------------------
    --  Test Case: Factory Functions
