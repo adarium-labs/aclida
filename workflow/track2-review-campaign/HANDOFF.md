@@ -246,3 +246,15 @@ In flight:
 Process rules in force: Pi / omp agents must `activate_project` Serena on their worktree first
 (memory `pi-agents-use-serena`); re-review every fix diff with a fresh Terra; a failed re-review
 goes to the human with facts in French; the orchestrator re-runs every oracle itself.
+
+### Update (same day, later)
+- R2c-B 3-tag fix `44027c7` (checked: tag lines only). Groups A-D merged into `track2/r2-retag`
+  → `bf625a8` (no conflict). trace-check: 11 uncovered = env.12/.13/.16/.25, shell.32,
+  json_dump.10, hooks.7 (NEW: B and D each dropped their over-broad `.7` tags; no test runs
+  On_Initialize ordering), narrow.4/.11, exit_codes.12, parse.15. (env.17 now covered.)
+- R2-T launched: agent 99cccaca (Opus), worktree `track2-r2-t` (workspace
+  `wks_e692630450875061`, branch `track2/r2-t` off `bf625a8`), packet `R2-T-packet.md` (`134b8a4`).
+- A41 sampled audit launched: agent dec32ef7 (Terra), worktree `track2-r2`, packet
+  `R2-A41-audit-packet.md`, output `R2-A41-review.json` (uncommitted, in `track2-r2`).
+- Then: FULL-PASS files → Opus R2c pass; merge `track2/r2-t` into `track2/r2-retag`; Terra review
+  of R2-T diff; merge R2 into integration after config-v2.
