@@ -80,8 +80,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Single_Positional_Argument (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: positional-argument tokenization is llr_8_parse.2, review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("hello"));
    begin
@@ -92,8 +91,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Single_Positional_Argument;
 
    procedure Test_Multiple_Positional_Arguments (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: positional-argument tokenization is llr_8_parse.2, review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("file1.txt file2.txt file3.txt"));
    begin
@@ -105,8 +103,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Multiple_Positional_Arguments;
 
    procedure Test_Positional_With_Special_Chars (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: positional-argument tokenization is llr_8_parse.2, review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("file@name.txt path/to/file"));
    begin
@@ -121,8 +118,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Single_Short_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-v"));
    begin
@@ -132,8 +128,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Single_Short_Option;
 
    procedure Test_Multiple_Short_Options (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-v -f -o"));
    begin
@@ -145,8 +140,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Multiple_Short_Options;
 
    procedure Test_Combined_Short_Options (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-vfo"));
    begin
@@ -163,8 +157,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  must agree with Tokenize_Args_With_Options for flags.  An attached
    --  value needs the explicit '=' (Test_Short_Option_With_Equals_Value).
    procedure Test_Short_Option_Cluster_Digits (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-n5"));
    begin
@@ -175,8 +168,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Short_Option_Cluster_Digits;
 
    procedure Test_Short_Option_With_Equals_Value (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-o=output.txt"));
    begin
@@ -191,8 +183,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Single_Long_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--verbose"));
    begin
@@ -202,8 +193,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Single_Long_Option;
 
    procedure Test_Long_Option_With_Equals_Value (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--file=test.txt"));
    begin
@@ -214,8 +204,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Long_Option_With_Equals_Value;
 
    procedure Test_Long_Option_With_Empty_Value (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--file="));
    begin
@@ -226,8 +215,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Long_Option_With_Empty_Value;
 
    procedure Test_Multiple_Long_Options (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--verbose --debug --quiet"));
    begin
@@ -243,8 +231,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Options_With_Positional_Args (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--verbose input.txt -o output.txt"));
    begin
@@ -257,8 +244,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Options_With_Positional_Args;
 
    procedure Test_Complex_Command_Line (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("cmd --config=app.cfg -vf file1.txt file2.txt"));
    begin
@@ -279,8 +265,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Delimiter_Forces_Positional (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--verbose -- --not-an-option -v"));
    begin
@@ -293,8 +278,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Delimiter_Forces_Positional;
 
    procedure Test_Stdio_Marker (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: the '-' stdio marker token has no test-verified requirement
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("cat - output.txt"));
    begin
@@ -306,8 +290,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Stdio_Marker;
 
    procedure Test_Options_After_Delimiter (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-- -a --bee -cee"));
    begin
@@ -324,8 +307,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Variadic_Separator_Simple (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("++"));
    begin
@@ -335,8 +317,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Variadic_Separator_Simple;
 
    procedure Test_Variadic_Separator_With_Args (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("file1.txt file2.txt ++ file3.txt"));
    begin
@@ -349,8 +330,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Variadic_Separator_With_Args;
 
    procedure Test_Variadic_Separator_With_Options (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("file1.txt file2.txt ++ --output result.txt"));
    begin
@@ -364,8 +344,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Variadic_Separator_With_Options;
 
    procedure Test_Variadic_Separator_Multiple (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("a b ++ c d ++ e f"));
    begin
@@ -382,8 +361,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Variadic_Separator_Multiple;
 
    procedure Test_Variadic_Separator_At_End (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("file1.txt file2.txt ++"));
    begin
@@ -395,8 +373,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Variadic_Separator_At_End;
 
    procedure Test_Variadic_Separator_Does_Not_Force_Positional (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers none: llr_8_parse.23 (the ++ variadic separator) is review-verified
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("++ --verbose -o output.txt"));
    begin
@@ -414,8 +391,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Double_Quoted_Argument (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello"""));
    begin
@@ -425,8 +401,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Double_Quoted_Argument;
 
    procedure Test_Single_Quoted_Argument (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("'hello'"));
    begin
@@ -436,8 +411,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Single_Quoted_Argument;
 
    procedure Test_Quoted_With_Spaces (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello world"""));
    begin
@@ -447,8 +421,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Quoted_With_Spaces;
 
    procedure Test_Escaped_Characters (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("""hello\nworld"""));
    begin
@@ -465,8 +438,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Empty_Input (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type (""));
    begin
@@ -476,8 +448,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Empty_Input;
 
    procedure Test_Whitespace_Only (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("   "));
    begin
@@ -486,8 +457,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Whitespace_Only;
 
    procedure Test_Multiple_Spaces (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("arg1    arg2     arg3"));
    begin
@@ -499,8 +469,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Multiple_Spaces;
 
    procedure Test_Long_Option_With_Hyphens (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--my-long-option"));
    begin
@@ -510,8 +479,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Long_Option_With_Hyphens;
 
    procedure Test_Long_Option_With_Underscores (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--my_long_option"));
    begin
@@ -521,8 +489,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Long_Option_With_Underscores;
 
    procedure Test_Long_Option_Non_ASCII_Letter (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       --  Build "--café=value" as a UTF-8 byte string so the test is portable
       --  across every anystrings backend regardless of source-file encoding:
@@ -552,8 +519,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Tokenize_Args (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Args   : SV.Vector := SV.Create (10);
       Result : Tokenize_Result;
@@ -572,8 +538,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    end Test_Tokenize_Args;
 
    procedure Test_Tokenize_Args_Non_ASCII (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       --  "café" as UTF-8 bytes, decoded once (portable across backends).
@@ -626,7 +591,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  whole-element location, alone, between words, and after "--".
    --  @relation(FUNC-PARSE-030)
    procedure Test_Leveled_Empty_Element_Is_Argument (T : in out Lexer_Test) is
-      --@covers llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.48
       pragma Unreferenced (T);
       Alone   : SV.Vector := SV.Create (10);
       Between : SV.Vector := SV.Create (10);
@@ -668,7 +633,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  "never", -o==x gives "=x"; -vm=x keeps the flag.
    --  @relation(FUNC-PARSE-030) @relation(FUNC-PARSE-029)
    procedure Test_Leveled_Short_Option_Equals_Stripped (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
 
       procedure Check (Element : String; Name : String; Value : String; Count : Positive := 2) is
@@ -698,7 +663,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
    --  for an optional value, FUNC-PARSE-029).
    --  @relation(FUNC-PARSE-029)
    procedure Test_Leveled_Short_Option_Last_In_Cluster (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       Args   : SV.Vector := SV.Create (10);
       Result : Tokenize_Result;
@@ -720,8 +685,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test option with numeric attached value (-p1234)
    procedure Test_Option_Aware_Numeric_Value (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -740,8 +704,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test option with all-letter attached value (-ftext)
    procedure Test_Option_Aware_Letter_Value (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -760,8 +723,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test flag followed by option with value (-vp1234)
    procedure Test_Option_Aware_Flag_Then_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -782,8 +744,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test multiple flags followed by option with value (-abcp1234)
    procedure Test_Option_Aware_Multi_Flag_Then_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -809,8 +770,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test combined flags only (-abc with all flags)
    procedure Test_Option_Aware_All_Flags (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -833,8 +793,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test option that requires value but given alone (-p)
    procedure Test_Option_Aware_Missing_Value (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -853,8 +812,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test fallback to heuristic when no option defs provided
    procedure Test_Option_Aware_No_Defs_Fallback (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.1
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -878,8 +836,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -? as valid short option (critical for help fallback)
    procedure Test_Question_Mark_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-?"));
    begin
@@ -890,8 +847,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -? combined with other flags
    procedure Test_Question_Mark_Combined (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-v?"));
    begin
@@ -903,8 +859,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -? with option definitions (help flag)
    procedure Test_Question_Mark_With_Defs (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -922,8 +877,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -@ (at sign - file list convention)
    procedure Test_At_Sign_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-@"));
    begin
@@ -934,8 +888,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -+ (plus - increment mode convention)
    procedure Test_Plus_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-+"));
    begin
@@ -946,8 +899,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -# (hash - numbered output convention)
    procedure Test_Hash_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-#"));
    begin
@@ -958,8 +910,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -! (exclamation - negate/invert convention)
    procedure Test_Exclamation_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-!"));
    begin
@@ -970,8 +921,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -= (equals sign - valid POSIX option char)
    procedure Test_Equals_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-="));
    begin
@@ -982,8 +932,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test combined special chars (-?@+)
    procedure Test_Combined_Special_Chars (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-?@+"));
    begin
@@ -996,8 +945,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test special char with attached value
    procedure Test_Special_Char_With_Value (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       use Aclida.Containers.String_Vectors;
       Args   : Vector := Create (10);
@@ -1020,8 +968,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Verify -a (lowercase letter) still works
    procedure Test_Regression_Lowercase_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-a"));
    begin
@@ -1032,8 +979,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Verify -Z (uppercase letter) still works
    procedure Test_Regression_Uppercase_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-Z"));
    begin
@@ -1044,8 +990,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Verify -9 (digit) still works per POSIX
    procedure Test_Regression_Digit_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-9"));
    begin
@@ -1056,8 +1001,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Verify mixed alphanumeric and special (-v?h) works
    procedure Test_Regression_Mixed_Options (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-v?h"));
    begin
@@ -1074,8 +1018,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test that -- is NOT a short option (it's delimiter)
    procedure Test_Double_Dash_Not_Short_Option (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.8
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("--"));
    begin
@@ -1086,8 +1029,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -; (semicolon - prohibited per POSIX)
    procedure Test_Semicolon_Not_Valid (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-;"));
    begin
@@ -1098,8 +1040,7 @@ package body Aclida_CLI_Parsing_Lexer_Tests is
 
    --  Test -: (colon - prohibited per POSIX)
    procedure Test_Colon_Not_Valid (T : in out Lexer_Test) is
-      --@covers llr_8_parse.45 llr_8_parse.46 llr_8_parse.47 llr_8_parse.48 llr_8_parse.49
-      --  (covers inherited from the suite banner above; review)
+      --@covers llr_8_parse.22
       pragma Unreferenced (T);
       Result : constant Tokenize_Result := Tokenize (To_String_Type ("-:"));
    begin
