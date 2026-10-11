@@ -86,8 +86,7 @@ is
         or else (First_Pos >= Character'Pos ('0') and then First_Pos <= Character'Pos ('9'));
    end Looks_Like_Number;
 
-   function Style_Allowed_Text (S : String_Type; Context : Rendering_Context) return String_Type
-   is
+   function Style_Allowed_Text (S : String_Type; Context : Rendering_Context) return String_Type is
       Caps  : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
       Dim   : constant Aclida.Style.Style_Type := Context.Styles.Allowed_Annotation;
       Num   : constant Aclida.Style.Style_Type := Context.Styles.Number_Value;
@@ -265,13 +264,10 @@ is
             end if;
             declare
                Value_Style : constant Aclida.Style.Style_Type :=
-                 (if Looks_Like_Number (Ann.Text)
-                  then Context.Styles.Number_Value
-                  else Context.Styles.String_Value);
+                 (if Looks_Like_Number (Ann.Text) then Context.Styles.Number_Value else Context.Styles.String_Value);
             begin
                return
-                 Aclida.Style.Render
-                   (Context.Styles.Default_Annotation, To_String_Type ("[default: "), Caps)
+                 Aclida.Style.Render (Context.Styles.Default_Annotation, To_String_Type ("[default: "), Caps)
                  & Aclida.Style.Render (Value_Style, Ann.Text, Caps)
                  & Aclida.Style.Render (Context.Styles.Default_Annotation, To_String_Type ("]"), Caps);
             end;
@@ -377,8 +373,7 @@ is
       end case;
    end Annotation_Text;
 
-   function Deprecated_Annotation_Text
-     (Annotations : Annotation_List; Context : Rendering_Context) return String_Type
+   function Deprecated_Annotation_Text (Annotations : Annotation_List; Context : Rendering_Context) return String_Type
    is
       Ann_Count : constant Natural := Natural (Annotation_Vectors.Length (Annotations));
    begin
@@ -395,8 +390,8 @@ is
       return Empty_String;
    end Deprecated_Annotation_Text;
 
-   function Join_Non_Deprecated_Annotations (Annotations : Annotation_List; Context : Rendering_Context)
-      return String_Type
+   function Join_Non_Deprecated_Annotations
+     (Annotations : Annotation_List; Context : Rendering_Context) return String_Type
    is
       Result    : String_Type := Empty_String;
       Ann_Count : constant Natural := Natural (Annotation_Vectors.Length (Annotations));
@@ -439,9 +434,7 @@ is
       Result :=
         Spaces (Indent)
         & Aclida.Style.Render
-            (Context.Styles.Allowed_Annotation,
-             I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"),
-             Caps)
+            (Context.Styles.Allowed_Annotation, I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"), Caps)
         & LF_S;
 
       --  §4.6.J: allowed-value detail labels/descriptions are
@@ -465,8 +458,7 @@ is
             Desc    : constant String_Type := I18n_Calls.Tr (Detail.Description, "app-text");
             Lbl_Len : constant Natural := Aclida.Style.Visible_Width (Label);
          begin
-            Result :=
-              Result & Spaces (Indent + 2) & Aclida.Style.Render (Context.Styles.Placeholder, Label, Caps);
+            Result := Result & Spaces (Indent + 2) & Aclida.Style.Render (Context.Styles.Placeholder, Label, Caps);
             if Length (Desc) > 0 then
                Result :=
                  Result
@@ -484,8 +476,8 @@ is
    --  each indented by Indent.  Returns Empty_String when the entry has no
    --  Annot_Allowed_Values_Detailed annotation.
    --  @relation(FUNC-CE-002)
-   function Detailed_Allowed_Block (Annotations : Annotation_List; Indent : Natural; Context : Rendering_Context)
-      return String_Type
+   function Detailed_Allowed_Block
+     (Annotations : Annotation_List; Indent : Natural; Context : Rendering_Context) return String_Type
    is
       Result    : String_Type := Empty_String;
       Ann_Count : constant Natural := Natural (Annotation_Vectors.Length (Annotations));
@@ -697,10 +689,8 @@ is
    end Format_Entry;
 
    function Measure_Configured_Left_Width
-     (Entries : Definition_List;
-      Config  : Root_RC.Options_Format_Config;
-      Width   : Positive;
-      Context : Rendering_Context) return Natural
+     (Entries : Definition_List; Config : Root_RC.Options_Format_Config; Width : Positive; Context : Rendering_Context)
+      return Natural
    is
       Max_Left : Natural := 0;
       Cap      : constant Natural := Lay.Percent_Of (Width, Context.Layout.Left_Column_Cap_Percent);
@@ -913,11 +903,11 @@ is
    --  Min_Left: a left-column width shared with other option groups (the
    --  Options and Inherited Options sections align, FUNC-HELP-018).
    function Render_Canonical_Entries
-     (Entries : Definition_List;
-      Width   : Positive;
-      Indent  : Natural := 2;
+     (Entries  : Definition_List;
+      Width    : Positive;
+      Indent   : Natural := 2;
       Min_Left : Natural := 0;
-      Context : Rendering_Context) return String_Type
+      Context  : Rendering_Context) return String_Type
    is
       Result      : String_Type := Empty_String;
       Count       : constant Natural := Natural (Definition_Vectors.Length (Entries));
@@ -983,8 +973,7 @@ is
 
       function Render_Merged return String_Type is
          LW : constant Natural :=
-           List_Lay.Measure_Definition_Width
-             (Merged_Ptr.all, Width, Context.Layout.Left_Column_Cap_Percent);
+           List_Lay.Measure_Definition_Width (Merged_Ptr.all, Width, Context.Layout.Left_Column_Cap_Percent);
       begin
          return List_Lay.Render_Definition_List (Merged_Ptr.all, LW, Width, Context, Indent);
       end Render_Merged;
@@ -996,8 +985,7 @@ is
             Src                      : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Dst                      : Definition_Entry := Src;
             Empty_Annotations        : Annotation_List (Max_Annotations_Per_Entry);
-            Deprecated_Text          : constant String_Type :=
-              Deprecated_Annotation_Text (Src.Annotations, Context);
+            Deprecated_Text          : constant String_Type := Deprecated_Annotation_Text (Src.Annotations, Context);
             Joined_Other_Annotations : constant String_Type :=
               Join_Non_Deprecated_Annotations (Src.Annotations, Context);
          begin
@@ -1072,8 +1060,7 @@ is
             Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
             Styled_Name        : constant String_Type :=
               Aclida.Style.Render (Context.Styles.Command_Name, Def_Entry.Left_Column, Caps);
-            Deprecated_Text    : constant String_Type :=
-              Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
+            Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant String_Type :=
               Join_Non_Deprecated_Annotations (Def_Entry.Annotations, Context);
             Right_Text         : String_Type := Def_Entry.Right_Column;
@@ -1121,8 +1108,7 @@ is
             Def_Entry          : constant Definition_Entry := Definition_Vectors.Element (Entries, I);
             Left_W             : constant Natural := Aclida.Style.Visible_Width (Def_Entry.Left_Column);
             Left_Styled        : constant String_Type := Style_Placeholder_Token (Def_Entry.Left_Column, Context);
-            Deprecated_Text    : constant String_Type :=
-              Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
+            Deprecated_Text    : constant String_Type := Deprecated_Annotation_Text (Def_Entry.Annotations, Context);
             Joined_Annotations : constant String_Type :=
               Join_Non_Deprecated_Annotations (Def_Entry.Annotations, Context);
             Right_Text         : String_Type := Def_Entry.Right_Column;
@@ -1243,8 +1229,7 @@ is
                               if Config = Default_Config then
                                  Acc :=
                                    Acc
-                                   & Render_Canonical_Entries
-                                       (Grp.Entries, Width, Entry_Indent, Options_Left, Context);
+                                   & Render_Canonical_Entries (Grp.Entries, Width, Entry_Indent, Options_Left, Context);
                               else
                                  Acc :=
                                    Acc & Render_Configured_Entries (Grp.Entries, Config, Width, Entry_Indent, Context);
@@ -1279,8 +1264,7 @@ is
    --  when the document has a visible Inherited Options section, else 0
    --  (each group keeps its own width).
    --  @relation(FUNC-HELP-018)
-   function Shared_Options_Left_Width
-     (Doc : Aclida.CLI.Help.Help_Document; Context : Rendering_Context) return Natural
+   function Shared_Options_Left_Width (Doc : Aclida.CLI.Help.Help_Document; Context : Rendering_Context) return Natural
    is
       Count       : constant Natural := Natural (Section_Vectors.Length (Doc.IR.Sections));
       Has_Section : Boolean := False;

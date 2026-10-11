@@ -969,9 +969,7 @@ is
                --  style (D4 canonical-template rule).
                Prefix           : constant String_Type :=
                  Aclida.Style.Render
-                   (Context.Styles.Usage_Prefix,
-                    I18n_Calls.Tr (To_String_Type ("Usage:"), "usage-prefix"),
-                    Caps)
+                   (Context.Styles.Usage_Prefix, I18n_Calls.Tr (To_String_Type ("Usage:"), "usage-prefix"), Caps)
                  & To_String_Type (" ")
                  & Aclida.Style.Render (Context.Styles.Command_Name, Path_Or_Name, Caps);
                Open_Br          : constant String_Type :=
@@ -982,9 +980,7 @@ is
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
                     Aclida.Style.Render
-                      (Context.Styles.Literal,
-                       I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"),
-                       Caps)
+                      (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"), Caps)
                   else
                     Open_Br
                     & Aclida.Style.Render (Context.Styles.Literal, To_String_Type ("OPTIONS"), Caps)
@@ -993,9 +989,7 @@ is
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
                     Aclida.Style.Render
-                      (Context.Styles.Literal,
-                       I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"),
-                       Caps)
+                      (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"), Caps)
                   else
                     Open_Br
                     & Aclida.Style.Render (Context.Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
@@ -1078,8 +1072,7 @@ is
                --  (KI-034).  @relation(FUNC-DIAG-012)
                if Cmd.Is_Deprecated (The_Cmd) then
                   declare
-                     Label   : constant String_Type :=
-                       I18n_Calls.Tr (To_String_Type ("DEPRECATED"), "annotation");
+                     Label   : constant String_Type := I18n_Calls.Tr (To_String_Type ("DEPRECATED"), "annotation");
                      Message : constant String_Type :=
                        I18n_Calls.Tr (Cmd.Get_Deprecation_Message (The_Cmd), "app-text");
                      Inner   : constant String_Type :=
@@ -1473,8 +1466,7 @@ is
    is
       pragma Unreferenced (Use_Path);
    begin
-      Build_Help_Document_With_Capabilities
-        (Root_Cmd, Command_Id, Path, Width, Termicap.Capabilities.Get, Document);
+      Build_Help_Document_With_Capabilities (Root_Cmd, Command_Id, Path, Width, Termicap.Capabilities.Get, Document);
    end Build_Help_Document;
 
    procedure Build_Help_Document_With_Capabilities

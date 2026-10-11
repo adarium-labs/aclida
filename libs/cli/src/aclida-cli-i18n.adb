@@ -249,8 +249,8 @@ package body Aclida.CLI.I18n is
          pragma Loop_Invariant (I in First .. Text'Last - 1);
          pragma Loop_Invariant (Digit_Count = I - First);
          pragma Loop_Invariant (Digit_Count <= 2);
-         pragma Loop_Invariant
-           (if Digit_Count = 0 then Value = 0 elsif Digit_Count = 1 then Value <= 9 else Value <= 99);
+         pragma
+           Loop_Invariant (if Digit_Count = 0 then Value = 0 elsif Digit_Count = 1 then Value <= 9 else Value <= 99);
          pragma Loop_Variant (Increases => I);
          if Digit_Count = 2 then
             --  A third digit: not a token.

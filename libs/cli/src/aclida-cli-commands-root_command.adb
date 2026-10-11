@@ -597,10 +597,7 @@ package body Aclida.CLI.Commands.Root_Command is
    --  closed set of values (allowed values, enumeration literals).
    --  @relation(FUNC-DIAG-008)
    procedure Add_Value_Suggestion
-     (D      : in out Diag.Diagnostic;
-      Arg    : Args.Argument_Access;
-      Value  : String_Type;
-      Policy : Sug.Suggestion_Policy)
+     (D : in out Diag.Diagnostic; Arg : Args.Argument_Access; Value : String_Type; Policy : Sug.Suggestion_Policy)
    is
       Values : constant Args.String_Type_Vectors.Vector := Args.Get_Accepted_Values (Arg.all);
       Count  : constant Natural := Natural (Args.String_Type_Vectors.Length (Values));
@@ -2937,9 +2934,7 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Help_Style_Palette;
    end Get_Help_Styles;
 
-   procedure Set_Suggestion_Policy
-     (Root : Root_Command_Access; Policy : Aclida.CLI.Suggestions.Suggestion_Policy)
-   is
+   procedure Set_Suggestion_Policy (Root : Root_Command_Access; Policy : Aclida.CLI.Suggestions.Suggestion_Policy) is
    begin
       Root.Suggestion_Settings := Policy;
    end Set_Suggestion_Policy;
@@ -4345,8 +4340,7 @@ package body Aclida.CLI.Commands.Root_Command is
                                           Params  => [1 => Display_Name (Reg_Arg)],
                                           Default =>
                                             To_String_Type ("for the argument ") & Quoted (Display_Name (Reg_Arg)))));
-                                 Add_Value_Suggestion
-                                   (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
+                                 Add_Value_Suggestion (D, Reg_Arg, Positional_Value, Root_Cmd.Suggestion_Settings);
                                  Diag.Append (Diags, D);
                                  Run_Conversion_Failed (J) := True;
                               end;

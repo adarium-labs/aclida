@@ -325,13 +325,13 @@ is
    --  so a layout set afterwards does not affect that document.
    ---------------------------------------------------------------------------
 
-   subtype Help_Indent      is Natural  range 0 .. 16;
-   subtype Help_Column_Gap  is Positive range 1 .. 8;
+   subtype Help_Indent is Natural range 0 .. 16;
+   subtype Help_Column_Gap is Positive range 1 .. 8;
    subtype Help_Cap_Percent is Positive range 10 .. 90;
 
    type Help_Layout is record
-      Indent                  : Help_Indent      := Aclida.Defaults.Default_Indent;
-      Column_Gap              : Help_Column_Gap  := Aclida.Defaults.Default_Column_Gap;
+      Indent                  : Help_Indent := Aclida.Defaults.Default_Indent;
+      Column_Gap              : Help_Column_Gap := Aclida.Defaults.Default_Column_Gap;
       Left_Column_Cap_Percent : Help_Cap_Percent := Aclida.Defaults.Default_Left_Column_Cap_Percent;
    end record;
 
@@ -368,7 +368,8 @@ is
    --  Deprecated_Annotation; dim Default_/Allowed_/Env_Annotation; yellow
    --  Number_Value; green String_Value.
    --  @return The default help palette
-   function Default_Help_Styles return Help_Styles with Global => null;
+   function Default_Help_Styles return Help_Styles
+   with Global => null;
 
    ---------------------------------------------------------------------------
    --  Document-level queries (pull facade)  @relation(FUNC-HELP-004)
@@ -980,9 +981,8 @@ private
    --  @param Caps            The terminal capabilities to style with
    --  @return The arity annotation text
    function Arity_Description
-     (Arity           : Ari.Arity;
-      Required_Marker : Aclida.Style.Style_Type;
-      Caps            : Termicap.Capabilities.Terminal_Capabilities) return String_Type
+     (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type; Caps : Termicap.Capabilities.Terminal_Capabilities)
+      return String_Type
    with Side_Effects;
 
    --  Completion of the visible Is_Built declaration (ADR-0036, decision P8):

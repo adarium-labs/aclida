@@ -85,8 +85,7 @@ package body Aclida.CLI.Errors is
    --  Build a Terminal_Buffer carrying "a similar name exists: ..." with
    --  each suggestion styled via Help_Styles.Suggestion_Valid.
    function Build_Suggestions_Buffer
-     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles)
-      return Aclida.Terminal.Terminal_Buffer
+     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles) return Aclida.Terminal.Terminal_Buffer
    is
       use type Aclida.Terminal.Terminal_Buffer;
       Sug_Style : constant Aclida.Style.Style_Type := Styles.Suggestion;

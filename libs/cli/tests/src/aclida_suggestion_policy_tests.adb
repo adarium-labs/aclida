@@ -45,7 +45,7 @@ package body Aclida_Suggestion_Policy_Tests is
 
    --  A root "app" with four equidistant sub-commands.
    function Root_With_Commands return Root.Root_Command_Access is
-      App : constant Root.Root_Command_Access :=
+      App   : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => +"Suggestion policy");
       --  No Natural'Image here: its sign slot would yield "stat 1".
       Names : constant array (1 .. 4) of String_Type := [+"stat1", +"stat2", +"stat3", +"stat4"];
@@ -224,8 +224,7 @@ package body Aclida_Suggestion_Policy_Tests is
          Run_On  : constant Integ.Captured_Run := Integ.Run_Captured (On, "statuz");
       begin
          Assert
-           (not Has (Run_Off.Stderr, "'stat1'"),
-            "the distance-0 root carries no candidate, got" & LF & Run_Off.Stderr);
+           (not Has (Run_Off.Stderr, "'stat1'"), "the distance-0 root carries no candidate, got" & LF & Run_Off.Stderr);
          Assert (Has (Run_On.Stderr, "'stat1'"), "the default root keeps its suggestion");
       end;
    end Test_Suggestion_Policy_Roots_Isolated;

@@ -176,8 +176,9 @@ package Aclida.CLI.I18n is
    with
      SPARK_Mode => On,
      --@covers llr_16_i18n.7
-     Post => (if Request.Param_Count = 0 and then Request.Kind /= Message_Plural
-              then Length (Compose_Identity'Result) = Length (Request.Msgid));
+     Post       =>
+       (if Request.Param_Count = 0 and then Request.Kind /= Message_Plural
+        then Length (Compose_Identity'Result) = Length (Request.Msgid));
 
    ---------------------------------------------------------------------------
    --  Translated Text  @relation(FUNC-DIAG-001)
@@ -329,11 +330,13 @@ private
    function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan
    with
      SPARK_Mode => On,
-     Pre  => First in Text'Range and then Text (First) = '{',
+     Pre        => First in Text'Range and then Text (First) = '{',
      --@covers llr_16_i18n.7
-     Post => (if Scan_Token'Result.Found
-              then Scan_Token'Result.Last in Text'Range
-                   and then Scan_Token'Result.Last > First
-                   and then Scan_Token'Result.Index < 100);
+     Post       =>
+       (if Scan_Token'Result.Found
+        then
+          Scan_Token'Result.Last in Text'Range
+          and then Scan_Token'Result.Last > First
+          and then Scan_Token'Result.Index < 100);
 
 end Aclida.CLI.I18n;

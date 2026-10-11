@@ -49,7 +49,7 @@ is
    --  number of candidates returned.
    type Suggestion_Policy is record
       Max_Distance : Suggestion_Distance := Aclida.Defaults.Default_Max_Levenshtein_Distance;
-      Max_Count    : Suggestion_Count    := Aclida.Defaults.Default_Max_Suggestions;
+      Max_Count    : Suggestion_Count := Aclida.Defaults.Default_Max_Suggestions;
    end record;
 
    --  The framework default policy: distance 3, at most 3 candidates.
@@ -99,7 +99,8 @@ is
    --  Check if any suggestions were found.
    --  @param Suggestions Array of suggestions to check
    --  @return True if at least one valid suggestion exists
-   function Has_Suggestions (Suggestions : Suggestion_Array) return Boolean is (Suggestions'Length > 0);
+   function Has_Suggestions (Suggestions : Suggestion_Array) return Boolean
+   is (Suggestions'Length > 0);
 
    --  Get the best (closest) suggestion if available.
    --  @param Suggestions Array of suggestions, ordered nearest first

@@ -74,8 +74,7 @@ is
 
    function Measure_Layout_Fixture
      (Width       : Positive;
-      Cap_Percent : Aclida.CLI.Help.Help_Cap_Percent := Aclida.Defaults.Default_Left_Column_Cap_Percent)
-      return Natural
+      Cap_Percent : Aclida.CLI.Help.Help_Cap_Percent := Aclida.Defaults.Default_Left_Column_Cap_Percent) return Natural
    is
    begin
       return Aclida.CLI.Help.List_Layout.Measure_Definition_Width (Fixture.all, Width, Cap_Percent);
@@ -84,8 +83,7 @@ is
    function Render_Layout_Fixture
      (Left_Width  : Natural;
       Total_Width : Positive;
-      Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout) return String_Type
-   is
+      Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout) return String_Type is
    begin
       return
         Aclida.CLI.Help.List_Layout.Render_Definition_List

@@ -90,7 +90,7 @@ is
    Default_Column_Gap              : constant Positive := 2;
    Default_Left_Column_Cap_Percent : constant Positive := 40;
    --  Opt-in wide-layout column limit; callers preferring clap-rs-style width assign this value.
-   Default_Wide_Terminal_Width : constant Positive := 100;
+   Default_Wide_Terminal_Width     : constant Positive := 100;
 
    --  Resolve the effective terminal width from Terminal_Width.  In Forced
    --  mode the configured Value is returned verbatim.  In Auto mode the

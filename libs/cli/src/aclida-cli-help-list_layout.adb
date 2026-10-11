@@ -190,10 +190,10 @@ is
    --  line per value; descriptions are not re-wrapped.
    --  @relation(FUNC-CE-002)
    procedure Render_Allowed_Detailed
-     (Buf     : in out String_Type;
+     (Buf        : in out String_Type;
       Ann_Indent : Natural;
-      Details : Aclida.CLI.Arguments.Allowed_Value_Details;
-      Context : Rendering_Context)
+      Details    : Aclida.CLI.Arguments.Allowed_Value_Details;
+      Context    : Rendering_Context)
    with SPARK_Mode => Off
    is
       package AVD renames Aclida.CLI.Arguments.Allowed_Value_Detail_Vectors;
@@ -211,9 +211,7 @@ is
         (Buf,
          Ann_Indent,
          Aclida.Style.Render
-           (Context.Styles.Allowed_Annotation,
-            I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"),
-            Caps));
+           (Context.Styles.Allowed_Annotation, I18n_Calls.Tr (To_String_Type ("Allowed:"), "annotation"), Caps));
 
       --  §4.6.J: labels/descriptions are application-owned text (ctxt
       --  "app-text"); the gutter is measured over the (translated) labels,

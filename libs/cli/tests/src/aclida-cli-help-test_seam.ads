@@ -80,8 +80,7 @@ is
    --  @return The measured left-column width, at most Width
    function Measure_Layout_Fixture
      (Width       : Positive;
-      Cap_Percent : Aclida.CLI.Help.Help_Cap_Percent := Aclida.Defaults.Default_Left_Column_Cap_Percent)
-      return Natural
+      Cap_Percent : Aclida.CLI.Help.Help_Cap_Percent := Aclida.Defaults.Default_Left_Column_Cap_Percent) return Natural
    with Post => Measure_Layout_Fixture'Result <= Width;
 
    --  Help.List_Layout.Render_Definition_List over the fixture.

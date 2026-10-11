@@ -448,9 +448,8 @@ is
    end Get_Arity_Description;
 
    function Arity_Description
-     (Arity           : Ari.Arity;
-      Required_Marker : Aclida.Style.Style_Type;
-      Caps            : Termicap.Capabilities.Terminal_Capabilities) return String_Type
+     (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type; Caps : Termicap.Capabilities.Terminal_Capabilities)
+      return String_Type
    with SPARK_Mode => Off
    is
 
@@ -479,9 +478,7 @@ is
             if Arity.Exact_Count = 1 then
                return
                  Aclida.Style.Render
-                   (Required_Marker,
-                    I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"),
-                    Caps);
+                   (Required_Marker, I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"), Caps);
             else
                return
                  I18n_Calls.Tr_Template
@@ -532,9 +529,7 @@ is
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
                return
                  Aclida.Style.Render
-                   (Required_Marker,
-                    I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"),
-                    Caps);
+                   (Required_Marker, I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"), Caps);
             else
                return
                  I18n_Calls.Tr_Template

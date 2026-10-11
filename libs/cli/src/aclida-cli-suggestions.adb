@@ -45,9 +45,7 @@ is
    --  distance.  A candidate already in the buffer is skipped (KI-029: one
    --  name once); equal distances are ordered by name (FUNC-DIAG-008).  A
    --  candidate whose distance exceeds Max_Distance is dropped.
-   procedure Insert_Sorted
-     (Buffer : in out Suggestion_Buffer; Item : Suggestion; Max_Distance : Suggestion_Distance)
-   is
+   procedure Insert_Sorted (Buffer : in out Suggestion_Buffer; Item : Suggestion; Max_Distance : Suggestion_Distance) is
       Insert_Pos : Natural := 0;
    begin
       --  Skip if distance exceeds the policy threshold
@@ -238,9 +236,7 @@ is
          begin
             Distance := Edit_Distance_Case_Insensitive (Input_Bare, Option_Bare);
             if Distance <= Limit then
-               if Input_Prefix /= Option_Prefix
-                 and then Length (Input_Prefix) > 0
-                 and then Length (Option_Prefix) > 0
+               if Input_Prefix /= Option_Prefix and then Length (Input_Prefix) > 0 and then Length (Option_Prefix) > 0
                then
                   Distance := Distance + 1;
                end if;
