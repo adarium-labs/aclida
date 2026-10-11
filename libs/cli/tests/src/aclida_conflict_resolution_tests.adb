@@ -506,9 +506,7 @@ package body Aclida_Conflict_Resolution_Tests is
       Ctx.Add_Option (Context, Make_Ext_Option ("output", "leaf-value", Cmd.Command_Id_Extended (Leaf_Id)));
 
       Result := Ctx.Get_Option (Context, To_String_Type ("output"), Opt.Strict_Error);
-      Assert
-        (not Ctx.Has_Value (Result),
-         "Strict_Error must return no value when the same option has two origins");
+      Assert (not Ctx.Has_Value (Result), "Strict_Error must return no value when the same option has two origins");
    end Test_Strict_Error_Multi_Level_Conflict;
 
    --  @relation(FUNC-PARSE-005)
@@ -623,8 +621,7 @@ package body Aclida_Conflict_Resolution_Tests is
       S.Add_Test (Caller.Create ("Test_Global_Priority_Returns_Root", Test_Global_Priority_Returns_Root'Access));
       S.Add_Test (Caller.Create ("Test_Strict_Error_Single_Level_OK", Test_Strict_Error_Single_Level_OK'Access));
       S.Add_Test
-        (Caller.Create
-           ("Test_Strict_Error_Multi_Level_Conflict", Test_Strict_Error_Multi_Level_Conflict'Access));
+        (Caller.Create ("Test_Strict_Error_Multi_Level_Conflict", Test_Strict_Error_Multi_Level_Conflict'Access));
       S.Add_Test (Caller.Create ("Test_Merge_Values_Combines", Test_Merge_Values_Combines'Access));
 
       --  Group 6: Backward Compatibility Tests

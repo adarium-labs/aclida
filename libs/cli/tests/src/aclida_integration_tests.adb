@@ -1441,7 +1441,7 @@ package body Aclida_Integration_Tests is
    end Test_Lexer_All_Token_Types;
 
    procedure Test_Parser_Error_Recovery (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_8_parse.1
+      --@covers none: TAG-GAP (---invalid classification not specified by any requirement; pins current lexer behavior)
       pragma Unreferenced (T);
       Result : constant Par.Parse_Result := Par.Parse_String (To_String_Type ("---invalid"));
    begin

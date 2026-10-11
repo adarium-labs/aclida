@@ -53,8 +53,7 @@ package body Aclida_Utf8_Argv_Tests is
    function Make_Root return Root.Root_Command_Access is
    begin
       return
-        Root.New_Root_Command
-          (Name => +"utf8app", Description => +"UTF-8 argv fixture", Handler => Spy_Handler'Access);
+        Root.New_Root_Command (Name => +"utf8app", Description => +"UTF-8 argv fixture", Handler => Spy_Handler'Access);
    end Make_Root;
 
    --  The decoded "café" (every backend carries U+00E9).

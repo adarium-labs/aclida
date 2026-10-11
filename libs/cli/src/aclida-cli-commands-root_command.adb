@@ -4459,8 +4459,21 @@ package body Aclida.CLI.Commands.Root_Command is
 
                               when Aclida.CLI.Occurrences.Last_Wins  =>
                                  --  A later occurrence replaces every earlier
-                                 --  value (dispatching reset clears typed
+                                 --  value: validate the replaced values first
+                                 --  (llr_8_parse.32/.34, FUNC-PARSE-025), then
+                                 --  reset (dispatching reset clears typed
                                  --  vectors and flag state).
+                                 begin
+                                    Args.Validate (Reg_Arg);
+                                 exception
+                                    when E : Constraint_Error =>
+                                       declare
+                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
+                                       begin
+                                          Point_At_Argument (Root_Cmd, D, Target);
+                                          Diag.Append (Diags, D);
+                                       end;
+                                 end;
                                  Args.Reset (Reg_Arg.all);
 
                               when Aclida.CLI.Occurrences.Repeatable =>

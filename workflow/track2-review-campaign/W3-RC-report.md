@@ -149,3 +149,99 @@ No library code, no requirement, no doc change.
    `ok uxstring`; each backend `2056 tests passed`, `Failed Assertions: 0`,
    `Unexpected Errors: 0`.
 4. `gmake trace-check` — rc 0: `52 file(s): 0 error(s), 0 warning(s)`.
+
+---
+
+# W3-RC2 — human decisions A28 (code fix) + A31 (RC-R1 retag)
+
+On top of `5243913` (`track2/w3-rc`).
+
+## A28 — library fix: validate the replaced `Last_Wins` values before the reset
+
+Decision A28 authorizes a library change for this item only, because the
+stopped N2 test exposed a real defect
+(`llr_8_parse.32`/`.34`: a replaced value is "discarded but still converted
+and validated").
+
+### Library diff summary (`libs/cli/src/aclida-cli-commands-root_command.adb`)
+
+In `Sync_AST_To_Handles`, the `Last_Wins` branch of Step 7.4 now runs
+`Args.Validate (Reg_Arg)` on the values accumulated by the earlier occurrence
+**before** `Args.Reset (Reg_Arg.all)` discards them. A `Constraint_Error`
+(the validation-failure signal already used by Step 7.6d) is turned into the
+same `invalid-value` diagnostic via `Point_At_Argument (Root_Cmd, D, Target)`,
+appended to `Diags` — so the run ends with the usage error and no handler
+runs. No other policy branch, no conversion-failure path and no diagnostic
+format was touched; `Args.Validate` is a no-op on empty typed vectors, so a
+replaced occurrence that failed conversion behaves exactly as before.
+
+```diff
+                               when Aclida.CLI.Occurrences.Last_Wins  =>
+                                  --  A later occurrence replaces every earlier
+-                                 --  value (dispatching reset clears typed
++                                 --  value: validate the replaced values first
++                                 --  (llr_8_parse.32/.34, FUNC-PARSE-025), then
++                                 --  reset (dispatching reset clears typed
+                                  --  vectors and flag state).
++                                 begin
++                                    Args.Validate (Reg_Arg);
++                                 exception
++                                    when E : Constraint_Error =>
++                                       declare
++                                          D : Diag.Diagnostic := Diag.Error ("invalid-value", Message_Of (E));
++                                       begin
++                                          Point_At_Argument (Root_Cmd, D, Target);
++                                          Diag.Append (Diags, D);
++                                       end;
++                                 end;
+                                  Args.Reset (Reg_Arg.all);
+```
+
+### Red → green evidence
+
+The previously excluded test `Test_Last_Wins_Validates_Replaced_Value`
+(`--@covers llr_8_parse.32 llr_8_parse.34`, `libs/cli/tests/src/aclida_option_arity_tests.adb`)
+is now committed verbatim and registered.
+
+- Before the fix (W3-RC, standard backend):
+  `Total Tests Run: 2057 / Successful: 2056 / Failed Assertions: 1 / Unexpected Errors: 0`
+
+  ```
+  FAIL Option arity per occurrence & required options (FUNC-PARSE-024/026) : 025-AC23: Last_Wins validates a replaced, converted value
+      a replaced Last_Wins value that fails a validator is a usage error
+      at aclida_option_arity_tests.adb:816
+  ```
+
+- After the fix (W3-RC2, standard backend):
+  `Total Tests Run: 2057 / Successful: 2057 / Failed Assertions: 0 / Unexpected Errors: 0`,
+  with `OK Option arity per occurrence & required options (FUNC-PARSE-024/026) : 025-AC23: Last_Wins validates a replaced, converted value`.
+
+## A31 / RC-R1 — `Test_Parser_Error_Recovery` retagged as an untraced regression
+
+The assertions are unchanged; the routine now carries the requested untraced
+tag instead of `llr_8_parse.1`:
+
+```ada
+      --@covers none: TAG-GAP (---invalid classification not specified by any requirement; pins current lexer behavior)
+```
+
+## W3-RC2 gate (raw counts)
+
+1. `cd libs/cli && alr build` and `alr build --release` — both rc 0; the only
+   warning in either log is the pre-existing `shared.gpr:3 warning: there are
+   no sources of language "Ada"`, i.e. no compiler message from the changed
+   sources.
+2. `gmake test` — rc 0: cli `2057/2057` 0 failed 0 errors; docgen `311/311`;
+   style `182/182`; reflow `87/87`; terminal `90/90`; layout `28/28` (all 0
+   failed / 0 errors).
+3. `libs/cli/tests/scripts/run-all-backends.sh` (ALL FIVE) — rc 0:
+   `ok standard`, `ok wide_string`, `ok wide_wide_string`, `ok vss`,
+   `ok uxstring`; each backend `2057 tests passed`, `Failed Assertions: 0`,
+   `Unexpected Errors: 0`.
+4. `TERM=dumb tools/run_e2e.sh` — rc 0, all example/docgen e2e scenarios `ok`
+   (28 lines: 25 cli examples + reflow + style + docgen).
+5. `gmake trace-check` — rc 0: `52 file(s): 0 error(s), 0 warning(s)`
+   (`test_inventory.json: 126 packages, 2610 checks`).
+6. `gmake format && git diff --exit-code` — rc 0, no diff after the committed
+   tree was formatted (the formatter also normalised three W3-RC lines; they
+   are included in this commit).
