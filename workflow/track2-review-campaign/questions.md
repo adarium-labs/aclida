@@ -908,3 +908,15 @@ only, then decide.
   (`W3-census-packet.md`), phase 2 three reviewers (Terra correctness, Sol edge cases, Opus
   integrity lead) each on one third of the files, guided by the census; then triage and the
   human P2/P3 gate as usual.
+
+## W3 gate (orchestrator, 2026-10-11) — ANSWERED (A26, A27)
+
+Q26 — W3 triage (`W3-triage.md` `2571ca2` on `track2/w3-review`): 5 P1 (T3-C1..C5, remediation
+now) and 10 P2 + 1 P3 (T3-N1..N11). Which P2/P3 to take? Q27 — T3-C2: the "no regex operation"
+rule (llr_10_constrained_strings.6, must) is an `Assert (True)`; replace it by a negative compile
+probe or move the statement to review verification?
+- A26 (human, 2026-10-11): take ALL (N1-N11), folded into the batches that already touch those
+  files (W3-RC, W3-RD) plus two P2 batches (W3-RF help, W3-RG providers / env).
+- A27 (human, 2026-10-11): negative compile probe (a program calling a regex operation on the
+  string `Constraint_Builder` must be rejected by the compiler, on every backend through
+  `run-all-backends.sh`); llr_10_constrained_strings.6 keeps `verification: test`.
