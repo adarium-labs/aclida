@@ -27,9 +27,7 @@ with String_Types; use String_Types;
 with Termicap.Capabilities;
 with Termicap.Color;
 with Termicap.DA1;
-with Termicap.Dimensions;
 with Termicap.Downsampling;
-with Termicap.Hyperlinks;
 with Termicap.Terminal_Id;
 with Termicap.Unicode;
 

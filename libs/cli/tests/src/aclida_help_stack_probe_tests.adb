@@ -16,7 +16,6 @@ with AUnit.Test_Cases;
 with String_Types; use String_Types;
 
 with Aclida.CLI.Arguments;
-with Aclida.CLI.Command;
 with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Renderer;
@@ -95,6 +94,9 @@ package body Aclida_Help_Stack_Probe_Tests is
       Ignored : String_Type := Empty_String;
       Desc    : constant Natural := Help.Find_Section (Document, Help.Section_Description);
       Scratch : Term.Terminal_Buffer;
+      --  The two Scratch assignments render a section only to exercise nested
+      --  renderer re-entry; the buffers themselves are intentionally unused.
+      pragma Unreferenced (Scratch);
    begin
       for G in 1 .. Help.Group_Count (Document, Section) loop
          for I in 1 .. Help.Entry_Count (Document, Section, G) loop
@@ -137,7 +139,8 @@ package body Aclida_Help_Stack_Probe_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Production_Help_Fits_8MiB_Stack (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: production-help 8 MiB stack fit is not stated by a test-verified requirement (llr_12_help.1 specifies help structure)
+      --@covers none: production-help 8 MiB stack fit is not stated by a test-verified requirement (llr_12_help.1
+      --  specifies help structure)
       pragma Unreferenced (T);
       App         : constant Root.Root_Command_Access := New_App;
       Ok          : Boolean := False;
@@ -290,7 +293,7 @@ package body Aclida_Help_Stack_Probe_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Stack_Probe_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Stack_Probe_Test));
       return Result;
    end Suite;
 

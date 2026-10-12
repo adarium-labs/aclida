@@ -783,7 +783,7 @@ package body Aclida_Command_Serialization_Aclida2_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Aclida2_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Aclida2_Test));
       return Result;
    end Suite;
 

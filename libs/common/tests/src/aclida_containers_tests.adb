@@ -20,7 +20,6 @@ package body Aclida_Containers_Tests is
 
    use AUnit.Test_Cases.Registration;
    use type Int_Vectors.Capacity_Range;
-   use type Str_Vectors.Capacity_Range;
 
    ---------------------------------------------------------------------------
    --  Test Case: Integer Vector Operations
@@ -54,7 +53,7 @@ package body Aclida_Containers_Tests is
 
    procedure Test_Create (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      V : Int_Vectors.Vector (Capacity => 100);
+      V : constant Int_Vectors.Vector := Int_Vectors.Empty_Vector (100);
    begin
       Assert (Int_Vectors.Is_Empty (V), "New vector should be empty");
       Assert (Int_Vectors.Length (V) = 0, "New vector should have length 0");
@@ -200,8 +199,8 @@ package body Aclida_Containers_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Integer_Vector_Test_Case);
-      Result.Add_Test (new String_Vector_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Integer_Vector_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new String_Vector_Test_Case));
       return Result;
    end Suite;
 

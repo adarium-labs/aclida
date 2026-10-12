@@ -9,7 +9,6 @@
 --  layout tests build by hand (the Definition_List type is private since
 --  ADR-0036) and exposes the live counters.
 
-with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Help.List_Layout;
 with Termicap.Capabilities;
 with Termicap.Color;
@@ -19,7 +18,6 @@ package body Aclida.CLI.Help.Test_Seam
 is
 
    type List_Access is access Definition_List;
-   procedure Free_List is new Ada.Unchecked_Deallocation (Definition_List, List_Access);
 
    Fixture : List_Access := null;
 

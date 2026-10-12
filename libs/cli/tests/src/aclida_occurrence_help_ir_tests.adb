@@ -656,7 +656,7 @@ package body Aclida_Occurrence_Help_IR_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Help_IR_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Help_IR_Test));
       return Result;
    end Suite;
 

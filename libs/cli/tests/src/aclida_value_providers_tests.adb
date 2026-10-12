@@ -409,7 +409,8 @@ package body Aclida_Value_Providers_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_String_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not llr_21_command_ir_json_dump.22)
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not
+      --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"name", Description => +"A name", Default => +"anonymous");
@@ -421,7 +422,8 @@ package body Aclida_Value_Providers_Tests is
    end Test_String_Default_Count_And_Value;
 
    procedure Test_Integer_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not llr_21_command_ir_json_dump.22)
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not
+      --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Int_Args.Create_Option (Long_Name => +"port", Description => +"A port", Default => Port_Range (8080));
@@ -433,7 +435,8 @@ package body Aclida_Value_Providers_Tests is
    end Test_Integer_Default_Count_And_Value;
 
    procedure Test_Enumeration_Default_Count_And_Value (T : in out Value_Providers_Test) is
-      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not llr_21_command_ir_json_dump.22)
+      --@covers none: Default_Count/Get_Default_Value accessors on a bare option; no Command IR is serialized (not
+      --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         Enum_Args.Create_Option (Long_Name => +"level", Description => +"Log level", Default => Info);
@@ -445,7 +448,8 @@ package body Aclida_Value_Providers_Tests is
    end Test_Enumeration_Default_Count_And_Value;
 
    procedure Test_No_Default_Count_Zero (T : in out Value_Providers_Test) is
-      --@covers none: Default_Count accessor on a bare option; no Command IR is serialized (not llr_21_command_ir_json_dump.22)
+      --@covers none: Default_Count accessor on a bare option; no Command IR is serialized (not
+      --  llr_21_command_ir_json_dump.22)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"flagless", Description => +"No default here");

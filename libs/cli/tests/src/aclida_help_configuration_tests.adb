@@ -63,9 +63,6 @@ package body Aclida_Help_Configuration_Tests is
    function Has (S : String; Pattern : String) return Boolean
    is (Ada.Strings.Fixed.Index (S, Pattern) > 0);
 
-   --  A long option name that overflows the 20 % left-column cap at width 80.
-   Long_Option_Name : constant String := "--the-thirty-column-option-name";
-
    --  Recording state of the section-renderer probes.
    Seen_Layout        : Help.Help_Layout := Help.Default_Help_Layout;
    Seen_Styles        : Help.Help_Styles;
@@ -625,7 +622,7 @@ package body Aclida_Help_Configuration_Tests is
       --@covers llr_19_config.13
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := New_Probe_Root;
-      S : Help.Help_Styles := (others => Sty.Default_Style);
+      S : constant Help.Help_Styles := (others => Sty.Default_Style);
    begin
       Root.Set_Help_Styles (R, S);
       declare

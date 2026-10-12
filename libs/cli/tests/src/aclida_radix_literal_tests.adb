@@ -290,7 +290,7 @@ package body Aclida_Radix_Literal_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Radix_Literal_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Radix_Literal_Test));
       return Result;
    end Suite;
 

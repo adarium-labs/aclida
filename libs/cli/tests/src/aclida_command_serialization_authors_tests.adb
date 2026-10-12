@@ -311,7 +311,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       P_Auth : Natural;
       P_Cmd  : Natural;
    begin
-      Ser.Set_Authors (Input, (1 => +"Ada Lovelace", 2 => +"Grace Hopper"));
+      Ser.Set_Authors (Input, [1 => +"Ada Lovelace", 2 => +"Grace Hopper"]);
       Doc := Ser.Serialize_To_JSON (Input);
 
       P_Info := Position_Of (Doc, """info""");
@@ -385,7 +385,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Input  : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
       Doc    : String_Type;
    begin
-      Ser.Set_Authors (Input, (1 => Elodie));
+      Ser.Set_Authors (Input, [1 => Elodie]);
       Doc := Ser.Serialize_To_JSON (Input);
 
       --  Uniform lowercase \uXXXX (REQ-IRJSON-009 / D7): 0xC9 -> \u00c9.
@@ -402,18 +402,25 @@ package body Aclida_Command_Serialization_Authors_Tests is
       --  Astral code points escape as surrogate pairs -- guarded by the
       --  backend's Character_Type range exactly like the REQ-IRJSON-009
       --  suite (standard and wide_string backends stop below 0x1F600).
+      --  Scoped warning control: on those narrow backends this guard is
+      --  statically False, so -gnatwc must be off for the guard only.
+      pragma Warnings (Off, "-gnatwc");
       if Natural (Character_Type'Pos (Character_Type'Last)) >= 16#1F600# then
          declare
             --  Non-static Natural indirection keeps Character_Type'Val
             --  portable: under backends where the guard is statically false
             --  the range check must not be a compile-time failure.
+            --  Scoped warning control: -gnatwk would demand `constant`, which
+            --  would make the guard a compile-time failure on narrow backends.
+            pragma Warnings (Off, "-gnatwk");
             Astral_Cp : Natural := 16#1F600#;
+            pragma Warnings (On, "-gnatwk");
             Emoji     : constant String_Type := String_Types.From_Character (Character_Type'Val (Astral_Cp));
             Astral    : constant String_Type := String_Types."&" (To_String_Type ("Emoji Author "), Emoji);
             Input2    : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
             Doc2      : String_Type;
          begin
-            Ser.Set_Authors (Input2, (1 => Astral));
+            Ser.Set_Authors (Input2, [1 => Astral]);
             Doc2 := Ser.Serialize_To_JSON (Input2);
             Assert
               (Doc_Contains (Doc2, Quoted (To_Latin_1 (Ser.To_Json_String (Astral)))),
@@ -423,6 +430,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
                "0x1F600 must escape as \ud83d\ude00 (high 0xD83D, low 0xDE00)");
          end;
       end if;
+      pragma Warnings (On, "-gnatwc");
    end Test_Author_Strings_Escaped_Uniformly;
 
    --  Root-only: with subcommands registered, the facet occurs exactly once
@@ -437,7 +445,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       P_Auth : Natural;
       P_Cmd  : Natural;
    begin
-      Ser.Set_Authors (Input, (1 => +"Solo Author"));
+      Ser.Set_Authors (Input, [1 => +"Solo Author"]);
       Doc := Ser.Serialize_To_JSON (Input);
 
       P_Auth := Position_Of (Doc, """x-aclida-authors""");
@@ -469,7 +477,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       Pos   : Natural;
    begin
       --  Producer side: replace, then append.
-      Root.Set_Authors (R, (1 => +"Zeta Author", 2 => +"Alpha Author"));
+      Root.Set_Authors (R, [1 => +"Zeta Author", 2 => +"Alpha Author"]);
       Root.Add_Author (R, +"Beta Author");
 
       Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
@@ -511,7 +519,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       P_Cmd_A : Natural;
    begin
       Input2 := Ser.Make_Dump_Input (Reg, Root_Id);
-      Ser.Set_Authors (Input2, (1 => +"One Author", 2 => +"Two Author"));
+      Ser.Set_Authors (Input2, [1 => +"One Author", 2 => +"Two Author"]);
       After := Ser.Serialize_To_JSON (Input2);
 
       P_Cmd_B := Position_Of (Before, """command""");
@@ -546,7 +554,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Authors_Facet_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Authors_Facet_Test));
       return Result;
    end Suite;
 

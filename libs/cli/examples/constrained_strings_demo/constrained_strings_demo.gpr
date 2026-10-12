@@ -10,6 +10,7 @@ project Constrained_Strings_Demo is
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnatwa",    --  All warnings
+         "-gnatwe",
          "-gnatyM120", --  120-char line limit (matches project standard)
          "-gnatQ",     --  Don't quit on errors
          "-gnat2022"); --  Ada 2022 mode

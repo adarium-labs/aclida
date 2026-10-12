@@ -10,6 +10,7 @@ project Help_Demo is
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnatwa",      --  All warnings
+         "-gnatwe",
          "-gnatyy",      --  Default style checks
          "-gnatyM120",   --  Max line length 120
          "-gnatQ",       --  Don't quit on errors

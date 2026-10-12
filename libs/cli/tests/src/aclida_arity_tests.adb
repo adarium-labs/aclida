@@ -882,15 +882,15 @@ package body Aclida_Arity_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Constructor_Test_Case);
-      Result.Add_Test (new Exactly_Test_Case);
-      Result.Add_Test (new At_Least_Test_Case);
-      Result.Add_Test (new At_Most_Test_Case);
-      Result.Add_Test (new Range_Test_Case);
-      Result.Add_Test (new Helper_Test_Case);
-      Result.Add_Test (new Delimiter_Test_Case);
-      Result.Add_Test (new Combined_Test_Case);
-      Result.Add_Test (new Option_Arity_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Constructor_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Exactly_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new At_Least_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new At_Most_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Range_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Helper_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Delimiter_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Combined_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Option_Arity_Test_Case));
       return Result;
    end Suite;
 

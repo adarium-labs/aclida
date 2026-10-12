@@ -9,7 +9,6 @@
 --    @relation(FUNC-VAL-010) @relation(FUNC-VAL-011)
 
 with AUnit.Test_Cases;
-with AUnit.Test_Suites;
 with AUnit.Assertions; use AUnit.Assertions;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Floats;
@@ -419,10 +418,10 @@ package body Aclida_Typed_Constraints_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Integer_Constraint_Test);
-      Result.Add_Test (new Boundary_Test);
-      Result.Add_Test (new Float_Constraint_Test);
-      Result.Add_Test (new Enum_Constraint_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Integer_Constraint_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Boundary_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Float_Constraint_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Enum_Constraint_Test));
       return Result;
    end Suite;
 

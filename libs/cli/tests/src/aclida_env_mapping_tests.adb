@@ -119,7 +119,8 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Env_Name_Stores_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Set_Env_Name/Get_Env_Name storage round-trip; the explicit-name API is review-verified llr_20_shell.2 and no precedence over derivation (llr_18_env_prefix_binding.4) is exercised
+      --@covers none: Set_Env_Name/Get_Env_Name storage round-trip; the explicit-name API is review-verified
+      --  llr_20_shell.2 and no precedence over derivation (llr_18_env_prefix_binding.4) is exercised
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
@@ -133,7 +134,8 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Env_Name_Sets_Explicit_Flag (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Is_Env_Explicit marker storage; no precedence over derivation (llr_18_env_prefix_binding.4) is exercised
+      --@covers none: Is_Env_Explicit marker storage; no precedence over derivation (llr_18_env_prefix_binding.4) is
+      --  exercised
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"token", Description => +"API token");
@@ -156,7 +158,8 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Default_Sensitive_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the not-sensitive default is not stated by any test-verified LLR; no redaction asserted (llr_20_shell.7)
+      --@covers none: the not-sensitive default is not stated by any test-verified LLR; no redaction asserted
+      --  (llr_20_shell.7)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access :=
         String_Args.Create_Option (Long_Name => +"password", Description => +"Password");
@@ -308,7 +311,8 @@ package body Aclida_Env_Mapping_Tests is
    --  CLI > Environment > Default in precedence, which maps to CLI < Environment
    --  in Ada enumeration order — lower position = higher priority).
    procedure Test_CLI_Enum_Ordinal_Before_Environment (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Value_Source literal order only; no value is resolved, so the precedence of llr_20_shell.3 is not exercised
+      --@covers none: Value_Source literal order only; no value is resolved, so the precedence of llr_20_shell.3 is not
+      --  exercised
       pragma Unreferenced (T);
    begin
       Assert
@@ -364,11 +368,12 @@ package body Aclida_Env_Mapping_Tests is
         (T,
          (Test_Invalid_Env_Value_Error_Has_Correct_Category'Access,
           AUnit.Format ("Invalid_Env_Value_Error: category is Invalid_Env_Value"))); --  @relation(FUNC-SHELL-002-D)
+      --  @relation(FUNC-SHELL-002-D) @relation(FUNC-SHELL-002-G)
+      --  @relation(FUNC-SHELL-002-D) @relation(FUNC-SHELL-002-G)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Invalid_Env_Value_Error_Sensitive_Redacts_Value'Access,
-          AUnit.Format
-            ("Invalid_Env_Value_Error: Sensitive=True redacts the value"))); --  @relation(FUNC-SHELL-002-D) @relation(FUNC-SHELL-002-G)
+          AUnit.Format ("Invalid_Env_Value_Error: Sensitive=True redacts the value")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Invalid_Env_Value_Error_Non_Sensitive_Shows_Value'Access,
@@ -449,7 +454,8 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Missing_Required_With_Env_Hint_Has_Correct_Category (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: error-category accessor of the constructor; neither the env-hinted message nor the required-satisfaction rule of llr_20_shell.6 is asserted
+      --@covers none: error-category accessor of the constructor; neither the env-hinted message nor the
+      --  required-satisfaction rule of llr_20_shell.6 is asserted
       pragma Unreferenced (T);
       Err : constant Errs.CLI_Error :=
         Errs.Missing_Required_With_Env_Hint_Error
@@ -563,7 +569,8 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Set_Env_Prefix_Empty_Disables_Auto_Naming (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Get_Env_Prefix after a reset to empty; no derivation is attempted, so the disabling of llr_18_env_prefix_binding.4 is not exercised
+      --@covers none: Get_Env_Prefix after a reset to empty; no derivation is attempted, so the disabling of
+      --  llr_18_env_prefix_binding.4 is not exercised
       pragma Unreferenced (T);
       Root : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"myapp", Description => +"test app");
    begin
@@ -633,7 +640,8 @@ package body Aclida_Env_Mapping_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Non_Sensitive_Flag_On_Argument (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: un-marking via Set_Sensitive (False) is not stated by any test-verified LLR; no redaction asserted (llr_20_shell.7)
+      --@covers none: un-marking via Set_Sensitive (False) is not stated by any test-verified LLR; no redaction asserted
+      --  (llr_20_shell.7)
       pragma Unreferenced (T);
       Opt : constant Args.Argument_Access := String_Args.Create_Option (Long_Name => +"name", Description => +"Name");
    begin
@@ -666,11 +674,11 @@ package body Aclida_Env_Mapping_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Argument_Env_Fields_Test);
-      Result.Add_Test (new Value_Source_Test);
-      Result.Add_Test (new Env_Error_Test);
-      Result.Add_Test (new Root_Prefix_Test);
-      Result.Add_Test (new Sensitive_Value_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Argument_Env_Fields_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Value_Source_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Env_Error_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Root_Prefix_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Sensitive_Value_Test));
       return Result;
    end Suite;
 

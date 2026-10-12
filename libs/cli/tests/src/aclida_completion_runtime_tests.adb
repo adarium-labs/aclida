@@ -421,7 +421,7 @@ package body Aclida_Completion_Runtime_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Runtime_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Runtime_Test));
       return Result;
    end Suite;
 

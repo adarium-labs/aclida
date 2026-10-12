@@ -46,11 +46,6 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    package Rules renames Aclida.CLI.Validation.Typed_Rules;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
-   use type Cond_If.Argument_Present_Function;
-   use type Cond_If.Argument_Value_Function;
-   use type Eff_If.Argument_Present_Function;
-   use type Eff_If.Argument_Value_Function;
-
    ---------------------------------------------------------------------------
    --  Shared test arguments
    ---------------------------------------------------------------------------
@@ -861,11 +856,11 @@ package body Aclida_Validation_Callback_Arg_Ref_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Callback_Contract_Test);
-      Result.Add_Test (new Captured_Handle_Test);
-      Result.Add_Test (new No_Name_Lookup_Test);
-      Result.Add_Test (new Semantics_Preserved_Test);
-      Result.Add_Test (new New_Api_Only_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Callback_Contract_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Captured_Handle_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new No_Name_Lookup_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Semantics_Preserved_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new New_Api_Only_Test));
       return Result;
    end Suite;
 

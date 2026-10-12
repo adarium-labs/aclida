@@ -157,7 +157,7 @@ package body Aclida_Docgen_Format_Selector_Tests is
    begin
       Assert (Format_Image (Format_Man) = "man", "the man value spelling is ""man""");
       Assert (Format_Image (Format_Markdown) = "markdown", "the markdown value spelling is ""markdown""");
-      Assert (Default_Format = Format_Man, "the default format is man (opt-in Markdown)");
+      pragma Compile_Time_Error (Default_Format /= Format_Man, "the default format is man (opt-in Markdown)");
    end Test_Format_Image_Spellings;
 
    ---------------------------------------------------------------------------
@@ -239,8 +239,8 @@ package body Aclida_Docgen_Format_Selector_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Routing_Test_Case);
-      Result.Add_Test (new Shared_Options_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Routing_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shared_Options_Test_Case));
       return Result;
    end Suite;
 

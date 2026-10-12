@@ -112,7 +112,9 @@ package body Aclida_Command_Options_Tests is
    end Test_Non_Negatable_Flag;
 
    procedure Test_Make_Version_Flag (T : in out Options_Test) is
-      --@covers none: the Command.Options Make_Version_Flag factory marks its result global, but Root_Command does not build its built-in --version from it, so the framework's global-by-default built-in of llr_8_parse.15 is not exercised
+      --@covers none: the Command.Options Make_Version_Flag factory marks its result global, but Root_Command does not
+      --  build its built-in --version from it, so the framework's global-by-default built-in of llr_8_parse.15 is not
+      --  exercised
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option := Opt.Make_Version_Flag;
    begin
@@ -123,7 +125,9 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Version_Flag;
 
    procedure Test_Make_Help_Flag (T : in out Options_Test) is
-      --@covers none: the Command.Options Make_Help_Flag factory marks its result global, but Root_Command does not build its built-in --help from it, so the framework's global-by-default built-in of llr_8_parse.15 is not exercised
+      --@covers none: the Command.Options Make_Help_Flag factory marks its result global, but Root_Command does not
+      --  build its built-in --help from it, so the framework's global-by-default built-in of llr_8_parse.15 is not
+      --  exercised
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option := Opt.Make_Help_Flag;
    begin
@@ -134,7 +138,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Help_Flag;
 
    procedure Test_Make_Option (T : in out Options_Test) is
-      --@covers none: Extended_Option factory and accessors (names, kind, default); the declaration API is review-verified (llr_8_parse.10 / llr_8_parse.11)
+      --@covers none: Extended_Option factory and accessors (names, kind, default); the declaration API is
+      --  review-verified (llr_8_parse.10 / llr_8_parse.11)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option
@@ -148,7 +153,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Option;
 
    procedure Test_Make_Long_Option (T : in out Options_Test) is
-      --@covers none: long-only option declaration/accessors; the declaration API is review-verified (llr_8_parse.10 / llr_8_parse.11)
+      --@covers none: long-only option declaration/accessors; the declaration API is review-verified (llr_8_parse.10 /
+      --  llr_8_parse.11)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Long_Option (To_String_Type ("config-file"), To_String_Type ("Configuration file"));
@@ -160,7 +166,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Long_Option;
 
    procedure Test_Make_Multi_Option (T : in out Options_Test) is
-      --@covers none: Make_Multi_Option factory kind and Accepts_Multiple predicate only; no occurrence is parsed, accumulated or bound (llr_8_parse.13)
+      --@covers none: Make_Multi_Option factory kind and Accepts_Multiple predicate only; no occurrence is parsed,
+      --  accumulated or bound (llr_8_parse.13)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Input files"));
@@ -174,7 +181,8 @@ package body Aclida_Command_Options_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Make_Short_Only_Flag (T : in out Options_Test) is
-      --@covers none: short-only flag declaration; the declaration API is review-verified (llr_8_parse.10 / llr_8_parse.11)
+      --@covers none: short-only flag declaration; the declaration API is review-verified (llr_8_parse.10 /
+      --  llr_8_parse.11)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option := Opt.Make_Flag ('v', Description => To_String_Type ("Verbose output"));
    begin
@@ -186,7 +194,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Short_Only_Flag;
 
    procedure Test_Make_Short_Only_Option (T : in out Options_Test) is
-      --@covers none: short-only option declaration; the declaration API is review-verified (llr_8_parse.10 / llr_8_parse.11)
+      --@covers none: short-only option declaration; the declaration API is review-verified (llr_8_parse.10 /
+      --  llr_8_parse.11)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option ('o', Description => To_String_Type ("Output file"), Default => To_String_Type ("out.txt"));
@@ -199,7 +208,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Short_Only_Option;
 
    procedure Test_Make_Short_Only_Multi_Option (T : in out Options_Test) is
-      --@covers none: values are appended with Add_Value by the test; no repeated or multi-value occurrence is parsed (llr_8_parse.13)
+      --@covers none: values are appended with Add_Value by the test; no repeated or multi-value occurrence is parsed
+      --  (llr_8_parse.13)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', Description => To_String_Type ("Input files"));
    begin
@@ -428,7 +438,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Single_Option_Value;
 
    procedure Test_Option_Default_Value (T : in out Options_Test) is
-      --@covers none: declared default accessor on the extended-option type; no test-verified requirement covers this API
+      --@covers none: declared default accessor on the extended-option type; no test-verified requirement covers this
+      --  API
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option
@@ -440,7 +451,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Option_Default_Value;
 
    procedure Test_Multiple_Option_Values (T : in out Options_Test) is
-      --@covers none: values are appended with Add_Value by the test; no repeated or multi-value occurrence is parsed and accumulated (llr_8_parse.13)
+      --@covers none: values are appended with Add_Value by the test; no repeated or multi-value occurrence is parsed
+      --  and accumulated (llr_8_parse.13)
       pragma Unreferenced (T);
       O : Opt.Extended_Option := Opt.Make_Multi_Option ('f', To_String_Type ("file"), To_String_Type ("Files"));
    begin
@@ -489,7 +501,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Option_Visibility;
 
    procedure Test_Option_Scope (T : in out Options_Test) is
-      --@covers none: Is_Global reflects the Scope field of a factory-built option; no root command, subcommand or placement is exercised (llr_8_parse.15)
+      --@covers none: Is_Global reflects the Scope field of a factory-built option; no root command, subcommand or
+      --  placement is exercised (llr_8_parse.15)
       pragma Unreferenced (T);
       Local_Opt  : constant Opt.Extended_Option :=
         Opt.Make_Flag ('l', To_String_Type ("local"), To_String_Type ("Local"), Scope => Opt.Scope_Local);
@@ -564,7 +577,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Find_By_Name;
 
    procedure Test_Get_Global_Options (T : in out Options_Test) is
-      --@covers none: filters an in-memory vector by its Scope field (Get_Global_Options is not used by the run path); no root/subcommand propagation or placement (llr_8_parse.15)
+      --@covers none: filters an in-memory vector by its Scope field (Get_Global_Options is not used by the run path);
+      --  no root/subcommand propagation or placement (llr_8_parse.15)
       pragma Unreferenced (T);
       Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Globals : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
@@ -622,7 +636,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Get_Local_Option;
 
    procedure Test_Get_Option_Chain (T : in out Options_Test) is
-      --@covers none: hierarchical value lookup of hand-appended values; no repeated or multi-value occurrence is parsed (llr_8_parse.13)
+      --@covers none: hierarchical value lookup of hand-appended values; no repeated or multi-value occurrence is parsed
+      --  (llr_8_parse.13)
       pragma Unreferenced (T);
       Registry : Cmd.Command_Registry := Cmd.Create_Registry;
       Root     : constant Cmd.Command := Cmd.Make_Root_Command (To_String_Type ("app"), To_String_Type ("App"));
@@ -681,7 +696,8 @@ package body Aclida_Command_Options_Tests is
    --  @relation(FUNC-PARSE-013)
 
    procedure Test_Make_Global_Flag (T : in out Options_Test) is
-      --@covers none: Scope_Global factory field and accessors only; no root command, subcommand propagation or placement (llr_8_parse.15)
+      --@covers none: Scope_Global factory field and accessors only; no root command, subcommand propagation or
+      --  placement (llr_8_parse.15)
       pragma Unreferenced (T);
       Flag : constant Opt.Extended_Option :=
         Opt.Make_Flag
@@ -695,7 +711,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Global_Flag;
 
    procedure Test_Make_Local_Flag (T : in out Options_Test) is
-      --@covers none: local-scope declaration defaults; no test-verified LLR applies (no root/subcommand tree, so llr_8_parse.15 is not exercised)
+      --@covers none: local-scope declaration defaults; no test-verified LLR applies (no root/subcommand tree, so
+      --  llr_8_parse.15 is not exercised)
       pragma Unreferenced (T);
       Flag_Default  : constant Opt.Extended_Option :=
         Opt.Make_Flag ('l', To_String_Type ("local-flag"), To_String_Type ("A local flag"));
@@ -712,7 +729,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Make_Local_Flag;
 
    procedure Test_Get_Global_Options_Mixed (T : in out Options_Test) is
-      --@covers none: filters an in-memory vector by its Scope field; no root command, subcommand propagation or placement (llr_8_parse.15)
+      --@covers none: filters an in-memory vector by its Scope field; no root command, subcommand propagation or
+      --  placement (llr_8_parse.15)
       pragma Unreferenced (T);
       Opts    : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
       Globals : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);
@@ -742,7 +760,8 @@ package body Aclida_Command_Options_Tests is
    end Test_Get_Global_Options_Mixed;
 
    procedure Test_Make_Global_Option (T : in out Options_Test) is
-      --@covers none: Scope_Global factory field and accessors only; no root command, subcommand propagation or placement (llr_8_parse.15)
+      --@covers none: Scope_Global factory field and accessors only; no root command, subcommand propagation or
+      --  placement (llr_8_parse.15)
       pragma Unreferenced (T);
       O : constant Opt.Extended_Option :=
         Opt.Make_Option
@@ -762,7 +781,8 @@ package body Aclida_Command_Options_Tests is
 
    --  @relation(FUNC-PARSE-013)
    procedure Test_Global_Flag_Propagation (T : in out Options_Test) is
-      --@covers none: the test itself copies the filtered globals into a subcommand vector ("simulating propagation"); the framework's root-to-subcommand propagation and placement of llr_8_parse.15 are not exercised
+      --@covers none: the test itself copies the filtered globals into a subcommand vector ("simulating propagation");
+      --  the framework's root-to-subcommand propagation and placement of llr_8_parse.15 are not exercised
       pragma Unreferenced (T);
       --  Simulate root-level options: some global, some local
       Root_Opts : Opt.Extended_Option_Vector (Opt.Max_Extended_Options);

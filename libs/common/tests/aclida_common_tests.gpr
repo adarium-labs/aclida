@@ -14,6 +14,7 @@ project Aclida_Common_Tests is
         ("-gnat2022",
          "-gnatwa",
          "-gnatyM120",
+         "-gnatwe",
          "-g");
    end Compiler;
 

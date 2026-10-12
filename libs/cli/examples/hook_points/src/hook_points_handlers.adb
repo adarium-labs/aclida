@@ -264,6 +264,7 @@ package body Hook_Points_Handlers is
 
    --  Handler for 'status' command
    procedure Handle_Status (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
    begin
       IO.Put_Line ("[Handler:status] Checking deployment status...");
 

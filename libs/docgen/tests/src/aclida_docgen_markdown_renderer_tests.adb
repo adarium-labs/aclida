@@ -186,34 +186,6 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       return Total;
    end Count_Occurrences;
 
-   function Line_At (Text : String; Position : Positive) return String is
-   begin
-      for I in Position .. Text'Last loop
-         if Text (I) = ASCII.LF then
-            return Text (Position .. I - 1);
-         end if;
-      end loop;
-      return Text (Position .. Text'Last);
-   end Line_At;
-
-   function First_Line_With (Text : String; Prefix : String) return String is
-      Position : Positive := Text'First;
-   begin
-      while Position <= Text'Last loop
-         declare
-            This_Line : constant String := Line_At (Text, Position);
-         begin
-            if This_Line'Length >= Prefix'Length
-              and then This_Line (This_Line'First .. This_Line'First + Prefix'Length - 1) = Prefix
-            then
-               return This_Line;
-            end if;
-         end;
-         Position := Position + Line_At (Text, Position)'Length + 1;
-      end loop;
-      return "";
-   end First_Line_With;
-
    --  Position of the exact "## <Heading>" section line, or 0.
    function Heading_Pos (Text : String; Heading : String) return Natural is
       Pattern : constant String := "## " & Heading;
@@ -1970,7 +1942,7 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Root : constant Model.Command_Ptr := New_Cmd ("app", "Root");
-      D    : Model.Document := Doc_Of (Root, Title => "app");
+      D    : constant Model.Document := Doc_Of (Root, Title => "app");
       A    : constant Model.Command_Ptr := New_Cmd ("a", "A");
       B    : constant Model.Command_Ptr := New_Cmd ("b", "B");
       AB   : constant Model.Command_Ptr := New_Cmd ("a-b", "Direct hyphenated child");
@@ -2004,29 +1976,31 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
    begin
-      Assert
-        (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Usage) = 1
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_See_Also) = 20,
-         "the table pins Usage=1 .. See also=20 in the documented assembly order");
-      Assert
-        (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options) = 3
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options_Inherited) = 4
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Arguments) = 5
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Constraints) = 6
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Commands) = 7
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Shortcuts) = 8
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Environment) = 9
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Files) = 10
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Examples) = 11
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Exit_Status) = 12
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Standards) = 13
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_History) = 14
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Notes) = 15
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Bugs) = 16
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Custom_Sections) = 17
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Metadata) = 18
-         and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_License) = 19,
-         "the optional band keeps the fixed section 4.3 order (REQ-MKDN-011, REQ-MKDN-013 order)");
+      pragma
+        Compile_Time_Error
+          (not (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Usage) = 1
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_See_Also) = 20),
+           "the table pins Usage=1 .. See also=20 in the documented assembly order");
+      pragma
+        Compile_Time_Error
+          (not (Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options) = 3
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Options_Inherited) = 4
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Arguments) = 5
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Constraints) = 6
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Commands) = 7
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Shortcuts) = 8
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Environment) = 9
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Files) = 10
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Examples) = 11
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Exit_Status) = 12
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Standards) = 13
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_History) = 14
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Notes) = 15
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Bugs) = 16
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Custom_Sections) = 17
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_Metadata) = 18
+                and then Markdown_Renderer.Section_Order (Markdown_Renderer.H_License) = 19),
+           "the optional band keeps the fixed section 4.3 order (REQ-MKDN-011, REQ-MKDN-013 order)");
       Assert (Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Usage), "Usage is the single unconditional section");
       Assert
         (not Markdown_Renderer.Is_Mandatory (Markdown_Renderer.H_Options)
@@ -2050,17 +2024,17 @@ package body Aclida_Docgen_Markdown_Renderer_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Header_Test_Case);
-      Result.Add_Test (new Usage_Test_Case);
-      Result.Add_Test (new Options_Test_Case);
-      Result.Add_Test (new Inherited_Test_Case);
-      Result.Add_Test (new Arguments_Test_Case);
-      Result.Add_Test (new Commands_Test_Case);
-      Result.Add_Test (new Environment_Test_Case);
-      Result.Add_Test (new Exit_Test_Case);
-      Result.Add_Test (new See_Also_Test_Case);
-      Result.Add_Test (new Content_Test_Case);
-      Result.Add_Test (new Behaviour_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Header_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Usage_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Options_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Inherited_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Arguments_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Commands_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Environment_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Exit_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new See_Also_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Content_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Behaviour_Test_Case));
       return Result;
    end Suite;
 

@@ -8,7 +8,6 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Value_Source;
 
 package body Env_Vars_Handler is

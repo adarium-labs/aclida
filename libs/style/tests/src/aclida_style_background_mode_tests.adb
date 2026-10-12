@@ -176,7 +176,7 @@ package body Aclida_Style_Background_Mode_Tests is
       --  Structural check: the literal exists and is usable.
       Mode : constant Style.Background_Mode := Style.Unknown;
    begin
-      Assert (Mode = Style.Unknown, "Background_Mode literal Unknown must exist and be usable");
+      pragma Compile_Time_Error (Mode /= Style.Unknown, "Background_Mode literal Unknown must exist and be usable");
    end Test_Background_Mode_Has_Unknown_Literal;
 
    --  @relation(FUNC-STYLE-060)
@@ -185,7 +185,7 @@ package body Aclida_Style_Background_Mode_Tests is
       pragma Unreferenced (T);
       Mode : constant Style.Background_Mode := Style.Dark;
    begin
-      Assert (Mode = Style.Dark, "Background_Mode literal Dark must exist and be usable");
+      pragma Compile_Time_Error (Mode /= Style.Dark, "Background_Mode literal Dark must exist and be usable");
    end Test_Background_Mode_Has_Dark_Literal;
 
    --  @relation(FUNC-STYLE-060)
@@ -194,7 +194,7 @@ package body Aclida_Style_Background_Mode_Tests is
       pragma Unreferenced (T);
       Mode : constant Style.Background_Mode := Style.Light;
    begin
-      Assert (Mode = Style.Light, "Background_Mode literal Light must exist and be usable");
+      pragma Compile_Time_Error (Mode /= Style.Light, "Background_Mode literal Light must exist and be usable");
    end Test_Background_Mode_Has_Light_Literal;
 
    --  @relation(FUNC-STYLE-060)
@@ -205,9 +205,10 @@ package body Aclida_Style_Background_Mode_Tests is
       --  Per tech-spec §3.1: enum order places Unknown first so that a
       --  default-initialised Background_Mode value is Unknown — the safest
       --  "not yet probed" value.
-      Assert
-        (Style.Background_Mode'First = Style.Unknown,
-         "Background_Mode'First must be Unknown per tech-spec §3.1 enum ordering");
+      pragma
+        Compile_Time_Error
+          (Style.Background_Mode'First /= Style.Unknown,
+           "Background_Mode'First must be Unknown per tech-spec §3.1 enum ordering");
    end Test_Background_Mode_Unknown_Is_First_Literal;
 
    --  @relation(FUNC-STYLE-060)
@@ -215,9 +216,12 @@ package body Aclida_Style_Background_Mode_Tests is
       --@covers llr_30_style_adaptive.1
       pragma Unreferenced (T);
    begin
-      Assert (Style.Unknown /= Style.Dark, "Background_Mode: Unknown and Dark must be distinct literals");
-      Assert (Style.Unknown /= Style.Light, "Background_Mode: Unknown and Light must be distinct literals");
-      Assert (Style.Dark /= Style.Light, "Background_Mode: Dark and Light must be distinct literals");
+      pragma
+        Compile_Time_Error (Style.Unknown = Style.Dark, "Background_Mode: Unknown and Dark must be distinct literals");
+      pragma
+        Compile_Time_Error
+          (Style.Unknown = Style.Light, "Background_Mode: Unknown and Light must be distinct literals");
+      pragma Compile_Time_Error (Style.Dark = Style.Light, "Background_Mode: Dark and Light must be distinct literals");
    end Test_Background_Mode_Literals_Are_Distinct;
 
    --  @relation(FUNC-STYLE-060)

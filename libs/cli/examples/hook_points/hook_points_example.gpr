@@ -15,6 +15,7 @@ project Hook_Points_Example is
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnat2022",        --  Ada 2022 standard
+         "-gnatwe",
          "-gnatwa",          --  All warnings enabled
          "-gnatyM120",       --  Line length 120
          "-gnato",           --  Overflow checks

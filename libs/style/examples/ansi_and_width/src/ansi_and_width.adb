@@ -156,10 +156,13 @@ begin
       --  U+1F600 GRINNING FACE — typically 2 columns wide → width 2
       Emoji_Text : constant String_Type := Decoded ("😀");
       Mixed_Text : constant String_Type := Decoded ("Hi日本語😀");
+      CJK_Str    : constant String := To_UTF_8 (CJK_Text);
+      Emoji_Str  : constant String := To_UTF_8 (Emoji_Text);
+      Mixed_Str  : constant String := To_UTF_8 (Mixed_Text);
    begin
-      Ada.Text_IO.Put_Line ("  CJK   : """ & To_UTF_8 (CJK_Text) & """ → width " & Visible_Width (CJK_Text)'Image);
-      Ada.Text_IO.Put_Line ("  Emoji : """ & To_UTF_8 (Emoji_Text) & """ → width " & Visible_Width (Emoji_Text)'Image);
-      Ada.Text_IO.Put_Line ("  Mixed : """ & To_UTF_8 (Mixed_Text) & """ → width " & Visible_Width (Mixed_Text)'Image);
+      Ada.Text_IO.Put_Line ("  CJK   : """ & CJK_Str & """ → width " & Visible_Width (CJK_Text)'Image);
+      Ada.Text_IO.Put_Line ("  Emoji : """ & Emoji_Str & """ → width " & Visible_Width (Emoji_Text)'Image);
+      Ada.Text_IO.Put_Line ("  Mixed : """ & Mixed_Str & """ → width " & Visible_Width (Mixed_Text)'Image);
    end;
    Ada.Text_IO.New_Line;
 

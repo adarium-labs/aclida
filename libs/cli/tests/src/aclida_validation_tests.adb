@@ -14,8 +14,6 @@ with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Validation;
 with Aclida.CLI.Validation.Condition_Interface;
-with Aclida.CLI.Validation.Concrete_Conditions;
-with Aclida.CLI.Validation.Concrete_Effects;
 with Aclida.CLI.Validation.Effect_Interface;
 
 package body Aclida_Validation_Tests is
@@ -64,7 +62,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Validation_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the Validation_Result constructors are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Result : Validation_Result := Validation_Success;
+      Result : constant Validation_Result := Validation_Success;
    begin
       Assert (Single_Results.Is_Success (Result), "Validation_Success should create success result");
    end Test_Validation_Success;
@@ -72,7 +70,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Validation_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the Validation_Result constructors are not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Result : Validation_Result := Validation_Failure (To_String_Type ("Test error"));
+      Result : constant Validation_Result := Validation_Failure (To_String_Type ("Test error"));
    begin
       Assert (Single_Results.Is_Failure (Result), "Validation_Failure should create failure result");
    end Test_Validation_Failure;
@@ -80,7 +78,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Aggregate_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Agg : Aggregate_Result := Create_Aggregate;
+      Agg : constant Aggregate_Result := Create_Aggregate;
    begin
       Assert (Is_Valid (Agg), "Empty aggregate should be valid");
       Assert (not Has_Errors (Agg), "Empty aggregate should not have errors");
@@ -106,7 +104,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Aggregate_To_Single (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: Aggregate_Result bookkeeping (count, merge, capacity) is not governed by a test-verified LLR
       pragma Unreferenced (T);
-      Agg_Empty   : Aggregate_Result := Create_Aggregate;
+      Agg_Empty   : constant Aggregate_Result := Create_Aggregate;
       Agg_Error   : Aggregate_Result := Create_Aggregate;
       Single_OK   : Validation_Result;
       Single_Fail : Validation_Result;
@@ -200,7 +198,7 @@ package body Aclida_Validation_Tests is
    procedure Test_Empty_Chain (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: an empty Validator_Chain runs no validator; no value validation is exercised
       pragma Unreferenced (T);
-      Chain  : Validator_Chain := Create_Chain;
+      Chain  : constant Validator_Chain := Create_Chain;
       Result : Aggregate_Result := Create_Aggregate;
    begin
       Assert (Validator_Count (Chain) = 0, "Empty chain should have 0 validators");
@@ -624,9 +622,7 @@ package body Aclida_Validation_Tests is
    ---------------------------------------------------------------------------
 
    package Cond_If renames Aclida.CLI.Validation.Condition_Interface;
-   package Cond renames Aclida.CLI.Validation.Concrete_Conditions;
    package Eff_If renames Aclida.CLI.Validation.Effect_Interface;
-   package Eff renames Aclida.CLI.Validation.Concrete_Effects;
    package Args renames Aclida.CLI.Arguments;
 
    --  An application condition that implements only the live contract.
@@ -726,11 +722,11 @@ package body Aclida_Validation_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Result_Test_Case);
-      Result.Add_Test (new Chain_Test_Case);
-      Result.Add_Test (new String_Validator_Test_Case);
-      Result.Add_Test (new Factory_Test_Case);
-      Result.Add_Test (new Application_Interface_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Result_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Chain_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new String_Validator_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Factory_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Application_Interface_Test));
       return Result;
    end Suite;
 

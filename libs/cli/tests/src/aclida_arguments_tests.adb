@@ -15,7 +15,6 @@ with String_Types;     use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
 with Aclida.CLI.Types.Constrained.Strings;
-with SPARK.Containers.Formal.Unbounded_Vectors;
 
 package body Aclida_Arguments_Tests is
 
@@ -99,7 +98,8 @@ package body Aclida_Arguments_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Group_Support (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Set_Group_ID/Get_Group_ID have no test-verified requirement (FUNC-ENV-012 Group_ID part dropped, ADR-0033)
+      --@covers none: Set_Group_ID/Get_Group_ID have no test-verified requirement (FUNC-ENV-012 Group_ID part dropped,
+      --  ADR-0033)
       pragma Unreferenced (T);
       Arg : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("test"), Group_ID => To_String_Type ("mygroup"));
@@ -113,7 +113,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Get_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the positional value-vector accessor is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      Arg : Args.Argument_Access :=
+      Arg : constant Args.Argument_Access :=
         String_Args.Create_Argument (Name => To_String_Type ("test"), Arity_In => Aclida.CLI.Arity.One_Plus);
    begin
       --  Add multiple values
@@ -137,7 +137,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Get_Flag_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing
       pragma Unreferenced (T);
-      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
    begin
       Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
 
@@ -168,7 +168,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Set_Flag_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the Set_Flag_Value state accessor is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("test"), Default_Value => False);
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("test"), Default_Value => False);
    begin
       Assert (not Args.Get_Flag (Flag), "Flag should initially be false (default)");
 
@@ -185,8 +185,8 @@ package body Aclida_Arguments_Tests is
    procedure Test_Is_Set (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: the Is_Set state accessor is not cited by a test-verified LLR
       pragma Unreferenced (T);
-      Arg  : Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("test"));
-      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
+      Arg  : constant Args.Argument_Access := String_Args.Create_Argument (Name => To_String_Type ("test"));
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"));
    begin
       Assert (not Args.Is_Set (Arg), "Argument should not be set initially");
       Assert (not Args.Is_Set (Flag), "Flag should not be set initially");
@@ -237,7 +237,7 @@ package body Aclida_Arguments_Tests is
    procedure Test_Flag_Occurrence_Counting (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: unit counter without a policy; llr_8_parse.12/.35 count Repeatable occurrences via parsing
       pragma Unreferenced (T);
-      Flag : Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v');
+      Flag : constant Args.Flag_Access := Args.New_Flag (Long_Name => To_String_Type ("verbose"), Short_Name => 'v');
    begin
       --  Initial count should be 0
       Assert (Args.Get_Flag_Count (Flag) = 0, "Initial flag count should be 0");
@@ -285,7 +285,7 @@ package body Aclida_Arguments_Tests is
 
       --  Store all in a uniform array of Argument_Access
       type Arg_Array is array (1 .. 3) of Args.Argument_Access;
-      Storage : constant Arg_Array := (Positional, Args.To_Argument_Access (Flag_1), Args.To_Argument_Access (Flag_2));
+      Storage : constant Arg_Array := [Positional, Args.To_Argument_Access (Flag_1), Args.To_Argument_Access (Flag_2)];
    begin
       --  All three should be stored successfully via Argument_Access
       for I in Storage'Range loop
@@ -318,7 +318,7 @@ package body Aclida_Arguments_Tests is
       Flag_As_Arg : constant Args.Argument_Access := Args.To_Argument_Access (Flag);
 
       type Arg_Array is array (1 .. 2) of Args.Argument_Access;
-      Mixed : constant Arg_Array := (Positional, Flag_As_Arg);
+      Mixed : constant Arg_Array := [Positional, Flag_As_Arg];
    begin
       --  Positional: Is_Argument = True, Is_Flag = False
       Assert (Args.Is_Argument (Positional), "Positional should be identified as argument");
@@ -356,7 +356,7 @@ package body Aclida_Arguments_Tests is
 
       --  Store uniformly via Argument_Access
       type Arg_Array is array (1 .. 3) of Args.Argument_Access;
-      All_Args : constant Arg_Array := (Positional, Args.To_Argument_Access (Flag_1), Args.To_Argument_Access (Flag_2));
+      All_Args : constant Arg_Array := [Positional, Args.To_Argument_Access (Flag_1), Args.To_Argument_Access (Flag_2)];
    begin
       --  Get_Name works on positional; Get_Long_Name works on flags
       Assert (To_Latin_1 (Args.Get_Name (All_Args (1))) = "source", "Get_Name on positional");

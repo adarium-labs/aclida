@@ -45,9 +45,6 @@ package body Aclida_CLI_Hooks_Tests is
    use type Hks.Hook_Outcome;
    use type Hks.Hook_Point_Name;
    use type Hks.Hook_Point_Category;
-   use type Hks.Hook_Procedure;
-   use type Cmd.Command_Id_Extended;
-   use type Cmd.Command_Id;
    use type Cmd.Exit_Code_Declaration_Status;
    use type Root.Exit_Code;
    use type Exec.Pre_Run_Hook;
@@ -529,40 +526,44 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Result_Continue (T : in out Hooks_Test) is
-      --@covers none: tautological self-equality of the Hook_Continue literal; no propagation between hooks (llr_3_hooks.4) is exercised
+      --@covers none: tautological self-equality of the Hook_Continue literal; no propagation between hooks
+      --  (llr_3_hooks.4) is exercised
       pragma Unreferenced (T);
       R : constant Hks.Hook_Result := Hks.Hook_Continue;
    begin
-      Assert (R = Hks.Hook_Continue, "Hook_Continue should equal itself");
+      pragma Compile_Time_Error (not (R = Hks.Hook_Continue), "Hook_Continue should equal itself");
    end Test_Hook_Result_Continue;
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Result_Short_Circuit (T : in out Hooks_Test) is
-      --@covers none: tautological self-equality of the Hook_Short_Circuit literal; no propagation between hooks (llr_3_hooks.4) is exercised
+      --@covers none: tautological self-equality of the Hook_Short_Circuit literal; no propagation between hooks
+      --  (llr_3_hooks.4) is exercised
       pragma Unreferenced (T);
       R : constant Hks.Hook_Result := Hks.Hook_Short_Circuit;
    begin
-      Assert (R = Hks.Hook_Short_Circuit, "Hook_Short_Circuit should equal itself");
+      pragma Compile_Time_Error (not (R = Hks.Hook_Short_Circuit), "Hook_Short_Circuit should equal itself");
    end Test_Hook_Result_Short_Circuit;
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Result_Error (T : in out Hooks_Test) is
-      --@covers none: tautological self-equality of the Hook_Error literal; no propagation between hooks (llr_3_hooks.4) is exercised
+      --@covers none: tautological self-equality of the Hook_Error literal; no propagation between hooks (llr_3_hooks.4)
+      --  is exercised
       pragma Unreferenced (T);
       R : constant Hks.Hook_Result := Hks.Hook_Error;
    begin
-      Assert (R = Hks.Hook_Error, "Hook_Error should equal itself");
+      pragma Compile_Time_Error (not (R = Hks.Hook_Error), "Hook_Error should equal itself");
    end Test_Hook_Result_Error;
 
    --  @relation(FUNC-HOOK-004)
    --  Hook_Result shall have exactly 3 enumeration values
    procedure Test_Hook_Result_Enumerations (T : in out Hooks_Test) is
-      --@covers none: counts the three Hook_Result literals only; no hook runs, so the result propagation of llr_3_hooks.4 is not exercised
+      --@covers none: counts the three Hook_Result literals only; no hook runs, so the result propagation of
+      --  llr_3_hooks.4 is not exercised
       pragma Unreferenced (T);
       Count : constant Natural :=
         Hks.Hook_Result'Pos (Hks.Hook_Result'Last) - Hks.Hook_Result'Pos (Hks.Hook_Result'First) + 1;
    begin
-      Assert (Count = 3, String'("Hook_Result shall have exactly 3 values, got") & Natural'Image (Count));
+      pragma Compile_Time_Error (not (Count = 3), "Hook_Result shall have exactly 3 enumeration values");
    end Test_Hook_Result_Enumerations;
 
    -------------------------------------------------------------------------
@@ -573,14 +574,15 @@ package body Aclida_CLI_Hooks_Tests is
    procedure Test_Hook_Context_Empty (T : in out Hooks_Test) is
       --@covers none: empty Hook_Context container length; the per-point scope of llr_3_hooks.5 is not exercised
       pragma Unreferenced (T);
-      HC : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
+      HC : constant Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
    begin
       Assert (Natural (Hks.Hook_Context_Vectors.Length (HC)) = 0, "Empty Hook_Context should have length 0");
    end Test_Hook_Context_Empty;
 
    --  @relation(FUNC-HOOK-004)
    procedure Test_Hook_Context_Insert_And_Retrieve (T : in out Hooks_Test) is
-      --@covers none: Hook_Context container append/element round-trip; the per-point scope of llr_3_hooks.5 is not exercised
+      --@covers none: Hook_Context container append/element round-trip; the per-point scope of llr_3_hooks.5 is not
+      --  exercised
       pragma Unreferenced (T);
       HC      : Hks.Hook_Context := Hks.Hook_Context_Vectors.Empty_Vector (Hks.Max_Hook_Context_Entries);
       Entry_1 : Hks.Hook_Context_Entry;
@@ -649,7 +651,7 @@ package body Aclida_CLI_Hooks_Tests is
    procedure Test_Hook_Count_Empty_Vector (T : in out Hooks_Test) is
       --@covers llr_3_hooks.13
       pragma Unreferenced (T);
-      Hooks : Hks.Hook_Vector := Create_Test_Hook_Vector;
+      Hooks : constant Hks.Hook_Vector := Create_Test_Hook_Vector;
    begin
       for Point in Hks.Hook_Point_Name loop
          Assert (Hks.Hook_Count_In_Vector (Hooks, Point) = 0, "Empty vector should have 0 hooks at all points");
@@ -1005,7 +1007,8 @@ package body Aclida_CLI_Hooks_Tests is
 
    --  @relation(FUNC-HOOK-006)
    procedure Test_On_Initialize_Descriptor_No_Error (T : in out Hooks_Test) is
-      --@covers none: Runs_On_Error descriptor flag of On_Initialize; no test-verified statement states it and no hook runs
+      --@covers none: Runs_On_Error descriptor flag of On_Initialize; no test-verified statement states it and no hook
+      --  runs
       pragma Unreferenced (T);
       Descriptor : constant Hks.Hook_Point_Descriptor := Hks.Hook_Point_Descriptors (Hks.On_Initialize);
    begin
@@ -1143,21 +1146,23 @@ package body Aclida_CLI_Hooks_Tests is
    --  @relation(FUNC-HOOK-003) @relation(FUNC-CMD-004)
    --  Verify that Pre_Run_Hook type exists in Execution package
    procedure Test_Pre_Run_Hook_Subtype_Exists (T : in out Hooks_Test) is
-      --@covers none: Pre_Run_Hook access type is non-null; no hook is registered or run, so neither llr_1_cmd.4 nor the On_Pre_Handler mapping of llr_3_hooks.3 is exercised
+      --@covers none: Pre_Run_Hook access type is non-null; no hook is registered or run, so neither llr_1_cmd.4 nor the
+      --  On_Pre_Handler mapping of llr_3_hooks.3 is exercised
       pragma Unreferenced (T);
-      Hook_Val : Exec.Pre_Run_Hook := Legacy_Pre_Run_Hook'Access;
+      Hook_Val : constant Exec.Pre_Run_Hook := Legacy_Pre_Run_Hook'Access;
    begin
-      Assert (Hook_Val /= null, "Pre_Run_Hook should be a valid access type");
+      pragma Compile_Time_Error (not (Hook_Val /= null), "Pre_Run_Hook should be a valid access type");
    end Test_Pre_Run_Hook_Subtype_Exists;
 
    --  @relation(FUNC-HOOK-003) @relation(FUNC-CMD-004)
    --  Verify that Post_Run_Hook type exists in Execution package
    procedure Test_Post_Run_Hook_Subtype_Exists (T : in out Hooks_Test) is
-      --@covers none: Post_Run_Hook access type is non-null; no hook is registered or run, so neither llr_1_cmd.4 nor the On_Post_Handler mapping of llr_3_hooks.3 is exercised
+      --@covers none: Post_Run_Hook access type is non-null; no hook is registered or run, so neither llr_1_cmd.4 nor
+      --  the On_Post_Handler mapping of llr_3_hooks.3 is exercised
       pragma Unreferenced (T);
-      Hook_Val : Exec.Post_Run_Hook := Legacy_Post_Run_Hook'Access;
+      Hook_Val : constant Exec.Post_Run_Hook := Legacy_Post_Run_Hook'Access;
    begin
-      Assert (Hook_Val /= null, "Post_Run_Hook should be a valid access type");
+      pragma Compile_Time_Error (not (Hook_Val /= null), "Post_Run_Hook should be a valid access type");
    end Test_Post_Run_Hook_Subtype_Exists;
 
    ---------------------------------------------------------------------------
@@ -1669,7 +1674,8 @@ package body Aclida_CLI_Hooks_Tests is
    --  llr_3_hooks.11: a legacy hook and a middleware registered at
    --  Natural'Last run, and nothing overflows scanning for them.
    procedure Test_Natural_Last_Priority_Does_Not_Overflow (T : in out Hooks_Test) is
-      --@covers none: robustness of a Natural'Last priority scan (one hook, one middleware); no ordering among hooks of llr_3_hooks.11 is discriminated
+      --@covers none: robustness of a Natural'Last priority scan (one hook, one middleware); no ordering among hooks of
+      --  llr_3_hooks.11 is discriminated
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1826,7 +1832,8 @@ package body Aclida_CLI_Hooks_Tests is
    --  Q11-b / T5: the public registration contracts carry the total-capacity
    --  term, so the 129th hook fails its contract at the call.
    procedure Test_Total_Hook_Capacity_Contract (T : in out Hooks_Test) is
-      --@covers none: Max_Total_Hooks registration contract; no test-verified statement states the bound (llr_3_hooks.13 introspection is not what is asserted)
+      --@covers none: Max_Total_Hooks registration contract; no test-verified statement states the bound (llr_3_hooks.13
+      --  introspection is not what is asserted)
       pragma Unreferenced (T);
       Engine : Exec.Execution_Engine := Exec.Create_Engine;
       Raised : Boolean := False;

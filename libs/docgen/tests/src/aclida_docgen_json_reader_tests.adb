@@ -260,7 +260,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    --  the failure kind is ALWAYS K_Invalid_Dump (Json_Reader's Post) and
    --  every failure carries a non-empty document path (§7.1).
    function Expect_Failure (Document : String) return Aclida_Docgen.Errors.Error_Record is
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Document);
    begin
       Assert
@@ -432,7 +431,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Minimal_Valid_Document (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Minimal_Document);
       D : Aclida_Docgen.Model.Document;
    begin
@@ -455,7 +453,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Nominal_Envelope_And_Info (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Nominal_Document);
       D : Aclida_Docgen.Model.Document;
    begin
@@ -472,11 +469,9 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Nominal_Tree_Registration_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      use type Ada.Containers.Count_Type;
       R     : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
         Aclida_Docgen.Json_Reader.Read (Nominal_Document);
-      D     : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D     : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
       Child : Aclida_Docgen.Model.Command_Ptr;
    begin
       Assert
@@ -512,11 +507,9 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Nominal_Facets_Env_Exit_Codes (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      use type Ada.Containers.Count_Type;
       R      : constant Aclida_Docgen.Json_Reader.Parser_Results.Result :=
         Aclida_Docgen.Json_Reader.Read (Nominal_Document);
-      D      : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D      : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
       Option : Aclida_Docgen.Model.Option_Node;
       Code_1 : Aclida_Docgen.Model.Exit_Code_Node;
       Code_2 : Aclida_Docgen.Model.Exit_Code_Node;
@@ -572,10 +565,8 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Nominal_Authors_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      use type Ada.Containers.Count_Type;
       R : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Nominal_Document);
-      D : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
       Assert
         (Aclida_Docgen.Model.String_Vectors.Length (D.Authors) = 2, "two authors decoded from info.x-aclida-authors");
@@ -592,7 +583,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Examples_Facet (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Ada.Containers.Count_Type;
       Doc : constant String :=
         "{"
         & NL
@@ -988,8 +978,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Unknown_X_Member_Silently_Tolerated (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      use type Ada.Containers.Count_Type;
       Doc : constant String :=
         "{"
         & NL
@@ -1004,7 +992,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D   : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D   : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
       Assert
         (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
@@ -1018,8 +1006,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Unknown_Non_X_Member_Tolerated_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      use type Ada.Containers.Count_Type;
       Doc : constant String :=
         "{"
         & NL
@@ -1034,7 +1020,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D   : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D   : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
       Assert
         (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
@@ -1050,8 +1036,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Duplicate_Key_Last_Wins_With_Warning (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
-      use type Ada.Containers.Count_Type;
       Doc : constant String :=
         "{"
         & NL
@@ -1067,7 +1051,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D   : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D   : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
       Assert
         (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
@@ -1214,7 +1198,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Short_Escapes_Normalised (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       Doc      : constant String :=
         "{"
         & NL
@@ -1231,7 +1214,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R        : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D        : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D        : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
       Expected : constant String := "a" & ASCII.HT & "b" & ASCII.LF & "c" & ASCII.LF & "d" & ASCII.LF & " e";
    begin
       Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "short escapes parse");
@@ -1243,7 +1226,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Escaped_Backslash_And_Printables (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       Doc : constant String :=
         "{"
         & NL
@@ -1258,7 +1240,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R   : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D   : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D   : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
       Assert
         (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R),
@@ -1273,7 +1255,6 @@ package body Aclida_Docgen_Json_Reader_Tests is
    procedure Test_Read_Unicode_Decoded_UTF8 (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
-      use type Aclida_Docgen.Json_Reader.Parser_Results.Result;
       --  Expected decoded UTF-8 bytes: U+00E9 (C3 A9) and U+1F600 (F0 9F 98 80).
       E_Acute  : constant String := Character'Val (16#C3#) & Character'Val (16#A9#);
       Grinning : constant String :=
@@ -1294,7 +1275,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "}"
         & NL;
       R        : constant Aclida_Docgen.Json_Reader.Parser_Results.Result := Aclida_Docgen.Json_Reader.Read (Doc);
-      D        : Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
+      D        : constant Aclida_Docgen.Model.Document := Aclida_Docgen.Json_Reader.Parser_Results.Get_Value (R);
    begin
       Assert (Aclida_Docgen.Json_Reader.Parser_Results.Is_Success (R), "the pinned unicode corpus parses");
       Assert
@@ -1691,7 +1672,7 @@ package body Aclida_Docgen_Json_Reader_Tests is
         & "  ""info"": { ""title"": ""x"" },"
         & NL
         & "  ""command"": { ""name"": ""a"
-        & (1 => ASCII.BEL)
+        & [1 => ASCII.BEL]
         & "b"" }"
         & NL
         & "}"
@@ -1742,10 +1723,10 @@ package body Aclida_Docgen_Json_Reader_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Nominal_Test_Case);
-      Result.Add_Test (new Tolerance_Test_Case);
-      Result.Add_Test (new Reader_Escape_Test_Case);
-      Result.Add_Test (new Malformed_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Nominal_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Tolerance_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Reader_Escape_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Malformed_Test_Case));
       return Result;
    end Suite;
 

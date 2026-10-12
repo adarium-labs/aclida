@@ -80,8 +80,11 @@ package body Aclida_Suggestion_Policy_Tests is
       --@covers llr_19_config.8
       pragma Unreferenced (T);
    begin
-      Assert (Aclida.Defaults.Default_Max_Levenshtein_Distance = 3, "Default_Max_Levenshtein_Distance should be 3");
-      Assert (Aclida.Defaults.Default_Max_Suggestions = 3, "Default_Max_Suggestions should be 3");
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Default_Max_Levenshtein_Distance = 3), "Default_Max_Levenshtein_Distance should be 3");
+      pragma
+        Compile_Time_Error (not (Aclida.Defaults.Default_Max_Suggestions = 3), "Default_Max_Suggestions should be 3");
       Assert
         (Sug.Default_Suggestion_Policy.Max_Distance = 3 and then Sug.Default_Suggestion_Policy.Max_Count = 3,
          "Default_Suggestion_Policy should be (3, 3)");

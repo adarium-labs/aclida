@@ -209,7 +209,8 @@ package body Aclida_Level_Classification_Tests is
 
    --  FUNC-DIAG-001: argv locations of the tokens
    procedure Test_Token_Locations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: lexer Source_Loc fields have no test-verified LLR; the DIAG-001 span payload is verified in aclida_diagnostics_rendering_tests
+      --@covers none: lexer Source_Loc fields have no test-verified LLR; the DIAG-001 span payload is verified in
+      --  aclida_diagnostics_rendering_tests
       pragma Unreferenced (T);
       Defs   : constant Lex.Lexer_Option_Def_Array :=
         [(Short_Name => 'v', Requires_Value => False), (Short_Name => 'p', Requires_Value => True)];
@@ -353,7 +354,7 @@ package body Aclida_Level_Classification_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Level_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Level_Test));
       return Result;
    end Suite;
 

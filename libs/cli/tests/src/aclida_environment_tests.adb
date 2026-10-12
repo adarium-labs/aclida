@@ -262,7 +262,8 @@ package body Aclida_Environment_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Derive_Env_Name_Empty_Prefix_No_Separator (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Derive_Env_Name helper output without a prefix; llr_18_env_prefix_binding.4 disables derivation for an empty prefix, so this helper case is not a stated behaviour
+      --@covers none: Derive_Env_Name helper output without a prefix; llr_18_env_prefix_binding.4 disables derivation
+      --  for an empty prefix, so this helper case is not a stated behaviour
       pragma Unreferenced (T);
       Result : constant String_Type := Env.Derive_Env_Name (Long_Name => +"foo-bar", Prefix => Empty_String);
    begin
@@ -561,10 +562,10 @@ package body Aclida_Environment_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Env_Source_Test);
-      Result.Add_Test (new Derive_Name_Test);
-      Result.Add_Test (new Resolve_Name_Test);
-      Result.Add_Test (new Multi_Value_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Env_Source_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Derive_Name_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Resolve_Name_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Multi_Value_Test));
       return Result;
    end Suite;
 

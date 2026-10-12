@@ -681,7 +681,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC8: without "--", app help still prints help.
    --  @relation(FUNC-PARSE-006)
    procedure Test_Help_Without_Delimiter_Still_Prints_Help (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: built-in help subcommand early exit without a delimiter; not llr_8_parse.8, which requires a delimiter
+      --@covers none: built-in help subcommand early exit without a delimiter; not llr_8_parse.8, which requires a
+      --  delimiter
       pragma Unreferenced (T);
       App  : constant Root.Root_Command_Access := New_App;
       Code : Root.Exit_Code;
@@ -857,7 +858,8 @@ package body Aclida_Delimiter_Dispatch_Tests is
    --  AC6: app sub extra --help: the help flag wins.
    --  @relation(FUNC-PARSE-023)
    procedure Test_Help_Flag_Wins_Over_Surplus (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: built-in --help early exit takes precedence over a surplus token; no parsed surplus error is reported
+      --@covers none: built-in --help early exit takes precedence over a surplus token; no parsed surplus error is
+      --  reported
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Sub_Id : constant Cmd.Command_Id := Add_Sub (App, "sub", Sub_Handler'Access);
@@ -1326,7 +1328,7 @@ package body Aclida_Delimiter_Dispatch_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Delimiter_Dispatch_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Delimiter_Dispatch_Test));
       return Result;
    end Suite;
 

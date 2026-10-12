@@ -34,23 +34,18 @@
 --  -------------------------------------------------------------------------
 
 with AUnit.Test_Cases;
-with AUnit.Assertions;   use AUnit.Assertions;
+with AUnit.Assertions; use AUnit.Assertions;
 with Ada.Strings.Fixed;
 with Ada.Environment_Variables;
-with Aclida.Defaults;
-with Aclida.CLI.Help;    use Aclida.CLI.Help;
-with Aclida.CLI.Command; use Aclida.CLI.Command;
+with Aclida.CLI.Help;  use Aclida.CLI.Help;
 with Aclida.CLI.Commands.Root_Command;
-with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
-with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Strings;
-with String_Types;       use String_Types;
+with String_Types;     use String_Types;
 
 package body Aclida_Help_Tests is
 
-   package Par renames Aclida.CLI.Parsing.Parser;
    package Arg renames Aclida.CLI.Arguments;
    package Ari renames Aclida.CLI.Arity;
    package Root renames Aclida.CLI.Commands.Root_Command;
@@ -75,37 +70,6 @@ package body Aclida_Help_Tests is
    begin
       return Ada.Strings.Fixed.Index (Text, Substring) > 0;
    end Contains;
-
-   ---------------------------------------------------------------------------
-   --  Test Fixtures: Sample Command Registry
-   ---------------------------------------------------------------------------
-
-   function Create_Test_Registry return Command_Registry is
-      Registry : Command_Registry := Create_Registry;
-      Root_Id  : Command_Id;
-      Sub1_Id  : Command_Id;
-      Sub2_Id  : Command_Id;
-      Root_Cmd : Command := Make_Root_Command (To_String_Type ("myapp"), To_String_Type ("My test application"));
-      Sub1     : Command := Make_Command (To_String_Type ("serve"), To_String_Type ("Start the server"));
-      Sub2     : Command := Make_Command (To_String_Type ("config"), To_String_Type ("Configure settings"));
-   begin
-      --  Add options to root
-      Add_Option (Root_Cmd, Par.Def_Flag ('v', To_String_Type ("verbose"), To_String_Type ("Enable verbose output")));
-      Add_Option (Root_Cmd, Par.Def_Flag ('h', To_String_Type ("help"), To_String_Type ("Show help")));
-      Add_Option
-        (Root_Cmd, Par.Def_Option ('c', To_String_Type ("config"), True, To_String_Type ("Configuration file")));
-
-      --  Add options to subcommands
-      Add_Option (Sub1, Par.Def_Option ('p', To_String_Type ("port"), True, To_String_Type ("Port number")));
-      Add_Option (Sub1, Par.Def_Flag ('d', To_String_Type ("daemon"), To_String_Type ("Run as daemon")));
-
-      --  Build registry
-      Add_Command (Registry, Root_Cmd, Root_Id);
-      Add_Subcommand (Registry, Root_Id, Sub1, Sub1_Id);
-      Add_Subcommand (Registry, Root_Id, Sub2, Sub2_Id);
-
-      return Registry;
-   end Create_Test_Registry;
 
    ---------------------------------------------------------------------------
    --  Test Case: Polymorphic Argument Formatting (FUNC-HELP-005) @relation(FUNC-HELP-005)
@@ -352,11 +316,11 @@ package body Aclida_Help_Tests is
    overriding
    procedure Register_Tests (T : in out Env_Help_Test_Case) is
    begin
+      --  @relation(FUNC-SHELL-002-E)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Explicit_Env_Name_In_Help'Access,
-          AUnit.Format
-            ("Explicit env binding: [env: NAME, sensitive] annotation in option help"))); --  @relation(FUNC-SHELL-002-E)
+          AUnit.Format ("Explicit env binding: [env: NAME, sensitive] annotation in option help")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Derived_Env_Name_In_Help'Access,
@@ -367,16 +331,16 @@ package body Aclida_Help_Tests is
          (Test_Sensitive_Env_Name_No_Value_In_Help'Access,
           AUnit.Format
             ("Sensitive env binding: env name shown, current value never shown"))); --  @relation(FUNC-SHELL-002-E)
+      --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Env_Section_Disabled_By_Default'Access,
-          AUnit.Format
-            ("Environment variables section is disabled by default"))); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
+          AUnit.Format ("Environment variables section is disabled by default")));
+      --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Env_Section_Enabled_Renders_Section'Access,
-          AUnit.Format
-            ("Environment variables section renders when enabled"))); --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
+          AUnit.Format ("Environment variables section renders when enabled")));
    end Register_Tests;
 
    --  @relation(FUNC-SHELL-002-E)
@@ -701,10 +665,10 @@ package body Aclida_Help_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Polymorphic_Format_Test_Case);
-      Result.Add_Test (new Category_Test_Case);
-      Result.Add_Test (new Env_Help_Test_Case);
-      Result.Add_Test (new Unicode_Help_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Polymorphic_Format_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Category_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Env_Help_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Unicode_Help_Test_Case));
       return Result;
    end Suite;
 
