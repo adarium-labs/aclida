@@ -1120,3 +1120,12 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A65 (human): W4-RA sibling pins — the human PUBLISHES anystring 648d2cf (Heziode/anystring) and
   makes umwi b7b0e10 reachable; then CI pins plain public commits (drop the anystring patch and the
   umwi refs/pull/1/head workaround). Pending the human's publication.
+- A66 (human, 2026-10-12): W4-RD re-review 2 failed (GPR find lacks -type f; no trap for temp
+  files) — third attempt (two lines).
+- A67 (human): A39 ads interface checkpoint — public API (Backend, Registry, Builtins,
+  Root_Command, Detect, Install; commit e9b9845) VALIDATED.
+- A68 (human): A39 blueprint P6 OVERRULED — the registry-aware selector rejects an unknown shell
+  name through a RESULT channel now (no exception); the rest of the conversion stays on its
+  current channel until X3. The ads worker designs the minimal non-exception path (e.g. a
+  dispatching Accepts_Value query consulted by the parser, identical invalid-value + did-you-mean
+  bytes) → second interface checkpoint before test-generation.
