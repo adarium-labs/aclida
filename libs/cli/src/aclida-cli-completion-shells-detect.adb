@@ -6,26 +6,100 @@
 --  Requirements Implementation:
 --    @relation(FUNC-SHELL-016)
 --    @relation(FUNC-SHELL-001)
+--    @relation(FUNC-SHELL-009)
+
+with Aclida.CLI.Completion.Shells.Builtins;
+with SPARK.Containers.Formal.Unbounded_Vectors;
 with String_Types.Environment;
 
 package body Aclida.CLI.Completion.Shells.Detect is
 
-   --  Bound on the number of distinct catalog variables collected in
-   --  Detect_Shell; generous head-room, silently caps pathological
-   --  registrations (drops excess probes rather than raising).
-   Max_Probe_Names : constant := 32;
+   package Backend renames Aclida.CLI.Completion.Shells.Backend;
+   package Builtins renames Aclida.CLI.Completion.Shells.Builtins;
+   package Registry renames Aclida.CLI.Completion.Shells.Registry;
+
+   use Backend;
+   use type Registry.Shell_Backend_Registry_Access;
 
    --  Executable-suffix ending stripped before $SHELL suffix matching.
    Exe_Suffix : constant String_Type := To_String_Type (".exe");
 
-   type Name_Buffer is array (1 .. Max_Probe_Names) of String_Type;
+   --  A wrapper is required because access-to-class-wide types lack a
+   --  visible "=" for generic element matching (the registry's
+   --  Shell_Backend_Handle rationale); null is never stored.
+   type Backend_Handle is record
+      Ptr : Nullable_Shell_Backend_Access;
+   end record;
+
+   package Backend_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => Backend_Handle);
+
+   package Name_Vectors is new
+     SPARK.Containers.Formal.Unbounded_Vectors (Index_Type => Positive, Element_Type => String_Type);
+
+   ---------------------------------------------------------------------------
+   --  Ordered backend list
+   --
+   --  The four built-ins first, in their fixed Probe_Priority order
+   --  (Zsh, Bash, Fish, PowerShell), then every additional backend in
+   --  registration order (llr_20_shell.49).  Built-ins are resolved by
+   --  canonical name so the list is stable even when a registry was
+   --  populated in a different order.
+   ---------------------------------------------------------------------------
+
+   function Is_Builtin (B : Nullable_Shell_Backend_Access) return Boolean is
+   begin
+      if B = null then
+         return False;
+      end if;
+
+      for K in Shell_Kind loop
+         if B = Builtins.Backend (K) then
+            return True;
+         end if;
+      end loop;
+
+      return False;
+   end Is_Builtin;
+
+   function Ordered_Backends
+     (Registry : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access) return Backend_Vectors.Vector
+   is
+      Result : Backend_Vectors.Vector;
+   begin
+      for K of Probe_Priority loop
+         declare
+            B : constant Nullable_Shell_Backend_Access :=
+              Aclida.CLI.Completion.Shells.Registry.Find (Registry.all, Kind_Name (K));
+         begin
+            if B /= null then
+               Backend_Vectors.Append (Result, (Ptr => B));
+            end if;
+         end;
+      end loop;
+
+      for I in 1 .. Aclida.CLI.Completion.Shells.Registry.Length (Registry.all) loop
+         declare
+            B : constant Nullable_Shell_Backend_Access :=
+              Aclida.CLI.Completion.Shells.Registry.Element (Registry.all, I);
+         begin
+            if not Is_Builtin (B) then
+               Backend_Vectors.Append (Result, (Ptr => B));
+            end if;
+         end;
+      end loop;
+
+      return Result;
+   end Ordered_Backends;
 
    ---------------------------------------------------------------------------
    --  Detection Core (pure, bindings-injected)
    ---------------------------------------------------------------------------
 
    function Detect_Shell_From_Env
-     (Env : Env_Binding_Array; Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection
+     (Registry       : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access;
+      Env            : Env_Binding_Array;
+      Shell_Var_Name : String_Type := To_String_Type ("SHELL")) return Shell_Detection
    is
       --  Observed value of Var among the injected bindings (empty when
       --  absent); the first binding of a name wins.
@@ -39,13 +113,13 @@ package body Aclida.CLI.Completion.Shells.Detect is
          return Empty_String;
       end Read;
 
-      --  Apply the Shells.Minimum_Version gate to a raw identification.
-      function Qualified (Kind : Shell_Kind; Version : String_Type) return Shell_Detection is
+      --  Apply the backend's own version gate to a raw identification.
+      function Qualified (B : Shell_Backend_Access; Version : String_Type) return Shell_Detection is
       begin
-         if Is_Version_Supported (Kind, Version) then
-            return (Status => Detected, Kind => Kind, Version => Version, Shell_Name => Empty_String);
+         if B.Is_Version_Supported (Version) then
+            return (Status => Detected, Backend => B, Version => Version, Shell_Name => Empty_String);
          else
-            return (Status => Unsupported_Version, Kind => Kind, Version => Version, Shell_Name => Empty_String);
+            return (Status => Unsupported_Version, Backend => B, Version => Version, Shell_Name => Empty_String);
          end if;
       end Qualified;
 
@@ -71,29 +145,44 @@ package body Aclida.CLI.Completion.Shells.Detect is
       end Basename_Of;
 
       Shell_Var : constant String_Type := Read (Shell_Var_Name);
+      Ordered   : Backend_Vectors.Vector;
    begin
-      --  1: version variables, shells walked in Probe_Priority order; each
-      --  shell may listen to several variables (first non-empty wins).
-      for K of Probe_Priority loop
-         for V of Version_Env_Vars (K) loop
-            if Length (Read (V)) > 0 then
-               return Qualified (K, Read (V));
-            end if;
-         end loop;
+      if Registry = null then
+         return (Status => Not_Detected, Backend => null, Version => Empty_String, Shell_Name => Empty_String);
+      end if;
+
+      Ordered := Ordered_Backends (Registry);
+
+      --  1: version variables, backends walked in detection order; each
+      --  backend may listen to several variables (first non-empty wins).
+      for I in 1 .. Natural (Backend_Vectors.Length (Ordered)) loop
+         declare
+            B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
+         begin
+            for V of B.Version_Env_Vars loop
+               if Length (Read (V)) > 0 then
+                  return Qualified (B, Read (V));
+               end if;
+            end loop;
+         end;
       end loop;
 
-      --  2: edition markers identify a shell outright and outrank a stale
+      --  2: edition markers identify a backend outright and outrank a stale
       --  $SHELL inherited from the login environment.
-      for K in Shell_Kind loop
-         for V of Edition_Env_Vars (K) loop
-            if Length (Read (V)) > 0 then
-               return Qualified (K, Empty_String);
-            end if;
-         end loop;
+      for I in 1 .. Natural (Backend_Vectors.Length (Ordered)) loop
+         declare
+            B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
+         begin
+            for V of B.Edition_Env_Vars loop
+               if Length (Read (V)) > 0 then
+                  return Qualified (B, Empty_String);
+               end if;
+            end loop;
+         end;
       end loop;
 
       --  3: $SHELL basename ending, case-insensitive, ".exe" stripped;
-      --  suffixes come from the catalog, first match in enumeration order.
+      --  suffixes come from each backend, first match in detection order.
       if Length (Trim (Shell_Var)) > 0 then
          declare
             Base     : constant String_Type := Basename_Of (Trim (Shell_Var));
@@ -103,50 +192,58 @@ package body Aclida.CLI.Completion.Shells.Detect is
                then Slice (Lower, 1, Length (Lower) - Length (Exe_Suffix))
                else Lower);
          begin
-            for K in Shell_Kind loop
-               for S of Shell_Name_Suffixes (K) loop
-                  if Ends_With (Stripped, To_Lower (S)) then
-                     return Qualified (K, Empty_String);
-                  end if;
-               end loop;
+            for I in 1 .. Natural (Backend_Vectors.Length (Ordered)) loop
+               declare
+                  B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
+               begin
+                  for S of B.Shell_Name_Suffixes loop
+                     if Ends_With (Stripped, To_Lower (S)) then
+                        return Qualified (B, Empty_String);
+                     end if;
+                  end loop;
+               end;
             end loop;
 
-            return
-              (Status => Unrecognized_Shell, Kind => Shell_Kind'First, Version => Empty_String, Shell_Name => Base);
+            return (Status => Unrecognized_Shell, Backend => null, Version => Empty_String, Shell_Name => Base);
          end;
       end if;
 
       --  4: weak hints (e.g. Windows command processor) as a last resort.
-      for K in Shell_Kind loop
-         for V of Hint_Env_Vars (K) loop
-            if Length (Read (V)) > 0 then
-               return Qualified (K, Empty_String);
-            end if;
-         end loop;
+      for I in 1 .. Natural (Backend_Vectors.Length (Ordered)) loop
+         declare
+            B : constant Shell_Backend_Access := Backend_Vectors.Element (Ordered, I).Ptr;
+         begin
+            for V of B.Hint_Env_Vars loop
+               if Length (Read (V)) > 0 then
+                  return Qualified (B, Empty_String);
+               end if;
+            end loop;
+         end;
       end loop;
 
       --  5: nothing usable in the environment.
-      return (Status => Not_Detected, Kind => Shell_Kind'First, Version => Empty_String, Shell_Name => Empty_String);
+      return (Status => Not_Detected, Backend => null, Version => Empty_String, Shell_Name => Empty_String);
    end Detect_Shell_From_Env;
 
-   function Detect_Shell return Shell_Detection is
-      Shell_Var_Name : constant String_Type := To_String_Type ("SHELL");
-      Names          : Name_Buffer;
-      Count          : Natural := 0;
+   ---------------------------------------------------------------------------
+   --  Live-environment wrapper
+   ---------------------------------------------------------------------------
 
-      --  Collect a probe name once (deduplicated, bounded).
+   function Detect_Shell
+     (Registry : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry_Access) return Shell_Detection
+   is
+      Shell_Var_Name : constant String_Type := To_String_Type ("SHELL");
+      Names          : Name_Vectors.Vector;
+
+      --  Collect a probe name once.
       procedure Add_Name (Name : String_Type) is
       begin
-         if Count >= Max_Probe_Names then
-            return;
-         end if;
-         for I in 1 .. Count loop
-            if Names (I) = Name then
+         for I in 1 .. Natural (Name_Vectors.Length (Names)) loop
+            if Name_Vectors.Element (Names, I) = Name then
                return;
             end if;
          end loop;
-         Count := Count + 1;
-         Names (Count) := Name;
+         Name_Vectors.Append (Names, Name);
       end Add_Name;
 
       --  Read one environment variable through the project-standard
@@ -159,26 +256,34 @@ package body Aclida.CLI.Completion.Shells.Detect is
          return Empty_String;
       end Read;
    begin
+      if Registry = null then
+         return (Status => Not_Detected, Backend => null, Version => Empty_String, Shell_Name => Empty_String);
+      end if;
+
       Add_Name (Shell_Var_Name);
-      for K in Shell_Kind loop
-         for V of Version_Env_Vars (K) loop
-            Add_Name (V);
-         end loop;
-         for V of Edition_Env_Vars (K) loop
-            Add_Name (V);
-         end loop;
-         for V of Hint_Env_Vars (K) loop
-            Add_Name (V);
-         end loop;
+      for I in 1 .. Aclida.CLI.Completion.Shells.Registry.Length (Registry.all) loop
+         declare
+            B : constant Shell_Backend_Access := Aclida.CLI.Completion.Shells.Registry.Element (Registry.all, I);
+         begin
+            for V of B.Version_Env_Vars loop
+               Add_Name (V);
+            end loop;
+            for V of B.Edition_Env_Vars loop
+               Add_Name (V);
+            end loop;
+            for V of B.Hint_Env_Vars loop
+               Add_Name (V);
+            end loop;
+         end;
       end loop;
 
       declare
-         Bindings : Env_Binding_Array (1 .. Count);
+         Bindings : Env_Binding_Array (1 .. Natural (Name_Vectors.Length (Names)));
       begin
-         for I in 1 .. Count loop
-            Bindings (I) := (Name => Names (I), Value => Read (Names (I)));
+         for I in 1 .. Natural (Name_Vectors.Length (Names)) loop
+            Bindings (I) := (Name => Name_Vectors.Element (Names, I), Value => Read (Name_Vectors.Element (Names, I)));
          end loop;
-         return Detect_Shell_From_Env (Bindings, Shell_Var_Name);
+         return Detect_Shell_From_Env (Registry, Bindings, Shell_Var_Name);
       end;
    end Detect_Shell;
 

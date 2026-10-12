@@ -261,3 +261,48 @@ project`, present for every example (verified against `hello_world`);
    example uses `Completion.Item_Count (Result)` instead.  This is existing
    behaviour of `Aclida.CLI.Completion` (not introduced by this feature) and
    only affects how `Format_Output` is written.
+
+## Implementation hand-over (Track 2, in progress)
+
+Bodies written so the spec contracts hold; the debug build of `libs/cli` is
+clean under `-gnatwe` (release pending).  With the one pre-existing test warning
+locally relaxed (see Q2a), `bin/standard/aclida_cli_tests` reports 2191/2194
+passing, the only 3 failures being Q2b's fresh-root IR dumps.
+
+Units:
+- `aclida-cli-completion-shells-backend.adb` — CREATE: convenience totals,
+  `Matches_Name`, shared `Version_Meets_Minimum` / `Is_Version_Supported`,
+  default install instructions.
+- `aclida-cli-completion-shells-registry.adb` — CREATE: formal-vector storage,
+  fail-fast case-insensitive `Register`, `Find`/`Length`/`Element`, and the
+  registry-aware `Shell_Selector_Argument` overriding `Rejection_Message`
+  (A68, non-raising), `Add_Value_From_String` (total), `Get_Type_Info`,
+  `Get_Allowed_Values_Description`/`Detailed`, `Get_Completion_Values`,
+  `Get_Accepted_Values`.
+- `aclida-cli-completion-shells-builtins.adb` — CREATE: four library-level
+  `Builtin_Backend` instances delegating to the unchanged catalog/install
+  helpers.
+- `aclida-cli-completion-shells-detect.adb` — REWRITE: registry-driven ordered
+  detection, unbounded probe collection (no `Max_Probe_Names`).
+- `aclida-cli-completion-install.adb` — ADD backend-agnostic
+  `Resolve_Install_Path_From_Environment`.
+- `aclida-cli-commands-root_command.adb` — register built-ins at
+  `New_Root_Command`, seal at `Run_Core` entry, registry-aware selector,
+  A68 guard at the positional and option conversion sites, backend-based
+  `Handle_Completion` / `Handle_Complete`, registry-derived no-positional
+  selector listing.
+- `aclida-cli-completion-shells.adb` — **unchanged** (the catalog keeps its own
+  `Parse_Major_Minor`; the shared copy in `Backend` is byte-equivalent).
+
+String handling changed: YES (case-insensitive registry keys, listing joins,
+detection iteration).  Validate must run all five backends.
+
+Deviation from the frozen spec (private part only): added `aliased` to
+`Root_Command.Shell_Backends` in `aclida-cli-commands-root_command.ads:2309`.
+The blueprint §6.7 requires `Root.Shell_Backends'Access`; GNAT rejects `'Access`
+on a non-`aliased` component (verified with a minimal repro).  The public
+profile, all preconditions and every `implemented_by` target are unchanged, so
+traceability is unaffected.  The `ads` task should formally ratify this
+one-word private addition.
+
+Open blocker: Q2 in `questions.md` (test-side; Q2a and Q2b).

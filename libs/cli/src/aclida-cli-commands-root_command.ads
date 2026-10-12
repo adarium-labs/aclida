@@ -2305,8 +2305,10 @@ private
       Value_Providers : Value_Provider_Vectors.Vector;
 
       --  Registered shell backends (registration order preserved; the four
-      --  built-ins are pre-registered by New_Root_Command). @relation(FUNC-SHELL-009)
-      Shell_Backends : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry;
+      --  built-ins are pre-registered by New_Root_Command).  Aliased so the
+      --  registry-aware selector and the detector can hold a non-owning
+      --  handle to it (`Shell_Backends'Access`, ADR-0015). @relation(FUNC-SHELL-009)
+      Shell_Backends : aliased Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry;
 
       --  True once the first Run sealed the shell backend registry
       --  (llr_20_shell.44). @relation(FUNC-SHELL-009)

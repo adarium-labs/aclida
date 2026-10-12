@@ -92,3 +92,82 @@ for the append, collision, selector, detection and IR routines. No requirement
 changed. Re-dispatched to test-generation (this fix + a full re-audit of every
 routine whose expectation depends on the starting registry state); then
 implementation.
+
+---
+
+## Q2 — two residual defects in `aclida_shell_backend_tests.adb` block the `-gnatwe` gate (BLOCKER)
+
+**Raised by:** implementation task, 2026-10-12 (resumed after A77).
+**Status:** BLOCKED — the library bodies are written and build clean in debug;
+the test suite builds only after locally relaxing one warning. Tests were not
+edited.
+
+### Q2a — `Suite` allocates an anonymous access type (`-gnatw_a` = error)
+
+`libs/cli/tests/src/aclida_shell_backend_tests.adb:1168`:
+
+```ada
+Result.Add_Test (new Shell_Backend_Test_Case);
+```
+
+Under the crate's `-gnatwa -gnatwe`, this emits
+`warning: use of an anonymous access type allocator [-gnatw_a]`, so
+`cd libs/cli/tests && alr build` (the `gmake test` step) fails before linking.
+Every other suite qualifies the allocator, e.g. `aclida_completion_tests.adb`:
+`Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Backend_Test_Case));`.
+This predates A77 (`c3a27fe`, `35e6e5c`, `e112c5b` all carry the unqualified
+form); the test-generation oracle used `-gnatc`, which does not surface it.
+
+**Proposed fix:** qualify the allocator exactly like the other suites:
+`Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Shell_Backend_Test_Case));`
+
+### Q2b — the three IR routines dump a fresh root, before `Run` installs the `completion` subcommand
+
+`Test_IR_AcceptedValues_Default_Golden` (line 925), `Test_IR_AcceptedValues_Includes_Registered`
+(line 936) and `Test_IR_Allowed_Description_Registry_Derived` (line 952) each do:
+
+```ada
+App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+Doc : ... := Dump_Of (App);
+```
+
+with no `Run` in between. `Dump_Of` serializes the live command registry. Per the
+approved blueprint (P4 / §6.7), `New_Root_Command` pre-registers the four built-in
+*backends*, but the built-in `completion` **subcommand** — and therefore the
+registry-aware `shell` selector whose `Get_Type_Info` / `Get_Allowed_Values_Description`
+the tests inspect — is created by `Add_Builtin_Completion_Subcommand` on the first
+`Run`. A fresh root's dump contains no `completion` positional, so `acceptedValues`
+and `x-aclida-allowed` are absent. Verified: after `Run`, `./custom_shell __dump-registry`
+emits `"x-aclida-allowed": "bash, zsh, fish, powershell/pwsh, nu/nushell"` and the
+`acceptedValues` array, i.e. the bodies are correct.
+
+Installing the `completion` subcommand at creation instead of at `Run` is **not** an
+option: it would register it before the `help`/`version` subcommands and change the
+subcommand order of the docgen goldens (`libs/docgen/test-data/dumps/hello_world.json`
+etc. enumerate `help`, `version`, `completion`, `__complete`), which the plan requires
+to stay byte-identical.
+
+**Proposed fix:** have the three routines perform a first no-op dispatch before
+dumping, exactly as `Test_Register_After_Run_Fails` already does, e.g.:
+
+```ada
+declare
+   Ran : constant Captured_Run := Run_Captured (App, "--help");
+begin
+   null;
+end;
+Doc := Dump_Of (App);
+```
+
+(`Run_Captured` returns `Exit_Success` for `--help`; the same idiom is used at line
+~790.) Alternatively, make `Dump_Of` itself trigger the first `Run`.
+
+### Current implementation state (context for the fix)
+
+The bodies are committed on `track2/shell-backends`; with only Q2a locally relaxed,
+`./bin/standard/aclida_cli_tests` reports **2191/2194 passing, 3 failing** — exactly
+Q2b's three IR assertions, 0 unexpected errors.
+
+### A
+
+_(pending human decision)_
