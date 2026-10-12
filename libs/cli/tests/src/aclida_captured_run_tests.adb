@@ -180,6 +180,7 @@ package body Aclida_Captured_Run_Tests is
    procedure Hook_Calls_Run
      (Context : in out Ctx.Execution_Context; Hook_Ctx : in out Hks.Hook_Context; Result : out Hks.Hook_Result)
    is
+      pragma Unreferenced (Context);
       pragma Unreferenced (Hook_Ctx);
    begin
       Call_Nested_Run;
@@ -204,7 +205,6 @@ package body Aclida_Captured_Run_Tests is
    procedure Handler_Runs_Middleware (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
       Result : Exec.Execution_Result;
-      pragma Unreferenced (Result);
    begin
       Exec.Execute_Command (Mw_Engine, Mw_Context, Result);
    end Handler_Runs_Middleware;
@@ -1410,7 +1410,7 @@ package body Aclida_Captured_Run_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Integration_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Integration_Test));
       return Result;
    end Suite;
 

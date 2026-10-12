@@ -335,7 +335,8 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Non_Empty_Output (T : in out Help_Pipeline_Test) is
-      --@covers none: rendering non-empty help is a smoke check; llr_12_help.1 specifies usage/Arguments/Options structure
+      --@covers none: rendering non-empty help is a smoke check; llr_12_help.1 specifies usage/Arguments/Options
+      --  structure
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Path   : constant Cmd.Command_Path := Root_Path (R);
@@ -458,7 +459,8 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Word_Wrap_Wraps_Long_Text (T : in out Help_Pipeline_Test) is
-      --@covers none: direct Layout.Word_Wrap behaviour is not stated by a test-verified requirement (llr_12_help.15 is the generated help, not the primitive)
+      --@covers none: direct Layout.Word_Wrap behaviour is not stated by a test-verified requirement (llr_12_help.15 is
+      --  the generated help, not the primitive)
       pragma Unreferenced (T);
       Long_Text : constant String_Type :=
         To_String_Type
@@ -510,7 +512,8 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Basic (T : in out Help_Pipeline_Test) is
-      --@covers none: Measure_Definition_Width is a private list-layout primitive; llr_12_help.15 states the generated help, not this helper
+      --@covers none: Measure_Definition_Width is a private list-layout primitive; llr_12_help.15 states the generated
+      --  help, not this helper
       pragma Unreferenced (T);
       Entry_1  : Help.Definition_Entry;
       Entry_2  : Help.Definition_Entry;
@@ -537,7 +540,8 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Measure_Definition_Width_Capped (T : in out Help_Pipeline_Test) is
-      --@covers none: Measure_Definition_Width is a private list-layout primitive; no test-verified statement specifies it
+      --@covers none: Measure_Definition_Width is a private list-layout primitive; no test-verified statement specifies
+      --  it
       pragma Unreferenced (T);
       Entry_1  : Help.Definition_Entry;
       Measured : Natural;
@@ -734,7 +738,8 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-004)
    procedure Test_Set_Command_Category_Display_Priority (T : in out Help_Pipeline_Test) is
-      --@covers none: category display-priority round-trip is not stated by a test-verified requirement (llr_12_help.11 states category descriptions)
+      --@covers none: category display-priority round-trip is not stated by a test-verified requirement (llr_12_help.11
+      --  states category descriptions)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Make_Test_Root;
    begin
@@ -1058,7 +1063,8 @@ package body Aclida_Help_Pipeline_Tests is
 
    --  @relation(FUNC-HELP-001)
    procedure Test_Authors_Single_Line_Two_Authors (T : in out Help_Pipeline_Test) is
-      --@covers none: the terminal-help authors line is not stated by a test-verified requirement (llr_21_command_ir_json_dump.14 covers only the JSON facet)
+      --@covers none: the terminal-help authors line is not stated by a test-verified requirement
+      --  (llr_21_command_ir_json_dump.14 covers only the JSON facet)
       pragma Unreferenced (T);
       --  §4.2.1 Pass A: two authors → single line "authors: A, B".
       R    : constant Root.Root_Command_Access := Make_Test_Root;
@@ -2395,7 +2401,8 @@ package body Aclida_Help_Pipeline_Tests is
    --  entries section; it must be released on the normal path.
    --  @relation(FUNC-HELP-001)
    procedure Test_Render_Releases_Merged_List_On_Normal_Path (T : in out Help_Pipeline_Test) is
-      --@covers none: renderer merged-list release is not stated by a test-verified requirement (llr_12_help.29 covers builder allocations)
+      --@covers none: renderer merged-list release is not stated by a test-verified requirement (llr_12_help.29 covers
+      --  builder allocations)
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Make_Test_Root;
       Before : constant Natural := Doc_Seam.Live_Merged_List_Count;

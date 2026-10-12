@@ -319,7 +319,8 @@ package body Aclida_Constraint_Introspection_Tests is
    --  The relationship trees: Exactly_One is Always -> exactly-one, the
    --  exclusion an or of the pairs -> Fail
    procedure Test_Relationship_Trees (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the Describe_Condition / Describe_Effect introspection trees are not governed by a test-verified LLR
+      --@covers none: the Describe_Condition / Describe_Effect introspection trees are not governed by a test-verified
+      --  LLR
       pragma Unreferenced (T);
       A    : constant Args.Argument_Access := Handle (Switch ("a"));
       B    : constant Args.Argument_Access := Handle (Switch ("b"));
@@ -612,7 +613,7 @@ package body Aclida_Constraint_Introspection_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Introspection_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Introspection_Test));
       return Result;
    end Suite;
 

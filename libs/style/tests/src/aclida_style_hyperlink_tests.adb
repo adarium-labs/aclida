@@ -391,7 +391,7 @@ package body Aclida_Style_Hyperlink_Tests is
       --  Compile-time structural test: Plain_Text is a valid Hyperlink_Fallback value.
       Policy : constant Style.Hyperlink_Fallback := Style.Plain_Text;
    begin
-      Assert (Policy = Style.Plain_Text, "Hyperlink_Fallback must have a Plain_Text value");
+      pragma Compile_Time_Error (Policy /= Style.Plain_Text, "Hyperlink_Fallback must have a Plain_Text value");
    end Test_Fallback_Plain_Text_Exists;
 
    --  @relation(FUNC-STYLE-030)
@@ -400,8 +400,8 @@ package body Aclida_Style_Hyperlink_Tests is
       pragma Unreferenced (T);
       Policy : constant Style.Hyperlink_Fallback := Style.Text_Then_URL;
    begin
-      Assert (Policy = Style.Text_Then_URL, "Hyperlink_Fallback must have a Text_Then_URL value");
-      Assert (Policy /= Style.Plain_Text, "Text_Then_URL must differ from Plain_Text");
+      pragma Compile_Time_Error (Policy /= Style.Text_Then_URL, "Hyperlink_Fallback must have a Text_Then_URL value");
+      pragma Compile_Time_Error (Policy = Style.Plain_Text, "Text_Then_URL must differ from Plain_Text");
    end Test_Fallback_Text_Then_URL_Exists;
 
    --  @relation(FUNC-STYLE-031)

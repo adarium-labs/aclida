@@ -6,7 +6,6 @@
 -------------------------------------------------------------------------------
 
 with String_Types; use String_Types;
-with Constrained_Strings_Demo_Types;
 
 package body Constrained_Strings_Demo_Constraints is
 
@@ -54,7 +53,7 @@ package body Constrained_Strings_Demo_Constraints is
    function Json_Format_Requires_Email return Typed_Rule is
       --  register: when format = "json", email must be provided.
       --  The Required_Args array lists handles that must be set.
-      Required : constant Strings.Argument_Access_Array := (1 => Types.Email_Option);
+      Required : constant Strings.Argument_Access_Array := [1 => Types.Email_Option];
    begin
       return
         Strings.When_Value_Requires
@@ -64,7 +63,7 @@ package body Constrained_Strings_Demo_Constraints is
    function Tmp_Tag_Forbids_Output return Typed_Rule is
       --  tag: when the tag name starts with "svc-tmp-", output must NOT be
       --  provided.
-      Forbidden : constant Strings.Argument_Access_Array := (1 => Types.Output_Option);
+      Forbidden : constant Strings.Argument_Access_Array := [1 => Types.Output_Option];
    begin
       return
         Strings.When_Starts_With_Forbids
@@ -73,7 +72,7 @@ package body Constrained_Strings_Demo_Constraints is
 
    function Short_Username_Requires_Email return Typed_Rule is
       --  register: when 3 <= Length (username) <= 5, email must be provided.
-      Required : constant Strings.Argument_Access_Array := (1 => Types.Email_Option);
+      Required : constant Strings.Argument_Access_Array := [1 => Types.Email_Option];
    begin
       return
         Strings.When_Length_In_Range_Requires

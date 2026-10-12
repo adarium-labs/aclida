@@ -308,10 +308,10 @@ package body Aclida_Docgen_Markdown_Escape_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Code_Span_Test_Case);
-      Result.Add_Test (new Inline_Test_Case);
-      Result.Add_Test (new Block_Guard_Test_Case);
-      Result.Add_Test (new Table_Cell_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Code_Span_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Inline_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Block_Guard_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Table_Cell_Test_Case));
       return Result;
    end Suite;
 

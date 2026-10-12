@@ -75,9 +75,10 @@ package body Aclida_Docgen_Roff_Tests is
       Assert
         (Aclida_Docgen.Roff.Image (B) = Aclida_Docgen.Roff.Banner_Text & NL,
          "the first line of every page is the fixed banner");
-      Assert
-        (Aclida_Docgen.Roff.Banner_Text (Aclida_Docgen.Roff.Banner_Text'First) = '.',
-         "banner is a roff comment line (dot-quote prefix discipline)");
+      pragma
+        Compile_Time_Error
+          (not (Aclida_Docgen.Roff.Banner_Text (Aclida_Docgen.Roff.Banner_Text'First) = '.'),
+           "banner is a roff comment line (dot-quote prefix discipline)");
    end Test_Banner_Exact_Payload;
 
    procedure Test_Th_Five_Field_Line (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -462,10 +463,10 @@ package body Aclida_Docgen_Roff_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Control_Emitters_Test_Case);
-      Result.Add_Test (new Text_Line_Test_Case);
-      Result.Add_Test (new Paragraphs_Test_Case);
-      Result.Add_Test (new Buffer_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Control_Emitters_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Text_Line_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Paragraphs_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Buffer_Test_Case));
       return Result;
    end Suite;
 

@@ -12,10 +12,12 @@ package body Package_Manager_Handlers is
 
    package IO renames Ada.Text_IO;
 
+   type String_Access is access String;
+
    type Package_Info is record
-      Name        : access String;
-      Version     : access String;
-      Description : access String;
+      Name        : String_Access;
+      Version     : String_Access;
+      Description : String_Access;
       Installed   : Boolean;
    end record;
 
@@ -37,6 +39,8 @@ package body Package_Manager_Handlers is
 
    --  Writes one element of a JSON array: the separator of the previous
    --  element first, so the last element carries no trailing comma.
+   procedure Put_Json_Element (Element : String; Index : Positive);
+
    procedure Put_Json_Element (Element : String; Index : Positive) is
    begin
       if Index > 1 then
@@ -46,6 +50,8 @@ package body Package_Manager_Handlers is
    end Put_Json_Element;
 
    --  Closes a JSON array opened with "[" at the end of a line.
+   procedure Close_Json_Array (Count : Natural);
+
    procedure Close_Json_Array (Count : Natural) is
    begin
       if Count > 0 then

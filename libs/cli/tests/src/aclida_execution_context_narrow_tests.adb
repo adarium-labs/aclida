@@ -20,7 +20,6 @@
 
 with AUnit.Assertions; use AUnit.Assertions;
 with AUnit.Test_Cases;
-with AUnit.Test_Suites;
 
 with String_Types; use String_Types;
 
@@ -586,13 +585,11 @@ package body Aclida_Execution_Context_Narrow_Tests is
    end Wrap_Unknown_Parameter_Stream_Unchanged;
 
    procedure Wrap_Removed_Name_Accessor_Probe_And_Captured_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
    begin
       Test_Removed_Name_Accessor_Probe_And_Captured_Path (T);
    end Wrap_Removed_Name_Accessor_Probe_And_Captured_Path;
 
    procedure Wrap_Migrated_Handler_Reads_The_Same_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
    begin
       Test_Migrated_Handler_Reads_The_Same_Values (T);
    end Wrap_Migrated_Handler_Reads_The_Same_Values;

@@ -249,7 +249,8 @@ package body Aclida_Env_Prefix_Runtime_Tests is
    --  -------------------------------------------------------------------------
 
    procedure Test_Env_Binds_Option_Absent_From_Argv (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3 llr_18_env_prefix_binding.5
+      --@covers llr_18_env_prefix_binding.1 llr_18_env_prefix_binding.2 llr_18_env_prefix_binding.3
+      --@covers llr_18_env_prefix_binding.5
       pragma Unreferenced (T);
       Env_Var : constant String := "MYAPP_REPORT_ORIGIN";
       App     : constant Root.Root_Command_Access := Make_Recording_Root ("myapp");
@@ -1456,9 +1457,9 @@ package body Aclida_Env_Prefix_Runtime_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Runtime_Value_Binding_Test);
-      Result.Add_Test (new Runtime_Entity_Binding_Test);
-      Result.Add_Test (new Single_Source_Of_Truth_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Runtime_Value_Binding_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Runtime_Entity_Binding_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Single_Source_Of_Truth_Test));
       return Result;
    end Suite;
 

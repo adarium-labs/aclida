@@ -882,7 +882,7 @@ package body Aclida_Docgen_Doc_Facts_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Doc_Facts_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Doc_Facts_Test_Case));
       return Result;
    end Suite;
 

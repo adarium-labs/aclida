@@ -364,10 +364,10 @@ package body Aclida_Docgen_Roff_Escape_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Protect_Ascii_Test_Case);
-      Result.Add_Test (new Protect_Unicode_Test_Case);
-      Result.Add_Test (new Guard_Test_Case);
-      Result.Add_Test (new Purity_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Protect_Ascii_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Protect_Unicode_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Guard_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Purity_Test_Case));
       return Result;
    end Suite;
 

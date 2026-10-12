@@ -23,6 +23,7 @@ project Aclida_Docgen_Tests is
         ("-gnat2022",
          "-gnatwa",
          "-gnatyM120",
+         "-gnatwe",
          "-g");
       --  Configuration pragmas for this project's sources (../aclida_docgen.adc,
       --  see that file for the Discriminant_Check justification); the

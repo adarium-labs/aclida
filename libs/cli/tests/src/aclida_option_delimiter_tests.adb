@@ -1097,7 +1097,7 @@ package body Aclida_Option_Delimiter_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Option_Delimiter_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Option_Delimiter_Test));
       return Result;
    end Suite;
 

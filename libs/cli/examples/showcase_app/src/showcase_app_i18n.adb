@@ -5,8 +5,6 @@
 --  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 -------------------------------------------------------------------------------
 
-with String_Types; use String_Types;
-
 with Aclida.CLI.I18n; use Aclida.CLI.I18n;
 
 package body Showcase_App_I18n is
@@ -47,6 +45,9 @@ package body Showcase_App_I18n is
    --  order, and never interpolates — substitution is the host i18n
    --  framework's job, demonstrated here in miniature.  Only the first
    --  parameter is used: this stub's only parameterized msgid has one slot.
+   function Expand_First_Slot
+     (Template : String_Type; Request : Aclida.CLI.I18n.Translation_Request) return String_Type;
+
    function Expand_First_Slot (Template : String_Type; Request : Aclida.CLI.I18n.Translation_Request) return String_Type
    is
       At_Slot : constant Natural := Index (Template, String'("{0}"));

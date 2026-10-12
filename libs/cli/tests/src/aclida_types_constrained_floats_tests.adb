@@ -36,7 +36,6 @@ package body Aclida_Types_Constrained_Floats_Tests is
    package Prob_Args is new Aclida.CLI.Types.Constrained.Floats (T => Probability);
    package Pct_Args is new Aclida.CLI.Types.Constrained.Floats (T => Percentage);
 
-   use type Completion_Provider_Access;
    use type Aclida.CLI.Arguments.Category_Access;
 
    --  Test category constant (Category_Access references long-lived storage).
@@ -81,12 +80,14 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Temp_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Temperature Float Type Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Temp_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -110,7 +111,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Register_Tests;
 
    procedure Test_Create_Option_No_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a test-verified LLR
+      --@covers none: the option-factory/accessor surface (name, short name, default-less state) is not governed by a
+      --  test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -125,7 +127,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_No_Default;
 
    procedure Test_Create_Option_With_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access :=
         Temp_Args.Create_Option
@@ -140,7 +143,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_With_Default;
 
    procedure Test_Parse_Valid_Temp (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: conversion of a valid literal through the constrained float package is not governed by a test-verified LLR
+      --@covers none: conversion of a valid literal through the constrained float package is not governed by a
+      --  test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
@@ -150,7 +154,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Parse_Valid_Temp;
 
    procedure Test_Parse_Negative_Temp (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: conversion of a valid literal through the constrained float package is not governed by a test-verified LLR
+      --@covers none: conversion of a valid literal through the constrained float package is not governed by a
+      --  test-verified LLR
       pragma Unreferenced (T);
       Temp_Opt : Temp_Args.Argument_Access := Temp_Args.Create_Option (Long_Name => To_String_Type ("temperature"));
    begin
@@ -248,7 +253,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Option_With_Metadata_Parity;
 
    procedure Test_Create_Argument_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
       Temp_Arg : Temp_Args.Argument_Access :=
@@ -261,7 +267,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    end Test_Create_Argument_Default_Collection;
 
    procedure Test_Create_Option_Default_Collection (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is not exercised
+      --@covers none: constructor state only; applying the default when no explicit value is supplied (llr_9_val.8) is
+      --  not exercised
       pragma Unreferenced (T);
       Defaults : constant Temp_Args.Value_Vector := Make_Temperature_Vector (20.0, 25.5);
       Temp_Opt : Temp_Args.Argument_Access :=
@@ -287,12 +294,14 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Validator_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Custom Float Validator Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Validator_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine
@@ -313,7 +322,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Custom_Validator_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Prob_Opt : Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
+      Prob_Opt : constant Prob_Args.Argument_Access :=
+        Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
       Aclida.CLI.Arguments.Add_Value_From_String (Prob_Opt.all, To_String_Type ("0.5"));
@@ -326,7 +336,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Custom_Validator_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Prob_Opt : Prob_Args.Argument_Access := Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
+      Prob_Opt : constant Prob_Args.Argument_Access :=
+        Prob_Args.Create_Option (Long_Name => To_String_Type ("probability"));
       Result   : Validation_Result;
    begin
       Prob_Args.Add_Validator (Prob_Opt, Validate_Non_Zero'Access);
@@ -355,12 +366,14 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Percentage_Range (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Range_Description (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Percentage_Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
       return AUnit.Format ("Percentage Float Type Tests");
    end Name;
 
+   overriding
    procedure Register_Tests (T : in out Percentage_Test_Case) is
    begin
       AUnit.Test_Cases.Add_Routine (T, (Test_Percentage_Range'Access, AUnit.Format ("Percentage range validation")));
@@ -371,7 +384,8 @@ package body Aclida_Types_Constrained_Floats_Tests is
    procedure Test_Percentage_Range (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.7
       pragma Unreferenced (T);
-      Pct_Opt      : Pct_Args.Argument_Access := Pct_Args.Create_Option (Long_Name => To_String_Type ("percent"));
+      Pct_Opt      : constant Pct_Args.Argument_Access :=
+        Pct_Args.Create_Option (Long_Name => To_String_Type ("percent"));
       Parse_Failed : Boolean;
    begin
       --  Valid percentage
@@ -417,9 +431,9 @@ package body Aclida_Types_Constrained_Floats_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Temp_Test_Case);
-      Result.Add_Test (new Validator_Test_Case);
-      Result.Add_Test (new Percentage_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Temp_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validator_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Percentage_Test_Case));
       return Result;
    end Suite;
 

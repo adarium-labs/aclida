@@ -19,7 +19,6 @@
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with Aclida.CLI.Parsing.AST;
-with Advanced_Parsing_Types;
 
 package body Advanced_Parsing_Handlers is
 

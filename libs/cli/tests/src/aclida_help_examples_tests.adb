@@ -233,7 +233,7 @@ package body Aclida_Help_Examples_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Examples_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Examples_Test));
       return Result;
    end Suite;
 

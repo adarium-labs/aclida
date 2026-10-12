@@ -13,7 +13,6 @@
 
 with Ada.Command_Line;
 with Ada.Strings.Fixed;
-with Ada.Text_IO;
 with AUnit.Assertions;
 with AUnit.Test_Caller;
 
@@ -35,7 +34,6 @@ package body Aclida_Root_Command_Tests is
    package Root renames Aclida.CLI.Commands.Root_Command;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
-   use type Cmd.Command_Id_Extended;
    use type Root.Root_Command_Access;
    use type Args.Flag_Access;
    use type Args.Category_Access;
@@ -99,7 +97,8 @@ package body Aclida_Root_Command_Tests is
    end Test_New_Root_Command;
 
    procedure Test_Builtin_Help_Flag (T : in out Root_Command_Test) is
-      --@covers none: built-in flag deferred registration is governed by the review-verified llr_1_cmd.12 and llr_1_cmd.15
+      --@covers none: built-in flag deferred registration is governed by the review-verified llr_1_cmd.12 and
+      --  llr_1_cmd.15
       pragma Unreferenced (T);
       R         : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => Empty_String);
@@ -115,7 +114,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Builtin_Help_Flag;
 
    procedure Test_Builtin_Version_Flag (T : in out Root_Command_Test) is
-      --@covers none: built-in flag deferred registration is governed by the review-verified llr_1_cmd.12 and llr_1_cmd.15
+      --@covers none: built-in flag deferred registration is governed by the review-verified llr_1_cmd.12 and
+      --  llr_1_cmd.15
       pragma Unreferenced (T);
       R            : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("testapp"), Description => Empty_String);
@@ -136,9 +136,6 @@ package body Aclida_Root_Command_Tests is
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => To_String_Type ("Description"));
    begin
-      --  Test Get_Command_Id returns valid ID
-      Assert (Cmd.Command_Id_Extended (Root.Get_Command_Id (R)) /= Cmd.No_Command, "Command ID should be valid");
-
       --  Test Get_Registry returns valid registry
       Assert (Cmd.Has_Root (Root.Get_Registry (R)), "Registry should have root command");
    end Test_Root_Command_Accessors;
@@ -191,7 +188,8 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Add_Author (T : in out Root_Command_Test) is
-      --@covers none: root author metadata has no test-verified requirement (llr_21_command_ir_json_dump.14 covers only its JSON emission)
+      --@covers none: root author metadata has no test-verified requirement (llr_21_command_ir_json_dump.14 covers only
+      --  its JSON emission)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -235,7 +233,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Get_Authors;
 
    procedure Test_Authors_In_Help (T : in out Root_Command_Test) is
-      --@covers none: the terminal-help authors line is not stated by a test-verified requirement (llr_21_command_ir_json_dump.14 covers the JSON facet)
+      --@covers none: the terminal-help authors line is not stated by a test-verified requirement
+      --  (llr_21_command_ir_json_dump.14 covers the JSON facet)
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -409,7 +408,8 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Generate_Help_Basic (T : in out Root_Command_Test) is
-      --@covers none: rendering non-empty help is a smoke check; llr_12_help.1 specifies usage/Arguments/Options structure
+      --@covers none: rendering non-empty help is a smoke check; llr_12_help.1 specifies usage/Arguments/Options
+      --  structure
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("testcli"), Description => To_String_Type ("A test CLI"));
@@ -584,7 +584,8 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Add_Subcommand (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -596,7 +597,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Subcommand;
 
    procedure Test_Find_Subcommand (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R   : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -618,7 +620,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Find_Subcommand;
 
    procedure Test_Subcommand_Count (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -640,7 +643,8 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Add_Nested_Subcommand (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -660,7 +664,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Add_Nested_Subcommand;
 
    procedure Test_Three_Level_Nesting (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R                  : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("kubectl"), Description => Empty_String);
@@ -681,7 +686,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Three_Level_Nesting;
 
    procedure Test_Find_Nested_Subcommand (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("git"), Description => Empty_String);
@@ -710,7 +716,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Find_Nested_Subcommand;
 
    procedure Test_Nested_Subcommand_Count (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
@@ -733,7 +740,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Nested_Subcommand_Count;
 
    procedure Test_Get_Path_String (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R                 : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("mygit"), Description => Empty_String);
@@ -789,7 +797,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Help_Nested_Command_Path;
 
    procedure Test_Mixed_Parent_With_Handler (T : in out Root_Command_Test) is
-      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not state subcommand management
+      --@covers none: the hierarchical command tree is stated by the review-verified llr_1_cmd.1; llr_1_cmd.11 does not
+      --  state subcommand management
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("mygit"), Description => Empty_String);
@@ -834,7 +843,7 @@ package body Aclida_Root_Command_Tests is
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("app"), Description => Empty_String);
-      Argv : Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector;
+      Argv : constant Aclida.Containers.String_Vectors.Vector := Aclida.Containers.String_Vectors.Empty_Vector;
       Code : Root.Exit_Code;
    begin
       Root.Set_Handler (R, Sample_Handler'Access);
@@ -877,10 +886,10 @@ package body Aclida_Root_Command_Tests is
       --@covers llr_7_exit_codes.16
       pragma Unreferenced (T);
    begin
-      Assert (Root.Exit_Success = 0, "Exit_Success should be 0");
-      Assert (Root.Exit_Failure = 1, "Exit_Failure should be 1");
-      Assert (Root.Exit_Usage_Error = 2, "Exit_Usage_Error should be 2");
-      Assert (Root.Exit_Internal = 3, "Exit_Internal should be 3");
+      pragma Compile_Time_Error (not (Root.Exit_Success = 0), "Exit_Success should be 0");
+      pragma Compile_Time_Error (not (Root.Exit_Failure = 1), "Exit_Failure should be 1");
+      pragma Compile_Time_Error (not (Root.Exit_Usage_Error = 2), "Exit_Usage_Error should be 2");
+      pragma Compile_Time_Error (not (Root.Exit_Internal = 3), "Exit_Internal should be 3");
    end Test_Exit_Code_Constants;
 
    ---------------------------------------------------------------------------
@@ -979,7 +988,8 @@ package body Aclida_Root_Command_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Set_Get_Category (T : in out Root_Command_Test) is
-      --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by llr_12_help.11 (category descriptions)
+      --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by
+      --  llr_12_help.11 (category descriptions)
       pragma Unreferenced (T);
       R           : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
@@ -997,7 +1007,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Set_Get_Category;
 
    procedure Test_Multiple_Categories_In_Help (T : in out Root_Command_Test) is
-      --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by llr_12_help.11 (category descriptions)
+      --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by
+      --  llr_12_help.11 (category descriptions)
       pragma Unreferenced (T);
       R                                           : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("pkg"), Description => To_String_Type ("Package manager"));
@@ -1032,7 +1043,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Multiple_Categories_In_Help;
 
    procedure Test_Mixed_Categorized_Uncategorized (T : in out Root_Command_Test) is
-      --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by llr_12_help.11 (category descriptions)
+      --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by
+      --  llr_12_help.11 (category descriptions)
       pragma Unreferenced (T);
       R                   : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("pkg"), Description => To_String_Type ("Package manager"));
@@ -1059,7 +1071,8 @@ package body Aclida_Root_Command_Tests is
    end Test_Mixed_Categorized_Uncategorized;
 
    procedure Test_Uncategorized_Commands_Header (T : in out Root_Command_Test) is
-      --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by llr_12_help.11 (category descriptions)
+      --@covers none: command categorization/grouping is stated by the review-verified llr_1_cmd.3, not by
+      --  llr_12_help.11 (category descriptions)
       pragma Unreferenced (T);
       R    : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
@@ -1490,8 +1503,8 @@ package body Aclida_Root_Command_Tests is
       Assert (Root.Subcommand_Count (R) = 1, "Should have 1 subcommand for Run() dispatch");
 
       --  Verify exit codes are available for Run() return values
-      Assert (Root.Exit_Success = 0, "Exit_Success available for Run()");
-      Assert (Root.Exit_Failure = 1, "Exit_Failure available for Run()");
+      pragma Compile_Time_Error (not (Root.Exit_Success = 0), "Exit_Success available for Run()");
+      pragma Compile_Time_Error (not (Root.Exit_Failure = 1), "Exit_Failure available for Run()");
 
       --  Verify help generation works (Run() calls this on --help)
       declare

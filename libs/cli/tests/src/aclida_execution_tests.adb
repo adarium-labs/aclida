@@ -38,7 +38,6 @@ package body Aclida_Execution_Tests is
    package Ctx renames Aclida.CLI.Context;
    package Exec renames Aclida.CLI.Execution;
 
-   use type Cmd.Command_Id_Extended;
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
    use type Exec.Handler_Procedure;
@@ -89,12 +88,6 @@ package body Aclida_Execution_Tests is
       Ctx.Set_Error (Context, To_String_Type ("Handler error"));
       Append_Log ("handler_error");
    end Error_Handler;
-
-   procedure Exit_Handler (Context : in out Ctx.Execution_Context) is
-   begin
-      Ctx.Request_Exit (Context, 42);
-      Append_Log ("handler_exit");
-   end Exit_Handler;
 
    ---------------------------------------------------------------------------
    --  Test Hooks
@@ -219,7 +212,6 @@ package body Aclida_Execution_Tests is
 
    procedure Outer_Runs_Nested_Chain (Context : in out Ctx.Execution_Context; Next : Exec.Next_Procedure) is
       Result : Exec.Execution_Result;
-      pragma Unreferenced (Result);
    begin
       Append_Log ("outer_mw_before");
       Exec.Execute_Command (Nested_Mw_Engine, Nested_Mw_Context, Result);
@@ -383,7 +375,8 @@ package body Aclida_Execution_Tests is
 
    --  @relation(FUNC-ECN-011)
    procedure Test_Option_Count_After_Add (T : in out Execution_Test) is
-      --@covers none: Add_Option/Option_Count bookkeeping on a bare context; no migrated handler or example runs (not llr_6_execution_context_narrow.11)
+      --@covers none: Add_Option/Option_Count bookkeeping on a bare context; no migrated handler or example runs (not
+      --  llr_6_execution_context_narrow.11)
       pragma Unreferenced (T);
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
@@ -403,7 +396,8 @@ package body Aclida_Execution_Tests is
    --  @relation(FUNC-ECN-004)
    --  @relation(FUNC-ECN-011)
    procedure Test_Option_Access_With_Strategy (T : in out Execution_Test) is
-      --@covers none: exercises the retained level-aware Get_Option overload; verifies neither the removal of Get_Option (Ctx, Name) nor handler behaviour equivalence
+      --@covers none: exercises the retained level-aware Get_Option overload; verifies neither the removal of Get_Option
+      --  (Ctx, Name) nor handler behaviour equivalence
       pragma Unreferenced (T);
       Context  : Ctx.Execution_Context := Create_Test_Context;
       Test_Opt : Opt.Extended_Option;
@@ -446,9 +440,10 @@ package body Aclida_Execution_Tests is
    --  @relation(FUNC-ECN-004)
    --  @relation(FUNC-ECN-011)
    procedure Test_Option_Not_Found_Via_Strategy (T : in out Execution_Test) is
-      --@covers none: exercises the retained level-aware Get_Option overload; verifies neither the removal of Get_Option (Ctx, Name) nor handler behaviour equivalence
+      --@covers none: exercises the retained level-aware Get_Option overload; verifies neither the removal of Get_Option
+      --  (Ctx, Name) nor handler behaviour equivalence
       pragma Unreferenced (T);
-      Context : Ctx.Execution_Context := Create_Test_Context;
+      Context : constant Ctx.Execution_Context := Create_Test_Context;
       Result  : Ctx.Option_Result;
    begin
       --  Act: look up an option that was never added
@@ -548,7 +543,8 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Handler_Execution (T : in out Execution_Test) is
-      --@covers none: plain handler dispatch is review-verified llr_1_cmd.9; no migrated handler or example equivalence (not llr_6_execution_context_narrow.11)
+      --@covers none: plain handler dispatch is review-verified llr_1_cmd.9; no migrated handler or example equivalence
+      --  (not llr_6_execution_context_narrow.11)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -583,7 +579,7 @@ package body Aclida_Execution_Tests is
    procedure Test_Execution_No_Handler (T : in out Execution_Test) is
       --@covers none: asserts only the Exec_No_Handler status value, not the exit-code/message structure of llr_1_cmd.19
       pragma Unreferenced (T);
-      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Engine  : constant Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Exec.Execution_Result;
    begin
@@ -595,7 +591,7 @@ package body Aclida_Execution_Tests is
    procedure Test_Result_Accessors_Guard_By_Status (T : in out Execution_Test) is
       --@covers llr_1_cmd.19
       pragma Unreferenced (T);
-      Engine  : Exec.Execution_Engine := Exec.Create_Engine;
+      Engine  : constant Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
       Result  : Exec.Execution_Result;
 
@@ -889,7 +885,8 @@ package body Aclida_Execution_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Single_Middleware (T : in out Execution_Test) is
-      --@covers none: ordinary middleware wrapping is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
+      --@covers none: ordinary middleware wrapping is review-verified llr_1_cmd.5; no nested chain or second Next
+      --  (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -905,7 +902,8 @@ package body Aclida_Execution_Tests is
    end Test_Single_Middleware;
 
    procedure Test_Middleware_Chain (T : in out Execution_Test) is
-      --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
+      --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next
+      --  (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -961,7 +959,8 @@ package body Aclida_Execution_Tests is
    end Test_Global_Middleware;
 
    procedure Test_Middleware_Error (T : in out Execution_Test) is
-      --@covers none: middleware failure stopping the chain is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
+      --@covers none: middleware failure stopping the chain is review-verified llr_1_cmd.5; no nested chain or second
+      --  Next (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -977,7 +976,8 @@ package body Aclida_Execution_Tests is
    end Test_Middleware_Error;
 
    procedure Test_Middleware_Priority (T : in out Execution_Test) is
-      --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next (llr_1_cmd.17)
+      --@covers none: middleware nesting by priority is review-verified llr_1_cmd.5; no nested chain or second Next
+      --  (llr_1_cmd.17)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;
@@ -1048,7 +1048,8 @@ package body Aclida_Execution_Tests is
       Assert (Inner_Nested_Calls = 1, "the inner handler runs once, got" & Natural'Image (Inner_Nested_Calls));
       Assert
         (Get_Log
-         = "outer_mw_before,inner_mw_before,inner_handler,inner_mw_after,outer_mw_nested_done,outer_handler,outer_mw_after",
+         = "outer_mw_before,inner_mw_before,inner_handler,inner_mw_after,"
+           & "outer_mw_nested_done,outer_handler,outer_mw_after",
          "nested chains must be independent; log: " & Get_Log);
    end Test_Nested_Middleware_Chains_Independent;
 
@@ -1096,7 +1097,8 @@ package body Aclida_Execution_Tests is
    end Test_Error_From_Handler;
 
    procedure Test_Error_From_Middleware (T : in out Execution_Test) is
-      --@covers none: asserts only the Exec_Middleware_Error status; middleware is review-verified llr_1_cmd.5 and no exit code is read (llr_1_cmd.19)
+      --@covers none: asserts only the Exec_Middleware_Error status; middleware is review-verified llr_1_cmd.5 and no
+      --  exit code is read (llr_1_cmd.19)
       pragma Unreferenced (T);
       Engine  : Exec.Execution_Engine := Exec.Create_Engine;
       Context : Ctx.Execution_Context := Create_Test_Context;

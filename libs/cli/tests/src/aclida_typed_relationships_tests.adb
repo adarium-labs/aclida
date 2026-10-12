@@ -11,7 +11,6 @@
 with Ada.Strings.Fixed;
 
 with AUnit.Test_Cases;
-with AUnit.Test_Suites;
 with AUnit.Assertions; use AUnit.Assertions;
 
 with Aclida.CLI.Types.Constrained.Integers;
@@ -520,9 +519,9 @@ package body Aclida_Typed_Relationships_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Pattern_Creation_Test);
-      Result.Add_Test (new Integer_Helpers_Test);
-      Result.Add_Test (new Enum_Helpers_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Pattern_Creation_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Integer_Helpers_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Enum_Helpers_Test));
       return Result;
    end Suite;
 

@@ -221,6 +221,7 @@ package body Aclida_Exit_Code_Tests is
    --  Suite 1 bodies
    ---------------------------------------------------------------------------
 
+   overriding
    function Name (T : Command_Declaration_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -320,8 +321,12 @@ package body Aclida_Exit_Code_Tests is
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
    begin
-      Assert (Aclida.Defaults.Exit_Success = 0 and then Root.Exit_Success = 0, "Exit_Success must be 0 in both");
-      Assert (Cmd.Exit_Code (2) = Root.Exit_Usage_Error, "Exit code types must agree across packages");
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Exit_Success = 0 and then Root.Exit_Success = 0), "Exit_Success must be 0 in both");
+      pragma
+        Compile_Time_Error
+          (not (Cmd.Exit_Code (2) = Root.Exit_Usage_Error), "Exit code types must agree across packages");
       Cmd.Add_Exit_Code (C, Root.Exit_Success, +"Success");
       Assert (Cmd.Has_Exit_Code (C, 0), "Root's conventional Exit_Success must be usable as a declaration code");
    end Test_Reuse_Default_Constants;
@@ -330,6 +335,7 @@ package body Aclida_Exit_Code_Tests is
    --  Suite 2 bodies
    ---------------------------------------------------------------------------
 
+   overriding
    function Name (T : Style_Bundle_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -446,6 +452,7 @@ package body Aclida_Exit_Code_Tests is
    --  Suite 3 bodies
    ---------------------------------------------------------------------------
 
+   overriding
    function Name (T : Root_Declaration_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -499,7 +506,8 @@ package body Aclida_Exit_Code_Tests is
    end Test_Root_Add_Exit_Code;
 
    procedure Test_Root_Get_Sorted_Ascending (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: ascending retrieval through Get_Exit_Codes; the ascending section order is review-verified llr_7_exit_codes.10
+      --@covers none: ascending retrieval through Get_Exit_Codes; the ascending section order is review-verified
+      --  llr_7_exit_codes.10
       pragma Unreferenced (T);
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
    begin
@@ -571,6 +579,7 @@ package body Aclida_Exit_Code_Tests is
    --  Suite 4 bodies  (TDD RED until Help.Builder wiring lands in phase 6)
    ---------------------------------------------------------------------------
 
+   overriding
    function Name (T : Help_Exit_Section_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -673,7 +682,8 @@ package body Aclida_Exit_Code_Tests is
    end Test_Help_Omits_Section_When_None;
 
    procedure Test_Help_Subcommand_Shows_Own_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts only that the subcommand's own exit section is present; the non-inheritance of root codes (llr_7_exit_codes.8) is not checked
+      --@covers none: asserts only that the subcommand's own exit section is present; the non-inheritance of root codes
+      --  (llr_7_exit_codes.8) is not checked
       pragma Unreferenced (T);
       R      : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
       Sub    : Cmd.Command := Cmd.Make_Command (Name => +"install", Description => +"Install");
@@ -698,6 +708,7 @@ package body Aclida_Exit_Code_Tests is
    --  Suite 5 bodies  (TDD RED until renderer wiring lands in phase 6)
    ---------------------------------------------------------------------------
 
+   overriding
    function Name (T : Renderer_Exit_Section_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -819,6 +830,7 @@ package body Aclida_Exit_Code_Tests is
    --  Suite 6 bodies
    ---------------------------------------------------------------------------
 
+   overriding
    function Name (T : Runtime_Roundtrip_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -876,6 +888,7 @@ package body Aclida_Exit_Code_Tests is
 
    procedure Test_Status_Overload_Rejects_Full_Table (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Reserved_Code_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -901,11 +914,12 @@ package body Aclida_Exit_Code_Tests is
         (T,
          (Test_Style_Getter_Tracks_Installs'Access,
           AUnit.Format ("Get_Exit_Code_Style: default None, tracks Plain/Sysexits/None")));  --  @relation(REQ-EXIT-004)
+      --  @relation(REQ-EXIT-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Status_Overload_Rejects_Full_Table'Access,
           AUnit.Format
-            ("Status overload: a full table reports Rejected_Capacity for a new code, Declared for a redeclaration")));  --  @relation(REQ-EXIT-002)
+            ("Status overload: a full table reports Rejected_Capacity for a new code, Declared for a redeclaration")));
    end Register_Tests;
 
    procedure Test_Is_Reserved_Exit_Code (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -975,7 +989,8 @@ package body Aclida_Exit_Code_Tests is
    end Test_Sysexits_Declaration_Status;
 
    procedure Test_Style_Getter_Tracks_Installs (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Get_Exit_Code_Style getter round-trip; the run-time per-command style lookup of llr_7_exit_codes.16 is not exercised
+      --@covers none: Get_Exit_Code_Style getter round-trip; the run-time per-command style lookup of
+      --  llr_7_exit_codes.16 is not exercised
       pragma Unreferenced (T);
       C : Cmd.Command := Cmd.Make_Command (Name => +"serve", Description => +"Server");
       R : constant Root.Root_Command_Access := Root.New_Root_Command (Name => +"app", Description => +"Test app");
@@ -1032,13 +1047,13 @@ package body Aclida_Exit_Code_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Command_Declaration_Test);
-      Result.Add_Test (new Style_Bundle_Test);
-      Result.Add_Test (new Root_Declaration_Test);
-      Result.Add_Test (new Help_Exit_Section_Test);
-      Result.Add_Test (new Renderer_Exit_Section_Test);
-      Result.Add_Test (new Runtime_Roundtrip_Test);
-      Result.Add_Test (new Reserved_Code_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Command_Declaration_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Style_Bundle_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Root_Declaration_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Help_Exit_Section_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Renderer_Exit_Section_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Runtime_Roundtrip_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Reserved_Code_Test));
       return Result;
    end Suite;
 

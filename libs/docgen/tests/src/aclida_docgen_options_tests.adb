@@ -96,7 +96,7 @@ package body Aclida_Docgen_Options_Tests is
    --  required output dir present, separator valid, date well-formed.
    function Must_Parse (Arguments : Argument_Array; Epoch : String := "") return Tool_Options is
       R : constant Options_Results.Result := Parse (Arguments, Epoch);
-      V : Tool_Options := Options_Results.Get_Value (R);
+      V : constant Tool_Options := Options_Results.Get_Value (R);
    begin
       Assert
         (Options_Results.Is_Success (R),
@@ -1199,14 +1199,14 @@ package body Aclida_Docgen_Options_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Defaults_Test_Case);
-      Result.Add_Test (new Section_Test_Case);
-      Result.Add_Test (new Separator_Test_Case);
-      Result.Add_Test (new Th_Fields_Test_Case);
-      Result.Add_Test (new Epoch_Test_Case);
-      Result.Add_Test (new See_Also_Test_Case);
-      Result.Add_Test (new No_Section_Test_Case);
-      Result.Add_Test (new Format_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Defaults_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Section_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Separator_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Th_Fields_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Epoch_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new See_Also_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new No_Section_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Format_Test_Case));
       return Result;
    end Suite;
 

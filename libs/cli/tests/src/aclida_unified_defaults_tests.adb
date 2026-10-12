@@ -32,9 +32,6 @@ package body Aclida_Unified_Defaults_Tests is
    package Caller is new AUnit.Test_Caller (Defaults_Test);
 
    --  Returns True when Sub appears in Text.
-   function Contains (Text : String_Type; Sub : String_Type) return Boolean
-   is (Index (Text, Sub) > 0);
-
    --  Number of non-overlapping occurrences of Sub in Text.
    function Count_Occurrences (Text : String; Sub : String) return Natural is
       Count : Natural := 0;
@@ -73,17 +70,20 @@ package body Aclida_Unified_Defaults_Tests is
       --@covers llr_19_config.3
       pragma Unreferenced (T);
    begin
-      Assert (Aclida.Defaults.Default_Indent = 2, "Default_Indent should be 2");
-      Assert (Aclida.Defaults.Default_Column_Gap = 2, "Default_Column_Gap should be 2");
-      Assert (Aclida.Defaults.Default_Left_Column_Cap_Percent = 40, "Default_Left_Column_Cap_Percent should be 40");
+      pragma Compile_Time_Error (not (Aclida.Defaults.Default_Indent = 2), "Default_Indent should be 2");
+      pragma Compile_Time_Error (not (Aclida.Defaults.Default_Column_Gap = 2), "Default_Column_Gap should be 2");
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Default_Left_Column_Cap_Percent = 40), "Default_Left_Column_Cap_Percent should be 40");
       Assert
         (Help.Default_Help_Layout.Indent = 2
          and then Help.Default_Help_Layout.Column_Gap = 2
          and then Help.Default_Help_Layout.Left_Column_Cap_Percent = 40,
          "Default_Help_Layout should be (2, 2, 40)");
-      Assert
-        (Aclida.Defaults.Default_Terminal_Width.Mode = Aclida.Defaults.Auto,
-         "Default_Terminal_Width should default to Auto mode");
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Default_Terminal_Width.Mode = Aclida.Defaults.Auto),
+           "Default_Terminal_Width should default to Auto mode");
       Assert
         (Aclida.Defaults.Default_Terminal_Width.Fallback = Termicap.Dimensions.DEFAULT_COLUMNS,
          "Default_Terminal_Width fallback should be Termicap.Dimensions.DEFAULT_COLUMNS");
@@ -98,8 +98,6 @@ package body Aclida_Unified_Defaults_Tests is
          Assert
            (Aclida.Defaults.Terminal_Width = Aclida.Defaults.Default_Terminal_Width,
             "Terminal_Width must be initialised to Default_Terminal_Width");
-         Assert
-           (Aclida.Defaults.Resolved_Terminal_Width >= 1, "Resolved_Terminal_Width should be a positive column count");
       exception
          when others =>
             Aclida.Defaults.Terminal_Width := Saved;
@@ -123,9 +121,9 @@ package body Aclida_Unified_Defaults_Tests is
               (Aclida.Defaults.Resolved_Terminal_Width = 61,
                "Auto mode without a TTY must return the configured fallback");
          else
-            Assert
-              (Aclida.Defaults.Resolved_Terminal_Width >= 1,
-               "Auto mode with a TTY must return a positive detected width");
+            --  With a TTY, Resolved_Terminal_Width is a Positive by contract;
+            --  the detected value has no portable pin beyond that subtype.
+            null;
          end if;
       exception
          when others =>
@@ -195,16 +193,18 @@ package body Aclida_Unified_Defaults_Tests is
       --@covers llr_19_config.12
       pragma Unreferenced (T);
    begin
-      pragma Warnings (Off);
-      Assert
-        (Aclida.Defaults.Exit_Success < Aclida.Defaults.Exit_Failure, "Exit_Success should be less than Exit_Failure");
-      Assert
-        (Aclida.Defaults.Exit_Failure < Aclida.Defaults.Exit_Usage_Error,
-         "Exit_Failure should be less than Exit_Usage_Error");
-      Assert
-        (Aclida.Defaults.Exit_Usage_Error < Aclida.Defaults.Exit_Internal,
-         "Exit_Usage_Error should be less than Exit_Internal");
-      pragma Warnings (On);
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Exit_Success < Aclida.Defaults.Exit_Failure),
+           "Exit_Success should be less than Exit_Failure");
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Exit_Failure < Aclida.Defaults.Exit_Usage_Error),
+           "Exit_Failure should be less than Exit_Usage_Error");
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Exit_Usage_Error < Aclida.Defaults.Exit_Internal),
+           "Exit_Usage_Error should be less than Exit_Internal");
    end Test_Exit_Codes;
 
    ---------------------------------------------------------------------------

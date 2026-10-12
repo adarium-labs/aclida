@@ -685,13 +685,13 @@ package body Aclida_Error_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Category_Test_Case);
-      Result.Add_Test (new Suggestion_Test_Case);
-      Result.Add_Test (new Context_Test_Case);
-      Result.Add_Test (new Factory_Test_Case);
-      Result.Add_Test (new Validation_Test_Case);
-      Result.Add_Test (new Custom_Test_Case);
-      Result.Add_Test (new Edge_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Category_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Suggestion_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Context_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Factory_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Validation_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Custom_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Edge_Test_Case));
       return Result;
    end Suite;
 

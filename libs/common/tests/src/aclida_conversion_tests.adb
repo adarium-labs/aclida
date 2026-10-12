@@ -17,11 +17,8 @@ package body Aclida_Conversion_Tests is
 
    use AUnit.Test_Cases.Registration;
 
-   --  Import conversion result packages
-   use Aclida.Conversion.Integer_Results;
-   use Aclida.Conversion.Long_Integer_Results;
-   use Aclida.Conversion.Float_Results;
-   use Aclida.Conversion.Long_Float_Results;
+   --  Conversion result packages are referenced fully qualified, so no use
+   --  clause is needed here.
 
    ---------------------------------------------------------------------------
    --  Test Case: Valid Integer Conversions
@@ -1331,15 +1328,15 @@ package body Aclida_Conversion_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Integer_Conversion_Test_Case);
-      Result.Add_Test (new Float_Conversion_Test_Case);
-      Result.Add_Test (new Invalid_Input_Test_Case);
-      Result.Add_Test (new Boundary_Test_Case);
-      Result.Add_Test (new Results_Integration_Test_Case);
-      Result.Add_Test (new Radix_Formats_Test_Case);
-      Result.Add_Test (new Real_Range_Test_Case);
-      Result.Add_Test (new Generic_Integer_Test_Case);
-      Result.Add_Test (new Exact_Boundary_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Integer_Conversion_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Float_Conversion_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Invalid_Input_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Boundary_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Results_Integration_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Radix_Formats_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Real_Range_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Generic_Integer_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Exact_Boundary_Test_Case));
       return Result;
    end Suite;
 

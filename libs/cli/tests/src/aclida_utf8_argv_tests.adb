@@ -183,7 +183,7 @@ package body Aclida_Utf8_Argv_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Utf8_Argv_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Utf8_Argv_Test_Case));
       return Result;
    end Suite;
 

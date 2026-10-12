@@ -222,6 +222,8 @@ package body Help_Demo_Scenarios is
       is ("| " & Line & String'(1 .. Inner - Line'Length => ' ') & " |" & ASCII.LF);
 
       --  Greedy word wrap of Text into lines of at most Inner columns.
+      function Wrapped (Text : String) return String;
+
       function Wrapped (Text : String) return String is
          First : Positive := Text'First;
          Last  : Natural;

@@ -17,6 +17,7 @@ project Completion_Demo is
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnat2022",
+         "-gnatwe",
          "-gnatwa",
          "-gnatyM120",
          "-gnato",

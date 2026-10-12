@@ -132,10 +132,12 @@ package body Aclida_Terminal_Capture_Tests is
 
    procedure Test_Width_Has_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
-      Term : Aclida.Terminal.Terminal :=
+      Term  : Aclida.Terminal.Terminal :=
         Aclida.Terminal.Open (Kind => Aclida.Terminal.Capture, Color => Aclida.Terminal.Never);
+      Width : Integer := 0;
    begin
-      Assert (Aclida.Terminal.Width (Term) >= 1, "Width snapshot should be at least 1");
+      Width := Aclida.Terminal.Width (Term);
+      Assert (Width >= 1, "Width snapshot should be at least 1");
    end Test_Width_Has_Default;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

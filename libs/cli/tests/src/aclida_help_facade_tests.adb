@@ -48,11 +48,8 @@ package body Aclida_Help_Facade_Tests is
    package Args renames Aclida.CLI.Arguments;
    package String_Args is new Aclida.CLI.Types.Constrained.Strings;
 
-   function "+" (S : String) return String_Type renames To_String_Type;
-
    use type Help.Section_Kind;
    use type Help.Section_Content_Kind;
-   use type Root.Options_Format_Config;
    use type Root.Root_Command_Access;
    use type Term.Terminal_Buffer;
    use type Termicap.Color.Color_Level;
@@ -297,9 +294,6 @@ package body Aclida_Help_Facade_Tests is
       end loop;
       return Result;
    end Find_Entry;
-
-   function Find_Section (Doc : Help.Help_Document; Kind : Help.Section_Kind) return Natural
-   is (Help.Find_Section (Doc, Kind));
 
    ---------------------------------------------------------------------------
    --  Test case
@@ -806,9 +800,8 @@ package body Aclida_Help_Facade_Tests is
    procedure Test_Renderer_Empty_Buffer_Renders_Nothing (T : in out Help_Facade_Test) is
       --@covers llr_12_help.21
       pragma Unreferenced (T);
-      R1     : constant Root.Root_Command_Access := Make_Facade_Root;
-      R2     : constant Root.Root_Command_Access := Make_Facade_Root;
-      Output : String_Type;
+      R1 : constant Root.Root_Command_Access := Make_Facade_Root;
+      R2 : constant Root.Root_Command_Access := Make_Facade_Root;
    begin
       Root.Set_Section_Renderer (R1, Help.Section_Description, Empty_Desc_Renderer'Access);
       Root.Hide_Section (R2, Help.Section_Description);

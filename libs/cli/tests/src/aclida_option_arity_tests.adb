@@ -1624,7 +1624,7 @@ package body Aclida_Option_Arity_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Option_Arity_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Option_Arity_Test));
       return Result;
    end Suite;
 

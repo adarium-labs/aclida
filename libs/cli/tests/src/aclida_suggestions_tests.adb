@@ -163,7 +163,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Typo_Comit (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit", 2 => +"status", 3 => +"push");
+      Valid       : constant String_Array := [1 => +"commit", 2 => +"status", 3 => +"push"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("comit"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'comit'");
@@ -175,7 +175,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Typo_Statsu (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit", 2 => +"status", 3 => +"push");
+      Valid       : constant String_Array := [1 => +"commit", 2 => +"status", 3 => +"push"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("statsu"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for 'statsu'");
@@ -187,7 +187,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Exact_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit", 2 => +"status");
+      Valid       : constant String_Array := [1 => +"commit", 2 => +"status"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("commit"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Exact match should return suggestion");
@@ -197,7 +197,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_No_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit", 2 => +"status");
+      Valid       : constant String_Array := [1 => +"commit", 2 => +"status"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("xyz"), Valid);
    begin
       Assert (not Has_Suggestions (Suggestions), "No suggestions for completely different input");
@@ -207,7 +207,7 @@ package body Aclida_Suggestions_Tests is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
       --  Words that are all close to "test": "tests", "text", "best"
-      Valid       : constant String_Array := (1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest");
+      Valid       : constant String_Array := [1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("test"), Valid);
    begin
       Assert (Suggestions'Length >= 2, "Should have multiple suggestions for 'test'");
@@ -218,7 +218,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Command_Distance_Threshold (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"commit");
+      Valid       : constant String_Array := [1 => +"commit"];
       --  "abcdefgh" is very different from "commit" (distance > 3)
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("abcdefgh"), Valid);
    begin
@@ -229,7 +229,7 @@ package body Aclida_Suggestions_Tests is
       --@covers llr_9_val.5 llr_19_config.8
       pragma Unreferenced (T);
       --  Many similar commands
-      Valid       : constant String_Array := (1 => +"cat", 2 => +"bat", 3 => +"rat", 4 => +"hat", 5 => +"mat");
+      Valid       : constant String_Array := [1 => +"cat", 2 => +"bat", 3 => +"rat", 4 => +"hat", 5 => +"mat"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("sat"), Valid);
    begin
       Assert
@@ -274,7 +274,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Option_Long_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"--verbose", 2 => +"--version", 3 => +"--help");
+      Valid       : constant String_Array := [1 => +"--verbose", 2 => +"--version", 3 => +"--help"];
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("--verbos"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--verbos'");
@@ -286,7 +286,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Option_Short_Typo (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"--help", 2 => +"-h", 3 => +"--verbose");
+      Valid       : constant String_Array := [1 => +"--help", 2 => +"-h", 3 => +"--verbose"];
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("-hlp"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '-hlp'");
@@ -297,7 +297,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Option_No_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"--verbose", 2 => +"--version");
+      Valid       : constant String_Array := [1 => +"--verbose", 2 => +"--version"];
       --  User typed "verbos" without prefix
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("verbos"), Valid);
    begin
@@ -307,7 +307,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Option_Mixed_Prefix (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"-v", 2 => +"--verbose", 3 => +"-h", 4 => +"--help");
+      Valid       : constant String_Array := [1 => +"-v", 2 => +"--verbose", 3 => +"-h", 4 => +"--help"];
       Suggestions : constant Suggestion_Array := Suggest_Option (To_String_Type ("--v"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions for '--v'");
@@ -353,7 +353,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Has_Suggestions_True (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"test");
+      Valid       : constant String_Array := [1 => +"test"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("tset"), Valid);
    begin
       Assert (Has_Suggestions (Suggestions), "Should have suggestions");
@@ -362,7 +362,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Has_Suggestions_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"test");
+      Valid       : constant String_Array := [1 => +"test"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("xyz123"), Valid);
    begin
       Assert (not Has_Suggestions (Suggestions), "Should not have suggestions");
@@ -371,7 +371,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Result_Holds_Only_Kept_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid       : constant String_Array := (1 => +"cat", 2 => +"bat", 3 => +"rat");
+      Valid       : constant String_Array := [1 => +"cat", 2 => +"bat", 3 => +"rat"];
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("sat"), Valid);
    begin
       Assert (Suggestions'Length = 3, "Should keep 3 candidates");
@@ -383,7 +383,7 @@ package body Aclida_Suggestions_Tests is
    procedure Test_Best_Suggestion_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Empty : constant Suggestion_Array (1 .. 0) := (others => No_Suggestion);
+      Empty : constant Suggestion_Array (1 .. 0) := [others => No_Suggestion];
    begin
       Assert (Best_Suggestion (Empty) = No_Suggestion, "Best_Suggestion on empty should return No_Suggestion");
    end Test_Best_Suggestion_Empty;
@@ -395,10 +395,10 @@ package body Aclida_Suggestions_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Distance_Test_Case);
-      Result.Add_Test (new Command_Test_Case);
-      Result.Add_Test (new Option_Test_Case);
-      Result.Add_Test (new Utility_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Distance_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Command_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Option_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Utility_Test_Case));
       return Result;
    end Suite;
 

@@ -162,6 +162,7 @@ package body Aclida_Help_Topic_Tests is
    --  @relation(REQ-TOPIC-003)
    procedure Test_Make_Topic_Default_Parameters_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Command_Topic_Surface_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -270,6 +271,7 @@ package body Aclida_Help_Topic_Tests is
       null;
    end No_Op_Handler;
 
+   overriding
    function Name (T : Handler_Prevention_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -434,6 +436,7 @@ package body Aclida_Help_Topic_Tests is
       Result := Hks.Hook_Continue;
    end Recording_Hook;
 
+   overriding
    function Name (T : Dispatch_Bypass_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -600,6 +603,7 @@ package body Aclida_Help_Topic_Tests is
    --  @relation(REQ-TOPIC-005)
    procedure Test_Section_Machinery_Accepts_Section_Topics (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Help_IR_Topic_Section_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -841,6 +845,7 @@ package body Aclida_Help_Topic_Tests is
    --  @relation(REQ-TOPIC-006)
    procedure Test_Topics_Title_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Terminal_Topics_Rendering_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -972,6 +977,7 @@ package body Aclida_Help_Topic_Tests is
    --  @relation(REQ-TOPIC-007)
    procedure Test_Built_In_Help_Item_Does_Not_Trigger_Diagnostic (T : in out AUnit.Test_Cases.Test_Case'Class);
 
+   overriding
    function Name (T : Built_In_Help_Routing_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -1106,6 +1112,7 @@ package body Aclida_Help_Topic_Tests is
       Item := Comp.Completion_Item'(Value => +Value, Description => Empty_String);
    end Find_Item;
 
+   overriding
    function Name (T : Completion_Topic_Test) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -1229,13 +1236,13 @@ package body Aclida_Help_Topic_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Command_Topic_Surface_Test);
-      Result.Add_Test (new Handler_Prevention_Test);
-      Result.Add_Test (new Dispatch_Bypass_Test);
-      Result.Add_Test (new Help_IR_Topic_Section_Test);
-      Result.Add_Test (new Terminal_Topics_Rendering_Test);
-      Result.Add_Test (new Built_In_Help_Routing_Test);
-      Result.Add_Test (new Completion_Topic_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Command_Topic_Surface_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Handler_Prevention_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Dispatch_Bypass_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Help_IR_Topic_Section_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Terminal_Topics_Rendering_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Built_In_Help_Routing_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Completion_Topic_Test));
       return Result;
    end Suite;
 
