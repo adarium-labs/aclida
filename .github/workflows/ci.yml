@@ -1,3 +1,36 @@
+# Aclida CI — full parity with the local release gate (W4-RA, A60).
+#
+# The six path-pinned sibling checkouts (anystring, umwi, radix_literals,
+# termicap, functional, vss_text) are materialised next to the checkout at the
+# commits recorded in tools/ci/siblings.txt before any Alire build. See that
+# file for the per-repo reachability notes; tools/ci/checkout-siblings.sh
+# rebuilds the aclida path pins. No `if: ${{ false }}` job remains.
+#
+# What runs here (mirrors `gmake` on a developer machine + the W4 packet):
+#   * ADR-0019 Text_IO grep gates
+#   * requirements schema/EARS/trace/lineage + engine self-tests + workflow surface
+#   * dev + release build of every first-party library crate
+#   * `gmake test` (every AUnit suite)
+#   * all five anystrings backends + help-surface / regex / execution-context probes
+#   * e2e scenarios under TERM=dumb and TERM=xterm-256color
+#   * `gmake format` drift check, .pot drift check
+#   * `gmake trace-check`
+#   * `gmake report` then the coverage gate (`gmake check-coverage`)
+#   * `tools/prove.sh cli -- -k --mode=flow` against the committed baseline
+#     (tools/ci/prove_flow_baseline.txt; red by design, KI-039)
+#
+# Known gaps, deliberately called out because CI cannot close them here:
+#   * `gmake report` does not depend on `check-coverage` yet (W4-RB owns the
+#     Makefile), so this workflow runs `gmake check-coverage` explicitly.
+#   * the .pot drift check has no make target yet; the workflow calls
+#     tools/i18n_extract/scripts/regen_pot.sh --check directly.
+#   * termicap is pinned at the AGENTS.md commit 2883ec6 while the local
+#     sibling HEAD is 472f5e1 (Windows-only changes); the CI build is Linux.
+#   * anystring's pin is an unpushed commit: it is reproduced from the public
+#     base 57dc941 + tools/ci/patches/anystring.patch (same tree hash).
+#   * umwi's origin is private; the pin is fetched from the upstream public
+#     fork as refs/pull/1/head (an unmerged PR).
+
 name: CI
 
 on:
@@ -6,10 +39,23 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  STRING_TYPE: standard
+
 jobs:
-  ada-text-io-ban:
+  # --------------------------------------------------------------------------
+  # Fast, toolchain-free gates.
+  # --------------------------------------------------------------------------
+  text-io-gates:
     runs-on: ubuntu-latest
-    name: ADR-0019 grep rules
+    name: ADR-0019 Text_IO gates
     steps:
       - uses: actions/checkout@v4
       - name: Forbid Ada.Text_IO across libs/*/src
@@ -17,11 +63,9 @@ jobs:
       - name: Restrict String_Types.Text_IO to Aclida.Terminal body
         run: bash scripts/check-string-types-text-io.sh
 
-  # The requirements corpus and the vendored engines: no Ada toolchain needed.
-  # `make` is GNU make 4 on the runner (macOS developers run `gmake`).
   requirements:
     runs-on: ubuntu-latest
-    name: requirements (schema, EARS, trace, lineage) + engines
+    name: requirements (schema, EARS, trace, lineage) + engines + workflow surface
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -33,73 +77,309 @@ jobs:
         run: make validate-reqs
       - name: Keep the rendered migration map in step with the corpus
         run: git diff --exit-code -- docs/requirements-migration-map.md
+      - name: Feature-workflow surface
+        run: make check-workflow
 
-  build-and-test:
+  # --------------------------------------------------------------------------
+  # Alire jobs. Each restores the sibling checkouts + the Alire cache first.
+  # --------------------------------------------------------------------------
+
+  build-crates:
     runs-on: ubuntu-latest
-    needs: ada-text-io-ban
-    name: alr build + 1258 tests
-    strategy:
-      fail-fast: false
-      matrix:
-        string_type: [standard]
+    needs: text-io-gates
+    name: build every crate (dev + release, standard)
     steps:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
-      - name: alr build (libs/cli, STRING_TYPE=${{ matrix.string_type }})
-        env:
-          STRING_TYPE: ${{ matrix.string_type }}
+      - name: Cache Alire releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Materialise sibling checkouts
         run: |
-          cd libs/cli
-          alr -n build
-      - name: alr build && run tests (STRING_TYPE=${{ matrix.string_type }})
-        env:
-          STRING_TYPE: ${{ matrix.string_type }}
-        run: |
-          cd libs/cli/tests
-          alr -n build
-          alr -n run
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
+      - name: Build every library crate in debug and release
+        run: tools/ci/build_all_crates.sh
 
-  # The full traceability gate: builds the Libadalang tracer (about ten
-  # minutes, cached under ~/.local/share/alire) and reads the code and test
-  # inventories of every crate. Like build-and-test it needs the six path-pinned
-  # sibling checkouts next to the repository (CLAUDE.md § Sibling checkouts);
-  # enable it once they are cloned in a prior step.
-  trace-check:
-    if: ${{ false }}
+  unit-tests:
     runs-on: ubuntu-latest
-    needs: requirements
+    needs: build-crates
+    name: AUnit suites (gmake test)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: Cache Alire releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Materialise sibling checkouts
+        run: |
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
+      - name: Build and run every AUnit suite
+        run: make test
+
+  backend-gates:
+    runs-on: ubuntu-latest
+    needs: build-crates
+    name: all five backends + probes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: Cache Alire releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Materialise sibling checkouts
+        run: |
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
+      - name: Run the suite on standard, wide_string, wide_wide_string, vss, uxstring
+        run: libs/cli/tests/scripts/run-all-backends.sh
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: build-crates
+    name: e2e (TERM=${{ matrix.term }})
+    strategy:
+      fail-fast: false
+      matrix:
+        term: [dumb, xterm-256color]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: Cache Alire releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Materialise sibling checkouts
+        run: |
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
+      - name: Install bbt (the e2e runner)
+        run: |
+          alr -n install bbt=0.3.0
+          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+      - name: Run every scenario on all five backends
+        env:
+          TERM: ${{ matrix.term }}
+        run: tools/run_e2e.sh --all-backends
+
+  format-check:
+    runs-on: ubuntu-latest
+    needs: build-crates
+    name: gnatformat drift check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: Cache Alire releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Materialise sibling checkouts
+        run: |
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
+      - name: Install gnatformat
+        run: |
+          alr -n install gnatformat
+          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+      - name: Format (must be a no-op)
+        run: make format && git diff --exit-code
+
+  pot-check:
+    runs-on: ubuntu-latest
+    needs: build-crates
+    name: .pot drift check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: Libadalang needs libgmp
+        run: sudo apt-get update && sudo apt-get install -y libgmp-dev
+      - name: Cache Alire releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Materialise sibling checkouts
+        run: |
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
+      - name: Rebuild the extractor, then diff a fresh emission
+        run: tools/i18n_extract/scripts/regen_pot.sh --check
+
+  trace-check:
+    runs-on: ubuntu-latest
+    needs: build-crates
     name: traceability gate (CONOPS -> HLR -> LLR -> code/tests)
     steps:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
       - uses: astral-sh/setup-uv@v6
-      - uses: actions/cache@v4
-        with:
-          path: ~/.local/share/alire
-          key: alire-${{ runner.os }}-${{ hashFiles('engine/ada_tracer/alire.toml') }}
       - name: Libadalang needs libgmp
         run: sudo apt-get update && sudo apt-get install -y libgmp-dev
+      - name: Cache Alire releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Cache the tracer build
+        uses: actions/cache@v4
+        with:
+          path: |
+            engine/ada_tracer/obj
+            engine/ada_tracer/bin
+          key: tracer-${{ runner.os }}-${{ hashFiles('engine/ada_tracer/alire.toml', 'engine/ada_tracer/**/*.gpr') }}
+          restore-keys: tracer-${{ runner.os }}-
+      - name: Materialise sibling checkouts
+        run: |
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
       - name: Build the tracer
         run: make build-tracer
       - name: Traceability gate
         run: make trace-check
 
-  # Structural coverage (stmt+mcdc) of the library units under gnatcov: the
-  # evidence `make report` reads. Same sibling-checkout prerequisite as
-  # trace-check; enable the two together.
-  coverage:
-    if: ${{ false }}
+  report:
     runs-on: ubuntu-latest
-    needs: build-and-test
-    name: coverage (gnatcov stmt+mcdc over COVERAGE_CRATES)
+    needs: build-crates
+    name: coverage (gnatcov stmt+mcdc) + report
     steps:
       - uses: actions/checkout@v4
       - uses: alire-project/setup-alire@v4
-      - name: gnatcov (alr install, lands in ~/.alire/bin)
-        run: alr -n install gnatcov
-      - name: Instrument, run the suites, write the XML report
-        run: make all-coverage
-      - uses: actions/upload-artifact@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Libadalang needs libgmp
+        run: sudo apt-get update && sudo apt-get install -y libgmp-dev
+      - name: Cache Alire releases
+        uses: actions/cache@v4
         with:
-          name: coverage-xml
-          path: reports/coverage/xml
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Cache the tracer build
+        uses: actions/cache@v4
+        with:
+          path: |
+            engine/ada_tracer/obj
+            engine/ada_tracer/bin
+          key: tracer-${{ runner.os }}-${{ hashFiles('engine/ada_tracer/alire.toml', 'engine/ada_tracer/**/*.gpr') }}
+          restore-keys: tracer-${{ runner.os }}-
+      - name: Materialise sibling checkouts
+        run: |
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
+      - name: gnatcov (alr install, lands in ~/.alire/bin)
+        run: |
+          alr -n install gnatcov
+          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+      - name: Regenerate the evidence, then the verification report
+        run: make report
+      - name: Coverage gate (the Makefile's `report` does not depend on it yet)
+        run: make check-coverage
+      - name: Upload the verification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-report
+          path: reports/report
+
+  prove-flow:
+    runs-on: ubuntu-latest
+    needs: build-crates
+    name: "SPARK flow baseline (KI-039: red by design)"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: Cache Alire releases
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml', '**/alire.lock', 'tools/ci/siblings.txt') }}
+          restore-keys: alire-${{ runner.os }}-
+      - name: Cache sibling checkouts
+        uses: actions/cache@v4
+        with:
+          path: .ci-siblings
+          key: siblings-${{ runner.os }}-${{ hashFiles('tools/ci/siblings.txt') }}
+          restore-keys: siblings-${{ runner.os }}-
+      - name: Materialise sibling checkouts
+        run: |
+          export SIBLINGS_DIR="$GITHUB_WORKSPACE/.ci-siblings"
+          tools/ci/checkout-siblings.sh
+      - name: Flow analysis — fail only if the error set grows past the baseline
+        run: |
+          set +e
+          tools/prove.sh cli -- -k --mode=flow > prove-flow.txt 2>&1
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo "prove flow: green — libs/cli now passes flow analysis"
+            exit 0
+          fi
+          tools/ci/check_prove_flow.sh prove-flow.txt
+      - name: Upload the raw flow output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prove-flow-output
+          path: prove-flow.txt

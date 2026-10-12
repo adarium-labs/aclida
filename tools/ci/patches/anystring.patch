@@ -1,0 +1,29 @@
+From 648d2cfd99356fbf2ef6b6ac01f7efaa31a85d66 Mon Sep 17 00:00:00 2001
+From: Heziode <16735076+Heziode@users.noreply.github.com>
+Date: Wed, 30 Sep 2026 01:53:47 +0200
+Subject: [PATCH] build: pin vss_text to a sibling clone (path pin, same commit
+ 7dd4c48)
+
+A url pin is cloned into every dependent crate; the shared anystrings objects
+then recompile each time another crate builds them (77 units per example
+switch under the vss backend in aclida-next).
+---
+ alire.toml | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/alire.toml b/alire.toml
+index 58ff1ef..3767755 100644
+--- a/alire.toml
++++ b/alire.toml
+@@ -30,4 +30,7 @@ umwi = { path='../umwi' }
+ # enforced in VSS.Strings.Cursors.Iterators.Characters). Commit 7dd4c48 is
+ # v26.0.0 + 9 commits and contains the upstream fix. Drop this pin once a
+ # vss_text release including it is published in the Alire index.
+-vss_text = { url = "https://github.com/AdaCore/vss-text", commit = "7dd4c487cac67b822104f65160c97aa252055c96" }
++# Path pin to a sibling clone (https://github.com/AdaCore/vss-text at that
++# commit): a url pin is cloned into every dependent crate, and the shared
++# anystrings objects then recompile each time another crate builds them.
++vss_text = { path = '../vss_text' }
+-- 
+2.56.0
+
