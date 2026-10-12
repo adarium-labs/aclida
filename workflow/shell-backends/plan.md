@@ -21,7 +21,12 @@ integrated, full gate green). All tasks run in this worktree
 - [x] ads (A68 follow-up, approved API A67) — worker-passed: `Arguments.Rejection_Message`
   added for non-raising selector rejection; `-gnatc` clean, `gmake trace-check-code`
   52 file(s), 0 error(s), 0 warning(s); new primitive awaits the interface checkpoint
-- [ ] test-generation — todo
+- [x] test-generation — worker-passed (new `aclida_shell_backend_tests` suite: toy backend
+  exercising registration/collision/pre-Run/listing/selector/IR/install/detection + built-in
+  byte-identity; `.34` install/detect/selector routines migrated to `Registry.Create_Selector`
+  and the registry-driven detection core; `-gnatc` clean on the three touched units,
+  `gmake trace-check` 52 file(s) 0 error(s)/0 warning(s); runtime red expected until
+  implementation)
 - [ ] example — todo
 - [ ] implementation — todo
 - [ ] prove — todo

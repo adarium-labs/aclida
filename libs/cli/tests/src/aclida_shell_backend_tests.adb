@@ -1,0 +1,1172 @@
+-------------------------------------------------------------------------------
+--  Aclida_Shell_Backend_Tests - Extensible shell backend registry (Body)
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+--
+--  Requirements Verification:
+--    @relation(FUNC-SHELL-009)
+--
+--  The toy backend below is a minimal Nushell-like implementation of the
+--  Shell_Backend contract with fixed, known values; it is registered on root
+--  commands to exercise the open extension point without perturbing the four
+--  byte-identical built-ins.
+
+with Ada.Containers;
+with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;
+
+with AUnit.Assertions; use AUnit.Assertions;
+with AUnit.Test_Cases;
+
+with String_Types; use String_Types;
+
+with Aclida.CLI.Arity;
+with Aclida.CLI.Arguments;
+with Aclida.CLI.Command;
+with Aclida.CLI.Command.Serialization;
+with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Completion;
+with Aclida.CLI.Completion.Install;
+with Aclida.CLI.Completion.Shells;
+with Aclida.CLI.Completion.Shells.Backend;
+with Aclida.CLI.Completion.Shells.Builtins;
+with Aclida.CLI.Completion.Shells.Detect;
+with Aclida.CLI.Completion.Shells.Registry;
+with Aclida.Errors;
+
+with Aclida_Integration_Support; use Aclida_Integration_Support;
+
+package body Aclida_Shell_Backend_Tests is
+
+   package Args renames Aclida.CLI.Arguments;
+   package Ari renames Aclida.CLI.Arity;
+   package Backend renames Aclida.CLI.Completion.Shells.Backend;
+   package Builtins renames Aclida.CLI.Completion.Shells.Builtins;
+   package Cmd renames Aclida.CLI.Command;
+   package Completion renames Aclida.CLI.Completion;
+   package Detect renames Aclida.CLI.Completion.Shells.Detect;
+   package Install renames Aclida.CLI.Completion.Install;
+   package Registry renames Aclida.CLI.Completion.Shells.Registry;
+   package Reg_Results renames Registry.Registry_Results;
+   package Root renames Aclida.CLI.Commands.Root_Command;
+   package Ser renames Aclida.CLI.Command.Serialization;
+   package Shells renames Aclida.CLI.Completion.Shells;
+   package UB renames Ada.Strings.Unbounded;
+
+   use type Ada.Containers.Count_Type;
+   use type Backend.Nullable_Shell_Backend_Access;
+   use type Backend.Install_Status;
+   use type Detect.Detection_Status;
+   use type Root.Exit_Code;
+   use type Shells.Shell_Kind;
+
+   function "+" (S : String) return String_Type renames To_String_Type;
+
+   function Has (Source : String; Pattern : String) return Boolean
+   is (Ada.Strings.Fixed.Index (Source, Pattern) > 0);
+
+   function Pos (Source : String; Pattern : String) return Natural
+   is (Ada.Strings.Fixed.Index (Source, Pattern));
+
+   ---------------------------------------------------------------------------
+   --  Toy backends
+   --
+   --  Every instance is a library-level object: Shell_Backend_Access is a
+   --  general access type declared at library level, so a local object could
+   --  not be designated (ADR-0015 non-owning handles).  No primitive is
+   --  called at elaboration time.
+   ---------------------------------------------------------------------------
+
+   type Toy_Backend is new Backend.Shell_Backend with null record;
+
+   overriding
+   function Name (Self : Toy_Backend) return String_Type;
+   overriding
+   function Display_Name (Self : Toy_Backend) return String_Type;
+   overriding
+   function Description (Self : Toy_Backend) return String_Type;
+   overriding
+   function Usage_Example (Self : Toy_Backend; App_Name : String_Type) return String_Type;
+   overriding
+   function Aliases (Self : Toy_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Minimum_Version (Self : Toy_Backend) return String_Type;
+   overriding
+   function Generate_Script (Self : Toy_Backend; App_Name : String_Type) return String_Type;
+   overriding
+   function Format_Output (Self : Toy_Backend; Result : Completion.Completion_Result) return String_Type;
+   overriding
+   function Version_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Edition_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Hint_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Shell_Name_Suffixes (Self : Toy_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Detection_Priority (Self : Toy_Backend) return Natural;
+   overriding
+   function Is_Install_Supported (Self : Toy_Backend) return Boolean;
+   overriding
+   function Resolve_Install_Path
+     (Self            : Toy_Backend;
+      App_Name        : String_Type;
+      Home            : String_Type;
+      XDG_Data_Home   : String_Type;
+      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path;
+
+   ---------------------------------------------------------------------------
+   --  Toy_Backend primitives (the shared, known implementation)
+   ---------------------------------------------------------------------------
+
+   overriding
+   function Name (Self : Toy_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"toy";
+   end Name;
+
+   overriding
+   function Display_Name (Self : Toy_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"Toy";
+   end Display_Name;
+
+   overriding
+   function Description (Self : Toy_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"Toy completion script";
+   end Description;
+
+   overriding
+   function Usage_Example (Self : Toy_Backend; App_Name : String_Type) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"toy " & App_Name;
+   end Usage_Example;
+
+   overriding
+   function Aliases (Self : Toy_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 => +"t");
+   end Aliases;
+
+   overriding
+   function Minimum_Version (Self : Toy_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"0.1";
+   end Minimum_Version;
+
+   overriding
+   function Generate_Script (Self : Toy_Backend; App_Name : String_Type) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"# toy " & App_Name;
+   end Generate_Script;
+
+   overriding
+   function Format_Output (Self : Toy_Backend; Result : Completion.Completion_Result) return String_Type is
+      pragma Unreferenced (Self, Result);
+   begin
+      return +"T";
+   end Format_Output;
+
+   overriding
+   function Version_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 => +"TOY_VERSION");
+   end Version_Env_Vars;
+
+   overriding
+   function Edition_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 .. 0 => Empty_String);
+   end Edition_Env_Vars;
+
+   overriding
+   function Hint_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 => +"TOY_HINT");
+   end Hint_Env_Vars;
+
+   overriding
+   function Shell_Name_Suffixes (Self : Toy_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 => +"toy");
+   end Shell_Name_Suffixes;
+
+   overriding
+   function Detection_Priority (Self : Toy_Backend) return Natural is
+      pragma Unreferenced (Self);
+   begin
+      return 100;
+   end Detection_Priority;
+
+   overriding
+   function Is_Install_Supported (Self : Toy_Backend) return Boolean is
+      pragma Unreferenced (Self);
+   begin
+      return True;
+   end Is_Install_Supported;
+
+   overriding
+   function Resolve_Install_Path
+     (Self            : Toy_Backend;
+      App_Name        : String_Type;
+      Home            : String_Type;
+      XDG_Data_Home   : String_Type;
+      XDG_Config_Home : String_Type) return Backend.Resolved_Install_Path
+   is
+      pragma Unreferenced (Self, Home, XDG_Data_Home, XDG_Config_Home);
+   begin
+      return (Status => Backend.Supported, Path => +"/toy/" & App_Name);
+   end Resolve_Install_Path;
+
+   ---------------------------------------------------------------------------
+   --  Variant primitives
+   ---------------------------------------------------------------------------
+
+   type Second_Toy_Backend is new Toy_Backend with null record;
+
+   overriding
+   function Name (Self : Second_Toy_Backend) return String_Type;
+   overriding
+   function Aliases (Self : Second_Toy_Backend) return Shells.Shell_Name_Array;
+
+   type Aliasless_Backend is new Toy_Backend with null record;
+
+   overriding
+   function Name (Self : Aliasless_Backend) return String_Type;
+   overriding
+   function Aliases (Self : Aliasless_Backend) return Shells.Shell_Name_Array;
+
+   type Bash_Clone_Backend is new Toy_Backend with null record;
+
+   overriding
+   function Name (Self : Bash_Clone_Backend) return String_Type;
+   overriding
+   function Aliases (Self : Bash_Clone_Backend) return Shells.Shell_Name_Array;
+
+   type Alias_Clash_Backend is new Toy_Backend with null record;
+
+   overriding
+   function Name (Self : Alias_Clash_Backend) return String_Type;
+   overriding
+   function Aliases (Self : Alias_Clash_Backend) return Shells.Shell_Name_Array;
+
+   type Unsupported_Toy_Backend is new Toy_Backend with null record;
+
+   overriding
+   function Name (Self : Unsupported_Toy_Backend) return String_Type;
+   overriding
+   function Aliases (Self : Unsupported_Toy_Backend) return Shells.Shell_Name_Array;
+   overriding
+   function Is_Install_Supported (Self : Unsupported_Toy_Backend) return Boolean;
+   overriding
+   function Unsupported_Message (Self : Unsupported_Toy_Backend; App_Name : String_Type) return String_Type;
+
+   overriding
+   function Name (Self : Second_Toy_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"toy2";
+   end Name;
+
+   overriding
+   function Aliases (Self : Second_Toy_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 .. 0 => Empty_String);
+   end Aliases;
+
+   overriding
+   function Name (Self : Aliasless_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"notoy";
+   end Name;
+
+   overriding
+   function Aliases (Self : Aliasless_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 .. 0 => Empty_String);
+   end Aliases;
+
+   overriding
+   function Name (Self : Bash_Clone_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"bash";
+   end Name;
+
+   overriding
+   function Aliases (Self : Bash_Clone_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 .. 0 => Empty_String);
+   end Aliases;
+
+   overriding
+   function Name (Self : Alias_Clash_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"aliasclash";
+   end Name;
+
+   overriding
+   function Aliases (Self : Alias_Clash_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 => +"PWSH");
+   end Aliases;
+
+   overriding
+   function Name (Self : Unsupported_Toy_Backend) return String_Type is
+      pragma Unreferenced (Self);
+   begin
+      return +"utoy";
+   end Name;
+
+   overriding
+   function Aliases (Self : Unsupported_Toy_Backend) return Shells.Shell_Name_Array is
+      pragma Unreferenced (Self);
+   begin
+      return (1 .. 0 => Empty_String);
+   end Aliases;
+
+   overriding
+   function Is_Install_Supported (Self : Unsupported_Toy_Backend) return Boolean is
+      pragma Unreferenced (Self);
+   begin
+      return False;
+   end Is_Install_Supported;
+
+   overriding
+   function Unsupported_Message (Self : Unsupported_Toy_Backend; App_Name : String_Type) return String_Type is
+      pragma Unreferenced (Self, App_Name);
+   begin
+      return +"toy cannot be installed automatically";
+   end Unsupported_Message;
+
+   ---------------------------------------------------------------------------
+   --  Library-level instances and handles
+   ---------------------------------------------------------------------------
+
+   Toy_Object         : aliased Toy_Backend;
+   Second_Object      : aliased Second_Toy_Backend;
+   Aliasless_Object   : aliased Aliasless_Backend;
+   Bash_Clone_Object  : aliased Bash_Clone_Backend;
+   Alias_Clash_Object : aliased Alias_Clash_Backend;
+   Unsupported_Object : aliased Unsupported_Toy_Backend;
+
+   Toy_Ptr : constant Backend.Shell_Backend_Access := Toy_Object'Access;
+
+   ---------------------------------------------------------------------------
+   --  Fixtures and helpers
+   ---------------------------------------------------------------------------
+
+   --  Build the default registry (the four built-ins, registration order
+   --  Bash, Zsh, Fish, PowerShell) in a caller-owned object.
+   procedure Register_Builtins (Reg : Registry.Shell_Backend_Registry_Access) is
+      Ignored : Registry.Result_Type;
+   begin
+      for K in Shells.Shell_Kind loop
+         Registry.Register (Reg.all, Builtins.Backend (K), Ignored);
+      end loop;
+   end Register_Builtins;
+
+   function E (Var_Name : String; Env_Value : String) return Detect.Env_Binding
+   is (Detect.Env_Binding'(Name => To_String_Type (Var_Name), Value => To_String_Type (Env_Value)));
+
+   function Detect_With
+     (Reg : Registry.Shell_Backend_Registry_Access; Bindings : Detect.Env_Binding_Array) return Detect.Shell_Detection
+   is (Detect.Detect_Shell_From_Env (Reg, Bindings));
+
+   --  A default registry (the four built-ins) on the heap, so the selector
+   --  and the detector can hold the library-level non-owning registry handle
+   --  (a local object cannot be designated -- ADR-0015).
+   function Builtin_Registry return Registry.Shell_Backend_Registry_Access is
+      Reg : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
+   begin
+      Register_Builtins (Reg);
+      return Reg;
+   end Builtin_Registry;
+
+   function Dump_Of (App : Root.Root_Command_Access) return String is
+      Reg : constant Cmd.Command_Registry := Root.Get_Registry (App);
+      Id  : constant Cmd.Command_Id := Root.Get_Command_Id (App);
+   begin
+      return To_Latin_1 (Ser.Serialize_To_JSON (Reg, Id));
+   end Dump_Of;
+
+   --  Clear every environment probe consulted by the built-ins and by the
+   --  Toy backend, so `completion` with no positional cannot auto-detect a
+   --  shell and must fall back to the registered listing.
+   procedure Clear_Shell_Probes is
+   begin
+      Clear_Env ("SHELL");
+      Clear_Env ("ZSH_VERSION");
+      Clear_Env ("BASH_VERSION");
+      Clear_Env ("FISH_VERSION");
+      Clear_Env ("version");
+      Clear_Env ("PSEDITION");
+      Clear_Env ("COMSPEC");
+      Clear_Env ("TOY_VERSION");
+      Clear_Env ("TOY_HINT");
+   end Clear_Shell_Probes;
+
+   ---------------------------------------------------------------------------
+   --  Test case
+   ---------------------------------------------------------------------------
+
+   type Shell_Backend_Test_Case is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Shell_Backend_Test_Case) return AUnit.Message_String;
+
+   overriding
+   procedure Register_Tests (T : in out Shell_Backend_Test_Case);
+
+   overriding
+   procedure Tear_Down (T : in out Shell_Backend_Test_Case);
+
+   overriding
+   function Name (T : Shell_Backend_Test_Case) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Shell Backends (FUNC-SHELL-009)");
+   end Name;
+
+   overriding
+   procedure Tear_Down (T : in out Shell_Backend_Test_Case) is
+      pragma Unreferenced (T);
+   begin
+      Restore_Env;
+   end Tear_Down;
+
+   --  llr_20_shell.32
+   procedure Test_Backend_Dispatching_Primitives (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.32
+   procedure Test_Backend_Convenience_Totals (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.32
+   procedure Test_Matches_Name_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.39
+   procedure Test_New_Root_Registers_Builtins_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.42
+   procedure Test_Register_Appends_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.42
+   procedure Test_Register_Returns_Success (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.42
+   procedure Test_Registry_Holds_Non_Owning_Handle (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.42
+   procedure Test_Root_Register_Shell_Backend_Result (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.43
+   procedure Test_Register_Name_Collision_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.43
+   procedure Test_Register_Alias_Collision_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.43
+   procedure Test_Register_Collision_Leaves_Registry_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.44
+   procedure Test_Register_Before_Run_Succeeds (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.44
+   procedure Test_Register_After_Run_Fails (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.45
+   procedure Test_Completion_Lists_Builtins_Then_Registered (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.46
+   procedure Test_Selector_Accepts_Canonical_And_Alias (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.46
+   procedure Test_Selector_Rejects_Unknown_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.46
+   procedure Test_Selector_Rejection_Message_Non_Raising (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.46
+   procedure Test_Selector_Accepts_Registered_Backend (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.47
+   procedure Test_IR_AcceptedValues_Default_Golden (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.47
+   procedure Test_IR_AcceptedValues_Includes_Registered (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.47
+   procedure Test_IR_Allowed_Description_Registry_Derived (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.48
+   procedure Test_Install_Uses_Backend_Path (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.48
+   procedure Test_Install_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.49
+   procedure Test_Detect_Builtins_First_Then_Registration (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.49
+   procedure Test_Detect_Custom_Backend_Probes (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.49
+   procedure Test_Detect_Unsupported_Version (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.41
+   procedure Test_Builtin_Scripts_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.41
+   procedure Test_Builtin_Format_Output_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.41
+   procedure Test_Builtin_Install_Paths_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.41
+   procedure Test_Builtin_Listing_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
+   --  llr_20_shell.41
+   procedure Test_Builtin_Detection_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   procedure Register_Tests (T : in out Shell_Backend_Test_Case) is
+      use AUnit.Test_Cases;
+
+      procedure Add (Routine : Test_Routine; Label : String) is
+      begin
+         Add_Routine (T, (Routine, AUnit.Format (Label)));
+      end Add;
+   begin
+      Add (Test_Backend_Dispatching_Primitives'Access, "Backend: dispatching primitives (.32)");
+      Add (Test_Backend_Convenience_Totals'Access, "Backend: convenience totals (.32)");
+      Add (Test_Matches_Name_Case_Insensitive'Access, "Backend: Matches_Name case-insensitive (.32)");
+      Add (Test_New_Root_Registers_Builtins_In_Order'Access, "Root pre-registers the four built-ins (.39)");
+      Add (Test_Register_Appends_In_Order'Access, "Register appends in order (.42)");
+      Add (Test_Register_Returns_Success'Access, "Register reports success (.42)");
+      Add (Test_Registry_Holds_Non_Owning_Handle'Access, "Registry holds a non-owning handle (.42)");
+      Add (Test_Root_Register_Shell_Backend_Result'Access, "Root register access overload (.42)");
+      Add (Test_Register_Name_Collision_Fails'Access, "Name collision fails, naming the value (.43)");
+      Add (Test_Register_Alias_Collision_Fails'Access, "Alias collision fails, case-insensitively (.43)");
+      Add (Test_Register_Collision_Leaves_Registry_Unchanged'Access, "Collision leaves registry unchanged (.43)");
+      Add (Test_Register_Before_Run_Succeeds'Access, "Register before Run succeeds (.44)");
+      Add (Test_Register_After_Run_Fails'Access, "Register after Run fails (.44)");
+      Add
+        (Test_Completion_Lists_Builtins_Then_Registered'Access,
+         "completion lists built-ins then registered (.45)");
+      Add (Test_Selector_Accepts_Canonical_And_Alias'Access, "Selector accepts canonical names and aliases (.46)");
+      Add (Test_Selector_Rejects_Unknown_At_Parse_Time'Access, "Selector rejects unknown at parse time (.46)");
+      Add
+        (Test_Selector_Rejection_Message_Non_Raising'Access,
+         "Selector Rejection_Message is non-raising (.46)");
+      Add (Test_Selector_Accepts_Registered_Backend'Access, "Selector accepts a registered backend (.46)");
+      Add (Test_IR_AcceptedValues_Default_Golden'Access, "IR acceptedValues default golden (.47)");
+      Add (Test_IR_AcceptedValues_Includes_Registered'Access, "IR acceptedValues gains the registered name (.47)");
+      Add (Test_IR_Allowed_Description_Registry_Derived'Access, "IR allowed description is registry-derived (.47)");
+      Add (Test_Install_Uses_Backend_Path'Access, "Install resolves through the backend (.48)");
+      Add (Test_Install_Unsupported_Falls_Back'Access, "Install unsupported falls back (.48)");
+      Add
+        (Test_Detect_Builtins_First_Then_Registration'Access,
+         "Detection: built-ins first, then registration (.49)");
+      Add (Test_Detect_Custom_Backend_Probes'Access, "Detection: custom backend probes (.49)");
+      Add (Test_Detect_Unsupported_Version'Access, "Detection: unsupported version (.49)");
+      Add (Test_Builtin_Scripts_Byte_Identical'Access, "Built-in scripts byte-identical (.41)");
+      Add (Test_Builtin_Format_Output_Byte_Identical'Access, "Built-in format output byte-identical (.41)");
+      Add (Test_Builtin_Install_Paths_Byte_Identical'Access, "Built-in install paths byte-identical (.41)");
+      Add (Test_Builtin_Listing_Byte_Identical'Access, "Built-in listing byte-identical (.41)");
+      Add (Test_Builtin_Detection_Byte_Identical'Access, "Built-in detection byte-identical (.41)");
+   end Register_Tests;
+
+   ---------------------------------------------------------------------------
+   --  Backend interface
+   ---------------------------------------------------------------------------
+
+   procedure Test_Backend_Dispatching_Primitives (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.32
+      pragma Unreferenced (T);
+      Class_Wide : constant Backend.Shell_Backend_Access := Toy_Ptr;
+      Resolved   : constant Backend.Resolved_Install_Path :=
+        Class_Wide.Resolve_Install_Path (+"myapp", +"", +"", +"");
+   begin
+      Assert (To_Latin_1 (Class_Wide.Name) = "toy", "Name must dispatch to the toy backend");
+      Assert (To_Latin_1 (Class_Wide.Display_Name) = "Toy", "Display_Name must dispatch");
+      Assert (To_Latin_1 (Class_Wide.Description) = "Toy completion script", "Description must dispatch");
+      Assert (To_Latin_1 (Class_Wide.Usage_Example (+"myapp")) = "toy myapp", "Usage_Example must dispatch");
+      Assert
+        (To_Latin_1 (Class_Wide.Generate_Script (+"myapp")) = "# toy myapp",
+         "Generate_Script must dispatch to the toy script");
+      Assert (To_Latin_1 (Class_Wide.Format_Output (Completion.Empty_Result)) = "T", "Format_Output must dispatch");
+      Assert (To_Latin_1 (Class_Wide.Minimum_Version) = "0.1", "Minimum_Version must dispatch");
+      Assert (Class_Wide.Version_Env_Vars'Length = 1, "Version_Env_Vars must dispatch");
+      Assert (To_Latin_1 (Class_Wide.Version_Env_Vars (1)) = "TOY_VERSION", "Version_Env_Vars content");
+      Assert (Class_Wide.Edition_Env_Vars'Length = 0, "Edition_Env_Vars must be empty for the toy");
+      Assert (To_Latin_1 (Class_Wide.Hint_Env_Vars (1)) = "TOY_HINT", "Hint_Env_Vars must dispatch");
+      Assert (To_Latin_1 (Class_Wide.Shell_Name_Suffixes (1)) = "toy", "Shell_Name_Suffixes must dispatch");
+      Assert (Class_Wide.Detection_Priority = 100, "Detection_Priority must dispatch");
+      Assert (Class_Wide.Is_Install_Supported, "Is_Install_Supported must dispatch");
+      Assert (Resolved.Status = Backend.Supported, "Resolved install path must be Supported");
+      Assert (To_Latin_1 (Resolved.Path) = "/toy/myapp", "Resolved install path must be the toy path");
+   end Test_Backend_Dispatching_Primitives;
+
+   procedure Test_Backend_Convenience_Totals (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.32
+      pragma Unreferenced (T);
+      Aliasless : constant Backend.Shell_Backend_Access := Aliasless_Object'Access;
+   begin
+      Assert (Aliasless.Aliases'Length = 0, "Aliases must default to an empty array");
+      Assert (Toy_Ptr.Aliases'Length = 1, "Aliases must expose the declared alias");
+      Assert (Toy_Ptr.Is_Version_Supported (+"0.1"), "Is_Version_Supported must accept the minimum version");
+      Assert (not Toy_Ptr.Is_Version_Supported (+"0.0"), "Is_Version_Supported must reject a lower version");
+      Assert (Toy_Ptr.Is_Version_Supported (+""), "Is_Version_Supported must accept an empty version");
+      Assert (Is_Empty (Toy_Ptr.Reload_Hint), "Reload_Hint must default to Empty_String");
+      Assert (Is_Empty (Toy_Ptr.Unsupported_Message (+"myapp")), "Unsupported_Message must default to Empty_String");
+      Assert
+        (not Is_Empty (Toy_Ptr.Generate_Install_Instructions (+"myapp")),
+         "Generate_Install_Instructions must have a non-empty default");
+   end Test_Backend_Convenience_Totals;
+
+   procedure Test_Matches_Name_Case_Insensitive (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.32
+      pragma Unreferenced (T);
+      Backend_Class : constant Backend.Shell_Backend_Access := Toy_Ptr;
+   begin
+      Assert (Backend_Class.Matches_Name (+"toy"), "Matches_Name must accept the canonical name");
+      Assert (Backend_Class.Matches_Name (+"TOY"), "Matches_Name must be case-insensitive");
+      Assert (Backend_Class.Matches_Name (+"t"), "Matches_Name must accept an alias");
+      Assert (Backend_Class.Matches_Name (+"T"), "Matches_Name must match aliases case-insensitively");
+      Assert (not Backend_Class.Matches_Name (+"bash"), "Matches_Name must reject an unrelated name");
+      Assert (not Backend_Class.Matches_Name (+"toy2"), "Matches_Name must reject a prefix-extended name");
+      Assert
+        (not Backend_Class.Matches_Name (+"notoy"),
+         "Matches_Name must reject an unrelated name with a shared prefix");
+   end Test_Matches_Name_Case_Insensitive;
+
+   ---------------------------------------------------------------------------
+   --  Registry: pre-registration, append, result, non-ownership
+   ---------------------------------------------------------------------------
+
+   procedure Test_New_Root_Registers_Builtins_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.39
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+   begin
+      Assert (Root.Shell_Backend_Count (App) = 4, "A fresh root must hold exactly the four built-ins");
+      Assert (To_Latin_1 (Root.Shell_Backend_At (App, 1).Name) = "bash", "Built-in 1 must be Bash");
+      Assert (To_Latin_1 (Root.Shell_Backend_At (App, 2).Name) = "zsh", "Built-in 2 must be Zsh");
+      Assert (To_Latin_1 (Root.Shell_Backend_At (App, 3).Name) = "fish", "Built-in 3 must be Fish");
+      Assert (To_Latin_1 (Root.Shell_Backend_At (App, 4).Name) = "powershell", "Built-in 4 must be PowerShell");
+   end Test_New_Root_Registers_Builtins_In_Order;
+
+   procedure Test_Register_Appends_In_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.42
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored : Registry.Result_Type;
+   begin
+      Registry.Register (Reg.all, Toy_Ptr, Ignored);
+      Registry.Register (Reg.all, Second_Object'Access, Ignored);
+
+      Assert (Registry.Length (Reg.all) = 6, "The registry must preserve registration order and length");
+      Assert (Registry.Element (Reg.all, 5) = Toy_Ptr, "The fifth entry must be the first registered backend");
+      Assert
+        (Registry.Element (Reg.all, 6) = Second_Object'Access,
+         "The sixth entry must be the second registered one");
+      Assert (To_Latin_1 (Registry.Element (Reg.all, 5).Name) = "toy", "Registration order must be observable");
+   end Test_Register_Appends_In_Order;
+
+   procedure Test_Register_Returns_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.42
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      R   : Registry.Result_Type;
+   begin
+      Registry.Register (Reg.all, Toy_Ptr, R);
+      Assert (Reg_Results.Is_Success (R), "A non-colliding registration must be a success");
+      Assert (Registry.Length (Reg.all) = 1, "A successful registration must append exactly one backend");
+   end Test_Register_Returns_Success;
+
+   procedure Test_Registry_Holds_Non_Owning_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.42
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored : Registry.Result_Type;
+   begin
+      Registry.Register (Reg.all, Toy_Ptr, Ignored);
+      Assert
+        (Registry.Element (Reg.all, 1) = Toy_Ptr,
+         "The registry must store the caller's access value, not a copy of the backend");
+      Assert (Registry.Find (Reg.all, +"toy") = Toy_Ptr, "Find must return the exact registered handle");
+   end Test_Registry_Holds_Non_Owning_Handle;
+
+   procedure Test_Root_Register_Shell_Backend_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.42
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      R   : Registry.Result_Type;
+   begin
+      R := Root.Register_Shell_Backend (App, Toy_Ptr);
+      Assert (Reg_Results.Is_Success (R), "The access overload must report success");
+      Assert (Root.Shell_Backend_Count (App) = 5, "The access overload must append one backend");
+      Assert (Root.Shell_Backend_At (App, 5) = Toy_Ptr, "The appended backend must be retrievable by index");
+   end Test_Root_Register_Shell_Backend_Result;
+
+   ---------------------------------------------------------------------------
+   --  Registry: collision policy
+   ---------------------------------------------------------------------------
+
+   procedure Test_Register_Name_Collision_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.43
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      R   : Registry.Result_Type;
+   begin
+      Registry.Register (Reg.all, Bash_Clone_Object'Access, R);
+      Assert (Reg_Results.Is_Failure (R), "A canonical-name collision with a built-in must fail");
+      Assert
+        (Has (To_Latin_1 (Aclida.Errors.Get_Message (Reg_Results.Get_Error (R))), "bash"),
+         "The failure must name the colliding value");
+   end Test_Register_Name_Collision_Fails;
+
+   procedure Test_Register_Alias_Collision_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.43
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      R   : Registry.Result_Type;
+   begin
+      Registry.Register (Reg.all, Alias_Clash_Object'Access, R);
+      Assert (Reg_Results.Is_Failure (R), "An alias collision (PWSH vs pwsh) must fail case-insensitively");
+      Assert
+        (Has (To_Latin_1 (Aclida.Errors.Get_Message (Reg_Results.Get_Error (R))), "pwsh"),
+         "The failure must name the lower-cased colliding alias");
+   end Test_Register_Alias_Collision_Fails;
+
+   procedure Test_Register_Collision_Leaves_Registry_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.43
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      R     : Registry.Result_Type;
+      Len   : Natural;
+      First : Backend.Nullable_Shell_Backend_Access;
+   begin
+      Len := Registry.Length (Reg.all);
+      First := Registry.Element (Reg.all, 1);
+
+      Registry.Register (Reg.all, Bash_Clone_Object'Access, R);
+
+      Assert (Reg_Results.Is_Failure (R), "The collision must fail");
+      Assert (Registry.Length (Reg.all) = Len, "A failed registration must not change the registry length");
+      Assert (Registry.Element (Reg.all, 1) = First, "A failed registration must not change the entries");
+   end Test_Register_Collision_Leaves_Registry_Unchanged;
+
+   ---------------------------------------------------------------------------
+   --  Registry: the pre-Run window
+   ---------------------------------------------------------------------------
+
+   procedure Test_Register_Before_Run_Succeeds (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.44
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      R   : Registry.Result_Type;
+   begin
+      R := Root.Register_Shell_Backend (App, Toy_Ptr);
+      Assert (Reg_Results.Is_Success (R), "Registration before the first Run must succeed");
+      Assert (Root.Shell_Backend_Count (App) = 5, "The pre-Run registration must be visible");
+   end Test_Register_Before_Run_Succeeds;
+
+   procedure Test_Register_After_Run_Fails (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.44
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      R   : Registry.Result_Type;
+   begin
+      declare
+         Ran : constant Captured_Run := Run_Captured (App, "--help");
+      begin
+         Assert (Ran.Code = Root.Exit_Success, "The no-op dispatch must succeed before the seal is probed");
+      end;
+
+      R := Root.Register_Shell_Backend (App, Toy_Ptr);
+      Assert (Reg_Results.Is_Failure (R), "Registration after the first Run must fail");
+      Assert (Root.Shell_Backend_Count (App) = 4, "The sealed registry must be unchanged");
+   end Test_Register_After_Run_Fails;
+
+   ---------------------------------------------------------------------------
+   --  Dynamic listing
+   ---------------------------------------------------------------------------
+
+   procedure Test_Completion_Lists_Builtins_Then_Registered (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.45
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      R   : Registry.Result_Type;
+   begin
+      R := Root.Register_Shell_Backend (App, Toy_Ptr);
+      Assert (Reg_Results.Is_Success (R), "The toy backend must register before the listing is captured");
+      Clear_Shell_Probes;
+
+      declare
+         Listing : constant Captured_Run := Run_Captured (App, "completion");
+         Text    : constant String :=
+           UB.To_String (UB.To_Unbounded_String (Listing.Stdout) & Listing.Stderr);
+      begin
+         Assert (Text'Length > 0, "The completion listing must not be empty");
+         Assert (Has (Text, "bash"), "The listing must contain the Bash built-in");
+         Assert (Has (Text, "zsh"), "The listing must contain the Zsh built-in");
+         Assert (Has (Text, "fish"), "The listing must contain the Fish built-in");
+         Assert (Has (Text, "powershell"), "The listing must contain the PowerShell built-in");
+         Assert (Has (Text, "toy"), "The listing must contain the registered toy backend");
+         Assert (Pos (Text, "bash") < Pos (Text, "toy"),
+                 "The built-ins must be listed before the registered backend");
+         Assert (Pos (Text, "toy") > Pos (Text, "powershell"),
+                 "The registered backend must be listed after the four built-ins");
+      end;
+   end Test_Completion_Lists_Builtins_Then_Registered;
+
+   ---------------------------------------------------------------------------
+   --  Registry-aware selector
+   ---------------------------------------------------------------------------
+
+   procedure Test_Selector_Accepts_Canonical_And_Alias (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.46
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Arg : constant Args.Argument_Access :=
+        Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+   begin
+      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"bash")), "The canonical name bash must be accepted");
+      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"BASH")), "Canonical matching must be case-insensitive");
+      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"pwsh")), "The pwsh alias must be accepted");
+      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"PWSH")), "Alias matching must be case-insensitive");
+      Assert (not Args.Is_Set (Arg), "A fresh selector must be unset");
+
+      Args.Add_Value_From_String (Arg.all, +"BASH");
+      Assert (Args.Is_Set (Arg), "An accepted value must set the selector");
+   end Test_Selector_Accepts_Canonical_And_Alias;
+
+   procedure Test_Selector_Rejects_Unknown_At_Parse_Time (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.46
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Arg : constant Args.Argument_Access :=
+        Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+      Info  : Args.Type_Info;
+   begin
+      declare
+         Ran : constant Captured_Run := Run_Captured (App, "completion csh");
+      begin
+         Assert (Ran.Code = Root.Exit_Usage_Error, "An unknown shell must be a usage error, not an exception");
+         Assert
+           (Has
+              (Ran.Stderr,
+               "value 'csh' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'"),
+            "The rejected value must carry the registry-derived allowed listing");
+         Assert (Has (Ran.Stderr, "a similar value exists: 'zsh'"), "The did-you-mean must be preserved");
+      end;
+
+      Assert
+        (not Is_Empty (Args.Rejection_Message (Arg.all, +"csh")),
+         "Rejection_Message must be non-empty for an unknown value");
+
+      Info := Args.Get_Type_Info (Arg.all);
+      Assert
+        (Natural (Args.Enumeration_Value_Info_Vectors.Length (Info.Values)) = 4,
+         "Get_Type_Info must list the four registered built-in names");
+   end Test_Selector_Rejects_Unknown_At_Parse_Time;
+
+   procedure Test_Selector_Rejection_Message_Non_Raising (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.46
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Arg : constant Args.Argument_Access :=
+        Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+      Msg : String_Type;
+   begin
+      Msg := Args.Rejection_Message (Arg.all, +"csh");
+      Assert (not Is_Empty (Msg), "The unknown value must produce a rejection message");
+      Assert
+        (Has (To_Latin_1 (Msg), "'powershell'/'pwsh'"),
+         "The rejection message must quote the registry listing with aliases");
+      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"bash")), "An accepted value must not be rejected");
+
+      --  A68: the selector's conversion is total; calling it with a rejected
+      --  value must not raise, and must not store anything.
+      Args.Add_Value_From_String (Arg.all, +"csh");
+      Assert (not Args.Is_Set (Arg), "A rejected value must not be stored");
+   end Test_Selector_Rejection_Message_Non_Raising;
+
+   procedure Test_Selector_Accepts_Registered_Backend (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.46
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored : Registry.Result_Type;
+      Info    : Args.Type_Info;
+      Found   : Boolean := False;
+   begin
+      Registry.Register (Reg.all, Toy_Ptr, Ignored);
+      declare
+         Arg : constant Args.Argument_Access :=
+           Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
+      begin
+
+      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"toy")), "The registered canonical name must be accepted");
+      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"T")), "The registered alias must be accepted");
+      Assert
+        (not Is_Empty (Args.Rejection_Message (Arg.all, +"nu")),
+         "A name matching no backend must still be rejected");
+
+      Info := Args.Get_Type_Info (Arg.all);
+      Assert
+        (Args.Enumeration_Value_Info_Vectors.Length (Info.Values) = 5,
+         "The selector listing must gain the registered backend");
+      for I in 1 .. Natural (Args.Enumeration_Value_Info_Vectors.Length (Info.Values)) loop
+         if To_Latin_1 (Args.Enumeration_Value_Info_Vectors.Element (Info.Values, I).Value) = "toy" then
+            Found := True;
+         end if;
+      end loop;
+      Assert (Found, "The registered backend must appear in the selector's values");
+      end;
+   end Test_Selector_Accepts_Registered_Backend;
+
+   ---------------------------------------------------------------------------
+   --  IR acceptedValues
+   ---------------------------------------------------------------------------
+
+   procedure Test_IR_AcceptedValues_Default_Golden (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.47
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      Doc : constant String := Dump_Of (App);
+   begin
+      Assert (Has (Doc, """acceptedValues"": ["), "The completion positional must carry acceptedValues");
+      Assert
+        (Has (Doc, """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh"""),
+         "The default allowed description must stay byte-identical to the catalog golden");
+   end Test_IR_AcceptedValues_Default_Golden;
+
+   procedure Test_IR_AcceptedValues_Includes_Registered (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.47
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      R   : Registry.Result_Type;
+      Doc : String_Type;
+   begin
+      R := Root.Register_Shell_Backend (App, Toy_Ptr);
+      Assert (Reg_Results.Is_Success (R), "The toy backend must register before the IR is dumped");
+      Doc := To_String_Type (Dump_Of (App));
+      Assert
+        (Has (To_Latin_1 (Doc), """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy"""),
+         "The allowed description must append the registered name in registration order");
+   end Test_IR_AcceptedValues_Includes_Registered;
+
+   procedure Test_IR_Allowed_Description_Registry_Derived (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.47
+      pragma Unreferenced (T);
+      App : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      R   : Registry.Result_Type;
+   begin
+      R := Root.Register_Shell_Backend (App, Toy_Ptr);
+      Assert (Reg_Results.Is_Success (R), "The toy backend must register before the IR is dumped");
+
+      declare
+         Doc : constant String := Dump_Of (App);
+      begin
+         Assert
+           (Has (Doc, """x-aclida-allowed"": ""bash, zsh, fish, powershell/pwsh, toy"""),
+            "The allowed description must be registry-derived, not catalog-only");
+         Assert
+           (Has (Doc, """description"": ""Toy completion script"""),
+            "The per-value description must come from the registered backend");
+      end;
+   end Test_IR_Allowed_Description_Registry_Derived;
+
+   ---------------------------------------------------------------------------
+   --  Install through the backend
+   ---------------------------------------------------------------------------
+
+   procedure Test_Install_Uses_Backend_Path (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.48
+      pragma Unreferenced (T);
+      Resolved : constant Backend.Resolved_Install_Path := Toy_Ptr.Resolve_Install_Path (+"myapp", +"", +"", +"");
+      From_Env : Backend.Resolved_Install_Path;
+   begin
+      Assert (Resolved.Status = Backend.Supported, "The toy backend must report its install as supported");
+      Assert (To_Latin_1 (Resolved.Path) = "/toy/myapp", "The install path must come from the backend");
+      From_Env := Install.Resolve_Install_Path_From_Environment (Toy_Object, +"myapp");
+      Assert (From_Env.Status = Backend.Supported, "The backend-agnostic resolver must delegate to the backend");
+      Assert (To_Latin_1 (From_Env.Path) = "/toy/myapp", "The resolved path must be the backend's path");
+   end Test_Install_Uses_Backend_Path;
+
+   procedure Test_Install_Unsupported_Falls_Back (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.48
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      R     : Registry.Result_Type;
+   begin
+      R := Root.Register_Shell_Backend (App, Unsupported_Object'Access);
+      Assert (Reg_Results.Is_Success (R), "The unsupported toy backend must register before Run");
+      Assert (not Unsupported_Object.Is_Install_Supported, "It must be unsupported");
+
+      declare
+         Ran : constant Captured_Run := Run_Captured (App, "completion utoy --install");
+      begin
+         Assert (Ran.Code /= Root.Exit_Success, "An unsupported --install must not report success");
+         Assert
+           (Has (Ran.Stderr, "toy cannot be installed automatically")
+            or else Has (Ran.Stdout, "toy cannot be installed automatically"),
+            "The backend's unsupported message must be reported");
+      end;
+   end Test_Install_Unsupported_Falls_Back;
+
+   ---------------------------------------------------------------------------
+   --  Detection order and descriptors
+   ---------------------------------------------------------------------------
+
+   procedure Test_Detect_Builtins_First_Then_Registration (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.49
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored : Registry.Result_Type;
+      Both    : Detect.Shell_Detection;
+      Toy_Wins : Detect.Shell_Detection;
+   begin
+      Registry.Register (Reg.all, Toy_Ptr, Ignored);
+
+      Both :=
+        Detect_With
+          (Reg, Detect.Env_Binding_Array'(1 => E ("ZSH_VERSION", "5.9"), 2 => E ("TOY_VERSION", "0.5")));
+      Assert (Both.Status = Detect.Detected, "A version signal must be detected");
+      Assert
+        (Both.Backend = Builtins.Backend (Shells.Zsh),
+         "A built-in (Zsh) must win over a registered backend");
+
+      Toy_Wins := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("TOY_VERSION", "0.5")));
+      Assert (Toy_Wins.Status = Detect.Detected, "A registered backend must be detected by its version variable");
+      Assert (Toy_Wins.Backend = Toy_Ptr, "The registered backend must be returned");
+   end Test_Detect_Builtins_First_Then_Registration;
+
+   procedure Test_Detect_Custom_Backend_Probes (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.49
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored   : Registry.Result_Type;
+      By_Version : Detect.Shell_Detection;
+      By_Hint   : Detect.Shell_Detection;
+      By_Suffix : Detect.Shell_Detection;
+   begin
+      Registry.Register (Reg.all, Toy_Ptr, Ignored);
+
+      By_Version := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("TOY_VERSION", "0.5")));
+      By_Hint := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("TOY_HINT", "1")));
+      By_Suffix := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("SHELL", "/usr/bin/toy")));
+
+      Assert (By_Version.Status = Detect.Detected and then By_Version.Backend = Toy_Ptr, "Version probe");
+      Assert (By_Hint.Status = Detect.Detected and then By_Hint.Backend = Toy_Ptr, "Hint probe");
+      Assert (By_Suffix.Status = Detect.Detected and then By_Suffix.Backend = Toy_Ptr, "SHELL suffix probe");
+   end Test_Detect_Custom_Backend_Probes;
+
+   procedure Test_Detect_Unsupported_Version (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.49
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored : Registry.Result_Type;
+      Result  : Detect.Shell_Detection;
+   begin
+      Registry.Register (Reg.all, Toy_Ptr, Ignored);
+
+      Result := Detect_With (Reg, Detect.Env_Binding_Array'(1 => E ("TOY_VERSION", "0.0")));
+      Assert (Result.Status = Detect.Unsupported_Version, "A version below the minimum must be unsupported");
+      Assert (Result.Backend = Toy_Ptr, "The identified backend must still be reported");
+   end Test_Detect_Unsupported_Version;
+
+   ---------------------------------------------------------------------------
+   --  Built-in byte-identity
+   ---------------------------------------------------------------------------
+
+   procedure Test_Builtin_Scripts_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.41
+      pragma Unreferenced (T);
+   begin
+      for K in Shells.Shell_Kind loop
+         Assert
+           (Shells.Generate_Script (K, +"myapp") = Builtins.Backend (K).Generate_Script (+"myapp"),
+            "The backend instance's script must stay byte-identical to the catalog generator");
+      end loop;
+   end Test_Builtin_Scripts_Byte_Identical;
+
+   procedure Test_Builtin_Format_Output_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.41
+      pragma Unreferenced (T);
+      Result : constant Completion.Completion_Result := Completion.Single_Result (+"alpha", +"Alpha item");
+   begin
+      for K in Shells.Shell_Kind loop
+         Assert
+           (Shells.Format_Output (K, Result) = Builtins.Backend (K).Format_Output (Result),
+            "The backend instance's formatted output must stay byte-identical");
+      end loop;
+   end Test_Builtin_Format_Output_Byte_Identical;
+
+   procedure Test_Builtin_Install_Paths_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.41
+      pragma Unreferenced (T);
+      Catalog  : Backend.Resolved_Install_Path;
+      Instance : Backend.Resolved_Install_Path;
+   begin
+      for K in Shells.Shell_Kind loop
+         Catalog := Install.Resolve_Install_Path (K, +"myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
+         Instance :=
+           Builtins.Backend (K).Resolve_Install_Path (+"myapp", +"/home/u", +"/xdg/data", +"/xdg/config");
+         Assert (Catalog.Status = Instance.Status, "The install status must stay byte-identical");
+         Assert (Catalog.Path = Instance.Path, "The install path must stay byte-identical");
+      end loop;
+   end Test_Builtin_Install_Paths_Byte_Identical;
+
+   procedure Test_Builtin_Listing_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.41
+      pragma Unreferenced (T);
+      App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
+      Kinds : constant array (1 .. 4) of Shells.Shell_Kind :=
+        (Shells.Bash, Shells.Zsh, Shells.Fish, Shells.Powershell);
+      Acc   : String_Type := Empty_String;
+   begin
+      Assert (Root.Shell_Backend_Count (App) = 4, "The default registry must list exactly the four built-ins");
+      for I in Kinds'Range loop
+         Assert
+           (Root.Shell_Backend_At (App, I).Name = Shells.Kind_Name (Kinds (I)),
+            "The default registry order must match the built-in catalog order");
+         if I /= Kinds'First then
+            Acc := Acc & To_String_Type (", ");
+         end if;
+         Acc := Acc & Root.Shell_Backend_At (App, I).Name;
+      end loop;
+      Assert
+        (Acc = Shells.Supported_Shell_Names,
+         "The registry listing must stay byte-identical to the catalog listing");
+   end Test_Builtin_Listing_Byte_Identical;
+
+   procedure Test_Builtin_Detection_Byte_Identical (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_20_shell.41
+      pragma Unreferenced (T);
+      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Ignored : Registry.Result_Type;
+      Bindings : Detect.Env_Binding_Array (1 .. 1);
+      Detection : Detect.Shell_Detection;
+   begin
+
+      for K in Shells.Shell_Kind loop
+         if Shells.Version_Env_Vars (K)'Length > 0 then
+            Bindings (1) := Detect.Env_Binding'(Name => Shells.Version_Env_Vars (K) (1), Value => +"5.9");
+         elsif Shells.Edition_Env_Vars (K)'Length > 0 then
+            Bindings (1) := Detect.Env_Binding'(Name => Shells.Edition_Env_Vars (K) (1), Value => +"Core");
+         else
+            Bindings (1) := Detect.Env_Binding'(Name => +"ACLIDA_NONE", Value => Empty_String);
+         end if;
+
+         Detection := Detect_With (Reg, Bindings);
+         Assert
+           (Detection.Status = Detect.Detected,
+            "The catalog probe must still identify " & To_Latin_1 (Shells.Kind_Name (K)));
+         Assert
+           (Detection.Backend = Builtins.Backend (K),
+            "The detected backend must be the byte-identical catalog instance");
+      end loop;
+   end Test_Builtin_Detection_Byte_Identical;
+
+   function Suite return AUnit.Test_Suites.Access_Test_Suite is
+      use AUnit.Test_Suites;
+      Result : constant Access_Test_Suite := New_Suite;
+   begin
+      Result.Add_Test (new Shell_Backend_Test_Case);
+      return Result;
+   end Suite;
+
+end Aclida_Shell_Backend_Tests;
