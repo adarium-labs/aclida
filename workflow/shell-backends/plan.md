@@ -4,7 +4,7 @@ Branch `track2/shell-backends` from `track2/w2-integration` `0a66e1f` (W3 + R2 +
 integrated, full gate green). All tasks run in this worktree
 (`~/.paseo/worktrees/17iq30tk/track2-shell-backends`, workspace `wks_ab7a2c1a75a46da2`).
 
-- [ ] architecture — in-progress
+- [x] architecture — worker-passed
 - [ ] llr — todo
 - [ ] plan — todo
 - [ ] ads — todo

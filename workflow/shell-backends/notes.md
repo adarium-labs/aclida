@@ -37,5 +37,6 @@ ADR-0037 (per-root configuration, no process-global mutable state), ADR-0015 (ca
 
 ## Workflow
 
-tech_spec_path: docs/tech-specs/shell-backends.md (to be written by the architecture task)
+tech_spec_path: docs/tech-specs/shell-backends.md
+adr: docs/adr/0038-application-registered-shell-backends.md (Proposed)
 Sub-agents: codeur-pi (Pi + DeepSeek V4.1 Flash, A42); reviewer Terra.
