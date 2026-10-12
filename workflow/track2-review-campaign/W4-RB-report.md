@@ -392,3 +392,122 @@ not an enforcement claim.
 `gmake signoff` / `requirements/signoffs.yaml` untouched; no merge, rebase or
 push.
 
+---
+
+# Follow-up (A72)
+
+Third attempt, addressing `W4-RB-rereview2.md` under human decision A72.
+Commit **`bb05550`**.
+
+## F1 — the drift check is now allowlisted and fails closed
+
+**Change.** `tools/check_tracer_solution.py` no longer treats `origin: system`
+as a blanket exemption. `tools/tracer_system_deps.txt` (new, committed next to
+the checker) lists the **names only** of the system-origin crates the solution
+is allowed to contain — `libgmp` and `make`, whose versions are host-detected
+and legitimately differ between macOS and Linux. The comparison now:
+
+* rejects any `origin: system` crate that is **not** in that list;
+* rejects a listed system crate constrained to anything other than `*`;
+* keeps rejecting a non-`system` crate that is not `=`-pinned at the solved
+  version, and a pin absent from the solution.
+
+The checker also gained `--solve-capture FILE` (read a captured
+`alr with --solve` output instead of running it) and `--system-deps FILE`, so
+the negative can be simulated without a real solver run.
+
+**Negative run — an unlisted system dependency is drift** (real solve captured,
+then a `frobnicator=1.2.3 (origin: system)` line doctored into the solution):
+
+```console
+$ (cd engine/ada_tracer && alr -n with --solve) > /tmp/solve-capture.txt
+$ sed '/Dependencies (solution):/a\   frobnicator=1.2.3 (origin: system)' \
+    /tmp/solve-capture.txt > /tmp/solve-doctored.txt
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-doctored.txt
+check_tracer_solution: tracer solution has drifted from the manifest pins:
+  - frobnicator: solved from the system but not in the allowlist (tools/tracer_system_deps.txt) — add it there (and pin it "*") if the host provides it
+EXIT=1
+```
+
+**Positive run — the real solution (both system crates allowlisted):**
+
+```console
+$ python3 tools/check_tracer_solution.py
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+$ gmake build-tracer        # runs the check first, then builds
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+Success: Build finished successfully in 2.47 seconds.   EXIT=0
+```
+
+## F2 — `coverage-baseline-update` only resets on `RESET=1` exactly
+
+**Change.** `Makefile` `coverage-baseline-update` now guards the variable
+before running the update, and passes `--allow-regressions` only when
+`$(filter 1,$(RESET))` matches:
+
+```make
+coverage-baseline-update: ## Refresh tools/coverage_baseline.json (improvements only; RESET=1 to reset)
+	if [ -n "$(RESET)" ] && [ "$(RESET)" != "1" ]; then
+	  echo "coverage-baseline-update: RESET must be unset or exactly 1 (got '$(RESET)')" >&2
+	  exit 2
+	fi
+	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" \
+	    --baseline "$(COVERAGE_BASELINE)" --update-baseline \
+	    $(if $(filter 1,$(RESET)),--allow-regressions) \
+	    $(foreach root,$(COVERAGE_LIB_ROOTS),--library-root "$(root)")
+```
+
+**Negative runs — `RESET=0` and `RESET=yes` both refuse a regressed baseline**
+(the report `/tmp/cov-drop` is 81.06% against the committed 81.45%; the real
+baseline was not touched — `COVERAGE_BASELINE` points at a copy):
+
+```console
+$ gmake coverage-baseline-update RESET=0 COVERAGE_XML=/tmp/cov-drop COVERAGE_BASELINE=/tmp/baseline-a72.json
+coverage-baseline-update: RESET must be unset or exactly 1 (got '0')
+gmake: *** [Makefile:391: coverage-baseline-update] Error 2
+EXIT=2
+
+$ gmake coverage-baseline-update RESET=yes COVERAGE_XML=/tmp/cov-drop COVERAGE_BASELINE=/tmp/baseline-a72.json
+coverage-baseline-update: RESET must be unset or exactly 1 (got 'yes')
+gmake: *** [Makefile:391: coverage-baseline-update] Error 2
+EXIT=2
+```
+
+Unset `RESET` still reaches the checker, which refuses the regression on its own:
+
+```console
+$ gmake coverage-baseline-update COVERAGE_XML=/tmp/cov-drop COVERAGE_BASELINE=/tmp/baseline-a72.json
+coverage baseline update refused: /tmp/baseline-a72.json would get worse
+  - overall coverage dropped: 81.06% < baseline 81.45% (fully covered 21060/25980)
+re-run with RESET=1 (or --allow-regressions) to reset the baseline explicitly, accepting the regression as the new floor
+EXIT=2
+```
+
+**Positive run — `RESET=1` explicitly resets:**
+
+```console
+$ gmake coverage-baseline-update RESET=1 COVERAGE_XML=/tmp/cov-drop COVERAGE_BASELINE=/tmp/baseline-a72.json
+coverage baseline written: /tmp/baseline-a72.json — overall 81.06% fully covered, 90 files with non-exempted violations
+EXIT=0
+```
+
+## GATE (A72)
+
+| # | Command | Raw result |
+|---|---------|-----------|
+| 1 | `gmake check-tracer-solution` | **exit 0**; unlisted-system capture **exit 1** (verbatim above) |
+| 1 | `gmake build-tracer` | **exit 0** (runs the check first) |
+| 2 | `gmake check-coverage` | **exit 0** — `172 expected sources all measured; overall 81.45% ... at or above the baseline 81.45%` |
+| 2 | `gmake test` | **exit 0** — 6 suites, 2163/311/182/87/90/28, 0 failures/errors |
+| 2 | `gmake format` + Ada diff | **exit 0**, diff clean |
+| 2 | `gmake validate-reqs` | **exit 0** — 0 violations, trace 0 errors |
+| 2 | `coverage-baseline-update` | `RESET=0` and `RESET=yes` refuse (**exit 2**); unset refuses (**exit 2**); `RESET=1` resets (**exit 0**) |
+
+`gmake signoff` / `requirements/signoffs.yaml` untouched; no merge, rebase or
+push.
+
+**Remains untested:** the Linux (Ubuntu) solver run under the pins, as before;
+the A72 negatives use a captured solver output and a tampered report rather than
+a real Ubuntu solve / real coverage regression.
+
