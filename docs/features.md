@@ -251,9 +251,38 @@
 | **Allow empty env values** — opt-in to treat empty env var as a valid value. | Implemented | `FUNC-SHELL-002-F`, `Set_Allow_Empty_Env` |
 | **Standalone environment variables** — typed env entities independent of CLI options (`Environment_Variable` root type). | Implemented | `FUNC-ENV-002`, `Add_Environment_Variable`, `Get_Env_Entity_Count` |
 | **Command-scoped standalone environment variables** — declare an entity on a sub-command; read, defaulted, validated and documented on that command and its descendants (`Inheritable => False`: the command only). | Implemented | `FUNC-ENV-014`, ADR-0032, `Add_Environment_Variable (Root, Command_Id, Var, Inheritable)` |
-| **Project-wide defaults & constants** — terminal width, indent, option width, error templates, suggestion thresholds, exit codes. | Implemented | `FUNC-CONF-001..052`, `Aclida.Defaults` |
-| **Runtime default override** — function pointers in `Aclida.Defaults.Config` allow overriding string defaults at runtime. | Implemented | `FUNC-CONF-*`, `Aclida.Defaults.Config` |
+| **Project-wide defaults & constants** — terminal width, exit codes, and the framework default constants that seed the per-root records. | Implemented | `FUNC-CONF-001..052`, `Aclida.Defaults` |
+| **Per-root help layout, help styles and suggestion policy** — `Set_Help_Layout` / `Set_Help_Styles` / `Set_Suggestion_Policy` on `Root_Command`, snapshotted into the Help IR; framework wording replaced through the translation seam and `Compose_Identity`. | Implemented | `FUNC-CONF-*`, ADR-0037, `Aclida.CLI.Help`, `Aclida.CLI.Suggestions`, `Aclida.CLI.I18n` |
 | **Alire-generated compile-time bounds** — `Aclida_Cli_Config` capacity limits. | Implemented | `FUNC-CONF-*`, `Aclida_Cli_Config` |
+
+### Migration notes (config-v2)
+
+> **config-v2 (pre-release, breaking).** `Aclida.Defaults.Config`,
+> `Defaults_Configuration`, `String_Default_Func`, `Defaults_Category` and the
+> `*_Default` string functions are removed.
+> * *Help titles, usage prefix/tags, annotation labels, built-in flag
+>   descriptions, error texts* → install a translation function
+>   (`Root.Set_Translation_Function`) that maps the published msgid (see the
+>   i18n message inventory) to your text and delegates everything else to
+>   `Aclida.CLI.I18n.Compose_Identity`.
+> * *`Config.Indent` / `Definition_List_Gap` / `Width_Cap_Percent`* →
+>   `Root.Set_Help_Layout (App, (Indent => …, Column_Gap => …, Left_Column_Cap_Percent => …))`.
+> * *`Config.Max_Levenshtein_Distance` / `Max_Suggestions`* →
+>   `Root.Set_Suggestion_Policy (App, (Max_Distance => …, Max_Count => …))`.
+> * *`Config.Terminal_Width`* → `Aclida.Defaults.Terminal_Width`.
+> * *`Config.Max_String_Length`* → Alire configuration variable
+>   `aclida_cli.Max_Suggestion_Input_Length`.
+> * *`Aclida.Defaults.Help_Styles` / `Help_Styles_Configuration` /
+>   `Default_Help_Styles`* → `Aclida.CLI.Help.Help_Styles` /
+>   `Aclida.CLI.Help.Default_Help_Styles`, set per application with
+>   `Root.Set_Help_Styles (App, Styles)`. The error fields (`Error_Message`,
+>   `Argument_Name`, `Suggestion_Valid`) → `Aclida.CLI.Errors.Error_Styles`,
+>   passed to `Format_Error_Color (Error, Styles)`. `Error_Hint`,
+>   `Suggestion_Invalid`, `Example_Code`, `Hyperlink` → no replacement; they
+>   were never read (styled examples: a section renderer, ADR-0036).
+> * *`Option_Width`, `Max_Error_Length`, `Max_Substitutions`,
+>   `Max_Completion_Items`, `Builtin_Help_Long`, `Builtin_Version_Long`* → no
+>   replacement; they never had an effect.
 
 ---
 
@@ -335,7 +364,7 @@ The `libs/cli/examples/` directory demonstrates most of the above features:
 | `git_like_app` | Deep command hierarchies, positional args, global flags. |
 | `package_manager_app` | Global + subcommand options, JSON output. |
 | `completion_demo` | `Value_Hint`, `Completion_Provider`, shell completion. |
-| `defaults_demo` | `Aclida.Defaults`, runtime config, compile-time bounds. |
+| `defaults_demo` | `Aclida.Defaults`, per-root layout and suggestion policy, translation callback, compile-time bounds. |
 | `env_vars`, `env_mapping` | Environment variable binding. |
 | `value-provider-dotenv` | Pluggable value providers, `.env` backend, redaction. |
 | `prerequisites` | Declarative command prerequisites. |

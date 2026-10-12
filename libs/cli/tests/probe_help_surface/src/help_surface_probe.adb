@@ -89,6 +89,8 @@ begin
    Check ("Annotation_List", Annotations_Max'Size / 8);
    Check ("Annotation_List_32", Annotations_Config'Size / 8);
    Check ("Example_Entry", Help.Example_Entry'Size / 8);
+   Check ("help_layout", Help.Help_Layout'Size / 8);
+   Check ("help_styles", Help.Help_Styles'Size / 8);
    Check ("Terminal_Buffer", Term.Terminal_Buffer'Size / 8);
    Check ("Definition_Entry_Worst", (Help.Definition_Entry'Size - Annotations_Max'Size + Annotations_Config'Size) / 8);
 

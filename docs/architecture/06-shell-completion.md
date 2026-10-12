@@ -137,7 +137,9 @@ end record;
 The full return value from the completion engine.
 
 ```ada
-Max_Completion_Items : constant := 256;
+--  No item cap: the vector is unbounded and shells page their own candidate
+--  lists.  The former Max_Completion_Items constant was never used; config-v2
+--  (ADR-0037, accepted) deletes it.
 
 package Completion_Item_Vectors is new
   SPARK.Containers.Formal.Unbounded_Vectors

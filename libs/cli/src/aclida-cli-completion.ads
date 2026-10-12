@@ -23,6 +23,8 @@
 --
 --  The shell-agnostic completion engine is in Aclida.CLI.Completion.Engine.
 --  Shell-specific backends are in Aclida.CLI.Completion.Shells and children.
+--  The framework applies no limit on the number of dynamic candidates
+--  (llr_19_config.9).
 --
 --  Requirements Coverage:
 --    - FUNC-SHELL-006: Custom completion providers @relation(FUNC-SHELL-006)
@@ -39,7 +41,6 @@
 
 with Ada.Containers;
 with SPARK.Containers.Formal.Unbounded_Vectors;
-with Aclida.Defaults;
 with String_Types; use String_Types;
 
 package Aclida.CLI.Completion is
@@ -113,8 +114,9 @@ package Aclida.CLI.Completion is
    --  Completion Item Vector
    ---------------------------------------------------------------------------
 
-   --  Maximum number of completion candidates returned in one result
-   Max_Completion_Items : constant Natural := Aclida.Defaults.Config.Max_Completion_Items;
+   --  The framework applies no limit on the number of candidates a result
+   --  carries: a dynamic provider's candidates are all included
+   --  (llr_19_config.9).
 
    package Completion_Item_Vectors is new
      SPARK.Containers.Formal.Unbounded_Vectors

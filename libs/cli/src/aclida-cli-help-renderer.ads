@@ -36,6 +36,13 @@
 --    lifted with Plain (tech-spec §5.5); no span is added until the ADR-0019
 --    renderer migration lands.
 --
+--    Layout, palette and capabilities come from the document
+--    (Aclida.CLI.Help.Layout_Of / Styles_Of and the IR capabilities
+--    snapshot; llr_19_config.3 / .13, plan P3/P10): the renderer takes one
+--    private Rendering_Context from the document instead of hard-coded
+--    indent / gap / cap values, a fresh capability read or a process-global
+--    palette.
+--
 --    Root is optional (null = use only default rendering; no override dispatch).
 --    This allows tests to call Render without a live Root_Command.
 --

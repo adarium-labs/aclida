@@ -174,12 +174,12 @@ description:
     verification: test
     implemented_by:
       - Aclida.CLI.Help.Builder
-      - Aclida.Defaults
     meta:
       legacy: [REQ-TOPIC-006]
       priority: must
       status: implemented
       legacy_parent: [REQ-TOPIC-001]
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the `Topics:` title is the builder's literal msgid (llr_19_config.5) instead of Config.Title_Topics, so Aclida.Defaults no longer implements this statement; behavior unchanged."
   7:
     text: |-
       When a user invokes `app help <topic>` or `app <parent> help <topic>`, the

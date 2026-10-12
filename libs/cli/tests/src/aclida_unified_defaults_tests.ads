@@ -8,13 +8,20 @@
 --  Package: Aclida_Unified_Defaults_Tests
 --
 --  Purpose:
---    Verify the unified Aclida.Defaults public interface.
+--    Verify the unified Aclida.Defaults public interface after the
+--    config-v2 rework: the framework-level constants, the one process-wide
+--    Terminal_Width setting, the resolver and the built-in exit codes.
 --
 --  Responsibilities:
---    * Verify numeric default constants
---    * Verify expression-function string defaults
---    * Verify runtime Config initialization and mutation behavior
---    * Verify built-in exit-code constants
+--    * Verify the Help_Layout defaults and the Aclida.Defaults dimension
+--      constants (llr_19_config.3)
+--    * Verify the process-wide Terminal_Width setting and the resolver
+--      (llr_19_config.2 / .4)
+--    * Verify that a forced terminal width reaches the rendered help
+--      (llr_19_config.4)
+--    * Verify that no framework cap truncates dynamic completion candidates
+--      (llr_19_config.9)
+--    * Verify the built-in exit-code constants (llr_19_config.12)
 --
 --  SPARK Status: Off, test code
 
@@ -26,31 +33,26 @@ package Aclida_Unified_Defaults_Tests is
    --  Test fixture for unified defaults tests.
    type Defaults_Test is new AUnit.Test_Fixtures.Test_Fixture with null record;
 
-   --  Verifies help layout constants. @relation(FUNC-CONF-010)
-   procedure Test_Help_Layout_Constants (T : in out Defaults_Test);
+   --  Verifies the Help_Layout constants and the default layout record,
+   --  plus the auto terminal-width default.
+   procedure Test_Default_Help_Layout_Values (T : in out Defaults_Test);
 
-   --  Verifies help string expression functions. @relation(FUNC-CONF-011) @relation(FUNC-CONF-012)
-   procedure Test_Help_String_Defaults (T : in out Defaults_Test);
+   --  Verifies that Terminal_Width starts at Default_Terminal_Width and that
+   --  the resolver always returns a positive width.
+   procedure Test_Terminal_Width_Variable_Default (T : in out Defaults_Test);
 
-   --  Verifies error-threshold constants. @relation(FUNC-CONF-021)
-   procedure Test_Error_Threshold_Constants (T : in out Defaults_Test);
+   --  Verifies the forced and auto modes of the resolver.
+   procedure Test_Resolved_Terminal_Width_Modes (T : in out Defaults_Test);
 
-   --  Verifies error string expression functions. @relation(FUNC-CONF-020)
-   procedure Test_Error_String_Defaults (T : in out Defaults_Test);
+   --  Verifies that a forced Terminal_Width drives Generate_Help's default
+   --  width argument.
+   procedure Test_Terminal_Width_Reaches_Help (T : in out Defaults_Test);
 
-   --  Verifies completion threshold constant. @relation(FUNC-CONF-030)
-   procedure Test_Completion_Defaults (T : in out Defaults_Test);
+   --  Verifies that a dynamic completion provider's candidates are all kept
+   --  (no framework-level cap).
+   procedure Test_Dynamic_Candidates_Not_Capped (T : in out Defaults_Test);
 
-   --  Verifies built-in command string defaults. @relation(FUNC-CONF-051)
-   procedure Test_Builtin_Command_Defaults (T : in out Defaults_Test);
-
-   --  Verifies Config is initialized from package defaults. @relation(FUNC-CONF-003)
-   procedure Test_Config_Default_Initialization (T : in out Defaults_Test);
-
-   --  Verifies string default function pointers can be overridden. @relation(FUNC-CONF-003)
-   procedure Test_Config_Function_Pointer_Override (T : in out Defaults_Test);
-
-   --  Verifies exit code constants. @relation(FUNC-CONF-052)
+   --  Verifies exit-code constants.
    procedure Test_Exit_Codes (T : in out Defaults_Test);
 
    --  Returns the unified defaults test suite.

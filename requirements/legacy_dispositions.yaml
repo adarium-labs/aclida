@@ -93,3 +93,38 @@ dispositions:
       object-oriented one was the ADR-0002 applicative-parser idea, retired
       on 2026-10-06 and never implemented; the framework offers the one
       declaration API.
+  # Track 2 config-v2 (2026-10-11): runtime-override requirements retired by
+  # ADR-0037 (decision A29, design gate workflow/config-v2/questions.md A1-A6).
+  # Their llr_19_config slots are kept, retired in place, as synthesized
+  # statements of the replacement contract (keys stay contiguous, nothing is
+  # renumbered).
+  - uid: FUNC-CONF-011
+    disposition: retired
+    target: "ADR-0037; llr_19_config.5"
+    reason: >-
+      Section titles, usage tags and the usage prefix are no longer run-time
+      String_Default_Func fields: two override paths for one text conflicted
+      (a Config override changed the msgid and silently broke translation).
+      They are fixed published msgids replaced only through the translation
+      function (A1, A3).
+  - uid: FUNC-CONF-012
+    disposition: retired
+    target: "ADR-0037; llr_19_config.6"
+    reason: >-
+      The annotation prefix and suffix fields were read only on the
+      translation-installed branch and made the msgid set run-time dependent;
+      the annotation templates become fixed literals (A1, A3).
+  - uid: FUNC-CONF-020
+    disposition: retired
+    target: "ADR-0037; llr_19_config.7"
+    reason: >-
+      The Msg_* error templates were never read: the error factories already
+      use the published msgids, replaceable through the translation function
+      (A1).
+  - uid: FUNC-CONF-030
+    disposition: retired
+    target: "ADR-0037; llr_19_config.9"
+    reason: >-
+      Max_Completion_Items was frozen at elaboration and never used;
+      completion results are unbounded, no surveyed framework caps candidates
+      and the shells page them (A5).

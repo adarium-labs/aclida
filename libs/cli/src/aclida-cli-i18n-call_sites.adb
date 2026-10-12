@@ -41,8 +41,8 @@ package body Aclida.CLI.I18n.Call_Sites is
       return Tr_Template_ST (To_String_Type (Msgid), Ctxt, Params, Default);
    end Tr_Template;
 
-   --  String_Type-msgid variant: templates composed at run time from
-   --  String_Type fragments (e.g. active Aclida.Defaults.Config values).
+   --  String_Type-msgid variant: templates carried as String_Type
+   --  fragments (e.g. the IR-carried pass-through sites).
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    function Tr_Template_ST
      (Msgid : String_Type; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type is

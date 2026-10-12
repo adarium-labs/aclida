@@ -74,6 +74,7 @@
 with Aclida.CLI.Command;
 with Aclida.Defaults;
 with Aclida.CLI.Commands.Root_Command;
+private with Termicap.Capabilities;
 
 package Aclida.CLI.Help.Builder
   with SPARK_Mode
@@ -102,6 +103,12 @@ is
    --  `not null` access parameter below is expressible; the body calls the
    --  Root_Command accessors.
    --
+   --  The builder copies the root's help layout and palette and the current
+   --  terminal capabilities into the document before building any section
+   --  (llr_19_config.3 / .13, plan P9), so a custom section renderer lays out
+   --  and styles like the default renderer and a setting changed afterwards
+   --  does not affect the document.
+   --
    --  @param Root_Cmd   The root command (section customization + metadata)
    --  @param Command_Id The command to build help for
    --  @param Path       The full command path (for usage line)
@@ -126,6 +133,32 @@ is
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-020) @relation(FUNC-HELP-021)
 
 private
+
+   ---------------------------------------------------------------------------
+   --  Build_Help_Document_With_Capabilities
+   --
+   --  Parameterised implementation of Build_Help_Document: the same build,
+   --  with the terminal capabilities supplied explicitly (plan P3).  The
+   --  public procedure calls it with Termicap.Capabilities.Get; the
+   --  test-project seam calls it with a colour-capable snapshot.  It is not a
+   --  test hook: it is the implementation core.
+   --
+   --  @param Root_Cmd   The root command (section customization + metadata)
+   --  @param Command_Id The command to build help for
+   --  @param Path       The full command path (for usage line)
+   --  @param Width      Target rendering width
+   --  @param Caps       The terminal capabilities to snapshot and style with
+   --  @param Document   The object to fill (cleared first)
+   ---------------------------------------------------------------------------
+
+   procedure Build_Help_Document_With_Capabilities
+     (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path;
+      Width      : Positive;
+      Caps       : Termicap.Capabilities.Terminal_Capabilities;
+      Document   : in out Aclida.CLI.Help.Help_Document)
+   with SPARK_Mode => Off, Post => Aclida.CLI.Help.Is_Built (Document);
 
    --  Internal test seam (Track 2 A19 option A / W2RH-R3).  Not advertised
    --  user API: reachable only from the test suite through

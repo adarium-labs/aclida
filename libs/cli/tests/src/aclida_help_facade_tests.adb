@@ -29,7 +29,6 @@ with Aclida.CLI.Help.Layout;
 with Aclida.CLI.Help.Renderer;
 with Aclida.CLI.Help.Test_Seam;
 with Aclida.CLI.Types.Constrained.Strings;
-with Aclida.Defaults;
 with Aclida.Style;
 with Aclida.Terminal;
 with Termicap.Capabilities;
@@ -117,10 +116,10 @@ package body Aclida_Help_Facade_Tests is
    function Styled_Header_Renderer
      (Document : Help.Help_Document; Section : Help.Section_Index) return Term.Terminal_Buffer
    is
-      pragma Unreferenced (Document, Section);
+      pragma Unreferenced (Section);
    begin
       return
-        Term.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("STYLED"))
+        Term.Styled (Help.Styles_Of (Document).Section_Header, To_String_Type ("STYLED"))
         & Term.Plain (To_String_Type (String'(1 => ASCII.LF)));
    end Styled_Header_Renderer;
 
@@ -785,7 +784,7 @@ package body Aclida_Help_Facade_Tests is
       R        : constant Root.Root_Command_Access := Make_Facade_Root;
       Caps     : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
       Buf      : constant Term.Terminal_Buffer :=
-        Term.Styled (Aclida.Defaults.Help_Styles.Section_Header, To_String_Type ("STYLED"))
+        Term.Styled (Help.Default_Help_Styles.Section_Header, To_String_Type ("STYLED"))
         & Term.Plain (To_String_Type (String'(1 => ASCII.LF)));
       Expected : constant String_Type :=
         Term.Render_To_String_Type (Buf, Caps, Term.Resolve_Background_Mode (Buf, Caps));
@@ -999,6 +998,8 @@ package body Aclida_Help_Facade_Tests is
       Assert (Help.Annotation'Size / 8 <= 8192, "Annotation at most 8 KiB");
       Assert (Annotations_Max'Size / 8 <= 8192, "Annotation_List at maximum config at most 8 KiB");
       Assert (Help.Example_Entry'Size / 8 <= 8192, "Example_Entry at most 8 KiB");
+      Assert (Help.Help_Layout'Size / 8 <= 8192, "Help_Layout at most 8 KiB");
+      Assert (Help.Help_Styles'Size / 8 <= 8192, "Help_Styles at most 8 KiB");
       Assert (Term.Terminal_Buffer'Size / 8 <= 8192, "Terminal_Buffer at most 8 KiB");
       Assert (Annotations_Config'Size / 8 <= 8192, "Annotation_List at the probe config at most 8 KiB");
       Assert

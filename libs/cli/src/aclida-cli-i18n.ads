@@ -160,6 +160,28 @@ package Aclida.CLI.I18n is
    --  cycle.  @relation(FUNC-I18N-003)
    type Translation_Func is access function (Request : Translation_Request) return String_Type;
 
+   --  Identity composition for a translation callback that overrides only
+   --  some msgids and delegates every other request to it (llr_16_i18n.7).
+   --
+   --  Selects Request.Msgid, or for a Message_Plural request Request.Msgid
+   --  when Request.N = 1 and Request.Msgid_Plural otherwise, and returns it
+   --  with every `{k}` token whose decimal index k is less than
+   --  Request.Param_Count replaced by Request.Params (k + 1) and every other
+   --  character — an out-of-range or malformed token included — copied
+   --  verbatim.  Total, with no precondition: if the composed result would
+   --  exceed the representational length limit of String_Type, the selected
+   --  template is returned unchanged (a defined, non-raising fallback).
+   --
+   --  @param Request The message to compose (Msgid or plural pick + params)
+   --  @return The selected template with in-range {k} tokens substituted
+   function Compose_Identity (Request : Translation_Request) return String_Type
+   with
+     SPARK_Mode => On,
+     --@covers llr_16_i18n.7
+     Post       =>
+       (if Request.Param_Count = 0 and then Request.Kind /= Message_Plural
+        then Length (Compose_Identity'Result) = Length (Request.Msgid));
+
    ---------------------------------------------------------------------------
    --  Translated Text  @relation(FUNC-DIAG-001)
    ---------------------------------------------------------------------------
@@ -281,5 +303,42 @@ package Aclida.CLI.I18n is
    --  @relation(FUNC-I18N-002)
    function Detect_Locale return String_Type
    with SPARK_Mode => Off;
+
+private
+
+   ---------------------------------------------------------------------------
+   --  Token Scan
+   --
+   --  Private scanning core of Compose_Identity: recognizes a `{` + one or
+   --  two decimal digits + `}` token at First.  Anything else sets
+   --  Found = False, and the caller copies the `{` verbatim.
+   ---------------------------------------------------------------------------
+
+   type Token_Scan is record
+      Found : Boolean := False;
+      Last  : Natural := 0;   --  index of the closing '}'
+      Index : Natural := 0;   --  decimal k, < 100
+   end record;
+
+   --  Scan a token starting at Text (First).
+   --
+   --  Pre: First is in Text'Range and Text (First) = '{'.
+   --  Post: when Found, Last is an in-range index after First and Index is
+   --  below 100 (at most two digits rule out overflow by construction).
+   --
+   --  @param Text  The template being scanned
+   --  @param First The index of the opening '{'
+   --  @return The scan result
+   function Scan_Token (Text : Wide_Wide_String; First : Positive) return Token_Scan
+   with
+     SPARK_Mode => On,
+     Pre        => First in Text'Range and then Text (First) = '{',
+     --@covers llr_16_i18n.7
+     Post       =>
+       (if Scan_Token'Result.Found
+        then
+          Scan_Token'Result.Last in Text'Range
+          and then Scan_Token'Result.Last > First
+          and then Scan_Token'Result.Index < 100);
 
 end Aclida.CLI.I18n;

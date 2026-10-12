@@ -1,6 +1,7 @@
 --  Defaults Demo Example Project
 --
---  Demonstrates project-wide configuration constants from Aclida.Defaults.
+--  Demonstrates the framework default constants, the per-root help layout
+--  and suggestion policy, and the i18n text-override seam.
 
 with "../../aclida_cli.gpr";
 

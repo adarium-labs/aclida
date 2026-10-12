@@ -11,6 +11,8 @@
 --  Append_Group_Entry.
 
 with Ada.Unchecked_Deallocation;
+with Aclida.CLI.Command;
+with Aclida.CLI.Help.Renderer;
 
 package body Aclida.CLI.Help.Builder.Test_Seam
   with SPARK_Mode => Off
@@ -68,5 +70,50 @@ is
    begin
       return Aclida.CLI.Help.Builder.Live_Builder_Allocations;
    end Live_Builder_Allocation_Count;
+
+   ---------------------------------------------------------------------------
+   --  Build + render with explicit terminal capabilities (plan P3)
+   ---------------------------------------------------------------------------
+
+   function Generate_Help_With_Capabilities
+     (Root_Cmd : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+      Width    : Positive;
+      Caps     : Termicap.Capabilities.Terminal_Capabilities) return String_Type
+   is
+      Document : Aclida.CLI.Help.Help_Document;
+      Result   : String_Type;
+   begin
+      begin
+         Build_Help_Document_With_Capabilities
+           (Root_Cmd   => Root_Cmd,
+            Command_Id => Aclida.CLI.Commands.Root_Command.Get_Command_Id (Root_Cmd),
+            Path       => Aclida.CLI.Command.Path_Vectors.Empty_Vector (Aclida.CLI.Command.Max_Path_Depth),
+            Width      => Width,
+            Caps       => Caps,
+            Document   => Document);
+         Result := Aclida.CLI.Help.Renderer.Render (Document, Root_Cmd);
+      exception
+         when others =>
+            Aclida.CLI.Help.Free (Document);
+            raise;
+      end;
+      Aclida.CLI.Help.Free (Document);
+      return Result;
+   end Generate_Help_With_Capabilities;
+
+   procedure Build_With_Capabilities
+     (Root_Cmd : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+      Width    : Positive;
+      Caps     : Termicap.Capabilities.Terminal_Capabilities;
+      Document : in out Aclida.CLI.Help.Help_Document) is
+   begin
+      Build_Help_Document_With_Capabilities
+        (Root_Cmd   => Root_Cmd,
+         Command_Id => Aclida.CLI.Commands.Root_Command.Get_Command_Id (Root_Cmd),
+         Path       => Aclida.CLI.Command.Path_Vectors.Empty_Vector (Aclida.CLI.Command.Max_Path_Depth),
+         Width      => Width,
+         Caps       => Caps,
+         Document   => Document);
+   end Build_With_Capabilities;
 
 end Aclida.CLI.Help.Builder.Test_Seam;

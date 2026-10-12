@@ -225,6 +225,9 @@ Aclida
     ├── Aclida.CLI.Commands
     │   └── Aclida.CLI.Commands.Root_Command  # Entry point (ADR-0013)
     │       # New_Root_Command, Run(), built-in help/version
+    │       # config-v2 (ADR-0037): owns the per-root Help_Layout, Help_Styles and
+    │       # Suggestion_Policy; replaces the process-globals Aclida.Defaults.Config
+    │       # and Aclida.Defaults.Help_Styles (only Defaults.Terminal_Width stays global)
     │
     ├── Aclida.CLI.Context           # Execution context for handlers
     │   # Parsed arguments, options, flags, metadata
@@ -246,6 +249,8 @@ Aclida
     ├── Aclida.CLI.Help              # Help pipeline (produces the help IR); v2 (ADR-0036): the
     │   │                              # pull facade (Section_Index, Kind_Of, Title_Of, Group_Count, Entry_At, …)
     │   │                              # over the owning handle; the IR records become private
+    │   │                              # config-v2: Help_Layout + Help_Styles records, snapshotted into the
+    │   │                              # document at build, read via Layout_Of / Styles_Of
     │   ├── Aclida.CLI.Help.Builder    # Command IR -> help IR (owns the heap document)
     │   ├── Aclida.CLI.Help.Renderer   # Help IR -> plain text; v2: Render_Section (default rendering of one section)
     │   ├── Aclida.CLI.Help.Layout     # Layout primitives (measure, wrap, pad); v2: String_Type primitives only
@@ -255,6 +260,7 @@ Aclida
     │                                  # Help.Builder.Test_Seam: same, for the overflow-routing tests (v2: routing fixture)
     │
     ├── Aclida.CLI.Errors            # CLI-specific error types
+    │   # config-v2: Error_Styles palette, explicit parameter of Format_Error_Color
     │
     └── Aclida.CLI.Types             # Type system (ADR-0009)
         └── Aclida.CLI.Types.Constrained

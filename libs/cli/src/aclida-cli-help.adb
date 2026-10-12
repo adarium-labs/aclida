@@ -16,10 +16,7 @@
 --  @relation(FUNC-HELP-005)
 
 with Aclida.CLI.I18n.Call_Sites;
-with Aclida.Defaults;
-with Aclida.Style;
 with Ada.Unchecked_Deallocation;
-with Termicap.Capabilities;
 
 package body Aclida.CLI.Help
   with SPARK_Mode
@@ -98,6 +95,21 @@ is
    begin
       return Document.IR.App_Name;
    end Application_Name;
+
+   function Layout_Of (Document : Help_Document) return Help_Layout is
+   begin
+      return Document.IR.Layout;
+   end Layout_Of;
+
+   function Styles_Of (Document : Help_Document) return Help_Styles is
+   begin
+      return Document.IR.Styles;
+   end Styles_Of;
+
+   function Context_Of (Document : Help_Document) return Rendering_Context is
+   begin
+      return (Layout => Document.IR.Layout, Styles => Document.IR.Styles, Caps => Document.IR.Caps);
+   end Context_Of;
 
    function Kind_Of (Document : Help_Document; Section : Section_Index) return Section_Kind is
       Sec : constant not null access constant Help_Section :=
@@ -385,6 +397,29 @@ is
    end Make_Example;
 
    ---------------------------------------------------------------------------
+   --  Default Help Styles
+   ---------------------------------------------------------------------------
+
+   function Default_Help_Styles return Help_Styles is
+      use Aclida.Style;
+   begin
+      return
+        (Section_Header        => With_Bold (Default_Style),
+         Usage_Prefix          => With_Bold (Default_Style),
+         Literal               => With_Bold (With_Foreground (Default_Style, Bright_Blue)),
+         Placeholder           => With_Foreground (Default_Style, Bright_Magenta),
+         Placeholder_Delimiter => With_Foreground (Default_Style, Bright_Yellow),
+         Command_Name          => With_Bold (With_Foreground (Default_Style, Bright_Blue)),
+         Required_Marker       => With_Bold (With_Foreground (Default_Style, Yellow)),
+         Default_Annotation    => With_Attribute (Default_Style, Dim),
+         Allowed_Annotation    => With_Attribute (Default_Style, Dim),
+         Env_Annotation        => With_Attribute (Default_Style, Dim),
+         Deprecated_Annotation => With_Bold (With_Foreground (Default_Style, Yellow)),
+         Number_Value          => With_Foreground (Default_Style, Yellow),
+         String_Value          => With_Foreground (Default_Style, Green));
+   end Default_Help_Styles;
+
+   ---------------------------------------------------------------------------
    --  Arity Description
    ---------------------------------------------------------------------------
 
@@ -396,8 +431,27 @@ is
    --  identity keeps today's 'Image composition byte-for-byte (leading
    --  space), while the callback receives trimmed decimal params
    --  (documented asymmetry, tech-spec section 4.6.D).
-   function Get_Arity_Description (Arity : Ari.Arity) return String_Type with SPARK_Mode => Off is
-      Caps : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+   function Get_Arity_Description
+     (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type := Default_Help_Styles.Required_Marker)
+      return String_Type
+   is
+      --  Both calls below are SPARK-restricted: Termicap.Capabilities.Get
+      --  and the Side_Effects function Arity_Description may only be called
+      --  as the right-hand side of an assignment (SPARK RM 6.1.11), never as
+      --  an actual parameter or in a return expression.
+      Caps   : Termicap.Capabilities.Terminal_Capabilities;
+      Result : String_Type;
+   begin
+      Caps := Termicap.Capabilities.Get;
+      Result := Arity_Description (Arity, Required_Marker, Caps);
+      return Result;
+   end Get_Arity_Description;
+
+   function Arity_Description
+     (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type; Caps : Termicap.Capabilities.Terminal_Capabilities)
+      return String_Type
+   with SPARK_Mode => Off
+   is
 
       --  Decimal image without the leading space 'Image adds (the callback
       --  path receives trimmed decimals, tech-spec section 4.6.D).
@@ -424,9 +478,7 @@ is
             if Arity.Exact_Count = 1 then
                return
                  Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Required_Marker,
-                    I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"),
-                    Caps);
+                   (Required_Marker, I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"), Caps);
             else
                return
                  I18n_Calls.Tr_Template
@@ -477,9 +529,7 @@ is
             elsif Arity.Range_Min = 1 and then Arity.Range_Max = 1 then
                return
                  Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Required_Marker,
-                    I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"),
-                    Caps);
+                   (Required_Marker, I18n_Calls.Tr (To_String_Type ("(required)"), "annotation"), Caps);
             else
                return
                  I18n_Calls.Tr_Template
@@ -494,7 +544,7 @@ is
                       & To_String_Type (" values)"));
             end if;
       end case;
-   end Get_Arity_Description;
+   end Arity_Description;
 
    --  @relation(FUNC-HELP-005) @relation(FUNC-PARSE-024) @relation(FUNC-PARSE-026)
    --  Option arity annotation: the arity is the value count of ONE

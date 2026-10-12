@@ -97,6 +97,7 @@ with Aclida.CLI.I18n;
 with Aclida.CLI.Occurrences;
 with Aclida.CLI.Validation.Typed_Rules;
 with Aclida.CLI.Shortcuts;
+with Aclida.CLI.Suggestions;
 with Aclida.CLI.Value_Providers;
 with Aclida.CLI.Validation;
 with Aclida.Containers.String_Vectors;
@@ -143,6 +144,10 @@ package Aclida.CLI.Commands.Root_Command is
    --    - --version / -V flag: Display version and exit
    --
    --  Both flags use No_Negation => True and Hide_Default_Value => True.
+   --
+   --  The new root's help layout is Aclida.CLI.Help.Default_Help_Layout, its
+   --  help palette Aclida.CLI.Help.Default_Help_Styles and its suggestion
+   --  policy Aclida.CLI.Suggestions.Default_Suggestion_Policy.
    --
    --  @param Name Primary command name (application name)
    --  @param Description Brief description for help text
@@ -475,6 +480,24 @@ package Aclida.CLI.Commands.Root_Command is
    --  in the tree takes -V.
    --  @relation(FUNC-HELP-017) @relation(FUNC-PARSE-027)
    function Builtin_Version_Short_Name (Root : Root_Command_Access) return Character_Type
+   with Pre => Root /= null;
+
+   --  Long name of the built-in help flag: the long name of the flag object
+   --  once the built-in flags exist (after Run starts); before that, the
+   --  long name Setup_Builtin_Flags will create it with.  The help builder
+   --  displays only this name (llr_19_config.11).
+   --
+   --  @param Root The root command
+   --  @return The built-in help flag's long name
+   function Builtin_Help_Long_Name (Root : Root_Command_Access) return String_Type
+   with Pre => Root /= null;
+
+   --  Long name of the built-in version flag: same contract as
+   --  Builtin_Help_Long_Name (llr_19_config.11).
+   --
+   --  @param Root The root command
+   --  @return The built-in version flag's long name
+   function Builtin_Version_Long_Name (Root : Root_Command_Access) return String_Type
    with Pre => Root /= null;
 
    ---------------------------------------------------------------------------
@@ -1684,7 +1707,7 @@ package Aclida.CLI.Commands.Root_Command is
    --  Generate help text for the root command.
    --  Thin wrapper: calls Help.Builder.Build_Help_Document + Help.Renderer.Render.
    --  Width defaults to Aclida.Defaults.Resolved_Terminal_Width, which honours
-   --  the Auto/Forced configuration in Aclida.Defaults.Config.Terminal_Width.
+   --  the Auto/Forced configuration in Aclida.Defaults.Terminal_Width.
    --  @relation(FUNC-HELP-001)
    function Generate_Help
      (Root_Cmd : Root_Command_Access; Width : Positive := Aclida.Defaults.Resolved_Terminal_Width) return String_Type;
@@ -1852,6 +1875,52 @@ package Aclida.CLI.Commands.Root_Command is
    --  Return the active config; if none set, returns Default_Options_Format_Config.
    --  @relation(FUNC-HELP-004)
    function Get_Options_Format_Config (Root : Root_Command_Access) return Options_Format_Config;
+
+   ---------------------------------------------------------------------------
+   --  Help Layout, Help Palette and Suggestion Policy
+   --  (llr_19_config.3 / .8 / .13)
+   ---------------------------------------------------------------------------
+
+   --  Store the per-root help layout.  The layout is copied into a help
+   --  document when the document is built, so a document already built keeps
+   --  its snapshot.
+   --  @param Root   The root command
+   --  @param Layout The layout to apply
+   procedure Set_Help_Layout (Root : Root_Command_Access; Layout : Aclida.CLI.Help.Help_Layout)
+   with Pre => Root /= null;
+
+   --  Return the per-root help layout (Default_Help_Layout when unset).
+   --  @param Root The root command
+   --  @return The current help layout
+   function Get_Help_Layout (Root : Root_Command_Access) return Aclida.CLI.Help.Help_Layout
+   with Pre => Root /= null;
+
+   --  Store the per-root help palette.  The palette is copied into a help
+   --  document when the document is built, so a document already built keeps
+   --  its snapshot.
+   --  @param Root   The root command
+   --  @param Styles The palette to apply
+   procedure Set_Help_Styles (Root : Root_Command_Access; Styles : Aclida.CLI.Help.Help_Styles)
+   with Pre => Root /= null;
+
+   --  Return the per-root help palette (assigned by New_Root_Command).
+   --  @param Root The root command
+   --  @return The current help palette
+   function Get_Help_Styles (Root : Root_Command_Access) return Aclida.CLI.Help.Help_Styles
+   with Pre => Root /= null;
+
+   --  Store the per-root suggestion policy.  The root reads the policy each
+   --  time it computes the suggestions of an unknown command or option.
+   --  @param Root   The root command
+   --  @param Policy The policy to apply
+   procedure Set_Suggestion_Policy (Root : Root_Command_Access; Policy : Aclida.CLI.Suggestions.Suggestion_Policy)
+   with Pre => Root /= null;
+
+   --  Return the per-root suggestion policy (Default_Suggestion_Policy when unset).
+   --  @param Root The root command
+   --  @return The current suggestion policy
+   function Get_Suggestion_Policy (Root : Root_Command_Access) return Aclida.CLI.Suggestions.Suggestion_Policy
+   with Pre => Root /= null;
 
    ---------------------------------------------------------------------------
    --  Shell Completion (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
@@ -2181,6 +2250,16 @@ private
       --  Options formatter configuration (Â§4.7) @relation(FUNC-HELP-004)
       --  Length = 0 means "use default".
       Opt_Format_Config : Options_Format_Config;
+
+      --  Per-root help layout, help palette and suggestion policy
+      --  (llr_19_config.3 / .8 / .13).
+      --  Help_Style_Palette is assigned by New_Root_Command to
+      --  Default_Help_Styles, not a component default (llr_19_config.13
+      --  wording, plan P12).
+      Help_Layout_Setting : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout;
+      Help_Style_Palette  : Aclida.CLI.Help.Help_Styles;
+      Suggestion_Settings : Aclida.CLI.Suggestions.Suggestion_Policy :=
+        Aclida.CLI.Suggestions.Default_Suggestion_Policy;
 
       --  Shell completion enabled (FUNC-SHELL-001) @relation(FUNC-SHELL-001)
       Completion_Enabled : Boolean := True;

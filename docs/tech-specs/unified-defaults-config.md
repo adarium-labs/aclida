@@ -5,6 +5,14 @@
 **Date:** 2026-05-28  
 **Status:** Approved — 2026-05-28
 
+> **Amendment 2026-10-11 (config-v2, Track 2 A29, ADR-0037 — accepted 2026-10-11, A1–A6):** the
+> runtime `Config` record, `String_Default_Func`, the `*_Default` string
+> functions and `Defaults_Category` are withdrawn. The authoritative design is
+> `docs/tech-specs/config-v2.md`. It supersedes §2 (runtime-customization rows),
+> §4.2, §4.4 (strings, thresholds, completion), §5.1–5.2 and §7 below. §5.3
+> (Alire capacity bounds) and the exit codes remain valid. The rest of this
+> document is kept as the historical record of the 2026-05 consolidation.
+
 ---
 
 ## 1. Problem Statement

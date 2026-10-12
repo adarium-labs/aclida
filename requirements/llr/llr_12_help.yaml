@@ -324,7 +324,9 @@ description:
   15:
     text: |-
       The generated terminal help shall fit the resolved help width
-      (llr_19_config.3) and keep its columns aligned:
+      (llr_19_config.4), laid out with the indent, column gap and left-column
+      cap of the document's help layout (llr_19_config.3), and keep its
+      columns aligned:
 
       * Display columns: every width used to lay out the help (left-column
         width, padding, wrapping) is measured in terminal display columns, never
@@ -355,10 +357,10 @@ description:
       - Aclida.CLI.Help.Renderer
       - Aclida.CLI.Help.List_Layout
     meta:
-      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the two-column measurement and hanging-indent row rendering (Measure_Definition_Width, Render_Definition_List) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; the String_Type wrapping and padding primitives stay in Help.Layout; behavior unchanged."
+      decision: "amended (Track 2 A23 / ADR-0036, design-gate answer A2): the two-column measurement and hanging-indent row rendering (Measure_Definition_Width, Render_Definition_List) moved from Help.Layout to the private child Aclida.CLI.Help.List_Layout; the String_Type wrapping and padding primitives stay in Help.Layout; behavior unchanged. amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the resolved width is llr_19_config.4; indent, gap and cap come from the per-root Help_Layout copied into the document (llr_19_config.3)."
       legacy: [FUNC-HELP-016]
       priority: must
-      status: implemented
+      status: approved
       legacy_parent: [FUNC-HELP-001, FUNC-STYLE-050]
   16:
     text: |-
@@ -587,6 +589,10 @@ description:
         document was built for.
       * `Application_Name (Document)` returns the program name the document
         carries (`Root_Command.Get_Name`).
+      * `Layout_Of (Document)` returns the `Help_Layout` and `Styles_Of
+        (Document)` the `Help_Styles` palette the builder copied from the root
+        command when the document was built (llr_19_config.3,
+        llr_19_config.13).
       * `Kind_Of (Document, Section)` returns the `Section_Kind` of the section
         at a position not greater than `Section_Count`.
       * `Find_Section (Document, Kind)` returns the position of the first
@@ -604,6 +610,8 @@ description:
       - Aclida.CLI.Help.Section_Count
       - Aclida.CLI.Help.Document_Width
       - Aclida.CLI.Help.Application_Name
+      - Aclida.CLI.Help.Layout_Of
+      - Aclida.CLI.Help.Styles_Of
       - Aclida.CLI.Help.Kind_Of
       - Aclida.CLI.Help.Find_Section
       - Aclida.CLI.Help.Has_Section
@@ -619,7 +627,10 @@ description:
         custom sections exist later, and every precondition reduces to a
         bound check provable from Section_Count's postcondition. Width and
         program name, formerly reached through Help.Test_Seam, become public
-        queries.
+        queries. amended (Track 2 A29 / A33, ADR-0037, config-v2 design-gate
+        answers A1 and A6): Layout_Of and Styles_Of expose the per-root
+        layout and palette snapshotted into the document, so a section
+        renderer lays out and styles like the default renderer.
   23:
     text: |-
       The framework shall provide, for the section at a position not greater

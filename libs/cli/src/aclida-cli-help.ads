@@ -26,6 +26,11 @@
 --    * Define Example_Entry and the example vector shared with Root_Command
 --    * Define Get_Arity_Description and Get_Option_Arity_Description, the
 --      arity-annotation composers consulted by Help.Builder
+--    * Define Help_Layout and Help_Styles, the per-root layout and palette
+--      the builder copies into the document, and Default_Help_Layout /
+--      Default_Help_Styles
+--    * Expose Layout_Of / Styles_Of, the snapshot queries a custom section
+--      renderer reads
 --
 --  Design Notes:
 --    The legacy surface (Help.Format Formatters, Help_Format, Help_Template,
@@ -43,6 +48,12 @@
 --    Aclida.CLI.Help.List_Layout and the test-project seams
 --    (Aclida.CLI.Help.Test_Seam, Aclida.CLI.Help.Builder.Test_Seam), which
 --    are compiled by the test project and never shipped (ADR-0036).
+--
+--    The document snapshots the root's Help_Layout and Help_Styles and the
+--    current terminal capabilities when it is built (llr_19_config.3 / .13,
+--    plan P3/P9): Layout_Of and Styles_Of return the copies, and the
+--    renderer lays out and styles from the document, never from a fresh
+--    capability read or a process-global palette.
 --
 --    The IR records (Help_Section, Section_Content, Section_Group, Group_List,
 --    Definition_List) and the definition-list layout primitives are private
@@ -88,9 +99,12 @@ with Ada.Containers;
 with SPARK.Containers.Formal.Vectors;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Arity;
+with Aclida.Defaults;
+with Aclida.Style;
 with Aclida.Terminal;
 with Aclida_Cli_Config;
 with String_Types; use String_Types;
+private with Termicap.Capabilities;
 
 package Aclida.CLI.Help
   with SPARK_Mode
@@ -304,6 +318,60 @@ is
    with SPARK_Mode => Off;
 
    ---------------------------------------------------------------------------
+   --  Help Layout  @relation(FUNC-HELP-001)
+   --
+   --  Range-constrained layout knobs (llr_19_config.3): one Help_Layout per
+   --  root command, copied into the help document when the document is built,
+   --  so a layout set afterwards does not affect that document.
+   ---------------------------------------------------------------------------
+
+   subtype Help_Indent is Natural range 0 .. 16;
+   subtype Help_Column_Gap is Positive range 1 .. 8;
+   subtype Help_Cap_Percent is Positive range 10 .. 90;
+
+   type Help_Layout is record
+      Indent                  : Help_Indent := Aclida.Defaults.Default_Indent;
+      Column_Gap              : Help_Column_Gap := Aclida.Defaults.Default_Column_Gap;
+      Left_Column_Cap_Percent : Help_Cap_Percent := Aclida.Defaults.Default_Left_Column_Cap_Percent;
+   end record;
+
+   --  The framework default help layout: indent 2, column gap 2 and a
+   --  left-column cap of 40 percent of the help width.
+   Default_Help_Layout : constant Help_Layout := (others => <>);
+
+   ---------------------------------------------------------------------------
+   --  Help Styles  @relation(FUNC-HELP-001)
+   --
+   --  The thirteen help style roles (llr_19_config.13): one Help_Styles per
+   --  root command, copied into the help document when the document is built.
+   ---------------------------------------------------------------------------
+
+   type Help_Styles is record
+      Section_Header        : Aclida.Style.Style_Type;
+      Usage_Prefix          : Aclida.Style.Style_Type;
+      Literal               : Aclida.Style.Style_Type;
+      Placeholder           : Aclida.Style.Style_Type;
+      Placeholder_Delimiter : Aclida.Style.Style_Type;
+      Command_Name          : Aclida.Style.Style_Type;
+      Required_Marker       : Aclida.Style.Style_Type;
+      Default_Annotation    : Aclida.Style.Style_Type;
+      Allowed_Annotation    : Aclida.Style.Style_Type;
+      Env_Annotation        : Aclida.Style.Style_Type;
+      Deprecated_Annotation : Aclida.Style.Style_Type;
+      Number_Value          : Aclida.Style.Style_Type;
+      String_Value          : Aclida.Style.Style_Type;
+   end record;
+
+   --  Returns the default help palette: bold Section_Header and Usage_Prefix;
+   --  bright-blue+bold Literal and Command_Name; bright magenta Placeholder;
+   --  bright yellow Placeholder_Delimiter; yellow+bold Required_Marker and
+   --  Deprecated_Annotation; dim Default_/Allowed_/Env_Annotation; yellow
+   --  Number_Value; green String_Value.
+   --  @return The default help palette
+   function Default_Help_Styles return Help_Styles
+   with Global => null;
+
+   ---------------------------------------------------------------------------
    --  Document-level queries (pull facade)  @relation(FUNC-HELP-004)
    --
    --  Total read-only accessors over a built document, the surface a custom
@@ -334,6 +402,24 @@ is
    --  @return The application name
    --  @relation(FUNC-HELP-004)
    function Application_Name (Document : Help_Document) return String_Type
+   with Pre => Is_Built (Document);
+
+   --  Layout the document was built with, copied from the root command when
+   --  the document was built (llr_12_help.22, llr_19_config.3).
+   --
+   --  @param Document The built handle to read
+   --  @return The layout copied from the root command
+   --  @relation(FUNC-HELP-004)
+   function Layout_Of (Document : Help_Document) return Help_Layout
+   with Pre => Is_Built (Document);
+
+   --  Style palette the document was built with, copied from the root command
+   --  when the document was built (llr_12_help.22, llr_19_config.13).
+   --
+   --  @param Document The built handle to read
+   --  @return The palette copied from the root command
+   --  @relation(FUNC-HELP-004)
+   function Styles_Of (Document : Help_Document) return Help_Styles
    with Pre => Is_Built (Document);
 
    --  Kind of the section at Section (declared before Find_Section: its Post
@@ -647,8 +733,15 @@ is
    --  Aclida.Style.Render form, so the call fills the termicap capability
    --  cache and the style background-detection cache (KI-039).  SPARK code
    --  calls it only as the right-hand side of an assignment.
+   --
+   --  @param Arity           The arity to describe
+   --  @param Required_Marker The style of the required marker (default: the
+   --                         default palette's role)
+   --  @return The arity annotation text
    --  @relation(FUNC-HELP-005)
-   function Get_Arity_Description (Arity : Ari.Arity) return String_Type
+   function Get_Arity_Description
+     (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type := Default_Help_Styles.Required_Marker)
+      return String_Type
    with Side_Effects;
 
    --  Returns the help arity annotation of an OPTION (FUNC-HELP-005).
@@ -841,6 +934,9 @@ private
       Sections     : aliased Section_Vector (Max_Sections);  --  ordered
       Width        : Positive;                               --  target rendering width
       App_Name     : String_Type;                            --  carried for renderer convenience
+      Layout       : Help_Layout;                            --  snapshot of the root's help layout
+      Styles       : Help_Styles;                            --  snapshot of the root's help palette
+      Caps         : Termicap.Capabilities.Terminal_Capabilities;  --  terminal capabilities snapshot
       Seed_Section : Help_Section;                           --  builder seed, never rendered
       Seed_Entries : Section_Content (Content_Definition_List);  --  builder seed, never rendered
       Seed_Groups  : Section_Content (Content_Group_List);       --  builder seed, never rendered
@@ -851,6 +947,43 @@ private
    type Help_Document is limited record
       IR : Help_Document_IR_Access := null;
    end record;
+
+   ---------------------------------------------------------------------------
+   --  Rendering Context
+   --
+   --  One private bundle of the layout, palette and capabilities a built
+   --  document snapshots, threaded to the renderer and the private child
+   --  List_Layout instead of separate Indent / Gap / styles / caps values
+   --  (plan P10).
+   ---------------------------------------------------------------------------
+
+   type Rendering_Context is record
+      Layout : Help_Layout;
+      Styles : Help_Styles;
+      Caps   : Termicap.Capabilities.Terminal_Capabilities;
+   end record;
+
+   --  Rendering context of a built document.
+   --
+   --  @param Document The built handle to read
+   --  @return The document's layout, palette and capabilities
+   function Context_Of (Document : Help_Document) return Rendering_Context
+   with Pre => Is_Built (Document);
+
+   --  Caps-explicit arity composer core (plan P3): the public
+   --  Get_Arity_Description calls it with the live terminal capabilities, the
+   --  builder calls it with the document's snapshot.  Its body is excluded
+   --  from proof (SPARK_Mode => Off island) because it styles; the
+   --  declaration is Side_Effects so that SPARK code may call it (KI-039).
+   --
+   --  @param Arity           The arity to describe
+   --  @param Required_Marker The style of the required marker
+   --  @param Caps            The terminal capabilities to style with
+   --  @return The arity annotation text
+   function Arity_Description
+     (Arity : Ari.Arity; Required_Marker : Aclida.Style.Style_Type; Caps : Termicap.Capabilities.Terminal_Capabilities)
+      return String_Type
+   with Side_Effects;
 
    --  Completion of the visible Is_Built declaration (ADR-0036, decision P8):
    --  an expression function in the private part, after the full type.

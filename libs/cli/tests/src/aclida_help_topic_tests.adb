@@ -26,7 +26,6 @@ with Aclida.CLI.Context;
 with Aclida.CLI.Completion;
 with Aclida.CLI.Completion.Engine;
 with Aclida.Containers.String_Vectors;
-with Aclida.Defaults;
 
 package body Aclida_Help_Topic_Tests is
 
@@ -45,7 +44,6 @@ package body Aclida_Help_Topic_Tests is
    use type Help.Section_Kind;
    use type Help.Section_Content_Kind;
    use type Root.Exit_Code;
-   use type Aclida.Defaults.String_Default_Func;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -964,14 +962,10 @@ package body Aclida_Help_Topic_Tests is
       --@covers llr_13_help_topics.6
       --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
+      R    : constant Root.Root_Command_Access := Make_Topic_App;
+      Text : constant String := To_Latin_1 (Root.Generate_Help (R));
    begin
-      Assert
-        (To_Latin_1 (Aclida.Defaults.Title_Topics_Default) = "Topics:",
-         "Title_Topics_Default must return the 'Topics:' heading text");
-      Assert
-        (Aclida.Defaults.Config.Title_Topics /= null
-         and then To_Latin_1 (Aclida.Defaults.Config.Title_Topics.all) = "Topics:",
-         "Defaults_Configuration must expose the configurable Title_Topics default function");
+      Assert (Contains (Text, "Topics:"), "the rendered help of a root with one topic contains the 'Topics:' heading");
    end Test_Topics_Title_Default;
 
    ---------------------------------------------------------------------------

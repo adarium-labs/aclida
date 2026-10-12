@@ -49,9 +49,11 @@ description:
 
   3:
     text: |-
-      The framework shall derive help layout, help and error wording, suggestion
-      thresholds, completion limits and built-in command metadata from one
-      centralised, runtime-overridable defaults surface.
+      The framework shall publish its help-layout, style and suggestion
+      defaults as named constants and let an embedder override the help
+      layout, the help style palette and the suggestion thresholds of each
+      root command and the terminal width of the process, with framework
+      wording replaced only through the translation seam.
     source:
       - CONOPS §2.4
       - CONOPS §5.2
@@ -61,8 +63,14 @@ description:
       origin: synthesized
       decision: >-
         umbrella: groups FUNC-CONF-001, FUNC-CONF-002, FUNC-CONF-003,
-        FUNC-CONF-010, FUNC-CONF-011, FUNC-CONF-012, FUNC-CONF-013,
-        FUNC-CONF-020, FUNC-CONF-021, FUNC-CONF-030 and FUNC-CONF-051.
+        FUNC-CONF-010, FUNC-CONF-013, FUNC-CONF-021 and FUNC-CONF-051.
+        amended (Track 2 A29 / A33, ADR-0037, config-v2 design-gate answers
+        A1-A6): the one centralised runtime-overridable defaults surface is
+        withdrawn; tunables are per root (layout, help palette, suggestion
+        policy), the terminal width stays process-wide (A4), wording goes
+        through the i18n seam (A3), completion limits are dropped (A5);
+        FUNC-CONF-011, -012, -020 and -030 are retired
+        (legacy_dispositions.yaml).
 
   4:
     text: |-

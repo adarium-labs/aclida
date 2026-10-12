@@ -533,8 +533,8 @@ package body Aclida_Parse_Diagnostics_Tests is
       Doubled : constant Sug.Suggestion_Array := Sug.Suggest_Option (+"--al", [+"--all", +"--all", +"--help"]);
       Far     : constant Sug.Suggestion_Array := Sug.Suggest_Command (+"pdf", [+"man", +"markdown"]);
    begin
-      Assert (Sug.Suggestion_Count (Doubled) = 1, "--all once, got" & Sug.Suggestion_Count (Doubled)'Image);
-      Assert (Sug.Suggestion_Count (Far) = 0, "pdf is too far from man");
+      Assert (Doubled'Length = 1, "--all once, got" & Doubled'Length'Image);
+      Assert (Far'Length = 0, "pdf is too far from man");
    end Test_Suggestion_Limits;
 
    --  A conversion error on the command line: the primary span on the

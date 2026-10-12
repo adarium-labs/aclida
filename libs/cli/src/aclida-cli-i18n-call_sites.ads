@@ -96,10 +96,9 @@ is
    function Tr_Template (Msgid : String; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type
    with Pre => Params'Length <= Max_Translation_Params;
 
-   --  String_Type-msgid variant for templates composed at run time from
-   --  String_Type fragments (e.g. Aclida.Defaults.Config accessors — §4.4:
-   --  an application overriding a Config fragment changes its own en-US
-   --  source text, hence its own msgid).
+   --  String_Type-msgid variant for templates carried as String_Type
+   --  fragments (e.g. the IR-carried pass-through sites — §4.4: the
+   --  msgid is the published literal, not a run-time override).
    --  @relation(FUNC-I18N-003) @relation(FUNC-I18N-004)
    function Tr_Template_ST
      (Msgid : String_Type; Ctxt : String; Params : Param_Array; Default : String_Type) return String_Type

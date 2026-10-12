@@ -35,6 +35,8 @@
 --  Requirements Coverage:
 --    @relation(FUNC-HELP-001)
 
+with Aclida.Defaults;
+
 package Aclida.CLI.Help.Test_Seam
   with SPARK_Mode => Off
 is
@@ -73,18 +75,24 @@ is
 
    --  Help.List_Layout.Measure_Definition_Width over the fixture.
    --
-   --  @param Width The target rendering width
+   --  @param Width       The target rendering width
+   --  @param Cap_Percent The left-column cap, as a percent of Width
    --  @return The measured left-column width, at most Width
-   function Measure_Layout_Fixture (Width : Positive) return Natural
+   function Measure_Layout_Fixture
+     (Width       : Positive;
+      Cap_Percent : Aclida.CLI.Help.Help_Cap_Percent := Aclida.Defaults.Default_Left_Column_Cap_Percent) return Natural
    with Post => Measure_Layout_Fixture'Result <= Width;
 
    --  Help.List_Layout.Render_Definition_List over the fixture.
    --
    --  @param Left_Width  Measured left-column width
    --  @param Total_Width Target total rendering width
-   --  @param Indent      Leading indent spaces
+   --  @param Layout      The layout to render with (renders with the default
+   --                     palette and plain capabilities)
    --  @return The rendered text
    function Render_Layout_Fixture
-     (Left_Width : Natural; Total_Width : Positive; Indent : Natural := 2) return String_Type;
+     (Left_Width  : Natural;
+      Total_Width : Positive;
+      Layout      : Aclida.CLI.Help.Help_Layout := Aclida.CLI.Help.Default_Help_Layout) return String_Type;
 
 end Aclida.CLI.Help.Test_Seam;

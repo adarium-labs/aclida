@@ -38,6 +38,7 @@
 
 with Aclida.CLI.Suggestions;
 with Aclida.CLI.Validation;
+with Aclida.Style;
 with String_Types; use String_Types;
 with Aclida.Defaults;
 
@@ -45,19 +46,6 @@ package Aclida.CLI.Errors is
 
    package Sug renames Aclida.CLI.Suggestions;
    package Val renames Aclida.CLI.Validation;
-
-   ---------------------------------------------------------------------------
-   --  Constants
-   ---------------------------------------------------------------------------
-
-   --  Maximum number of suggestions to display
-   Max_Display_Suggestions : constant Natural := Aclida.Defaults.Config.Max_Suggestions;
-
-   --  Maximum length for formatted error messages
-   Max_Error_Length : constant Natural := Aclida.Defaults.Config.Max_Error_Length;
-
-   --  Maximum number of template substitutions
-   Max_Substitutions : constant Natural := Aclida.Defaults.Config.Max_Substitutions;
 
    ---------------------------------------------------------------------------
    --  Error Category Enumeration
@@ -80,7 +68,7 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    --  Maximum number of suggestions stored with error
-   Max_Error_Suggestions : constant := Sug.Max_Suggestions;
+   Max_Error_Suggestions : constant := Aclida.Defaults.Default_Max_Suggestions;
 
    --  Suggestion storage for errors
    subtype Suggestion_Storage is Sug.Suggestion_Array (1 .. Max_Error_Suggestions);
@@ -133,12 +121,16 @@ package Aclida.CLI.Errors is
    ---------------------------------------------------------------------------
 
    --  Create unknown command error with suggestions
+   --  Suggestions are computed with the default suggestion policy
+   --  (Aclida.CLI.Suggestions.Default_Suggestion_Policy).
    --  @param Input The unknown command entered by user
    --  @param Valid_Commands Array of valid command names for suggestions
    --  @return CLI_Error with category Unknown_Command and suggestions
    function Unknown_Command_Error (Input : String_Type; Valid_Commands : Sug.String_Array) return CLI_Error;
 
    --  Create unknown option error with suggestions
+   --  Suggestions are computed with the default suggestion policy
+   --  (Aclida.CLI.Suggestions.Default_Suggestion_Policy).
    --  @param Input The unknown option entered by user
    --  @param Valid_Options Array of valid option names for suggestions
    --  @return CLI_Error with category Unknown_Option and suggestions
@@ -283,6 +275,27 @@ package Aclida.CLI.Errors is
    function Make_Sub (Key, Value : String_Type) return Substitution;
 
    ---------------------------------------------------------------------------
+   --  Error Styles  @relation(FUNC-VAL-005)
+   --
+   --  Palette of the standalone error formatter (llr_19_config.14).  The
+   --  formatter has no root command, so the palette is an explicit parameter
+   --  with a default instead of a process global.
+   ---------------------------------------------------------------------------
+
+   type Error_Styles is record
+      Error_Message : Aclida.Style.Style_Type;
+      Command_Name  : Aclida.Style.Style_Type;
+      Argument_Name : Aclida.Style.Style_Type;
+      Suggestion    : Aclida.Style.Style_Type;
+   end record;
+
+   --  Returns the default error palette: red+bold Error_Message,
+   --  bright-blue+bold Command_Name, bright magenta Argument_Name and green
+   --  Suggestion.
+   --  @return The default error palette
+   function Default_Error_Styles return Error_Styles;
+
+   ---------------------------------------------------------------------------
    --  Error Formatting
    ---------------------------------------------------------------------------
 
@@ -292,16 +305,20 @@ package Aclida.CLI.Errors is
    function Format_Error (Error : CLI_Error) return String_Type;
 
    --  Format error with ANSI colors for terminal.
-   --  @param Error The error to format
+   --  @param Error  The error to format
+   --  @param Styles The error palette (defaults to Default_Error_Styles)
    --  @return Error message with ANSI color codes
-   function Format_Error_Color (Error : CLI_Error) return String_Type;
+   function Format_Error_Color (Error : CLI_Error; Styles : Error_Styles := Default_Error_Styles) return String_Type;
 
    --  Format suggestions for display.
    --  Returns "a similar name exists: 'X'" or "similar names exist: 'X', 'Y', 'Z'".
    --  @param Suggestions Array of suggestions to format
    --  @param Count Number of valid suggestions
+   --  @param Styles The error palette (defaults to Default_Error_Styles)
    --  @return Formatted suggestion string, or empty if no suggestions
-   function Format_Suggestions (Suggestions : Suggestion_Storage; Count : Natural) return String_Type;
+   function Format_Suggestions
+     (Suggestions : Suggestion_Storage; Count : Natural; Styles : Error_Styles := Default_Error_Styles)
+      return String_Type;
 
    ---------------------------------------------------------------------------
    --  Error Inspection

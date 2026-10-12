@@ -126,24 +126,26 @@ description:
       framework shall suggest the closest valid names using the Levenshtein
       edit distance, matching case-insensitively and keeping only candidates
       whose distance does not exceed a limit derived from the input length (a
-      third of its length in code points, at least 1 and at most 3), with
+      third of its length in code points, at least 1 and at most the maximum
+      distance of the root command's suggestion policy, 3 by default,
+      llr_19_config.8; a maximum distance of 0 yields no suggestion), keeping
+      at most the policy's maximum count of candidates (3 by default), with
       candidates deduplicated and scoped to the command level, ordered by
       distance and then by name, and rendered as ``help`` lines of the
       diagnostic (llr_15_diagnostics.8).
     parent_req:
       - hlr_3_cli_validation.9
-    verification:
-      - method: review
-        justification: "TEST-GAP: no test routine cites the statement after the --@covers rewrite; the legacy suite cited the requirement at file level only"
+    verification: test
     implemented_by:
       - Aclida.CLI.Suggestions
       - Aclida.CLI.Suggestions.Suggest_Command
       - Aclida.CLI.Suggestions.Suggest_Option
       - Aclida.CLI.Commands.Root_Command
     meta:
+      decision: "amended (Track 2 A29, ADR-0037, config-v2 design-gate answer A1): the fixed upper bound 3 and the implicit count 3 become the root's Suggestion_Policy (defaults unchanged); verification promoted to test (Test_Suggestion_Policy_Distance_Reaches_Report, Test_Suggestion_Policy_Count_Reaches_Report)."
       legacy: [FUNC-VAL-004]
       priority: should
-      status: implemented
+      status: approved
 
   # --- FUNC-VAL-005 ---
   6:

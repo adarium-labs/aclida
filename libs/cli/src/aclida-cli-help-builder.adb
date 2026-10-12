@@ -24,7 +24,6 @@ with Aclida.Style;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Unchecked_Deallocation;
-with Termicap.Capabilities;
 
 package body Aclida.CLI.Help.Builder
   with SPARK_Mode => Off
@@ -459,6 +458,7 @@ is
    procedure Build_Annotations
      (Arg            : Args.Argument_Access;
       E              : in out Definition_Entry;
+      Context        : Rendering_Context;
       Env_Prefix     : String_Type := Empty_String;
       Hide_Env_Name  : Boolean := False;
       Default_Policy : Occ.Occurrence_Policy := Occ.Single) is
@@ -468,7 +468,7 @@ is
          Arity_S : constant String_Type :=
            (if Args.Is_Option (Arg)
             then Get_Option_Arity_Description (Args.Get_Arity (Arg), Args.Is_Required (Arg))
-            else Get_Arity_Description (Args.Get_Arity (Arg)));
+            else Arity_Description (Args.Get_Arity (Arg), Context.Styles.Required_Marker, Context.Caps));
          Ann     : Annotation (Annot_Arity);
       begin
          if Length (Arity_S) > 0 then
@@ -605,19 +605,22 @@ is
    --  Sec.Content.Groups.
    --  @relation(FUNC-HELP-001) @relation(FUNC-HELP-009) @relation(FUNC-HELP-012)
    procedure Fill_Options_Section
-     (Sec : not null access Help_Section; Root_Cmd : Root.Root_Command_Access; Target_Cmd_Id : Cmd.Command_Id)
+     (Sec           : not null access Help_Section;
+      Root_Cmd      : Root.Root_Command_Access;
+      Target_Cmd_Id : Cmd.Command_Id;
+      Context       : Rendering_Context)
    is
       Target    : constant Cmd.Command_Id := Target_Cmd_Id;
       Is_Root_C : constant Boolean := Target_Cmd_Id = Root.Get_Command_Id (Root_Cmd);
 
       --  Built-in flag descriptions (§4.6.C, ctxt "builtin-description"):
-      --  msgid = the canonical en-US source from Aclida.Defaults.Config.
-      Builtin_Help_Long    : constant String_Type := To_String_Type ("help");
+      --  msgid = the fixed published literal.
+      Builtin_Help_Long    : constant String_Type := Root.Builtin_Help_Long_Name (Root_Cmd);
       Builtin_Help_Desc    : constant String_Type :=
-        I18n_Calls.Tr (Aclida.Defaults.Config.Builtin_Help_Description.all, "builtin-description");
-      Builtin_Version_Long : constant String_Type := To_String_Type ("version");
+        I18n_Calls.Tr (To_String_Type ("Display this help message and exit"), "builtin-description");
+      Builtin_Version_Long : constant String_Type := Root.Builtin_Version_Long_Name (Root_Cmd);
       Builtin_Version_Desc : constant String_Type :=
-        I18n_Calls.Tr (Aclida.Defaults.Config.Builtin_Version_Description.all, "builtin-description");
+        I18n_Calls.Tr (To_String_Type ("Display version information and exit"), "builtin-description");
 
       --  Conflict-resolved short names, as the parser accepts them
       --  (FUNC-HELP-017, FUNC-PARSE-027).
@@ -657,6 +660,7 @@ is
                   Build_Annotations
                     (A,
                      E,
+                     Context,
                      Root.Get_Env_Prefix (Root_Cmd),
                      Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
                   Append_Group_Entry (Sec.Content.Groups, Category, Description, Priority, E);
@@ -694,7 +698,7 @@ is
       end;
 
       Sort_Groups_In_Place (Sec.Content.Groups);
-      Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Options.all, "section-title");
+      Sec.Title := I18n_Calls.Tr (To_String_Type ("Options:"), "section-title");
    end Fill_Options_Section;
 
    --  Fill the Section_Inherited_Options content: the inheritable options
@@ -707,7 +711,8 @@ is
      (Sec           : not null access Help_Section;
       Root_Cmd      : Root.Root_Command_Access;
       Registry      : Cmd.Command_Registry;
-      Target_Cmd_Id : Cmd.Command_Id)
+      Target_Cmd_Id : Cmd.Command_Id;
+      Context       : Rendering_Context)
    is
       Found : Boolean := False;
 
@@ -781,6 +786,7 @@ is
                      Build_Annotations
                        (A,
                         E,
+                        Context,
                         Root.Get_Env_Prefix (Root_Cmd),
                         Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
                      Append_Group_Entry (Sec.Content.Groups, Empty_String, Empty_String, 0, E);
@@ -798,11 +804,14 @@ is
       end if;
 
       Sort_Groups_In_Place (Sec.Content.Groups);
-      Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Inherited_Options.all, "section-title");
+      Sec.Title := I18n_Calls.Tr (To_String_Type ("Inherited Options:"), "section-title");
    end Fill_Inherited_Options_Section;
 
    procedure Fill_Positional_Arguments_Section
-     (Sec : not null access Help_Section; Root_Cmd : Root.Root_Command_Access; Target_Cmd_Id : Cmd.Command_Id)
+     (Sec           : not null access Help_Section;
+      Root_Cmd      : Root.Root_Command_Access;
+      Target_Cmd_Id : Cmd.Command_Id;
+      Context       : Rendering_Context)
    is
       N : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Target_Cmd_Id);
    begin
@@ -823,6 +832,7 @@ is
                   Build_Annotations
                     (A,
                      E,
+                     Context,
                      Root.Get_Env_Prefix (Root_Cmd),
                      Default_Policy => Root.Get_Default_Occurrence_Policy (Root_Cmd));
 
@@ -839,7 +849,7 @@ is
          return;
       end if;
 
-      Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Arguments.all, "section-title");
+      Sec.Title := I18n_Calls.Tr (To_String_Type ("Arguments:"), "section-title");
    end Fill_Positional_Arguments_Section;
 
    --  The content shape a section kind is built with (the seed Begin_Section
@@ -868,7 +878,8 @@ is
       Cmd_Id   : Cmd.Command_Id;
       Registry : Cmd.Command_Registry;
       Path_Str : String;
-      Is_Root  : Boolean) is
+      Is_Root  : Boolean;
+      Context  : Rendering_Context) is
    begin
       case Kind is
 
@@ -891,13 +902,13 @@ is
                --  (ctxt "app-text").
                Desc_S  : constant String_Type := I18n_Calls.Tr (Cmd.Get_Description (The_Cmd), "app-text");
                Authors : constant Args.String_Type_Array := Root.Get_Authors (Root_Cmd);
-               Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+               Caps    : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                LF_S    : constant String_Type := To_String_Type ([1 => ASCII.LF]);
                Space_S : constant String_Type := To_String_Type (" ");
                Text    : String_Type := Empty_String;
             begin
                --  Line 1: <name>[: <short description>]
-               Text := Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Name_S, Caps);
+               Text := Aclida.Style.Render (Context.Styles.Command_Name, Name_S, Caps);
                if Length (Desc_S) > 0 then
                   Text := Text & To_String_Type (": ") & Desc_S;
                end if;
@@ -908,11 +919,11 @@ is
                     Text
                     & LF_S
                     & Aclida.Style.Render
-                        (Aclida.Defaults.Help_Styles.Section_Header,
+                        (Context.Styles.Section_Header,
                          I18n_Calls.Tr (To_String_Type ("version:"), "header-label"),
                          Caps)
                     & Space_S
-                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Number_Value, Ver_S, Caps);
+                    & Aclida.Style.Render (Context.Styles.Number_Value, Ver_S, Caps);
                end if;
 
                --  Line 3: authors: <A, B, C>
@@ -930,7 +941,7 @@ is
                        Text
                        & LF_S
                        & Aclida.Style.Render
-                           (Aclida.Defaults.Help_Styles.Section_Header,
+                           (Context.Styles.Section_Header,
                             I18n_Calls.Tr (To_String_Type ("authors:"), "header-label"),
                             Caps)
                        & Space_S
@@ -947,7 +958,7 @@ is
                Has_Sub          : constant Boolean := Cmd.Has_Subcommands (The_Cmd);
                Show_Positionals : constant Boolean := Command_Has_Registered_Positionals (Root_Cmd, Cmd_Id);
                Name_Str         : constant String_Type := Root.Get_Name (Root_Cmd);
-               Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Termicap.Capabilities.Get;
+               Caps             : constant Termicap.Capabilities.Terminal_Capabilities := Context.Caps;
                Path_Or_Name     : constant String_Type :=
                  (if Path_Str'Length > 0 then To_String_Type (Path_Str) else Name_Str);
                --  §4.6.B: usage prefix (ctxt "usage-prefix") and usage tags
@@ -958,36 +969,30 @@ is
                --  style (D4 canonical-template rule).
                Prefix           : constant String_Type :=
                  Aclida.Style.Render
-                   (Aclida.Defaults.Help_Styles.Section_Header,
-                    I18n_Calls.Tr (To_String_Type ("Usage:"), "usage-prefix"),
-                    Caps)
+                   (Context.Styles.Usage_Prefix, I18n_Calls.Tr (To_String_Type ("Usage:"), "usage-prefix"), Caps)
                  & To_String_Type (" ")
-                 & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, Path_Or_Name, Caps);
+                 & Aclida.Style.Render (Context.Styles.Command_Name, Path_Or_Name, Caps);
                Open_Br          : constant String_Type :=
-                 Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
+                 Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("["), Caps);
                Close_Br         : constant String_Type :=
-                 Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
+                 Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, To_String_Type ("]"), Caps);
                Opts_Tag         : constant String_Type :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
                     Aclida.Style.Render
-                      (Aclida.Defaults.Help_Styles.Literal,
-                       I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"),
-                       Caps)
+                      (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[OPTIONS]"), "usage-tag"), Caps)
                   else
                     Open_Br
-                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Literal, To_String_Type ("OPTIONS"), Caps)
+                    & Aclida.Style.Render (Context.Styles.Literal, To_String_Type ("OPTIONS"), Caps)
                     & Close_Br);
                Cmd_Tag          : constant String_Type :=
                  (if Aclida.CLI.I18n.Active_Translation_Installed
                   then
                     Aclida.Style.Render
-                      (Aclida.Defaults.Help_Styles.Literal,
-                       I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"),
-                       Caps)
+                      (Context.Styles.Literal, I18n_Calls.Tr (To_String_Type ("[COMMAND]"), "usage-tag"), Caps)
                   else
                     Open_Br
-                    & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
+                    & Aclida.Style.Render (Context.Styles.Command_Name, To_String_Type ("COMMAND"), Caps)
                     & Close_Br);
                N                : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
                Usage_Text       : String_Type := Empty_String;
@@ -1018,12 +1023,12 @@ is
                         Close   : constant String_Type := Slice (S, Len, Len);
                      begin
                         return
-                          Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Open, Caps)
-                          & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, Content, Caps)
-                          & Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder_Delimiter, Close, Caps);
+                          Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Open, Caps)
+                          & Aclida.Style.Render (Context.Styles.Placeholder, Content, Caps)
+                          & Aclida.Style.Render (Context.Styles.Placeholder_Delimiter, Close, Caps);
                      end;
                   else
-                     return Aclida.Style.Render (Aclida.Defaults.Help_Styles.Placeholder, S, Caps);
+                     return Aclida.Style.Render (Context.Styles.Placeholder, S, Caps);
                   end if;
                end Style_Positional;
             begin
@@ -1067,8 +1072,7 @@ is
                --  (KI-034).  @relation(FUNC-DIAG-012)
                if Cmd.Is_Deprecated (The_Cmd) then
                   declare
-                     Label   : constant String_Type :=
-                       I18n_Calls.Tr (Aclida.Defaults.Config.Deprecated_Label.all, "annotation");
+                     Label   : constant String_Type := I18n_Calls.Tr (To_String_Type ("DEPRECATED"), "annotation");
                      Message : constant String_Type :=
                        I18n_Calls.Tr (Cmd.Get_Deprecation_Message (The_Cmd), "app-text");
                      Inner   : constant String_Type :=
@@ -1096,14 +1100,14 @@ is
                Sec.Visible := False;
                return;
             end if;
-            Fill_Positional_Arguments_Section (Sec, Root_Cmd, Cmd_Id);
+            Fill_Positional_Arguments_Section (Sec, Root_Cmd, Cmd_Id, Context);
 
          when Section_Options               =>
             --  Fully populated options section (§4.2.2 Pass A).
-            Fill_Options_Section (Sec, Root_Cmd, Cmd_Id);
+            Fill_Options_Section (Sec, Root_Cmd, Cmd_Id, Context);
 
          when Section_Inherited_Options     =>
-            Fill_Inherited_Options_Section (Sec, Root_Cmd, Registry, Cmd_Id);
+            Fill_Inherited_Options_Section (Sec, Root_Cmd, Registry, Cmd_Id, Context);
 
          when Section_Examples              =>
             --  Usage examples: command line verbatim, description as
@@ -1129,7 +1133,7 @@ is
                      end if;
                   end;
                end loop;
-               Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Examples.all, "section-title");
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Examples:"), "section-title");
             end;
 
          when Section_Subcommands           =>
@@ -1186,7 +1190,7 @@ is
                end loop;
 
                Sort_Groups_In_Place (Sec.Content.Groups);
-               Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Commands.all, "section-title");
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Commands:"), "section-title");
             end;
 
          when Section_Epilogue              =>
@@ -1310,7 +1314,7 @@ is
                                  E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
                                  E.Is_Hidden := False;
                                  E.Is_Deprecated := False;
-                                 Build_Annotations (A, E, Hide_Env_Name => True);
+                                 Build_Annotations (A, E, Context, Hide_Env_Name => True);
                                  Append_Group_Entry (Sec.Content.Groups, Category, Description, 0, E);
                               end if;
                            end;
@@ -1325,7 +1329,7 @@ is
                end if;
 
                Sort_Groups_In_Place (Sec.Content.Groups);
-               Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Environment.all, "section-title");
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Environment variables:"), "section-title");
             end;
 
          when Section_Exit_Codes            =>
@@ -1380,7 +1384,7 @@ is
                   end;
                end loop;
 
-               Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Exit_Status.all, "section-title");
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Exit status:"), "section-title");
             end;
 
          when Section_Topics                =>
@@ -1417,7 +1421,7 @@ is
                   return;
                end if;
 
-               Sec.Title := I18n_Calls.Tr (Aclida.Defaults.Config.Title_Topics.all, "section-title");
+               Sec.Title := I18n_Calls.Tr (To_String_Type ("Topics:"), "section-title");
             --  @relation(REQ-TOPIC-006)
             end;
 
@@ -1461,7 +1465,18 @@ is
       Document   : in out Aclida.CLI.Help.Help_Document)
    is
       pragma Unreferenced (Use_Path);
+   begin
+      Build_Help_Document_With_Capabilities (Root_Cmd, Command_Id, Path, Width, Termicap.Capabilities.Get, Document);
+   end Build_Help_Document;
 
+   procedure Build_Help_Document_With_Capabilities
+     (Root_Cmd   : not null Aclida.CLI.Commands.Root_Command.Root_Command_Access;
+      Command_Id : Cmd.Command_Id;
+      Path       : Cmd.Command_Path;
+      Width      : Positive;
+      Caps       : Termicap.Capabilities.Terminal_Capabilities;
+      Document   : in out Aclida.CLI.Help.Help_Document)
+   is
       --  The registry and command copies the builder needs live behind one
       --  heap allocation so one release pair covers both (A5/P6).
       type Builder_Copies is record
@@ -1482,6 +1497,12 @@ is
       end if;
       Document.IR := new Help_Document_IR;
       Aclida.CLI.Help.Note_Document_Allocated;
+
+      --  P9: snapshot layout, palette and capabilities before any section is
+      --  filled, because the fillers style while building.
+      Document.IR.Layout := Root.Get_Help_Layout (Root_Cmd);
+      Document.IR.Styles := Root.Get_Help_Styles (Root_Cmd);
+      Document.IR.Caps := Caps;
 
       begin
          --  Build the registry copy in place in the allocated record (an
@@ -1547,7 +1568,16 @@ is
                   declare
                      S : constant not null access Help_Section := Begin_Section (Kind, Content_Kind_For (Kind));
                   begin
-                     Fill_Section (Kind, S, Root_Cmd, The_Cmd, Command_Id, Registry, Path_Str, Is_Root);
+                     Fill_Section
+                       (Kind,
+                        S,
+                        Root_Cmd,
+                        The_Cmd,
+                        Command_Id,
+                        Registry,
+                        Path_Str,
+                        Is_Root,
+                        Aclida.CLI.Help.Context_Of (Document));
                      --  P13: a hidden section is still built (same i18n
                      --  call sequence) and then dropped.
                      if Root.Is_Section_Hidden (Root_Cmd, Kind) or else not S.Visible then
@@ -1591,6 +1621,6 @@ is
       --  Normal path: release both copies, then the counter observes 0.
       Free_Copies (Copies);
       Note_Builder_Freed;
-   end Build_Help_Document;
+   end Build_Help_Document_With_Capabilities;
 
 end Aclida.CLI.Help.Builder;

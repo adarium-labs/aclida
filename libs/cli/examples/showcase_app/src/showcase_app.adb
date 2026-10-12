@@ -9,8 +9,9 @@
 --  every public surface of the framework in one place.  Each numbered section
 --  corresponds to a framework feature group.
 --
---  Aclida.Defaults is intentionally NOT modified — the rendered help text and
---  error messages use the stock framework defaults.
+--  No Aclida.Defaults setting, per-root help layout/palette or suggestion
+--  policy is changed — the rendered help text and error messages use the
+--  stock framework defaults.
 --
 -------------------------------------------------------------------------------
 
@@ -238,8 +239,8 @@ begin
    ---------------------------------------------------------------------------
    --  3. Configure enum representations for Output_Format
    --     ('Text' / 'Json' / 'Yaml'  →  user-facing 'text' / 'json' / 'yaml').
-   --     This is package-instantiation state, not Aclida.Defaults — defaults
-   --     remain untouched.
+   --     This is package-instantiation state, not a per-root framework
+   --     setting — the framework defaults remain untouched.
    ---------------------------------------------------------------------------
    Format_Enums.Configure_Representation (Prefix => Empty_String, Suffix => Empty_String, Separator => '-');
    Format_Enums.Set_Value_Representation (T.Text, To_String_Type ("text"));

@@ -210,7 +210,7 @@ package body Aclida_Suggestions_Tests is
       Valid       : constant String_Array := (1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest");
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("test"), Valid);
    begin
-      Assert (Suggestion_Count (Suggestions) >= 2, "Should have multiple suggestions for 'test'");
+      Assert (Suggestions'Length >= 2, "Should have multiple suggestions for 'test'");
       --  All should have distance 1
       Assert (Best_Suggestion (Suggestions).Distance = 1, "Best match should have distance 1");
    end Test_Command_Multiple_Matches;
@@ -233,8 +233,10 @@ package body Aclida_Suggestions_Tests is
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("sat"), Valid);
    begin
       Assert
-        (Suggestion_Count (Suggestions) <= Max_Suggestions,
-         String'("Should return at most ") & Natural'Image (Max_Suggestions) & String'(" suggestions"));
+        (Suggestions'Length <= Default_Suggestion_Policy.Max_Count,
+         String'("Should return at most ")
+         & Natural'Image (Default_Suggestion_Policy.Max_Count)
+         & String'(" suggestions"));
    end Test_Command_Max_Three_Suggestions;
 
    ---------------------------------------------------------------------------
@@ -325,7 +327,7 @@ package body Aclida_Suggestions_Tests is
 
    procedure Test_Has_Suggestions_True (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Has_Suggestions_False (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Suggestion_Count (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Result_Holds_Only_Kept_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Best_Suggestion_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
@@ -343,7 +345,7 @@ package body Aclida_Suggestions_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Has_Suggestions_False'Access, AUnit.Format ("Has_Suggestions returns False when empty")));
       AUnit.Test_Cases.Add_Routine
-        (T, (Test_Suggestion_Count'Access, AUnit.Format ("Suggestion_Count counts correctly")));
+        (T, (Test_Result_Holds_Only_Kept_Candidates'Access, AUnit.Format ("the result holds only kept candidates")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Best_Suggestion_Empty'Access, AUnit.Format ("Best_Suggestion returns No_Suggestion when empty")));
    end Register_Tests;
@@ -366,14 +368,17 @@ package body Aclida_Suggestions_Tests is
       Assert (not Has_Suggestions (Suggestions), "Should not have suggestions");
    end Test_Has_Suggestions_False;
 
-   procedure Test_Suggestion_Count (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Result_Holds_Only_Kept_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
       pragma Unreferenced (T);
       Valid       : constant String_Array := (1 => +"cat", 2 => +"bat", 3 => +"rat");
       Suggestions : constant Suggestion_Array := Suggest_Command (To_String_Type ("sat"), Valid);
    begin
-      Assert (Suggestion_Count (Suggestions) = 3, "Should count 3 suggestions");
-   end Test_Suggestion_Count;
+      Assert (Suggestions'Length = 3, "Should keep 3 candidates");
+      for S of Suggestions loop
+         Assert (S.Distance <= 1, "every kept candidate is within the policy limit");
+      end loop;
+   end Test_Result_Holds_Only_Kept_Candidates;
 
    procedure Test_Best_Suggestion_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers none: TAG-GAP, no requirement cited by the legacy test
