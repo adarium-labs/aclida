@@ -1139,3 +1139,5 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A72 (human, 2026-10-12): W4-RB re-review 2 failed (drift check accepts unlisted system-origin
   deps; RESET=0 accepted) — third targeted attempt: named allow-list for system deps (no version),
   RESET only when exactly 1.
+- A73 (human, 2026-10-12): W4-RB re-review 3 failed (solver-output parser silently skips
+  unexpected lines in the solution section) — fourth attempt, one rule: unrecognised lines fail.
