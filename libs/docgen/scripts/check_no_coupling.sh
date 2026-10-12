@@ -110,7 +110,7 @@ Check_No_Reverse_Gpr () {
   local Hits=0 Gpr
   local Gprs=()
   Collect_Find_Into Gprs "${REPO_ROOT}/libs/cli" "${REPO_ROOT}/libs/common" \
-    "${REPO_ROOT}/meta" -name '*.gpr' || return 1
+    "${REPO_ROOT}/meta" -type f -name '*.gpr' || return 1
   if (( ${#Gprs[@]} > 0 )); then
     for Gpr in "${Gprs[@]}"; do
       case "${Gpr}" in

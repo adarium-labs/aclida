@@ -425,3 +425,127 @@ exit=0
 | `gmake test` | 6 suites, 2861 tests, 0 failed, 0 errors |
 | Text_IO gates, real tree (both bashes) | OK, exit 0 (unchanged) |
 | `loc_report.ts` bare output | writes `report.html` (unchanged) |
+
+---
+
+## Follow-up (A66) — third attempt, two lines
+
+Second re-review `W4-RD-rereview2.md` (committed with this fix) accepted the
+A64 behaviour but asked for two consistency/cleanup items:
+
+- **W4-RD-R3 (P1)** — the project-level GPR `find` lacked `-type f`, so
+  directories named `*.gpr` were enumerated. Since a later `grep` error is now
+  fatal this did not recreate a false PASS, but the regular-files-only
+  invariant must match the ALI loops.
+- **W4-RD-R4 (P2)** — `format_code.sh` removed its `mktemp` files only on the
+  explicit normal/`find`-error/`sort`-error paths; an interrupt, termination or
+  intermediate shell error after creation could leave them behind.
+
+### R3 — change (`libs/docgen/scripts/check_no_coupling.sh`)
+
+One line: `Collect_Find_Into Gprs ... -type f -name '*.gpr'`.
+
+### R3 — negative run (verbatim, both bashes)
+
+A directory named `x.gpr` (containing a file that names `aclida_docgen`) under
+a scanned root is no longer enumerated and the gate stays correct:
+
+```
+################ BASH=/bin/bash ################
+---- FIXED: directory x.gpr is not enumerated; gate stays correct ----
+ok (project level): /tmp/rd a66 gpr 空间/libs/docgen/aclida_docgen.gpr withs aclida_cli (dogfooding, ADR-0028)
+ok (project level): no cli/common/meta gpr withs aclida_docgen
+check_no_coupling: PASS (one-way docgen -> cli arrow holds; ADR-0028).
+exit=0
+---- control: a real forbidden .gpr FILE is still caught ----
+ok (project level): /tmp/rd a66 gpr 空间/libs/docgen/aclida_docgen.gpr withs aclida_cli (dogfooding, ADR-0028)
+COUPLING VIOLATION (project level): /tmp/rd a66 gpr 空间/libs/cli/real.gpr withs aclida_docgen.gpr
+1:with "aclida_docgen";
+check_no_coupling: the cli/common/meta closure withs aclida_docgen.
+exit=1
+
+################ BASH=/opt/homebrew/bin/bash ################
+---- FIXED: directory x.gpr is not enumerated; gate stays correct ----
+check_no_coupling: PASS (one-way docgen -> cli arrow holds; ADR-0028).
+exit=0
+---- control: a real forbidden .gpr FILE is still caught ----
+COUPLING VIOLATION (project level): /tmp/rd a66 gpr 空间/libs/cli/real.gpr withs aclida_docgen.gpr
+check_no_coupling: the cli/common/meta closure withs aclida_docgen.
+exit=1
+```
+
+Pre-fix contrast (the `a522f4b` script in the same tree) enumerated the
+directory and died on the grep error:
+
+```
+$ /bin/bash libs/docgen/scripts/check_no_coupling_old.sh
+ok (project level): ... withs aclida_cli (dogfooding, ADR-0028)
+grep: /tmp/rd a66 gpr 空间/libs/cli/x.gpr: Is a directory
+check_no_coupling: cannot scan /tmp/rd a66 gpr 空间/libs/cli/x.gpr (grep exit 2).
+exit=1
+```
+
+### R4 — change (`tools/format_code.sh`)
+
+A `TEMP_FILES` list plus `cleanup_temp_files` and, right after `set -e`:
+
+```
+trap 'cleanup_temp_files' EXIT
+trap 'cleanup_temp_files; exit 130' INT TERM
+```
+
+Each `collect_sources_into` call appends `__raw` immediately after its
+`mktemp` (so a failure creating the second file still leaves the first under
+the trap), and calls `cleanup_temp_files` on the normal, `find`-error and
+`sort`-error paths. The cleanup function guards its array expansion with a
+count so it is safe on an empty `TEMP_FILES` under `set -u` on bash 3.2.
+(`macOS mktemp` ignores `TMPDIR`, so the observation below shims `mktemp` to
+write into a known directory.)
+
+### R4 — interrupt run (verbatim, both bashes)
+
+```
+################ BASH=/bin/bash ################
+---- INTERRUPT: 'ls' of temp dir before ----
+tmp.T6xoAv66
+tmp.WSD8XHPw
+---- send SIGTERM to pid 50607 ----
+script exit=130
+---- 'ls' of temp dir after ----
+count after: 0
+---- INTERMEDIATE FAILURE: find exits 1 ----
+=== Code Formatter ===
+format_code.sh: source enumeration failed (find exit 1):
+script exit=1
+count after failure: 0
+
+################ BASH=/opt/homebrew/bin/bash ################
+---- INTERRUPT: 'ls' of temp dir before ----
+tmp.43d1DxuK
+tmp.xYxvX8ad
+---- send SIGTERM to pid 50880 ----
+script exit=130
+---- 'ls' of temp dir after ----
+count after: 0
+---- INTERMEDIATE FAILURE: find exits 1 ----
+=== Code Formatter ===
+format_code.sh: source enumeration failed (find exit 1):
+script exit=1
+count after failure: 0
+```
+
+SIGINT after creation also leaves no files (`before: 2 file(s)`, `after: 0
+file(s)` under both bashes).
+
+### A66 — positive run (real tree)
+
+```
+$ /bin/bash libs/docgen/scripts/check_no_coupling.sh --built   # PASS
+$ /bin/bash scripts/check-string-types-text-io.sh              # OK
+$ /bin/bash scripts/check-no-ada-text-io.sh                    # OK
+$ gmake format                                                 # exit 0
+$ git diff --exit-code                                         # exit 0 (after the fix commit)
+```
+
+`bash -n` passes for both changed scripts under `/bin/bash` 3.2.57 and
+`/opt/homebrew/bin/bash` 5.3.20.

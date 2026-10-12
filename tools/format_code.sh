@@ -14,6 +14,23 @@
 
 set -e
 
+# Temporary files created for status-preserving source enumeration. A trap
+# removes whatever is still pending on EXIT, INT or TERM, so an interrupted or
+# failed run cannot leave them behind. `TEMP_FILES` is non-empty only while a
+# collect_sources_into call is in flight.
+TEMP_FILES=()
+cleanup_temp_files () {
+    if (( ${#TEMP_FILES[@]} > 0 )); then
+        local __i
+        for __i in "${TEMP_FILES[@]}"; do
+            rm -f "${__i}"
+        done
+    fi
+    TEMP_FILES=()
+}
+trap 'cleanup_temp_files' EXIT
+trap 'cleanup_temp_files; exit 130' INT TERM
+
 # Repository root (absolute) and toolchain entry point.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOOLCHAIN_DIR="${ACLIDA_FORMAT_TOOLCHAIN:-$REPO_ROOT/libs/cli}"
@@ -35,24 +52,25 @@ collect_sources_into () {
     local __name="$1"; shift
     eval "$__name=()"
     local __raw __err __fstatus=0 __sstatus=0 __line
-    __raw="$(mktemp)"; __err="$(mktemp)"
+    __raw="$(mktemp)"; TEMP_FILES+=("${__raw}")
+    __err="$(mktemp)"; TEMP_FILES+=("${__err}")
     find "$@" >"${__raw}" 2>"${__err}" || __fstatus=$?
     if (( __fstatus != 0 )); then
         echo "format_code.sh: source enumeration failed (find exit ${__fstatus}):" >&2
         sed 's/^/    /' "${__err}" >&2
-        rm -f "${__raw}" "${__err}"
+        cleanup_temp_files
         return 1
     fi
     sort "${__raw}" -o "${__raw}" || __sstatus=$?
     if (( __sstatus != 0 )); then
         echo "format_code.sh: source enumeration failed (sort exit ${__sstatus})." >&2
-        rm -f "${__raw}" "${__err}"
+        cleanup_temp_files
         return 1
     fi
     while IFS= read -r __line; do
         eval "$__name+=($(printf '%q' "$__line"))"
     done <"${__raw}"
-    rm -f "${__raw}" "${__err}"
+    cleanup_temp_files
     return 0
 }
 
