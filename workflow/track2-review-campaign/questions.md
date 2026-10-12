@@ -1098,3 +1098,6 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A56 (human, 2026-10-12): ENV-FIX re-review 2 SHIPS with 2 P2 — FIX then merge: split the A55
   clause out of llr_17_env.24 into a new statement (RS.3 / W-RS3), add a sensitive env-bound FLAG
   help test.
+- A57 (human, 2026-10-12): ENV-FIX re-review 3 SHIPS; remaining P2 (flag help shows no explicit
+  required/optional status vs llr_17_env.34 "display only …") read as a cap on what may appear,
+  not a mandate — MERGE NOW, carry as P3 follow-up.

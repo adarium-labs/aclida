@@ -344,3 +344,8 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   trace-check uncovered = llr_17_env.21/.24 (ENV-FIX) + llr_20_shell.32 (A39). R2 track DONE.
 - ENV-FIX (0570b9c7): review P0 fixes + A54 PART B API in progress → fresh Terra re-review →
   human merge gate → merge (gate full).
+- ENV-FIX (A46/A48/A49/A54/A55/A56/A57; new statement llr_17_env.34; public API
+  Set/Get_Option_Env_Category_Display_Priority, Set/Is_..._Pinned_First, Set/Is_..._Hidden) merged
+  into integration `9572258`; full gate running (/tmp/envfix-int-gate). Expected trace-check after
+  merge: only llr_20_shell.32 (A39).
+- Carried P3: flag help shows no explicit required/optional status (llr_17_env.34 wording).
