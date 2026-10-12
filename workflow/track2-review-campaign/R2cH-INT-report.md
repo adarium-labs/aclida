@@ -17,3 +17,11 @@ SHIPS). Git-clean. Gate re-run by the orchestrator (`/tmp/track2_int_gate.sh`).
 | 10-11 | check-workflow / .pot | 0 / 0 | ok |
 | 12 | `gmake report` | 0 | stmt+mcdc 81.32 % (21034 / 25867), 87.15 % incl. partial |
 | 13 | flow | 1 (KI-039) | 300 unique — unchanged |
+
+## R2-T3 follow-up merge
+
+Merge `234472d` (`track2/r2-t3`, `c00ce28`: new suite `aclida_static_default_value_tests`, 6 Run-pipeline
+routines for llr_9_val.8, mutation-checked; Terra review SHIPS). Tests-only change — reduced gate:
+`gmake test` 0 (cli 2148, others unchanged), `run-all-backends.sh` ok ×5, `gmake format` no drift,
+`gmake validate-reqs` 0, `gmake trace-check` 3 scheduled uncovered (llr_17_env.21 / .24 → ENV-FIX,
+llr_20_shell.32 → A39); llr_9_val.8 covered.
