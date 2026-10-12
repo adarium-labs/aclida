@@ -84,4 +84,11 @@ change).
 
 ### A
 
-_(pending human decision)_
+**A77 (2026-10-12):** Approved — the two "success/non-owning" routines start from a
+fresh empty registry. `Test_Register_Returns_Success` and
+`Test_Registry_Holds_Non_Owning_Handle` now use
+`new Registry.Shell_Backend_Registry`; `Builtin_Registry` stays the starting state
+for the append, collision, selector, detection and IR routines. No requirement
+changed. Re-dispatched to test-generation (this fix + a full re-audit of every
+routine whose expectation depends on the starting registry state); then
+implementation.

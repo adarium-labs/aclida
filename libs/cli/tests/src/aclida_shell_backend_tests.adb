@@ -666,7 +666,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Register_Returns_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.42
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Reg : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
       R   : Registry.Result_Type;
    begin
       Registry.Register (Reg.all, Toy_Ptr, R);
@@ -677,7 +677,7 @@ package body Aclida_Shell_Backend_Tests is
    procedure Test_Registry_Holds_Non_Owning_Handle (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_20_shell.42
       pragma Unreferenced (T);
-      Reg : constant Registry.Shell_Backend_Registry_Access := Builtin_Registry;
+      Reg : constant Registry.Shell_Backend_Registry_Access := new Registry.Shell_Backend_Registry;
       Ignored : Registry.Result_Type;
    begin
       Registry.Register (Reg.all, Toy_Ptr, Ignored);
