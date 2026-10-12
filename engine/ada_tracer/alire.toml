@@ -13,8 +13,32 @@ executables = ["ada_tracer"]
 project-files = ["ada_tracer.gpr"]
 
 [[depends-on]]
-# `libadalang < 26` do not declare their incompatibility with `gnat >= 16`, so
-# some solutions would fail to build.
-libadalang = ">=26"
-# Host-only; don't fall back to the cross-compiler when the default is incompatible.
-gnat_native = "*"
+# The whole tracer solution, pinned exactly in the manifest (no committed
+# lockfile: a lock records one host's binary origins, e.g. the macOS aarch64
+# GNAT archive, and is therefore not portable). Exact pins make a re-solve on
+# any platform land on the same versions, while platform-specific releases
+# such as `gnat_native` still resolve to their own host archive. `libadalang
+# < 26` do not declare their incompatibility with `gnat >= 16`, so an
+# unpinned solve could swap the compiler under a green gate.
+adasat = "=26.0.0"
+gnat = "=15.1.2"
+gnat_native = "=15.1.2"
+gnatcoll = "=26.0.0"
+gnatcoll_gmp = "=26.0.0"
+gnatcoll_iconv = "=26.0.0"
+gnatcoll_minimal = "=26.0.0"
+gnatcoll_projects = "=26.0.0"
+gprconfig_kb = "=26.0.0"
+langkit_support = "=26.0.0"
+libadalang = "=26.0.0"
+libgpr = "=26.0.0"
+libgpr2 = "=26.0.0"
+prettier_ada = "=26.0.0"
+vss_text = "=26.2.0"
+xmlada = "=26.0.0"
+# External system crates are host-detected, not fetched: their version is a
+# property of the platform (Ubuntu's make is 4.3, macOS/Homebrew's is 4.4.1),
+# so an exact pin would make the solution unsatisfiable on the other host.
+# They stay `*` and the drift check exempts `system`-origin crates.
+libgmp = "*"
+make = "*"
