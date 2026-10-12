@@ -94,6 +94,7 @@ with Aclida_Help_Configuration_Tests;
 with Aclida_Suggestion_Policy_Tests;
 with Aclida_Error_Styles_Tests;
 with Aclida_Compose_Identity_Tests;
+with Aclida_Static_Default_Value_Tests;
 
 procedure Aclida_Cli_Tests is
 
@@ -186,6 +187,7 @@ procedure Aclida_Cli_Tests is
       Result.Add_Test (Aclida_Suggestion_Policy_Tests.Suite);
       Result.Add_Test (Aclida_Error_Styles_Tests.Suite);
       Result.Add_Test (Aclida_Compose_Identity_Tests.Suite);
+      Result.Add_Test (Aclida_Static_Default_Value_Tests.Suite);
       Result.Add_Test (Aclida_Constraint_Introspection_Tests.Suite);
       Result.Add_Test (Aclida_Type_Info_Tests.Suite);
       return Result;
