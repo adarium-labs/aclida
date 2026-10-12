@@ -378,3 +378,5 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   integration `e777999` (gmake test green). RE1 (C7/C10-C12) and RE2 (C13-C20) launched off
   `e777999` (worktrees track2-w4-re1 / -re2). RB second attempt (A69/A70) under Terra re-review 2.
   A39 test-generation `c3a27fe` (31 routines, oracle re-run ok) — warnings cleanup for -gnatwe sent.
+- A39: tests warning-free under -gnatwe `35e6e5c`; branch synced with integration `efcb469`;
+  example task (custom_shell) launched. W4-RB third attempt (A72) sent to dd78e74f.

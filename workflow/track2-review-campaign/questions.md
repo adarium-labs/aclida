@@ -1136,3 +1136,6 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   documented target. Also fix check_coverage.py to check the complete source inventory.
 - A71 (human): A39 interface checkpoint 2 — `Abstract_Argument.Rejection_Message` (non-raising
   rejection, identical invalid-value + did-you-mean) VALIDATED; test-generation next.
+- A72 (human, 2026-10-12): W4-RB re-review 2 failed (drift check accepts unlisted system-origin
+  deps; RESET=0 accepted) — third targeted attempt: named allow-list for system deps (no version),
+  RESET only when exactly 1.
