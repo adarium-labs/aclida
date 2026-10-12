@@ -163,7 +163,7 @@ begin
    --  3. Register Global Flags (on root, inherited by all subcommands)
    --
    --  Handler.Verbose_Flag is declared in Advanced_Parsing_Handlers.
-   --  The handler body reads it via Verbose_Flag.Is_Set (FUNC-HCAA-003).
+   --  The handler body reads it via Args.Get_Flag (Verbose_Flag) (FUNC-HCAA-003).
    ---------------------------------------------------------------------------
    Root.Add_Flag (App, Handler.Verbose_Flag);
 

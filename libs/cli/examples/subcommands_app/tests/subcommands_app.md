@@ -50,6 +50,17 @@ exit: 1
 - And the output contains `  app.debug = false`
 - And the output does not contain `(Use --all to show default values)`
 
+## Scenario: list --no-all reads the flag value
+
+`--no-all` sets the all flag to false; the handler must read the value, so the
+user view and its hint stay.
+
+- When I run `./bin/subcommands_app list --no-all`
+- Then I get no error
+- And the output contains `User configuration values:`
+- And the output contains `(Use --all to show default values)`
+- And the output does not contain `All configuration values:`
+
 ## Scenario: a missing required argument is a usage error
 
 - When I run `sh -c "./bin/subcommands_app get; echo exit: $?"`

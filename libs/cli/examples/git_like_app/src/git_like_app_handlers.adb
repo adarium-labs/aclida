@@ -35,7 +35,7 @@ package body Git_Like_App_Handlers is
 
    procedure Handle_Status (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      Verbose : constant Boolean := Verbose_Flag.Is_Set;
+      Verbose : constant Boolean := Args.Get_Flag (Verbose_Flag);
    begin
       if Verbose then
          IO.Put_Line ("[verbose] Checking repository status...");
@@ -50,21 +50,19 @@ package body Git_Like_App_Handlers is
       Message_Set : constant Boolean := Strings.Has_Value (Commit_Message_Option);
       Message_Str : constant String :=
         (if Message_Set then To_Latin_1 (Strings.Get_Value (Commit_Message_Option)) else "");
-      All_Set     : constant Boolean := Commit_All_Flag.Is_Set;
+      All_Set     : constant Boolean := Args.Get_Flag (Commit_All_Flag);
    begin
       --  "Not given" and "given empty" are two different facts (FUNC-PARSE-030):
       --  -m "" / --message= bind the empty value, so Has_Value is True and the
       --  handler can refuse the empty message the way git does.
       if not Message_Set then
-         IO.Put_Line ("error: no commit message provided");
-         IO.Put_Line ("usage: mygit commit -m <message>");
-         Ctx.Set_Exit_Code (Context, 1);
+         Ctx.Report_Error (Context, Commit_Message_Option, To_String_Type ("no commit message provided"));
          return;
       end if;
 
       if Message_Str = "" then
-         IO.Put_Line ("Aborting commit due to empty commit message.");
-         Ctx.Set_Exit_Code (Context, 1);
+         Ctx.Report_Error
+           (Context, Commit_Message_Option, To_String_Type ("Aborting commit due to empty commit message."));
          return;
       end if;
 
@@ -78,7 +76,7 @@ package body Git_Like_App_Handlers is
 
    procedure Handle_Branch (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      All_Set : constant Boolean := Branch_All_Flag.Is_Set;
+      All_Set : constant Boolean := Args.Get_Flag (Branch_All_Flag);
    begin
       IO.Put_Line ("* main");
       IO.Put_Line ("  develop");
@@ -91,7 +89,7 @@ package body Git_Like_App_Handlers is
 
    procedure Handle_Remote (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      Verbose : constant Boolean := Remote_Verbose_Flag.Is_Set;
+      Verbose : constant Boolean := Args.Get_Flag (Remote_Verbose_Flag);
    begin
       IO.Put_Line ("origin" & (if Verbose then "  https://github.com/user/repo.git" else ""));
       IO.Put_Line ("upstream" & (if Verbose then "  https://github.com/org/repo.git" else ""));
@@ -128,7 +126,7 @@ package body Git_Like_App_Handlers is
 
    procedure Handle_Remote_List (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      Verbose : constant Boolean := Remote_List_Verbose_Flag.Is_Set;
+      Verbose : constant Boolean := Args.Get_Flag (Remote_List_Verbose_Flag);
    begin
       --  Like `git remote`: one line per remote, or its fetch and push URLs
       --  with --verbose

@@ -78,9 +78,9 @@ package body Telemetry_Hooks is
                else To_String_Type ("unknown"));
 
             --  Read flag values through captured handles
-            Deploy_Dry_Run : constant Boolean := Args.Is_Set (Telemetry_Handlers.Dry_Run_Flag);
+            Deploy_Dry_Run : constant Boolean := Args.Get_Flag (Telemetry_Handlers.Dry_Run_Flag);
 
-            Deploy_Verbose : constant Boolean := Args.Is_Set (Telemetry_Handlers.Verbose_Flag);
+            Deploy_Verbose : constant Boolean := Args.Get_Flag (Telemetry_Handlers.Verbose_Flag);
          begin
             Payload :=
               To_String_Type
