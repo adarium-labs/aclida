@@ -1115,3 +1115,8 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   Remediation packet `6386a7a` (track2/w4-review): RA, RB, RC, RD in parallel; RE1 / RE2 after RC.
 - A63 (human): A39 LLR gate — llr_20_shell.32/.34/.39-.49 APPROVED; .40 reworded to "no
   operation that removes or replaces a registered backend" (no removal API, design Q1).
+- A64 (human, 2026-10-12): W4-RD re-review failed (P1 coupling gate passes on a directory named
+  *.ali / grep status 2; P2 format_code.sh hides find/sort failures) — second targeted attempt.
+- A65 (human): W4-RA sibling pins — the human PUBLISHES anystring 648d2cf (Heziode/anystring) and
+  makes umwi b7b0e10 reachable; then CI pins plain public commits (drop the anystring patch and the
+  umwi refs/pull/1/head workaround). Pending the human's publication.

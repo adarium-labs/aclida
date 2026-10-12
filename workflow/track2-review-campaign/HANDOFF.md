@@ -362,3 +362,8 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   (-gnatwe), RD 7a52e283 (scripts); RE1 / RE2 (examples) to launch off `track2/w4-rc` after RC.
 - A39: architecture gate A59, LLR gate A63 (llr_20_shell.32/.34/.39-.49; .40 reword sent to the
   llr agent f79737ee); next task: plan.
+- W4: RD fix 3048732 → re-review failed → A64 second attempt (7a52e283). RA CI 1035f2b (11 jobs,
+  actionlint ok, local pinned build ok) → Terra re-review 9bd30b8c; A65: human publishes anystring
+  648d2cf + umwi b7b0e10, then RA swaps to plain pins (follow-up for 8ee2bc27).
+- A39: plan ebe32b8 (P6: selector rejection reuses the existing Constraint_Error conversion
+  channel = pre-existing debt X3/Track 3 — raise at the ads checkpoint); ads worker ae211632.
