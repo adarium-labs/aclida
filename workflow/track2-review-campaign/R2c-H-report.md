@@ -297,3 +297,51 @@ real accessors were checked in `aclida-cli-errors.ads`: `Get_Suggestion_Count`,
   **2117 tests each**, 0 failures (names and case-folding exercised).
 - `gmake trace-check` — `52 file(s): 0 error(s), 0 warning(s)`.
 - `gmake format` — idempotent on `aclida_error_tests.adb` (no residual diff).
+
+## Follow-up 3 (A53)
+
+`R2c-H-rereview2.json` returned `strict: false` for
+`Test_Suggest_Order_Distance_Then_Name`: its candidates have distinct
+distances (0, 1, 2), so it proves distance ordering but never exercises the
+"then by name" tie-break `llr_9_val.5` requires for equal-distance candidates.
+A53: add the tie-break case as its own routine (one clause per routine).
+
+**Routine added** — `Test_Suggest_Equal_Distance_Ordered_By_Name`
+(`aclida_error_tests.adb`, `Suggestion_Test_Case`, tagged
+`--@covers llr_9_val.5`, registered as "Equal distance name order"):
+
+- Input `"abcd"` (L = 4, length-derived limit 1).
+- Valid names supplied in **reverse name order**: `bbcd`, `abcf`, `abce` —
+  each is one substitution away (distance 1), so all are equal-distance and
+  within the default count cap of 3.
+- **Exact expected list** (distance-then-name): `abce` (1), `abcf` (1),
+  `bbcd` (1). The routine asserts the exact names at positions 1/2/3 and that
+  all three distances are 1.
+
+**Name comparison.** `Insert_Sorted` orders equal distances with
+`Item.Name < Buffer (I).Name` on the original `String_Type` spelling — a raw
+name comparison, **not** case-folded (`Edit_Distance_Case_Insensitive` is used
+only for the distances; the stored `Name` is the declared spelling, and the
+dedup test uses exact `=`). The new routine therefore uses all-lowercase names,
+so the case-sensitivity of the comparison cannot affect the expected order.
+
+**Mutation harness (empirical, reverted).** Applied to
+`aclida-cli-suggestions.adb`, rebuilt and run, then `git checkout`:
+
+| mutation | result |
+|---|---|
+| name tie-break reversed (`Item.Name <` → `>` among equal distances) | `Equal distance name order` **FAILS** (3 name assertions); `Distance then name order` and the count routine still pass |
+| name tie-break removed (`... and then Item.Name < ...` → `False`) | `Equal distance name order` **FAILS** on the first name assertion; `Distance then name order` and the count routine still pass |
+
+Both mutations leave the distinct-distance routine passing, confirming the new
+routine is the one that exercises the tie-break. No library change committed;
+no `CODE DEFECT` (the routine passes on the unmodified library).
+
+**Gate (A53):**
+- `alr build` — PASS.
+- `gmake test` — cli **2118 run, 0 failed, 0 unexpected errors** (2117 + 1);
+  docgen 311, style 182, reflow 87, common 90, terminal 28 — all 0.
+- `run-all-backends.sh uxstring wide_wide_string` — **ok** both, **2118 tests
+  each**, 0 failures.
+- `gmake trace-check` — `52 file(s): 0 error(s), 0 warning(s)`.
+- `gmake format` — idempotent on `aclida_error_tests.adb` (no residual diff).

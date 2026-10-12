@@ -114,6 +114,7 @@ package body Aclida_Error_Tests is
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Suggest_Max_Count_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Suggest_Order_Distance_Then_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Equal_Distance_Ordered_By_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Suggest_Distance_Limit_From_Input_Length (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Suggest_Case_Insensitive_Match (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Suggest_Deduplicates_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class);
@@ -138,6 +139,8 @@ package body Aclida_Error_Tests is
         (T, (Test_Suggest_Max_Count_Default_Policy'Access, AUnit.Format ("Default count cap of 3")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Suggest_Order_Distance_Then_Name'Access, AUnit.Format ("Distance then name order")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Equal_Distance_Ordered_By_Name'Access, AUnit.Format ("Equal distance name order")));
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Suggest_Distance_Limit_From_Input_Length'Access, AUnit.Format ("Length-derived distance limit")));
       AUnit.Test_Cases.Add_Routine
@@ -221,6 +224,27 @@ package body Aclida_Error_Tests is
          and then Err.Suggestions (3).Distance = 2,
          "the returned distances are ascending");
    end Test_Suggest_Order_Distance_Then_Name;
+
+   procedure Test_Suggest_Equal_Distance_Ordered_By_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      --  "abcd" (L = 4, limit 1): the three candidates are all at distance 1
+      --  and are supplied in reverse name order, so "then by name" must yield
+      --  abce, abcf, bbcd.  The names are all lower case, so the comparison's
+      --  case sensitivity is irrelevant.
+      Valid : constant Sug.String_Array := [1 => +"bbcd", 2 => +"abcf", 3 => +"abce"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("abcd"), Valid);
+   begin
+      Assert (Get_Suggestion_Count (Err) = 3, "all three equal-distance candidates are kept");
+      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abce", "equal distances ordered by name (1st)");
+      Assert (As_UTF_8 (Err.Suggestions (2).Name) = "abcf", "equal distances ordered by name (2nd)");
+      Assert (As_UTF_8 (Err.Suggestions (3).Name) = "bbcd", "equal distances ordered by name (3rd)");
+      Assert
+        (Err.Suggestions (1).Distance = 1
+         and then Err.Suggestions (2).Distance = 1
+         and then Err.Suggestions (3).Distance = 1,
+         "the three returned candidates share the same distance");
+   end Test_Suggest_Equal_Distance_Ordered_By_Name;
 
    procedure Test_Suggest_Distance_Limit_From_Input_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
