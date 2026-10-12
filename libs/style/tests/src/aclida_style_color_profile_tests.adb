@@ -290,8 +290,8 @@ package body Aclida_Style_Color_Profile_Tests is
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Add_True_Color_And_Color_256_Commutes'Access,
-          AUnit.Format
-            ("Adding True_Color then Color_256 equals Color_256 then True_Color"))); --  @relation(FUNC-STYLE-072) @relation(FUNC-STYLE-074)
+          AUnit.Format ("Adding True_Color then Color_256 equals Color_256 then True_Color")));
+   --  @relation(FUNC-STYLE-072) @relation(FUNC-STYLE-074)
    end Register_Tests;
 
    ---------------------------------------------------------------------------

@@ -19,7 +19,6 @@
 --  Thread Safety:    Not thread-safe; example-only.
 
 with Aclida.CLI.Context;
-with String_Types; use String_Types;
 
 package Prerequisites_Example_Support is
 

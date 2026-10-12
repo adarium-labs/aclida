@@ -14,7 +14,6 @@
 
 with AUnit.Test_Cases;
 with AUnit.Assertions; use AUnit.Assertions;
-with AUnit.Test_Suites;
 with String_Types;     use String_Types;
 
 with Aclida.CLI.Completion.Shells;
@@ -89,7 +88,8 @@ package body Aclida_Unicode_Completion_Tests is
    end Register_Tests;
 
    procedure Test_Bash_Script_Carries_Ellipsis (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output determinism, not encoding passthrough
+      --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output
+      --  determinism, not encoding passthrough
       pragma Unreferenced (T);
       Script  : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
       Pattern : constant String_Type := To_String_Type (Ellipsis_Bytes);
@@ -98,7 +98,8 @@ package body Aclida_Unicode_Completion_Tests is
    end Test_Bash_Script_Carries_Ellipsis;
 
    procedure Test_Bash_Script_Carries_Emoji_ZWJ (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output determinism, not encoding passthrough
+      --@covers none: Bash Generate_Script byte-preservation of a non-Latin-1 app name; llr_20_shell.33 pins output
+      --  determinism, not encoding passthrough
       pragma Unreferenced (T);
       Script  : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
       Pattern : constant String_Type := To_String_Type (Emoji_ZWJ_Bytes);
@@ -107,7 +108,8 @@ package body Aclida_Unicode_Completion_Tests is
    end Test_Bash_Script_Carries_Emoji_ZWJ;
 
    procedure Test_Bash_Script_Is_Non_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: asserts only that the Bash script is non-empty; no content, shell syntax or TAB-completion behaviour of llr_20_shell.30 is checked
+      --@covers none: asserts only that the Bash script is non-empty; no content, shell syntax or TAB-completion
+      --  behaviour of llr_20_shell.30 is checked
       pragma Unreferenced (T);
       Script : constant String_Type := Shells.Generate_Script (Shells.Bash, Unicode_App_Name);
    begin
@@ -121,7 +123,7 @@ package body Aclida_Unicode_Completion_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Unicode_Completion_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Unicode_Completion_Test_Case));
       return Result;
    end Suite;
 

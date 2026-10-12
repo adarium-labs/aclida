@@ -22,7 +22,6 @@ with Aclida.CLI.Value_Source;
 with Aclida.CLI.Commands.Root_Command;
 with Aclida.CLI.Context;
 with Aclida.CLI.Errors;
-with Aclida.CLI.Execution;
 with Aclida_Integration_Support;
 with Aclida_Occurrence_Test_Support;
 with Aclida.CLI.Types.Constrained.Integers;
@@ -64,6 +63,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    package Float_Env is new Aclida.CLI.Types.Constrained.Floats (T => Test_Float);
 
    type Test_Fixed is delta 0.01 range 0.0 .. 1_000.0;
+   for Test_Fixed'Small use 0.01;
    package Fixed_Env is new Aclida.CLI.Types.Constrained.Fixed_Point (T => Test_Fixed);
 
    type Test_Byte is mod 256;
@@ -314,7 +314,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Factory_Stores_Name_In_Entity;
 
    procedure Test_Factory_Stores_Description_In_Entity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: factory description storage is not governed by a test-verified LLR (llr_17_env.24 covers help rendering only)
+      --@covers none: factory description storage is not governed by a test-verified LLR (llr_17_env.24 covers help
+      --  rendering only)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"PORT", Description => +"TCP port number");
@@ -333,7 +334,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Factory_Sets_Env_Is_Explicit_True;
 
    procedure Test_Factory_Hidden_Default_Is_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: factory hidden-flag storage is not governed by a test-verified LLR (llr_17_env.24 covers help omission only)
+      --@covers none: factory hidden-flag storage is not governed by a test-verified LLR (llr_17_env.24 covers help
+      --  omission only)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"HIDDEN_TEST");
    begin
@@ -341,7 +343,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Factory_Hidden_Default_Is_False;
 
    procedure Test_Factory_Hidden_True_When_Requested (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: factory hidden-flag storage is not governed by a test-verified LLR (llr_17_env.24 covers help omission only)
+      --@covers none: factory hidden-flag storage is not governed by a test-verified LLR (llr_17_env.24 covers help
+      --  omission only)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable (Name => +"SECRET_PORT", Hidden => True);
@@ -486,7 +489,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Value_Source_Initially_Unset;
 
    procedure Test_Value_Source_Reflects_Set_Source (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Set_Value_Source / Get_Value_Source round-trip; the parser binding phase (llr_17_env.26) is not run
+      --@covers none: Set_Value_Source / Get_Value_Source round-trip; the parser binding phase (llr_17_env.26) is not
+      --  run
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +"ENV_SOURCE_PORT");
    begin
@@ -831,7 +835,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Register_Tests;
 
    procedure Test_Variadic_Int_Accepts_Multiple_Values (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: direct Add_Value_From_String accumulation; no Decode_Multi_Value, delimiter or Validate_Arity (llr_17_env.16/.17)
+      --@covers none: direct Add_Value_From_String accumulation; no Decode_Multi_Value, delimiter or Validate_Arity
+      --  (llr_17_env.16/.17)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Port_Ints.Create_Environment_Variable
@@ -847,7 +852,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    end Test_Variadic_Int_Accepts_Multiple_Values;
 
    procedure Test_Variadic_Enum_Preserves_Order (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: direct Add_Value_From_String accumulation; no Decode_Multi_Value, delimiter or Validate_Arity (llr_17_env.16/.17)
+      --@covers none: direct Add_Value_From_String accumulation; no Decode_Multi_Value, delimiter or Validate_Arity
+      --  (llr_17_env.16/.17)
       pragma Unreferenced (T);
       Entity : constant Args.Argument_Access :=
         Level_Enums.Create_Environment_Variable
@@ -1950,7 +1956,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  value-rejection reason (standalone env entities are not in Custom_Args).
    --  This routine keeps the value-absence guard.
    procedure Test_Sensitive_Env_Constraint_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: a constraint diagnostic carries neither the entity name nor a value-rejection reason; only raw-value absence can be checked here
+      --@covers none: a constraint diagnostic carries neither the entity name nor a value-rejection reason; only
+      --  raw-value absence can be checked here
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
@@ -1977,7 +1984,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  The registry dump is not an error, diagnostic or log surface named by
    --  llr_17_env.23; this routine only guards the machine-readable dump.
    procedure Test_Sensitive_Env_Dump_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: a registry dump is not an error message, diagnostic or log entry; it only guards the machine-readable dump against carrying the raw value
+      --@covers none: a registry dump is not an error message, diagnostic or log entry; it only guards the
+      --  machine-readable dump against carrying the raw value
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
@@ -2284,9 +2292,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       RC.Set_Env_Section_In_Help (App, True);
       RC.Set_Show_Option_Env_In_Env_Section (App, True);
       declare
-         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
-         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
-         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
       begin
          Assert (Has (Text, ENV_SENS_ANN), "llr_17_env.24: the sensitive name SHALL be shown");
          Assert
@@ -2831,18 +2837,18 @@ package body Aclida_Typed_Env_Vars_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Type_Hierarchy_Test);
-      Result.Add_Test (new Factory_Metadata_Test);
-      Result.Add_Test (new Value_Binding_Test);
-      Result.Add_Test (new Arity_Semantics_Test);
-      Result.Add_Test (new Boolean_Mode_Test);
-      Result.Add_Test (new Multi_Value_Test);
-      Result.Add_Test (new Help_Section_Test);
-      Result.Add_Test (new Sensitive_Test);
-      Result.Add_Test (new Constraint_Group_Test);
-      Result.Add_Test (new Registration_Order_Test);
-      Result.Add_Test (new Binding_Phase_Test);
-      Result.Add_Test (new Statement_Coverage_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Type_Hierarchy_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Factory_Metadata_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Value_Binding_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Arity_Semantics_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Boolean_Mode_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Multi_Value_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Help_Section_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Sensitive_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Constraint_Group_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Registration_Order_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Binding_Phase_Test));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Statement_Coverage_Test));
       return Result;
    end Suite;
 

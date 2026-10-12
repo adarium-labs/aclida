@@ -500,7 +500,7 @@ package body Aclida_Option_Level_Binding_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Level_Binding_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Level_Binding_Test));
       return Result;
    end Suite;
 

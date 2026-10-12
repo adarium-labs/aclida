@@ -25,7 +25,6 @@ with Aclida.CLI.Help;
 with Aclida.CLI.Help.Builder;
 with Aclida.CLI.Help.Builder.Test_Seam;
 with Aclida.CLI.Help.Test_Seam;
-with Aclida.CLI.Help.Layout;
 with Aclida.CLI.I18n;
 with Aclida.CLI.Parsing.Parser;
 with Aclida.CLI.Types.Constrained.Enumerations;
@@ -45,12 +44,10 @@ package body Aclida_Help_Layout_Tests is
    package Help renames Aclida.CLI.Help;
    package Builder renames Aclida.CLI.Help.Builder;
    package Seam renames Aclida.CLI.Help.Builder.Test_Seam;
-   package Lay renames Aclida.CLI.Help.Layout;
    package I18n renames Aclida.CLI.I18n;
 
    use type Root.Exit_Code;
    use type Help.Section_Kind;
-   use type Help.Section_Content_Kind;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -824,7 +821,8 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Measure_Definition_Width_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: overflow-free width arithmetic at Positive'Last (absence of run-time error) is not stated by any test-verified LLR
+      --@covers none: overflow-free width arithmetic at Positive'Last (absence of run-time error) is not stated by any
+      --  test-verified LLR
       pragma Unreferenced (T);
       Entry_1  : Help.Definition_Entry;
       Measured : Natural;
@@ -844,7 +842,8 @@ package body Aclida_Help_Layout_Tests is
    end Test_Measure_Definition_Width_At_Positive_Last;
 
    procedure Test_Configured_Renderer_At_Positive_Last (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: overflow-free configured rendering at Positive'Last (absence of run-time error) is not stated by any test-verified LLR
+      --@covers none: overflow-free configured rendering at Positive'Last (absence of run-time error) is not stated by
+      --  any test-verified LLR
       pragma Unreferenced (T);
       App    : constant Root.Root_Command_Access := New_App;
       Config : Root.Options_Format_Config;
@@ -869,7 +868,8 @@ package body Aclida_Help_Layout_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Max_Options_And_Many_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: help at MAX_DECLARATIONS options with 9 categories renders every option (capacity robustness); no grouping (llr_12_help.8) or width (llr_12_help.15) is asserted
+      --@covers none: help at MAX_DECLARATIONS options with 9 categories renders every option (capacity robustness); no
+      --  grouping (llr_12_help.8) or width (llr_12_help.15) is asserted
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -1259,7 +1259,8 @@ package body Aclida_Help_Layout_Tests is
    end Routed_Contains;
 
    procedure Test_Overflow_Seam_Limit_Two (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: builder overflow routing at group limit 2 through the internal test seam; no test-verified LLR states the overflow routing policy
+      --@covers none: builder overflow routing at group limit 2 through the internal test seam; no test-verified LLR
+      --  states the overflow routing policy
       pragma Unreferenced (T);
       First    : Seam.Routed_Group;
       Overflow : Seam.Routed_Group;
@@ -1302,7 +1303,8 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Seam_Limit_Two;
 
    procedure Test_Overflow_Seam_Limit_One (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: builder overflow routing at group limit 1 through the internal test seam; no test-verified LLR states the overflow routing policy
+      --@covers none: builder overflow routing at group limit 1 through the internal test seam; no test-verified LLR
+      --  states the overflow routing policy
       pragma Unreferenced (T);
       Only : Seam.Routed_Group;
    begin
@@ -1329,7 +1331,8 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Seam_Limit_One;
 
    procedure Test_Overflow_Seam_Collision_Before_Overflow (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: builder overflow routing of an early overflow-titled category through the internal test seam; no test-verified LLR states the overflow routing policy
+      --@covers none: builder overflow routing of an early overflow-titled category through the internal test seam; no
+      --  test-verified LLR states the overflow routing policy
       pragma Unreferenced (T);
       First    : Seam.Routed_Group;
       Overflow : Seam.Routed_Group;
@@ -1357,7 +1360,8 @@ package body Aclida_Help_Layout_Tests is
    end Test_Overflow_Seam_Collision_Before_Overflow;
 
    procedure Test_Overflow_Seam_Collision_Before_Overflow_Translated (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: builder overflow routing of an early translated overflow-titled category through the internal test seam; no test-verified LLR states the overflow routing policy
+      --@covers none: builder overflow routing of an early translated overflow-titled category through the internal test
+      --  seam; no test-verified LLR states the overflow routing policy
       pragma Unreferenced (T);
       First    : Seam.Routed_Group;
       Overflow : Seam.Routed_Group;
@@ -1451,7 +1455,7 @@ package body Aclida_Help_Layout_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Layout_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Layout_Test));
       return Result;
    end Suite;
 

@@ -40,8 +40,6 @@ package body Aclida_POSIX_Compliance_Tests is
    package SV renames Aclida.Containers.String_Vectors;
 
    use type Tok.Token_Kind;
-   use type AST.AST_Node_Kind;
-   use type Par.Parse_Status;
 
    ---------------------------------------------------------------------------
    --  Helper Functions
@@ -106,7 +104,7 @@ package body Aclida_POSIX_Compliance_Tests is
       pragma Unreferenced (T);
       --  With option definitions: -x requires a value, so -xa = -x with value "a"
       Args   : SV.Vector := SV.Create (10);
-      Defs   : constant Lex.Lexer_Option_Def_Array := (1 => (Short_Name => 'x', Requires_Value => True));
+      Defs   : constant Lex.Lexer_Option_Def_Array := [1 => (Short_Name => 'x', Requires_Value => True)];
       Result : Lex.Tokenize_Result;
    begin
       SV.Append_String (Args, To_String_Type ("-xa"));
@@ -336,7 +334,7 @@ package body Aclida_POSIX_Compliance_Tests is
       --  With -1 and -2 defined as flags, they become bundled: -1 -2
       Args   : SV.Vector := SV.Create (10);
       Defs   : constant Lex.Lexer_Option_Def_Array :=
-        ((Short_Name => '1', Requires_Value => False), (Short_Name => '2', Requires_Value => False));
+        [(Short_Name => '1', Requires_Value => False), (Short_Name => '2', Requires_Value => False)];
       Result : Lex.Tokenize_Result;
    begin
       SV.Append_String (Args, To_String_Type ("-12"));

@@ -11,9 +11,11 @@ package body Subcommands_App_Handlers is
 
    package IO renames Ada.Text_IO;
 
+   type String_Constant_Access is access constant String;
+
    type Config_Item is record
-      Key   : access constant String;
-      Value : access constant String;
+      Key   : String_Constant_Access;
+      Value : String_Constant_Access;
    end record;
 
    Config_Store : constant array (1 .. 5) of Config_Item :=

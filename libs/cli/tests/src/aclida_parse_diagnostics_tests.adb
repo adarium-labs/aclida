@@ -704,7 +704,7 @@ package body Aclida_Parse_Diagnostics_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := new AUnit.Test_Suites.Test_Suite;
    begin
-      Result.Add_Test (new Parse_Diagnostics_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Parse_Diagnostics_Test));
       return Result;
    end Suite;
 

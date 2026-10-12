@@ -16,7 +16,6 @@ with AUnit.Test_Caller;
 with String_Types; use String_Types;
 with Aclida.CLI.Command;
 with Aclida.CLI.Parsing.AST;
-with Aclida.CLI.Parsing.Lexer;
 with Aclida.CLI.Parsing.Parser;
 
 package body Aclida_Command_Tests is
@@ -25,11 +24,8 @@ package body Aclida_Command_Tests is
 
    package Cmd renames Aclida.CLI.Command;
    package AST renames Aclida.CLI.Parsing.AST;
-   package Lex renames Aclida.CLI.Parsing.Lexer;
    package Par renames Aclida.CLI.Parsing.Parser;
 
-   use type Cmd.Command_Id_Extended;
-   use type Cmd.Resolution_Status;
    use type Cmd.Command_Mode;
 
    ---------------------------------------------------------------------------

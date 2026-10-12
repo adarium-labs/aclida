@@ -6,9 +6,6 @@
 -------------------------------------------------------------------------------
 
 with Ada.Text_IO;
-with Aclida.CLI.Arguments;
-with Aclida.CLI.Context;
-with String_Types; use String_Types;
 
 package body Telemetry_Handlers is
 
@@ -23,7 +20,6 @@ package body Telemetry_Handlers is
    --  since they are not arguments or flags.
    ---------------------------------------------------------------------------
    procedure Handle_Deploy (Context : in out Aclida.CLI.Context.Execution_Context) is
-      pragma Unreferenced (Context);
    begin
       --  Read argument values through captured handles (FUNC-HCAA-002).
       --  The handles are populated by the parser; telemetry hooks read

@@ -23,7 +23,6 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
 
    use AUnit.Test_Cases.Registration;
    use Ada.Strings.Unbounded;
-   use type Aclida_Docgen.Errors.Error_Kind;
 
    --  The pin date shared with scripts/regen_fixtures.sh (see suite .ads).
    Pinned_Date : constant String := "2026-09-24";
@@ -252,7 +251,7 @@ package body Aclida_Docgen_Markdown_Golden_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Golden_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Golden_Test_Case));
       return Result;
    end Suite;
 

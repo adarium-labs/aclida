@@ -11,7 +11,6 @@ with GNAT.OS_Lib;
 with AUnit.Test_Cases;
 use AUnit.Test_Cases.Registration;
 with AUnit.Assertions;      use AUnit.Assertions;
-with AUnit.Test_Suites;
 
 package body Aclida_Docgen_Gates_Tests is
 
@@ -271,7 +270,7 @@ package body Aclida_Docgen_Gates_Tests is
       --  Spawn requires a resolvable program: use the platform-standard
       --  absolute bash path (macOS/Linux CI both provide /bin/bash).
       Gate_Script : constant GNAT.OS_Lib.String_Access := new String'("../scripts/groff_gate.sh");
-      Gate_Args   : constant GNAT.OS_Lib.Argument_List := (1 => Gate_Script);
+      Gate_Args   : constant GNAT.OS_Lib.Argument_List := [1 => Gate_Script];
       Return_Code : constant Integer := GNAT.OS_Lib.Spawn ("/bin/bash", Gate_Args);
    begin
       --  The script embeds the REQ-MAN-005 semantics: formatter probe order
@@ -294,7 +293,7 @@ package body Aclida_Docgen_Gates_Tests is
       --  a failure under ACLIDA_DOCGEN_STRICT=1.  Until Phase 6 lands the
       --  script, this test is EXPECTED-RED (bash returns 127).
       Gate_Script : constant GNAT.OS_Lib.String_Access := new String'("../scripts/markdown_lint.sh");
-      Gate_Args   : constant GNAT.OS_Lib.Argument_List := (1 => Gate_Script);
+      Gate_Args   : constant GNAT.OS_Lib.Argument_List := [1 => Gate_Script];
       Return_Code : constant Integer := GNAT.OS_Lib.Spawn ("/bin/bash", Gate_Args);
    begin
       Assert
@@ -310,9 +309,9 @@ package body Aclida_Docgen_Gates_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Coupling_Test_Case);
-      Result.Add_Test (new Packaging_Test_Case);
-      Result.Add_Test (new Gate_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Coupling_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Packaging_Test_Case));
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Gate_Test_Case));
       return Result;
    end Suite;
 

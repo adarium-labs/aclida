@@ -130,11 +130,11 @@ package body Aclida_Constrained_Enum_Description_Tests is
          (Test_Detailed_Empty_When_No_Descriptions'Access,
           AUnit.Format
             ("Description: Get_Allowed_Values_Detailed is empty when no descriptions"))); --  @relation(FUNC-CE-002)
+      --  @relation(FUNC-CE-002)
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Detailed_Non_Empty_Labels_And_Descriptions'Access,
-          AUnit.Format
-            ("Description: Get_Allowed_Values_Detailed carries labels + descriptions in order"))); --  @relation(FUNC-CE-002)
+          AUnit.Format ("Description: Get_Allowed_Values_Detailed carries labels + descriptions in order")));
       AUnit.Test_Cases.Add_Routine
         (T,
          (Test_Descriptions_Shared_Across_Entity_Types'Access,
@@ -285,7 +285,8 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Detailed_Empty_When_No_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is rendered
+      --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is
+      --  rendered
       pragma Unreferenced (T);
       Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
       Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Entity.all);
@@ -303,9 +304,9 @@ package body Aclida_Constrained_Enum_Description_Tests is
    --  @relation(FUNC-CE-002)
    ---------------------------------------------------------------------------
    procedure Test_Detailed_Non_Empty_Labels_And_Descriptions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is rendered
+      --@covers none: Get_Allowed_Values_Detailed data only; no help output (llr_11_constrained_enumerations.7) is
+      --  rendered
       pragma Unreferenced (T);
-      use type Args.Allowed_Value_Detail_Vectors.Extended_Index;
       Entity  : constant Args.Argument_Access := Log_Enums.Create_Option (Long_Name => +"log-level");
       Details : Args.Allowed_Value_Details;
       Count   : Natural;
@@ -396,7 +397,7 @@ package body Aclida_Constrained_Enum_Description_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Description_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Description_Test));
       return Result;
    end Suite;
 

@@ -362,7 +362,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MAN-001) @relation(REQ-MAN-012) @relation(REQ-MAN-013) @relation(REQ-MAN-015)
    procedure Test_Reader_Facets (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.24 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.35 llr_22_man_pages.36 llr_22_man_pages.39 llr_22_man_pages.40
+      --@covers llr_22_man_pages.24 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.35
+      --@covers llr_22_man_pages.36 llr_22_man_pages.39 llr_22_man_pages.40
       pragma Unreferenced (T);
       D     : constant Model.Document := Read_Ok (Fixture (False));
       E     : constant Model.Document := Read_Ok (Fixture (True));
@@ -518,7 +519,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MAN-012) @relation(REQ-MKDN-008)
    procedure Test_Describe_Sentences (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_23_markdown_docs.52 llr_23_markdown_docs.53 llr_23_markdown_docs.54
+      --@covers llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_23_markdown_docs.52
+      --@covers llr_23_markdown_docs.53 llr_23_markdown_docs.54
       pragma Unreferenced (T);
       D : constant Model.Document := Read_Ok (Fixture (False));
    begin
@@ -919,7 +921,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MKDN-010) @relation(REQ-MKDN-009)
    procedure Test_Markdown_Entry_Parity (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_23_markdown_docs.55 llr_23_markdown_docs.56 llr_23_markdown_docs.57 llr_23_markdown_docs.58 llr_23_markdown_docs.59
+      --@covers llr_23_markdown_docs.55 llr_23_markdown_docs.56 llr_23_markdown_docs.57 llr_23_markdown_docs.58
+      --@covers llr_23_markdown_docs.59
       pragma Unreferenced (T);
       Root : constant String := Page (Md_Pages (Fixture (False)), "myapp.md");
    begin
@@ -1137,7 +1140,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MAN-012) @relation(REQ-MAN-015) @relation(FUNC-MAN-023)
    procedure Test_Section_Suppression (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.20 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.39 llr_22_man_pages.40
+      --@covers llr_22_man_pages.20 llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.39
+      --@covers llr_22_man_pages.40
       pragma Unreferenced (T);
       Options : Aclida_Docgen.Options.Tool_Options := Tool_Options (Aclida_Docgen.Options.Format_Man);
    begin
@@ -1163,7 +1167,8 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
 
    --  @relation(REQ-MAN-012) @relation(REQ-MAN-015) @relation(REQ-MKDN-011) @relation(FUNC-MKDN-019)
    procedure Test_Absent_Facets_Omit_Sections (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.39 llr_22_man_pages.40 llr_23_markdown_docs.36 llr_23_markdown_docs.60 llr_23_markdown_docs.61
+      --@covers llr_22_man_pages.32 llr_22_man_pages.33 llr_22_man_pages.34 llr_22_man_pages.39 llr_22_man_pages.40
+      --@covers llr_23_markdown_docs.36 llr_23_markdown_docs.60 llr_23_markdown_docs.61
       pragma Unreferenced (T);
       Bare : constant String :=
         Q
@@ -1225,7 +1230,7 @@ package body Aclida_Docgen_Aclida2_Facets_Tests is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Result : constant AUnit.Test_Suites.Access_Test_Suite := AUnit.Test_Suites.New_Suite;
    begin
-      Result.Add_Test (new Facets_Test_Case);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Facets_Test_Case));
       return Result;
    end Suite;
 

@@ -248,7 +248,7 @@ package body Aclida_Inherited_Help_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Inherited_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Inherited_Test));
       return Result;
    end Suite;
 

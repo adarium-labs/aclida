@@ -245,7 +245,8 @@ package body Aclida_Run_Reset_Tests is
    --  dump sub-commands and their captured arguments) is installed once.
    --  @relation(FUNC-CMD-011)
    procedure Test_Builtins_Installed_Once (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: repeat-run built-in installation idempotence is not governed by a test-verified LLR (llr_1_cmd.11 covers the root entry point, not reset)
+      --@covers none: repeat-run built-in installation idempotence is not governed by a test-verified LLR (llr_1_cmd.11
+      --  covers the root entry point, not reset)
       pragma Unreferenced (T);
       App : constant Root.Root_Command_Access := New_App;
    begin
@@ -301,7 +302,7 @@ package body Aclida_Run_Reset_Tests is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
    begin
-      Result.Add_Test (new Run_Reset_Test);
+      Result.Add_Test (AUnit.Test_Cases.Test_Case_Access'(new Run_Reset_Test));
       return Result;
    end Suite;
 

@@ -207,7 +207,7 @@ package body Aclida_Error_Styles_Tests is
       --@covers llr_19_config.14
       pragma Unreferenced (T);
       Storage : constant Errs.Suggestion_Storage :=
-        (1 => (Name => +"commit", Distance => 1), 2 => Sug.No_Suggestion, 3 => Sug.No_Suggestion);
+        [1 => (Name => +"commit", Distance => 1), 2 => Sug.No_Suggestion, 3 => Sug.No_Suggestion];
    begin
       Assert
         (Errs.Format_Suggestions (Storage, 1, Errs.Default_Error_Styles) = Errs.Format_Suggestions (Storage, 1),

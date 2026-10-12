@@ -35,7 +35,6 @@ package body Aclida_Shortcuts_Tests is
 
    use type SC.Lookup_Status;
    use type SC.Mutation_Status;
-   use type Cmd.Command_Id_Extended;
 
    --  File-persistence test toggles.  Existing Test_Save is repurposed
    --  to consult these so File.Add/Remove roll-back paths are testable
@@ -262,7 +261,8 @@ package body Aclida_Shortcuts_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Empty_Tokens_Length_Zero (T : in out Shortcuts_Test) is
-      --@covers none: shortcut Token_Vector container round-trip; the provider API it supports is review-verified (llr_20_shell.18)
+      --@covers none: shortcut Token_Vector container round-trip; the provider API it supports is review-verified
+      --  (llr_20_shell.18)
       pragma Unreferenced (T);
       V : constant SC.Token_Vector := SC.Empty_Tokens;
    begin
@@ -270,7 +270,8 @@ package body Aclida_Shortcuts_Tests is
    end Test_Empty_Tokens_Length_Zero;
 
    procedure Test_Token_Vector_Append_Grows (T : in out Shortcuts_Test) is
-      --@covers none: shortcut Token_Vector container round-trip; the provider API it supports is review-verified (llr_20_shell.18)
+      --@covers none: shortcut Token_Vector container round-trip; the provider API it supports is review-verified
+      --  (llr_20_shell.18)
       pragma Unreferenced (T);
       V : SC.Token_Vector := SC.Empty_Tokens;
    begin
@@ -281,7 +282,8 @@ package body Aclida_Shortcuts_Tests is
    end Test_Token_Vector_Append_Grows;
 
    procedure Test_Token_Vector_Element_Order (T : in out Shortcuts_Test) is
-      --@covers none: shortcut Token_Vector container round-trip; the provider API it supports is review-verified (llr_20_shell.18)
+      --@covers none: shortcut Token_Vector container round-trip; the provider API it supports is review-verified
+      --  (llr_20_shell.18)
       pragma Unreferenced (T);
       V : SC.Token_Vector := SC.Empty_Tokens;
    begin
@@ -298,7 +300,8 @@ package body Aclida_Shortcuts_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Empty_Entries_Length_Zero (T : in out Shortcuts_Test) is
-      --@covers none: shortcut Entries container round-trip; the provider API it supports is review-verified (llr_20_shell.18)
+      --@covers none: shortcut Entries container round-trip; the provider API it supports is review-verified
+      --  (llr_20_shell.18)
       pragma Unreferenced (T);
       E : constant SC.Entries := SC.Empty_Entries;
    begin
@@ -306,7 +309,8 @@ package body Aclida_Shortcuts_Tests is
    end Test_Empty_Entries_Length_Zero;
 
    procedure Test_Entries_Append_Round_Trip (T : in out Shortcuts_Test) is
-      --@covers none: shortcut Entries container round-trip; the provider API it supports is review-verified (llr_20_shell.18)
+      --@covers none: shortcut Entries container round-trip; the provider API it supports is review-verified
+      --  (llr_20_shell.18)
       pragma Unreferenced (T);
       E    : SC.Entries := SC.Empty_Entries;
       Exp1 : SC.Token_Vector := SC.Empty_Tokens;
@@ -383,7 +387,8 @@ package body Aclida_Shortcuts_Tests is
    ---------------------------------------------------------------------------
 
    procedure Test_Result_Success (T : in out Shortcuts_Test) is
-      --@covers none: shortcut mutation Result_Type round-trip; governed by the review-verified llr_20_shell.20 / llr_20_shell.21
+      --@covers none: shortcut mutation Result_Type round-trip; governed by the review-verified llr_20_shell.20 /
+      --  llr_20_shell.21
       pragma Unreferenced (T);
       R : constant SC.Result_Type := SC.Make_Success;
    begin
@@ -392,7 +397,8 @@ package body Aclida_Shortcuts_Tests is
    end Test_Result_Success;
 
    procedure Test_Result_Failure_Round_Trip (T : in out Shortcuts_Test) is
-      --@covers none: shortcut mutation Result_Type round-trip; governed by the review-verified llr_20_shell.20 / llr_20_shell.21
+      --@covers none: shortcut mutation Result_Type round-trip; governed by the review-verified llr_20_shell.20 /
+      --  llr_20_shell.21
       pragma Unreferenced (T);
       E : constant Errs.String_Error := Errs.Make_Error (+"mutation rejected");
       R : constant SC.Result_Type := SC.Make_Failure (E);
@@ -747,7 +753,8 @@ package body Aclida_Shortcuts_Tests is
    end Test_Register_Collides_With_Subcommand_Name;
 
    procedure Test_Register_Collides_With_Alias (T : in out Shortcuts_Test) is
-      --@covers none: rejects a shortcut token colliding with a subcommand alias; llr_20_shell.23's collision policy names subcommand names only
+      --@covers none: rejects a shortcut token colliding with a subcommand alias; llr_20_shell.23's collision policy
+      --  names subcommand names only
       pragma Unreferenced (T);
       R          : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);
@@ -768,7 +775,8 @@ package body Aclida_Shortcuts_Tests is
    end Test_Register_Collides_With_Alias;
 
    procedure Test_Register_Collides_With_Earlier_Provider (T : in out Shortcuts_Test) is
-      --@covers none: rejects a duplicate shortcut token across providers; llr_20_shell.23's collision policy names subcommand names only
+      --@covers none: rejects a duplicate shortcut token across providers; llr_20_shell.23's collision policy names
+      --  subcommand names only
       pragma Unreferenced (T);
       R            : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => +"app", Description => Empty_String);

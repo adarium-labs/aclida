@@ -10,7 +10,6 @@
 --  since ADR-0036) and forwards Route_Entry to the builder's private
 --  Append_Group_Entry.
 
-with Ada.Unchecked_Deallocation;
 with Aclida.CLI.Command;
 with Aclida.CLI.Help.Renderer;
 
@@ -19,7 +18,6 @@ package body Aclida.CLI.Help.Builder.Test_Seam
 is
 
    type Groups_Access is access Group_List;
-   procedure Free_Groups is new Ada.Unchecked_Deallocation (Group_List, Groups_Access);
 
    Fixture : Groups_Access := null;
 

@@ -39,7 +39,6 @@
 with Ada.Command_Line;
 
 with String_Types; use String_Types;
-with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Commands.Root_Command;
 with Package_Manager_Handlers;
@@ -48,10 +47,7 @@ procedure Package_Manager_App is
 
    package Root renames Aclida.CLI.Commands.Root_Command;
    package Cmd renames Aclida.CLI.Command;
-   package Args renames Aclida.CLI.Arguments;
    package Handler renames Package_Manager_Handlers;
-
-   use String_Types;
 
    ---------------------------------------------------------------------------
    --  Create Root Command with Handler

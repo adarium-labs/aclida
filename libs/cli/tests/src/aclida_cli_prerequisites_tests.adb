@@ -36,7 +36,6 @@ package body Aclida_CLI_Prerequisites_Tests is
    package Exec renames Aclida.CLI.Execution;
    package Pri renames Aclida.CLI.Prerequisites;
 
-   use type Cmd.Command_Id_Extended;
    use type Ctx.Execution_Phase;
    use type Exec.Execution_Status;
    use type Pri.Evaluation_Mode;

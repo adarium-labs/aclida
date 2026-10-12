@@ -18,9 +18,6 @@ package body Aclida_Style_Color_Tests is
 
    package Style renames Aclida.Style;
 
-   use type Termicap.Downsampling.Color_Component;
-   use type Termicap.Downsampling.Color_Index_256;
-
    ---------------------------------------------------------------------------
    --  Test Case Type
    ---------------------------------------------------------------------------
