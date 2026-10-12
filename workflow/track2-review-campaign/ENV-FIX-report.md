@@ -435,3 +435,65 @@ now also checks `not Identity_Only`.
 | `regen_pot.sh --check --no-build` | exit 0 |
 | `gmake report` | exit 0 |
 | `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039), 1303 lines / 300 unique normalized — unchanged |
+
+---
+
+## Follow-up (A56)
+
+`workflow/track2-review-campaign/ENV-FIX-rereview2.md` (pi/gpt-5.6-terra)
+returned SHIPS with two P2: the A55 extension added a second "shall" to
+`llr_17_env.24` (new W-RS3), and the amended flag branch had no direct test.
+Human decision A56 splits the statement and adds the flag regression test.
+
+### Requirement
+
+`requirements/llr/llr_17_env.yaml`:
+
+* `llr_17_env.24` is restored **exactly** to its pre-A55 form
+  (`git show 7cf5c59:requirements/llr/llr_17_env.yaml`): one "shall", original
+  decision string, A55 note removed.
+* New **`llr_17_env.34`**: the option/flag paragraph moved verbatim, with
+  `parent_req: hlr_6_cli_env_config.1`, `verification: test`,
+  `implemented_by: Aclida.CLI.Help.Builder`, `legacy: [FUNC-ENV-011]` and
+  `meta.decision: "A55/A56 (human, 2026-10-12): sensitive option/flag-bound env
+  values masked in help; split from .24 per RS.3"`.
+* `docs/requirements-migration-map.md` regenerated; `gmake validate-reqs`:
+  **0 errors, 1 warning** (only the pre-existing `llr_1_cmd.17`; no W-RS3 on
+  `.24` or `.34`).
+
+The code comment in `Build_Annotations` now cites both statements
+(`llr_17_env.24` for the standalone entity, `llr_17_env.34` for an option or
+flag bound to an environment variable).
+
+### Tests
+
+* The three A55 option tests are retagged `--@covers llr_17_env.34`
+  (`Test_Sensitive_Option_Help_Masks_All_Annotations`,
+  `Test_Non_Sensitive_Option_Help_Unchanged`,
+  `Test_Sensitive_Option_Without_Env_Unchanged`); the P0-1
+  `Test_Sensitive_Help_Masks_Non_Identity_Annotations` now carries
+  `llr_17_env.24 llr_17_env.34` (it exercises both an env entity and an
+  option-bound delimiter).
+* New `Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations`
+  (`--@covers llr_17_env.34`): a sensitive `New_Flag` bound to an env variable
+  (with `Default_Value => True`, deprecation) and a sensitive repeatable flag.
+  * A flag is a valid env-bound sensitive entity: `Set_Env_Name` /
+    `Set_Sensitive` take `Abstract_Argument'Class`, and `Flag` is a descendant.
+  * After (no red-before exists: the A55 `Identity_Only` already covers flags):
+    **2152/2152** — `--[no-]force` and the description show, no `<FORCE>`
+    placeholder (a flag has no value placeholder), `[env: ..., sensitive]` shows,
+    and `DEPRECATED`, the message, `[default:` and `(repeatable)` are absent.
+    The flag renderer emits no explicit required/optional annotation (an
+    optional `--[no-]` switch), which the test documents in place.
+
+### Gate after A56
+
+| gate | result |
+|---|---|
+| `alr build` | exit 0, 0 errors |
+| `gmake test` | exit 0 — cli **2152/2152**, docgen 311, style 182, reflow 87, common 90, aclida_terminal 28; 0 failed |
+| `run-all-backends.sh uxstring wide_wide_string` | exit 0 — `ok uxstring`, `ok wide_wide_string`, 2152 each + probes |
+| `gmake validate-reqs` | exit 0 (57 files, 0 errors, 1 warning) |
+| `gmake trace-check` | exit 2 — 2 `E-TRACE-UNCOVERED` (`llr_17_env.15`, `llr_20_shell.32`); `.24` and `.34` covered |
+| `gmake format && git diff --exit-code` | clean |
+| `regen_pot.sh --check --no-build` | exit 0 |
