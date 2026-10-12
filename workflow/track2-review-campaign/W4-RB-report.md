@@ -600,3 +600,116 @@ dependency still fails (`frobnicator ... not in the allowlist`, exit 1).
 push. **Remains untested:** the Linux (Ubuntu) solver run under the pins;
 negative parser cases use captured solver output.
 
+---
+
+# Follow-up (A74)
+
+Fifth attempt, addressing `W4-RB-rereview4.md` under human decision A74.
+Commit **`b16b66c`**.
+
+## Path taken: no structured Alire output exists; exact terminator
+
+A74 asked first for a structured solve output. In `engine/ada_tracer`, the
+installed **alr 2.1.0** offers none for the solved set:
+
+```console
+$ alr --format=JSON with --solve
+ERROR: Command with does not support the --format switch
+$ alr --format=JSON show --solve
+ERROR: --format global switch is incompatible with --solve
+$ alr --format=TOML show --solve          # and =YAML
+ERROR: --format global switch is incompatible with --solve
+$ alr --format=JSON show --tree           # and --graph
+ERROR: --format global switch is incompatible with --tree
+$ alr --format=BOGUS show ada_tracer
+ERROR: Unknown argument in --format=BOGUS. Can be: JSON, TOML, YAML.
+$ alr show --solve --jekyll
+# emits the crate's YAML metadata; `dependencies:` are the manifest's direct
+# constraints (e.g. `{crate: "adasat", version: "=26.0.0"}`), not the resolved
+# solution, its versions or origins
+```
+
+So this follows A74's path 2. `tools/check_tracer_solution.py` now treats the
+exact line `Dependencies (graph):` (or the end of the output) as the **only**
+terminator of `Dependencies (solution):`; the header is matched with `==`
+(not `startswith`). Every other non-blank line inside the section — including an
+unindented heading-like one — must match the dependency grammar or the check
+fails, quoting the line. The template of the real output was verified first:
+its unindented headings are exactly `Dependencies (direct):`,
+`Dependencies (solution):` and `Dependencies (graph):`, and the graph section
+runs to the end.
+
+**Negative run — Terra's invented heading must fail:**
+
+```console
+$ sed '/^Dependencies (graph):/i\Unexpected solver annotation:\n   frobnicator=1.2.3 (origin: source_archive)' \
+    /tmp/solve-capture.txt > /tmp/solve-terra.txt
+$ sed -n '/Dependencies (solution)/,/Dependencies (graph)/p' /tmp/solve-terra.txt | tail -6
+   prettier_ada=26.0.0 (origin: source_archive)
+   vss_text=26.2.0 (origin: git)
+   xmlada=26.0.0 (origin: source_archive)
+Unexpected solver annotation:
+   frobnicator=1.2.3 (origin: source_archive)
+Dependencies (graph):
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-terra.txt
+check_tracer_solution: unrecognised line in the 'Dependencies (solution):' section: 'Unexpected solver annotation:' — the parser fails closed, so the solver-output format change is visible here
+EXIT=1
+```
+
+**Negative runs — the other malformed captures still fail:**
+
+```console
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-weird.txt
+check_tracer_solution: unrecognised line in the 'Dependencies (solution):' section: 'weird-line-here' — the parser fails closed, so the solver-output format change is visible here
+EXIT=1
+
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-dup.txt
+check_tracer_solution: duplicate dependency 'adasat' in the 'Dependencies (solution):' section: '   adasat=26.0.0 (origin: source_archive)'
+EXIT=1
+
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-empty.txt
+check_tracer_solution: the 'Dependencies (solution):' section has no dependency lines — cannot verify the solution
+EXIT=1
+
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-nosec.txt
+check_tracer_solution: the solver output has no 'Dependencies (solution):' section — cannot verify the solution
+EXIT=1
+
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-doctored.txt
+check_tracer_solution: tracer solution has drifted from the manifest pins:
+  - frobnicator: solved from the system but not in the allowlist (tools/tracer_system_deps.txt) — add it there (and pin it "*") if the host provides it
+EXIT=1
+```
+
+**Positive runs:**
+
+```console
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-capture.txt
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+# fresh solve (preamble, no lock) matches too
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-fresh.txt
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+$ gmake check-tracer-solution
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+$ gmake build-tracer
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+Success: Build finished successfully in 1.33 seconds.   EXIT=0
+```
+
+## GATE (A74)
+
+| # | Command | Raw result |
+|---|---------|-----------|
+| 1 | `gmake check-tracer-solution` | **exit 0**; Terra heading+unpinned dep **exit 1**, weird **exit 1**, duplicate **exit 1**, empty **exit 1**, missing **exit 1**, unlisted system **exit 1** (verbatim above) |
+| 1 | `gmake build-tracer` | **exit 0** (runs the check first) |
+
+`gmake signoff` / `requirements/signoffs.yaml` untouched; no merge, rebase or
+push. **Remains untested:** the Linux (Ubuntu) solver run under the pins;
+negative parser cases use captured solver output.
+
