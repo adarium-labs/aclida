@@ -324,3 +324,12 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - R2c-H (nine config-v2 test files + llr_17_env.15 tag): dd3e1e0c, branch `track2/r2c-h` off
   `4b38727`, packet `84edfe8`. ENV-FIX packet `bec427f` ready (launch off integration after R2
   gate green; .22 PART B = public API → ads human checkpoint).
+- R2 merged into integration `12b21a1`; gate green except the 5 scheduled uncovered statements
+  → R2-INT-report `085416b` (cli 2137 ×5, e2e 136 ×2, report 81.32 %, flow 300). Integration
+  head = `085416b`.
+- R2c-H: fix `a762d93` (re-review failed on 1 retag) → A52 strengthen tests `dc1fa6d` (5 routines,
+  mutation-checked) → fresh Terra re-review 2 5095447c. Then merge `track2/r2c-h` into integration.
+- ENV-FIX launched: c? (see Paseo "[ENV-FIX]"), worktree `track2-env-fix` (wks_c726f6f6433d394a,
+  branch `track2/env-fix` off `085416b`), packet `bec427f`. .22 PART B API → human ads checkpoint.
+- Tooling note for W4: in Pi agents Serena activates but the Ada language server does not
+  initialise (agents fall back to plain reads); earlier "activate_project requires session_id".
