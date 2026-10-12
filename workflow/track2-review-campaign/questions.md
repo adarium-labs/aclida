@@ -1071,3 +1071,8 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   representational-limit fallback (return the template unchanged) is not stated by
   llr_16_i18n.7. AMEND llr_16_i18n.7 (+ spec comment, meta.decision A50), THEN MERGE config-v2
   into `track2/w2-integration` with the full gate.
+- A51 (human, 2026-10-12): R2-T2 re-review 2 — committed tests OK (four .23 routines prove value
+  absent + exact name + exact reason; none: retags true); the kept-aside A49 test (report text)
+  not ready (does not reject the validator's REJECT-MARKER text; plain half does not prove this
+  validator produced the failure). FOURTH attempt before merge, report text only, then a fresh
+  Terra re-review.
