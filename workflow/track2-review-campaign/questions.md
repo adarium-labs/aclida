@@ -1147,3 +1147,12 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A75 (human, 2026-10-12): A39 example API checkpoint (custom_shell; usability notes: per-spec
   overriding redeclarations are normal Ada; Completion_Result not tagged → no prefixed
   Item_Count, pre-existing, noted for later) — VALIDATED; implementation launched.
+- A76 (human, 2026-10-12): W4-RB last strict attempt (origin allowlist + canonical grammar), then
+  merge whatever remains → done `d2707e2`, merged into integration `d98e132`.
+- A77 (human): A39 contradictory tests — the two .42 routines start from an empty registry
+  (`e112c5b`); implementation resumed.
+- A78 (human): W4-RE1 re-review P2 (git_like_app empty-message golden lacks span / exit 2) —
+  second targeted attempt.
+- A79 (human): LIBRARY DEFECT — value-provider `Sensitive` never propagated
+  (Bind_Config_Providers, root_command.adb ~4970-5007): FIX NOW (batch PROV-SENS, branch
+  `track2/prov-sens` off `d1372c9`; LLR cited or added with meta.decision A79).

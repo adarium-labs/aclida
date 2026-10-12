@@ -383,3 +383,6 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - A39: example `e71c30e` validated (A75); implementation worker launched. W4-RB fifth attempt
   `f640020` (exact terminator; alr 2.1.0 has no structured solve output) under Terra re-review 5.
 - Follow-up note: `Aclida.CLI.Completion.Completion_Result` is not tagged (no prefixed notation).
+- Integration `d1372c9`: W4-RD, RC, RB, RE2 merged. Pending W4: RE1 (A78 second attempt), RA
+  (waits for the human's sibling publication, A65). New PROV-SENS batch 98ed4474 (A79). A39
+  implementation resumed after A77. W4 full gate after RE1 + RA + PROV-SENS merges.
