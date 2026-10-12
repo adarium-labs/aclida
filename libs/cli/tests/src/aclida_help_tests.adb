@@ -142,7 +142,6 @@ package body Aclida_Help_Tests is
 
    procedure Test_Arity_Description_Optional (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Optional_Arity : constant Ari.Arity := (Kind => Ari.Zero_Or_One);
       Desc           : constant String := As_UTF_8 (Get_Arity_Description (Optional_Arity));
@@ -152,7 +151,6 @@ package body Aclida_Help_Tests is
 
    procedure Test_Arity_Description_Required (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Required_Arity : constant Ari.Arity := Ari.Exactly (1);
       Desc           : constant String := As_UTF_8 (Get_Arity_Description (Required_Arity));
@@ -162,7 +160,6 @@ package body Aclida_Help_Tests is
 
    procedure Test_Arity_Description_Variadic (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_12_help.4
-      --  (covers inherited from the suite banner above; review)
       pragma Unreferenced (T);
       Variadic_Arity : constant Ari.Arity := (Kind => Ari.One_Or_More);
       Desc           : constant String := As_UTF_8 (Get_Arity_Description (Variadic_Arity));
@@ -467,7 +464,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
    procedure Test_Env_Section_Disabled_By_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.9 llr_20_shell.5
+      --@covers llr_17_env.22
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
@@ -489,7 +486,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-SHELL-002-E) @relation(FUNC-HELP-010)
    procedure Test_Env_Section_Enabled_Renders_Section (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.9 llr_20_shell.5
+      --@covers llr_17_env.22
       pragma Unreferenced (T);
       App       : constant Root.Root_Command_Access :=
         Root.New_Root_Command (Name => To_String_Type ("myapp"), Description => To_String_Type ("Test app"));
@@ -642,7 +639,7 @@ package body Aclida_Help_Tests is
 
    --  @relation(FUNC-HELP-001) @relation(FUNC-VAL-007)
    procedure Test_Default_Value_Preserves_Non_Latin1 (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_12_help.1 llr_9_val.8 llr_9_val.9
+      --@covers llr_9_val.9
       pragma Unreferenced (T);
 
       --  U+2026 HORIZONTAL ELLIPSIS, the canonical non-Latin-1 codepoint

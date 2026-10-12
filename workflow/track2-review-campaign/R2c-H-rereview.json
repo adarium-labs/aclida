@@ -1,0 +1,190 @@
+{
+  "verdict": "DO NOT SHIP",
+  "retagged": [
+    {
+      "routine": "Test_Unknown_Command_With_Suggestion",
+      "line": 139,
+      "class": "PRECISE",
+      "note": "It asserts that the close valid command 'commit' is suggested for the unknown input 'comit', which is evidence for llr_9_val.5's closest-valid-name clause."
+    },
+    {
+      "routine": "Test_Unknown_Command_No_Suggestion",
+      "line": 154,
+      "class": "PRECISE",
+      "note": "With only 'commit' and 'push' valid, it asserts that the far input 'xyz123abc' yields no suggestions; this is evidence for llr_9_val.5's distance-limit filtering clause."
+    },
+    {
+      "routine": "Test_Unknown_Option_With_Suggestion",
+      "line": 167,
+      "class": "PRECISE",
+      "note": "It asserts that the close valid option '--verbose' is suggested for '--verbos', evidence for llr_9_val.5's closest-valid-name clause."
+    },
+    {
+      "routine": "Test_Unknown_Option_Multiple_Suggestions",
+      "line": 179,
+      "class": "NON-PRECISE",
+      "note": "It asserts only Get_Suggestion_Count (Err) >= 2 and the plural formatter prefix. llr_9_val.5 requires an upper policy count and distance-then-name ordering; neither the upper bound, the returned candidate identities, nor their order is asserted. The follow-up's claimed count/order evidence is therefore unsupported."
+    }
+  ],
+  "none_reasons": [
+    {
+      "routine": "Test_Make_Basic_Error",
+      "line": 63,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "Only Make_Error category/message round-trip is asserted; no test-verified LLR governs this legacy API."
+    },
+    {
+      "routine": "Test_Make_Error_With_Context",
+      "line": 72,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It checks legacy inline context formatting, not a test-verified diagnostic or i18n-seam clause."
+    },
+    {
+      "routine": "Test_All_Categories",
+      "line": 84,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It enumerates and formats Error_Category values; no test-verified LLR specifies that enumeration."
+    },
+    {
+      "routine": "Test_Command_Path_In_Error",
+      "line": 225,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "Only legacy inline command-path text is checked; llr_9_val.6 is review-verified."
+    },
+    {
+      "routine": "Test_Argument_Name_In_Error",
+      "line": 235,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It checks a legacy factory's inline argument-name text, not msgid sourcing or a diagnostic span."
+    },
+    {
+      "routine": "Test_With_Command_Path_Modifier",
+      "line": 244,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "Only the legacy With_Command_Path/Get_Command_Path modifier API is exercised."
+    },
+    {
+      "routine": "Test_Missing_Required_Error",
+      "line": 289,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It checks factory category and wording only; it does not test the llr_19_config.7 i18n seam or llr_15_diagnostics.5 insertion span."
+    },
+    {
+      "routine": "Test_Arity_Error",
+      "line": 302,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It checks legacy factory expected/actual inline text, with no applicable test-verified LLR clause."
+    },
+    {
+      "routine": "Test_Invalid_Value_Error",
+      "line": 313,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It constructs an error directly and checks legacy text; it does not validate a value or test fixed-msgid sourcing."
+    },
+    {
+      "routine": "Test_Relationship_Error",
+      "line": 325,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It checks a legacy factory's text, not llr_15_diagnostics.7 spans/labels or relationship evaluation."
+    },
+    {
+      "routine": "Test_Parsing_Error_With_Position",
+      "line": 338,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "Only Parsing_Error_Create's legacy inline position text is checked."
+    },
+    {
+      "routine": "Test_From_Validation_Result_Failure",
+      "line": 384,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It tests conversion from a prebuilt Validation_Failure, not validation behavior governed by a test-verified LLR."
+    },
+    {
+      "routine": "Test_From_Validation_Result_Success",
+      "line": 396,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It tests conversion of Validation_Success to the legacy No_Error sentinel only."
+    },
+    {
+      "routine": "Test_From_Aggregate_Result",
+      "line": 406,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It tests aggregate-to-error-array conversion, not collection/rendering of run diagnostics."
+    },
+    {
+      "routine": "Test_From_Aggregate_Empty",
+      "line": 424,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It tests empty aggregate conversion only."
+    },
+    {
+      "routine": "Test_Set_Custom_Message",
+      "line": 469,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It exercises custom-message round-trip; llr_9_val.6 is explicitly review-verified, not test-verified."
+    },
+    {
+      "routine": "Test_Template_Single_Placeholder",
+      "line": 480,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "Only the legacy Format_With_Template helper is tested."
+    },
+    {
+      "routine": "Test_Template_Multiple_Placeholders",
+      "line": 490,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "Only the legacy Format_With_Template helper is tested."
+    },
+    {
+      "routine": "Test_Template_Repeated_Placeholder",
+      "line": 505,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "Only repeated substitution in the legacy Format_With_Template helper is tested."
+    },
+    {
+      "routine": "Test_Empty_Context",
+      "line": 546,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It checks legacy default empty fields and inline message preservation only."
+    },
+    {
+      "routine": "Test_No_Error_Constant",
+      "line": 557,
+      "true_and_specific": true,
+      "class": "PRECISE",
+      "note": "It checks the legacy No_Error sentinel's fields only."
+    }
+  ],
+  "scope_ok": true,
+  "findings": [
+    {
+      "file": "libs/cli/tests/src/aclida_error_tests.adb",
+      "line": 179,
+      "routine": "Test_Unknown_Option_Multiple_Suggestions",
+      "tag": "llr_9_val.5",
+      "class": "NON-PRECISE",
+      "evidence": "The only quantitative assertion is count >= 2. It neither asserts at most the policy maximum nor candidate identity/order, so it does not verify the follow-up's stated candidate-count/order clauses of llr_9_val.5."
+    }
+  ],
+  "summary": "DO NOT SHIP. Three follow-up retags precisely exercise llr_9_val.5 clauses, and all 21 remaining none: reasons are true and specific; none leaves a clearly test-verified test-eligible statement uncited. However, Test_Unknown_Option_Multiple_Suggestions does not assert llr_9_val.5's maximum-count or ordering clauses despite the follow-up's stated rationale. The retag is non-PRECISE under the requested clause test. The reviewed diff is limited to tag/comment lines in aclida_error_tests.adb plus R2c-H-report.md and R2c-H-review.json."
+}

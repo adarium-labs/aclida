@@ -60,7 +60,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Make_Basic_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Make_Error/Get_Category/Get_Message round-trip; no test-verified LLR states this legacy API
       pragma Unreferenced (T);
       Err : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test message"));
    begin
@@ -69,7 +69,7 @@ package body Aclida_Error_Tests is
    end Test_Make_Basic_Error;
 
    procedure Test_Make_Error_With_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Make_Error/Format_Error carry context; no test-verified LLR states this legacy formatting
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
         Make_Error
@@ -81,7 +81,7 @@ package body Aclida_Error_Tests is
    end Test_Make_Error_With_Context;
 
    procedure Test_All_Categories (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: loops Error_Category constructing/formatting each; no test-verified LLR states that enumeration
       pragma Unreferenced (T);
    begin
       --  Test each category creates valid error
@@ -112,7 +112,12 @@ package body Aclida_Error_Tests is
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Unknown_Command_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Unknown_Option_Multiple_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Max_Count_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Order_Distance_Then_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Equal_Distance_Ordered_By_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Distance_Limit_From_Input_Length (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Case_Insensitive_Match (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Deduplicates_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Suggestion_Test_Case) return AUnit.Message_String is
@@ -131,12 +136,21 @@ package body Aclida_Error_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Unknown_Option_With_Suggestion'Access, AUnit.Format ("Unknown option with suggestion")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Unknown_Option_Multiple_Suggestions'Access, AUnit.Format ("Unknown option with multiple suggestions")));
+        (T, (Test_Suggest_Max_Count_Default_Policy'Access, AUnit.Format ("Default count cap of 3")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Order_Distance_Then_Name'Access, AUnit.Format ("Distance then name order")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Equal_Distance_Ordered_By_Name'Access, AUnit.Format ("Equal distance name order")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Distance_Limit_From_Input_Length'Access, AUnit.Format ("Length-derived distance limit")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Case_Insensitive_Match'Access, AUnit.Format ("Case-insensitive match")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Deduplicates_Candidates'Access, AUnit.Format ("Duplicate candidate deduplicated")));
    end Register_Tests;
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"commit", 2 => +"checkout", 3 => +"push"];
       Err       : constant CLI_Error := Unknown_Command_Error (To_String_Type ("comit"), Valid);
@@ -151,7 +165,7 @@ package body Aclida_Error_Tests is
    end Test_Unknown_Command_With_Suggestion;
 
    procedure Test_Unknown_Command_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"commit", 2 => +"push"];
       Err       : constant CLI_Error := Unknown_Command_Error (To_String_Type ("xyz123abc"), Valid);
@@ -164,7 +178,7 @@ package body Aclida_Error_Tests is
    end Test_Unknown_Command_No_Suggestion;
 
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
       Valid     : constant Sug.String_Array := [1 => +"--verbose", 2 => +"--version", 3 => +"--help"];
       Err       : constant CLI_Error := Unknown_Option_Error (To_String_Type ("--verbos"), Valid);
@@ -175,18 +189,107 @@ package body Aclida_Error_Tests is
       Assert (Contains (Formatted, "--verbose"), "Formatted error should suggest '--verbose'");
    end Test_Unknown_Option_With_Suggestion;
 
-   procedure Test_Unknown_Option_Multiple_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+   procedure Test_Suggest_Max_Count_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid     : constant Sug.String_Array := [1 => +"--cat", 2 => +"--bat", 3 => +"--rat", 4 => +"--hat"];
-      Err       : constant CLI_Error := Unknown_Option_Error (To_String_Type ("--sat"), Valid);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      --  "test" (L = 4, length-derived limit 1): all four candidates are at
+      --  distance 1; the default policy keeps at most Max_Count = 3.
+      Valid : constant Sug.String_Array := [1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("test"), Valid);
    begin
-      Assert (Get_Suggestion_Count (Err) >= 2, "Error should have multiple suggestions");
       Assert
-        (Contains (Formatted, "error: unknown option '--sat' (similar names exist: "),
-         "Formatted error should say 'similar names exist', got: " & Formatted);
-   end Test_Unknown_Option_Multiple_Suggestions;
+        (Get_Suggestion_Count (Err) = 3,
+         "the default policy keeps exactly Max_Count = 3, got" & Get_Suggestion_Count (Err)'Image);
+      Assert
+        (Contains (As_UTF_8 (Format_Error (Err)), "similar names exist:"),
+         "three kept candidates render the plural suggestion prefix");
+   end Test_Suggest_Max_Count_Default_Policy;
+
+   procedure Test_Suggest_Order_Distance_Then_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      --  "abcdef" (L = 6, limit 2): distances 0/1/2 while the name order is the
+      --  reverse of the distance order, so only a distance-then-name sort
+      --  yields the asserted list.
+      Valid : constant Sug.String_Array := [1 => +"abcd", 2 => +"abcde", 3 => +"abcdef"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("abcdef"), Valid);
+   begin
+      Assert (Get_Suggestion_Count (Err) = 3, "all three candidates are kept");
+      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abcdef", "nearest candidate first");
+      Assert (As_UTF_8 (Err.Suggestions (2).Name) = "abcde", "then the distance-1 candidate");
+      Assert (As_UTF_8 (Err.Suggestions (3).Name) = "abcd", "then the distance-2 candidate");
+      Assert
+        (Err.Suggestions (1).Distance = 0
+         and then Err.Suggestions (2).Distance = 1
+         and then Err.Suggestions (3).Distance = 2,
+         "the returned distances are ascending");
+   end Test_Suggest_Order_Distance_Then_Name;
+
+   procedure Test_Suggest_Equal_Distance_Ordered_By_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      --  "abcd" (L = 4, limit 1): the three candidates are all at distance 1
+      --  and are supplied in reverse name order, so "then by name" must yield
+      --  abce, abcf, bbcd.  The names are all lower case, so the comparison's
+      --  case sensitivity is irrelevant.
+      Valid : constant Sug.String_Array := [1 => +"bbcd", 2 => +"abcf", 3 => +"abce"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("abcd"), Valid);
+   begin
+      Assert (Get_Suggestion_Count (Err) = 3, "all three equal-distance candidates are kept");
+      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abce", "equal distances ordered by name (1st)");
+      Assert (As_UTF_8 (Err.Suggestions (2).Name) = "abcf", "equal distances ordered by name (2nd)");
+      Assert (As_UTF_8 (Err.Suggestions (3).Name) = "bbcd", "equal distances ordered by name (3rd)");
+      Assert
+        (Err.Suggestions (1).Distance = 1
+         and then Err.Suggestions (2).Distance = 1
+         and then Err.Suggestions (3).Distance = 1,
+         "the three returned candidates share the same distance");
+   end Test_Suggest_Equal_Distance_Ordered_By_Name;
+
+   procedure Test_Suggest_Distance_Limit_From_Input_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+   begin
+      --  "ab" (L = 2): limit = max (1, 2 / 3) = 1; distance 1 kept, 2 dropped.
+      declare
+         Valid : constant Sug.String_Array := [1 => +"abc", 2 => +"abcd"];
+         Err   : constant CLI_Error := Unknown_Command_Error (+"ab", Valid);
+      begin
+         Assert (Get_Suggestion_Count (Err) = 1, "the short input keeps only the distance-1 candidate");
+         Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abc", "the kept short-input candidate is 'abc'");
+      end;
+      --  "abcdef" (L = 6): limit = 2, below the policy maximum 3; distance 2
+      --  kept, distance 3 dropped.
+      declare
+         Valid : constant Sug.String_Array := [1 => +"abcd", 2 => +"abc"];
+         Err   : constant CLI_Error := Unknown_Command_Error (+"abcdef", Valid);
+      begin
+         Assert (Get_Suggestion_Count (Err) = 1, "the long input keeps only the distance-2 candidate");
+         Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abcd", "the kept long-input candidate is 'abcd'");
+      end;
+   end Test_Suggest_Distance_Limit_From_Input_Length;
+
+   procedure Test_Suggest_Case_Insensitive_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      Valid : constant Sug.String_Array := [1 => +"commit"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("COMMIT"), Valid);
+   begin
+      Assert (Get_Suggestion_Count (Err) = 1, "a case-only difference is still a suggestion");
+      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "commit", "the candidate is suggested as declared");
+   end Test_Suggest_Case_Insensitive_Match;
+
+   procedure Test_Suggest_Deduplicates_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      --  "stats" (L = 5, limit 1): "status" is at distance 1 and is listed
+      --  twice, so deduplication must yield exactly one candidate.
+      Valid : constant Sug.String_Array := [1 => +"status", 2 => +"status"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("stats"), Valid);
+   begin
+      Assert (Get_Suggestion_Count (Err) = 1, "a duplicated valid name yields one candidate");
+      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "status", "the kept candidate is 'status'");
+   end Test_Suggest_Deduplicates_Candidates;
 
    ---------------------------------------------------------------------------
    --  Test Case: Context Formatting
@@ -222,7 +325,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Command_Path_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Format_Error embeds the command path; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
         Make_Error (Validation_Error, To_String_Type ("Invalid input"), To_String_Type ("git commit"), Empty_String);
@@ -232,7 +335,7 @@ package body Aclida_Error_Tests is
    end Test_Command_Path_In_Error;
 
    procedure Test_Argument_Name_In_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Missing_Required_Error's text names the argument; no test-verified LLR states this inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error := Missing_Required_Error (To_String_Type ("--message"), True);
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
@@ -241,7 +344,7 @@ package body Aclida_Error_Tests is
    end Test_Argument_Name_In_Error;
 
    procedure Test_With_Command_Path_Modifier (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: With_Command_Path sets Get_Command_Path; no test-verified LLR states this legacy modifier
       pragma Unreferenced (T);
       Base_Err : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Test"));
       Modified : constant CLI_Error := With_Command_Path (Base_Err, To_String_Type ("myapp run"));
@@ -286,7 +389,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Missing_Required_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Missing_Required_Error category and wording; no test-verified LLR states this inline text
       pragma Unreferenced (T);
       Err_Arg : constant CLI_Error := Missing_Required_Error (To_String_Type ("filename"), False);
       Err_Opt : constant CLI_Error := Missing_Required_Error (To_String_Type ("--output"), True);
@@ -299,7 +402,7 @@ package body Aclida_Error_Tests is
    end Test_Missing_Required_Error;
 
    procedure Test_Arity_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Arity_Error category and expected/actual text; no test-verified LLR states this inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error := Arity_Error (To_String_Type ("files"), To_String_Type ("1..3"), 5);
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
@@ -310,7 +413,7 @@ package body Aclida_Error_Tests is
    end Test_Arity_Error;
 
    procedure Test_Invalid_Value_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Invalid_Value_Error names value and expected type; no test-verified LLR states this inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
         Invalid_Value_Error (To_String_Type ("--port"), To_String_Type ("abc"), To_String_Type ("integer"));
@@ -322,7 +425,7 @@ package body Aclida_Error_Tests is
    end Test_Invalid_Value_Error;
 
    procedure Test_Relationship_Error (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Relationship_Error names both options; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error :=
         Relationship_Error
@@ -335,7 +438,7 @@ package body Aclida_Error_Tests is
    end Test_Relationship_Error;
 
    procedure Test_Parsing_Error_With_Position (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Parsing_Error_Create embeds 'position 15'; no test-verified LLR states this legacy inline text
       pragma Unreferenced (T);
       Err       : constant CLI_Error := Parsing_Error_Create (To_String_Type ("Unexpected token"), 15);
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
@@ -381,7 +484,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_From_Validation_Result_Failure (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: From_Validation_Result maps a Validation_Failure; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result := Val.Validation_Failure (To_String_Type ("Value must be positive"));
       Err        : constant CLI_Error :=
@@ -393,7 +496,7 @@ package body Aclida_Error_Tests is
    end Test_From_Validation_Result_Failure;
 
    procedure Test_From_Validation_Result_Success (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: From_Validation_Result maps success to No_Error; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Val_Result : constant Val.Validation_Result := Val.Validation_Success;
       Err        : constant CLI_Error :=
@@ -403,7 +506,7 @@ package body Aclida_Error_Tests is
    end Test_From_Validation_Result_Success;
 
    procedure Test_From_Aggregate_Result (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: From_Aggregate_Result maps two aggregate errors; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Agg : Val.Aggregate_Result := Val.Create_Aggregate;
    begin
@@ -421,7 +524,7 @@ package body Aclida_Error_Tests is
    end Test_From_Aggregate_Result;
 
    procedure Test_From_Aggregate_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: From_Aggregate_Result of an empty aggregate is empty; no test-verified LLR states this conversion
       pragma Unreferenced (T);
       Agg    : constant Val.Aggregate_Result := Val.Create_Aggregate;
       Errors : constant CLI_Error_Array := From_Aggregate_Result (Agg, To_String_Type ("x"), Empty_String);
@@ -466,7 +569,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Set_Custom_Message (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Set_Custom_Message/Has_Custom_Message round-trip; llr_9_val.6 (custom messages) is review
       pragma Unreferenced (T);
       Base      : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Default message"));
       Custom    : constant CLI_Error := Set_Custom_Message (Base, To_String_Type ("My custom error"));
@@ -477,7 +580,7 @@ package body Aclida_Error_Tests is
    end Test_Set_Custom_Message;
 
    procedure Test_Template_Single_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Format_With_Template substitutes {name}; no test-verified LLR states this legacy template helper
       pragma Unreferenced (T);
       Template : constant String_Type := To_String_Type ("Invalid value for {name}");
       Subs     : constant Substitution_Array := [1 => Make_Sub (To_String_Type ("{name}"), To_String_Type ("count"))];
@@ -487,7 +590,7 @@ package body Aclida_Error_Tests is
    end Test_Template_Single_Placeholder;
 
    procedure Test_Template_Multiple_Placeholders (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Format_With_Template substitutes several placeholders; no test-verified LLR states this helper
       pragma Unreferenced (T);
       Template : constant String_Type := To_String_Type ("Argument {name}: expected {expected}, got {got}");
       Subs     : constant Substitution_Array :=
@@ -502,7 +605,7 @@ package body Aclida_Error_Tests is
    end Test_Template_Multiple_Placeholders;
 
    procedure Test_Template_Repeated_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Format_With_Template substitutes every occurrence; no test-verified LLR states this helper
       pragma Unreferenced (T);
       Template : constant String_Type := To_String_Type ("{name} is {name}");
       Subs     : constant Substitution_Array := [1 => Make_Sub (To_String_Type ("{name}"), To_String_Type ("foo"))];
@@ -543,7 +646,7 @@ package body Aclida_Error_Tests is
    end Register_Tests;
 
    procedure Test_Empty_Context (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: Make_Error defaults path/argument name to empty; no test-verified LLR states these legacy defaults
       pragma Unreferenced (T);
       Err       : constant CLI_Error := Make_Error (Parsing_Error, To_String_Type ("Simple error"));
       Formatted : constant String := As_UTF_8 (Format_Error (Err));
@@ -554,7 +657,7 @@ package body Aclida_Error_Tests is
    end Test_Empty_Context;
 
    procedure Test_No_Error_Constant (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers none: No_Error sentinel's empty fields; no test-verified LLR states this legacy sentinel
       pragma Unreferenced (T);
    begin
       Assert (not Has_Suggestions (No_Error), "No_Error should not have suggestions");
@@ -563,7 +666,7 @@ package body Aclida_Error_Tests is
    end Test_No_Error_Constant;
 
    procedure Test_Colored_Output (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers none: TAG-GAP, no requirement cited by the legacy test
+      --@covers llr_19_config.14
       pragma Unreferenced (T);
       Err     : constant CLI_Error :=
         Make_Error (Invalid_Value, To_String_Type ("Test error"), To_String_Type ("myapp"), To_String_Type ("--opt"));
