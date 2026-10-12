@@ -1474,6 +1474,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    ENV_ALLOW_FACT   : constant String := "ACLIDA_R2T2_ALLOW_FACTORY";
    ENV_SENS_VAR     : constant String := "ACLIDA_R2T2_SENS_VAR";
    ENV_SENS_OPT     : constant String := "ACLIDA_R2T2_SENS_OPT";
+   ENV_SENS_ROT     : constant String := "ACLIDA_R2T2_SENS_ROT";
    ENV_SENS_CON     : constant String := "ACLIDA_R2T2_SENS_CON";
    ENV_SENS_CON2    : constant String := "ACLIDA_R2T2_SENS_CON2";
    ENV_SENS_DUMP    : constant String := "ACLIDA_R2T2_SENS_DUMP";
@@ -1562,6 +1563,9 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Option_Env_Category_Unpinned_Priority (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Option_Env_Category_Hidden (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Option_Env_Category_Getters (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Option_Help_Masks_All_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_Sensitive_Option_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Option_Without_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Statement_Coverage_Test) return AUnit.Message_String is
@@ -2508,6 +2512,159 @@ package body Aclida_Typed_Env_Vars_Tests is
       Assert (RC.Is_Option_Env_Category_Hidden (App), "llr_17_env.22: hidden setter SHALL round-trip");
    end Test_Option_Env_Category_Getters;
 
+   --  llr_17_env.24 (A55): a sensitive option bound to an env variable shows
+   --  only its name, description, placeholder, required/optional status and
+   --  the [sensitive] marker; default, allowed values, delimiter, deprecation
+   --  and repeatable are all suppressed.
+   procedure Test_Sensitive_Option_Help_Masks_All_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.24
+      pragma Unreferenced (T);
+      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
+      Secret  : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name           => +"secret",
+           Description         => +"Secret value",
+           Arity_In            => Args.One_Plus,
+           Delimiters          => Args.Delimiters (+",;"),
+           Is_Deprecated       => True,
+           Deprecation_Message => +"SECRET-DEPRECATION-MARKER",
+           Env_Name            => +ENV_SENS_OPT,
+           Env_Is_Explicit     => True,
+           Sensitive           => True,
+           Default             => +"SECRET-DEFAULT");
+      Rotate  : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name       => +"rotate",
+           Description     => +"Rotating secret",
+           Env_Name        => +ENV_SENS_ROT,
+           Env_Is_Explicit => True,
+           Sensitive       => True,
+           Occurrences     => Args.Repeatable);
+   begin
+      Str_Args.Value_Vectors.Append (Allowed, +"alpha");
+      Str_Args.Value_Vectors.Append (Allowed, +"beta");
+      Str_Args.Allow_Values (Secret, Allowed);
+      RC.Add_Option (App, Secret);
+      RC.Add_Option (App, Rotate);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert (Has (Text, "--secret"), "llr_17_env.24: the sensitive option name SHALL be shown");
+         Assert (Has (Text, "Secret value"), "llr_17_env.24: the description SHALL be shown");
+         Assert (Has (Text, "<SECRET"), "llr_17_env.24: the value placeholder SHALL be shown");
+         Assert
+           (Has (Text, ", sensitive]"), "llr_17_env.24: the sensitive marker SHALL be shown in the [env:] annotation");
+         Assert
+           (not Has (Text, "Allowed"),
+            "llr_17_env.24: allowed values SHALL NOT be shown for a sensitive option: " & Text);
+         Assert
+           (not Has (Text, "[default:"),
+            "llr_17_env.24: the default SHALL NOT be shown for a sensitive option: " & Text);
+         Assert
+           (not Has (Text, "values separated by"),
+            "llr_17_env.24: the delimiter SHALL NOT be shown for a sensitive option: " & Text);
+         Assert
+           (not Has (Text, "DEPRECATED"),
+            "llr_17_env.24: deprecation SHALL NOT be shown for a sensitive option: " & Text);
+         Assert
+           (not Has (Text, "SECRET-DEPRECATION-MARKER"),
+            "llr_17_env.24: the deprecation message SHALL NOT be shown: " & Text);
+         Assert
+           (not Has (Text, "(repeatable)"),
+            "llr_17_env.24: the repeatable annotation SHALL NOT be shown for a sensitive option: " & Text);
+      end;
+   end Test_Sensitive_Option_Help_Masks_All_Annotations;
+
+   --  llr_17_env.24 (A55): the same option without the sensitive marker keeps
+   --  every annotation -- non-sensitive help is unchanged.
+   procedure Test_Non_Sensitive_Option_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.24
+      pragma Unreferenced (T);
+      App          : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Allowed      : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
+      Plain        : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name           => +"public",
+           Description         => +"Public value",
+           Arity_In            => Args.One_Plus,
+           Delimiters          => Args.Delimiters (+",;"),
+           Is_Deprecated       => True,
+           Deprecation_Message => +"PUBLIC-DEPRECATION-MARKER",
+           Env_Name            => +ENV_SENS_OPT,
+           Env_Is_Explicit     => True,
+           Sensitive           => False,
+           Default             => +"PUBLIC-DEFAULT");
+      Plain_Rotate : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name       => +"public-rotate",
+           Description     => +"Public rotating value",
+           Env_Name        => +ENV_SENS_ROT,
+           Env_Is_Explicit => True,
+           Sensitive       => False,
+           Occurrences     => Args.Repeatable);
+   begin
+      Str_Args.Value_Vectors.Append (Allowed, +"alpha");
+      Str_Args.Value_Vectors.Append (Allowed, +"beta");
+      Str_Args.Allow_Values (Plain, Allowed);
+      RC.Add_Option (App, Plain);
+      RC.Add_Option (App, Plain_Rotate);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert (Has (Text, "Allowed"), "llr_17_env.24: a non-sensitive option SHALL keep its allowed values: " & Text);
+         Assert
+           (Has (Text, "[default: PUBLIC-DEFAULT]"),
+            "llr_17_env.24: a non-sensitive option SHALL keep its default: " & Text);
+         Assert
+           (Has (Text, "values separated by"),
+            "llr_17_env.24: a non-sensitive option SHALL keep its delimiter: " & Text);
+         Assert (Has (Text, "DEPRECATED"), "llr_17_env.24: a non-sensitive option SHALL keep deprecation: " & Text);
+         Assert
+           (Has (Text, "PUBLIC-DEPRECATION-MARKER"),
+            "llr_17_env.24: a non-sensitive option SHALL keep its deprecation message: " & Text);
+         Assert
+           (Has (Text, "(repeatable)"),
+            "llr_17_env.24: a non-sensitive option SHALL keep the repeatable annotation: " & Text);
+      end;
+   end Test_Non_Sensitive_Option_Help_Unchanged;
+
+   --  llr_17_env.24 (A55): the mask applies to an option BOUND TO AN
+   --  environment variable; a sensitive option with no env binding is not in
+   --  scope and keeps its annotations (and has no [sensitive] marker).
+   procedure Test_Sensitive_Option_Without_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.24
+      pragma Unreferenced (T);
+      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
+      Solo    : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name           => +"solo",
+           Description         => +"Solo secret",
+           Is_Deprecated       => True,
+           Deprecation_Message => +"SOLO-DEPRECATED",
+           Sensitive           => True,
+           Default             => +"SOLO-DEFAULT");
+   begin
+      Str_Args.Value_Vectors.Append (Allowed, +"only");
+      Str_Args.Allow_Values (Solo, Allowed);
+      RC.Add_Option (App, Solo);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert
+           (Has (Text, "Allowed"),
+            "llr_17_env.24: a sensitive option with no env binding SHALL keep its allowed values: " & Text);
+         Assert
+           (Has (Text, "[default: SOLO-DEFAULT]"),
+            "llr_17_env.24: a sensitive option with no env binding SHALL keep its default: " & Text);
+         Assert (Has (Text, "DEPRECATED"), "llr_17_env.24: ... and its deprecation: " & Text);
+         Assert
+           (not Has (Text, ", sensitive]"),
+            "llr_17_env.24: an option with no env binding SHALL NOT carry the sensitive marker: " & Text);
+      end;
+   end Test_Sensitive_Option_Without_Env_Unchanged;
+
    overriding
    procedure Register_Tests (T : in out Statement_Coverage_Test) is
    begin
@@ -2599,6 +2756,18 @@ package body Aclida_Typed_Env_Vars_Tests is
         (T,
          (Test_Option_Env_Category_Getters'Access,
           AUnit.Format ("Option-bound env category knob getters/setters (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Option_Help_Masks_All_Annotations'Access,
+          AUnit.Format ("Sensitive option-bound env help masks every non-identity annotation (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_Sensitive_Option_Help_Unchanged'Access,
+          AUnit.Format ("Non-sensitive option-bound env help is unchanged (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Option_Without_Env_Unchanged'Access,
+          AUnit.Format ("Sensitive option without env binding keeps its help (FUNC-ENV-011)")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

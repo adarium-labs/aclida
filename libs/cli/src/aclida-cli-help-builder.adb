@@ -494,10 +494,14 @@ is
       Hide_Env_Name  : Boolean := False;
       Default_Policy : Occ.Occurrence_Policy := Occ.Single)
    is
-      --  llr_17_env.24: a sensitive environment-variable entity shows only
-      --  its identity (name, description, placeholder, required/optional
-      --  status) and the [sensitive] marker.  Every other annotation is
-      --  suppressed, whether or not it happens to carry the secret today.
+      --  llr_17_env.24 (A55): a sensitive environment-variable entity -- the
+      --  standalone entity, or an option/flag bound to an environment
+      --  variable -- shows only its identity (name(s), description, value
+      --  placeholder, required/optional status) and the [sensitive] marker.
+      --  Every other annotation (repeatable, delimiter, default, allowed
+      --  values, deprecation) is suppressed, whether or not it happens to
+      --  carry the secret today.  The arity annotation stays: it is the
+      --  required/optional status the statement allows.
       function Identity_Only return Boolean
       is (Args.Is_Sensitive (Arg)
           and then (Arg.all in Args.Environment_Variable'Class
@@ -529,7 +533,8 @@ is
       --      "(repeatable)"; it is translated at render time (ctxt
       --      "annotation"), like the default-value envelope.
       --      @relation(FUNC-HELP-015)
-      if (Args.Is_Option (Arg) or else Args.Is_Flag (Arg))
+      if not Identity_Only
+        and then (Args.Is_Option (Arg) or else Args.Is_Flag (Arg))
         and then Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable
       then
          declare
