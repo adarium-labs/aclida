@@ -1105,3 +1105,13 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   reusable as a reviewer). Review workspace `track2-w4-review` (wks_748f684fb4d3e613, branch
   `track2/w4-review` off `0a66e1f`), scope + packet `f7329ea` (S1 build/CI Terra, S2 scripts/tools
   Sol, S3 examples Opus).
+- A59 (human, 2026-10-12): A39 shell-backends design gate — six decisions, ADR-0038 and the nine ★
+  recommendations (tech spec §12) APPROVED.
+- A60 (human): W4 C1 — CI FULL PARITY (siblings at pinned commits, 5 backends, all crates, e2e
+  both TERM, trace-check, coverage, report, flow baseline).
+- A61 (human): W4 C4 — `-gnatwe` everywhere; the test crates disable only `-gnatyc` (keeps the
+  `--@covers` form and the tracer).
+- A62 (human): W4 P2/P3 — take all: C8-C9 scripts, C10-C15 examples honesty, C16-C20 cleanup.
+  Remediation packet `6386a7a` (track2/w4-review): RA, RB, RC, RD in parallel; RE1 / RE2 after RC.
+- A63 (human): A39 LLR gate — llr_20_shell.32/.34/.39-.49 APPROVED; .40 reworded to "no
+  operation that removes or replaces a registered backend" (no removal API, design Q1).

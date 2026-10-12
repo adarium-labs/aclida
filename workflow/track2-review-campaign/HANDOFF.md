@@ -357,3 +357,8 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - W4 review wave launched (A58): Terra 266c3076 (S1), Sol 105e9683 (S2), Opus b60faa9d (S3);
   reports W4-review-{terra,sol,opus}.md in `track2-w4-review`. Next: merge → W4-triage.md →
   P0/P1 remediation, P2/P3 human gate.
+- W4: reports + triage `490ee3e` (track2/w4-review: 7 P1 clusters C1-C7, 13 P2/P3); A60-A62;
+  packet `6386a7a`; running RA 8ee2bc27 (CI), RB dd78e74f (Makefile/tracer/coverage), RC aa87eb39
+  (-gnatwe), RD 7a52e283 (scripts); RE1 / RE2 (examples) to launch off `track2/w4-rc` after RC.
+- A39: architecture gate A59, LLR gate A63 (llr_20_shell.32/.34/.39-.49; .40 reword sent to the
+  llr agent f79737ee); next task: plan.
