@@ -1,0 +1,11 @@
+# System-origin dependencies the tracer's solution is allowed to contain.
+#
+# These crates are host-detected, not fetched: their version is a property of
+# the platform (Ubuntu's `make` is 4.3, Homebrew's is 4.4.1), so they cannot be
+# `=version`-pinned and legitimately differ between macOS and Linux. They are
+# allowed by NAME only; `tools/check_tracer_solution.py` fails the gate on any
+# other `origin: system` crate, so a new transitive system dependency cannot
+# slip in unlisted. Keep one name per line (blank lines and `#` comments are
+# ignored); `engine/ada_tracer/alire.toml` pins each as `*`.
+libgmp
+make

@@ -388,9 +388,13 @@ check-coverage: ## Fail on non-exempted violations (scoped) or a ratchet regress
 	    $(if $(COVERAGE_FILES),--files $(COVERAGE_FILES))
 
 coverage-baseline-update: ## Refresh tools/coverage_baseline.json (improvements only; RESET=1 to reset)
+	if [ -n "$(RESET)" ] && [ "$(RESET)" != "1" ]; then
+	  echo "coverage-baseline-update: RESET must be unset or exactly 1 (got '$(RESET)')" >&2
+	  exit 2
+	fi
 	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" \
 	    --baseline "$(COVERAGE_BASELINE)" --update-baseline \
-	    $(if $(RESET),--allow-regressions) \
+	    $(if $(filter 1,$(RESET)),--allow-regressions) \
 	    $(foreach root,$(COVERAGE_LIB_ROOTS),--library-root "$(root)")
 
 # ----------------------------------------------------------------------------
