@@ -1144,3 +1144,6 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A74 (human, 2026-10-12): W4-RB re-review 4 failed (heading-like line ends the solution section)
   — fifth attempt: structured alr output if available, else the exact `Dependencies (graph):`
   terminator only.
+- A75 (human, 2026-10-12): A39 example API checkpoint (custom_shell; usability notes: per-spec
+  overriding redeclarations are normal Ada; Completion_Result not tagged → no prefixed
+  Item_Count, pre-existing, noted for later) — VALIDATED; implementation launched.

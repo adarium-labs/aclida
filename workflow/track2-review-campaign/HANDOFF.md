@@ -380,3 +380,6 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   A39 test-generation `c3a27fe` (31 routines, oracle re-run ok) — warnings cleanup for -gnatwe sent.
 - A39: tests warning-free under -gnatwe `35e6e5c`; branch synced with integration `efcb469`;
   example task (custom_shell) launched. W4-RB third attempt (A72) sent to dd78e74f.
+- A39: example `e71c30e` validated (A75); implementation worker launched. W4-RB fifth attempt
+  `f640020` (exact terminator; alr 2.1.0 has no structured solve output) under Terra re-review 5.
+- Follow-up note: `Aclida.CLI.Completion.Completion_Result` is not tagged (no prefixed notation).
