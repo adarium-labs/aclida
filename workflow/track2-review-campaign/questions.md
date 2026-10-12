@@ -1066,3 +1066,8 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   binding phase with the validation diagnostics (+ A48 masking).
 - ENV fix batch (after config-v2 + R2 merge, branch off integration): A46 (.21/.22/.24) + A48 + A49,
   with the kept-aside tests from R2-T2-report.md.
+- A50 (human, 2026-10-12): config-v2 re-review SHIPS (F1/F2 proved; 4 unproved only in the
+  third-party Damerau-Levenshtein generic) with a non-blocking P1: Compose_Identity's
+  representational-limit fallback (return the template unchanged) is not stated by
+  llr_16_i18n.7. AMEND llr_16_i18n.7 (+ spec comment, meta.decision A50), THEN MERGE config-v2
+  into `track2/w2-integration` with the full gate.

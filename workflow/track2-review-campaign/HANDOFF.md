@@ -309,3 +309,6 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - config-v2 review DO NOT SHIP (F1 P0 Collect_* bodies SPARK Off under trusted Post; F2 P1
   Compose_Identity concat preconditions) → fix `e70a365`/`351d8f6` (codeur-pi; Serena could not
   activate: "activate_project requires session_id") → fresh Terra re-review d64be144.
+- A50: config-v2 → amend llr_16_i18n.7 + merge into integration + full gate: agent 4fe72b66
+  (worktrees track2-config-v2 then track2-w2-int), report CFG2-INT-report.md.
+- R2-T2 A47 third attempt `e802357` → fresh Terra re-review 2 4e27d3db.
