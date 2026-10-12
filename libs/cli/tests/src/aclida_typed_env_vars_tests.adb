@@ -1829,7 +1829,7 @@ package body Aclida_Typed_Env_Vars_Tests is
            (not Has (Run.Stderr, RAW_BAD),
             "llr_17_env.23: the raw sensitive value SHALL be omitted, stderr: " & Run.Stderr);
          Assert
-           (Has (Run.Stderr, ENV_SENS_DIAG),
+           (Has (Run.Stderr, "'" & ENV_SENS_DIAG & "'"),
             "llr_17_env.23: the diagnostic SHALL still name the variable, stderr: " & Run.Stderr);
          Assert
            (Has (Run.Stderr, "is not valid"),
@@ -1858,8 +1858,11 @@ package body Aclida_Typed_Env_Vars_Tests is
            (not Has (Run.Stderr, RAW_BAD),
             "llr_17_env.23 (variadic): the raw sensitive element SHALL be omitted, stderr: " & Run.Stderr);
          Assert
-           (Has (Run.Stderr, ENV_SENS_VAR),
+           (Has (Run.Stderr, "'" & ENV_SENS_VAR & "'"),
             "llr_17_env.23 (variadic): the diagnostic SHALL name the variable, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "is not valid"),
+            "llr_17_env.23 (variadic): the diagnostic SHALL state the rejection reason, stderr: " & Run.Stderr);
       end;
       Aclida_Integration_Support.Clear_Env (ENV_SENS_VAR);
    end Test_Sensitive_Variadic_Env_Masks_Value;
@@ -1885,19 +1888,21 @@ package body Aclida_Typed_Env_Vars_Tests is
            (not Has (Run.Stderr, RAW_BAD),
             "llr_17_env.23 (option-bound): the raw sensitive value SHALL be omitted, stderr: " & Run.Stderr);
          Assert
-           (Has (Run.Stderr, ENV_SENS_OPT),
+           (Has (Run.Stderr, "'" & ENV_SENS_OPT & "'"),
             "llr_17_env.23 (option-bound): the diagnostic SHALL name the variable, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "is not valid"),
+            "llr_17_env.23 (option-bound): the diagnostic SHALL state the rejection reason, stderr: " & Run.Stderr);
       end;
       Aclida_Integration_Support.Clear_Env (ENV_SENS_OPT);
    end Test_Sensitive_Option_Env_Masks_Value;
 
-   --  llr_17_env.23 (constraint): a constraint violation triggered by a
-   --  sensitive env entity never echoes the raw value.  (The constraint
-   --  diagnostic names the arguments through Custom_Args; standalone env
-   --  entities are not in that table, so the name check belongs to the
-   --  binding diagnostics above.)
+   --  Constraint diagnostics are not tagged llr_17_env.23: by design the
+   --  role-derived message carries neither the standalone entity's name nor a
+   --  value-rejection reason (standalone env entities are not in Custom_Args).
+   --  This routine keeps the value-absence guard.
    procedure Test_Sensitive_Env_Constraint_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.23
+      --@covers none: a constraint diagnostic carries neither the entity name nor a value-rejection reason; only raw-value absence can be checked here
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
@@ -1921,10 +1926,10 @@ package body Aclida_Typed_Env_Vars_Tests is
       Aclida_Integration_Support.Clear_Env (ENV_SENS_CON2);
    end Test_Sensitive_Env_Constraint_Masks_Value;
 
-   --  llr_17_env.23 (dump): the machine-readable registry dump names the
-   --  sensitive entity and flags it, but never carries its current raw value.
+   --  The registry dump is not an error, diagnostic or log surface named by
+   --  llr_17_env.23; this routine only guards the machine-readable dump.
    procedure Test_Sensitive_Env_Dump_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.23
+      --@covers none: a registry dump is not an error message, diagnostic or log entry; it only guards the machine-readable dump against carrying the raw value
       pragma Unreferenced (T);
       App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret : constant Args.Argument_Access :=
@@ -1965,7 +1970,12 @@ package body Aclida_Typed_Env_Vars_Tests is
    begin
       Assert
         (not Has (Msg, SECRET_BAD), "llr_17_env.23: the error constructor SHALL redact the sensitive value: " & Msg);
-      Assert (Has (Msg, ENV_SENS_DUMP), "llr_17_env.23: the error constructor SHALL still name the variable: " & Msg);
+      Assert
+        (Has (Msg, "'" & ENV_SENS_DUMP & "'"),
+         "llr_17_env.23: the error constructor SHALL still name the variable: " & Msg);
+      Assert
+        (Has (Msg, "which is not of the type 'integer'"),
+         "llr_17_env.23: the error constructor SHALL state the rejection reason: " & Msg);
       Assert (Has (Msg, "<redacted>"), "llr_17_env.23: the redaction marker SHALL be explicit: " & Msg);
    end Test_Sensitive_Env_Error_Constructor_Redacts;
 

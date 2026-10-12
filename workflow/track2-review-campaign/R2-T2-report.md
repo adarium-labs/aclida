@@ -388,3 +388,168 @@ validator text for sensitive entities), plus the retained regression test.
    expected (the new validator path is kept out as the defect above; `.1/.5/.6`
    `.9/.14/.23` remain covered).
 5. `gmake format && git diff --exit-code` — exit 0, no drift.
+
+---
+
+## Follow-up 2 (A47)
+
+Terra's re-review (`R2-T2-rereview.json`, committed with this work) kept DO NOT
+SHIP: the `.1`/`.5` repairs are accepted, but `llr_17_env.23` stayed
+over-tagged. A47 requires every non-validator masking path to assert all three
+of raw-value absence, the variable name as an exact token, and the specific
+rejection reason as exact text; the registry dump is not a `.23` surface; and
+the two validator routes are documented as kept-aside tests for the A48/A49 fix
+batches. Tests only; no library or requirement change.
+
+### `.23` routines after A47
+
+| routine | path | tag | asserts |
+|---|---|---|---|
+| `Test_Sensitive_Env_Error_Masks_Value` | standalone scalar conversion (`Env_Value_Error`) | `llr_17_env.23` | raw value absent; **`'ACLIDA_R2T2_SENS_DIAG'`** exact token; **`is not valid`** reason |
+| `Test_Sensitive_Variadic_Env_Masks_Value` | standalone variadic element (`Env_Value_Error`) | `llr_17_env.23` | raw element absent; **`'ACLIDA_R2T2_SENS_VAR'`** exact token; **`is not valid`** reason |
+| `Test_Sensitive_Option_Env_Masks_Value` | option-bound env conversion (`Env_Value_Error`) | `llr_17_env.23` | raw value absent; **`'ACLIDA_R2T2_SENS_OPT'`** exact token; **`is not valid`** reason |
+| `Test_Sensitive_Env_Error_Constructor_Redacts` | `Errors.Invalid_Env_Value_Error (Sensitive => True)` | `llr_17_env.23` | raw value absent; **`'ACLIDA_R2T2_SENS_DUMP'`** exact token; **`which is not of the type 'integer'`** reason; `<redacted>` marker |
+| `Test_Sensitive_Env_Constraint_Masks_Value` | constraint / relationship diagnostic | `none: a constraint diagnostic carries neither the entity name nor a value-rejection reason; only raw-value absence can be checked here` | raw value absent (role-derived constraint messages do not name standalone env entities — they are absent from `Custom_Args` — and carry no rejection reason, so this is not `.23` evidence) |
+| `Test_Sensitive_Env_Dump_Masks_Value` | registry dump (`Command_Serialization.Emit_Environment_Entry`) | `none: a registry dump is not an error message, diagnostic or log entry; it only guards the machine-readable dump against carrying the raw value` | raw value absent from `__dump-registry` (retagged: not a `.23` surface) |
+
+### `.23` clauses covered now vs waiting
+
+Covered now (non-validator paths, full name+reason+value-absence): standalone
+scalar conversion, standalone variadic element conversion, option-bound
+conversion, and the public `Invalid_Env_Value_Error` constructor.
+
+Waiting for the fix batch:
+- **A48** — a failing validator on a **sensitive option bound to an environment
+  variable** must not publish the validator's text or the raw value; the decided
+  behaviour is the generic `value of <VAR> rejected by validation` (name kept,
+  generic reason, no validator text). Today the validator message is emitted
+  verbatim and leaks the value.
+- **A49** — a validator attached to a standalone `Environment_Variable` must run
+  in the binding phase (`llr_17_env.26`). Today `Bind_Env_Entities` never calls
+  `Args.Validate`, so the validator never runs and the run succeeds.
+- The constraint/relationship diagnostic and the registry dump are **not**
+  `.23` surfaces (no name/reason by design / not an error-diagnostic-log), so
+  they carry no `.23` tag.
+
+### Kept-aside test for A48 (ready for the fix batch)
+
+Asserts the human-decided behaviour: name + generic reason present, raw value
+and validator text absent.
+
+```ada
+   --  A failing validator whose message embeds the value it was given and a
+   --  distinctive marker, so the test can tell whether the framework or the
+   --  validator produced the text.
+   function Reject_Embedding_Value (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      return
+        Aclida.CLI.Types.Validation_Failure
+          (To_String_Type ("REJECT-MARKER value '") & Value & To_String_Type ("' is rejected"));
+   end Reject_Embedding_Value;
+
+   --  KEPT ASIDE for the A48 fix batch (does not pass today: the raw value
+   --  leaks and there is no generic "rejected by validation" wording).
+   --  llr_17_env.23: a failing validator on a sensitive option bound to an
+   --  environment variable SHALL show the generic source-aware rejection,
+   --  naming the variable, and SHALL NOT echo the validator's text or the raw
+   --  value.
+   procedure Test_Sensitive_Option_Env_Validator_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23
+      pragma Unreferenced (T);
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Opt : constant Args.Argument_Access := Str_Args.Create_Option (Long_Name => +"token", Description => +"Token");
+   begin
+      Args.Set_Env_Name (Opt.all, +ENV_SENS_VAL);
+      Args.Set_Sensitive (Opt.all, True);
+      Str_Args.Add_Validator (Opt, Reject_Embedding_Value'Access);
+      RC.Add_Option (App, Opt);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_VAL, SECRET_BAD);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "llr_17_env.23: the validator failure SHALL be a usage error");
+         Assert
+           (not Has (Run.Stderr, SECRET_BAD),
+            "llr_17_env.23 (validator): the raw sensitive value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.23 (validator): the validator's own text SHALL NOT be shown, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "value of " & ENV_SENS_VAL & " rejected by validation"),
+            "llr_17_env.23 (validator): the generic A48 message SHALL name the variable and reason, stderr: "
+            & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_VAL);
+   end Test_Sensitive_Option_Env_Validator_Masks_Value;
+```
+
+### Kept-aside test for A49 (ready for the fix batch)
+
+Asserts that a standalone `Environment_Variable`'s custom validator runs in the
+binding phase (`llr_17_env.26`): a failure is a usage error naming the variable,
+and a sensitive one yields the A48 generic message without the raw value.
+
+```ada
+   --  KEPT ASIDE for the A49 fix batch (does not pass today: Bind_Env_Entities
+   --  never calls Args.Validate for standalone entities, so these validators
+   --  are never run and the run succeeds).
+   --  llr_17_env.26: a custom validator attached to a standalone
+   --  Environment_Variable SHALL run in the binding phase; a failure SHALL be
+   --  a usage error naming the variable (and, when sensitive, the A48 generic
+   --  message without the raw value).
+   procedure Test_Standalone_Env_Validator_Runs_In_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.26
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain  : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_STAND_VALID);
+      Secret : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_SENS_VALID, Sensitive => True);
+   begin
+      Str_Args.Add_Validator (Plain, Reject_Embedding_Value'Access);
+      Str_Args.Add_Validator (Secret, Reject_Embedding_Value'Access);
+      RC.Add_Environment_Variable (App, Plain);
+      RC.Add_Environment_Variable (App, Secret);
+      Aclida_Integration_Support.Set_Env (ENV_STAND_VALID, "plain-value");
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_VALID);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26: a failing standalone validator SHALL be a usage error, got" & Run.Code'Image);
+         Assert
+           (Has (Run.Stderr, ENV_STAND_VALID),
+            "llr_17_env.26: the failure SHALL name the standalone variable, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_STAND_VALID);
+
+      Aclida_Integration_Support.Set_Env (ENV_SENS_VALID, SECRET_BAD);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26: a failing sensitive standalone validator SHALL be a usage error, got" & Run.Code'Image);
+         Assert
+           (not Has (Run.Stderr, SECRET_BAD),
+            "llr_17_env.26 (sensitive): the raw value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "value of " & ENV_SENS_VALID & " rejected by validation"),
+            "llr_17_env.26 (sensitive): the A48 generic message SHALL name the variable and reason, stderr: "
+            & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_VALID);
+   end Test_Standalone_Env_Validator_Runs_In_Binding;
+```
+
+### Raw gate counts (A47)
+
+1. `cd libs/cli/tests && alr build` — Success, 0 errors, no new warning in the
+   touched region.
+2. `gmake test` — exit 0: cli **2091 / 2091** (0 failed / 0 errors), docgen 311,
+   style 182, reflow 87, common 90, aclida_terminal 28, all 0/0.
+3. `run-all-backends.sh uxstring wide_wide_string` — exit 0, `ok` both.
+4. `gmake trace-check` — `52 file(s): 5 error(s), 0 warning(s)`:
+   `llr_17_env.15`, `.21`, `.22`, `.24` and `llr_20_shell.32` (`.23` still
+   covered by the four full routines).
+5. `gmake format && git diff --exit-code` — exit 0, no drift.
