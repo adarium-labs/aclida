@@ -193,16 +193,18 @@ package body Aclida_Unified_Defaults_Tests is
       --@covers llr_19_config.12
       pragma Unreferenced (T);
    begin
-      pragma Warnings (Off);
-      Assert
-        (Aclida.Defaults.Exit_Success < Aclida.Defaults.Exit_Failure, "Exit_Success should be less than Exit_Failure");
-      Assert
-        (Aclida.Defaults.Exit_Failure < Aclida.Defaults.Exit_Usage_Error,
-         "Exit_Failure should be less than Exit_Usage_Error");
-      Assert
-        (Aclida.Defaults.Exit_Usage_Error < Aclida.Defaults.Exit_Internal,
-         "Exit_Usage_Error should be less than Exit_Internal");
-      pragma Warnings (On);
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Exit_Success < Aclida.Defaults.Exit_Failure),
+           "Exit_Success should be less than Exit_Failure");
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Exit_Failure < Aclida.Defaults.Exit_Usage_Error),
+           "Exit_Failure should be less than Exit_Usage_Error");
+      pragma
+        Compile_Time_Error
+          (not (Aclida.Defaults.Exit_Usage_Error < Aclida.Defaults.Exit_Internal),
+           "Exit_Usage_Error should be less than Exit_Internal");
    end Test_Exit_Codes;
 
    ---------------------------------------------------------------------------

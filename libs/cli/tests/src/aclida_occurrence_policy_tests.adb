@@ -171,13 +171,18 @@ package body Aclida_Occurrence_Policy_Tests is
       Opt      : constant Args.Argument_Access := New_Name (Args.Last_Wins);
    begin
       --  The comparisons are static by design (renamed literals).
-      pragma Warnings (Off, "condition is always True");
-      Assert (Args.Root_Default = Occ.Root_Default, "Args.Root_Default must equal Occurrences.Root_Default");
-      Assert (Args.Single = Occ.Single, "Args.Single must equal Occurrences.Single");
-      Assert (Args.Repeatable = Occ.Repeatable, "Args.Repeatable must equal Occurrences.Repeatable");
-      Assert (Args.Last_Wins = Occ.Last_Wins, "Args.Last_Wins must equal Occurrences.Last_Wins");
-      Assert (Declared = Occ.Repeatable, "Args.Occurrence_Declaration is the core declaration type");
-      pragma Warnings (On, "condition is always True");
+      pragma
+        Compile_Time_Error
+          (not (Args.Root_Default = Occ.Root_Default), "Args.Root_Default must equal Occurrences.Root_Default");
+      pragma Compile_Time_Error (not (Args.Single = Occ.Single), "Args.Single must equal Occurrences.Single");
+      pragma
+        Compile_Time_Error
+          (not (Args.Repeatable = Occ.Repeatable), "Args.Repeatable must equal Occurrences.Repeatable");
+      pragma
+        Compile_Time_Error (not (Args.Last_Wins = Occ.Last_Wins), "Args.Last_Wins must equal Occurrences.Last_Wins");
+      pragma
+        Compile_Time_Error
+          (not (Declared = Occ.Repeatable), "Args.Occurrence_Declaration is the core declaration type");
       Assert
         (Args.Get_Declared_Occurrences (Opt) = Occ.Last_Wins,
          "Occurrences => Args.Last_Wins must record the core Last_Wins literal");
