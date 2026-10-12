@@ -312,3 +312,7 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - A50: config-v2 → amend llr_16_i18n.7 + merge into integration + full gate: agent 4fe72b66
   (worktrees track2-config-v2 then track2-w2-int), report CFG2-INT-report.md.
 - R2-T2 A47 third attempt `e802357` → fresh Terra re-review 2 4e27d3db.
+- R2-T2 A51 `030d2c7` → Terra re-review 3 SHIPS → merged `track2/r2-retag` `2f40cf1` (cli 2091).
+  trace-check 5 = llr_17_env.15 (config-v2 file tag), .21/.22/.24 (ENV fix batch: A46/A48/A49,
+  kept-aside tests verbatim in R2-T2-report.md Follow-ups 1-3), llr_20_shell.32 (A39).
+  R2 is COMPLETE pending: merge into integration after config-v2, then the config-v2-files retag.
