@@ -1141,3 +1141,6 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   RESET only when exactly 1.
 - A73 (human, 2026-10-12): W4-RB re-review 3 failed (solver-output parser silently skips
   unexpected lines in the solution section) — fourth attempt, one rule: unrecognised lines fail.
+- A74 (human, 2026-10-12): W4-RB re-review 4 failed (heading-like line ends the solution section)
+  — fifth attempt: structured alr output if available, else the exact `Dependencies (graph):`
+  terminator only.
