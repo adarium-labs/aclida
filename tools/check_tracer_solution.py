@@ -14,9 +14,15 @@ runs ``alr with --solve``, and compares the solution with the pins:
 
 * the `Dependencies (solution):` section must exist, be non-empty, and contain
   only lines matching the solver's dependency grammar (name, version, an
-  explicit `origin`); any other non-blank line, a duplicate name or a second
-  solution header is **rejected with the offending line quoted** — the parser
-  fails closed, it never skips what it does not understand;
+  explicit `origin`); the only accepted section terminator is the exact next
+  heading `Dependencies (graph):` (or the end of the output, which is where the
+  graph section runs out). Any other non-blank line — including an
+  unindented heading-like one — a duplicate name or a second solution header is
+  **rejected with the offending line quoted** — the parser fails closed, it
+  never skips what it does not understand. (alr 2.1.0 has no structured
+  solution output: `--format=JSON/TOML/YAML` is incompatible with `--solve`,
+  and `--jekyll` reports the manifest's constraints, not the resolved
+  solution.)
 * every fetchable (non-`system`) solution crate must be pinned exactly at the
   solved version;
 * every pin must appear in the solution;
@@ -46,11 +52,12 @@ from pathlib import Path
 _MANIFEST = "engine/ada_tracer/alire.toml"
 _SYSTEM_DEPS = "tools/tracer_system_deps.txt"
 _DEPENDS_RE = re.compile(r"^([A-Za-z0-9_]+)\s*=\s*\"([^\"]*)\"")
-# The solution section: a heading, then indented `name=version ... (origin: x)`
-# lines. The dependency grammar requires the explicit origin annotation, so a
-# line the tool changes shape is rejected rather than misread.
+# The solution section: an exact heading, then indented
+# `name=version ... (origin: x)` lines, ended by the exact next heading. Only
+# that terminator (or the end of the output) ends the section: an unindented
+# line of any other shape is malformed input, not a section boundary.
 _SOLUTION_HEADING = "Dependencies (solution):"
-_HEADING_RE = re.compile(r"^[A-Za-z][^:]*:\s*$")
+_SOLUTION_TERMINATOR = "Dependencies (graph):"
 _SOLUTION_LINE_RE = re.compile(
     r"^\s+([A-Za-z0-9_]+)=(\S+)\s*(?:\([^)]*\)\s*)?\(origin:\s*([a-z_]+)\)\s*$"
 )
@@ -117,7 +124,7 @@ def solve_versions(
             )
 
     lines = text.splitlines()
-    headers = sum(1 for line in lines if line.startswith(_SOLUTION_HEADING))
+    headers = sum(1 for line in lines if line == _SOLUTION_HEADING)
     if headers == 0:
         raise SystemExit(
             f"check_tracer_solution: the solver output has no '{_SOLUTION_HEADING}' "
@@ -128,15 +135,15 @@ def solve_versions(
             f"check_tracer_solution: the solver output repeats the '{_SOLUTION_HEADING}' "
             "section — refusing to guess which one is authoritative"
         )
-    start = next(i for i, line in enumerate(lines) if line.startswith(_SOLUTION_HEADING))
+    start = next(i for i, line in enumerate(lines) if line == _SOLUTION_HEADING)
 
     solution: dict[str, tuple[str, str]] = {}
     for line in lines[start + 1 :]:
         if not line.strip():
             continue
-        if _HEADING_RE.match(line):
-            # An explicit section heading ends the solution list; the end of
-            # the output ends it too (the loop simply stops).
+        if line == _SOLUTION_TERMINATOR:
+            # The exact next heading ends the solution list; the end of the
+            # output ends it too (the loop simply stops).
             break
         match = _SOLUTION_LINE_RE.match(line)
         if not match:
