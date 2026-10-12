@@ -81,7 +81,7 @@ package body Subcommands_App_Handlers is
 
    procedure Handle_List (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      Show_All : constant Boolean := All_Flag.Is_Set;
+      Show_All : constant Boolean := Args.Get_Flag (All_Flag);
    begin
       IO.Put_Line ("=== Configuration ===");
       IO.New_Line;

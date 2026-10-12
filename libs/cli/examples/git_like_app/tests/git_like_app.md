@@ -33,6 +33,16 @@ error into the output.
 - When I run `./bin/git_like_app status --verbose`
 - Then the output contains `[verbose] Checking repository status...`
 
+## Scenario: status --no-verbose reads the flag value
+
+`--no-verbose` sets the verbose flag to false; the handler must read the value,
+so the verbose banner is not printed.
+
+- When I run `./bin/git_like_app status --no-verbose`
+- Then I get no error
+- And the output contains `nothing to commit, working tree clean`
+- And the output does not contain `[verbose]`
+
 ## Scenario: commit records the given message
 
 - When I run `./bin/git_like_app commit -m "Initial commit"`
@@ -48,12 +58,16 @@ error into the output.
 - And the output contains `[staging all changes]`
 - And the output contains `[main abc1234] msg`
 
-## Scenario: commit without a message is refused by the handler
+## Scenario: commit without a message is refused through Report_Error
+
+The handler reports the missing message on the captured option handle
+(ADR-0030): the diagnostic goes to standard error with the root usage code,
+not the handler's own `usage:` line and exit 1.
 
 - When I run `sh -c "./bin/git_like_app commit; echo exit: $?"`
 - Then the output contains `error: no commit message provided`
-- And the output contains `usage: mygit commit -m <message>`
-- And the output contains `exit: 1`
+- And the output contains `exit: 2`
+- And the output does not contain `usage: mygit commit -m <message>`
 - And the output does not contain `Aborting commit due to empty commit message.`
 
 ## Scenario: an explicit empty message reaches the handler

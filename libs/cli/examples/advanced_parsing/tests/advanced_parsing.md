@@ -83,6 +83,17 @@ parameters.
 - And the output contains `No unknown parameters collected.`
 - And the output does not contain `[force]`
 
+## Scenario: --no-force and --no-verbose read the flag values
+
+Both negated spellings set their flag to false; the handler must read the
+values, so neither the force nor the verbose line appears.
+
+- When I run `./bin/advanced_parsing --no-verbose push --no-force`
+- Then I get no error
+- And the output contains `No unknown parameters collected.`
+- And the output does not contain `[force]`
+- And the output does not contain `[verbose]`
+
 ## Scenario: run reports the typed port without a space after the colon
 
 - When I run `./bin/advanced_parsing run --port 3000`

@@ -79,9 +79,9 @@ package body Package_Manager_Handlers is
    end Handle_Root;
 
    procedure Handle_Install (Context : in out Ctx.Execution_Context) is
-      Verbose : constant Boolean := Verbose_Flag.Is_Set;
-      Quiet   : constant Boolean := Quiet_Flag.Is_Set;
-      Dev     : constant Boolean := Install_Dev_Flag.Is_Set;
+      Verbose : constant Boolean := Args.Get_Flag (Verbose_Flag);
+      Quiet   : constant Boolean := Args.Get_Flag (Quiet_Flag);
+      Dev     : constant Boolean := Args.Get_Flag (Install_Dev_Flag);
    begin
       if not Strings.Has_Value (Install_Package_Arg) then
          IO.Put_Line ("error: missing package name");
@@ -128,8 +128,8 @@ package body Package_Manager_Handlers is
    end Handle_Remove;
 
    procedure Handle_Search (Context : in out Ctx.Execution_Context) is
-      Quiet : constant Boolean := Quiet_Flag.Is_Set;
-      Json  : constant Boolean := Json_Flag.Is_Set;
+      Quiet : constant Boolean := Args.Get_Flag (Quiet_Flag);
+      Json  : constant Boolean := Args.Get_Flag (Json_Flag);
    begin
       if not Strings.Has_Value (Search_Query_Arg) then
          IO.Put_Line ("error: missing search query");
@@ -198,8 +198,8 @@ package body Package_Manager_Handlers is
 
    procedure Handle_List (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      Installed : constant Boolean := List_Installed_Flag.Is_Set;
-      Json      : constant Boolean := Json_Flag.Is_Set;
+      Installed : constant Boolean := Args.Get_Flag (List_Installed_Flag);
+      Json      : constant Boolean := Args.Get_Flag (Json_Flag);
       Count     : Natural := 0;
    begin
       if Json then
@@ -231,7 +231,7 @@ package body Package_Manager_Handlers is
    end Handle_List;
 
    procedure Handle_Info (Context : in out Ctx.Execution_Context) is
-      Json : constant Boolean := Json_Flag.Is_Set;
+      Json : constant Boolean := Args.Get_Flag (Json_Flag);
    begin
       if not Strings.Has_Value (Info_Package_Arg) then
          IO.Put_Line ("error: missing package name");
@@ -264,15 +264,14 @@ package body Package_Manager_Handlers is
             end if;
          end loop;
 
-         IO.Put_Line ("error: package '" & Pkg_Name & "' not found");
-         Ctx.Set_Exit_Code (Context, 1);
+         Ctx.Report_Error (Context, Info_Package_Arg, To_String_Type ("package '" & Pkg_Name & "' not found"));
       end;
    end Handle_Info;
 
    procedure Handle_Update (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      Verbose : constant Boolean := Verbose_Flag.Is_Set;
-      Quiet   : constant Boolean := Quiet_Flag.Is_Set;
+      Verbose : constant Boolean := Args.Get_Flag (Verbose_Flag);
+      Quiet   : constant Boolean := Args.Get_Flag (Quiet_Flag);
    begin
       if not Quiet then
          IO.Put_Line ("Updating package index...");

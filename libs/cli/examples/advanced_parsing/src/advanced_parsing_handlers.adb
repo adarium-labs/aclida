@@ -8,7 +8,7 @@
 --  Demonstrates handler patterns using the CAPTURED-HANDLE approach
 --  (FUNC-HCAA-001..005):
 --
---    - Flag state:  Verbose_Flag.Is_Set, Force_Flag.Is_Set
+--    - Flag state:  Args.Get_Flag (Verbose_Flag), Args.Get_Flag (Force_Flag)
 --    - Typed enum positional: Build_Opts.Has_Value / Get_Value (Build_Target_Arg)
 --    - Typed string positional: Strings.Has_Value / Get_Value (Host_Arg)
 --    - Typed integer option: Port_Opts.Has_Value / Get_Value (Port_Option)
@@ -46,7 +46,7 @@ package body Advanced_Parsing_Handlers is
 
    procedure Handle_Build (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      Verbose : constant Boolean := Verbose_Flag.Is_Set;
+      Verbose : constant Boolean := Args.Get_Flag (Verbose_Flag);
       Target  : constant Advanced_Parsing_Types.Build_Target :=
         (if Build_Opts.Has_Value (Build_Target_Arg)
          then Build_Opts.Get_Value (Build_Target_Arg)
@@ -78,8 +78,8 @@ package body Advanced_Parsing_Handlers is
    end Handle_Build;
 
    procedure Handle_Push (Context : in out Ctx.Execution_Context) is
-      Force         : constant Boolean := Force_Flag.Is_Set;
-      Verbose       : constant Boolean := Verbose_Flag.Is_Set;
+      Force         : constant Boolean := Args.Get_Flag (Force_Flag);
+      Verbose       : constant Boolean := Args.Get_Flag (Verbose_Flag);
       Unknown_Count : constant Natural := Ctx.Unknown_Parameter_Count (Context);
    begin
       IO.Put_Line ("=== deploy push ===");
@@ -121,7 +121,7 @@ package body Advanced_Parsing_Handlers is
 
    procedure Handle_Run (Context : in out Ctx.Execution_Context) is
       pragma Unreferenced (Context);
-      Verbose     : constant Boolean := Verbose_Flag.Is_Set;
+      Verbose     : constant Boolean := Args.Get_Flag (Verbose_Flag);
       Host_Is_Set : constant Boolean := Strings.Has_Value (Host_Arg);
       Host        : constant String_Type :=
         (if Host_Is_Set then Strings.Get_Value (Host_Arg) else To_String_Type ("localhost"));

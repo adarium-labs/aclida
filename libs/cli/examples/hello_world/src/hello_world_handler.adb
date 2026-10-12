@@ -26,7 +26,7 @@ package body Hello_World_Handler is
    --  ------------------
    --  Name_Arg     : Argument_Access (positional)  — Strings.Has_Value + Get_Value
    --  Greeting_Opt : Argument_Access (named option) — Strings.Has_Value + Get_Value
-   --  Excited_Flag : Flag_Access     (boolean flag) — Is_Set
+   --  Excited_Flag : Flag_Access     (boolean flag) — Get_Flag
    --
    --  @relation(FUNC-HCAA-002)
    --  @relation(FUNC-HCAA-003)
@@ -48,7 +48,7 @@ package body Hello_World_Handler is
 
       --  Read the exclamation flag from the captured flag handle.
       --  No context lookup -- read directly through Excited_Flag.
-      Punctuation : constant String := (if Excited_Flag.Is_Set then "!" else ".");
+      Punctuation : constant String := (if Args.Get_Flag (Excited_Flag) then "!" else ".");
 
    begin
       IO.Put_Line (Greeting & ", " & Name & Punctuation);

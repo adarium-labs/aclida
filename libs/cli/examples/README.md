@@ -199,7 +199,7 @@ Verbose_Flag : constant Args.Flag_Access := Args.New_Flag (...);
 Key_Arg      : constant Args.Argument_Access := Strings.Create_Argument (...);
 
 procedure Handle_Command (Context : in out Ctx.Execution_Context) is
-   Verbose : constant Boolean := Verbose_Flag.Is_Set;
+   Verbose : constant Boolean := Args.Get_Flag (Verbose_Flag);
    Key     : constant String_Type := Strings.Get_Value (Key_Arg);
 begin
    --  Handler implementation

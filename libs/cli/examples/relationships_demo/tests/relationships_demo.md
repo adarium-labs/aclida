@@ -39,6 +39,16 @@ reads a value states it first (`when '--age' < '18', ...`).
 - And the output contains `  No authentication configured`
 - And the output contains `All relationship constraints validated successfully!`
 
+## Scenario: --no-json reads the flag value
+
+`--no-json` sets the json flag to false; the handler must read the value, so
+the default text format is reported.
+
+- When I run `./bin/relationships_demo --from-file --debug --no-json`
+- Then I get no error
+- And the output contains `  Format: default (text)`
+- And the output does not contain `  Format: JSON`
+
 ## Scenario: every satisfied rule with its options is accepted
 
 - When I run `./bin/relationships_demo --from-stdin --ssl --cert --key --json --encrypt --sign --compress --output-file --login-method=basic --username --password --age=20 --nightclub`

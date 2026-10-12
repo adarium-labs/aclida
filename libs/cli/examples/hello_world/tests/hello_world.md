@@ -21,6 +21,15 @@ example directory). bbt 0.3.0 merges standard error into the output.
 - When I run `./bin/hello_world Alice -g Hi -e`
 - Then the output is `Hi, Alice!`
 
+## Scenario: --no-excited reads the flag value, not its presence
+
+`--no-excited` sets the excited flag to false; the handler must read the value
+(`Args.Get_Flag`), so the greeting keeps its period.
+
+- When I run `./bin/hello_world Alice --no-excited`
+- Then the output is `Hello, Alice.`
+- And I get no error
+
 ## Scenario: the version flag prints the application version
 
 - When I run `./bin/hello_world --version`
