@@ -117,18 +117,14 @@ Done.
 
 ## API friction notes
 
-1. `Get_Option_Or` takes `String_Type` for both `Name` and `Default` — callers
-   must wrap every literal with `To_String_Type(...)`.  A convenience overload
-   accepting plain `String` would reduce boilerplate.
-
-2. The `Decode_Multi_Value` function lives on `Aclida.CLI.Environment`, which
+1. The `Decode_Multi_Value` function lives on `Aclida.CLI.Environment`, which
    is a leaf package.  The framework calls it internally when binding a
    multi-value entity from the environment (the run-pipeline env-binding
    phase, REQ-ENVPREF-001); the example exercises the result via
    `Get_Option_Values` without needing to call `Decode_Multi_Value` directly.
    This is clean — no friction.
 
-3. `Set_Sensitive` does not prevent the *example* from printing the value (the
+2. `Set_Sensitive` does not prevent the *example* from printing the value (the
    example deliberately shows it for demo purposes).  Redaction only applies
    to framework-generated error messages and logs.  This asymmetry is
    intentional and well-documented in the `.ads`.

@@ -40,6 +40,16 @@ example directory). The program takes no arguments and prints every scenario.
 - And the output contains `Get_Suggestion_Policy.Max_Distance: 2`
 - And the output contains `Get_Suggestion_Policy.Max_Count: 1`
 
+## Scenario: the per-root layout is honoured in the rendered help
+
+The getter round-trip above does not prove the layout reaches the renderer.
+The rendered help must indent option lines by the configured 4 columns and
+separate the option from its description by the 3-column gap; the framework
+default would render `  -v, --[no-]verbose  Enable verbose output`.
+
+- When I run `./bin/defaults_demo`
+- Then the output contains `    -v, --[no-]verbose   Enable verbose output`
+
 ## Scenario: the translation callback renames a help title
 
 - When I run `./bin/defaults_demo`
