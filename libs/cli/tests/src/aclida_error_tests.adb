@@ -112,7 +112,11 @@ package body Aclida_Error_Tests is
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Unknown_Command_No_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Unknown_Option_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class);
-   procedure Test_Unknown_Option_Multiple_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Max_Count_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Order_Distance_Then_Name (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Distance_Limit_From_Input_Length (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Case_Insensitive_Match (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Suggest_Deduplicates_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Suggestion_Test_Case) return AUnit.Message_String is
@@ -131,8 +135,15 @@ package body Aclida_Error_Tests is
       AUnit.Test_Cases.Add_Routine
         (T, (Test_Unknown_Option_With_Suggestion'Access, AUnit.Format ("Unknown option with suggestion")));
       AUnit.Test_Cases.Add_Routine
-        (T,
-         (Test_Unknown_Option_Multiple_Suggestions'Access, AUnit.Format ("Unknown option with multiple suggestions")));
+        (T, (Test_Suggest_Max_Count_Default_Policy'Access, AUnit.Format ("Default count cap of 3")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Order_Distance_Then_Name'Access, AUnit.Format ("Distance then name order")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Distance_Limit_From_Input_Length'Access, AUnit.Format ("Length-derived distance limit")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Case_Insensitive_Match'Access, AUnit.Format ("Case-insensitive match")));
+      AUnit.Test_Cases.Add_Routine
+        (T, (Test_Suggest_Deduplicates_Candidates'Access, AUnit.Format ("Duplicate candidate deduplicated")));
    end Register_Tests;
 
    procedure Test_Unknown_Command_With_Suggestion (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -175,18 +186,86 @@ package body Aclida_Error_Tests is
       Assert (Contains (Formatted, "--verbose"), "Formatted error should suggest '--verbose'");
    end Test_Unknown_Option_With_Suggestion;
 
-   procedure Test_Unknown_Option_Multiple_Suggestions (T : in out AUnit.Test_Cases.Test_Case'Class) is
+   procedure Test_Suggest_Max_Count_Default_Policy (T : in out AUnit.Test_Cases.Test_Case'Class) is
       --@covers llr_9_val.5
       pragma Unreferenced (T);
-      Valid     : constant Sug.String_Array := [1 => +"--cat", 2 => +"--bat", 3 => +"--rat", 4 => +"--hat"];
-      Err       : constant CLI_Error := Unknown_Option_Error (To_String_Type ("--sat"), Valid);
-      Formatted : constant String := As_UTF_8 (Format_Error (Err));
+      --  "test" (L = 4, length-derived limit 1): all four candidates are at
+      --  distance 1; the default policy keeps at most Max_Count = 3.
+      Valid : constant Sug.String_Array := [1 => +"tests", 2 => +"text", 3 => +"best", 4 => +"rest"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("test"), Valid);
    begin
-      Assert (Get_Suggestion_Count (Err) >= 2, "Error should have multiple suggestions");
       Assert
-        (Contains (Formatted, "error: unknown option '--sat' (similar names exist: "),
-         "Formatted error should say 'similar names exist', got: " & Formatted);
-   end Test_Unknown_Option_Multiple_Suggestions;
+        (Get_Suggestion_Count (Err) = 3,
+         "the default policy keeps exactly Max_Count = 3, got" & Get_Suggestion_Count (Err)'Image);
+      Assert
+        (Contains (As_UTF_8 (Format_Error (Err)), "similar names exist:"),
+         "three kept candidates render the plural suggestion prefix");
+   end Test_Suggest_Max_Count_Default_Policy;
+
+   procedure Test_Suggest_Order_Distance_Then_Name (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      --  "abcdef" (L = 6, limit 2): distances 0/1/2 while the name order is the
+      --  reverse of the distance order, so only a distance-then-name sort
+      --  yields the asserted list.
+      Valid : constant Sug.String_Array := [1 => +"abcd", 2 => +"abcde", 3 => +"abcdef"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("abcdef"), Valid);
+   begin
+      Assert (Get_Suggestion_Count (Err) = 3, "all three candidates are kept");
+      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abcdef", "nearest candidate first");
+      Assert (As_UTF_8 (Err.Suggestions (2).Name) = "abcde", "then the distance-1 candidate");
+      Assert (As_UTF_8 (Err.Suggestions (3).Name) = "abcd", "then the distance-2 candidate");
+      Assert
+        (Err.Suggestions (1).Distance = 0
+         and then Err.Suggestions (2).Distance = 1
+         and then Err.Suggestions (3).Distance = 2,
+         "the returned distances are ascending");
+   end Test_Suggest_Order_Distance_Then_Name;
+
+   procedure Test_Suggest_Distance_Limit_From_Input_Length (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+   begin
+      --  "ab" (L = 2): limit = max (1, 2 / 3) = 1; distance 1 kept, 2 dropped.
+      declare
+         Valid : constant Sug.String_Array := [1 => +"abc", 2 => +"abcd"];
+         Err   : constant CLI_Error := Unknown_Command_Error (+"ab", Valid);
+      begin
+         Assert (Get_Suggestion_Count (Err) = 1, "the short input keeps only the distance-1 candidate");
+         Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abc", "the kept short-input candidate is 'abc'");
+      end;
+      --  "abcdef" (L = 6): limit = 2, below the policy maximum 3; distance 2
+      --  kept, distance 3 dropped.
+      declare
+         Valid : constant Sug.String_Array := [1 => +"abcd", 2 => +"abc"];
+         Err   : constant CLI_Error := Unknown_Command_Error (+"abcdef", Valid);
+      begin
+         Assert (Get_Suggestion_Count (Err) = 1, "the long input keeps only the distance-2 candidate");
+         Assert (As_UTF_8 (Err.Suggestions (1).Name) = "abcd", "the kept long-input candidate is 'abcd'");
+      end;
+   end Test_Suggest_Distance_Limit_From_Input_Length;
+
+   procedure Test_Suggest_Case_Insensitive_Match (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      Valid : constant Sug.String_Array := [1 => +"commit"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("COMMIT"), Valid);
+   begin
+      Assert (Get_Suggestion_Count (Err) = 1, "a case-only difference is still a suggestion");
+      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "commit", "the candidate is suggested as declared");
+   end Test_Suggest_Case_Insensitive_Match;
+
+   procedure Test_Suggest_Deduplicates_Candidates (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_9_val.5
+      pragma Unreferenced (T);
+      --  "stats" (L = 5, limit 1): "status" is at distance 1 and is listed
+      --  twice, so deduplication must yield exactly one candidate.
+      Valid : constant Sug.String_Array := [1 => +"status", 2 => +"status"];
+      Err   : constant CLI_Error := Unknown_Command_Error (To_String_Type ("stats"), Valid);
+   begin
+      Assert (Get_Suggestion_Count (Err) = 1, "a duplicated valid name yields one candidate");
+      Assert (As_UTF_8 (Err.Suggestions (1).Name) = "status", "the kept candidate is 'status'");
+   end Test_Suggest_Deduplicates_Candidates;
 
    ---------------------------------------------------------------------------
    --  Test Case: Context Formatting

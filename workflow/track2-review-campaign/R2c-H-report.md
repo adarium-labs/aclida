@@ -237,3 +237,63 @@ suggestion routines → `llr_9_val.5` here), `none:` 21.
 errors** (docgen 311, style 182, reflow 87, common 90, terminal 28 — all 0);
 `gmake trace-check` `52 file(s): 0 error(s), 0 warning(s)`. Newly uncovered:
 none.
+
+## Follow-up 2 (A52)
+
+`R2c-H-rereview.json` returned `NON-PRECISE` for
+`Test_Unknown_Option_Multiple_Suggestions` (`aclida_error_tests.adb:179`): it
+asserted only `Get_Suggestion_Count (Err) >= 2` plus the plural formatter
+prefix — not the policy maximum, not the candidate identities, not the
+distance-then-name order. Human decision A52: **strengthen** the evidence as
+several focused tests, one clause each, instead of keeping the non-precise
+routine.
+
+`Test_Unknown_Option_Multiple_Suggestions` is **removed** and replaced by five
+routines in `aclida_error_tests.adb` (`Suggestion_Test_Case`), each tagged
+`--@covers llr_9_val.5` and each registered in `Register_Tests`:
+
+| new routine | clause of `llr_9_val.5` asserted | plausible mutation it catches |
+|---|---|---|
+| `Test_Suggest_Max_Count_Default_Policy` | "keeping at most the policy's maximum count (3 by default)" — 4 candidates at distance 1 with the default policy yield **exactly 3**; the retained legacy plural-prefix check lives here | **the count cap removed** (`Natural'Min (Count, Policy.Max_Count)` → `Count`): `Get_Suggestion_Count` becomes 4 and the engine's `Result'Length <= Max_Count` postcondition fires |
+| `Test_Suggest_Order_Distance_Then_Name` | "ordered by distance and then by name" — `"abcdef"` vs `"abcd"`(2)/`"abcde"`(1)/`"abcdef"`(0), whose name order is the reverse of the distance order; asserts the exact returned names and distances | **the distance-then-name order reversed** (primary `Item.Distance <` → `>`) |
+| `Test_Suggest_Distance_Limit_From_Input_Length` | "a limit derived from the input length (a third of its length, at least 1, at most the policy maximum)" — short `"ab"` (limit 1) keeps dist 1, drops dist 2; long `"abcdef"` (limit 2, below the policy max 3) keeps dist 2, drops dist 3 | **the length-derived limit replaced by the policy maximum** (`Distance_Limit` → `Max_Distance`), and separately **the at-least-1 floor removed** |
+| `Test_Suggest_Case_Insensitive_Match` | "matching case-insensitively" — `"COMMIT"` suggests `"commit"` | **a case-sensitive comparison** (`Edit_Distance_Case_Insensitive` → `Edit_Distance`) |
+| `Test_Suggest_Deduplicates_Candidates` | "candidates deduplicated" — a valid list with `"status"` twice yields it once | **deduplication removed** (skip-existing-tail loop disabled) |
+
+The policy maximum distance of 0 and the per-root `Suggestion_Policy` are
+already covered in `aclida_suggestion_policy_tests.adb`
+(`Test_Suggest_Max_Distance_Zero_Yields_None`, `Test_Suggest_Respects_Max_Count`,
+`Test_Suggest_Respects_Max_Distance`, `Test_Suggestion_Policy_*`), so they are
+not duplicated here.
+
+**Mutation harness (empirical).** Each mutation was applied to
+`aclida-cli-suggestions.adb` in the worktree, the suite rebuilt and run, then
+the library reverted (`git checkout`) — no library change is committed:
+
+| mutation | new routine that fails |
+|---|---|
+| count cap removed | `Default count cap of 3` (ERROR, postcondition) |
+| distance-then-name order reversed | `Distance then name order` (FAIL); the global sort change also fails the other four |
+| length-derived limit → policy max | `Length-derived distance limit` (FAIL) |
+| case-sensitive compare | `Case-insensitive match` (FAIL) |
+| deduplication removed | `Duplicate candidate deduplicated` (FAIL) |
+
+No `CODE DEFECT`: all five routines pass against the unmodified library.
+
+**Note.** Serena `activate_project` succeeded but the Ada language server did
+not initialise (`language server manager is not initialized`), so this
+follow-up fell back to plain reads, exactly as the R2c-E/F/G rule allows. The
+real accessors were checked in `aclida-cli-errors.ads`: `Get_Suggestion_Count`,
+`Has_Suggestions`, `Format_Error`, plus the public `CLI_Error.Suggestions`
+(`Sug.Suggestion_Array (1 .. Max_Error_Suggestions)`) fields `.Name` /
+`.Distance` — there is no indexed `Get_Suggestion` accessor.
+
+**Gate (A52):**
+- `alr build` — PASS.
+- `gmake test` — cli **2117 run, 0 failed, 0 unexpected errors** (2113 + 5
+  added − 1 removed); docgen 311, style 182, reflow 87, common 90, terminal 28
+  — all 0.
+- `run-all-backends.sh uxstring wide_wide_string` — **ok** both backends,
+  **2117 tests each**, 0 failures (names and case-folding exercised).
+- `gmake trace-check` — `52 file(s): 0 error(s), 0 warning(s)`.
+- `gmake format` — idempotent on `aclida_error_tests.adb` (no residual diff).
