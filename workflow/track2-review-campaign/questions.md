@@ -1080,3 +1080,6 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   llr_9_val.5 while asserting only "≥ 2 suggestions" + plural prefix. STRENGTHEN THE TESTS, as
   several focused routines (exact count cap, exact candidates in distance-then-name order,
   length-derived distance limit, case-insensitive match, dedup); failing one = CODE DEFECT.
+- A53 (human, 2026-10-12): R2c-H re-review 2 — `Test_Suggest_Order_Distance_Then_Name` never
+  exercises the name tie-break among equal-distance candidates; ONE more targeted attempt (equal-
+  distance candidates in non-alphabetical order, exact ordered list, mutation-checked).
