@@ -3577,6 +3577,7 @@ package body Aclida.CLI.Commands.Root_Command is
      (Entity : Args.Argument_Access; Var_Name : String_Type; Result : Aclida.CLI.Types.Validation_Result)
       return Diag.Diagnostic
    is
+      use type Aclida.CLI.Value_Source.Value_Source;
       D : Diag.Diagnostic;
    begin
       if Args.Is_Sensitive (Entity) then
@@ -3592,13 +3593,23 @@ package body Aclida.CLI.Commands.Root_Command is
          D :=
            Diag.Error
              ("invalid-value", Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
-         Diag.Add_Note
-           (D,
-            I18n_Calls.Tr_Text
-              (Msgid   => "the value comes from the environment variable '{0}'",
-               Ctxt    => "note",
-               Params  => [1 => Var_Name],
-               Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Var_Name)));
+         if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Default then
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the value is the default of '{0}'",
+                  Ctxt    => "note",
+                  Params  => [1 => Var_Name],
+                  Default => To_String_Type ("the value is the default of ") & Quoted (Var_Name)));
+         else
+            Diag.Add_Note
+              (D,
+               I18n_Calls.Tr_Text
+                 (Msgid   => "the value comes from the environment variable '{0}'",
+                  Ctxt    => "note",
+                  Params  => [1 => Var_Name],
+                  Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Var_Name)));
+         end if;
       end if;
       return D;
    end Env_Validation_Error;
@@ -5149,6 +5160,7 @@ package body Aclida.CLI.Commands.Root_Command is
       use type Aclida.CLI.Value_Source.Value_Source;
 
       procedure Apply (Entity : Args.Argument_Access) is
+         Failed : Boolean := False;
       begin
          if Args.Get_Value_Source (Entity) = Aclida.CLI.Value_Source.Unset and then Args.Default_Count (Entity) > 0 then
             for I in 1 .. Args.Default_Count (Entity) loop
@@ -5156,6 +5168,7 @@ package body Aclida.CLI.Commands.Root_Command is
                   Args.Add_Value_From_String (Entity.all, Args.Get_Default_Value (Entity, I));
                exception
                   when E : others =>
+                     Failed := True;
                      --  A declared default that does not convert: a
                      --  developer error, reported with its source.
                      declare
@@ -5174,6 +5187,18 @@ package body Aclida.CLI.Commands.Root_Command is
                end;
             end loop;
             Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Default);
+            --  llr_17_env.26: a standalone entity's custom validators run on
+            --  the selected default raw value too, once the environment and
+            --  default binding is complete (exactly once per resolved value).
+            if not Failed and then Entity.all in Args.Environment_Variable'Class then
+               declare
+                  V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
+               begin
+                  if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                     Diag.Append (Diags, Env_Validation_Error (Entity, Args.Get_Env_Name (Entity), V_Result));
+                  end if;
+               end;
+            end if;
          end if;
       end Apply;
    begin

@@ -1486,6 +1486,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    ENV_SENS_HELP    : constant String := "ACLIDA_R2T2_SENS_HELP";
    ENV_HIDDEN       : constant String := "ACLIDA_R2T2_HIDDEN";
    ENV_SENS_VAL     : constant String := "ACLIDA_R2T2_SENS_VAL";
+   ENV_SENS_ANN     : constant String := "ACLIDA_R2T2_SENS_ANN";
+   ENV_SENS_DEP     : constant String := "ACLIDA_R2T2_SENS_DEP";
 
    --  Library-level spy: the command handler records what it reads from the
    --  standalone env entity through the captured handle during Run.
@@ -1554,6 +1556,8 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Help_Masks_Default_And_Hides (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sensitive_Option_Env_Validator_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Standalone_Env_Validator_Runs_In_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Standalone_Env_Validator_Runs_On_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Statement_Coverage_Test) return AUnit.Message_String is
@@ -2238,6 +2242,139 @@ package body Aclida_Typed_Env_Vars_Tests is
       Aclida_Integration_Support.Clear_Env (ENV_SENS_VALID);
    end Test_Standalone_Env_Validator_Runs_In_Binding;
 
+   --  llr_17_env.24: a sensitive entity shows only its identity annotations
+   --  (name, description, placeholder, required/optional status, [sensitive]);
+   --  allowed values, a delimiter annotation and deprecation must not render.
+   procedure Test_Sensitive_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.24
+      pragma Unreferenced (T);
+      App               : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret_Enum       : constant Args.Argument_Access :=
+        Level_Enums.Create_Environment_Variable
+          (Name => +ENV_SENS_ANN, Description => +"Secret level", Sensitive => True);
+      Deprecated_Secret : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_DEP, Description => +"Secret port", Sensitive => True);
+      --  A delimiter can only be declared on an Option; an option-bound
+      --  environment variable is listed in this section through the opt-in.
+      Delimited_Secret  : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name   => +"secret-pair",
+           Description => +"Secret pair",
+           Arity_In    => Args.One_Plus,
+           Delimiters  => Args.Delimiters (+",;"));
+   begin
+      Args.Set_Deprecated (Deprecated_Secret.all, True);
+      Args.Set_Deprecation_Message (Deprecated_Secret.all, +"SECRET-DEPRECATION-TEXT");
+      Args.Set_Env_Name (Delimited_Secret.all, +ENV_SENS_DEP & "_PAIR");
+      Args.Set_Sensitive (Delimited_Secret.all, True);
+      RC.Add_Environment_Variable (App, Secret_Enum);
+      RC.Add_Environment_Variable (App, Deprecated_Secret);
+      RC.Add_Option (App, Delimited_Secret);
+      RC.Set_Env_Section_In_Help (App, True);
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+      begin
+         Assert (Has (Text, ENV_SENS_ANN), "llr_17_env.24: the sensitive name SHALL be shown");
+         Assert
+           (not Has (Text, "Allowed"),
+            "llr_17_env.24: allowed values SHALL NOT be shown for a sensitive entity: " & Text);
+         Assert
+           (not Has (Text, "DEPRECATED"),
+            "llr_17_env.24: the deprecation marker SHALL NOT be shown for a sensitive entity: " & Text);
+         Assert
+           (not Has (Text, "SECRET-DEPRECATION-TEXT"),
+            "llr_17_env.24: the deprecation message SHALL NOT be shown for a sensitive entity: " & Text);
+         Assert
+           (not Has (Text, "values separated by"),
+            "llr_17_env.24: a delimiter annotation SHALL NOT be shown for a sensitive env-bound entity: " & Text);
+      end;
+   end Test_Sensitive_Help_Masks_Non_Identity_Annotations;
+
+   --  llr_17_env.26: a standalone entity resolved from its declared default
+   --  has its custom validators run in the binding phase, once per resolved
+   --  value (and the same A48 masking applies when sensitive).
+   procedure Test_Standalone_Env_Validator_Runs_On_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.26
+      pragma Unreferenced (T);
+      ENV_DEF_VALID : constant String := "ACLIDA_R2T2_DEF_VALID";
+      ENV_SENS_DEF  : constant String := "ACLIDA_R2T2_SENS_DEF";
+      ENV_FREE_DEF  : constant String := "ACLIDA_R2T2_FREE_DEF";
+      Plain_App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Sens_App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain         : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_DEF_VALID, Default => +"plain-default");
+      Secret        : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_SENS_DEF, Sensitive => True, Default => +SECRET_BAD);
+   begin
+      Str_Args.Add_Validator (Plain, Reject_With_Marker'Access);
+      Str_Args.Add_Validator (Secret, Reject_With_Marker'Access);
+      RC.Add_Environment_Variable (Plain_App, Plain);
+      RC.Add_Environment_Variable (Sens_App, Secret);
+
+      --  Plain half: the unset variable falls back to its declared default and
+      --  the installed validator is the cause (spy count = 1).
+      Aclida_Integration_Support.Clear_Env (ENV_DEF_VALID);
+      Validator_Calls := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (Plain_App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26 (default): a rejected default SHALL be a usage error, got" & Run.Code'Image);
+         Assert (Validator_Calls = 1, "llr_17_env.26 (default): the validator SHALL run exactly once on the default");
+         Assert
+           (Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.26 (default): the validator's marker SHALL reach the diagnostic, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "'" & ENV_DEF_VALID & "'"),
+            "llr_17_env.26 (default): the diagnostic SHALL name the variable as an exact token, stderr: " & Run.Stderr);
+      end;
+
+      --  Sensitive half: the A48 generic line, no raw default, no validator text.
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_DEF);
+      Validator_Calls := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (Sens_App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26 (sensitive default): a rejected default SHALL be a usage error, got" & Run.Code'Image);
+         Assert (Validator_Calls = 1, "llr_17_env.26 (sensitive default): the validator SHALL run exactly once");
+         Assert
+           (Has (Run.Stderr, "value of " & ENV_SENS_DEF & " rejected by validation"),
+            "llr_17_env.26 (sensitive default): the A48 generic line SHALL name the variable, stderr: " & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, SECRET_BAD),
+            "llr_17_env.26 (sensitive default): the raw value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.26 (sensitive default): the validator's text SHALL NOT be shown, stderr: " & Run.Stderr);
+      end;
+
+      --  Without a validator the same default is accepted.
+      declare
+         Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+         Free     : constant Args.Argument_Access :=
+           Str_Args.Create_Environment_Variable (Name => +ENV_FREE_DEF, Default => +"plain-default");
+      begin
+         RC.Add_Environment_Variable (Free_App, Free);
+         Aclida_Integration_Support.Clear_Env (ENV_FREE_DEF);
+         declare
+            Run : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (Free_App, "");
+         begin
+            Assert
+              (Run.Code = RC.Exit_Success,
+               "llr_17_env.26 (default): the same default SHALL be accepted without a validator, got" & Run.Code'Image);
+         end;
+      end;
+   end Test_Standalone_Env_Validator_Runs_On_Default;
+
    overriding
    procedure Register_Tests (T : in out Statement_Coverage_Test) is
    begin
@@ -2305,6 +2442,14 @@ package body Aclida_Typed_Env_Vars_Tests is
         (T,
          (Test_Standalone_Env_Validator_Runs_In_Binding'Access,
           AUnit.Format ("Standalone env validator runs in the binding phase (FUNC-ENV-013)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Help_Masks_Non_Identity_Annotations'Access,
+          AUnit.Format ("Sensitive help masks allowed values, delimiters and deprecation (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Standalone_Env_Validator_Runs_On_Default'Access,
+          AUnit.Format ("Standalone env validator runs on the declared default (FUNC-ENV-013)")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

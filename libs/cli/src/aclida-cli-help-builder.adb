@@ -492,7 +492,22 @@ is
       Context        : Rendering_Context;
       Env_Prefix     : String_Type := Empty_String;
       Hide_Env_Name  : Boolean := False;
-      Default_Policy : Occ.Occurrence_Policy := Occ.Single) is
+      Default_Policy : Occ.Occurrence_Policy := Occ.Single)
+   is
+      --  llr_17_env.24: a sensitive environment-variable entity shows only
+      --  its identity (name, description, placeholder, required/optional
+      --  status) and the [sensitive] marker.  Every other annotation is
+      --  suppressed, whether or not it happens to carry the secret today.
+      function Identity_Only return Boolean
+      is (Args.Is_Sensitive (Arg)
+          and then (Arg.all in Args.Environment_Variable'Class
+                    or else Length
+                              (Env.Resolve_Effective_Name
+                                 (Long_Name       => Args.Get_Long_Name (Arg),
+                                  Prefix          => Env_Prefix,
+                                  Env_Name        => Args.Get_Env_Name (Arg),
+                                  Env_Is_Explicit => Args.Is_Env_Explicit (Arg)))
+                            > 0));
    begin
       --  1. Arity annotation
       declare
@@ -528,7 +543,7 @@ is
       end if;
       --  1c. Delimiters annotation: the raw declared set, quoted and joined
       --      by the renderers (FUNC-HELP-021).
-      if Args.Has_Delimiters (Arg) then
+      if not Identity_Only and then Args.Has_Delimiters (Arg) then
          declare
             Ann : Annotation (Annot_Delimiters);
          begin
@@ -545,7 +560,7 @@ is
       if (not Args.Is_Flag (Arg)
           or else not (Args.Has_Default_Value_Hidden (Arg)
                        or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable))
-        and then not (Args.Is_Sensitive (Arg) and then Arg.all in Args.Environment_Variable'Class)
+        and then not Identity_Only
       then
          declare
             Def_S : constant String_Type := Args.Get_Default_Display (Arg);
@@ -566,7 +581,7 @@ is
       declare
          Details : constant Args.Allowed_Value_Details := Args.Get_Allowed_Values_Detailed (Arg.all);
       begin
-         if Natural (Args.Allowed_Value_Detail_Vectors.Length (Details)) > 0 then
+         if Natural (Args.Allowed_Value_Detail_Vectors.Length (Details)) > 0 and then not Identity_Only then
             declare
                Ann : Annotation (Annot_Allowed_Values_Detailed);
             begin
@@ -575,7 +590,7 @@ is
                   Annotation_Vectors.Append (E.Annotations, Ann);
                end if;
             end;
-         else
+         elsif not Identity_Only then
             declare
                Allowed_S : constant String_Type := Args.Get_Allowed_Values_Description (Arg.all);
                Ann       : Annotation (Annot_Allowed_Values);
@@ -615,7 +630,7 @@ is
          end if;
       end;
       --  5. Deprecated annotation
-      if Args.Is_Deprecated (Arg) then
+      if not Identity_Only and then Args.Is_Deprecated (Arg) then
          declare
             Ann : Annotation (Annot_Deprecated);
          begin
