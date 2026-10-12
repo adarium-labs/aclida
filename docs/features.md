@@ -141,7 +141,7 @@
 | **Default-value display** — `(default: value)`, suppressible. | Implemented | `FUNC-HELP-007`, `Hide_Default_Value` |
 | **Deprecation markers** — `(DEPRECATED)` in help and diagnostics. | Implemented | `FUNC-HELP-008` |
 | **Environment-variable annotations** — `[env: VAR, sensitive, empty value accepted]`. | Implemented | `FUNC-SHELL-002-E`, `FUNC-ENV-011`, `Annot_Env` |
-| **Environment-variables section** — optional standalone section for env-backed options / standalone env entities. | Implemented | `FUNC-ENV-010`, `FUNC-HELP-010`, `Set_Env_Section_In_Help` |
+| **Environment-variables section** — optional standalone section for env-backed options / standalone env entities; the opt-in option-bound reserved category renders first and is repositionable/hideable per root (`Set_Option_Env_Category_Display_Priority`, `Set_Option_Env_Category_Pinned_First`, `Set_Option_Env_Category_Hidden`). | Implemented | `FUNC-ENV-010`, `FUNC-HELP-010`, `Set_Env_Section_In_Help`, `llr_17_env.22` |
 | **Usage examples** — `Add_Example`, rendered in `Section_Examples`. | Implemented | `FUNC-HELP-003`, `Aclida.CLI.Help.Example_Entry` |
 | **See-also cross-references** — `Add_See_Also`. | Implemented | `Aclida.CLI.Help` (`Section_See_Also`) |
 | **Terminal-width aware rendering** — auto-detect or forced width, wrapping and indentation. | Implemented | `FUNC-HELP-001`, `ADR-0016`, `Aclida.Defaults.Resolved_Terminal_Width` |

@@ -1558,6 +1558,10 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Standalone_Env_Validator_Runs_In_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sensitive_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Standalone_Env_Validator_Runs_On_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Env_Category_Pinned_First_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Env_Category_Unpinned_Priority (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Env_Category_Hidden (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Env_Category_Getters (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Statement_Coverage_Test) return AUnit.Message_String is
@@ -2375,6 +2379,135 @@ package body Aclida_Typed_Env_Vars_Tests is
       end;
    end Test_Standalone_Env_Validator_Runs_On_Default;
 
+   --  llr_17_env.22: the opt-in reserved option-bound category is pinned first
+   --  by default, and the new knobs' getters return their defaults.
+   procedure Test_Option_Env_Category_Pinned_First_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Tok        : constant Args.Argument_Access :=
+        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+      Standalone : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var");
+   begin
+      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      RC.Add_Option (App, Tok);
+      RC.Add_Environment_Variable (App, Standalone);
+      RC.Set_Env_Section_In_Help (App, True);
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      Assert
+        (RC.Is_Option_Env_Category_Pinned_First (App),
+         "llr_17_env.22: the reserved category SHALL be pinned by default");
+      Assert
+        (RC.Get_Option_Env_Category_Display_Priority (App) = 0,
+         "llr_17_env.22: the reserved category priority SHALL default to 0");
+      Assert
+        (not RC.Is_Option_Env_Category_Hidden (App),
+         "llr_17_env.22: the reserved category SHALL NOT be hidden by default");
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+         Tok_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_TOK);
+         Std_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_STAND);
+      begin
+         Assert
+           (Tok_At > 0 and then Std_At > 0 and then Tok_At < Std_At,
+            "llr_17_env.22: the pinned reserved category SHALL render first: " & Section);
+      end;
+   end Test_Option_Env_Category_Pinned_First_Default;
+
+   --  llr_17_env.22: with the pin cleared, the configured priority orders the
+   --  reserved category after a lower-priority category.
+   procedure Test_Option_Env_Category_Unpinned_Priority (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Cat        : constant Args.Category_Access :=
+        new Args.Category_Description'(Name => +"Aardvark", Description => Empty_String);
+      Tok        : constant Args.Argument_Access :=
+        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+      Standalone : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var", Category => Cat);
+   begin
+      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      RC.Add_Option (App, Tok);
+      RC.Add_Environment_Variable (App, Standalone);
+      RC.Set_Env_Section_In_Help (App, True);
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      RC.Set_Option_Env_Category_Pinned_First (App, False);
+      RC.Set_Option_Env_Category_Display_Priority (App, 10);
+      RC.Set_Option_Category_Display_Priority (App, +"Aardvark", 1);
+      Assert (not RC.Is_Option_Env_Category_Pinned_First (App), "llr_17_env.22: clearing the pin SHALL be observable");
+      Assert
+        (RC.Get_Option_Env_Category_Display_Priority (App) = 10,
+         "llr_17_env.22: the configured priority SHALL be observable");
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+         Aa_At   : constant Natural := Ada.Strings.Fixed.Index (Section, "Aardvark");
+         Tok_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_TOK);
+      begin
+         Assert (Aa_At > 0 and then Tok_At > 0, "llr_17_env.22: both categories SHALL render: " & Section);
+         Assert (Aa_At < Tok_At, "llr_17_env.22: an unpinned reserved category SHALL sort by priority: " & Section);
+      end;
+   end Test_Option_Env_Category_Unpinned_Priority;
+
+   --  llr_17_env.22: hiding the reserved category removes it and its entries
+   --  while the inline [env: NAME] annotation stays.
+   procedure Test_Option_Env_Category_Hidden (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Tok        : constant Args.Argument_Access :=
+        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+      Standalone : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var");
+   begin
+      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      RC.Add_Option (App, Tok);
+      RC.Add_Environment_Variable (App, Standalone);
+      RC.Set_Env_Section_In_Help (App, True);
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      RC.Set_Option_Env_Category_Hidden (App, True);
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+      begin
+         Assert (RC.Is_Option_Env_Category_Hidden (App), "llr_17_env.22: hiding SHALL be observable");
+         Assert
+           (Has (Text, "[env: " & ENV_TOK & "]"),
+            "llr_17_env.22: the inline [env:] annotation SHALL stay when the category is hidden");
+         Assert
+           (not Has (Section, ENV_TOK),
+            "llr_17_env.22: a hidden reserved category SHALL NOT list its entries: " & Section);
+         Assert
+           (Has (Section, ENV_STAND),
+            "llr_17_env.22: hiding the reserved category SHALL NOT hide standalone entities: " & Section);
+      end;
+   end Test_Option_Env_Category_Hidden;
+
+   --  llr_17_env.22: the new knobs' getters return their per-root defaults and
+   --  observe each setter.
+   procedure Test_Option_Env_Category_Getters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+   begin
+      Assert (RC.Is_Option_Env_Category_Pinned_First (App), "llr_17_env.22: pinned-first SHALL default to True");
+      Assert
+        (RC.Get_Option_Env_Category_Display_Priority (App) = 0, "llr_17_env.22: display priority SHALL default to 0");
+      Assert (not RC.Is_Option_Env_Category_Hidden (App), "llr_17_env.22: hidden SHALL default to False");
+      RC.Set_Option_Env_Category_Display_Priority (App, 7);
+      RC.Set_Option_Env_Category_Pinned_First (App, False);
+      RC.Set_Option_Env_Category_Hidden (App, True);
+      Assert (RC.Get_Option_Env_Category_Display_Priority (App) = 7, "llr_17_env.22: priority setter SHALL round-trip");
+      Assert (not RC.Is_Option_Env_Category_Pinned_First (App), "llr_17_env.22: pinned-first setter SHALL round-trip");
+      Assert (RC.Is_Option_Env_Category_Hidden (App), "llr_17_env.22: hidden setter SHALL round-trip");
+   end Test_Option_Env_Category_Getters;
+
    overriding
    procedure Register_Tests (T : in out Statement_Coverage_Test) is
    begin
@@ -2450,6 +2583,22 @@ package body Aclida_Typed_Env_Vars_Tests is
         (T,
          (Test_Standalone_Env_Validator_Runs_On_Default'Access,
           AUnit.Format ("Standalone env validator runs on the declared default (FUNC-ENV-013)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Env_Category_Pinned_First_Default'Access,
+          AUnit.Format ("Option-bound env category pinned first by default (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Env_Category_Unpinned_Priority'Access,
+          AUnit.Format ("Unpinned option-bound env category sorts by priority (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Env_Category_Hidden'Access,
+          AUnit.Format ("Hidden option-bound env category drops entries, keeps [env:] (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Env_Category_Getters'Access,
+          AUnit.Format ("Option-bound env category knob getters/setters (FUNC-ENV-010)")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

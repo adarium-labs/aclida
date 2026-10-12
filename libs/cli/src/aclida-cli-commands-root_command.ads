@@ -1231,6 +1231,47 @@ package Aclida.CLI.Commands.Root_Command is
    --  @param Root The root command
    function Get_Show_Option_Env_In_Env_Section (Root : Root_Command_Access) return Boolean;
 
+   --  Set the display priority of the reserved option-bound category in the
+   --  Environment variables section (llr_17_env.22).  The category is pinned
+   --  first by default; a caller repositions it by setting a priority and
+   --  clearing the pin (Set_Option_Env_Category_Pinned_First (False)), after
+   --  which the normal (Display_Priority, Title) ordering applies, sharing
+   --  the option-category priority map.
+   --
+   --  @param Root     The root command
+   --  @param Priority Lower sorts earlier
+   procedure Set_Option_Env_Category_Display_Priority (Root : Root_Command_Access; Priority : Integer);
+
+   --  Return the reserved category's display priority (0 by default, while it
+   --  is pinned first).
+   --  @param Root The root command
+   function Get_Option_Env_Category_Display_Priority (Root : Root_Command_Access) return Integer;
+
+   --  Set whether the reserved option-bound category is pinned before the
+   --  uncategorised group.  True by default (llr_17_env.22's "renders first
+   --  by default"); setting False hands ordering back to
+   --  Set_Option_Env_Category_Display_Priority.
+   --
+   --  @param Root   The root command
+   --  @param Pinned True to pin the reserved category first
+   procedure Set_Option_Env_Category_Pinned_First (Root : Root_Command_Access; Pinned : Boolean := True);
+
+   --  Return whether the reserved category is pinned first.  True by default.
+   --  @param Root The root command
+   function Is_Option_Env_Category_Pinned_First (Root : Root_Command_Access) return Boolean;
+
+   --  Hide the reserved option-bound category and its entries while leaving
+   --  Set_Show_Option_Env_In_Env_Section on (the inline [env: NAME]
+   --  annotation is unaffected).  Disabled by default.
+   --
+   --  @param Root   The root command
+   --  @param Hidden True to omit the reserved category from the section
+   procedure Set_Option_Env_Category_Hidden (Root : Root_Command_Access; Hidden : Boolean := True);
+
+   --  Return whether the reserved category is hidden.  False by default.
+   --  @param Root The root command
+   function Is_Option_Env_Category_Hidden (Root : Root_Command_Access) return Boolean;
+
    ---------------------------------------------------------------------------
    --  Localization (FUNC-I18N-001..003) @relation(FUNC-I18N-001)
    --
@@ -2217,6 +2258,12 @@ private
 
       --  Include option-linked env vars in the env-var help section
       Show_Option_Env_In_Env_Section : Boolean := False;
+
+      --  Reserved option-bound env category presentation (llr_17_env.22,
+      --  per root, ADR-0037): display priority, pin-first and hidden.
+      Option_Env_Category_Priority : Integer := 0;
+      Option_Env_Category_Pinned   : Boolean := True;
+      Option_Env_Category_Hidden   : Boolean := False;
 
       --  Unknown parameter handling mode (root-level default) @relation(FUNC-PARSE-007)
       Unknown_Mode : Aclida.CLI.Parsing.Parser.Unknown_Parameter_Mode := Aclida.CLI.Parsing.Parser.Mode_Strict;

@@ -1280,7 +1280,9 @@ is
                --  Pass 1: CLI args/options that carry an explicit or derivable env name.
                --  Only shown when Show_Option_Env_In_Env_Section is enabled — these
                --  names already appear via [env: NAME] in the Options section.
-               if Root.Get_Show_Option_Env_In_Env_Section (Root_Cmd) then
+               if Root.Get_Show_Option_Env_In_Env_Section (Root_Cmd)
+                 and then not Root.Is_Option_Env_Category_Hidden (Root_Cmd)
+               then
                   for I in 1 .. N_Custom loop
                      declare
                         A         : constant Args.Argument_Access := Root.Get_Custom_Arg (Root_Cmd, Cmd_Id, I);
@@ -1311,7 +1313,7 @@ is
                                 (Sec.Content.Groups,
                                  I18n_Calls.Tr (To_String_Type ("Options"), "app-text"),
                                  Empty_String,
-                                 0,
+                                 Root.Get_Option_Env_Category_Display_Priority (Root_Cmd),
                                  E);
                            end;
                         end if;
@@ -1380,7 +1382,9 @@ is
                   return;
                end if;
 
-               Sort_Groups_In_Place (Sec.Content.Groups, Pin_First => Has_Reserved);
+               Sort_Groups_In_Place
+                 (Sec.Content.Groups,
+                  Pin_First => Has_Reserved and then Root.Is_Option_Env_Category_Pinned_First (Root_Cmd));
                Sec.Title := I18n_Calls.Tr (To_String_Type ("Environment variables:"), "section-title");
             end;
 

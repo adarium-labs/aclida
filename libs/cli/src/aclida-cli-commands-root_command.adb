@@ -7924,6 +7924,39 @@ package body Aclida.CLI.Commands.Root_Command is
       return Root.Show_Option_Env_In_Env_Section;
    end Get_Show_Option_Env_In_Env_Section;
 
+   --  @relation(FUNC-HELP-009) @relation(FUNC-ENV-010)
+   procedure Set_Option_Env_Category_Display_Priority (Root : Root_Command_Access; Priority : Integer) is
+   begin
+      Root.Option_Env_Category_Priority := Priority;
+   end Set_Option_Env_Category_Display_Priority;
+
+   function Get_Option_Env_Category_Display_Priority (Root : Root_Command_Access) return Integer is
+   begin
+      return Root.Option_Env_Category_Priority;
+   end Get_Option_Env_Category_Display_Priority;
+
+   --  @relation(FUNC-HELP-009) @relation(FUNC-ENV-010)
+   procedure Set_Option_Env_Category_Pinned_First (Root : Root_Command_Access; Pinned : Boolean := True) is
+   begin
+      Root.Option_Env_Category_Pinned := Pinned;
+   end Set_Option_Env_Category_Pinned_First;
+
+   function Is_Option_Env_Category_Pinned_First (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Option_Env_Category_Pinned;
+   end Is_Option_Env_Category_Pinned_First;
+
+   --  @relation(FUNC-HELP-009) @relation(FUNC-ENV-010)
+   procedure Set_Option_Env_Category_Hidden (Root : Root_Command_Access; Hidden : Boolean := True) is
+   begin
+      Root.Option_Env_Category_Hidden := Hidden;
+   end Set_Option_Env_Category_Hidden;
+
+   function Is_Option_Env_Category_Hidden (Root : Root_Command_Access) return Boolean is
+   begin
+      return Root.Option_Env_Category_Hidden;
+   end Is_Option_Env_Category_Hidden;
+
    --  Shortcut Provider Registration  @relation(FUNC-SHELL-011)
 
    procedure Enable_Shortcuts (Self : in out Root_Command) is
