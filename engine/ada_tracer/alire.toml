@@ -13,8 +13,10 @@ executables = ["ada_tracer"]
 project-files = ["ada_tracer.gpr"]
 
 [[depends-on]]
-# `libadalang < 26` do not declare their incompatibility with `gnat >= 16`, so
-# some solutions would fail to build.
-libadalang = ">=26"
+# Pinned to the validated solution recorded in `alire/alire.lock`: `libadalang
+# < 26` do not declare their incompatibility with `gnat >= 16`, and an
+# unpinned `gnat_native` lets a re-solve swap the compiler under a green gate
+# (Libadalang's generated code is compiler-version sensitive).
+libadalang = "=26.0.0"
 # Host-only; don't fall back to the cross-compiler when the default is incompatible.
-gnat_native = "*"
+gnat_native = "=15.1.2"

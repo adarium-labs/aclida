@@ -83,10 +83,10 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 STRING_TYPE ?= standard
 
 .PHONY: help doctor build test e2e prove format clean check-workflow \
-        generate-config build-tracer test-tracer code-inventory test-inventory inventories \
+        generate-config build-tracer tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
-        prove-report report report-pdf signoff test-reqs-engine test-report-engine check-python \
+        prove-report report report-pdf report-gate-coverage signoff test-reqs-engine test-report-engine check-python \
         coverage-rts coverage-test coverage-report-xml all-coverage check-coverage
 
 # ----------------------------------------------------------------------------
@@ -215,11 +215,15 @@ check-python: ## Lint, type-check and format-check the engines
 ##@ Code inventory (engine/ada_tracer)
 # ----------------------------------------------------------------------------
 
-# `alr build` reuses the solution in alire.lock; `alr update` re-solves it so an
-# incomplete first resolution is not permanent. The first build compiles
-# Libadalang (about ten minutes).
-build-tracer: ## Build the Libadalang tracer
-	cd "$(TRACER_DIR)" && $(ALR) update && $(ALR) build
+# `alr build` reuses the committed solution in alire/alire.lock, so the same
+# revision always builds against the same Libadalang/GNAT solution. `alr build`
+# never re-solves; `make tracer-update` is the deliberate re-solve. The first
+# build compiles Libadalang (about ten minutes).
+build-tracer: ## Build the Libadalang tracer against the committed lockfile
+	cd "$(TRACER_DIR)" && $(ALR) build
+
+tracer-update: ## Re-solve the tracer lockfile (deliberate; not on any gate path)
+	cd "$(TRACER_DIR)" && $(ALR) update
 
 test-tracer: build-tracer ## Run the tracer end-to-end fixture test
 	ADA_TRACER="$(TRACER)" $(UVR) pytest tests/test_ada_tracer.py
@@ -303,6 +307,9 @@ GNATCOV_SIDS       := $(CURDIR)/obj/gnatcov-sids.txt
 COVERAGE_XML       := $(REPORTS)/coverage/xml
 # The crate whose Alire environment gnatcov runs in: the first measured one.
 COVERAGE_ENV_CRATE := $(firstword $(subst :, ,$(firstword $(COVERAGE_CRATES))))
+# The library source roots an unrestricted run must have measured: derived from
+# the tests crate of each covered library (`libs/<lib>/tests` -> `libs/<lib>/src`).
+COVERAGE_LIB_ROOTS := $(foreach spec,$(COVERAGE_CRATES),$(dir $(firstword $(subst :, ,$(spec))))src)
 
 coverage-rts: $(GNATCOV_RTS) ## Provision the local gnatcov runtime (once, obj/gnatcov-rts)
 
@@ -367,7 +374,9 @@ all-coverage: coverage-test ## Instrument, build and run the suites, then write 
 # COVERAGE_FILES (source base names) narrows the gate to the feature's files.
 COVERAGE_FILES ?=
 check-coverage: ## Fail on non-exempted coverage violations (COVERAGE_FILES=<base names> narrows the scope)
-	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" $(if $(COVERAGE_FILES),--files $(COVERAGE_FILES))
+	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" \
+	    $(foreach root,$(COVERAGE_LIB_ROOTS),--library-root "$(root)") \
+	    $(if $(COVERAGE_FILES),--files $(COVERAGE_FILES))
 
 # ----------------------------------------------------------------------------
 ##@ Verification report (engine/report)
@@ -376,13 +385,20 @@ check-coverage: ## Fail on non-exempted coverage violations (COVERAGE_FILES=<bas
 # The prerequisites regenerate the evidence, so the report never describes
 # stale artifacts. Not `validate-reqs`: trace gaps are open items in the
 # report, not a stop.
-REPORT_EVIDENCE := validate-reqs-corpus trace-report requirements-doc prove-report all-coverage
+# `report` must not publish a green verification report over a failing
+# coverage gate. It runs the full-scope gate after `all-coverage` wrote the
+# XML; COVERAGE_FILES is forced empty so a narrowed feature scope cannot leak
+# into the release report.
+report-gate-coverage: all-coverage
+	$(MAKE) check-coverage COVERAGE_FILES=
 
-report: $(REPORT_EVIDENCE) ## Regenerate the evidence, then the verification report (HTML)
+REPORT_EVIDENCE := validate-reqs-corpus trace-report requirements-doc prove-report
+
+report: $(REPORT_EVIDENCE) report-gate-coverage ## Regenerate the evidence, then the verification report (HTML)
 	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" \
 	    --code-inventory "$(CODE_INVENTORY)" --proof-dir "$(PROOF_DIR)"
 
-report-pdf: $(REPORT_EVIDENCE) ## Same, plus a PDF rendering (rst2pdf)
+report-pdf: $(REPORT_EVIDENCE) report-gate-coverage ## Same, plus a PDF rendering (rst2pdf)
 	$(UVRP) vreport generate --root "$(CURDIR)" --out "$(REPORT_OUT)" --pdf \
 	    --code-inventory "$(CODE_INVENTORY)" --proof-dir "$(PROOF_DIR)"
 
