@@ -13,8 +13,13 @@ throwaway directory (so any local `alire/alire.lock` cannot mask a fresh solve),
 runs ``alr with --solve``, and compares the solution with the pins:
 
 * the `Dependencies (solution):` section must exist, be non-empty, and contain
-  only lines matching the solver's dependency grammar (name, version, an
-  explicit `origin`); the only accepted section terminator is the exact next
+  only lines matching alr 2.1.0's exact row shape — three leading spaces,
+  `name=version`, an optional single `(provider)`, then `(origin: kind)`, with
+  single spaces between. Tabs or extra spaces are not that shape and fail. The
+  origin kind must be one of the known Alire origins
+  (`binary_archive`, `external`, `filesystem`, `git`, `hg`, `svn`,
+  `source_archive`, `system`); an unknown value such as `mystery_origin` fails;
+  the only accepted section terminator is the exact next
   heading `Dependencies (graph):` (or the end of the output, which is where the
   graph section runs out). Any other non-blank line — including an
   unindented heading-like one — a duplicate name or a second solution header is
@@ -58,8 +63,17 @@ _DEPENDS_RE = re.compile(r"^([A-Za-z0-9_]+)\s*=\s*\"([^\"]*)\"")
 # line of any other shape is malformed input, not a section boundary.
 _SOLUTION_HEADING = "Dependencies (solution):"
 _SOLUTION_TERMINATOR = "Dependencies (graph):"
+# The known Alire origin kinds, taken from the `Alire.Origins` enum image in the
+# alr 2.1.0 binary: BINARY_ARCHIVE EXTERNAL FILESYSTEM GIT HG SVN SOURCE_ARCHIVE
+# SYSTEM. A row naming anything else is a format change, not a known solution.
+_KNOWN_ORIGINS = frozenset(
+    {"binary_archive", "external", "filesystem", "git", "hg", "svn", "source_archive", "system"}
+)
+# The exact alr 2.1.0 row shape: three leading spaces, `name=version`, an
+# optional single `(provider)`, then `(origin: kind)`, single spaces between.
+# Tabs or extra spaces do not match and fail the check.
 _SOLUTION_LINE_RE = re.compile(
-    r"^\s+([A-Za-z0-9_]+)=(\S+)\s*(?:\([^)]*\)\s*)?\(origin:\s*([a-z_]+)\)\s*$"
+    r"^   ([A-Za-z0-9_]+)=(\S+) (?:\(([A-Za-z0-9_]+)\) )?\(origin: ([a-z_]+)\)$"
 )
 
 
@@ -152,7 +166,13 @@ def solve_versions(
                 f"'{_SOLUTION_HEADING}' section: {line!r} — the parser fails closed, "
                 "so the solver-output format change is visible here"
             )
-        name, version, origin = match.group(1), match.group(2), match.group(3)
+        name, version, origin = match.group(1), match.group(2), match.group(4)
+        if origin not in _KNOWN_ORIGINS:
+            raise SystemExit(
+                f"check_tracer_solution: unknown origin kind {origin!r} in the "
+                f"'{_SOLUTION_HEADING}' section: {line!r} — known origins: "
+                + ", ".join(sorted(_KNOWN_ORIGINS))
+            )
         if name in solution:
             raise SystemExit(
                 f"check_tracer_solution: duplicate dependency '{name}' in the "
