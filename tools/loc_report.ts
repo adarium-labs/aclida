@@ -591,7 +591,14 @@ await new Command()
 
     const html = renderHtml(data, onlyAda, top);
     const path = output;
-    await Deno.mkdir(path.replace(/\/[^/]*$/, ""), { recursive: true });
+    // A bare output name (e.g. `-o report.html`) has no slash: its parent is
+    // the current directory.  Naive `path.replace(/\/[^/]*$/, "")` would
+    // leave the name intact, create a directory named after the file, and
+    // then fail to write into it.
+    const dir = path.includes("/")
+      ? (path.slice(0, path.lastIndexOf("/")) || "/")
+      : ".";
+    await Deno.mkdir(dir, { recursive: true });
     await Deno.writeTextFile(path, html);
     console.log(`loc_report: wrote ${path}`);
 

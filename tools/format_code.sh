@@ -8,13 +8,15 @@
 #
 # Add new libraries by simply creating libs/<new_lib>/src/; this script will
 # pick them up automatically. The toolchain is reached through `alr exec` from
-# libs/cli (any Alire crate with a usable toolchain would do).
+# libs/cli (any Alire crate with a usable toolchain would do); set
+# ACLIDA_FORMAT_TOOLCHAIN to point at that crate when formatting an out-of-tree
+# tree whose copy has no libs/cli directory.
 
 set -e
 
 # Repository root (absolute) and toolchain entry point.
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TOOLCHAIN_DIR="$REPO_ROOT/libs/cli"
+TOOLCHAIN_DIR="${ACLIDA_FORMAT_TOOLCHAIN:-$REPO_ROOT/libs/cli}"
 
 # Format settings (must match `package Format` in the .gpr files).
 FORMAT_OPTS="--no-project -w 120 --charset utf-8"
@@ -22,6 +24,19 @@ FORMAT_OPTS="--no-project -w 120 --charset utf-8"
 cd "$TOOLCHAIN_DIR"
 
 echo "=== Code Formatter ==="
+
+# Populate the array named by $1 with one element per `find` result. Reading
+# line by line keeps each discovered path a single argument even when the
+# checkout lives under a directory whose name contains spaces.
+collect_sources_into () {
+    local __name="$1"; shift
+    eval "$__name=()"
+    local __line
+    while IFS= read -r __line; do
+        eval "$__name+=($(printf '%q' "$__line"))"
+    done < <(find "$@" 2>/dev/null | sort)
+    return 0
+}
 
 format_sources () {
     local label="$1"; shift
@@ -37,20 +52,25 @@ for lib_dir in "$REPO_ROOT"/libs/*/; do
     lib_name="$(basename "$lib_dir")"
 
     # Library sources.
-    lib_srcs=($(find "$lib_dir/src" -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) 2>/dev/null | sort))
+    lib_srcs=()
+    collect_sources_into lib_srcs "$lib_dir/src" \
+        -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \)
     format_sources "libs/$lib_name/src" "${lib_srcs[@]}"
 
     # Test sources.
     if [ -d "$lib_dir/tests/src" ]; then
-        test_srcs=($(find "$lib_dir/tests/src" -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \) 2>/dev/null | sort))
+        test_srcs=()
+        collect_sources_into test_srcs "$lib_dir/tests/src" \
+            -maxdepth 1 -type f \( -name '*.ads' -o -name '*.adb' \)
         format_sources "libs/$lib_name/tests/src" "${test_srcs[@]}"
     fi
 
     # Examples (multiple sub-examples with src/ dirs). Skip Alire pin caches.
     if [ -d "$lib_dir/examples" ]; then
-        example_srcs=($(find "$lib_dir/examples" \
+        example_srcs=()
+        collect_sources_into example_srcs "$lib_dir/examples" \
             -path '*/alire/cache/*' -prune -o \
-            -type f \( -path '*/src/*.ads' -o -path '*/src/*.adb' \) -print 2>/dev/null | sort))
+            -type f \( -path '*/src/*.ads' -o -path '*/src/*.adb' \) -print
         format_sources "libs/$lib_name/examples" "${example_srcs[@]}"
     fi
 done
