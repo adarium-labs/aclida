@@ -118,11 +118,11 @@ exit: 2
 - Then I get no error
 - And the output contains `Usage: env_vars [OPTIONS] [COMMAND]`
 - And the output contains `Environment variables:`
-- And the output contains `PORT  HTTP server port`
-- And the output contains `LOG_LEVEL  Logging verbosity`
-- And the output contains `ENABLE_CACHE  Enable response caching`
-- And the output contains `FORCE_COLOR  Force colored output regardless of TTY`
-- And the output contains `API_TOKEN  API authentication token`
+- And the output contains `PORT [INTEGER]  HTTP server port`
+- And the output contains `LOG_LEVEL [ENUMERATION]  Logging verbosity`
+- And the output contains `ENABLE_CACHE [BOOLEAN]  Enable response caching`
+- And the output contains `FORCE_COLOR [BOOLEAN]  Force colored output regardless of TTY`
+- And the output contains `API_TOKEN [STRING]  API authentication token`
 - And the output contains `[sensitive]`
 - And the output does not contain `s3cret`
 
