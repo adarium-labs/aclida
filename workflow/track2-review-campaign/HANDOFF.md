@@ -349,3 +349,8 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   into integration `9572258`; full gate running (/tmp/envfix-int-gate). Expected trace-check after
   merge: only llr_20_shell.32 (A39).
 - Carried P3: flag help shows no explicit required/optional status (llr_17_env.34 wording).
+- W3 + R2 CLOSED (plan `f90258f`); integration head `0a66e1f`, full gate green, trace-check only
+  llr_20_shell.32. A39 feature started: branch `track2/shell-backends` off `0a66e1f` (worktree
+  `track2-shell-backends`, wks_ab7a2c1a75a46da2), notes/plan `31180ff`; architecture worker
+  launched (see Paseo "[architecture] shell-backends"). Next: human design gate on its six
+  decisions + ADR. W4 is unblocked (can start in parallel: review wave).
