@@ -340,3 +340,7 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   uncovered (cross-branch: R2 retagged the constructor-state carriers to none:, R2c-H dropped
   the help-display one) → R2-T3 632ae520 writes real default-application tests (branch
   `track2/r2-t3` off `0c20476`, wks_e83abeba4939dc74). cli 2142.
+- Integration head `234472d` (+ report commit): config-v2, R2, R2c-H, R2-T3 merged; cli 2148;
+  trace-check uncovered = llr_17_env.21/.24 (ENV-FIX) + llr_20_shell.32 (A39). R2 track DONE.
+- ENV-FIX (0570b9c7): review P0 fixes + A54 PART B API in progress → fresh Terra re-review →
+  human merge gate → merge (gate full).
