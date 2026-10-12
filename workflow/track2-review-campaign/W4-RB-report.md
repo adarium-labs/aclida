@@ -511,3 +511,92 @@ push.
 the A72 negatives use a captured solver output and a tampered report rather than
 a real Ubuntu solve / real coverage regression.
 
+---
+
+# Follow-up (A73)
+
+Fourth attempt, addressing `W4-RB-rereview3.md` under human decision A73.
+Commit **`44f64a0`**.
+
+## F1 — the solver-output parser fails closed
+
+**Change.** `solve_versions()` in `tools/check_tracer_solution.py` no longer
+skips lines it does not recognise inside `Dependencies (solution):`. The section
+is located explicitly (exactly one header; `0` or `>1` is a hard failure), then
+every non-blank line until the next section heading — or the end of the output
+— must match the full dependency grammar
+`name=version [(provider)] (origin: kind)`; the explicit `origin` is now part of
+the match, so a line the tool changes shape can no longer be silently dropped.
+A non-matching line, a duplicate dependency name, a repeated solution header, a
+missing section and an empty section each fail with a message; the offending
+line is quoted. The section terminator is the next heading (`_HEADING_RE`,
+an unindented `...:` line) or the end of the captured output — never guessed.
+
+**Negative run — an unexpected-format dependency line fails (quoting it):**
+
+```console
+$ (cd engine/ada_tracer && alr -n with --solve) > /tmp/solve-capture.txt
+$ awk '{print} /^   adasat=26.0.0 /{print "weird-line-here"}' \
+    /tmp/solve-capture.txt > /tmp/solve-weird.txt
+$ sed -n '/Dependencies (solution)/,/Dependencies (graph)/p' /tmp/solve-weird.txt
+Dependencies (solution):
+   adasat=26.0.0 (origin: source_archive)
+weird-line-here
+   gnat=15.1.2 (gnat_native) (origin: binary_archive)
+   ...
+Dependencies (graph):
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-weird.txt
+check_tracer_solution: unrecognised line in the 'Dependencies (solution):' section: 'weird-line-here' — the parser fails closed, so the solver-output format change is visible here
+EXIT=1
+```
+
+**Negative run — an empty solution section fails:**
+
+```console
+$ sed -n '/Dependencies (solution)/,/Dependencies (graph)/p' /tmp/solve-empty.txt
+Dependencies (solution):
+Dependencies (graph):
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-empty.txt
+check_tracer_solution: the 'Dependencies (solution):' section has no dependency lines — cannot verify the solution
+EXIT=1
+```
+
+The missing-section case stays a hard failure too:
+
+```console
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-nosec.txt
+check_tracer_solution: the solver output has no 'Dependencies (solution):' section — cannot verify the solution
+EXIT=1
+```
+
+**Positive runs — the real solve and the build:**
+
+```console
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-capture.txt
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+$ gmake check-tracer-solution
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+$ gmake build-tracer
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+Success: Build finished successfully in 1.25 seconds.   EXIT=0
+```
+
+The A72 policy is unchanged by the stricter parser: a doctored unlisted system
+dependency still fails (`frobnicator ... not in the allowlist`, exit 1).
+
+## GATE (A73)
+
+| # | Command | Raw result |
+|---|---------|-----------|
+| 1 | `gmake check-tracer-solution` | **exit 0**; `weird-line-here` capture **exit 1**, empty section **exit 1**, missing section **exit 1** (verbatim above) |
+| 1 | `gmake build-tracer` | **exit 0** (runs the check first) |
+| 2 | `gmake check-coverage` | **exit 0** — `172 expected sources all measured; overall 81.45% ... at or above the baseline 81.45%` |
+
+`gmake signoff` / `requirements/signoffs.yaml` untouched; no merge, rebase or
+push. **Remains untested:** the Linux (Ubuntu) solver run under the pins;
+negative parser cases use captured solver output.
+
