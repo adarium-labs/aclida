@@ -162,6 +162,29 @@ Doc := Dump_Of (App);
 (`Run_Captured` returns `Exit_Success` for `--help`; the same idiom is used at line
 ~790.) Alternatively, make `Dump_Of` itself trigger the first `Run`.
 
+### Q2c — the frozen test/example sources are not `gmake format`-clean, so the format gate fails on files the implementation task may not edit
+
+`gmake format` (GNATformat 26.0.0, `--no-project -w 120 --charset utf-8`, the
+gate's own tool) rewrites frozen files that the implementation task must not
+touch:
+
+- `libs/cli/tests/src/aclida_shell_backend_tests.adb` (e.g. it rejoins the
+  manually wrapped `Add (...)` calls at lines ~540/~555, and the wrapped
+  `Resolved := ...` at ~570),
+- `libs/cli/tests/src/aclida_completion_tests.adb`,
+- `libs/cli/examples/custom_shell/src/{custom_shell.adb, custom_shell_handler.adb,
+  custom_shell_handler.ads}`.
+
+Those files were formatted by earlier tasks under a different/none formatter
+version; `gmake format && git diff --exit-code` therefore cannot pass without
+editing frozen tests/examples. I reverted the formatter churn in those files so
+this task does not touch frozen inputs; only the implementation-owned sources
+(`libs/cli/src/**`) and the regenerated `.pot` are formatted/committed.
+
+**Proposed fix:** the `test-generation` (and `example`) task re-runs
+`gmake format` on its frozen sources, or the human ratifies a one-off format
+commit, before `implementation`/`validate` run the format gate.
+
 ### Current implementation state (context for the fix)
 
 The bodies are committed on `track2/shell-backends`; with only Q2a locally relaxed,
