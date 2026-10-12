@@ -12,7 +12,8 @@ integrated, full gate green). All tasks run in this worktree
   registry, Q6 llr_20_shell.32 back to approved, Q7 byte-identity incl. listing / detection, Q8
   registry-aware Abstract_Argument selector, Q9 registration before the first Run only) APPROVED
 - [x] llr — oracle-passed — human LLR gate 2026-10-12 (A63) approved, .40 reworded
-- [ ] plan — todo
+- [x] plan — worker-passed (`workflow/shell-backends/implementation.md`); orchestrator re-runs
+  `gmake check-workflow` + the file-present oracle next
 - [ ] ads — todo
 - [ ] test-generation — todo
 - [ ] example — todo

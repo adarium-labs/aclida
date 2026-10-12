@@ -69,13 +69,15 @@ nine ★ recommendations. ADR-0038 status flipped to accepted.
 * `llr_20_shell.34` amended: detection consults the registered backends' descriptors; `--install`
   resolves through the selected backend (still FUNC-SHELL-016, still `implemented`).
 
-Implementation needs (for the `ads`/`plan` tasks):
+Captured by the plan:
 
-* new units `Aclida.CLI.Completion.Shells.Backend`, `…Shells.Registry`, `…Shells.Builtins`;
-  `…Shells.Arguments` selector replaced by the registry-aware argument;
-  `Root_Command` gains the registry field and `Register_Shell_Backend`,
-  `Shell_Backend_Count`, `Shell_Backend_At`, `Remove_Shell_Backend`.
-* `gmake trace-check` currently reports the twelve new test-verified statements **uncovered**
-  (`.32`, `.39`-`.49`) and their `implemented_by` targets **dangling** until the `ads`/`test-
-  generation`/`implementation` tasks land — expected at the LLR stage.
+* the unit list, the frozen public profiles, the byte-identity strategy, the LLR-to-test map,
+  the AoRTE/SPARK contracts and the risks are now in `workflow/shell-backends/implementation.md`
+  (plan task, `0647be7`).
+* Note: `Remove_Shell_Backend` was dropped from the earlier sketch — llr_20_shell.40 forbids any
+  removal or replacement API (A63).
+
+`gmake trace-check` currently reports the twelve new test-verified statements **uncovered**
+(`.32`, `.39`-`.49`) and their `implemented_by` targets **dangling** until the `ads`/`test-
+generation`/`implementation` tasks land — expected at the LLR stage.
 
