@@ -374,3 +374,7 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
 - W4-RD merged into integration `5ad1944` (script gates green). W4-RB re-review failed → A69/A70
   second attempt (dd78e74f). A39: A67 API + A71 Rejection_Message validated; test-generation
   worker launched (see Paseo "[test-generation] shell-backends").
+- W4-RC (-gnatwe, Terra SHIPS: 1254 registrations, 2173 tag pairs, no evidence lost) merged into
+  integration `e777999` (gmake test green). RE1 (C7/C10-C12) and RE2 (C13-C20) launched off
+  `e777999` (worktrees track2-w4-re1 / -re2). RB second attempt (A69/A70) under Terra re-review 2.
+  A39 test-generation `c3a27fe` (31 routines, oracle re-run ok) — warnings cleanup for -gnatwe sent.
