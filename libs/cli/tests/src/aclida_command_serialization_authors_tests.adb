@@ -420,7 +420,7 @@ package body Aclida_Command_Serialization_Authors_Tests is
             Input2    : Ser.Dump_Input := Ser.Make_Dump_Input (Reg, Cmd.Command_Id (1));
             Doc2      : String_Type;
          begin
-            Ser.Set_Authors (Input2, (1 => Astral));
+            Ser.Set_Authors (Input2, [1 => Astral]);
             Doc2 := Ser.Serialize_To_JSON (Input2);
             Assert
               (Doc_Contains (Doc2, Quoted (To_Latin_1 (Ser.To_Json_String (Astral)))),

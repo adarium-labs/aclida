@@ -2284,7 +2284,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    begin
       Args.Set_Deprecated (Deprecated_Secret.all, True);
       Args.Set_Deprecation_Message (Deprecated_Secret.all, +"SECRET-DEPRECATION-TEXT");
-      Args.Set_Env_Name (Delimited_Secret.all, +ENV_SENS_DEP & "_PAIR");
+      Args.Set_Env_Name (Delimited_Secret.all, To_String_Type (ENV_SENS_DEP & "_PAIR"));
       Args.Set_Sensitive (Delimited_Secret.all, True);
       RC.Add_Environment_Variable (App, Secret_Enum);
       RC.Add_Environment_Variable (App, Deprecated_Secret);
