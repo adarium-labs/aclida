@@ -27,20 +27,74 @@
 # Exit codes:
 #   0  clean
 #   1  violation found
-#   2  invalid invocation
+#   2  invalid invocation / scan could not be completed
 
 set -euo pipefail
+
+# --- Bash 3.2-compatible helpers -------------------------------------------
+# macOS ships Bash 3.2 and has no `mapfile`. These helpers replace it and make
+# enumeration / read failures visible: a scan that cannot see the whole tree
+# must fail instead of reporting a truncated-but-clean result.
+
+# Read newline-delimited stdin into the array named by $1.
+read_lines_into () {
+   local __name="$1"
+   eval "$__name=()"
+   local __line
+   while IFS= read -r __line; do
+      eval "$__name+=($(printf '%q' "$__line"))"
+   done
+   return 0
+}
+
+# Collect `find "$@"` output into the array named by $1. Any enumeration error
+# (missing root, unreadable directory, I/O failure) aborts the scan.
+collect_find_into () {
+   local __name="$1"; shift
+   local __out __err __status=0
+   __out="$(mktemp)"; __err="$(mktemp)"
+   find "$@" >"$__out" 2>"$__err" || __status=$?
+   if (( __status != 0 )); then
+      printf 'error: source enumeration failed (find exit %d):\n' "$__status" >&2
+      sed 's/^/   /' "$__err" >&2
+      rm -f "$__out" "$__err"
+      return 2
+   fi
+   sort -o "$__out" "$__out"
+   read_lines_into "$__name" <"$__out"
+   rm -f "$__out" "$__err"
+   return 0
+}
+
+# Reject a missing / non-directory / unreadable scan root up front.
+validate_roots () {
+   local __root
+   for __root in "$@"; do
+      if [[ ! -d "$__root" ]]; then
+         printf 'error: scan root is not an existing directory: %s\n' "$__root" >&2
+         return 2
+      fi
+      if [[ ! -r "$__root" ]]; then
+         printf 'error: scan root is not readable: %s\n' "$__root" >&2
+         return 2
+      fi
+   done
+   return 0
+}
 
 if (( $# > 0 )); then
    roots=("$@")
 else
-   mapfile -t roots < <(find libs -maxdepth 2 -type d -name src 2>/dev/null | sort)
+   roots=()
+   collect_find_into roots libs -maxdepth 2 -type d -name src || exit 2
 fi
 
 if (( ${#roots[@]} == 0 )); then
    printf 'error: no scan roots found under libs/*/src\n' >&2
    exit 2
 fi
+
+validate_roots "${roots[@]}" || exit 2
 
 # ADR-0019 exception: docgen tool file I/O
 whole_file_allowlist=(
@@ -63,45 +117,59 @@ is_in_allowlist() {
    return 1
 }
 
-mapfile -t files < <(
-   find "${roots[@]}" -type f \( -name '*.ads' -o -name '*.adb' \) \
-      ! -path '*/alire/cache/*' \
-      ! -path '*/obj/*' \
-      ! -path '*/lib/*' \
-      ! -path '*/config/*' \
-      ! -path '*/tests/*' 2>/dev/null | sort
-)
+files=()
+collect_find_into files "${roots[@]}" \
+   -type f \( -name '*.ads' -o -name '*.adb' \) \
+   ! -path '*/alire/cache/*' \
+   ! -path '*/obj/*' \
+   ! -path '*/lib/*' \
+   ! -path '*/config/*' \
+   ! -path '*/tests/*' || exit 2
 
 violations=()
+scan_err="$(mktemp)"
+trap 'rm -f "$scan_err"' EXIT
 
-for file in "${files[@]}"; do
-   if is_in_allowlist "$file" "${whole_file_allowlist[@]}"; then
-      continue
-   fi
-
-   while IFS= read -r hit; do
-      content="${hit#*:*:}"
-      trimmed="${content#"${content%%[![:space:]]*}"}"
-      # Ignore comment-only lines (documentation may name the banned unit).
-      if [[ "$trimmed" == --* ]]; then
+if (( ${#files[@]} > 0 )); then
+   for file in "${files[@]}"; do
+      if is_in_allowlist "$file" "${whole_file_allowlist[@]}"; then
          continue
       fi
 
-      if is_in_allowlist "$file" "${float_io_allowlist[@]}"; then
-         # Float_IO image construction, or the `with Ada.Text_IO;` that
-         # brings it in, are the only permitted references. Any other
-         # reference in the file falls through to the violation list.
-         if [[ "$content" =~ Ada\.Text_IO\.Float_IO ]]; then
-            continue
-         fi
-         if [[ "$trimmed" =~ ^with[[:space:]]+Ada\.Text_IO[[:space:]]*\;?[[:space:]]*$ ]]; then
-            continue
-         fi
+      grep_status=0
+      hits="$(grep -HnE -e 'with[[:space:]]+Ada\.Text_IO' -e 'Ada\.Text_IO\.' "$file" 2>"$scan_err")" || grep_status=$?
+      # grep: 0 = matches, 1 = legitimate no-match, >1 = a read error.
+      if (( grep_status > 1 )); then
+         printf 'error: cannot scan %s (grep exit %d):\n' "$file" "$grep_status" >&2
+         sed 's/^/   /' "$scan_err" >&2
+         exit 2
       fi
 
-      violations+=("$hit")
-   done < <(grep -HnE -e 'with[[:space:]]+Ada\.Text_IO' -e 'Ada\.Text_IO\.' "$file" 2>/dev/null || true)
-done
+      while IFS= read -r hit; do
+         [[ -z "$hit" ]] && continue
+         content="${hit#*:*:}"
+         trimmed="${content#"${content%%[![:space:]]*}"}"
+         # Ignore comment-only lines (documentation may name the banned unit).
+         if [[ "$trimmed" == --* ]]; then
+            continue
+         fi
+
+         if is_in_allowlist "$file" "${float_io_allowlist[@]}"; then
+            # Float_IO image construction, or the `with Ada.Text_IO;` that
+            # brings it in, are the only permitted references. Any other
+            # reference in the file falls through to the violation list.
+            if [[ "$content" =~ Ada\.Text_IO\.Float_IO ]]; then
+               continue
+            fi
+            if [[ "$trimmed" =~ ^with[[:space:]]+Ada\.Text_IO[[:space:]]*\;?[[:space:]]*$ ]]; then
+               continue
+            fi
+         fi
+
+         violations+=("$hit")
+      done <<<"$hits"
+   done
+fi
 
 if (( ${#violations[@]} > 0 )); then
    printf 'FAIL: Ada.Text_IO references found (ADR-0019 forbids them).\n' >&2
