@@ -14,7 +14,10 @@ integrated, full gate green). All tasks run in this worktree
 - [x] llr — oracle-passed — human LLR gate 2026-10-12 (A63) approved, .40 reworded
 - [x] plan — worker-passed (`workflow/shell-backends/implementation.md`); orchestrator re-runs
   `gmake check-workflow` + the file-present oracle next
-- [ ] ads — todo
+- [x] ads — worker-passed (specs for `Backend`/`Registry`/`Builtins` + the five changed units;
+  `-gnatc` clean on all eight, `gmake trace-check-code` 52 file(s), 0 error(s), 0 warning(s);
+  one recorded deviation: `Shell_Name_Array` stays in `Shells` because the parent cannot
+  `with` its own child — human interface checkpoint next)
 - [ ] test-generation — todo
 - [ ] example — todo
 - [ ] implementation — todo

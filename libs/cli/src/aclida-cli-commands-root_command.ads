@@ -88,6 +88,8 @@ with String_Types; use String_Types;
 with Aclida.CLI.Arguments;
 with Aclida.CLI.Command;
 with Aclida.CLI.Command.Options;
+with Aclida.CLI.Completion.Shells.Backend;
+with Aclida.CLI.Completion.Shells.Registry;
 with Aclida.CLI.Context;
 with Aclida.CLI.Help;
 with Aclida.CLI.Parsing.Parser;
@@ -142,6 +144,9 @@ package Aclida.CLI.Commands.Root_Command is
    --  Automatically adds:
    --    - --help / -h flag: Display help and exit
    --    - --version / -V flag: Display version and exit
+   --    - The four built-in shell backends (Bash, Zsh, Fish, PowerShell), in
+   --      that fixed order, on the root's shell backend registry
+   --      (llr_20_shell.39)
    --
    --  Both flags use No_Negation => True and Hide_Default_Value => True.
    --
@@ -368,6 +373,70 @@ package Aclida.CLI.Commands.Root_Command is
    procedure Register_Value_Provider
      (Root : Root_Command_Access; Provider : Aclida.CLI.Value_Providers.Value_Provider_Access)
    with Pre => Root /= null;
+
+   ---------------------------------------------------------------------------
+   --  Shell Backend Registration (llr_20_shell.39 - .48)
+   ---------------------------------------------------------------------------
+
+   --  Register a caller-owned shell backend on the root command.
+   --
+   --  The backend is appended to the root's registry, preserving registration
+   --  order; the framework holds only a non-owning access value and the
+   --  caller retains ownership (ADR-0015, ADR-0037).  Registration is
+   --  restricted to application setup time: a call after the first Run
+   --  returns a failure.  A canonical name or alias that collides,
+   --  case-insensitively, with a registered backend also returns a failure
+   --  naming the colliding value and leaves the registry unchanged.
+   --
+   --  There is no removal or replacement operation (llr_20_shell.40).
+   --
+   --  @param Root    The root command receiving the backend.
+   --  @param Backend The caller-owned backend to register.
+   --  @param Result  Output: success, or failure naming the collision/sealing.
+   --  @relation(FUNC-SHELL-009)
+   procedure Register_Shell_Backend
+     (Root    : in out Root_Command;
+      Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access;
+      Result  : out Aclida.CLI.Completion.Shells.Registry.Result_Type);
+
+   --  Access-based overload, consistent with the rest of the Root_Command API.
+   --  Behaves identically to the in-out form.
+   --
+   --  **Preconditions:**
+   --    - Root /= null
+   --
+   --  @param Root    Access to the root command receiving the backend.
+   --  @param Backend The caller-owned backend to register.
+   --  @return Success, or failure naming the collision/sealing.
+   --  @relation(FUNC-SHELL-009)
+   function Register_Shell_Backend
+     (Root : Root_Command_Access; Backend : Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access)
+      return Aclida.CLI.Completion.Shells.Registry.Result_Type
+   with Pre => Root /= null;
+
+   --  Return the number of shell backends registered on the root command
+   --  (the four built-ins plus any application registrations).
+   --
+   --  @param Root Access to the root command.
+   --  @return The registry length.
+   --  @relation(FUNC-SHELL-009)
+   function Shell_Backend_Count (Root : Root_Command_Access) return Natural
+   with Pre => Root /= null;
+
+   --  Return the Index-th registered shell backend, in registration order
+   --  (1-based; the built-ins come first in their fixed order).
+   --
+   --  **Preconditions:**
+   --    - Root /= null
+   --    - Index <= Shell_Backend_Count (Root)
+   --
+   --  @param Root  Access to the root command.
+   --  @param Index The 1-based registration position.
+   --  @return The backend at Index.
+   --  @relation(FUNC-SHELL-009)
+   function Shell_Backend_At
+     (Root : Root_Command_Access; Index : Positive) return Aclida.CLI.Completion.Shells.Backend.Shell_Backend_Access
+   with Pre => Root /= null and then Index <= Shell_Backend_Count (Root);
 
    --  Shortcut Provider Registration  @relation(FUNC-SHELL-011)
 
@@ -1662,6 +1731,9 @@ package Aclida.CLI.Commands.Root_Command is
 
    --  Run the CLI application with command-line arguments.
    --
+   --  Seals the shell backend registry on entry, so a later
+   --  Register_Shell_Backend call fails (llr_20_shell.44).
+   --
    --  This is the main entry point that handles everything:
    --    1. Reads arguments from Ada.Command_Line
    --    2. Checks for --version early exit before full parsing
@@ -2231,6 +2303,14 @@ private
 
       --  Registered value providers (registration order preserved) @relation(FUNC-SHELL-003-B)
       Value_Providers : Value_Provider_Vectors.Vector;
+
+      --  Registered shell backends (registration order preserved; the four
+      --  built-ins are pre-registered by New_Root_Command). @relation(FUNC-SHELL-009)
+      Shell_Backends : Aclida.CLI.Completion.Shells.Registry.Shell_Backend_Registry;
+
+      --  True once the first Run sealed the shell backend registry
+      --  (llr_20_shell.44). @relation(FUNC-SHELL-009)
+      Shell_Backends_Sealed : Boolean := False;
 
       --  Typed constraint rules with their scope, registration order (FUNC-VAL-017)
       Typed_Rules : Typed_Rule_Vectors.Vector;

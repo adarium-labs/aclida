@@ -81,3 +81,83 @@ Captured by the plan:
 (`.32`, `.39`-`.49`) and their `implemented_by` targets **dangling** until the `ads`/`test-
 generation`/`implementation` tasks land — expected at the LLR stage.
 
+
+## ADS hand-over (Track 2, worker-passed)
+
+Specs written from `implementation.md` §3.0–§3.9, the approved tech spec
+`docs/tech-specs/shell-backends.md`, ADR-0038 and the LLRs `llr_20_shell.32`, `.34`,
+`.39`–`.49`.  No `.adb`, test, example, doc or requirement was touched.
+
+### Public interface per unit
+
+- `libs/cli/src/aclida-cli-completion-shells-backend.ads` — **new** (`SPARK_Mode => On`).
+  Abstract tagged limited `Shell_Backend`; `Nullable_Shell_Backend_Access` /
+  `Shell_Backend_Access`; `Install_Status` (Supported/Unsupported/Undeterminable) and
+  `Resolved_Install_Path` (moved from `Completion.Install`); primitives `Name`,
+  `Display_Name`, `Description`, `Usage_Example`, `Aliases`, `Matches_Name`,
+  `Minimum_Version`, `Is_Version_Supported`, `Version_Meets_Minimum`, `Generate_Script`,
+  `Format_Output`, `Generate_Install_Instructions`, `Version_Env_Vars`, `Edition_Env_Vars`,
+  `Hint_Env_Vars`, `Shell_Name_Suffixes`, `Detection_Priority`, `Is_Install_Supported`,
+  `Resolve_Install_Path`, `Reload_Hint`, `Unsupported_Message`.  `Matches_Name`,
+  `Is_Version_Supported` and `Version_Meets_Minimum` carry `Global => null`.
+- `libs/cli/src/aclida-cli-completion-shells-registry.ads` — **new** (`SPARK_Mode => On`).
+  `Shell_Backend_Registry`, `Shell_Backend_Registry_Access`, `Registry_Results` (Boolean
+  success / `Aclida.Errors.String_Error`), `Result_Type`; `Register (…, Result)`,
+  `Find` (nullable), `Length` (`Global => null`), `Element` (`Pre => Index <= Length`),
+  `Create_Selector` (`not null` registry access → `Arguments.Argument_Access`).  Private
+  storage is the `Shell_Backend_Handle` wrapper + `SPARK.Containers.Formal.Unbounded_Vectors`,
+  mirroring `Value_Provider_Vectors`.  No removal/replacement operation (llr_20_shell.40).
+- `libs/cli/src/aclida-cli-completion-shells-builtins.ads` — **new** (`SPARK_Mode => Off`).
+  `Backend (Kind : Shell_Kind) return Shell_Backend_Access`, the four library-level aliased
+  built-in instances.
+- `libs/cli/src/aclida-cli-completion-shells.ads` — **changed** (header only).  `Shell_Kind`,
+  the `Kind_*` catalog, `Parse_Shell_Name`, the `Supported_*` listings and
+  `Generate_Usage` are unchanged; the header now records that extension goes through
+  `Backend` + `Registry` + `Builtins` (ADR-0038).
+- `libs/cli/src/aclida-cli-completion-shells-arguments.ads` — **kept**.  `Shell_Enums` and
+  `Register_Catalog_Aliases` unchanged; header note that the framework selection path now
+  uses `Shells.Registry.Create_Selector`.
+- `libs/cli/src/aclida-cli-completion-shells-detect.ads` — **changed**.
+  `Shell_Detection` now carries `Backend : Nullable_Shell_Backend_Access` instead of
+  `Kind : Shell_Kind` (plan P7); `Probe_Priority` stays; `Detect_Shell_From_Env
+  (Registry, Env, Shell_Var_Name := "SHELL")` and `Detect_Shell (Registry)`.
+- `libs/cli/src/aclida-cli-completion-install.ads` — **changed**.
+  `Install_Status` / `Resolved_Install_Path` re-exported as subtypes of the `Backend`
+  types; the four `Shells.Shell_Kind` helpers stay (plan P12); new
+  `Resolve_Install_Path_From_Environment (Backend'Class, App_Name)`.
+- `libs/cli/src/aclida-cli-commands-root_command.ads` — **changed**.  New public block
+  (`@relation(FUNC-SHELL-009)`): `Register_Shell_Backend` (in-out procedure + access
+  function, `Result : out Registry.Result_Type`), `Shell_Backend_Count`,
+  `Shell_Backend_At` (`Pre => Root /= null and then Index <= Shell_Backend_Count (Root)`).
+  Private `Shell_Backends : Shell_Backend_Registry` and `Shell_Backends_Sealed : Boolean`.
+  `New_Root_Command` and `Run` docs record pre-registration (.39) and sealing (.44).
+
+### Deviations from the blueprint, and why
+
+1. **`Shell_Name_Array` stays declared in `Aclida.CLI.Completion.Shells`** (the blueprint
+   §3.1/§3.4 moves it to `Backend` and makes `Shells` a subtype of `Backend.Shell_Name_Array`).
+   `Backend` is a child of `Shells`; a parent package cannot `with` its own child — GNAT
+   rejects it with `circular unit dependency` (verified).  Keeping one shared type in the
+   catalog (inherited by `Backend`, `Registry`, `Builtins` and `Detect`) preserves type
+   identity and the existing `Shells.Shell_Name_Array` name.  No LLR `implemented_by` names
+   the type, so traceability is unaffected.  Third parties implementing `Backend` name the
+   array through the catalog package.
+2. **Removed the unused `with Aclida.Results;` from `Backend` and the unused
+   `private with Aclida.CLI.Completion.Install;` from `Builtins`.**  The project compiles
+   with `-gnatwe`: unused-with warnings are errors.  `Backend` does not use `Results`, and
+   the implementation body of `Builtins` will `with Aclida.CLI.Completion.Install;` itself
+   (a spec `private with` is not visible to the body).
+3. **Removed redundant explicit with/use of `String_Types` and of ancestors** in the new
+   units: they are already use-visible through the catalog's context (`-gnatwr`/`-gnatwu`
+   errors otherwise).  Profiles unchanged.
+
+### Oracle (re-run by the ads worker)
+
+```bash
+cd libs/cli && alr build --stop-after=generation          # exit 0
+# -gnatc over the 8 changed/new specs                     # all 8 clean (no warning)
+cd ../.. && gmake trace-check-code                        # 52 file(s): 0 error(s), 0 warning(s)
+```
+
+Bodies are stale and expected to fail to build/link until `implementation`; the specs
+compile.

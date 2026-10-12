@@ -1,0 +1,346 @@
+-------------------------------------------------------------------------------
+--  Aclida.CLI.Completion.Shells.Backend - Extensible Shell Backend Interface
+--
+--  Copyright (c) 2025 Aclida Contributors
+--  SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+-------------------------------------------------------------------------------
+
+--  Package: Aclida.CLI.Completion.Shells.Backend
+--
+--  Purpose:
+--    Declares the abstract, application-facing Shell_Backend contract through
+--    which a developer adds support for a shell beyond the four built-in ones
+--    (Bash, Zsh, Fish, PowerShell).  A backend supplies its identity, its
+--    version gate, its completion-script generator and output formatter, its
+--    environment-detection descriptors and its install-path resolution.  The
+--    four built-ins are ordinary instances of this same contract, so the
+--    interface cannot rot (ADR-0038).
+--
+--  Responsibilities:
+--    * Declare the abstract tagged limited Shell_Backend type, its class-wide
+--      access types and the dispatching primitives that form the contract.
+--    * Own the shell-tree-neutral value types Install_Status /
+--      Resolved_Install_Path (moved here from Aclida.CLI.Completion.Install).
+--      Shell_Name_Array stays declared in the catalog -- this package is a
+--      child of Aclida.CLI.Completion.Shells, so the parent cannot `with` it
+--      back without a circular dependence -- and is inherited by this
+--      interface, by the registry and by the built-in instances as one shared
+--      type.
+--    * Provide the convenience totals derived from the abstract primitives
+--      (Aliases, Matches_Name, Is_Version_Supported,
+--      Generate_Install_Instructions, Reload_Hint, Unsupported_Message) and
+--      the shared version parser Version_Meets_Minimum.
+--
+--  Design Notes:
+--    Every name, alias, script, formatted-output, probe and install-path value
+--    crossed by the contract is a String_Type (ADR-0006); no Standard.String
+--    appears in a public profile.
+--
+--    The type is tagged limited and the framework holds only non-owning
+--    access values (ADR-0015): registering a backend copies an access value,
+--    never the backend.  A registered instance must outlive the root command
+--    and have a compatible accessibility level.
+--
+--    Install_Status and Resolved_Install_Path live here rather than in the
+--    install façade so that Backend carries its own install vocabulary
+--    (ADR-0038, plan P5).
+--
+--    The abstract primitives have no bodies to prove; Matches_Name, the
+--    convenience totals and Version_Meets_Minimum are total and side-effect
+--    free (Global => null).  Concrete built-in bodies that touch script
+--    formatting stay Non-SPARK.
+--
+--  Requirements Coverage:
+--    - FUNC-SHELL-009: extensible shell backend interface @relation(FUNC-SHELL-009)
+--
+--  Architecture:
+--    - ADR-0038: Application-Registered Completion Shell Backends behind an
+--      Abstract Interface and a Per-Root Registry
+--    - ADR-0020: Provider Pattern Conventions
+--    - ADR-0015: Captured Handles / non-owning access values
+--    - ADR-0006: anystrings - String_Type interface
+--
+--  External Effects: None (pure interface; concrete implementations may
+--    perform I/O in their generation bodies)
+--  Thread Safety: Thread-safe (no mutable state)
+--  SPARK Status: Compatible (SPARK_Mode => On; abstract primitives have no
+--    bodies, the derived totals are provable)
+
+package Aclida.CLI.Completion.Shells.Backend
+  with SPARK_Mode => On
+is
+
+   ---------------------------------------------------------------------------
+   --  Install Status / Resolved Path
+   ---------------------------------------------------------------------------
+
+   --  Result of attempting to determine an install path for a backend.
+   --
+   --  Supported      - a target path was determined and the backend supports
+   --                   auto-install.
+   --  Unsupported    - the backend does not support auto-install.
+   --  Undeterminable - the backend is supported but a required environment
+   --                   value is unavailable.
+   --
+   --  Moved here from Aclida.CLI.Completion.Install (ADR-0038).
+   --  @relation(FUNC-SHELL-009)
+   type Install_Status is (Supported, Unsupported, Undeterminable);
+
+   --  Outcome of resolving a backend install target path.  Moved here from
+   --  Aclida.CLI.Completion.Install (ADR-0038).
+   --  @relation(FUNC-SHELL-009)
+   type Resolved_Install_Path is record
+      Status : Install_Status := Supported;
+      Path   : String_Type := Empty_String;
+   end record;
+
+   ---------------------------------------------------------------------------
+   --  Shell Backend Interface
+   ---------------------------------------------------------------------------
+
+   --  Abstract base type for every shell backend.  Concrete backends extend
+   --  this type and override the abstract primitives.  The type is 'limited'
+   --  because a backend may not be copyable; the framework holds only
+   --  non-owning references and never copies, frees, or assumes ownership of
+   --  a registered backend (ADR-0015).
+   --  @relation(FUNC-SHELL-009)
+   type Shell_Backend is abstract tagged limited private;
+
+   --  Nullable class-wide reference, used for storage where a default ("no
+   --  backend yet") value is required -- e.g. elements of the SPARK formal
+   --  vector that holds registered backends, which are default-initialized.
+   --  @relation(FUNC-SHELL-009)
+   type Nullable_Shell_Backend_Access is access all Shell_Backend'Class;
+
+   --  Default, recommended non-owning reference to a registered backend.
+   --  Registration APIs take this not-null subtype, so the non-null guarantee
+   --  is enforced by the type system rather than a precondition.  Mirrors the
+   --  Nullable_Argument_Access / Argument_Access idiom in Aclida.CLI.Arguments.
+   --  @relation(FUNC-SHELL-009)
+   subtype Shell_Backend_Access is not null Nullable_Shell_Backend_Access;
+
+   ---------------------------------------------------------------------------
+   --  Identity
+   ---------------------------------------------------------------------------
+
+   --  Canonical lower-case shell name ("bash", "powershell"), used in help
+   --  text, error messages, registry keys and shell selection.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The canonical shell name.
+   --  @relation(FUNC-SHELL-009)
+   function Name (Self : Shell_Backend) return String_Type is abstract;
+
+   --  Human-facing shell name ("Bash", "PowerShell") for example headers.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The display name.
+   --  @relation(FUNC-SHELL-009)
+   function Display_Name (Self : Shell_Backend) return String_Type is abstract;
+
+   --  Short description ("Bash completion script") used in the supported-shell
+   --  listing, the IR per-value descriptions and completion results.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The description.
+   --  @relation(FUNC-SHELL-009)
+   function Description (Self : Shell_Backend) return String_Type is abstract;
+
+   --  One-line install/usage example rendered under "Examples:" in the
+   --  completion usage text, for the given application name.
+   --
+   --  @param Self     The backend instance (dispatching).
+   --  @param App_Name The application binary name.
+   --  @return The usage example.
+   --  @relation(FUNC-SHELL-009)
+   function Usage_Example (Self : Shell_Backend; App_Name : String_Type) return String_Type is abstract;
+
+   --  Additional accepted names for this backend, excluding the canonical
+   --  Name (empty array when the backend has no alias).
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The alias names, in author-declared order.
+   --  @relation(FUNC-SHELL-009)
+   function Aliases (Self : Shell_Backend) return Shell_Name_Array;
+
+   --  True when Value matches the canonical Name or any alias of this
+   --  backend, case-insensitively.
+   --
+   --  @param Self  The backend instance (dispatching).
+   --  @param Value The candidate shell name.
+   --  @return True on a case-insensitive match.
+   --  @relation(FUNC-SHELL-009)
+   function Matches_Name (Self : Shell_Backend; Value : String_Type) return Boolean
+   with Global => null;
+
+   ---------------------------------------------------------------------------
+   --  Version Gate
+   ---------------------------------------------------------------------------
+
+   --  Minimum version of this backend whose completion generation is
+   --  supported, as "major.minor".
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The minimum supported version.
+   --  @relation(FUNC-SHELL-009)
+   function Minimum_Version (Self : Shell_Backend) return String_Type is abstract;
+
+   --  True when Version meets this backend's Minimum_Version.  Only the
+   --  leading "major[.minor]" digit run is compared, so decorated values such
+   --  as "5.2.15(1)-release" are accepted; an empty version (no version
+   --  available from the environment) is treated as supported.
+   --
+   --  @param Self    The backend instance (dispatching).
+   --  @param Version The observed shell version.
+   --  @return True when the version is not below the minimum.
+   --  @relation(FUNC-SHELL-009)
+   function Is_Version_Supported (Self : Shell_Backend; Version : String_Type) return Boolean
+   with Global => null;
+
+   --  Shared "major[.minor]" comparison used by the default
+   --  Is_Version_Supported and by the built-in catalog.  Total and
+   --  side-effect free.
+   --
+   --  @param Minimum The minimum supported version.
+   --  @param Version The observed shell version.
+   --  @return True when Version is not below Minimum.
+   --  @relation(FUNC-SHELL-009)
+   function Version_Meets_Minimum (Minimum, Version : String_Type) return Boolean
+   with Global => null;
+
+   ---------------------------------------------------------------------------
+   --  Generation and Formatting
+   ---------------------------------------------------------------------------
+
+   --  Generate the shell completion script that the user sources.  The
+   --  generated script registers a completion function that calls back into
+   --  the binary via: <app_name> __complete -- <words...>
+   --
+   --  @param Self     The backend instance (dispatching).
+   --  @param App_Name The application binary name (used in the script).
+   --  @return The complete shell script as a string.
+   --  @relation(FUNC-SHELL-009)
+   function Generate_Script (Self : Shell_Backend; App_Name : String_Type) return String_Type is abstract;
+
+   --  Format a completion result for the shell script to parse.  Each shell
+   --  expects a different output format from the __complete hidden subcommand.
+   --
+   --  @param Result The completion candidates to format.
+   --  @param Self   The backend instance (dispatching).
+   --  @return Formatted output string (written to stdout by the caller).
+   --  @relation(FUNC-SHELL-009)
+   function Format_Output (Self : Shell_Backend; Result : Aclida.CLI.Completion.Completion_Result) return String_Type
+   is abstract;
+
+   --  Generate installation instructions for this backend: shown when the
+   --  user runs "myapp completion" without a shell argument.
+   --
+   --  @param Self     The backend instance (dispatching).
+   --  @param App_Name The application binary name.
+   --  @return Multi-line instruction text.
+   --  @relation(FUNC-SHELL-009)
+   function Generate_Install_Instructions (Self : Shell_Backend; App_Name : String_Type) return String_Type;
+
+   ---------------------------------------------------------------------------
+   --  Detection Descriptors
+   ---------------------------------------------------------------------------
+
+   --  Environment variables whose non-empty value identifies this backend
+   --  AND carries its version, in probe order (first non-empty wins within a
+   --  backend).  Empty array when the backend publishes no version variable.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The version variables.
+   --  @relation(FUNC-SHELL-009)
+   function Version_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is abstract;
+
+   --  Environment variables whose presence alone identifies this backend
+   --  (e.g. an edition marker), without version info; these outrank the
+   --  $SHELL fallback.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The edition variables.
+   --  @relation(FUNC-SHELL-009)
+   function Edition_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is abstract;
+
+   --  Environment variables serving as a last-resort weak identity for this
+   --  backend.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The weak hint variables.
+   --  @relation(FUNC-SHELL-009)
+   function Hint_Env_Vars (Self : Shell_Backend) return Shell_Name_Array is abstract;
+
+   --  Basename endings of $SHELL (case-insensitive, ".exe" stripped) that
+   --  identify this backend.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The accepted $SHELL basename endings.
+   --  @relation(FUNC-SHELL-009)
+   function Shell_Name_Suffixes (Self : Shell_Backend) return Shell_Name_Array is abstract;
+
+   --  Relative detection priority: among backends that advertise version
+   --  variables, the lower number is probed first.  The four built-ins keep
+   --  their fixed relative order (Zsh 1, Bash 2, Fish 3, PowerShell 4);
+   --  custom backends claim priorities after them.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return The detection priority.
+   --  @relation(FUNC-SHELL-009)
+   function Detection_Priority (Self : Shell_Backend) return Natural is abstract;
+
+   ---------------------------------------------------------------------------
+   --  Installation
+   ---------------------------------------------------------------------------
+
+   --  Return whether completion --install is supported for this backend.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return True when the backend can place its script.
+   --  @relation(FUNC-SHELL-009)
+   function Is_Install_Supported (Self : Shell_Backend) return Boolean is abstract;
+
+   --  Resolve the install target path for this backend from explicit
+   --  environment values.  Empty Home / XDG_Data_Home / XDG_Config_Home are
+   --  treated as "unset"; the pure resolver performs no environment reads.
+   --
+   --  @param Self           The backend instance (dispatching).
+   --  @param App_Name       The application binary name.
+   --  @param Home           Value of $HOME (empty if unset).
+   --  @param XDG_Data_Home  Value of $XDG_DATA_HOME (empty if unset).
+   --  @param XDG_Config_Home Value of $XDG_CONFIG_HOME (empty if unset).
+   --  @return Resolved_Install_Path; Path is Empty_String when Status is not
+   --          Supported.
+   --  @relation(FUNC-SHELL-009)
+   function Resolve_Install_Path
+     (Self            : Shell_Backend;
+      App_Name        : String_Type;
+      Home            : String_Type;
+      XDG_Data_Home   : String_Type;
+      XDG_Config_Home : String_Type) return Resolved_Install_Path
+   is abstract;
+
+   --  Return the follow-up reload/compinit/exec action the user should take
+   --  after a completion script is auto-installed, as human-readable text
+   --  (without the target path or trailing newline); empty when none.
+   --
+   --  @param Self The backend instance (dispatching).
+   --  @return Follow-up hint text, or Empty_String if none is required.
+   --  @relation(FUNC-SHELL-009)
+   function Reload_Hint (Self : Shell_Backend) return String_Type;
+
+   --  Return a short human-readable explanation of why --install is not
+   --  supported for this backend, including what to do instead.  Empty when
+   --  the backend is supported.  No trailing newline.
+   --
+   --  @param Self     The backend instance (dispatching).
+   --  @param App_Name The application binary name.
+   --  @return Unsupported-install message, or Empty_String if supported.
+   --  @relation(FUNC-SHELL-009)
+   function Unsupported_Message (Self : Shell_Backend; App_Name : String_Type) return String_Type;
+
+private
+
+   type Shell_Backend is abstract tagged limited null record;
+
+end Aclida.CLI.Completion.Shells.Backend;
