@@ -1458,27 +1458,39 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  contract probes (llr_17_env.21/.22/.24).
    ---------------------------------------------------------------------------
 
-   ENV_ONE          : constant String := "ACLIDA_R2T2_ONE";
-   ENV_EMPTY_PLAIN  : constant String := "ACLIDA_R2T2_EMPTY_PLAIN";
-   ENV_EMPTY_DEF    : constant String := "ACLIDA_R2T2_EMPTY_DEF";
-   ENV_BOOL_PLAIN   : constant String := "ACLIDA_R2T2_BOOL_PLAIN";
-   ENV_BOOL_DEF     : constant String := "ACLIDA_R2T2_BOOL_DEF";
-   ENV_BOOL_EMPTY   : constant String := "ACLIDA_R2T2_BOOL_EMPTY";
-   ENV_BOOL_EMPTY_D : constant String := "ACLIDA_R2T2_BOOL_EMPTY_D";
-   ENV_RULE_SRC     : constant String := "ACLIDA_R2T2_RULE_SRC";
-   ENV_RULE_TGT     : constant String := "ACLIDA_R2T2_RULE_TGT";
-   ENV_DIAG         : constant String := "ACLIDA_R2T2_DIAG";
-   ENV_SENS_DIAG    : constant String := "ACLIDA_R2T2_SENS_DIAG";
-   RAW_BAD          : constant String := "ACLIDA_R2T2_NOT_A_NUMBER";
-   ENV_ALLOW_SETTER : constant String := "ACLIDA_R2T2_ALLOW_SETTER";
-   ENV_ALLOW_FACT   : constant String := "ACLIDA_R2T2_ALLOW_FACTORY";
-   ENV_SENS_VAR     : constant String := "ACLIDA_R2T2_SENS_VAR";
-   ENV_SENS_OPT     : constant String := "ACLIDA_R2T2_SENS_OPT";
-   ENV_SENS_CON     : constant String := "ACLIDA_R2T2_SENS_CON";
-   ENV_SENS_CON2    : constant String := "ACLIDA_R2T2_SENS_CON2";
-   ENV_SENS_DUMP    : constant String := "ACLIDA_R2T2_SENS_DUMP";
-   SECRET_OK        : constant String := "54321";
-   SECRET_BAD       : constant String := "ACLIDA_R2T2_SECRET_BAD";
+   ENV_ONE           : constant String := "ACLIDA_R2T2_ONE";
+   ENV_EMPTY_PLAIN   : constant String := "ACLIDA_R2T2_EMPTY_PLAIN";
+   ENV_EMPTY_DEF     : constant String := "ACLIDA_R2T2_EMPTY_DEF";
+   ENV_BOOL_PLAIN    : constant String := "ACLIDA_R2T2_BOOL_PLAIN";
+   ENV_BOOL_DEF      : constant String := "ACLIDA_R2T2_BOOL_DEF";
+   ENV_BOOL_EMPTY    : constant String := "ACLIDA_R2T2_BOOL_EMPTY";
+   ENV_BOOL_EMPTY_D  : constant String := "ACLIDA_R2T2_BOOL_EMPTY_D";
+   ENV_RULE_SRC      : constant String := "ACLIDA_R2T2_RULE_SRC";
+   ENV_RULE_TGT      : constant String := "ACLIDA_R2T2_RULE_TGT";
+   ENV_DIAG          : constant String := "ACLIDA_R2T2_DIAG";
+   ENV_SENS_DIAG     : constant String := "ACLIDA_R2T2_SENS_DIAG";
+   RAW_BAD           : constant String := "ACLIDA_R2T2_NOT_A_NUMBER";
+   ENV_ALLOW_SETTER  : constant String := "ACLIDA_R2T2_ALLOW_SETTER";
+   ENV_ALLOW_FACT    : constant String := "ACLIDA_R2T2_ALLOW_FACTORY";
+   ENV_SENS_VAR      : constant String := "ACLIDA_R2T2_SENS_VAR";
+   ENV_SENS_OPT      : constant String := "ACLIDA_R2T2_SENS_OPT";
+   ENV_SENS_ROT      : constant String := "ACLIDA_R2T2_SENS_ROT";
+   ENV_SENS_FLAG     : constant String := "ACLIDA_R2T2_SENS_FLAG";
+   ENV_SENS_FLAG_ROT : constant String := "ACLIDA_R2T2_SENS_FLAG_ROT";
+   ENV_SENS_CON      : constant String := "ACLIDA_R2T2_SENS_CON";
+   ENV_SENS_CON2     : constant String := "ACLIDA_R2T2_SENS_CON2";
+   ENV_SENS_DUMP     : constant String := "ACLIDA_R2T2_SENS_DUMP";
+   SECRET_OK         : constant String := "54321";
+   SECRET_BAD        : constant String := "ACLIDA_R2T2_SECRET_BAD";
+   ENV_REQ           : constant String := "ACLIDA_R2T2_REQ";
+   ENV_OPT           : constant String := "ACLIDA_R2T2_OPT";
+   ENV_STAND         : constant String := "ACLIDA_R2T2_STAND";
+   ENV_TOK           : constant String := "ACLIDA_R2T2_TOK";
+   ENV_SENS_HELP     : constant String := "ACLIDA_R2T2_SENS_HELP";
+   ENV_HIDDEN        : constant String := "ACLIDA_R2T2_HIDDEN";
+   ENV_SENS_VAL      : constant String := "ACLIDA_R2T2_SENS_VAL";
+   ENV_SENS_ANN      : constant String := "ACLIDA_R2T2_SENS_ANN";
+   ENV_SENS_DEP      : constant String := "ACLIDA_R2T2_SENS_DEP";
 
    --  Library-level spy: the command handler records what it reads from the
    --  standalone env entity through the captured handle during Run.
@@ -1498,6 +1510,27 @@ package body Aclida_Typed_Env_Vars_Tests is
          Handler_Source := Args.Get_Value_Source (Args.Argument_Access (Handler_Entity));
       end if;
    end Captured_Handle_Handler;
+
+   --  A failing validator whose message embeds the value it was given (the
+   --  typed value, i.e. the raw string for a string entity/option).
+   function Reject_Embedding_Value (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      return
+        Aclida.CLI.Types.Validation_Failure
+          (To_String_Type ("REJECT-MARKER value '") & Value & To_String_Type ("' is rejected"));
+   end Reject_Embedding_Value;
+
+   --  A spy validator: counts its calls and embeds both the value and a
+   --  distinctive marker in its failure text.
+   Validator_Calls : Natural := 0;
+
+   function Reject_With_Marker (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      Validator_Calls := Validator_Calls + 1;
+      return
+        Aclida.CLI.Types.Validation_Failure
+          (To_String_Type ("REJECT-MARKER value '") & Value & To_String_Type ("' is rejected"));
+   end Reject_With_Marker;
 
    type Statement_Coverage_Test is new AUnit.Test_Cases.Test_Case with null record;
 
@@ -1521,6 +1554,21 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Env_Constraint_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sensitive_Env_Dump_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sensitive_Env_Error_Constructor_Redacts (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Env_Section_Left_Column_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Bound_Reserved_Category_First (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Help_Masks_Default_And_Hides (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Option_Env_Validator_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Standalone_Env_Validator_Runs_In_Binding (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Standalone_Env_Validator_Runs_On_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Env_Category_Pinned_First_Default (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Env_Category_Unpinned_Priority (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Env_Category_Hidden (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Option_Env_Category_Getters (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Option_Help_Masks_All_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_Sensitive_Option_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Option_Without_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Statement_Coverage_Test) return AUnit.Message_String is
@@ -1979,6 +2027,697 @@ package body Aclida_Typed_Env_Vars_Tests is
       Assert (Has (Msg, "<redacted>"), "llr_17_env.23: the redaction marker SHALL be explicit: " & Msg);
    end Test_Sensitive_Env_Error_Constructor_Redacts;
 
+   --  llr_17_env.21: the section entry's left column is the name followed by
+   --  its placeholder (<NAME> required, [TYPE] optional).
+   procedure Test_Env_Section_Left_Column_Placeholder (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.21
+      pragma Unreferenced (T);
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Req : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable
+          (Name => +ENV_REQ, Description => +"Required var", Arity_In => Args.Required_Single_Arity);
+      Opt : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_OPT, Description => +"Optional var", Default => 7);
+   begin
+      RC.Add_Environment_Variable (App, Req);
+      RC.Add_Environment_Variable (App, Opt);
+      RC.Set_Env_Section_In_Help (App, True);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert
+           (Has (Text, ENV_REQ & " <" & ENV_REQ & ">"),
+            "llr_17_env.21: a required entity's left column SHALL be 'NAME <NAME>': " & Text);
+         Assert
+           (Has (Text, ENV_OPT & " [INTEGER]"),
+            "llr_17_env.21: an optional entity's left column SHALL be 'NAME [TYPE]': " & Text);
+      end;
+   end Test_Env_Section_Left_Column_Placeholder;
+
+   --  llr_17_env.22: by default only standalone entities are listed and
+   --  option-bound ones keep [env: NAME]; the opt-in reserved category
+   --  renders first.
+   procedure Test_Option_Bound_Reserved_Category_First (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Tok        : constant Args.Argument_Access :=
+        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+      Standalone : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var");
+   begin
+      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      RC.Add_Option (App, Tok);
+      RC.Add_Environment_Variable (App, Standalone);
+      RC.Set_Env_Section_In_Help (App, True);
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+      begin
+         Assert (Has (Text, "[env: " & ENV_TOK & "]"), "llr_17_env.22: the inline [env:] annotation SHALL stay");
+         Assert (not Has (Section, ENV_TOK), "llr_17_env.22: option-bound vars SHALL NOT be listed by default");
+         Assert (Has (Section, ENV_STAND), "llr_17_env.22: standalone entities SHALL be listed by default");
+      end;
+
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+         Tok_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_TOK);
+         Std_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_STAND);
+      begin
+         Assert (Has (Section, ENV_TOK), "llr_17_env.22: the opt-in SHALL list the option-bound variable");
+         Assert (Has (Section, "--token"), "llr_17_env.22: the reserved entry SHALL point at the option");
+         Assert
+           (Tok_At > 0 and then Std_At > 0 and then Tok_At < Std_At,
+            "llr_17_env.22: the reserved category SHALL render first: " & Section);
+      end;
+   end Test_Option_Bound_Reserved_Category_First;
+
+   --  llr_17_env.24: a sensitive entity's help entry shows only identity,
+   --  never a cleartext default or the current value; a hidden entity is
+   --  omitted.
+   procedure Test_Sensitive_Help_Masks_Default_And_Hides (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.24
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable
+          (Name => +ENV_SENS_HELP, Description => +"Secret help var", Default => 42_424, Sensitive => True);
+      Hidden : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_HIDDEN, Description => +"Hidden help var", Hidden => True);
+   begin
+      RC.Add_Environment_Variable (App, Secret);
+      RC.Add_Environment_Variable (App, Hidden);
+      RC.Set_Env_Section_In_Help (App, True);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_HELP, "9999");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_17_env.24: the fixture run SHALL succeed: " & Run.Stderr);
+      end;
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert (Has (Text, ENV_SENS_HELP), "llr_17_env.24: the sensitive name SHALL be shown");
+         Assert (Has (Text, "Secret help var"), "llr_17_env.24: the description SHALL be shown");
+         Assert (Has (Text, "(optional)"), "llr_17_env.24: the required/optional status SHALL be shown");
+         Assert (not Has (Text, "[default: 42424]"), "llr_17_env.24: the cleartext default SHALL NOT be shown");
+         Assert (not Has (Text, "9999"), "llr_17_env.24: the current environment value SHALL NOT be shown");
+         Assert (not Has (Text, ENV_HIDDEN), "llr_17_env.24: a hidden entity SHALL be omitted");
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_HELP);
+   end Test_Sensitive_Help_Masks_Default_And_Hides;
+
+   --  A48 (llr_17_env.23): a failing validator on a sensitive option bound to
+   --  an environment variable SHALL show the generic source-aware rejection,
+   --  naming the variable, and SHALL NOT echo the validator's text or the raw
+   --  value.
+   procedure Test_Sensitive_Option_Env_Validator_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23
+      pragma Unreferenced (T);
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Opt : constant Args.Argument_Access := Str_Args.Create_Option (Long_Name => +"token", Description => +"Token");
+   begin
+      Args.Set_Env_Name (Opt.all, +ENV_SENS_VAL);
+      Args.Set_Sensitive (Opt.all, True);
+      Str_Args.Add_Validator (Opt, Reject_Embedding_Value'Access);
+      RC.Add_Option (App, Opt);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_VAL, SECRET_BAD);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "llr_17_env.23: the validator failure SHALL be a usage error");
+         Assert
+           (not Has (Run.Stderr, SECRET_BAD),
+            "llr_17_env.23 (validator): the raw sensitive value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.23 (validator): the validator's own text SHALL NOT be shown, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "value of " & ENV_SENS_VAL & " rejected by validation"),
+            "llr_17_env.23 (validator): the generic A48 message SHALL name the variable and reason, stderr: "
+            & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_VAL);
+   end Test_Sensitive_Option_Env_Validator_Masks_Value;
+
+   --  A49/A51 (llr_17_env.26): a custom validator attached to a standalone
+   --  Environment_Variable SHALL run in the binding phase; a failure SHALL be
+   --  a usage error naming the variable (and, when sensitive, the A48 generic
+   --  message without the raw value or the validator's text).
+   procedure Test_Standalone_Env_Validator_Runs_In_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.26
+      pragma Unreferenced (T);
+      ENV_STAND_VALID : constant String := "ACLIDA_R2T2_STAND_VALID";
+      ENV_SENS_VALID  : constant String := "ACLIDA_R2T2_SENS_VALID";
+      ENV_FREE_VALID  : constant String := "ACLIDA_R2T2_FREE_VALID";
+      Plain_App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Sens_App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain           : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_STAND_VALID);
+      Secret          : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_SENS_VALID, Sensitive => True);
+   begin
+      Str_Args.Add_Validator (Plain, Reject_With_Marker'Access);
+      Str_Args.Add_Validator (Secret, Reject_With_Marker'Access);
+      RC.Add_Environment_Variable (Plain_App, Plain);
+      RC.Add_Environment_Variable (Sens_App, Secret);
+
+      --  Plain half: the installed validator is the cause (spy count = 1), its
+      --  distinctive marker reaches the diagnostic, and the variable name is
+      --  an exact quoted token.
+      Aclida_Integration_Support.Set_Env (ENV_STAND_VALID, "plain-value");
+      Validator_Calls := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (Plain_App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26: a failing standalone validator SHALL be a usage error, got" & Run.Code'Image);
+         Assert (Validator_Calls = 1, "llr_17_env.26: the installed validator SHALL run exactly once");
+         Assert
+           (Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.26: the validator's marker SHALL reach the diagnostic, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "'" & ENV_STAND_VALID & "'"),
+            "llr_17_env.26: the diagnostic SHALL name the variable as an exact token, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_STAND_VALID);
+
+      --  The same value is accepted when no validator is attached: the failure
+      --  is the validator's, not a value or binding flaw.
+      declare
+         Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+         Free     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_FREE_VALID);
+      begin
+         RC.Add_Environment_Variable (Free_App, Free);
+         Aclida_Integration_Support.Set_Env (ENV_FREE_VALID, "plain-value");
+         declare
+            Run : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (Free_App, "");
+         begin
+            Assert
+              (Run.Code = RC.Exit_Success,
+               "llr_17_env.26: the same value SHALL be accepted without the validator, got" & Run.Code'Image);
+         end;
+         Aclida_Integration_Support.Clear_Env (ENV_FREE_VALID);
+      end;
+
+      --  Sensitive half: the exact A48 generic line, the name inside it, no raw
+      --  value, and no validator text (appending REJECT-MARKER fails).
+      Aclida_Integration_Support.Set_Env (ENV_SENS_VALID, SECRET_BAD);
+      Validator_Calls := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (Sens_App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26: a failing sensitive standalone validator SHALL be a usage error, got" & Run.Code'Image);
+         Assert (Validator_Calls = 1, "llr_17_env.26: the sensitive validator SHALL run exactly once");
+         Assert
+           (Has (Run.Stderr, "value of " & ENV_SENS_VALID & " rejected by validation"),
+            "llr_17_env.26 (sensitive): the A48 generic line SHALL name the variable and reason, stderr: "
+            & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, SECRET_BAD),
+            "llr_17_env.26 (sensitive): the raw value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.26 (sensitive): the validator's text SHALL NOT be appended, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_VALID);
+   end Test_Standalone_Env_Validator_Runs_In_Binding;
+
+   --  llr_17_env.24: a sensitive entity shows only its identity annotations
+   --  (name, description, placeholder, required/optional status, [sensitive]);
+   --  allowed values, a delimiter annotation and deprecation must not render.
+   procedure Test_Sensitive_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.24 llr_17_env.34
+      pragma Unreferenced (T);
+      App               : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret_Enum       : constant Args.Argument_Access :=
+        Level_Enums.Create_Environment_Variable
+          (Name => +ENV_SENS_ANN, Description => +"Secret level", Sensitive => True);
+      Deprecated_Secret : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_DEP, Description => +"Secret port", Sensitive => True);
+      --  A delimiter can only be declared on an Option; an option-bound
+      --  environment variable is listed in this section through the opt-in.
+      Delimited_Secret  : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name   => +"secret-pair",
+           Description => +"Secret pair",
+           Arity_In    => Args.One_Plus,
+           Delimiters  => Args.Delimiters (+",;"));
+   begin
+      Args.Set_Deprecated (Deprecated_Secret.all, True);
+      Args.Set_Deprecation_Message (Deprecated_Secret.all, +"SECRET-DEPRECATION-TEXT");
+      Args.Set_Env_Name (Delimited_Secret.all, +ENV_SENS_DEP & "_PAIR");
+      Args.Set_Sensitive (Delimited_Secret.all, True);
+      RC.Add_Environment_Variable (App, Secret_Enum);
+      RC.Add_Environment_Variable (App, Deprecated_Secret);
+      RC.Add_Option (App, Delimited_Secret);
+      RC.Set_Env_Section_In_Help (App, True);
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+      begin
+         Assert (Has (Text, ENV_SENS_ANN), "llr_17_env.24: the sensitive name SHALL be shown");
+         Assert
+           (not Has (Text, "Allowed"),
+            "llr_17_env.24: allowed values SHALL NOT be shown for a sensitive entity: " & Text);
+         Assert
+           (not Has (Text, "DEPRECATED"),
+            "llr_17_env.24: the deprecation marker SHALL NOT be shown for a sensitive entity: " & Text);
+         Assert
+           (not Has (Text, "SECRET-DEPRECATION-TEXT"),
+            "llr_17_env.24: the deprecation message SHALL NOT be shown for a sensitive entity: " & Text);
+         Assert
+           (not Has (Text, "values separated by"),
+            "llr_17_env.24: a delimiter annotation SHALL NOT be shown for a sensitive env-bound entity: " & Text);
+      end;
+   end Test_Sensitive_Help_Masks_Non_Identity_Annotations;
+
+   --  llr_17_env.26: a standalone entity resolved from its declared default
+   --  has its custom validators run in the binding phase, once per resolved
+   --  value (and the same A48 masking applies when sensitive).
+   procedure Test_Standalone_Env_Validator_Runs_On_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.26
+      pragma Unreferenced (T);
+      ENV_DEF_VALID : constant String := "ACLIDA_R2T2_DEF_VALID";
+      ENV_SENS_DEF  : constant String := "ACLIDA_R2T2_SENS_DEF";
+      ENV_FREE_DEF  : constant String := "ACLIDA_R2T2_FREE_DEF";
+      Plain_App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Sens_App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain         : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_DEF_VALID, Default => +"plain-default");
+      Secret        : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_SENS_DEF, Sensitive => True, Default => +SECRET_BAD);
+   begin
+      Str_Args.Add_Validator (Plain, Reject_With_Marker'Access);
+      Str_Args.Add_Validator (Secret, Reject_With_Marker'Access);
+      RC.Add_Environment_Variable (Plain_App, Plain);
+      RC.Add_Environment_Variable (Sens_App, Secret);
+
+      --  Plain half: the unset variable falls back to its declared default and
+      --  the installed validator is the cause (spy count = 1).
+      Aclida_Integration_Support.Clear_Env (ENV_DEF_VALID);
+      Validator_Calls := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (Plain_App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26 (default): a rejected default SHALL be a usage error, got" & Run.Code'Image);
+         Assert (Validator_Calls = 1, "llr_17_env.26 (default): the validator SHALL run exactly once on the default");
+         Assert
+           (Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.26 (default): the validator's marker SHALL reach the diagnostic, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "'" & ENV_DEF_VALID & "'"),
+            "llr_17_env.26 (default): the diagnostic SHALL name the variable as an exact token, stderr: " & Run.Stderr);
+      end;
+
+      --  Sensitive half: the A48 generic line, no raw default, no validator text.
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_DEF);
+      Validator_Calls := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (Sens_App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26 (sensitive default): a rejected default SHALL be a usage error, got" & Run.Code'Image);
+         Assert (Validator_Calls = 1, "llr_17_env.26 (sensitive default): the validator SHALL run exactly once");
+         Assert
+           (Has (Run.Stderr, "value of " & ENV_SENS_DEF & " rejected by validation"),
+            "llr_17_env.26 (sensitive default): the A48 generic line SHALL name the variable, stderr: " & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, SECRET_BAD),
+            "llr_17_env.26 (sensitive default): the raw value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.26 (sensitive default): the validator's text SHALL NOT be shown, stderr: " & Run.Stderr);
+      end;
+
+      --  Without a validator the same default is accepted.
+      declare
+         Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+         Free     : constant Args.Argument_Access :=
+           Str_Args.Create_Environment_Variable (Name => +ENV_FREE_DEF, Default => +"plain-default");
+      begin
+         RC.Add_Environment_Variable (Free_App, Free);
+         Aclida_Integration_Support.Clear_Env (ENV_FREE_DEF);
+         declare
+            Run : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (Free_App, "");
+         begin
+            Assert
+              (Run.Code = RC.Exit_Success,
+               "llr_17_env.26 (default): the same default SHALL be accepted without a validator, got" & Run.Code'Image);
+         end;
+      end;
+   end Test_Standalone_Env_Validator_Runs_On_Default;
+
+   --  llr_17_env.22: the opt-in reserved option-bound category is pinned first
+   --  by default, and the new knobs' getters return their defaults.
+   procedure Test_Option_Env_Category_Pinned_First_Default (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Tok        : constant Args.Argument_Access :=
+        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+      Standalone : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var");
+   begin
+      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      RC.Add_Option (App, Tok);
+      RC.Add_Environment_Variable (App, Standalone);
+      RC.Set_Env_Section_In_Help (App, True);
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      Assert
+        (RC.Is_Option_Env_Category_Pinned_First (App),
+         "llr_17_env.22: the reserved category SHALL be pinned by default");
+      Assert
+        (RC.Get_Option_Env_Category_Display_Priority (App) = 0,
+         "llr_17_env.22: the reserved category priority SHALL default to 0");
+      Assert
+        (not RC.Is_Option_Env_Category_Hidden (App),
+         "llr_17_env.22: the reserved category SHALL NOT be hidden by default");
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+         Tok_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_TOK);
+         Std_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_STAND);
+      begin
+         Assert
+           (Tok_At > 0 and then Std_At > 0 and then Tok_At < Std_At,
+            "llr_17_env.22: the pinned reserved category SHALL render first: " & Section);
+      end;
+   end Test_Option_Env_Category_Pinned_First_Default;
+
+   --  llr_17_env.22: with the pin cleared, the configured priority orders the
+   --  reserved category after a lower-priority category.
+   procedure Test_Option_Env_Category_Unpinned_Priority (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Cat        : constant Args.Category_Access :=
+        new Args.Category_Description'(Name => +"Aardvark", Description => Empty_String);
+      Tok        : constant Args.Argument_Access :=
+        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+      Standalone : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var", Category => Cat);
+   begin
+      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      RC.Add_Option (App, Tok);
+      RC.Add_Environment_Variable (App, Standalone);
+      RC.Set_Env_Section_In_Help (App, True);
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      RC.Set_Option_Env_Category_Pinned_First (App, False);
+      RC.Set_Option_Env_Category_Display_Priority (App, 10);
+      RC.Set_Option_Category_Display_Priority (App, +"Aardvark", 1);
+      Assert (not RC.Is_Option_Env_Category_Pinned_First (App), "llr_17_env.22: clearing the pin SHALL be observable");
+      Assert
+        (RC.Get_Option_Env_Category_Display_Priority (App) = 10,
+         "llr_17_env.22: the configured priority SHALL be observable");
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+         Aa_At   : constant Natural := Ada.Strings.Fixed.Index (Section, "Aardvark");
+         Tok_At  : constant Natural := Ada.Strings.Fixed.Index (Section, ENV_TOK);
+      begin
+         Assert (Aa_At > 0 and then Tok_At > 0, "llr_17_env.22: both categories SHALL render: " & Section);
+         Assert (Aa_At < Tok_At, "llr_17_env.22: an unpinned reserved category SHALL sort by priority: " & Section);
+      end;
+   end Test_Option_Env_Category_Unpinned_Priority;
+
+   --  llr_17_env.22: hiding the reserved category removes it and its entries
+   --  while the inline [env: NAME] annotation stays.
+   procedure Test_Option_Env_Category_Hidden (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App        : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Tok        : constant Args.Argument_Access :=
+        Str_Args.Create_Option (Long_Name => +"token", Description => +"Inline token");
+      Standalone : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_STAND, Description => +"Standalone var");
+   begin
+      Args.Set_Env_Name (Tok.all, +ENV_TOK);
+      RC.Add_Option (App, Tok);
+      RC.Add_Environment_Variable (App, Standalone);
+      RC.Set_Env_Section_In_Help (App, True);
+      RC.Set_Show_Option_Env_In_Env_Section (App, True);
+      RC.Set_Option_Env_Category_Hidden (App, True);
+      declare
+         Text    : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+         Sec_At  : constant Natural := Ada.Strings.Fixed.Index (Text, "Environment variables:");
+         Section : constant String := (if Sec_At > 0 then Text (Sec_At .. Text'Last) else "");
+      begin
+         Assert (RC.Is_Option_Env_Category_Hidden (App), "llr_17_env.22: hiding SHALL be observable");
+         Assert
+           (Has (Text, "[env: " & ENV_TOK & "]"),
+            "llr_17_env.22: the inline [env:] annotation SHALL stay when the category is hidden");
+         Assert
+           (not Has (Section, ENV_TOK),
+            "llr_17_env.22: a hidden reserved category SHALL NOT list its entries: " & Section);
+         Assert
+           (Has (Section, ENV_STAND),
+            "llr_17_env.22: hiding the reserved category SHALL NOT hide standalone entities: " & Section);
+      end;
+   end Test_Option_Env_Category_Hidden;
+
+   --  llr_17_env.22: the new knobs' getters return their per-root defaults and
+   --  observe each setter.
+   procedure Test_Option_Env_Category_Getters (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.22
+      pragma Unreferenced (T);
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+   begin
+      Assert (RC.Is_Option_Env_Category_Pinned_First (App), "llr_17_env.22: pinned-first SHALL default to True");
+      Assert
+        (RC.Get_Option_Env_Category_Display_Priority (App) = 0, "llr_17_env.22: display priority SHALL default to 0");
+      Assert (not RC.Is_Option_Env_Category_Hidden (App), "llr_17_env.22: hidden SHALL default to False");
+      RC.Set_Option_Env_Category_Display_Priority (App, 7);
+      RC.Set_Option_Env_Category_Pinned_First (App, False);
+      RC.Set_Option_Env_Category_Hidden (App, True);
+      Assert (RC.Get_Option_Env_Category_Display_Priority (App) = 7, "llr_17_env.22: priority setter SHALL round-trip");
+      Assert (not RC.Is_Option_Env_Category_Pinned_First (App), "llr_17_env.22: pinned-first setter SHALL round-trip");
+      Assert (RC.Is_Option_Env_Category_Hidden (App), "llr_17_env.22: hidden setter SHALL round-trip");
+   end Test_Option_Env_Category_Getters;
+
+   --  llr_17_env.24 (A55): a sensitive option bound to an env variable shows
+   --  only its name, description, placeholder, required/optional status and
+   --  the [sensitive] marker; default, allowed values, delimiter, deprecation
+   --  and repeatable are all suppressed.
+   procedure Test_Sensitive_Option_Help_Masks_All_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.34
+      pragma Unreferenced (T);
+      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
+      Secret  : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name           => +"secret",
+           Description         => +"Secret value",
+           Arity_In            => Args.One_Plus,
+           Delimiters          => Args.Delimiters (+",;"),
+           Is_Deprecated       => True,
+           Deprecation_Message => +"SECRET-DEPRECATION-MARKER",
+           Env_Name            => +ENV_SENS_OPT,
+           Env_Is_Explicit     => True,
+           Sensitive           => True,
+           Default             => +"SECRET-DEFAULT");
+      Rotate  : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name       => +"rotate",
+           Description     => +"Rotating secret",
+           Env_Name        => +ENV_SENS_ROT,
+           Env_Is_Explicit => True,
+           Sensitive       => True,
+           Occurrences     => Args.Repeatable);
+   begin
+      Str_Args.Value_Vectors.Append (Allowed, +"alpha");
+      Str_Args.Value_Vectors.Append (Allowed, +"beta");
+      Str_Args.Allow_Values (Secret, Allowed);
+      RC.Add_Option (App, Secret);
+      RC.Add_Option (App, Rotate);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert (Has (Text, "--secret"), "llr_17_env.24: the sensitive option name SHALL be shown");
+         Assert (Has (Text, "Secret value"), "llr_17_env.24: the description SHALL be shown");
+         Assert (Has (Text, "<SECRET"), "llr_17_env.24: the value placeholder SHALL be shown");
+         Assert
+           (Has (Text, ", sensitive]"), "llr_17_env.24: the sensitive marker SHALL be shown in the [env:] annotation");
+         Assert
+           (not Has (Text, "Allowed"),
+            "llr_17_env.24: allowed values SHALL NOT be shown for a sensitive option: " & Text);
+         Assert
+           (not Has (Text, "[default:"),
+            "llr_17_env.24: the default SHALL NOT be shown for a sensitive option: " & Text);
+         Assert
+           (not Has (Text, "values separated by"),
+            "llr_17_env.24: the delimiter SHALL NOT be shown for a sensitive option: " & Text);
+         Assert
+           (not Has (Text, "DEPRECATED"),
+            "llr_17_env.24: deprecation SHALL NOT be shown for a sensitive option: " & Text);
+         Assert
+           (not Has (Text, "SECRET-DEPRECATION-MARKER"),
+            "llr_17_env.24: the deprecation message SHALL NOT be shown: " & Text);
+         Assert
+           (not Has (Text, "(repeatable)"),
+            "llr_17_env.24: the repeatable annotation SHALL NOT be shown for a sensitive option: " & Text);
+      end;
+   end Test_Sensitive_Option_Help_Masks_All_Annotations;
+
+   --  llr_17_env.24 (A55): the same option without the sensitive marker keeps
+   --  every annotation -- non-sensitive help is unchanged.
+   procedure Test_Non_Sensitive_Option_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.34
+      pragma Unreferenced (T);
+      App          : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Allowed      : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
+      Plain        : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name           => +"public",
+           Description         => +"Public value",
+           Arity_In            => Args.One_Plus,
+           Delimiters          => Args.Delimiters (+",;"),
+           Is_Deprecated       => True,
+           Deprecation_Message => +"PUBLIC-DEPRECATION-MARKER",
+           Env_Name            => +ENV_SENS_OPT,
+           Env_Is_Explicit     => True,
+           Sensitive           => False,
+           Default             => +"PUBLIC-DEFAULT");
+      Plain_Rotate : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name       => +"public-rotate",
+           Description     => +"Public rotating value",
+           Env_Name        => +ENV_SENS_ROT,
+           Env_Is_Explicit => True,
+           Sensitive       => False,
+           Occurrences     => Args.Repeatable);
+   begin
+      Str_Args.Value_Vectors.Append (Allowed, +"alpha");
+      Str_Args.Value_Vectors.Append (Allowed, +"beta");
+      Str_Args.Allow_Values (Plain, Allowed);
+      RC.Add_Option (App, Plain);
+      RC.Add_Option (App, Plain_Rotate);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert (Has (Text, "Allowed"), "llr_17_env.24: a non-sensitive option SHALL keep its allowed values: " & Text);
+         Assert
+           (Has (Text, "[default: PUBLIC-DEFAULT]"),
+            "llr_17_env.24: a non-sensitive option SHALL keep its default: " & Text);
+         Assert
+           (Has (Text, "values separated by"),
+            "llr_17_env.24: a non-sensitive option SHALL keep its delimiter: " & Text);
+         Assert (Has (Text, "DEPRECATED"), "llr_17_env.24: a non-sensitive option SHALL keep deprecation: " & Text);
+         Assert
+           (Has (Text, "PUBLIC-DEPRECATION-MARKER"),
+            "llr_17_env.24: a non-sensitive option SHALL keep its deprecation message: " & Text);
+         Assert
+           (Has (Text, "(repeatable)"),
+            "llr_17_env.24: a non-sensitive option SHALL keep the repeatable annotation: " & Text);
+      end;
+   end Test_Non_Sensitive_Option_Help_Unchanged;
+
+   --  llr_17_env.24 (A55): the mask applies to an option BOUND TO AN
+   --  environment variable; a sensitive option with no env binding is not in
+   --  scope and keeps its annotations (and has no [sensitive] marker).
+   procedure Test_Sensitive_Option_Without_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.34
+      pragma Unreferenced (T);
+      App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
+      Solo    : constant Args.Argument_Access :=
+        Str_Args.Create_Option
+          (Long_Name           => +"solo",
+           Description         => +"Solo secret",
+           Is_Deprecated       => True,
+           Deprecation_Message => +"SOLO-DEPRECATED",
+           Sensitive           => True,
+           Default             => +"SOLO-DEFAULT");
+   begin
+      Str_Args.Value_Vectors.Append (Allowed, +"only");
+      Str_Args.Allow_Values (Solo, Allowed);
+      RC.Add_Option (App, Solo);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert
+           (Has (Text, "Allowed"),
+            "llr_17_env.24: a sensitive option with no env binding SHALL keep its allowed values: " & Text);
+         Assert
+           (Has (Text, "[default: SOLO-DEFAULT]"),
+            "llr_17_env.24: a sensitive option with no env binding SHALL keep its default: " & Text);
+         Assert (Has (Text, "DEPRECATED"), "llr_17_env.24: ... and its deprecation: " & Text);
+         Assert
+           (not Has (Text, ", sensitive]"),
+            "llr_17_env.24: an option with no env binding SHALL NOT carry the sensitive marker: " & Text);
+      end;
+   end Test_Sensitive_Option_Without_Env_Unchanged;
+
+   --  llr_17_env.34 (A55/A56): a sensitive flag bound to an env variable shows
+   --  only its name, description and required/optional status (a flag has no
+   --  value placeholder), plus the [sensitive] marker; deprecation, the
+   --  visible default and repeatable are suppressed.
+   procedure Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.34
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Force  : constant Args.Flag_Access :=
+        Args.New_Flag
+          (Long_Name           => +"force",
+           Description         => +"Force secret",
+           Default_Value       => True,
+           Is_Deprecated       => True,
+           Deprecation_Message => +"FLAG-DEPRECATION-MARKER");
+      Rotate : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"rotate-force", Description => +"Rotating force", Occurrences => Args.Repeatable);
+   begin
+      Args.Set_Env_Name (Force.all, +ENV_SENS_FLAG);
+      Args.Set_Sensitive (Force.all, True);
+      Args.Set_Env_Name (Rotate.all, +ENV_SENS_FLAG_ROT);
+      Args.Set_Sensitive (Rotate.all, True);
+      RC.Add_Flag (App, Force);
+      RC.Add_Flag (App, Rotate);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         --  A flag renders no <PLACEHOLDER> and, in this renderer, no explicit
+         --  required/optional annotation: it is an optional --[no-] switch.
+         Assert (Has (Text, "--[no-]force"), "llr_17_env.34: the flag name SHALL be shown: " & Text);
+         Assert (Has (Text, "Force secret"), "llr_17_env.34: the description SHALL be shown: " & Text);
+         Assert
+           (not Has (Text, "<FORCE"),
+            "llr_17_env.34: a flag has no value placeholder, so none SHALL be shown: " & Text);
+         Assert (Has (Text, ", sensitive]"), "llr_17_env.34: the sensitive marker SHALL be shown: " & Text);
+         Assert
+           (not Has (Text, "DEPRECATED"),
+            "llr_17_env.34: deprecation SHALL NOT be shown for a sensitive flag: " & Text);
+         Assert
+           (not Has (Text, "FLAG-DEPRECATION-MARKER"),
+            "llr_17_env.34: the deprecation message SHALL NOT be shown: " & Text);
+         Assert
+           (not Has (Text, "[default:"),
+            "llr_17_env.34: a flag default SHALL NOT be shown for a sensitive flag: " & Text);
+         Assert
+           (not Has (Text, "(repeatable)"),
+            "llr_17_env.34: the repeatable annotation SHALL NOT be shown for a sensitive flag: " & Text);
+      end;
+   end Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations;
+
    overriding
    procedure Register_Tests (T : in out Statement_Coverage_Test) is
    begin
@@ -2026,6 +2765,66 @@ package body Aclida_Typed_Env_Vars_Tests is
         (T,
          (Test_Sensitive_Env_Error_Constructor_Redacts'Access,
           AUnit.Format ("Sensitive env error constructor redacts the value (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Env_Section_Left_Column_Placeholder'Access,
+          AUnit.Format ("Env section entry placeholder in the left column (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Bound_Reserved_Category_First'Access,
+          AUnit.Format ("Option-bound vars inline by default, reserved category first opt-in (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Help_Masks_Default_And_Hides'Access,
+          AUnit.Format ("Sensitive help masks default/value, hidden entity omitted (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Option_Env_Validator_Masks_Value'Access,
+          AUnit.Format ("Sensitive option-bound env validator failure is masked (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Standalone_Env_Validator_Runs_In_Binding'Access,
+          AUnit.Format ("Standalone env validator runs in the binding phase (FUNC-ENV-013)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Help_Masks_Non_Identity_Annotations'Access,
+          AUnit.Format ("Sensitive help masks allowed values, delimiters and deprecation (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Standalone_Env_Validator_Runs_On_Default'Access,
+          AUnit.Format ("Standalone env validator runs on the declared default (FUNC-ENV-013)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Env_Category_Pinned_First_Default'Access,
+          AUnit.Format ("Option-bound env category pinned first by default (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Env_Category_Unpinned_Priority'Access,
+          AUnit.Format ("Unpinned option-bound env category sorts by priority (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Env_Category_Hidden'Access,
+          AUnit.Format ("Hidden option-bound env category drops entries, keeps [env:] (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Option_Env_Category_Getters'Access,
+          AUnit.Format ("Option-bound env category knob getters/setters (FUNC-ENV-010)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Option_Help_Masks_All_Annotations'Access,
+          AUnit.Format ("Sensitive option-bound env help masks every non-identity annotation (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_Sensitive_Option_Help_Unchanged'Access,
+          AUnit.Format ("Non-sensitive option-bound env help is unchanged (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Option_Without_Env_Unchanged'Access,
+          AUnit.Format ("Sensitive option without env binding keeps its help (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations'Access,
+          AUnit.Format ("Sensitive env-bound flag help masks every non-identity annotation (FUNC-ENV-011)")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is

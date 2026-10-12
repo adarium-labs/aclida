@@ -742,3 +742,24 @@ description:
       priority: must
       status: implemented
       decision: "split: the documentation surfaces (IR, man, Markdown) are a distinct consumer of the declaring-command scope"
+
+  34:
+    text: |-
+      While an option or flag bound to an environment variable is marked
+      sensitive, the framework shall display only its name(s), description,
+      value placeholder and required/optional status in the help entry -- in
+      the Options section and in the reserved category when that is shown --
+      never a clear-text default value, allowed values, delimiter, deprecation
+      or any other annotation that could reveal the secret, though a
+      `[sensitive]` marker may be added.
+    parent_req:
+      - hlr_6_cli_env_config.1
+    verification: test
+    implemented_by:
+      - Aclida.CLI.Help.Builder
+    meta:
+      legacy: [FUNC-ENV-011]
+      legacy_parent: FUNC-ENV-001
+      priority: must
+      status: implemented
+      decision: "A55/A56 (human, 2026-10-12): sensitive option/flag-bound env values masked in help; split from .24 per RS.3"

@@ -703,6 +703,8 @@ package body Aclida.CLI.Types.Constrained.Enumerations is
          Validator_Vectors.Append (Enum_Argument'Class (Arg.all).Validators, Validator);
       elsif Arg.all in Enum_Option'Class then
          Validator_Vectors.Append (Enum_Option'Class (Arg.all).Validators, Validator);
+      elsif Arg.all in Enumeration_Environment_Variable'Class then
+         Validator_Vectors.Append (Enumeration_Environment_Variable'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 

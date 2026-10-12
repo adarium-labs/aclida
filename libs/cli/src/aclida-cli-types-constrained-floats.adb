@@ -579,6 +579,8 @@ package body Aclida.CLI.Types.Constrained.Floats is
          Validator_Vectors.Append (Float_Argument'Class (Arg.all).Validators, Validator);
       elsif Arg.all in Float_Option'Class then
          Validator_Vectors.Append (Float_Option'Class (Arg.all).Validators, Validator);
+      elsif Arg.all in Float_Environment_Variable'Class then
+         Validator_Vectors.Append (Float_Environment_Variable'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 

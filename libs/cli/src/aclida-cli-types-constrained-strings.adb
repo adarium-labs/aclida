@@ -1209,6 +1209,8 @@ is
          Validator_Vectors.Append (String_Argument'Class (Arg.all).Validators, Validator);
       elsif Arg.all in String_Option'Class then
          Validator_Vectors.Append (String_Option'Class (Arg.all).Validators, Validator);
+      elsif Arg.all in String_Environment_Variable'Class then
+         Validator_Vectors.Append (String_Environment_Variable'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 
