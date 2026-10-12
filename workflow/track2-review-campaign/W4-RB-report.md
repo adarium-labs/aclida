@@ -713,3 +713,82 @@ Success: Build finished successfully in 1.33 seconds.   EXIT=0
 push. **Remains untested:** the Linux (Ubuntu) solver run under the pins;
 negative parser cases use captured solver output.
 
+---
+
+# Follow-up (A76)
+
+Sixth attempt, addressing `W4-RB-rereview5.md` under human decision A76.
+Commit **`55cad0e`**.
+
+## Change — origin allowlist + exact canonical row grammar
+
+`tools/check_tracer_solution.py` now validates both the row shape and the origin:
+
+* **Known origins.** The enum image in the alr 2.1.0 binary is
+  `BINARY_ARCHIVEEXTERNALFILESYSTEMGITHGSVNSOURCE_ARCHIVESYSTEM`, so the allowed
+  kinds are `binary_archive`, `external`, `filesystem`, `git`, `hg`, `svn`,
+  `source_archive`, `system`. Any other value (e.g. `mystery_origin`) fails with
+  the line quoted and the known set listed. The separate `system` allowlist
+  (`tools/tracer_system_deps.txt`) is unchanged.
+* **Exact canonical grammar.** The real alr output uses three leading spaces,
+  `name=version`, an optional single `(provider)`, then `(origin: kind)`, with
+  single spaces between (verified byte-for-byte: all 18 solution rows indent by
+  exactly 3 spaces). The regex is now
+  `^   ([A-Za-z0-9_]+)=(\S+) (?:\(([A-Za-z0-9_]+)\) )?\(origin: ([a-z_]+)\)$`,
+  so tabs and extra spaces no longer match.
+
+**Negative runs — `mystery_origin`, a tab-separated line and a double-space line:**
+
+```console
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-mystery.txt
+check_tracer_solution: unknown origin kind 'mystery_origin' in the 'Dependencies (solution):' section: '   adasat=26.0.0 (origin: mystery_origin)' — known origins: binary_archive, external, filesystem, git, hg, source_archive, svn, system
+EXIT=1
+
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-tab.txt
+check_tracer_solution: unrecognised line in the 'Dependencies (solution):' section: '\tadasat=26.0.0\t(origin:\tsource_archive)\t' — the parser fails closed, so the solver-output format change is visible here
+EXIT=1
+
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-dblspace.txt
+check_tracer_solution: unrecognised line in the 'Dependencies (solution):' section: '   adasat=26.0.0  (origin: source_archive)' — the parser fails closed, so the solver-output format change is visible here
+EXIT=1
+```
+
+(The three capture variants replace the real `adasat` row in
+`/tmp/solve-capture.txt`.)
+
+**Earlier A72–A74 negatives still fail** (no regression): weird line, duplicate,
+empty section, missing section, Terra's invented heading, and the unlisted
+system dependency — each `EXIT=1` (A73/A74 verbatim, re-run).
+
+**Positive runs:**
+
+```console
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-capture.txt
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+$ python3 tools/check_tracer_solution.py --solve-capture /tmp/solve-fresh.txt   # fresh solve, no lock
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+$ gmake check-tracer-solution
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+EXIT=0
+
+$ gmake build-tracer
+check_tracer_solution: 16 fetchable crates pinned exactly and 2 allowlisted system crate(s) host-detected — solution matches the manifest
+Success: Build finished successfully in 2.18 seconds.   EXIT=0
+```
+
+## GATE (A76)
+
+| # | Command | Raw result |
+|---|---------|-----------|
+| 1 | `gmake check-tracer-solution` | **exit 0**; `mystery_origin` **exit 1**, tab **exit 1**, double-space **exit 1** (verbatim above) |
+| 1 | `gmake build-tracer` | **exit 0** (runs the check first) |
+| 1 | prior negatives re-run | weird/duplicate/empty/missing/Terra-heading/unlisted-system all **exit 1** |
+
+`gmake signoff` / `requirements/signoffs.yaml` untouched; no merge, rebase or
+push. **Remains untested:** the Linux (Ubuntu) solver run under the pins;
+negative parser cases use captured solver output.
+
