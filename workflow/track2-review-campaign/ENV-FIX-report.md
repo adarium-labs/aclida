@@ -245,3 +245,115 @@ The five defect statements `.21`, `.22`, `.24`, `.23` (validator surface) and
 Per-defect commits were kept for the library changes; the five reviewed tests
 share one contiguous block of a single test file, so they ship in one test
 commit. No merge, rebase or push; `requirements/` untouched.
+
+---
+
+## Follow-up (review P0)
+
+`workflow/track2-review-campaign/ENV-FIX-review.md` (pi/gpt-5.6-terra) returned
+DO NOT SHIP with 2 P0. Both are fixed; the reviewed test files are extended.
+
+### P0-1 — `llr_17_env.24`: only identity annotations for a sensitive entity
+
+`Build_Annotations` now computes `Identity_Only` = `Is_Sensitive (Arg)` **and**
+the entity is either an `Environment_Variable'Class` or has a resolved
+effective environment name (an option bound to an env var). When it holds, the
+delimiter, default, allowed-values/details and deprecation steps are skipped;
+the arity/status annotation and the `[sensitive]` env marker stay. The full
+statement list ("display only the variable name, description, type placeholder
+and required/optional status") is now met.
+
+New test `Test_Sensitive_Help_Masks_Non_Identity_Annotations`
+(`--@covers llr_17_env.24`): a sensitive enum env entity (allowed values), a
+sensitive deprecated env entity, and a sensitive option declaring delimiters.
+
+* Before (`/tmp/p0_before.txt`, run against the pre-fix library):
+  **2142/2144**, 2 failed. The sensitive enum rendered
+  `Allowed: trace, debug, info, warn, err, fatal` and the deprecated entity
+  rendered `(DEPRECATED: SECRET-DEPRECATION-TEXT)`; the delimiter option
+  rendered `(values separated by ',' or ';')`.
+* After: 2148/2148, 0 failed — no `Allowed`, no `DEPRECATED`, no deprecation
+  message, no `values separated by` for any sensitive env-bound entity.
+
+Note: a standalone `Environment_Variable` has no public delimiter surface
+(`Set_Delimiters` is `Option'Class`-only), so the delimiter clause is only
+reachable through an option bound to an environment variable; the mask covers
+that shape too.
+
+### P0-2 — `llr_17_env.26`: validators run on the declared default
+
+`Apply_Defaults` now, after it stamps `Value_Source.Default` on a standalone
+env entity, calls `Args.Validate` exactly once and reports through
+`Env_Validation_Error`. That helper is now source-aware: a default-sourced
+non-sensitive failure carries the "the value is the default of '{0}'" note (the
+environment path keeps its env note); a sensitive failure keeps the A48 generic
+message. The environment-present path in `Bind_Env_Entities` is unchanged, so
+each resolved value is validated exactly once.
+
+New test `Test_Standalone_Env_Validator_Runs_On_Default`
+(`--@covers llr_17_env.26`): an unset variable with a validator-rejected default
+is a usage error, the spy validator ran once, and the sensitive default yields
+the A48 generic line without the raw value or validator text; the same default
+is accepted without a validator.
+
+* Before: `llr_17_env.26 (default): a rejected default SHALL be a usage error,
+  got 0` (the run succeeded — the default bypassed the validator).
+* After: usage error; `Validator_Calls = 1` on both the plain and sensitive
+  halves.
+
+Statement check (report only): `llr_17_env.26` requires "selecting the raw
+string — the present value or the declared default … invoking
+`Add_Value_From_String` to convert and validate the value … custom validators",
+so defaults must be validated. Options already did: `Apply_Defaults` applies the
+option default and the general validation loop (`Custom_Args`) then calls
+`Args.Validate`; standalone env entities were the only missing branch.
+
+## PART B (A54) — per-root option-bound env category presentation
+
+The human approved the API exactly as proposed. Added to
+`Aclida.CLI.Commands.Root_Command` (after
+`Get_Show_Option_Env_In_Env_Section`), stored per root (ADR-0037, three new
+`Root_Command` record fields):
+
+* `Set/Get_Option_Env_Category_Display_Priority`
+* `Set/Is_Option_Env_Category_Pinned_First` (default True)
+* `Set/Is_Option_Env_Category_Hidden` (default False)
+
+Builder wiring in `aclida-cli-help-builder.adb`: pass 1 is skipped when hidden;
+the reserved group takes the configured priority; `Sort_Groups_In_Place` pins it
+first only while pinned. Documented in the `.ads` doc comments and in
+`docs/features.md` (the neighbouring section-API row). `libs/cli/examples/env_vars`
+does not exercise the option-bound opt-in, so no example change was required.
+
+Four new tests, each `--@covers llr_17_env.22` (all pass on the implemented API;
+none existed before, so there is no red-before state to show for PART B):
+
+* `Test_Option_Env_Category_Pinned_First_Default` — pinned-first, priority 0
+  and hidden False by default; the reserved entry renders before the standalone
+  one.
+* `Test_Option_Env_Category_Unpinned_Priority` — pin cleared + priority 10,
+  a category with priority 1 renders first.
+* `Test_Option_Env_Category_Hidden` — the reserved category and its entries are
+  absent while the inline `[env: NAME]` annotation and standalone entities stay.
+* `Test_Option_Env_Category_Getters` — defaults and round-trip of all three
+  setters.
+
+The `.22` statement is now fully implemented (PART A + PART B); only
+`llr_17_env.15` and `llr_20_shell.32` remain `E-TRACE-UNCOVERED`.
+
+### Gate after both tasks
+
+| gate | result |
+|---|---|
+| `alr build` debug (libs/cli + tests) | exit 0, 0 errors |
+| release build (`ACLIDA_BUILD_MODE=release`) | exit 0, 0 errors |
+| `gmake test` | exit 0 — cli **2148/2148**, docgen 311, style 182, reflow 87, common 90, aclida_terminal 28; 0 failed |
+| `run-all-backends.sh` (all five) | exit 0 — `ok standard/wide_string/wide_wide_string/vss/uxstring`, 2148 each + probes |
+| `tools/run_e2e.sh --all-backends` TERM=dumb / xterm-256color | exit 0 — 136 ok / 0 fail each |
+| `gmake format && git diff --exit-code` | clean |
+| `gmake validate-reqs` | exit 0 (57 files, 0 errors, 1 pre-existing warning) |
+| `gmake trace-check` | exit 2 — 2 `E-TRACE-UNCOVERED` (`llr_17_env.15`, `llr_20_shell.32`) |
+| `gmake check-workflow` | exit 0 |
+| `regen_pot.sh --check --no-build` | exit 0 |
+| `gmake report` | exit 0 |
+| `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039), unique normalized error set unchanged |
