@@ -357,3 +357,81 @@ The `.22` statement is now fully implemented (PART A + PART B); only
 | `regen_pot.sh --check --no-build` | exit 0 |
 | `gmake report` | exit 0 |
 | `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039), unique normalized error set unchanged |
+
+---
+
+## Follow-up (A55)
+
+`workflow/track2-review-campaign/ENV-FIX-rereview.md` (pi/gpt-5.6-terra) returned
+SHIPS with one P2: the `Identity_Only` mask changed help for sensitive options
+bound to an environment variable although `llr_17_env.24`'s scope was
+environment-variable entities, and the mask was incomplete there (the
+repeatable annotation stayed). The human decision A55 extends the requirement to
+those options and asks for a complete, consistent mask.
+
+### Requirement (authorised, this item only)
+
+`requirements/llr/llr_17_env.yaml` — `llr_17_env.24` keeps its existing
+env-entity text **verbatim** and gains a second paragraph:
+
+> While an option or flag bound to an environment variable is marked sensitive,
+> the framework shall likewise display only its name(s), description, value
+> placeholder and required/optional status in the help entry -- in the Options
+> section and in the reserved category when that is shown -- never a clear-text
+> default value, allowed values, delimiter, deprecation or any other annotation
+> that could reveal the secret, though a `[sensitive]` marker may be added.
+
+`meta.decision` gains the exact A55 note; `docs/requirements-migration-map.md`
+is regenerated. `gmake validate-reqs`: **0 errors** (2 warnings: the pre-existing
+`llr_1_cmd.17` and a new `W-RS3` on `.24`, which now deliberately carries two
+subject-specific "shall" clauses).
+
+### Code
+
+One predicate, `Identity_Only` in `Build_Annotations`, documented with the
+statement citation (`llr_17_env.24 (A55)`), now covers both shapes (standalone
+`Environment_Variable'Class`, or any sensitive argument with a resolved
+effective environment name). The mask was already complete for delimiters,
+default, allowed values/details and deprecation; the repeatable annotation step
+now also checks `not Identity_Only`.
+
+* **Arity annotation — kept.** The amended text explicitly allows
+  "required/optional status", and the arity annotation is that status (its
+  value-count enrichment is part of the same field). The repeatable annotation
+  is a separate occurrence-policy marker and is hidden.
+
+### Tests (all `--@covers llr_17_env.24`)
+
+* `Test_Sensitive_Option_Help_Masks_All_Annotations` — one sensitive env-bound
+  option declaring default + allowed values + delimiter + deprecation, and one
+  sensitive env-bound repeatable option.
+  * Before (pre-A55 library, `/tmp/a55_before2.txt`): **2150/2151**, 1 failed —
+    `(repeatable)` still rendered
+    (`--rotate <ROTATE...>  Rotating secret  (repeatable)  [env: ...]`).
+  * After: 2151/2151 — name, description, placeholder and the `[env: ...,
+    sensitive]` marker stay; `Allowed`, `[default:`, `values separated by`,
+    `DEPRECATED`, the deprecation message and `(repeatable)` are absent.
+* `Test_Non_Sensitive_Option_Help_Unchanged` — the same option not sensitive
+  keeps allowed values, default, delimiter, deprecation and `(repeatable)`; the
+  predicate begins with `Is_Sensitive`, so non-sensitive output is unchanged by
+  construction.
+* `Test_Sensitive_Option_Without_Env_Unchanged` — the amended text covers
+  "bound to an environment variable"; a sensitive option with no env binding
+  keeps its allowed values, default and deprecation and has no
+  `, sensitive]` marker.
+
+### Gate after A55
+
+| gate | result |
+|---|---|
+| debug + release `alr build` | exit 0, 0 errors |
+| `gmake test` | exit 0 — cli **2151/2151**, docgen 311, style 182, reflow 87, common 90, aclida_terminal 28; 0 failed |
+| `run-all-backends.sh` (all five) | exit 0 — `ok standard/wide_string/wide_wide_string/vss/uxstring`, 2151 each + probes |
+| e2e `--all-backends` TERM=dumb / xterm-256color | exit 0 — 136 ok / 0 fail each |
+| `gmake format && git diff --exit-code` | clean |
+| `gmake validate-reqs` | exit 0 (57 files, 0 errors, 2 warnings) |
+| `gmake trace-check` | exit 2 — 2 `E-TRACE-UNCOVERED` (`llr_17_env.15`, `llr_20_shell.32`) |
+| `gmake check-workflow` | exit 0 |
+| `regen_pot.sh --check --no-build` | exit 0 |
+| `gmake report` | exit 0 |
+| `tools/prove.sh cli -- -k --mode=flow` | exit 1 (KI-039), 1303 lines / 300 unique normalized — unchanged |
