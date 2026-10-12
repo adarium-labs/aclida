@@ -12,6 +12,11 @@ constraint silently re-solves to a newer release. It copies the manifest into a
 throwaway directory (so any local `alire/alire.lock` cannot mask a fresh solve),
 runs ``alr with --solve``, and compares the solution with the pins:
 
+* the `Dependencies (solution):` section must exist, be non-empty, and contain
+  only lines matching the solver's dependency grammar (name, version, an
+  explicit `origin`); any other non-blank line, a duplicate name or a second
+  solution header is **rejected with the offending line quoted** — the parser
+  fails closed, it never skips what it does not understand;
 * every fetchable (non-`system`) solution crate must be pinned exactly at the
   solved version;
 * every pin must appear in the solution;
@@ -41,8 +46,14 @@ from pathlib import Path
 _MANIFEST = "engine/ada_tracer/alire.toml"
 _SYSTEM_DEPS = "tools/tracer_system_deps.txt"
 _DEPENDS_RE = re.compile(r"^([A-Za-z0-9_]+)\s*=\s*\"([^\"]*)\"")
-_SOLUTION_RE = re.compile(r"^\s+([A-Za-z0-9_]+)=(\S+)")
-_ORIGIN_RE = re.compile(r"\(origin:\s*([a-z_]+)\)")
+# The solution section: a heading, then indented `name=version ... (origin: x)`
+# lines. The dependency grammar requires the explicit origin annotation, so a
+# line the tool changes shape is rejected rather than misread.
+_SOLUTION_HEADING = "Dependencies (solution):"
+_HEADING_RE = re.compile(r"^[A-Za-z][^:]*:\s*$")
+_SOLUTION_LINE_RE = re.compile(
+    r"^\s+([A-Za-z0-9_]+)=(\S+)\s*(?:\([^)]*\)\s*)?\(origin:\s*([a-z_]+)\)\s*$"
+)
 
 
 def parse_pins(manifest: Path) -> dict[str, str]:
@@ -105,27 +116,47 @@ def solve_versions(
                 "release the index cannot provide (see the missing dependency above)"
             )
 
-    solution: dict[str, tuple[str, str]] = {}
-    in_solution = False
-    for line in text.splitlines():
-        if line.startswith("Dependencies (solution):"):
-            in_solution = True
-            continue
-        if in_solution and line.startswith("Dependencies ("):
-            break
-        if not in_solution:
-            continue
-        match = _SOLUTION_RE.match(line)
-        if not match:
-            continue
-        origin_match = _ORIGIN_RE.search(line)
-        solution[match.group(1)] = (
-            match.group(2),
-            origin_match.group(1) if origin_match else "unknown",
+    lines = text.splitlines()
+    headers = sum(1 for line in lines if line.startswith(_SOLUTION_HEADING))
+    if headers == 0:
+        raise SystemExit(
+            f"check_tracer_solution: the solver output has no '{_SOLUTION_HEADING}' "
+            "section — cannot verify the solution"
         )
+    if headers > 1:
+        raise SystemExit(
+            f"check_tracer_solution: the solver output repeats the '{_SOLUTION_HEADING}' "
+            "section — refusing to guess which one is authoritative"
+        )
+    start = next(i for i, line in enumerate(lines) if line.startswith(_SOLUTION_HEADING))
+
+    solution: dict[str, tuple[str, str]] = {}
+    for line in lines[start + 1 :]:
+        if not line.strip():
+            continue
+        if _HEADING_RE.match(line):
+            # An explicit section heading ends the solution list; the end of
+            # the output ends it too (the loop simply stops).
+            break
+        match = _SOLUTION_LINE_RE.match(line)
+        if not match:
+            raise SystemExit(
+                "check_tracer_solution: unrecognised line in the "
+                f"'{_SOLUTION_HEADING}' section: {line!r} — the parser fails closed, "
+                "so the solver-output format change is visible here"
+            )
+        name, version, origin = match.group(1), match.group(2), match.group(3)
+        if name in solution:
+            raise SystemExit(
+                f"check_tracer_solution: duplicate dependency '{name}' in the "
+                f"'{_SOLUTION_HEADING}' section: {line!r}"
+            )
+        solution[name] = (version, origin)
     if not solution:
-        sys.stderr.write(text)
-        raise SystemExit("check_tracer_solution: could not parse any solved dependency")
+        raise SystemExit(
+            f"check_tracer_solution: the '{_SOLUTION_HEADING}' section has no "
+            "dependency lines — cannot verify the solution"
+        )
     return solution
 
 
