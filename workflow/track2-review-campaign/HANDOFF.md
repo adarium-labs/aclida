@@ -316,3 +316,11 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   trace-check 5 = llr_17_env.15 (config-v2 file tag), .21/.22/.24 (ENV fix batch: A46/A48/A49,
   kept-aside tests verbatim in R2-T2-report.md Follow-ups 1-3), llr_20_shell.32 (A39).
   R2 is COMPLETE pending: merge into integration after config-v2, then the config-v2-files retag.
+- DeepInfra billing stop (402) killed the A50 merge agent after the merge; credits restored by
+  the human. Orchestrator ran the gate itself (`/tmp/track2_int_gate.sh <wt> <logdir>`):
+  config-v2 merged `4b38727` (A50 `79e1658`), FULL GATE GREEN → CFG2-INT-report `5de8bfb`
+  (cli 2113 ×5 backends, e2e 136 ok ×2 TERM, report 81.11 %, flow 300 unique unchanged).
+- R2 merged into integration `12b21a1` (git-clean); full gate running (logs /tmp/r2-int-gate).
+- R2c-H (nine config-v2 test files + llr_17_env.15 tag): dd3e1e0c, branch `track2/r2c-h` off
+  `4b38727`, packet `84edfe8`. ENV-FIX packet `bec427f` ready (launch off integration after R2
+  gate green; .22 PART B = public API → ads human checkpoint).
