@@ -1129,3 +1129,10 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   current channel until X3. The ads worker designs the minimal non-exception path (e.g. a
   dispatching Accepts_Value query consulted by the parser, identical invalid-value + did-you-mean
   bytes) → second interface checkpoint before test-generation.
+- A69 (human, 2026-10-12): W4-RB tracer — no committed (platform-specific) lock; EXACT `=version`
+  pins for every dependency of the tracer solution in its manifest + a drift check.
+- A70 (human): coverage policy — RATCHET on a committed baseline (overall stmt+mcdc % must not drop,
+  per-file violations must not grow; `make coverage-baseline-update` only improves); 95 % stays a
+  documented target. Also fix check_coverage.py to check the complete source inventory.
+- A71 (human): A39 interface checkpoint 2 — `Abstract_Argument.Rejection_Message` (non-raising
+  rejection, identical invalid-value + did-you-mean) VALIDATED; test-generation next.
