@@ -526,6 +526,8 @@ package body Aclida.CLI.Types.Constrained.Modular is
          Validator_Vectors.Append (Modular_Argument'Class (Arg.all).Validators, Validator);
       elsif Arg.all in Modular_Option'Class then
          Validator_Vectors.Append (Modular_Option'Class (Arg.all).Validators, Validator);
+      elsif Arg.all in Modular_Environment_Variable'Class then
+         Validator_Vectors.Append (Modular_Environment_Variable'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 

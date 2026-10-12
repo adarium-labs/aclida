@@ -604,6 +604,8 @@ package body Aclida.CLI.Types.Constrained.Fixed_Point is
          Validator_Vectors.Append (Fixed_Argument'Class (Arg.all).Validators, Validator);
       elsif Arg.all in Fixed_Option'Class then
          Validator_Vectors.Append (Fixed_Option'Class (Arg.all).Validators, Validator);
+      elsif Arg.all in Fixed_Point_Environment_Variable'Class then
+         Validator_Vectors.Append (Fixed_Point_Environment_Variable'Class (Arg.all).Validators, Validator);
       end if;
    end Add_Validator;
 

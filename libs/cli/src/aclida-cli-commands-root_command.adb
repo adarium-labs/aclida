@@ -3569,6 +3569,40 @@ package body Aclida.CLI.Commands.Root_Command is
       return D;
    end Env_Value_Error;
 
+   --  A value from a standalone environment entity that failed custom
+   --  validation in the binding phase: the validator's message for a
+   --  non-sensitive entity, a generic source-aware rejection for a sensitive
+   --  one, always naming the variable (llr_17_env.26, llr_17_env.23).
+   function Env_Validation_Error
+     (Entity : Args.Argument_Access; Var_Name : String_Type; Result : Aclida.CLI.Types.Validation_Result)
+      return Diag.Diagnostic
+   is
+      D : Diag.Diagnostic;
+   begin
+      if Args.Is_Sensitive (Entity) then
+         D :=
+           Diag.Error
+             ("invalid-value",
+              I18n_Calls.Tr_Text
+                (Msgid   => "value of {0} rejected by validation",
+                 Ctxt    => "error",
+                 Params  => [1 => Var_Name],
+                 Default => To_String_Type ("value of ") & Var_Name & To_String_Type (" rejected by validation")));
+      else
+         D :=
+           Diag.Error
+             ("invalid-value", Aclida.Errors.Get_Message (Aclida.CLI.Types.Validation_Results.Get_Error (Result)));
+         Diag.Add_Note
+           (D,
+            I18n_Calls.Tr_Text
+              (Msgid   => "the value comes from the environment variable '{0}'",
+               Ctxt    => "note",
+               Params  => [1 => Var_Name],
+               Default => To_String_Type ("the value comes from the environment variable ") & Quoted (Var_Name)));
+      end if;
+      return D;
+   end Env_Validation_Error;
+
    --  The text of the argv token at Loc (the character range when set).
    function Loc_Text (Loc : Source_Loc) return String_Type is
       Whole : constant String_Type :=
@@ -4628,6 +4662,7 @@ package body Aclida.CLI.Commands.Root_Command is
          declare
             Entity   : constant Args.Argument_Access := Get_Env_Entity (Root_Cmd, I);
             Env_Name : constant String_Type := Args.Get_Env_Name (Entity);
+            Bound    : Boolean := False;
          begin
             if not Is_Env_Entity_In_Scope (Root_Cmd, I, Resolved_Cmd_Id)
               or else String_Types."=" (Env_Name, Empty_String)
@@ -4651,6 +4686,7 @@ package body Aclida.CLI.Commands.Root_Command is
                         Args.Add_Value_From_String
                           (Entity.all, (if Presence_Means then To_String_Type ("true") else To_String_Type ("false")));
                         Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                        Bound := True;
                      exception
                         when E : others =>
                            Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
@@ -4681,16 +4717,32 @@ package body Aclida.CLI.Commands.Root_Command is
                               end;
                            end loop;
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                           Bound := True;
                         end;
                      else
                         begin
                            Args.Add_Value_From_String (Entity.all, Reading.Value);
                            Args.Set_Value_Source (Entity.all, Aclida.CLI.Value_Source.Environment);
+                           Bound := True;
                         exception
                            when E : others =>
                               Diag.Append (Diags, Env_Value_Error (Entity, Env_Name, E));
                         end;
                      end if;
+                  end if;
+               end;
+            end if;
+
+            --  llr_17_env.26: a standalone entity's custom validators (and
+            --  type-level checks) run in the binding phase, once the value is
+            --  converted; a failure is reported like an option's validation
+            --  diagnostic (A48 masks a sensitive value).
+            if Bound then
+               declare
+                  V_Result : constant Aclida.CLI.Types.Validation_Result := Args.Validate (Entity);
+               begin
+                  if Aclida.CLI.Types.Validation_Results.Is_Failure (V_Result) then
+                     Diag.Append (Diags, Env_Validation_Error (Entity, Env_Name, V_Result));
                   end if;
                end;
             end if;
