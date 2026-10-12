@@ -153,7 +153,7 @@ package body Aclida_Shell_Backend_Tests is
    function Aliases (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 => +"t");
+      return [1 => +"t"];
    end Aliases;
 
    overriding
@@ -181,28 +181,28 @@ package body Aclida_Shell_Backend_Tests is
    function Version_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 => +"TOY_VERSION");
+      return [1 => +"TOY_VERSION"];
    end Version_Env_Vars;
 
    overriding
    function Edition_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 .. 0 => Empty_String);
+      return [1 .. 0 => Empty_String];
    end Edition_Env_Vars;
 
    overriding
    function Hint_Env_Vars (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 => +"TOY_HINT");
+      return [1 => +"TOY_HINT"];
    end Hint_Env_Vars;
 
    overriding
    function Shell_Name_Suffixes (Self : Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 => +"toy");
+      return [1 => +"toy"];
    end Shell_Name_Suffixes;
 
    overriding
@@ -286,7 +286,7 @@ package body Aclida_Shell_Backend_Tests is
    function Aliases (Self : Second_Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 .. 0 => Empty_String);
+      return [1 .. 0 => Empty_String];
    end Aliases;
 
    overriding
@@ -300,7 +300,7 @@ package body Aclida_Shell_Backend_Tests is
    function Aliases (Self : Aliasless_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 .. 0 => Empty_String);
+      return [1 .. 0 => Empty_String];
    end Aliases;
 
    overriding
@@ -314,7 +314,7 @@ package body Aclida_Shell_Backend_Tests is
    function Aliases (Self : Bash_Clone_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 .. 0 => Empty_String);
+      return [1 .. 0 => Empty_String];
    end Aliases;
 
    overriding
@@ -328,7 +328,7 @@ package body Aclida_Shell_Backend_Tests is
    function Aliases (Self : Alias_Clash_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 => +"PWSH");
+      return [1 => +"PWSH"];
    end Aliases;
 
    overriding
@@ -342,7 +342,7 @@ package body Aclida_Shell_Backend_Tests is
    function Aliases (Self : Unsupported_Toy_Backend) return Shells.Shell_Name_Array is
       pragma Unreferenced (Self);
    begin
-      return (1 .. 0 => Empty_String);
+      return [1 .. 0 => Empty_String];
    end Aliases;
 
    overriding
@@ -898,22 +898,22 @@ package body Aclida_Shell_Backend_Tests is
            Registry.Create_Selector (Reg, +"shell", +"Shell to generate completions for", Ari.Optional);
       begin
 
-      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"toy")), "The registered canonical name must be accepted");
-      Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"T")), "The registered alias must be accepted");
-      Assert
-        (not Is_Empty (Args.Rejection_Message (Arg.all, +"nu")),
-         "A name matching no backend must still be rejected");
+         Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"toy")), "The registered canonical name must be accepted");
+         Assert (Is_Empty (Args.Rejection_Message (Arg.all, +"T")), "The registered alias must be accepted");
+         Assert
+           (not Is_Empty (Args.Rejection_Message (Arg.all, +"nu")),
+            "A name matching no backend must still be rejected");
 
-      Info := Args.Get_Type_Info (Arg.all);
-      Assert
-        (Args.Enumeration_Value_Info_Vectors.Length (Info.Values) = 5,
-         "The selector listing must gain the registered backend");
-      for I in 1 .. Natural (Args.Enumeration_Value_Info_Vectors.Length (Info.Values)) loop
-         if To_Latin_1 (Args.Enumeration_Value_Info_Vectors.Element (Info.Values, I).Value) = "toy" then
-            Found := True;
-         end if;
-      end loop;
-      Assert (Found, "The registered backend must appear in the selector's values");
+         Info := Args.Get_Type_Info (Arg.all);
+         Assert
+           (Args.Enumeration_Value_Info_Vectors.Length (Info.Values) = 5,
+            "The selector listing must gain the registered backend");
+         for I in 1 .. Natural (Args.Enumeration_Value_Info_Vectors.Length (Info.Values)) loop
+            if To_Latin_1 (Args.Enumeration_Value_Info_Vectors.Element (Info.Values, I).Value) = "toy" then
+               Found := True;
+            end if;
+         end loop;
+         Assert (Found, "The registered backend must appear in the selector's values");
       end;
    end Test_Selector_Accepts_Registered_Backend;
 
@@ -1115,7 +1115,7 @@ package body Aclida_Shell_Backend_Tests is
       pragma Unreferenced (T);
       App   : constant Root.Root_Command_Access := Root.New_Root_Command (+"app", +"Demo");
       Kinds : constant array (1 .. 4) of Shells.Shell_Kind :=
-        (Shells.Bash, Shells.Zsh, Shells.Fish, Shells.Powershell);
+        [Shells.Bash, Shells.Zsh, Shells.Fish, Shells.Powershell];
       Acc   : String_Type := Empty_String;
    begin
       Assert (Root.Shell_Backend_Count (App) = 4, "The default registry must list exactly the four built-ins");
