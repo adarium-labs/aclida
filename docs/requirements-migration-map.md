@@ -58,10 +58,10 @@ existed. All seven are dispositioned below.
 ## Summary
 
 ```
-legacy in scope: 478  1:1 373  split 72  merged 17  disposed 16  lost 0
-statements: 711 (hlr 117, llr 594)
-status: approved=43, draft=4, implemented=664
-status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 123, Implemented -> approved: 4, Implemented -> implemented: 102, Verified -> approved: 4, Verified -> implemented: 1
+legacy in scope: 478  1:1 372  split 73  merged 17  disposed 16  lost 0
+statements: 722 (hlr 117, llr 605)
+status: approved=55, draft=4, implemented=663
+status transitions (legacy -> new): Approved -> approved: 14, Approved -> implemented: 335, Draft -> approved: 2, Draft -> draft: 3, Draft -> implemented: 123, Implemented -> approved: 16, Implemented -> implemented: 101, Verified -> approved: 4, Verified -> implemented: 1
 status undetermined (meta.status_note): 0
 violations: 0
 ```
@@ -381,7 +381,7 @@ violations: 0
 | FUNC-SHELL-006 | Implemented | Should | 1:1 | `llr_20_shell.35` | implemented |  |
 | FUNC-SHELL-007 | Implemented | Should | 1:1 | `llr_20_shell.36` | implemented |  |
 | FUNC-SHELL-008 | Implemented | Should | 1:1 | `llr_20_shell.37` | implemented |  |
-| FUNC-SHELL-009 | Implemented | Could | 1:1 | `llr_20_shell.32` | implemented |  |
+| FUNC-SHELL-009 | Implemented | Could | split | `llr_20_shell.32`, `llr_20_shell.39`, `llr_20_shell.40`, `llr_20_shell.41`, `llr_20_shell.42`, `llr_20_shell.43`, `llr_20_shell.44`, `llr_20_shell.45`, `llr_20_shell.46`, `llr_20_shell.47`, `llr_20_shell.48`, `llr_20_shell.49` | approved | split: the interface contract is one behaviour of the extensible backend architecture; the registry, its policies and the integration points are the others (llr_20_shell.39-49); split: pre-registering the built-in instances is an independent behaviour of the extensible backend architecture; split: the permanence of the built-in backends is an independent policy behaviour; split: the byte-identical built-in guarantee is an independent regression behaviour; split: the per-root registry and its registration result are an independent mechanism; split: the fail-fast collision policy over one case-insensitive namespace is an independent behaviour; split: the registration window relative to the first dispatch is an independent behaviour; split: the registry-derived dynamic listing is an independent behaviour; split: the registry-aware selector and its parse-time rejection are an independent mechanism; split: carrying the registry-derived shell names and descriptions into the IR is an independent facet; split: the backend-supplied install path and the unsupported fallback are an independent behaviour; split: the registry-driven detection order is an independent behaviour |
 | FUNC-SHELL-010 | Implemented | Should | 1:1 | `llr_20_shell.38` | implemented |  |
 | FUNC-SHELL-002 | Approved | Should | 1:1 | `llr_20_shell.1` | implemented |  |
 | FUNC-SHELL-002-A | Approved | Must | 1:1 | `llr_20_shell.2` | implemented |  |

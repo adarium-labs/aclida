@@ -1,6 +1,6 @@
 # Application-Registered Completion Shell Backends behind an Abstract Interface and a Per-Root Registry
 
-* Status: proposed
+* Status: accepted (human design gate 2026-10-12, A59)
 * Deciders: Project maintainers (Track 2 design gate for the `shell-backends` episode, decision A39)
 * Date: 2026-10-12
 * Extends: ADR-0014 (Shell Completion Architecture)
