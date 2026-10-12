@@ -42,11 +42,24 @@ standard error into the output.
 - Then the output contains `Changed roles:`
 - And the output contains `Help rendered with the per-root palette:`
 
+The custom palette must reach the rendered help, not only the labelled
+samples: under FORCE_COLOR the help block's section header is the override's
+Bright_Cyan + Bold (`96`) instead of the default bold.
+
+- When I run `sh -c "FORCE_COLOR=1 ./bin/help_styles_demo_main | cat -v | sed -n '/--- begin styled help ---/,/--- end styled help ---/p'"`
+- Then the output contains `^[[1;96mOptions:^[[0m`
+
 ## Scenario: the plain palette recipe is shown
 
 - When I run `./bin/help_styles_demo_main`
 - Then the output contains `Plain palette recipe: (others => Aclida.Style.Default_Style)`
 - And the output contains `Section_Header:         Section Header:`
+
+The plain root's rendered help must carry no escape sequence, even under
+FORCE_COLOR.
+
+- When I run `sh -c "FORCE_COLOR=1 ./bin/help_styles_demo_main | cat -v | sed -n '/--- begin plain help ---/,/--- end plain help ---/p' | grep -q -F '^[[' && echo HAS_ESCAPE || echo NO_ESCAPE"`
+- Then the output contains `NO_ESCAPE`
 
 ## Scenario: the error palette is formatted with a custom palette
 

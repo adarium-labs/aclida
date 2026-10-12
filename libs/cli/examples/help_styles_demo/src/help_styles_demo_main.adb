@@ -156,7 +156,9 @@ begin
 
       IO.New_Line;
       IO.Put_Line ("Help rendered with the per-root palette:");
+      IO.Put_Line ("--- begin styled help ---");
       IO.Put_Line (To_Latin_1 (Root.Generate_Help (App, Width => 60)));
+      IO.Put_Line ("--- end styled help ---");
    end;
 
    ---------------------------------------------------------------------------
@@ -172,9 +174,22 @@ begin
    begin
       Root.Set_Help_Styles (App, Plain);
 
+      Root.Add_Flag
+        (App,
+         Args.New_Flag
+           (Long_Name   => To_String_Type ("verbose"),
+            Short_Name  => 'v',
+            Description => To_String_Type ("Enable verbose output")));
+
       IO.Put_Line ("Section_Header:         " & Rendered (Plain.Section_Header, "Section Header:"));
       IO.Put_Line ("Error_Message:          " & Rendered (Errors.Default_Error_Styles.Error_Message, "Error: sample"));
       IO.Put_Line ("Plain palette recipe: (others => Aclida.Style.Default_Style)");
+
+      IO.New_Line;
+      IO.Put_Line ("Help rendered with the plain palette:");
+      IO.Put_Line ("--- begin plain help ---");
+      IO.Put_Line (To_Latin_1 (Root.Generate_Help (App, Width => 60)));
+      IO.Put_Line ("--- end plain help ---");
    end;
 
    ---------------------------------------------------------------------------

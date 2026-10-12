@@ -14,9 +14,11 @@
 --    * Command identity      - Get_Command_Name, Get_Command_Id, Get_Command_Path
 --    * Execution state       - Get_Phase, Has_Error, Get_Error_Message
 --    * Exit code             - Get_Exit_Code
---    * Options (level-aware) - Get_Option, Get_Local_Option, Get_Root_Option
 --    * Metadata              - Get_Metadata, Has_Metadata, Set_Metadata
 --    * Unknown params        - Unknown_Parameter_Count, Get_Unknown_Parameter
+--
+--  Option and flag values are read through the captured handles declared in
+--  Telemetry_Handlers, not through Execution_Context (ADR-0015).
 --
 --  This example demonstrates three telemetry hooks:
 --    1. On_Validation_Success - reads command name early in pipeline

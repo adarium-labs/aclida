@@ -1,26 +1,33 @@
 aggregate project Aclida_Cli_Examples is
 
-   for Project_Files use 
-   ("hello_world/hello_world.gpr",
+   --  Every example crate under libs/cli/examples.  Keep this list complete:
+   --  AGENTS.md ("Add to aggregate") and the W4 remediation (C20) both require
+   --  it, so building the aggregate never silently skips an example.
+   for Project_Files use
+     ("advanced_parsing/advanced_parsing.gpr",
+      "command-shortcuts/command_shortcuts.gpr",
+      "completion_demo/completion_demo.gpr",
+      "constrained_strings_demo/constrained_strings_demo.gpr",
+      "defaults_demo/defaults_demo.gpr",
+      "doc_producer_demo/doc_producer_demo.gpr",
+      "env_mapping/env_mapping.gpr",
       "env_vars/env_vars.gpr",
       "flags_demo/flags_demo.gpr",
-      "options_demo/options_demo.gpr",
-      "subcommands_app/subcommands_app.gpr",
-      "validation_app/validation_app.gpr",
-      "help_demo/help_demo.gpr",
       "git_like_app/git_like_app.gpr",
-      "package_manager_app/package_manager_app.gpr",
+      "hello_world/hello_world.gpr",
+      "help_demo/help_demo.gpr",
+      "help_styles_demo/help_styles_demo.gpr",
+      "hook_points/hook_points_example.gpr",
       "ls_like/ls_like.gpr",
-      "relationships_demo/relationships_demo.gpr",
-      "advanced_parsing/advanced_parsing.gpr",
+      "options_demo/options_demo.gpr",
+      "package_manager_app/package_manager_app.gpr",
       "positional_args_demo/positional_args_demo.gpr",
-      "completion_demo/completion_demo.gpr",
-      "env_mapping/env_mapping.gpr",
-      "constrained_strings_demo/constrained_strings_demo.gpr",
-       "defaults_demo/defaults_demo.gpr",
-       "help_styles_demo/help_styles_demo.gpr",
-       "value-provider-dotenv/value_provider_dotenv.gpr",
-       "command-shortcuts/command_shortcuts.gpr",
-       "doc_producer_demo/doc_producer_demo.gpr");
+      "prerequisites/prerequisites_example.gpr",
+      "relationships_demo/relationships_demo.gpr",
+      "showcase_app/showcase_app.gpr",
+      "subcommands_app/subcommands_app.gpr",
+      "telemetry_hook/telemetry_hook_example.gpr",
+      "validation_app/validation_app.gpr",
+      "value-provider-dotenv/value_provider_dotenv.gpr");
 
 end Aclida_Cli_Examples;

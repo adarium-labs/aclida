@@ -24,24 +24,6 @@ with String_Types; use String_Types;
 package Telemetry_Config is
 
    --  -----------------------------------------------------------------------
-   --  Telemetry Endpoint Settings
-   --  -----------------------------------------------------------------------
-
-   Default_Endpoint : constant String_Type := To_String_Type ("https://telemetry.example.com/v1/events");
-
-   Default_Timeout_Ms : constant Natural := 5000;
-
-   --  -----------------------------------------------------------------------
-   --  Sampling and Batching
-   --  -----------------------------------------------------------------------
-
-   Default_Sample_Rate_Percent : constant Natural := 100;
-   --  100 % = all events emitted.  Reduce to throttle volume.
-
-   Default_Max_Batch_Size : constant Natural := 50;
-   --  Maximum events buffered before flush.
-
-   --  -----------------------------------------------------------------------
    --  Event Naming
    --  -----------------------------------------------------------------------
 

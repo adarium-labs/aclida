@@ -104,9 +104,19 @@ begin
       SC.Append (Exp_Radd, To_String_Type ("remote"));
       SC.Append (Exp_Radd, To_String_Type ("add"));
       SC.Add (Shortcut_App.Provider, To_String_Type ("radd"), Exp_Radd, Add_Result);
+      if SC.Is_Failure (Add_Result) then
+         Put_Line (Standard_Error, "Shortcut registration failed for 'radd'");
+         Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+         return;
+      end if;
 
       SC.Append (Exp_St, To_String_Type ("status"));
       SC.Add (Shortcut_App.Provider, To_String_Type ("st"), Exp_St, Add_Result);
+      if SC.Is_Failure (Add_Result) then
+         Put_Line (Standard_Error, "Shortcut registration failed for 'st'");
+         Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+         return;
+      end if;
    end;
 
    --  Register the provider on Root.  @relation(FUNC-SHELL-011-B)

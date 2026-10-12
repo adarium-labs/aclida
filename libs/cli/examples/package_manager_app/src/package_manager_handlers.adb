@@ -79,17 +79,11 @@ package body Package_Manager_Handlers is
    end Handle_Root;
 
    procedure Handle_Install (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
       Verbose : constant Boolean := Verbose_Flag.Is_Set;
       Quiet   : constant Boolean := Quiet_Flag.Is_Set;
       Dev     : constant Boolean := Install_Dev_Flag.Is_Set;
    begin
-      if not Strings.Has_Value (Install_Package_Arg) then
-         IO.Put_Line ("error: missing package name");
-         IO.Put_Line ("usage: pkg install <package> [--version X.Y.Z]");
-         Ctx.Set_Exit_Code (Context, 1);
-         return;
-      end if;
-
       declare
          Pkg_Name : constant String := To_Latin_1 (Strings.Get_Value (Install_Package_Arg));
       begin
@@ -111,14 +105,8 @@ package body Package_Manager_Handlers is
    end Handle_Install;
 
    procedure Handle_Remove (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
    begin
-      if not Strings.Has_Value (Remove_Package_Arg) then
-         IO.Put_Line ("error: missing package name");
-         IO.Put_Line ("usage: pkg remove <package>");
-         Ctx.Set_Exit_Code (Context, 1);
-         return;
-      end if;
-
       declare
          Pkg_Name : constant String := To_Latin_1 (Strings.Get_Value (Remove_Package_Arg));
       begin
@@ -128,16 +116,10 @@ package body Package_Manager_Handlers is
    end Handle_Remove;
 
    procedure Handle_Search (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
       Quiet : constant Boolean := Quiet_Flag.Is_Set;
       Json  : constant Boolean := Json_Flag.Is_Set;
    begin
-      if not Strings.Has_Value (Search_Query_Arg) then
-         IO.Put_Line ("error: missing search query");
-         IO.Put_Line ("usage: pkg search <query> [--limit N]");
-         Ctx.Set_Exit_Code (Context, 1);
-         return;
-      end if;
-
       declare
          Query : constant String := To_Latin_1 (Strings.Get_Value (Search_Query_Arg));
          Limit : constant Result_Limit :=
@@ -233,13 +215,6 @@ package body Package_Manager_Handlers is
    procedure Handle_Info (Context : in out Ctx.Execution_Context) is
       Json : constant Boolean := Json_Flag.Is_Set;
    begin
-      if not Strings.Has_Value (Info_Package_Arg) then
-         IO.Put_Line ("error: missing package name");
-         IO.Put_Line ("usage: pkg info <package>");
-         Ctx.Set_Exit_Code (Context, 1);
-         return;
-      end if;
-
       declare
          Pkg_Name : constant String := To_Latin_1 (Strings.Get_Value (Info_Package_Arg));
       begin
