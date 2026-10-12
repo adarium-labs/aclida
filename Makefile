@@ -83,11 +83,12 @@ ALL_TEST_CRATES := $(TEST_CRATES) libs/common/tests libs/aclida_terminal/tests
 STRING_TYPE ?= standard
 
 .PHONY: help doctor build test e2e prove format clean check-workflow \
-        generate-config build-tracer tracer-update test-tracer code-inventory test-inventory inventories \
+        generate-config build-tracer check-tracer-solution tracer-update test-tracer code-inventory test-inventory inventories \
         validate-reqs-corpus validate-reqs migration-check trace-check trace-check-code \
         trace-check-proof trace trace-report requirements-doc \
         prove-report report report-pdf report-gate-coverage signoff test-reqs-engine test-report-engine check-python \
-        coverage-rts coverage-test coverage-report-xml all-coverage check-coverage
+        coverage-rts coverage-test coverage-report-xml all-coverage check-coverage \
+        coverage-baseline-update
 
 # ----------------------------------------------------------------------------
 ##@ General
@@ -215,14 +216,18 @@ check-python: ## Lint, type-check and format-check the engines
 ##@ Code inventory (engine/ada_tracer)
 # ----------------------------------------------------------------------------
 
-# `alr build` reuses the committed solution in alire/alire.lock, so the same
-# revision always builds against the same Libadalang/GNAT solution. `alr build`
-# never re-solves; `make tracer-update` is the deliberate re-solve. The first
-# build compiles Libadalang (about ten minutes).
-build-tracer: ## Build the Libadalang tracer against the committed lockfile
+# The tracer has no committed lockfile: a lock records one host's binary origins
+# and is not portable. `alire.toml` pins the whole solution exactly and
+# `check-tracer-solution` fails when a fresh solve drifts from those pins, so
+# `alr build` always resolves the validated versions. The first build compiles
+# Libadalang (about ten minutes).
+build-tracer: check-tracer-solution ## Build the Libadalang tracer against the pinned solution
 	cd "$(TRACER_DIR)" && $(ALR) build
 
-tracer-update: ## Re-solve the tracer lockfile (deliberate; not on any gate path)
+check-tracer-solution: ## Fail when the solved tracer solution drifts from the alire.toml pins
+	python3 tools/check_tracer_solution.py --tracer-dir "$(TRACER_DIR)"
+
+tracer-update: ## Re-solve the tracer (deliberate; not on any gate path; update the pins after)
 	cd "$(TRACER_DIR)" && $(ALR) update
 
 test-tracer: build-tracer ## Run the tracer end-to-end fixture test
@@ -369,14 +374,24 @@ coverage-report-xml: ## gnatcov XML report over the traces of coverage-test (wha
 all-coverage: coverage-test ## Instrument, build and run the suites, then write the XML report
 	$(MAKE) coverage-report-xml
 
-# The gate of the `coverage` workflow task, over the XML of the last
-# all-coverage run. The repository-wide count is not one feature's to close:
-# COVERAGE_FILES (source base names) narrows the gate to the feature's files.
+# The gate of the `coverage` workflow task and of the report. Feature-scoped
+# (COVERAGE_FILES) it fails on non-exempted violations in the feature's files;
+# unrestricted it checks complete evidence and the committed ratchet: the
+# overall fully-covered percentage must not drop and no file's non-exempted
+# violation count may grow. The 95% goal stays a target (ratchet-enforced).
 COVERAGE_FILES ?=
-check-coverage: ## Fail on non-exempted coverage violations (COVERAGE_FILES=<base names> narrows the scope)
+COVERAGE_BASELINE := tools/coverage_baseline.json
+check-coverage: ## Fail on non-exempted violations (scoped) or a ratchet regression (unrestricted)
 	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" \
+	    --baseline "$(COVERAGE_BASELINE)" \
 	    $(foreach root,$(COVERAGE_LIB_ROOTS),--library-root "$(root)") \
 	    $(if $(COVERAGE_FILES),--files $(COVERAGE_FILES))
+
+coverage-baseline-update: ## Refresh tools/coverage_baseline.json (improvements only; RESET=1 to reset)
+	$(UVRP) python tools/check_coverage.py --xml-dir "$(COVERAGE_XML)" \
+	    --baseline "$(COVERAGE_BASELINE)" --update-baseline \
+	    $(if $(RESET),--allow-regressions) \
+	    $(foreach root,$(COVERAGE_LIB_ROOTS),--library-root "$(root)")
 
 # ----------------------------------------------------------------------------
 ##@ Verification report (engine/report)
