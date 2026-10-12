@@ -51,11 +51,28 @@ the Track 1 gate decisions (questions.md). Status per line:
   changes: gnatcov-instrumented SPARK RM 7.7 early-call error, fixed by a pure
   reorder) merged W2-INT4 `573039b`; `gmake report` now part of the integration
   gate (exit 0, stmt+mcdc 80.3 % full). Integration head `f0f3743`.
-- [ ] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — in-progress (A25: census + slices; review workspace `track2-w3-review` off `f0f3743`). Carried in:
-  W3-P1 (vacuous `Assert (True)` evidence citing llr_9_val.16/.17), test-crate
-  `-gnatyc` style warnings, the A7 lesson (the test-generation `-gnatc` oracle
-  cannot catch elaboration-time defects — audit for runtime-only test defects)
-- [ ] W4 — build system, scripts, examples, CI, style-root — blocked on W3 merge
+- [x] W3 — test quality audit (cli/tests + TAG-GAP/inherited census) — DONE 2026-10-12.
+  Census + slices (A25) → W3-RA…RG remediation + re-reviews; code defects fixed by human
+  decision (Last_Wins validation, validation result channel A34, provider name, With_Help_Hint
+  deleted, config retired → config-v2 feature ADR-0037, A50 llr_16_i18n.7); R2 re-tagging
+  (A35-A41; groups A-H, R2-T/T2/T3 real tests; A44 Arity empty split; A43/A52/A53 test rules);
+  ENV-FIX (A46/A48/A49/A54-A57: env help placeholder / reserved category + public API /
+  sensitive masking incl. new llr_17_env.34, generic validator message, standalone env
+  validators). Integration head `0a66e1f` (reports CFG2-INT, R2-INT, R2cH-INT, ENVFIX-INT):
+  full gate green — cli 2163 ×5 backends, e2e 136 ×2 TERM, `gmake report` 81.45 % stmt+mcdc,
+  flow 300 unique (KI-039 unchanged); trace-check: only llr_20_shell.32 (A39 feature).
+  Carried out of W3: test-crate `-gnatyc` style warnings → W4; weak tests reported by the R2c
+  workers (duplicate `or else`, near-unfalsifiable non-empty asserts, env factory `/= null`,
+  i18n goldens not varying the seam, duplicate topics-title tests, Test_Set_Per_Command_Mode,
+  P3 flag help status wording A57) → a later test-quality batch; requirement gap: `--help`
+  wins over required/repeat validation (no test-verified LLR); RRA3-F1, RRG-F1, W-RS3 on
+  llr_1_cmd.17 (carried P2).
+- [ ] A39 — feature: application-registered shell backends (llr_20_shell.32) — architecture →
+  ADR → human design gate → llr → plan → ads → tests → example → implementation → prove →
+  validate → review → merge — next
+- [ ] W4 — build system, scripts, examples, CI, style-root — unblocked (W3 merged). Add: Alire
+  "unexpected error" / tracer races between concurrent worktree builds; Serena Ada language
+  server not initialising in Pi agents (session_id error); test-crate `-gnatyc` warnings
 - [ ] W5 — docs: guide rewrite (getting-started, reference, validation how-to) — blocked on W4 merge
 - [ ] final — consolidated report + STATUS/CHANGELOG refresh, human merge gate — blocked on W5
 
@@ -66,8 +83,7 @@ Pre-loaded remediation batch (parallel with W1, does not wait for findings):
   78 EX_CONFIG under sysexits, 4 plain; reserved 2/3/4/64/78), integrated
 - [x] R1 — silent hook errors: the hook Error message is printed —
   oracle-passed (same line as R0), integrated
-- [ ] R2 — broad --@covers re-tagging (469 TAG-GAP, 975 inherited → suite
-  banners reviewed) — after W3 (needs its census) — todo
+- [x] R2 — broad --@covers re-tagging — DONE, integrated (see W3 entry)
 
 ## Per-wave loop
 
