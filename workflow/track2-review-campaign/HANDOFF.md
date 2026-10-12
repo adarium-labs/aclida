@@ -367,3 +367,7 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   648d2cf + umwi b7b0e10, then RA swaps to plain pins (follow-up for 8ee2bc27).
 - A39: plan ebe32b8 (P6: selector rejection reuses the existing Constraint_Error conversion
   channel = pre-existing debt X3/Track 3 — raise at the ads checkpoint); ads worker ae211632.
+- W4-RA Terra re-review: DO NOT SHIP, single P1 (checkout-siblings.sh:66 applies the anystring
+  patch fallback without verifying the expected tree hash ce3ad09…). Resolved by A65: once the
+  human publishes anystring 648d2cf and umwi b7b0e10, RA drops the patch / PR-ref and pins plain
+  commits; that swap gets a fresh Terra re-review. WAITING on the human's publication.
