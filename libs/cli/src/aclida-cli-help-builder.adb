@@ -276,28 +276,32 @@ is
    --  then a stable insertion sort of the rest by (Display_Priority,
    --  Title).  Equivalent to the old Insert_Sorted_Group order; no list is
    --  returned by value (llr_12_help.29).
-   procedure Sort_Groups_In_Place (Groups : aliased in out Group_List) is
+   procedure Sort_Groups_In_Place (Groups : aliased in out Group_List; Pin_First : Boolean := False) is
       Count         : constant Natural := Natural (Group_Vectors.Length (Groups));
+      --  A pinned first group (the reserved option-bound env category,
+      --  llr_17_env.22) stays at index 1; the uncategorised-first rule then
+      --  applies from index 2.
+      Base          : constant Positive := (if Pin_First then 2 else 1);
       Uncategorized : Natural := 0;
       First         : Positive;
    begin
-      for I in 1 .. Count loop
+      for I in Base .. Count loop
          if Length (Group_Vectors.Constant_Reference (Groups, I).Title) = 0 then
             Uncategorized := I;
             exit;
          end if;
       end loop;
 
-      --  Move the uncategorised group to index 1 with successive swaps,
+      --  Move the uncategorised group to the base index with successive swaps,
       --  preserving the relative order of the others.
-      if Uncategorized > 1 then
-         for J in reverse 2 .. Uncategorized loop
+      if Uncategorized > Base then
+         for J in reverse Base + 1 .. Uncategorized loop
             Group_Vectors.Swap (Groups, J - 1, J);
          end loop;
       end if;
 
-      First := (if Uncategorized /= 0 then 2 else 1);
-      for I in 2 .. Count loop
+      First := Base + (if Uncategorized /= 0 then 1 else 0);
+      for I in Base + 1 .. Count loop
          declare
             J : Natural := I;
          begin
@@ -444,6 +448,33 @@ is
       end if;
    end Build_Left_Column;
 
+   --  The type word of an entity's placeholder for the Environment variables
+   --  section: the upper-case image of its Value_Type_Kind, matching the
+   --  vocabulary of the registry dump (llr_17_env.21).
+   function Env_Type_Label (Kind : Args.Value_Type_Kind) return String_Type
+   is (case Kind is
+         when Args.Kind_Integer                              => To_String_Type ("INTEGER"),
+         when Args.Kind_Modular                              => To_String_Type ("MODULAR"),
+         when Args.Kind_Float                                => To_String_Type ("FLOAT"),
+         when Args.Kind_Fixed_Point                          => To_String_Type ("FIXED_POINT"),
+         when Args.Kind_Enumeration                          => To_String_Type ("ENUMERATION"),
+         when Args.Kind_Text                                 => To_String_Type ("STRING"),
+         when Args.Kind_Boolean | Args.Kind_Boolean_Presence => To_String_Type ("BOOLEAN"),
+         when Args.Kind_Untyped | Args.Kind_Flag             => To_String_Type ("VALUE"));
+
+   --  The Environment variables section's left column: the variable name
+   --  followed by its placeholder -- '<NAME>' for a required entity, '[TYPE]'
+   --  for an optional one (llr_17_env.21).
+   function Build_Env_Left_Column (Arg : Args.Argument_Access; Name : String_Type) return String_Type is
+   begin
+      if Args.Is_Required (Arg) then
+         return Name & To_String_Type (" <") & Name & To_String_Type (">");
+      else
+         return
+           Name & To_String_Type (" [") & Env_Type_Label (Args.Get_Type_Info (Arg.all).Kind) & To_String_Type ("]");
+      end if;
+   end Build_Env_Left_Column;
+
    --  Build and populate the annotation list for one option/flag entry.
    --  Order: Arity, Repeatable, Delimiters, Default, Allowed, Env,
    --  Deprecated (§4.2.1 canonical order, FUNC-HELP-021).
@@ -511,9 +542,10 @@ is
       --     the declared default, else the display-only hint
       --     (FUNC-HELP-020).  A counter (Repeatable flag) has no meaningful
       --     default (FUNC-HELP-017).
-      if not Args.Is_Flag (Arg)
-        or else not (Args.Has_Default_Value_Hidden (Arg)
-                     or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable)
+      if (not Args.Is_Flag (Arg)
+          or else not (Args.Has_Default_Value_Hidden (Arg)
+                       or else Args.Effective_Occurrences (Arg, Default_Policy) = Occ.Repeatable))
+        and then not (Args.Is_Sensitive (Arg) and then Arg.all in Args.Environment_Variable'Class)
       then
          declare
             Def_S : constant String_Type := Args.Get_Default_Display (Arg);
@@ -1222,9 +1254,13 @@ is
                return;
             end if;
             declare
-               N_Custom   : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
-               N_Entities : constant Natural := Root.Get_Env_Entity_Count (Root_Cmd);
-               Env_Prefix : constant String_Type := Root.Get_Env_Prefix (Root_Cmd);
+               N_Custom     : constant Natural := Root.Get_Custom_Arg_Count (Root_Cmd, Cmd_Id);
+               N_Entities   : constant Natural := Root.Get_Env_Entity_Count (Root_Cmd);
+               Env_Prefix   : constant String_Type := Root.Get_Env_Prefix (Root_Cmd);
+               --  Whether pass 1 created the reserved option-bound category:
+               --  when it exists it is the first group and stays first
+               --  (llr_17_env.22).
+               Has_Reserved : Boolean := False;
             begin
                --  Pass 1: CLI args/options that carry an explicit or derivable env name.
                --  Only shown when Show_Option_Env_In_Env_Section is enabled — these
@@ -1248,7 +1284,7 @@ is
                            declare
                               E : Definition_Entry;
                            begin
-                              E.Left_Column := Effective;
+                              E.Left_Column := Build_Env_Left_Column (A, Effective);
                               --  Identifier-like: "--" + flag name is NOT
                               --  translatable (tech-spec §3.2 / §4.6.J).
                               E.Right_Column := To_String_Type ("--") & Args.Get_Long_Name (A);
@@ -1267,6 +1303,7 @@ is
                      end;
                   end loop;
                end if;
+               Has_Reserved := Natural (Group_Vectors.Length (Sec.Content.Groups)) > 0;
 
                --  Pass 2: Standalone env entities registered via
                --  Add_Environment_Variable that are in scope on this
@@ -1309,7 +1346,7 @@ is
                               E           : Definition_Entry;
                            begin
                               if not Args.Is_Hidden (A) then
-                                 E.Left_Column := Args.Get_Env_Name (A);
+                                 E.Left_Column := Build_Env_Left_Column (A, Args.Get_Env_Name (A));
                                  --  §4.6.J: env-var descriptions (app-text).
                                  E.Right_Column := I18n_Calls.Tr (Args.Get_Description (A), "app-text");
                                  E.Is_Hidden := False;
@@ -1328,7 +1365,7 @@ is
                   return;
                end if;
 
-               Sort_Groups_In_Place (Sec.Content.Groups);
+               Sort_Groups_In_Place (Sec.Content.Groups, Pin_First => Has_Reserved);
                Sec.Title := I18n_Calls.Tr (To_String_Type ("Environment variables:"), "section-title");
             end;
 
