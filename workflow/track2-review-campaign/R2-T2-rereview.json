@@ -1,0 +1,90 @@
+{
+  "verdict": "DO NOT SHIP",
+  "fixed": [
+    {
+      "finding": "llr_17_env.1: no CLI-token rejection and no handler-time captured-handle read",
+      "fixed": true,
+      "note": "Test_Standalone_Entity_Dedicated_And_Bound now rejects --ACLIDA_R2T2_ONE=5555, proves a bare 5555 binds the added positional while ENV_ONE remains Environment/9090, and has the command handler read Is_Set/Get_Value/Get_Value_Source through the captured handle. It catches making the standalone entity token-matchable, accepting CLI precedence, or making the handle unavailable in the handler. The --@covers llr_17_env.1 tag is precise; Statement_Coverage_Test.Tear_Down restores the environment."
+    },
+    {
+      "finding": "llr_17_env.5: Set_Allow_Empty_Env was not exercised",
+      "fixed": true,
+      "note": "Test_Empty_Env_Unset_Or_Allow_Empty calls Args.Set_Allow_Empty_Env (By_Set.all, True), and asserts present/Environment/Has_Value/empty-string results, alongside the factory form and the default-Unset cases. It catches a setter that does not set the flag or a binding path that ignores it. The llr_17_env.5 tag is precise and Tear_Down restores all fixture variables."
+    },
+    {
+      "finding": "llr_17_env.23: masking was checked on only one path",
+      "fixed": false,
+      "note": "The added scalar, variadic, option-conversion, constraint, dump, and public-constructor probes materially broaden raw-value checks, and Tear_Down restores their environment variables. However the newly found option-bound validation path leaks the raw value, and several added routines do not assert the statement's required variable name and rejection reason. Thus the universal --@covers llr_17_env.23 claim remains dishonest even though the original single-path gap was addressed."
+    }
+  ],
+  "new_routines": [
+    {
+      "routine": "Test_Sensitive_Variadic_Env_Masks_Value (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1843)",
+      "honest": false,
+      "mutation_caught": "Catches disclosure of the failing variadic element or loss of the environment-variable name, but not removal/garbling of the rejection reason; its llr_17_env.23 tag claims more than it asserts. Tear_Down restores the variable."
+    },
+    {
+      "routine": "Test_Sensitive_Option_Env_Masks_Value (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1869)",
+      "honest": false,
+      "mutation_caught": "Catches raw-value disclosure in option-bound conversion and loss of the source-variable name, but never asserts a rejection reason. It therefore does not fully establish llr_17_env.23, and also misses the later validator diagnostic path. Tear_Down restores the variable."
+    },
+    {
+      "routine": "Test_Sensitive_Env_Constraint_Masks_Value (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1899)",
+      "honest": false,
+      "mutation_caught": "Catches a constraint diagnostic that embeds SECRET_OK, but asserts neither the sensitive variable name nor a rejection reason. The test itself documents that standalone entities are absent from Custom_Args and cannot be named by this diagnostic, which contradicts the full llr_17_env.23 claim. Tear_Down restores both variables."
+    },
+    {
+      "routine": "Test_Sensitive_Env_Dump_Masks_Value (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1926)",
+      "honest": false,
+      "mutation_caught": "Catches the registry serializer starting to emit a bound sensitive value. This is useful surface evidence, but a registry dump is not an error message, diagnostic, or logger entry named by llr_17_env.23; the tag is over-broad. Tear_Down restores the variable."
+    },
+    {
+      "routine": "Test_Sensitive_Env_Error_Constructor_Redacts (libs/cli/tests/src/aclida_typed_env_vars_tests.adb:1954)",
+      "honest": false,
+      "mutation_caught": "Catches Invalid_Env_Value_Error exposing its sensitive Value or omitting its environment name. It does not assert the rejection reason (for example, Expected_Type), so it is insufficient for the complete llr_17_env.23 tag. It sets no environment variable; case Tear_Down remains sufficient."
+    }
+  ],
+  "paths_complete": {
+    "ok": false,
+    "missing": [
+      "The option-bound environment validation diagnostic at libs/cli/src/aclida-cli-commands-root_command.adb:6546-6558: after environment binding, the Custom_Args validation loop emits the validator's message verbatim and Point_At_Argument only adds the environment source note. This is distinct from the option-bound conversion Env_Value_Error path at 4773.",
+      "For standalone entities, validator failure is not an additional exercised surface because Add_Environment_Variable stores them only in Env_Entities (1167-1181), while the only per-argument Validate loop iterates Custom_Args (6340-6561). That absence is itself the standalone-validator code defect below."
+    ]
+  },
+  "defect_validator_leak": {
+    "confirmed": true,
+    "clause": "llr_17_env.23: \"While an environment-variable entity is marked sensitive via Set_Sensitive, the framework shall omit its raw value from every error message, diagnostic and log entry — including the diagnostic of a binding-phase conversion or validation error — while still naming the variable and stating the rejection reason.\"",
+    "source_of_raw_value": "The raw text in error: value '<raw>' is rejected originates in the user validator's Validation_Failure message: Root_Command takes Aclida.Errors.Get_Message of the validator result verbatim at 6551-6554. Framework formatting does not interpolate the value there; it fails by publishing that unredacted user-provided message. Point_At_Argument adds only the environment-variable source note at 6556.",
+    "fix_scope": "Root_Command's invalid-value validation path must apply sensitive-value redaction when the value source is an environment variable (or reject/sanitize value-bearing validator text for sensitive arguments) while retaining the environment-name attribution and a safe rejection reason. Keep the proposed failing option-bound regression test."
+  },
+  "defect_standalone_validators": {
+    "is_defect": true,
+    "clause_or_none": "llr_17_env.26 requires Bind_Env_Entities to invoke Add_Value_From_String \"to convert and validate the value through the same constrained-type pipeline as a CLI-bound value — its range constraints, bounds checks and custom validators\"; it also requires \"reporting every conversion, validation or arity failure as a diagnostic in the binding phase\". llr_9_val.22 separately says a standalone environment entity is a valid typed-rule member and such rules run before the handler. No llr_5_* clause found adds a different standalone-custom-validator obligation.",
+    "evidence": "Add_Environment_Variable appends only Root.Env_Entities (root_command.adb:1167-1181), not Root.Custom_Args. Bind_Env_Entities (4563-4641) converts but never calls Args.Validate. The sole ordinary custom-validator loop is over Root_Cmd.Custom_Args at 6340-6561, so it cannot visit a standalone entity. The constrained Environment_Variable implementations do have Validate overrides that invoke Apply_Validators_Env, but they are unreachable in a normal standalone run.",
+    "fix_scope": "Run Args.Validate for every in-scope standalone environment entity after binding/default application and before handler invocation, convert failures into Env_Value_Error-style redacted diagnostics with the env name, and add standalone custom-validator success/failure tests (including a sensitive failure)."
+  },
+  "findings": [
+    {
+      "severity": "MAJOR",
+      "file": "libs/cli/tests/src/aclida_typed_env_vars_tests.adb",
+      "line": 1815,
+      "summary": "llr_17_env.23 remains over-tagged after the follow-up tests.",
+      "evidence": "The constraint routine at 1899 asserts only raw-value absence even though llr_17_env.23 also requires the variable name and rejection reason; the variadic and option-conversion routines likewise omit the reason assertion. The dump routine is not one of the statement's error/diagnostic/log categories. The untested option-bound validator route leaks the raw value."
+    },
+    {
+      "severity": "MAJOR",
+      "file": "libs/cli/src/aclida-cli-commands-root_command.adb",
+      "line": 6551,
+      "summary": "A sensitive option-bound environment value leaks when a custom validator includes the typed value in its failure text.",
+      "evidence": "The validation loop creates invalid-value from Get_Message(V_Result) verbatim at 6551-6554, with no Args.Is_Sensitive check; Point_At_Argument at 6556 adds the environment note only. For a String option, the validator receives the raw environment string, so value '<raw>' is rejected reaches stderr, violating llr_17_env.23."
+    },
+    {
+      "severity": "MAJOR",
+      "file": "libs/cli/src/aclida-cli-commands-root_command.adb",
+      "line": 6340,
+      "summary": "Custom validators never run for standalone Environment_Variable entities.",
+      "evidence": "Standalone registration appends Env_Entities only (1167-1181); the sole Validate loop iterates Custom_Args (6340-6561), and Bind_Env_Entities (4563-4641) does not call Validate. This violates llr_17_env.26's explicit custom-validator and binding-phase-validation clause."
+    }
+  ],
+  "summary": "DO NOT SHIP (tests only). The .1 and .5 repairs are substantive, non-vacuous, precisely tagged, and isolated by Tear_Down. The .23 repair improves conversion-path coverage but cannot honestly close the universal statement: its added probes omit required assertions, a sensitive option-bound validator diagnostic leaks, and standalone entity validators do not run despite llr_17_env.26. Serena find_referencing_symbols was run for Arguments.Is_Sensitive and Root_Command diagnostic builders; the Ada server returned no references, so the source-level sensitivity/diagnostic audit was used to enumerate the actual call sites."
+}

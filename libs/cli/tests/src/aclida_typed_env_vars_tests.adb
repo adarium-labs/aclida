@@ -20,20 +20,29 @@ with Aclida.CLI.Arity;
 with Aclida.CLI.Types;
 with Aclida.CLI.Value_Source;
 with Aclida.CLI.Commands.Root_Command;
+with Aclida.CLI.Context;
+with Aclida.CLI.Errors;
+with Aclida.CLI.Execution;
 with Aclida_Integration_Support;
+with Aclida_Occurrence_Test_Support;
 with Aclida.CLI.Types.Constrained.Integers;
 with Aclida.CLI.Types.Constrained.Enumerations;
 with Aclida.CLI.Types.Constrained.Booleans;
 with Aclida.CLI.Types.Constrained.Floats;
 with Aclida.CLI.Types.Constrained.Fixed_Point;
 with Aclida.CLI.Types.Constrained.Modular;
+with Aclida.CLI.Validation.Typed_Relationships;
 
 package body Aclida_Typed_Env_Vars_Tests is
 
    package Args renames Aclida.CLI.Arguments;
    package RC renames Aclida.CLI.Commands.Root_Command;
+   package Ctx renames Aclida.CLI.Context;
+   package Errs renames Aclida.CLI.Errors;
    package VS renames Aclida.CLI.Value_Source;
    package Booleans renames Aclida.CLI.Types.Constrained.Booleans;
+   package TR renames Aclida.CLI.Validation.Typed_Relationships;
+   package Str_Args renames Aclida_Occurrence_Test_Support.String_Args;
 
    function "+" (S : String) return String_Type renames To_String_Type;
 
@@ -1437,6 +1446,588 @@ package body Aclida_Typed_Env_Vars_Tests is
           AUnit.Format ("Sensitive env raw value is not logged (FUNC-ENV-011)")));
    end Register_Tests;
 
+   ---------------------------------------------------------------------------
+   --  Test Case 12: Statement_Coverage_Test (FUNC-ENV-001/004/005/008/011)
+   --
+   --  Real tests for the standalone env-var statements R2c-G left uncovered:
+   --  the dedicated entity contract (llr_17_env.1), Empty-versus-Unset and
+   --  Allow_Empty_Env (llr_17_env.5), the Boolean no-false-from-absence rule
+   --  (llr_17_env.6), mandatory-if rules through Typed_Rules (llr_17_env.9),
+   --  the non-sensitive binding diagnostic (llr_17_env.14) and the sensitive
+   --  masking of that diagnostic (llr_17_env.23), plus the help-section
+   --  contract probes (llr_17_env.21/.22/.24).
+   ---------------------------------------------------------------------------
+
+   ENV_ONE          : constant String := "ACLIDA_R2T2_ONE";
+   ENV_EMPTY_PLAIN  : constant String := "ACLIDA_R2T2_EMPTY_PLAIN";
+   ENV_EMPTY_DEF    : constant String := "ACLIDA_R2T2_EMPTY_DEF";
+   ENV_BOOL_PLAIN   : constant String := "ACLIDA_R2T2_BOOL_PLAIN";
+   ENV_BOOL_DEF     : constant String := "ACLIDA_R2T2_BOOL_DEF";
+   ENV_BOOL_EMPTY   : constant String := "ACLIDA_R2T2_BOOL_EMPTY";
+   ENV_BOOL_EMPTY_D : constant String := "ACLIDA_R2T2_BOOL_EMPTY_D";
+   ENV_RULE_SRC     : constant String := "ACLIDA_R2T2_RULE_SRC";
+   ENV_RULE_TGT     : constant String := "ACLIDA_R2T2_RULE_TGT";
+   ENV_DIAG         : constant String := "ACLIDA_R2T2_DIAG";
+   ENV_SENS_DIAG    : constant String := "ACLIDA_R2T2_SENS_DIAG";
+   RAW_BAD          : constant String := "ACLIDA_R2T2_NOT_A_NUMBER";
+   ENV_ALLOW_SETTER : constant String := "ACLIDA_R2T2_ALLOW_SETTER";
+   ENV_ALLOW_FACT   : constant String := "ACLIDA_R2T2_ALLOW_FACTORY";
+   ENV_SENS_VAR     : constant String := "ACLIDA_R2T2_SENS_VAR";
+   ENV_SENS_OPT     : constant String := "ACLIDA_R2T2_SENS_OPT";
+   ENV_SENS_CON     : constant String := "ACLIDA_R2T2_SENS_CON";
+   ENV_SENS_CON2    : constant String := "ACLIDA_R2T2_SENS_CON2";
+   ENV_SENS_DUMP    : constant String := "ACLIDA_R2T2_SENS_DUMP";
+   SECRET_OK        : constant String := "54321";
+   SECRET_BAD       : constant String := "ACLIDA_R2T2_SECRET_BAD";
+
+   --  Library-level spy: the command handler records what it reads from the
+   --  standalone env entity through the captured handle during Run.
+   Handler_Calls  : Natural := 0;
+   Handler_Entity : Args.Nullable_Argument_Access := null;
+   Handler_Set    : Boolean := False;
+   Handler_Value  : Test_Port := Test_Port'First;
+   Handler_Source : VS.Value_Source := VS.Unset;
+
+   procedure Captured_Handle_Handler (Context : in out Ctx.Execution_Context) is
+      pragma Unreferenced (Context);
+   begin
+      Handler_Calls := Handler_Calls + 1;
+      if Handler_Entity /= null then
+         Handler_Set := Args.Is_Set (Args.Argument_Access (Handler_Entity));
+         Handler_Value := Port_Ints.Get_Value (Args.Argument_Access (Handler_Entity));
+         Handler_Source := Args.Get_Value_Source (Args.Argument_Access (Handler_Entity));
+      end if;
+   end Captured_Handle_Handler;
+
+   type Statement_Coverage_Test is new AUnit.Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Statement_Coverage_Test) return AUnit.Message_String;
+   overriding
+   procedure Register_Tests (T : in out Statement_Coverage_Test);
+   overriding
+   procedure Set_Up (T : in out Statement_Coverage_Test);
+   overriding
+   procedure Tear_Down (T : in out Statement_Coverage_Test);
+
+   procedure Test_Standalone_Entity_Dedicated_And_Bound (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Empty_Env_Unset_Or_Allow_Empty (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Boolean_Absence_Never_Environment_False (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Mandatory_If_Rule_Over_Env_Entities (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Non_Sensitive_Env_Error_Details (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Env_Error_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Variadic_Env_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Option_Env_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Env_Constraint_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Env_Dump_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Env_Error_Constructor_Redacts (T : in out AUnit.Test_Cases.Test_Case'Class);
+
+   overriding
+   function Name (T : Statement_Coverage_Test) return AUnit.Message_String is
+      pragma Unreferenced (T);
+   begin
+      return AUnit.Format ("Standalone env-var statement coverage (FUNC-ENV-001/004/005/008/011)");
+   end Name;
+
+   overriding
+   procedure Set_Up (T : in out Statement_Coverage_Test) is
+      pragma Unreferenced (T);
+   begin
+      Aclida_Integration_Support.Restore_Env;
+   end Set_Up;
+
+   overriding
+   procedure Tear_Down (T : in out Statement_Coverage_Test) is
+      pragma Unreferenced (T);
+   begin
+      Aclida_Integration_Support.Restore_Env;
+   end Tear_Down;
+
+   --  llr_17_env.1: a standalone entity is a dedicated Environment_Variable,
+   --  never a CLI argument/option/flag, resolved in the binding phase from
+   --  the environment or its declared default and rendered in the dedicated
+   --  help section.
+   procedure Test_Standalone_Entity_Dedicated_And_Bound (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.1
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access :=
+        RC.New_Root_Command (Name => +"app", Handler => Captured_Handle_Handler'Access);
+      Extra  : constant Args.Argument_Access :=
+        Str_Args.Create_Argument
+          (Name => +"extra", Description => +"positional", Arity_In => Args.Optional_Single_Arity);
+      Entity : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_ONE, Description => +"Standalone port", Default => 8_080);
+   begin
+      RC.Add_Environment_Variable (App, Entity);
+      RC.Add_Argument (App, Extra);
+      RC.Set_Env_Section_In_Help (App, True);
+
+      Assert
+        (Entity.all in Args.Environment_Variable'Class, "llr_17_env.1: the entity SHALL be an Environment_Variable");
+      Assert (not Args.Is_Option (Entity), "llr_17_env.1: a standalone entity SHALL NOT be an option");
+      Assert (not Args.Is_Flag (Entity), "llr_17_env.1: a standalone entity SHALL NOT be a flag");
+      Assert (not Args.Is_Argument (Entity), "llr_17_env.1: a standalone entity SHALL NOT be a positional");
+
+      declare
+         Help_Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         Assert (Has (Help_Text, "Environment variables:"), "llr_17_env.1: the dedicated section SHALL render");
+         Assert (Has (Help_Text, ENV_ONE), "llr_17_env.1: the entity SHALL be listed in that section");
+      end;
+
+      Aclida_Integration_Support.Clear_Env (ENV_ONE);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_17_env.1: the binding phase SHALL succeed: " & Run.Stderr);
+      end;
+      Assert (Args.Is_Set (Entity), "llr_17_env.1: the declared default SHALL leave Is_Set True");
+      Assert (Port_Ints.Get_Value (Entity) = 8_080, "llr_17_env.1: Get_Value SHALL expose the typed default 8080");
+      Assert
+        (Args.Get_Value_Source (Entity) = VS.Default,
+         "llr_17_env.1: an unset variable's only non-environment source is the declared default");
+
+      --  The entity is never an option/flag: a --<name> token cannot set it.
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "--" & ENV_ONE & "=5555");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.1: a --<name> token SHALL be rejected (never the entity), got" & Run.Code'Image);
+      end;
+
+      --  Nor is it a positional: a bare token goes to the positional argument
+      --  while the entity's value still comes from the environment, and the
+      --  handler reads it through the captured handle during Run.
+      Aclida_Integration_Support.Set_Env (ENV_ONE, "9090");
+      Handler_Calls := 0;
+      Handler_Entity := Entity;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "5555");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_17_env.1: the positional run SHALL succeed: " & Run.Stderr);
+      end;
+      Assert
+        (Aclida_Occurrence_Test_Support.Values_Image (Extra) = "5555",
+         "llr_17_env.1: the bare token SHALL bind the positional, not the entity");
+      Assert (Args.Is_Set (Entity), "llr_17_env.1: the environment SHALL set the entity");
+      Assert (Port_Ints.Get_Value (Entity) = 9_090, "llr_17_env.1: Get_Value SHALL expose the environment value");
+      Assert
+        (Args.Get_Value_Source (Entity) = VS.Environment,
+         "llr_17_env.1: the environment SHALL win over the declared default (only these two sources)");
+      Assert (Handler_Calls = 1, "llr_17_env.1: the command handler SHALL run");
+      Assert
+        (Handler_Set and then Handler_Value = 9_090 and then Handler_Source = VS.Environment,
+         "llr_17_env.1: the handler SHALL read the environment value through the captured handle");
+      Aclida_Integration_Support.Clear_Env (ENV_ONE);
+   end Test_Standalone_Entity_Dedicated_And_Bound;
+
+   --  llr_17_env.5: Empty is Unset by default; Set_Allow_Empty_Env makes the
+   --  empty raw value a present value through conversion.
+   procedure Test_Empty_Env_Unset_Or_Allow_Empty (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.5
+      pragma Unreferenced (T);
+      App      : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain    : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_EMPTY_PLAIN);
+      With_Def : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_EMPTY_DEF, Default => +"fallback");
+      By_Set   : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_ALLOW_SETTER);
+      By_Fact  : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_ALLOW_FACT, Allow_Empty_Env => True);
+   begin
+      RC.Add_Environment_Variable (App, Plain);
+      RC.Add_Environment_Variable (App, With_Def);
+      RC.Add_Environment_Variable (App, By_Set);
+      RC.Add_Environment_Variable (App, By_Fact);
+      --  The statement names the Set_Allow_Empty_Env opt-in API.
+      Args.Set_Allow_Empty_Env (By_Set.all, True);
+      Aclida_Integration_Support.Set_Env (ENV_EMPTY_PLAIN, "");
+      Aclida_Integration_Support.Set_Env (ENV_EMPTY_DEF, "");
+      Aclida_Integration_Support.Set_Env (ENV_ALLOW_SETTER, "");
+      Aclida_Integration_Support.Set_Env (ENV_ALLOW_FACT, "");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_17_env.5: an Empty variable SHALL not fail: " & Run.Stderr);
+      end;
+      Assert (not Args.Is_Set (Plain), "llr_17_env.5: Empty without a default SHALL be treated as Unset");
+      Assert (Args.Get_Value_Source (Plain) = VS.Unset, "llr_17_env.5: ... and report Value_Source.Unset");
+      Assert
+        (Args.Get_Value_Source (With_Def) = VS.Default,
+         "llr_17_env.5: Empty with a declared default SHALL fall back to Default");
+      Assert
+        (To_Latin_1 (Str_Args.Get_Value (With_Def)) = "fallback",
+         "llr_17_env.5: the declared default SHALL be the bound value");
+      Assert (Args.Is_Set (By_Set), "llr_17_env.5: Set_Allow_Empty_Env SHALL make the empty value present");
+      Assert
+        (Args.Get_Value_Source (By_Set) = VS.Environment,
+         "llr_17_env.5: the setter opt-in SHALL give the empty value the Environment source");
+      Assert (Str_Args.Has_Value (By_Set), "llr_17_env.5: the setter opt-in value SHALL pass through conversion");
+      Assert
+        (To_Latin_1 (Str_Args.Get_Value (By_Set)) = "",
+         "llr_17_env.5: the setter opt-in SHALL bind the empty raw string");
+      Assert (Args.Is_Set (By_Fact), "llr_17_env.5: the factory opt-in SHALL make the empty value present too");
+      Assert
+        (Args.Get_Value_Source (By_Fact) = VS.Environment,
+         "llr_17_env.5: the factory opt-in SHALL give the empty value the Environment source");
+      Assert
+        (To_Latin_1 (Str_Args.Get_Value (By_Fact)) = "",
+         "llr_17_env.5: the factory opt-in SHALL bind the empty raw string");
+      Aclida_Integration_Support.Clear_Env (ENV_EMPTY_PLAIN);
+      Aclida_Integration_Support.Clear_Env (ENV_EMPTY_DEF);
+      Aclida_Integration_Support.Clear_Env (ENV_ALLOW_SETTER);
+      Aclida_Integration_Support.Clear_Env (ENV_ALLOW_FACT);
+   end Test_Empty_Env_Unset_Or_Allow_Empty;
+
+   --  llr_17_env.6: an unset or empty-without-opt-in Boolean reports Unset,
+   --  or Default when it declares one, never Environment with False.
+   procedure Test_Boolean_Absence_Never_Environment_False (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.6
+      pragma Unreferenced (T);
+      App       : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain     : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +ENV_BOOL_PLAIN);
+      Defaulted : constant Args.Argument_Access :=
+        Bool_Enums.Create_Environment_Variable (Name => +ENV_BOOL_DEF, Default => False);
+      Empty     : constant Args.Argument_Access := Booleans.Create_Environment_Variable (Name => +ENV_BOOL_EMPTY);
+      Empty_Def : constant Args.Argument_Access :=
+        Bool_Enums.Create_Environment_Variable (Name => +ENV_BOOL_EMPTY_D, Default => False);
+   begin
+      RC.Add_Environment_Variable (App, Plain);
+      RC.Add_Environment_Variable (App, Defaulted);
+      RC.Add_Environment_Variable (App, Empty);
+      RC.Add_Environment_Variable (App, Empty_Def);
+      Aclida_Integration_Support.Clear_Env (ENV_BOOL_PLAIN);
+      Aclida_Integration_Support.Clear_Env (ENV_BOOL_DEF);
+      Aclida_Integration_Support.Clear_Env (ENV_BOOL_EMPTY);
+      Aclida_Integration_Support.Clear_Env (ENV_BOOL_EMPTY_D);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_17_env.6: an unset Boolean SHALL not fail: " & Run.Stderr);
+      end;
+      Assert (Args.Get_Value_Source (Plain) = VS.Unset, "llr_17_env.6: unset without default SHALL be Unset");
+      Assert (not Bool_Enums.Has_Value (Plain), "llr_17_env.6: ... with no value");
+      Assert (Args.Get_Value_Source (Defaulted) = VS.Default, "llr_17_env.6: unset with a default SHALL be Default");
+      Assert (Bool_Enums.Get_Value (Defaulted) = False, "llr_17_env.6: the declared default SHALL be bound");
+
+      Aclida_Integration_Support.Set_Env (ENV_BOOL_EMPTY, "");
+      Aclida_Integration_Support.Set_Env (ENV_BOOL_EMPTY_D, "");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_17_env.6: an empty Boolean SHALL not fail: " & Run.Stderr);
+      end;
+      Assert (Args.Get_Value_Source (Empty) = VS.Unset, "llr_17_env.6: empty without Allow_Empty_Env SHALL be Unset");
+      Assert (not Bool_Enums.Has_Value (Empty), "llr_17_env.6: ... with no value");
+      Assert
+        (Args.Get_Value_Source (Empty_Def) = VS.Default,
+         "llr_17_env.6: empty with a declared default SHALL be Default");
+      Assert (Bool_Enums.Get_Value (Empty_Def) = False, "llr_17_env.6: the declared default SHALL be bound");
+      Assert
+        (Args.Get_Value_Source (Defaulted) /= VS.Environment
+         and then Args.Get_Value_Source (Empty_Def) /= VS.Environment,
+         "llr_17_env.6: a False value SHALL never be reported as Environment with False");
+      Aclida_Integration_Support.Clear_Env (ENV_BOOL_EMPTY);
+      Aclida_Integration_Support.Clear_Env (ENV_BOOL_EMPTY_D);
+   end Test_Boolean_Absence_Never_Environment_False;
+
+   --  llr_17_env.9: a compound mandatory-if rule (Typed_Rules + Add_Constraint)
+   --  makes a variable mandatory only when another variable is also set.
+   procedure Test_Mandatory_If_Rule_Over_Env_Entities (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.9
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Source : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +ENV_RULE_SRC);
+      Target : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +ENV_RULE_TGT);
+   begin
+      RC.Add_Environment_Variable (App, Source);
+      RC.Add_Environment_Variable (App, Target);
+      RC.Add_Constraint (App, TR.Requires (Source, Target));
+
+      Aclida_Integration_Support.Clear_Env (ENV_RULE_SRC);
+      Aclida_Integration_Support.Clear_Env (ENV_RULE_TGT);
+      Aclida_Integration_Support.Set_Env (ENV_RULE_SRC, "1");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.9: source set SHALL make the target mandatory-if, got" & Run.Code'Image);
+      end;
+
+      Aclida_Integration_Support.Set_Env (ENV_RULE_TGT, "2");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_17_env.9: both set SHALL satisfy the rule: " & Run.Stderr);
+      end;
+
+      Aclida_Integration_Support.Clear_Env (ENV_RULE_SRC);
+      Aclida_Integration_Support.Clear_Env (ENV_RULE_TGT);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Success, "llr_17_env.9: source absent SHALL not trigger the rule: " & Run.Stderr);
+      end;
+
+      Aclida_Integration_Support.Set_Env (ENV_RULE_TGT, "2");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Success,
+            "llr_17_env.9: target alone SHALL be accepted (source is the trigger): " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_RULE_TGT);
+   end Test_Mandatory_If_Rule_Over_Env_Entities;
+
+   --  llr_17_env.14: a non-sensitive binding error names the variable, the
+   --  raw failing value and the rejection reason.
+   procedure Test_Non_Sensitive_Env_Error_Details (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.14
+      pragma Unreferenced (T);
+      App  : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Port : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +ENV_DIAG);
+   begin
+      RC.Add_Environment_Variable (App, Port);
+      Aclida_Integration_Support.Set_Env (ENV_DIAG, RAW_BAD);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "llr_17_env.14: an unconvertible value SHALL be a usage error");
+         Assert
+           (Has (Run.Stderr, ENV_DIAG),
+            "llr_17_env.14: the diagnostic SHALL name the exact declared variable, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, RAW_BAD),
+            "llr_17_env.14: the diagnostic SHALL show the raw failing value, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "not an integer"),
+            "llr_17_env.14: the diagnostic SHALL state the rejection reason, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_DIAG);
+   end Test_Non_Sensitive_Env_Error_Details;
+
+   --  llr_17_env.23: a sensitive entity's binding error omits the raw value
+   --  while still naming the variable and stating the reason.
+   procedure Test_Sensitive_Env_Error_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_DIAG, Sensitive => True);
+   begin
+      RC.Add_Environment_Variable (App, Secret);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_DIAG, RAW_BAD);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "llr_17_env.23: an invalid sensitive value SHALL be a usage error");
+         Assert
+           (not Has (Run.Stderr, RAW_BAD),
+            "llr_17_env.23: the raw sensitive value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "'" & ENV_SENS_DIAG & "'"),
+            "llr_17_env.23: the diagnostic SHALL still name the variable, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "is not valid"),
+            "llr_17_env.23: the diagnostic SHALL still state the rejection reason, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_DIAG);
+   end Test_Sensitive_Env_Error_Masks_Value;
+
+   --  llr_17_env.23 (variadic): a sensitive variadic element failure masks the
+   --  offending raw element while naming the variable.
+   procedure Test_Sensitive_Variadic_Env_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable
+          (Name => +ENV_SENS_VAR, Sensitive => True, Arity_In => Aclida.CLI.Arity.One_Plus);
+   begin
+      RC.Add_Environment_Variable (App, Secret);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_VAR, "1:" & RAW_BAD & ":3");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "llr_17_env.23: a variadic element failure SHALL be a usage error");
+         Assert
+           (not Has (Run.Stderr, RAW_BAD),
+            "llr_17_env.23 (variadic): the raw sensitive element SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "'" & ENV_SENS_VAR & "'"),
+            "llr_17_env.23 (variadic): the diagnostic SHALL name the variable, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "is not valid"),
+            "llr_17_env.23 (variadic): the diagnostic SHALL state the rejection reason, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_VAR);
+   end Test_Sensitive_Variadic_Env_Masks_Value;
+
+   --  llr_17_env.23 (option-bound): the same masking holds when the sensitive
+   --  entity is an option bound to an environment variable.
+   procedure Test_Sensitive_Option_Env_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23
+      pragma Unreferenced (T);
+      App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Opt : constant Args.Argument_Access :=
+        Port_Ints.Create_Option (Long_Name => +"workers", Description => +"Workers");
+   begin
+      Args.Set_Env_Name (Opt.all, +ENV_SENS_OPT);
+      Args.Set_Sensitive (Opt.all, True);
+      RC.Add_Option (App, Opt);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_OPT, RAW_BAD);
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "llr_17_env.23: an option-bound env failure SHALL be a usage error");
+         Assert
+           (not Has (Run.Stderr, RAW_BAD),
+            "llr_17_env.23 (option-bound): the raw sensitive value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "'" & ENV_SENS_OPT & "'"),
+            "llr_17_env.23 (option-bound): the diagnostic SHALL name the variable, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "is not valid"),
+            "llr_17_env.23 (option-bound): the diagnostic SHALL state the rejection reason, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_OPT);
+   end Test_Sensitive_Option_Env_Masks_Value;
+
+   --  Constraint diagnostics are not tagged llr_17_env.23: by design the
+   --  role-derived message carries neither the standalone entity's name nor a
+   --  value-rejection reason (standalone env entities are not in Custom_Args).
+   --  This routine keeps the value-absence guard.
+   procedure Test_Sensitive_Env_Constraint_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: a constraint diagnostic carries neither the entity name nor a value-rejection reason; only raw-value absence can be checked here
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_CON, Sensitive => True);
+      Other  : constant Args.Argument_Access := Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_CON2);
+   begin
+      RC.Add_Environment_Variable (App, Secret);
+      RC.Add_Environment_Variable (App, Other);
+      RC.Add_Constraint (App, TR.Mutually_Exclusive ([Secret, Other]));
+      Aclida_Integration_Support.Set_Env (ENV_SENS_CON, SECRET_OK);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_CON2, "7");
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Run.Code = RC.Exit_Usage_Error, "llr_17_env.23: the constraint violation SHALL be a usage error");
+         Assert
+           (not Has (Run.Stderr, SECRET_OK),
+            "llr_17_env.23 (constraint): the raw sensitive value SHALL be omitted, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_CON);
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_CON2);
+   end Test_Sensitive_Env_Constraint_Masks_Value;
+
+   --  The registry dump is not an error, diagnostic or log surface named by
+   --  llr_17_env.23; this routine only guards the machine-readable dump.
+   procedure Test_Sensitive_Env_Dump_Masks_Value (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers none: a registry dump is not an error message, diagnostic or log entry; it only guards the machine-readable dump against carrying the raw value
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Secret : constant Args.Argument_Access :=
+        Port_Ints.Create_Environment_Variable (Name => +ENV_SENS_DUMP, Sensitive => True);
+   begin
+      RC.Add_Environment_Variable (App, Secret);
+      Aclida_Integration_Support.Set_Env (ENV_SENS_DUMP, SECRET_OK);
+      declare
+         Bind : constant Aclida_Integration_Support.Captured_Run := Aclida_Integration_Support.Run_Captured (App, "");
+      begin
+         Assert (Bind.Code = RC.Exit_Success, "llr_17_env.23: the binding run SHALL succeed: " & Bind.Stderr);
+      end;
+      declare
+         Dump : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (App, "__dump-registry");
+      begin
+         Assert (Dump.Code = RC.Exit_Success, "llr_17_env.23: __dump-registry SHALL succeed: " & Dump.Stderr);
+         Assert (Has (Dump.Stdout, ENV_SENS_DUMP), "llr_17_env.23 (dump): the dump SHALL name the variable");
+         Assert
+           (not Has (Dump.Stdout, SECRET_OK), "llr_17_env.23 (dump): the dump SHALL NOT carry the raw sensitive value");
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_DUMP);
+   end Test_Sensitive_Env_Dump_Masks_Value;
+
+   --  llr_17_env.23 (constructor): the public Invalid_Env_Value_Error masks a
+   --  sensitive value and keeps the variable name.
+   procedure Test_Sensitive_Env_Error_Constructor_Redacts (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.23
+      pragma Unreferenced (T);
+      Err : constant Errs.CLI_Error :=
+        Errs.Invalid_Env_Value_Error
+          (Argument_Name => +"workers",
+           Env_Name      => +ENV_SENS_DUMP,
+           Value         => +SECRET_BAD,
+           Expected_Type => +"integer",
+           Sensitive     => True);
+      Msg : constant String := To_Latin_1 (Errs.Get_Message (Err));
+   begin
+      Assert
+        (not Has (Msg, SECRET_BAD), "llr_17_env.23: the error constructor SHALL redact the sensitive value: " & Msg);
+      Assert
+        (Has (Msg, "'" & ENV_SENS_DUMP & "'"),
+         "llr_17_env.23: the error constructor SHALL still name the variable: " & Msg);
+      Assert
+        (Has (Msg, "which is not of the type 'integer'"),
+         "llr_17_env.23: the error constructor SHALL state the rejection reason: " & Msg);
+      Assert (Has (Msg, "<redacted>"), "llr_17_env.23: the redaction marker SHALL be explicit: " & Msg);
+   end Test_Sensitive_Env_Error_Constructor_Redacts;
+
+   overriding
+   procedure Register_Tests (T : in out Statement_Coverage_Test) is
+   begin
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Standalone_Entity_Dedicated_And_Bound'Access,
+          AUnit.Format ("Standalone entity: dedicated, bound from env/default, rendered (FUNC-ENV-001)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Empty_Env_Unset_Or_Allow_Empty'Access,
+          AUnit.Format ("Empty is Unset by default, present with Allow_Empty_Env (FUNC-ENV-004)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Boolean_Absence_Never_Environment_False'Access,
+          AUnit.Format ("Unset/empty Boolean is Unset or Default, never Environment False (FUNC-ENV-004)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Mandatory_If_Rule_Over_Env_Entities'Access,
+          AUnit.Format ("Mandatory-if rule over env entities via Typed_Rules (FUNC-ENV-005)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Non_Sensitive_Env_Error_Details'Access,
+          AUnit.Format ("Non-sensitive env error names variable, raw value, reason (FUNC-ENV-008)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Env_Error_Masks_Value'Access,
+          AUnit.Format ("Sensitive env error masks the raw value but keeps name/reason (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Variadic_Env_Masks_Value'Access,
+          AUnit.Format ("Sensitive variadic env element is masked (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Option_Env_Masks_Value'Access,
+          AUnit.Format ("Sensitive option-bound env value is masked (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Env_Constraint_Masks_Value'Access,
+          AUnit.Format ("Sensitive env value is absent from constraint diagnostics (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Env_Dump_Masks_Value'Access,
+          AUnit.Format ("Sensitive env value is absent from the registry dump (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Env_Error_Constructor_Redacts'Access,
+          AUnit.Format ("Sensitive env error constructor redacts the value (FUNC-ENV-011)")));
+   end Register_Tests;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       use AUnit.Test_Suites;
       Result : constant Access_Test_Suite := New_Suite;
@@ -1452,6 +2043,7 @@ package body Aclida_Typed_Env_Vars_Tests is
       Result.Add_Test (new Constraint_Group_Test);
       Result.Add_Test (new Registration_Order_Test);
       Result.Add_Test (new Binding_Phase_Test);
+      Result.Add_Test (new Statement_Coverage_Test);
       return Result;
    end Suite;
 
