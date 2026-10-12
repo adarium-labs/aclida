@@ -1101,3 +1101,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A57 (human, 2026-10-12): ENV-FIX re-review 3 SHIPS; remaining P2 (flag help shows no explicit
   required/optional status vs llr_17_env.34 "display only …") read as a cap on what may appear,
   not a mandate — MERGE NOW, carry as P3 follow-up.
+- A58 (human, 2026-10-12): W4 starts NOW in parallel with A39, reviewers Terra + Sol + Opus (Opus
+  reusable as a reviewer). Review workspace `track2-w4-review` (wks_748f684fb4d3e613, branch
+  `track2/w4-review` off `0a66e1f`), scope + packet `f7329ea` (S1 build/CI Terra, S2 scripts/tools
+  Sol, S3 examples Opus).

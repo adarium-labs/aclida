@@ -354,3 +354,6 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   `track2-shell-backends`, wks_ab7a2c1a75a46da2), notes/plan `31180ff`; architecture worker
   launched (see Paseo "[architecture] shell-backends"). Next: human design gate on its six
   decisions + ADR. W4 is unblocked (can start in parallel: review wave).
+- W4 review wave launched (A58): Terra 266c3076 (S1), Sol 105e9683 (S2), Opus b60faa9d (S3);
+  reports W4-review-{terra,sol,opus}.md in `track2-w4-review`. Next: merge → W4-triage.md →
+  P0/P1 remediation, P2/P3 human gate.
