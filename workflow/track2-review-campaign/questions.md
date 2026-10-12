@@ -1095,3 +1095,6 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   incompletely, to sensitive OPTIONS bound to an env variable — beyond llr_17_env.24). EXTEND THE
   REQUIREMENT: amend .24 (or add a statement) to cover sensitive option-bound env values in help,
   make the mask complete for both shapes, tests; then re-review and merge.
+- A56 (human, 2026-10-12): ENV-FIX re-review 2 SHIPS with 2 P2 — FIX then merge: split the A55
+  clause out of llr_17_env.24 into a new statement (RS.3 / W-RS3), add a sensitive env-bound FLAG
+  help test.
