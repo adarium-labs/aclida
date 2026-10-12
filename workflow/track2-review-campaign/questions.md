@@ -1076,3 +1076,7 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
   not ready (does not reject the validator's REJECT-MARKER text; plain half does not prove this
   validator produced the failure). FOURTH attempt before merge, report text only, then a fresh
   Terra re-review.
+- A52 (human, 2026-10-12): R2c-H re-review — `Test_Unknown_Option_Multiple_Suggestions` cites
+  llr_9_val.5 while asserting only "≥ 2 suggestions" + plural prefix. STRENGTHEN THE TESTS, as
+  several focused routines (exact count cap, exact candidates in distance-then-name order,
+  length-derived distance limit, case-insensitive match, dedup); failing one = CODE DEFECT.
