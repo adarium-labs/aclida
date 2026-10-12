@@ -333,3 +333,10 @@ goes to the human with facts in French; the orchestrator re-runs every oracle it
   branch `track2/env-fix` off `085416b`), packet `bec427f`. .22 PART B API → human ads checkpoint.
 - Tooling note for W4: in Pi agents Serena activates but the Ada language server does not
   initialise (agents fall back to plain reads); earlier "activate_project requires session_id".
+- R2c-H (A52/A53, Terra re-review 3 SHIPS) merged into integration `0c20476`. Gate: all green
+  except e2e TERM=dumb (Alire "unexpected error" race with the concurrent ENV-FIX build; xterm
+  run 136/0; dumb re-run in progress) and trace-check: llr_17_env.21/.24, llr_20_shell.32 as
+  scheduled, llr_17_env.22 now covered by aclida_help_tests (A43 clause), and NEW llr_9_val.8
+  uncovered (cross-branch: R2 retagged the constructor-state carriers to none:, R2c-H dropped
+  the help-display one) → R2-T3 632ae520 writes real default-application tests (branch
+  `track2/r2-t3` off `0c20476`, wks_e83abeba4939dc74). cli 2142.
