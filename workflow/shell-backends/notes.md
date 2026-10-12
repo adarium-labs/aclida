@@ -161,3 +161,48 @@ cd ../.. && gmake trace-check-code                        # 52 file(s): 0 error(
 
 Bodies are stale and expected to fail to build/link until `implementation`; the specs
 compile.
+
+## A68 rejection path
+
+Human decision A68 overrules blueprint P6 for the selector: the registry-aware selector
+must reject an unknown shell WITHOUT raising.  The rest of the typed-conversion channel
+keeps `Constraint_Error` until X3 (Track 3).
+
+### Chosen design (one new primitive)
+
+`Aclida.CLI.Arguments.Rejection_Message (Argument_Instance : Abstract_Argument; Value : String_Type) return String_Type`
+— declared in `aclida-cli-arguments.ads` as an expression function `is (Empty_String)`, so
+the base accepts every value and no `arguments.adb` default body is needed.
+
+- Contract: `Rejection_Message (Arg, Value) = Empty_String` exactly when
+  `Add_Value_From_String (Arg, Value)` accepts `Value`; the parser guard relies on the
+  empty result.
+- The registry-aware selector overrides it (registry body): the registry-derived
+  invalid-value message for an unknown name, `Empty_String` otherwise; its
+  `Add_Value_From_String` is total and never raises.
+- Parser (`root_command.adb` ~4362 positional, ~4449 option): query `Rejection_Message`
+  first; non-empty → the existing `invalid-value` diagnostic + `for the argument '<name>'`
+  span + `Add_Value_Suggestion`; empty → the existing `Add_Value_From_String` /
+  `Set_Value_Source` block (whose `Constraint_Error` handler still covers every other
+  argument type).
+- The message is owned by the selector and uses the same i18n template and quoted registry
+  listing as `Format_Invalid_Value_Error`, so the diagnostic bytes and the did-you-mean
+  stay identical to the enum channel (`completion_demo.md` golden).
+
+### Why not the alternatives
+
+- The original P6 `Constraint_Error` channel — forbidden by A68 on this path.
+- A Boolean `Accepts_Value` alone — it carries no message, so the parser would have to
+  rebuild the quoted registry listing from `Get_Type_Info`, duplicating
+  `Format_Invalid_Value_Error` and coupling the parser to enumeration internals.
+- Reusing a `Validate` failure — that branch emits `Get_Error` with no span and no
+  did-you-mean, breaking the golden.
+- A `Pre` on the selector's `Add_Value_From_String` — illegal: an override may not
+  strengthen the inherited precondition.  The parser guard plus the documented
+  `Rejection_Message = Empty_String ⟺ accepted` equivalence is the contract instead.
+
+### Oracle
+
+`-gnatc` clean on `aclida-cli-arguments.ads`, `aclida-cli-completion-shells-registry.ads`
+and the eight previously changed specs; `gmake trace-check-code` reports
+`52 file(s): 0 error(s), 0 warning(s)`.

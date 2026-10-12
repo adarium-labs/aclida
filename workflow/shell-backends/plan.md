@@ -18,6 +18,9 @@ integrated, full gate green). All tasks run in this worktree
   `-gnatc` clean on all eight, `gmake trace-check-code` 52 file(s), 0 error(s), 0 warning(s);
   one recorded deviation: `Shell_Name_Array` stays in `Shells` because the parent cannot
   `with` its own child — human interface checkpoint next)
+- [x] ads (A68 follow-up, approved API A67) — worker-passed: `Arguments.Rejection_Message`
+  added for non-raising selector rejection; `-gnatc` clean, `gmake trace-check-code`
+  52 file(s), 0 error(s), 0 warning(s); new primitive awaits the interface checkpoint
 - [ ] test-generation — todo
 - [ ] example — todo
 - [ ] implementation — todo

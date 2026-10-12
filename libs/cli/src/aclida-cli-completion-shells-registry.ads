@@ -173,6 +173,13 @@ is
    --  is registry-derived.  The registry access is non-owning and must outlive
    --  the argument (ADR-0015).
    --
+   --  Rejection is non-raising (A68): the selector overrides
+   --  Aclida.CLI.Arguments.Rejection_Message, returning the registry-derived
+   --  invalid-value message for an unknown name and Empty_String otherwise;
+   --  the parser consults that query before Add_Value_From_String, which the
+   --  selector implements as a total operation (it stores accepted values
+   --  and never raises).
+   --
    --  @param Registry    Non-owning handle to the registry to consult.
    --  @param Name        The argument's long name.
    --  @param Description The argument's description.

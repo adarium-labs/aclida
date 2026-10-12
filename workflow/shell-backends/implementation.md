@@ -29,7 +29,7 @@ Each closes an implementation question the spec left open, inside the approved d
 | P3 | **No `Remove_Shell_Backend`, no `Registry.Remove`, no replacement operation — anywhere.** The illustrative `Remove` of TS §4.1 is superseded by llr_20_shell.40 (A63, review-verified). "Collision leaves the registry unchanged" is the only mutation-failure path. | llr_20_shell.40. |
 | P4 | **Built-ins are pre-registered at root creation, in `New_Root_Command`** via `Aclida.CLI.Completion.Shells.Builtins` — not only inside `Add_Builtin_Completion_Subcommand` (which runs at first `Run`). `Add_Builtin_Completion_Subcommand` then builds the selector from the registry. Both symbols stay populated so llr_20_shell.39/.46 `implemented_by` resolves. | llr_20_shell.39 "when a root command is created"; .45 "built-ins first"; .44 closes the window at first `Run` (registering at `Run` would append built-ins *after* application backends). |
 | P5 | **Registry storage** is `SPARK.Containers.Formal.Unbounded_Vectors` of a `Shell_Backend_Handle` wrapper holding a nullable class-wide access — the exact `Value_Provider_Vectors` pattern (ADR-0015, ADR-0037). No ownership: registration copies an access value only. | TS §6; ADR-0015/0037. |
-| P6 | **Selector rejection uses the existing `Constraint_Error` conversion channel.** `Shell_Selector_Argument.Add_Value_From_String` raises `Constraint_Error` with the registry-derived invalid-value message, exactly as `Enum_Argument` does; the existing parse-path handler (`root_command.adb` ~4362–4388) then emits the same `invalid-value` diagnostic and the same did-you-mean via `Add_Value_Suggestion` reading the selector's overridden `Get_Accepted_Values`. `Validate` is inherited from `Argument` and reports success (it does not re-check the value). **Rejected:** returning the failure from `Validate`, because that branch (root_command.adb ~6710) emits `Get_Error` with no span and **no did-you-mean**, breaking the e2e golden `completion_demo.md`. | Byte-identity (llr_20_shell.41) + llr_20_shell.46 "existing invalid-value diagnostic"; refines TS §6's one-line "returns the Validation_Result" to its observable contract. |
+| P6 | **(A68, supersedes the original exception-channel decision.) Selector rejection is non-raising, through a new dispatching query `Aclida.CLI.Arguments.Rejection_Message (Arg; Value : String_Type) return String_Type`** (base returns `Empty_String` = accept; §3.9). The registry-aware selector overrides it, returning the registry-derived invalid-value message for an unknown name and `Empty_String` otherwise; its `Add_Value_From_String` is total (stores accepted values, never raises). The parse path (`root_command.adb` ~4362–4388 positional and ~4449 the option site) consults `Rejection_Message` before `Add_Value_From_String`; when non-empty the parser emits the existing `invalid-value` diagnostic and the same did-you-mean via `Add_Value_Suggestion`/`Get_Accepted_Values`, without calling `Add_Value_From_String`. The selector owns the message, so the bytes are identical by construction (same `"value '{0}' is not one of the allowed values: {1}"` template + the quoted registry listing). Every other argument type keeps its current `Constraint_Error` conversion channel until X3 (Track 3). **Rejected:** the original `Enum_Argument` `Constraint_Error` reuse (A68 forbids the exception on this path); a Boolean `Accepts_Value` alone (it carries no message, so the parser would have to rebuild the quoted registry listing from `Get_Type_Info`, duplicating `Format_Invalid_Value_Error`); returning the failure from `Validate` (no span, no did-you-mean). A `Pre` on the selector's `Add_Value_From_String` cannot express the contract — an override may not strengthen the inherited precondition — so the parser guard plus the documented `Rejection_Message = Empty_String ⟺ accepted` equivalence is the contract. | A68; byte-identity (llr_20_shell.41) + llr_20_shell.46 "existing invalid-value diagnostic"; CONOPS §7.1 no-exception-as-control-flow. |
 | P7 | **`Shell_Detection.Kind : Shell_Kind` becomes `Backend : Nullable_Shell_Backend_Access`** (null for `Not_Detected` / `Unrecognized_Shell`). A custom backend has no `Shell_Kind`. `Probe_Priority` (the built-in `Shell_Kind_Array`) stays. Breaking, pre-release, allowed. | llr_20_shell.49, TS §4.4. |
 | P8 | **The fixed `Max_Probe_Names` buffer is removed.** `Detect_Shell` accumulates bindings in a local `SPARK.Containers.Formal.Unbounded_Vectors` of `Env_Binding` and copies them into a right-sized `Env_Binding_Array` for the pure core. No cap, no overflow branch, no caller-sized buffer. | TS §6 AoRTE; llr_20_shell.49. |
 | P9 | **`Aliases`, `Is_Version_Supported`, `Generate_Install_Instructions`, `Reload_Hint`, `Unsupported_Message` are non-abstract conveniences** with default bodies; the four built-ins **override** them to delegate to the unchanged catalog/children (byte-identity). `Name`, `Display_Name`, `Description`, `Usage_Example`, `Minimum_Version`, `Generate_Script`, `Format_Output`, the five detection descriptors and `Is_Install_Supported`/`Resolve_Install_Path` are abstract. `Matches_Name` is a plain total. | llr_20_shell.32 wording + .41. |
@@ -82,7 +82,7 @@ catalog and no longer withs the new units.
 
 | Task | May create / modify | Must not touch |
 |---|---|---|
-| ads | `libs/cli/src/aclida-cli-completion-shells-backend.ads`, `…-registry.ads`, `…-builtins.ads`; `…-completion-shells.ads`, `…-completion-shells-arguments.ads`, `…-completion-shells-detect.ads`, `aclida-cli-completion-install.ads`, `aclida-cli-commands-root_command.ads` | every `.adb`, tests, examples, docs, requirements |
+| ads | `libs/cli/src/aclida-cli-completion-shells-backend.ads`, `…-registry.ads`, `…-builtins.ads`; `…-completion-shells.ads`, `…-completion-shells-arguments.ads`, `…-completion-shells-detect.ads`, `aclida-cli-completion-install.ads`, `aclida-cli-commands-root_command.ads`, `aclida-cli-arguments.ads` (A68) | every `.adb`, tests, examples, docs, requirements |
 | test-generation | `libs/cli/tests/src/aclida_shell_backend_tests.{ads,adb}` (new); `aclida_completion_tests.adb` (migrate .34 routines); `aclida_cli_tests.adb` (registration) | `libs/cli/src/*`, examples, requirements |
 | example | `libs/cli/examples/custom_shell/**` (new); `examples/README.md` | `completion_demo` (golden byte-identical) |
 | implementation | all `.adb` of §6, `libs/cli/po/aclida_cli.pot` (only if the extractor moves a line), `docs/architecture/06-shell-completion.md` + `03-building-blocks.md` (check only), `workflow/shell-backends/notes.md` | tests, examples, requirements, specs |
@@ -101,7 +101,7 @@ whose "body not found" / link errors are accepted.
 
 ```bash
 cd libs/cli && alr build --stop-after=generation
-for u in aclida-cli-completion-shells-backend.ads aclida-cli-completion-shells-registry.ads \
+for u in aclida-cli-arguments.ads aclida-cli-completion-shells-backend.ads aclida-cli-completion-shells-registry.ads \
          aclida-cli-completion-shells-builtins.ads aclida-cli-completion-shells.ads \
          aclida-cli-completion-shells-arguments.ads aclida-cli-completion-shells-detect.ads \
          aclida-cli-completion-install.ads aclida-cli-commands-root_command.ads; do
@@ -120,6 +120,14 @@ headers carry Purpose / Responsibilities / Design Notes / SPARK Status.
 `package … with SPARK_Mode => On`. Move `Shell_Name_Array` here (from `Shells`) and
 `Install_Status` / `Resolved_Install_Path` here (from `Install`), so `Backend` depends on
 nothing in the shell tree.
+
+> **ads deviation (committed `e9b9845`).** `Shell_Name_Array` stays declared in
+> `Aclida.CLI.Completion.Shells`; `Backend` (a child of `Shells`) inherits it. A parent
+> cannot `with` its own child — GNAT reports `circular unit dependency` — so it cannot be a
+> subtype of `Backend.Shell_Name_Array`. `Install_Status` / `Resolved_Install_Path` do
+> move to `Backend` as stated. The unused `with Aclida.Results;` in `Backend` and the
+> unused `private with Aclida.CLI.Completion.Install;` in `Builtins` are dropped (`-gnatwe`
+> makes unused-with an error; the `Builtins` body will `with` `Install` itself).
 
 ```ada
 type Shell_Name_Array is array (Positive range <>) of String_Type;
@@ -234,12 +242,15 @@ operation (P3).
   `(Label => Name, Description => Description)` per backend in order.
 - `Get_Completion_Values` → canonical names, registration order.
 - `Get_Accepted_Values` → canonical names, then aliases (mirrors `Build_Accepted_Values`).
-- `Add_Value_From_String` → stores the string; if `Find (Registry, Value) = null`, raise
-  `Constraint_Error` with the message
-  `"value '<v>' is not one of the allowed values: <Quoted allowed description>"`
-  built through `I18n_Call_Sites.Tr_Template` (msgid
+- `Rejection_Message` → override (A68): return
+  `"value '<v>' is not one of the allowed values: <Quoted allowed description>"` when
+  `Find (Registry, Value) = null`, else `Empty_String`; built through
+  `I18n_Call_Sites.Tr_Template` (msgid
   `"value '{0}' is not one of the allowed values: {1}"`, ctxt `"error"`) — the same
-  literal template as `Format_Invalid_Value_Error` (P6).
+  literal template as `Format_Invalid_Value_Error` (P6) — and quoting the allowed listing
+  exactly like `Valid_Values_Description (Quoted => True)`.
+- `Add_Value_From_String` → total (A68): store the string only when accepted; never raise.
+  The parser guarantees it is called only when `Rejection_Message` is empty.
 
 ### 3.3 `aclida-cli-completion-shells-builtins.ads` — CREATE
 
@@ -348,7 +359,24 @@ applications. No body change.
 - `Run` doc: "seals the shell backend registry on entry (.44)".
 - No `Remove_Shell_Backend` (P3).
 
-### 3.9 ads freezes / `trace-check-code`
+### 3.9 `aclida-cli-arguments.ads` — CHANGED (A68)
+
+Add ONE dispatching primitive to `Abstract_Argument` — the minimal non-exception rejection
+path:
+
+```ada
+function Rejection_Message (Argument_Instance : Abstract_Argument; Value : String_Type) return String_Type
+is (Empty_String);
+```
+
+The base implementation accepts every value (returns `Empty_String`), which the expression
+function supplies in the spec; no `arguments.adb` change is needed for the default. The
+registry-aware selector overrides it (§3.2, §6.2). Contract: `Rejection_Message (Arg, Value)
+= Empty_String` exactly when `Add_Value_From_String (Arg, Value)` accepts `Value`; the
+parser relies on the empty result (a `Pre` on the overriding `Add_Value_From_String` is not
+used — an override may not strengthen the inherited precondition). `@relation(FUNC-DIAG-008)`.
+
+### 3.10 ads freezes / `trace-check-code`
 
 `gmake trace-check-code` must resolve every `implemented_by` of §1. New units register
 their declarations. If the inventory omits a declaration (e.g. a subtype), **stop** and
@@ -391,7 +419,8 @@ abstract primitive with fixed, known text (script `"# toy <app>"`, format `"T"`,
 | `Test_Register_After_Run_Fails` | llr_20_shell.44 | `Run` a no-op root once, then register → failure |
 | `Test_Completion_Lists_Builtins_Then_Registered` | llr_20_shell.45 | captured `completion` with no positional lists bash, zsh, fish, powershell then toy, in that order |
 | `Test_Selector_Accepts_Canonical_And_Alias` | llr_20_shell.46 | `Create_Selector` + `Add_Value_From_String` accepts `bash`, `BASH`, `pwsh`; `Is_Set` |
-| `Test_Selector_Rejects_Unknown_At_Parse_Time` | llr_20_shell.46 | `csh` raises `Constraint_Error` whose message is `value 'csh' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'`; `Get_Type_Info` lists the four names |
+| `Test_Selector_Rejects_Unknown_At_Parse_Time` | llr_20_shell.46 | `csh` through the parse path emits the `invalid-value` diagnostic `value 'csh' is not one of the allowed values: 'bash', 'zsh', 'fish', 'powershell'/'pwsh'` and the did-you-mean `a similar value exists: 'zsh'`, with **no** `Constraint_Error`; `Rejection_Message (selector, "csh")` is non-empty and `Get_Type_Info` lists the four names |
+| `Test_Selector_Rejection_Message_Non_Raising` | llr_20_shell.46 | `Rejection_Message (selector, "csh")` = the registry-derived message and `... ("bash")` = `Empty_String`; `Add_Value_From_String (selector, "csh")` does not raise and leaves the value unstored |
 | `Test_Selector_Accepts_Registered_Backend` | llr_20_shell.46 | after registering Toy, `toy`/`t` accepted; listing gains `toy` |
 | `Test_IR_AcceptedValues_Default_Golden` | llr_20_shell.47 | the root's `completion` positional `Get_Type_Info.Values` values = bash, zsh, fish, powershell with their descriptions; `Get_Allowed_Values_Description` = the default string |
 | `Test_IR_AcceptedValues_Includes_Registered` | llr_20_shell.47 | after registering Toy, `Values` gains `toy` last |
@@ -414,7 +443,9 @@ abstract primitive with fixed, known text (script `"# toy <app>"`, format `"T"`,
 - `Shell_Enum_Argument_Test_Case` (`Test_Typed_Shell_Argument_*`): retarget to
   `Registry.Create_Selector` with the default registry; the `.34` tags stay but move to the
   new routines (the old typed-`Shell_Kind` assertions no longer hold). Delete the
-  `Shell_Enums.Get_Value`-based assertions.
+  `Shell_Enums.Get_Value`-based assertions and any assertion that an unknown value raises:
+  under A68 the selector rejects through `Rejection_Message` and the parser emits the
+  diagnostic (no `Constraint_Error`).
 - `Shell_Detect_Test_Case`: call `Detect_Shell_From_Env (Registry, Env)`; assert
   `Detection.Backend` and `Builtins.Backend (Kind)` identity instead of `Detection.Kind`.
   Keep every `.34`/`.30` tag and every scenario (priority order, edition, `$SHELL`,
@@ -499,9 +530,10 @@ gmake trace-check-code
 - `Find`, `Length`, `Element` trivial.
 - `Create_Selector` allocates a `Shell_Selector_Argument`, sets its inherited `Name`,
   `Description`, `Arity` via the `Arguments` setters, stores the registry access.
-- The selector overrides as §3.2; its invalid-value message uses
-  `I18n_Call_Sites.Tr_Template` with the shared template, and quotes the allowed listing
-  exactly like `Valid_Values_Description (Quoted => True)`.
+- The selector overrides as §3.2: `Rejection_Message` (A68) builds the invalid-value
+  message with `I18n_Call_Sites.Tr_Template` (shared template, quoted registry listing
+  exactly like `Valid_Values_Description (Quoted => True)`); `Add_Value_From_String` stores
+  only accepted values and never raises.
 
 ### 6.3 `aclida-cli-completion-shells-builtins.adb` — CREATE
 
@@ -534,6 +566,13 @@ Add `Resolve_Install_Path_From_Environment (Backend, App_Name)` (§3.7); keep ev
 
 ### 6.7 `aclida-cli-commands-root_command.adb` — CHANGED
 
+- **Parse path (A68).** At every CLI conversion call site (~4362 positional, ~4449
+  option) query `Args.Rejection_Message (Reg_Arg.all, Value)` first; when non-empty, build
+  the existing `invalid-value` diagnostic (`Diag.Error ("invalid-value", Rejection)`), the
+  same `for the argument '<name>'` span and `Add_Value_Suggestion (D, Reg_Arg, Value,
+  Root_Cmd.Suggestion_Settings)`, then set `Run_Conversion_Failed (J) := True`; only when
+  empty run the existing `Add_Value_From_String` / `Set_Value_Source` block with its
+  `Constraint_Error` handler, which still covers every other argument type.
 - `New_Root_Command`: after initialising the fields, register the four built-ins via
   `Builtins.Backend (Kind)` (P4) and the registry `Register`.
 - `Run_Core`: set `Root_Cmd.Shell_Backends_Sealed := True` on entry (before the built-in
@@ -576,18 +615,23 @@ Add `Resolve_Install_Path_From_Environment (Backend, App_Name)` (§3.7); keep ev
   `Matches_Name`, the convenience totals and `Version_Meets_Minimum` are On).
   `Registry` declarations are On; its formal-vector storage mirrors `Value_Provider_Vectors`.
   `Root_Command` is not SPARK and gains no aspect.
-- **AoRTE by construction.** No exception is *control flow* except the framework's
-  pre-existing typed-conversion channel, which P6 reuses deliberately: unknown shell names
-  raise `Constraint_Error` in `Add_Value_From_String` and are caught at the parse boundary
-  (~4362) to build the `invalid-value` diagnostic — exactly the enum behaviour. Registration
-  failures are `Registry.Result_Type`; `Find` returns `null` for an unknown name; the
-  detector returns its discriminated `Shell_Detection`.
+- **AoRTE by construction.** No exception is control flow on the selector path: the
+  parser guards with `Rejection_Message` and emits the standard diagnostic, and the
+  selector's `Add_Value_From_String` is total (A68). The framework's pre-existing
+  typed-conversion `Constraint_Error` channel remains for every other argument type (and
+  its enum behaviour) until X3 (Track 3). Registration failures are `Registry.Result_Type`;
+  `Find` returns `null` for an unknown name; the detector returns its discriminated
+  `Shell_Detection`.
 - **No bounded buffer fed by caller data.** P8 removes `Max_Probe_Names`; the registry is
   the only size source and it is unbounded.
 - **Contracts callers can prove.** `Registry.Length` (`Global => null`),
   `Registry.Element` `Pre => Index <= Length (Registry)`,
   `Backend.Matches_Name` / `Version_Meets_Minimum` / `Is_Version_Supported`
   (`Global => null`). `Create_Selector` takes `not null Shell_Backend_Registry_Access`.
+  `Abstract_Argument.Rejection_Message` is total (`Global => null`); the parser guard
+  establishes the documented equivalence `Rejection_Message = Empty_String ⟹
+  Add_Value_From_String accepts` (a `Pre` on the override is illegal: it would strengthen
+  the inherited precondition).
 - **`Root_Command` contracts**: `Shell_Backend_At` `Pre => Root /= null and then
   Index <= Shell_Backend_Count (Root)`; `Register_Shell_Backend` `Pre => Root /= null`.
 
@@ -632,13 +676,13 @@ The report goes to `workflow/shell-backends/validate.md`.
 
 | Risk | Task | Mitigation |
 |---|---|---|
-| The selector's invalid-value diagnostic drifts from the e2e golden | ads, implementation | P6 reuses the exact `Constraint_Error` channel + `Add_Value_Suggestion`; the `Test_Selector_Rejects_Unknown_At_Parse_Time` routine pins the message |
+| The selector's invalid-value diagnostic drifts from the e2e golden | ads, implementation | P6/A68: the selector owns the message (`Rejection_Message`) and the parser reuses the identical diagnostic + `Add_Value_Suggestion`; the `Test_Selector_Rejects_Unknown_At_Parse_Time` routine and `completion_demo.md` pin the bytes |
 | `Get_Type_Info` shape differs → IR `acceptedValues` / `x-aclida-allowed` drift | ads, implementation | §3.2 mirrors `Enumeration_Type_Info` and `Valid_Values_Description`; the docgen dumps and `Test_IR_*` pin it |
 | Built-in bytes drift through the extra indirection | implementation | Builtins delegates to the unchanged catalog/children (P9/P12); `Test_Builtin_*_Byte_Identical`; `completion_demo` e2e |
 | `Shell_Detection.Kind` removal breaks unrelated tests | test-generation | P7 migration list §4.2; `grep -rn "Detection.Kind" libs/cli/tests` |
 | Registering built-ins at `Run` instead of creation reorders listing | implementation | P4; `Test_New_Root_Registers_Builtins_In_Order` |
 | `Max_Probe_Names` removal reintroduces a cap | implementation | P8; `grep` + `Test_Detect_Custom_Backend_Probes` with many probe vars |
-| `trace-check-code` cannot resolve a new declaration | ads | §3.9; stop and ask, do not edit requirements |
+| `trace-check-code` cannot resolve a new declaration | ads | §3.10; stop and ask, do not edit requirements |
 | Backend portability of new string code | implementation, validate | P2; uxstring + wide_wide_string at implementation, all five at validate |
 | No-removal policy broken by a leftover `Remove` | implementation, validate | P3; validate greps |
 | Library-level built-in instances seen as global state | ads, review | P10: immutable, framework-owned; ADR-0037 concerns mutable state only |
