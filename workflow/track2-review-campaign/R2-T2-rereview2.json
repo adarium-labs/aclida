@@ -1,0 +1,79 @@
+{
+  "verdict": "DO NOT SHIP",
+  "routines": [
+    {
+      "routine": "Test_Sensitive_Env_Error_Masks_Value",
+      "line": 1815,
+      "value_absent": true,
+      "name_exact": true,
+      "reason_exact": true,
+      "mutation_caught": true,
+      "ok": true
+    },
+    {
+      "routine": "Test_Sensitive_Variadic_Env_Masks_Value",
+      "line": 1843,
+      "value_absent": true,
+      "name_exact": true,
+      "reason_exact": true,
+      "mutation_caught": true,
+      "ok": true
+    },
+    {
+      "routine": "Test_Sensitive_Option_Env_Masks_Value",
+      "line": 1872,
+      "value_absent": true,
+      "name_exact": true,
+      "reason_exact": true,
+      "mutation_caught": true,
+      "ok": true
+    },
+    {
+      "routine": "Test_Sensitive_Env_Error_Constructor_Redacts",
+      "line": 1959,
+      "value_absent": true,
+      "name_exact": true,
+      "reason_exact": true,
+      "mutation_caught": true,
+      "ok": true
+    }
+  ],
+  "retags": [
+    {
+      "routine": "Test_Sensitive_Env_Constraint_Masks_Value",
+      "reason_true": true,
+      "note": "llr_17_env.23 requires every error/diagnostic/log surface to omit the raw value while naming the variable and stating the rejection reason. This relationship diagnostic cannot provide the latter two facts for a standalone entity, so its value-only guard is not .23 evidence."
+    },
+    {
+      "routine": "Test_Sensitive_Env_Dump_Masks_Value",
+      "reason_true": true,
+      "note": "The requirement names error messages, diagnostics, and log entries. The machine-readable __dump-registry output is none of those surfaces; retaining its independent no-value guard under none: is correct."
+    }
+  ],
+  "tag_honest": {
+    "ok": true,
+    "note": "The four retained .23 routines independently prove all three required properties on their own conversion/error-constructor clauses. The A47 report explicitly separates those covered clauses from the A48 option-bound validator diagnostic and the A49 standalone-validator binding path that wait for fixes."
+  },
+  "kept_aside": [
+    {
+      "test": "Test_Sensitive_Option_Env_Validator_Masks_Value (A48)",
+      "ready": true,
+      "note": "It requires a usage error, rejects both the raw value and the distinctive validator marker, and requires the complete decided generic source-aware rejection text."
+    },
+    {
+      "test": "Test_Standalone_Env_Validator_Runs_In_Binding (A49)",
+      "ready": false,
+      "note": "The sensitive half requires the generic phrase and suppresses the raw value, but does not reject REJECT-MARKER. It could therefore pass if a future implementation appends the validator's text to the generic message, contrary to the A48 behaviour the report says it exercises. The plain half likewise does not use the marker to establish that this particular validator produced the failure."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "MAJOR",
+      "file": "workflow/track2-review-campaign/R2-T2-report.md",
+      "line": 537,
+      "summary": "The kept-aside A49 regression is not ready to enforce the stated A48 generic-message behaviour.",
+      "evidence": "Reject_Embedding_Value deliberately emits REJECT-MARKER (line 447), and the A48 test forbids that marker (line 475). The A49 sensitive assertion only requires the generic phrase (line 537) and raw-value absence; an output containing both that phrase and REJECT-MARKER would pass. Its plain branch also merely checks an unquoted variable-name substring (line 521), rather than demonstrating that the installed validator supplied the rejection."
+    }
+  ],
+  "summary": "The A47 diff correctly repairs the four retained llr_17_env.23 routines: each tests raw-value absence, a quoted exact environment-variable token, and a specific rejection reason, so the targeted leakage/name/reason mutations are caught. Both none: retags match the requirement's stated surfaces, and the report honestly enumerates the validator clauses deferred to A48/A49. However, the A49 kept-aside test fails to forbid its validator marker and is therefore not ready for the promised fix batch; this makes the submission DO NOT SHIP."
+}

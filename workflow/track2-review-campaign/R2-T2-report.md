@@ -553,3 +553,140 @@ and a sensitive one yields the A48 generic message without the raw value.
    `llr_17_env.15`, `.21`, `.22`, `.24` and `llr_20_shell.32` (`.23` still
    covered by the four full routines).
 5. `gmake format && git diff --exit-code` — exit 0, no drift.
+
+---
+
+## Follow-up 3 (A51)
+
+Terra's second re-review (`R2-T2-rereview2.json`, committed with this work)
+accepted all four retained `llr_17_env.23` routines and both `none:` retags, and
+judged the A48 kept-aside test ready. It found only the A49 kept-aside test not
+ready: its sensitive half did not forbid the validator's distinctive marker (so
+appending validator text to the generic A48 line would still pass), and its
+plain half did not establish that the installed validator produced the failure.
+
+The A49 test below **supersedes** the version in "Follow-up 2" (kept there for
+history). It stays **out of the code** and is ready for the A49 fix batch.
+Clause status is unchanged: the four `.23` routines cover the conversion and
+constructor surfaces; the A48 option-bound validator diagnostic and the A49
+standalone-validator binding path wait for their fixes; the constraint and dump
+routines remain `none:`.
+
+Differences from the Follow-up 2 version:
+
+- the shared validator is a spy (`Validator_Calls`) and emits `REJECT-MARKER`;
+- the sensitive half additionally asserts `not Has (Run.Stderr, "REJECT-MARKER")`
+  alongside the exact A48 generic line `value of <VAR> rejected by validation`,
+  so appending the validator text to the generic message fails the test;
+- the plain half asserts the marker is present, the variable name as an exact
+  quoted token, and `Validator_Calls = 1`, and separately proves the same value
+  is accepted with no validator attached;
+- `ENV_FREE_VALID` is declared inside the procedure, so no test-file constant is
+  needed.
+
+### Rewritten kept-aside test for A49 (verbatim, ready for the fix batch)
+
+```ada
+   --  A spy validator: counts its calls and embeds both the value and a
+   --  distinctive marker in its failure text.
+   Validator_Calls : Natural := 0;
+
+   function Reject_With_Marker (Value : String_Type) return Aclida.CLI.Types.Validation_Result is
+   begin
+      Validator_Calls := Validator_Calls + 1;
+      return
+        Aclida.CLI.Types.Validation_Failure
+          (To_String_Type ("REJECT-MARKER value '") & Value & To_String_Type ("' is rejected"));
+   end Reject_With_Marker;
+
+   --  KEPT ASIDE for the A49 fix batch (does not pass today: Bind_Env_Entities
+   --  never calls Args.Validate for standalone entities, so these validators
+   --  are never run and the run succeeds).
+   --  llr_17_env.26: a custom validator attached to a standalone
+   --  Environment_Variable SHALL run in the binding phase; a failure SHALL be
+   --  a usage error naming the variable (and, when sensitive, the A48 generic
+   --  message without the raw value or the validator's text).
+   procedure Test_Standalone_Env_Validator_Runs_In_Binding (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.26
+      pragma Unreferenced (T);
+      ENV_STAND_VALID : constant String := "ACLIDA_R2T2_STAND_VALID";
+      ENV_SENS_VALID  : constant String := "ACLIDA_R2T2_SENS_VALID";
+      ENV_FREE_VALID  : constant String := "ACLIDA_R2T2_FREE_VALID";
+      Plain_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Sens_App  : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Plain     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_STAND_VALID);
+      Secret    : constant Args.Argument_Access :=
+        Str_Args.Create_Environment_Variable (Name => +ENV_SENS_VALID, Sensitive => True);
+   begin
+      Str_Args.Add_Validator (Plain, Reject_With_Marker'Access);
+      Str_Args.Add_Validator (Secret, Reject_With_Marker'Access);
+      RC.Add_Environment_Variable (Plain_App, Plain);
+      RC.Add_Environment_Variable (Sens_App, Secret);
+
+      --  Plain half: the installed validator is the cause (spy count = 1), its
+      --  distinctive marker reaches the diagnostic, and the variable name is
+      --  an exact quoted token.
+      Aclida_Integration_Support.Set_Env (ENV_STAND_VALID, "plain-value");
+      Validator_Calls := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (Plain_App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26: a failing standalone validator SHALL be a usage error, got" & Run.Code'Image);
+         Assert (Validator_Calls = 1, "llr_17_env.26: the installed validator SHALL run exactly once");
+         Assert
+           (Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.26: the validator's marker SHALL reach the diagnostic, stderr: " & Run.Stderr);
+         Assert
+           (Has (Run.Stderr, "'" & ENV_STAND_VALID & "'"),
+            "llr_17_env.26: the diagnostic SHALL name the variable as an exact token, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_STAND_VALID);
+
+      --  The same value is accepted when no validator is attached: the failure
+      --  is the validator's, not a value or binding flaw.
+      declare
+         Free_App : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+         Free     : constant Args.Argument_Access := Str_Args.Create_Environment_Variable (Name => +ENV_FREE_VALID);
+      begin
+         RC.Add_Environment_Variable (Free_App, Free);
+         Aclida_Integration_Support.Set_Env (ENV_FREE_VALID, "plain-value");
+         declare
+            Run : constant Aclida_Integration_Support.Captured_Run :=
+              Aclida_Integration_Support.Run_Captured (Free_App, "");
+         begin
+            Assert
+              (Run.Code = RC.Exit_Success,
+               "llr_17_env.26: the same value SHALL be accepted without the validator, got" & Run.Code'Image);
+         end;
+         Aclida_Integration_Support.Clear_Env (ENV_FREE_VALID);
+      end;
+
+      --  Sensitive half: the exact A48 generic line, the name inside it, no raw
+      --  value, and no validator text (appending REJECT-MARKER fails).
+      Aclida_Integration_Support.Set_Env (ENV_SENS_VALID, SECRET_BAD);
+      Validator_Calls := 0;
+      declare
+         Run : constant Aclida_Integration_Support.Captured_Run :=
+           Aclida_Integration_Support.Run_Captured (Sens_App, "");
+      begin
+         Assert
+           (Run.Code = RC.Exit_Usage_Error,
+            "llr_17_env.26: a failing sensitive standalone validator SHALL be a usage error, got" & Run.Code'Image);
+         Assert (Validator_Calls = 1, "llr_17_env.26: the sensitive validator SHALL run exactly once");
+         Assert
+           (Has (Run.Stderr, "value of " & ENV_SENS_VALID & " rejected by validation"),
+            "llr_17_env.26 (sensitive): the A48 generic line SHALL name the variable and reason, stderr: "
+            & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, SECRET_BAD),
+            "llr_17_env.26 (sensitive): the raw value SHALL be omitted, stderr: " & Run.Stderr);
+         Assert
+           (not Has (Run.Stderr, "REJECT-MARKER"),
+            "llr_17_env.26 (sensitive): the validator's text SHALL NOT be appended, stderr: " & Run.Stderr);
+      end;
+      Aclida_Integration_Support.Clear_Env (ENV_SENS_VALID);
+   end Test_Standalone_Env_Validator_Runs_In_Binding;
+```
