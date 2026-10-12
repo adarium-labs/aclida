@@ -1083,3 +1083,11 @@ go to R2-T; llr_20_shell.34 text amended (it never describes the detection it is
 - A53 (human, 2026-10-12): R2c-H re-review 2 — `Test_Suggest_Order_Distance_Then_Name` never
   exercises the name tie-break among equal-distance candidates; ONE more targeted attempt (equal-
   distance candidates in non-alphabetical order, exact ordered list, mutation-checked).
+- A54 (human, 2026-10-12, interface checkpoint): llr_17_env.22 PART B — ADOPT the worker's API as
+  proposed (ENV-FIX-report.md): Set/Get_Option_Env_Category_Display_Priority,
+  Set/Is_Option_Env_Category_Pinned_First (default True), Set/Is_Option_Env_Category_Hidden
+  (default False), per-root storage (ADR-0037). (Not chosen: single priority knob; no API +
+  statement amendment.)
+- ENV-FIX review (Terra) DO NOT SHIP, 2 P0: .24 sensitive env help still shows allowed-values /
+  delimiter / deprecation annotations; .26 default-resolved standalone env values bypass custom
+  validators → sent back (one attempt) together with the A54 implementation.
