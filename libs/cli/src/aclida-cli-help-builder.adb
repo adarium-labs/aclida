@@ -494,14 +494,14 @@ is
       Hide_Env_Name  : Boolean := False;
       Default_Policy : Occ.Occurrence_Policy := Occ.Single)
    is
-      --  llr_17_env.24 (A55): a sensitive environment-variable entity -- the
-      --  standalone entity, or an option/flag bound to an environment
-      --  variable -- shows only its identity (name(s), description, value
-      --  placeholder, required/optional status) and the [sensitive] marker.
-      --  Every other annotation (repeatable, delimiter, default, allowed
-      --  values, deprecation) is suppressed, whether or not it happens to
-      --  carry the secret today.  The arity annotation stays: it is the
-      --  required/optional status the statement allows.
+      --  llr_17_env.24 (standalone env entity) and llr_17_env.34 (A55/A56,
+      --  option or flag bound to an env variable): a sensitive entity shows
+      --  only its identity (name(s), description, value placeholder,
+      --  required/optional status) and the [sensitive] marker.  Every other
+      --  annotation (repeatable, delimiter, default, allowed values,
+      --  deprecation) is suppressed, whether or not it happens to carry the
+      --  secret today.  The arity annotation stays: it is the
+      --  required/optional status the statements allow.
       function Identity_Only return Boolean
       is (Args.Is_Sensitive (Arg)
           and then (Arg.all in Args.Environment_Variable'Class

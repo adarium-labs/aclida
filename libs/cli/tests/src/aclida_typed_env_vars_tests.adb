@@ -1458,37 +1458,39 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  contract probes (llr_17_env.21/.22/.24).
    ---------------------------------------------------------------------------
 
-   ENV_ONE          : constant String := "ACLIDA_R2T2_ONE";
-   ENV_EMPTY_PLAIN  : constant String := "ACLIDA_R2T2_EMPTY_PLAIN";
-   ENV_EMPTY_DEF    : constant String := "ACLIDA_R2T2_EMPTY_DEF";
-   ENV_BOOL_PLAIN   : constant String := "ACLIDA_R2T2_BOOL_PLAIN";
-   ENV_BOOL_DEF     : constant String := "ACLIDA_R2T2_BOOL_DEF";
-   ENV_BOOL_EMPTY   : constant String := "ACLIDA_R2T2_BOOL_EMPTY";
-   ENV_BOOL_EMPTY_D : constant String := "ACLIDA_R2T2_BOOL_EMPTY_D";
-   ENV_RULE_SRC     : constant String := "ACLIDA_R2T2_RULE_SRC";
-   ENV_RULE_TGT     : constant String := "ACLIDA_R2T2_RULE_TGT";
-   ENV_DIAG         : constant String := "ACLIDA_R2T2_DIAG";
-   ENV_SENS_DIAG    : constant String := "ACLIDA_R2T2_SENS_DIAG";
-   RAW_BAD          : constant String := "ACLIDA_R2T2_NOT_A_NUMBER";
-   ENV_ALLOW_SETTER : constant String := "ACLIDA_R2T2_ALLOW_SETTER";
-   ENV_ALLOW_FACT   : constant String := "ACLIDA_R2T2_ALLOW_FACTORY";
-   ENV_SENS_VAR     : constant String := "ACLIDA_R2T2_SENS_VAR";
-   ENV_SENS_OPT     : constant String := "ACLIDA_R2T2_SENS_OPT";
-   ENV_SENS_ROT     : constant String := "ACLIDA_R2T2_SENS_ROT";
-   ENV_SENS_CON     : constant String := "ACLIDA_R2T2_SENS_CON";
-   ENV_SENS_CON2    : constant String := "ACLIDA_R2T2_SENS_CON2";
-   ENV_SENS_DUMP    : constant String := "ACLIDA_R2T2_SENS_DUMP";
-   SECRET_OK        : constant String := "54321";
-   SECRET_BAD       : constant String := "ACLIDA_R2T2_SECRET_BAD";
-   ENV_REQ          : constant String := "ACLIDA_R2T2_REQ";
-   ENV_OPT          : constant String := "ACLIDA_R2T2_OPT";
-   ENV_STAND        : constant String := "ACLIDA_R2T2_STAND";
-   ENV_TOK          : constant String := "ACLIDA_R2T2_TOK";
-   ENV_SENS_HELP    : constant String := "ACLIDA_R2T2_SENS_HELP";
-   ENV_HIDDEN       : constant String := "ACLIDA_R2T2_HIDDEN";
-   ENV_SENS_VAL     : constant String := "ACLIDA_R2T2_SENS_VAL";
-   ENV_SENS_ANN     : constant String := "ACLIDA_R2T2_SENS_ANN";
-   ENV_SENS_DEP     : constant String := "ACLIDA_R2T2_SENS_DEP";
+   ENV_ONE           : constant String := "ACLIDA_R2T2_ONE";
+   ENV_EMPTY_PLAIN   : constant String := "ACLIDA_R2T2_EMPTY_PLAIN";
+   ENV_EMPTY_DEF     : constant String := "ACLIDA_R2T2_EMPTY_DEF";
+   ENV_BOOL_PLAIN    : constant String := "ACLIDA_R2T2_BOOL_PLAIN";
+   ENV_BOOL_DEF      : constant String := "ACLIDA_R2T2_BOOL_DEF";
+   ENV_BOOL_EMPTY    : constant String := "ACLIDA_R2T2_BOOL_EMPTY";
+   ENV_BOOL_EMPTY_D  : constant String := "ACLIDA_R2T2_BOOL_EMPTY_D";
+   ENV_RULE_SRC      : constant String := "ACLIDA_R2T2_RULE_SRC";
+   ENV_RULE_TGT      : constant String := "ACLIDA_R2T2_RULE_TGT";
+   ENV_DIAG          : constant String := "ACLIDA_R2T2_DIAG";
+   ENV_SENS_DIAG     : constant String := "ACLIDA_R2T2_SENS_DIAG";
+   RAW_BAD           : constant String := "ACLIDA_R2T2_NOT_A_NUMBER";
+   ENV_ALLOW_SETTER  : constant String := "ACLIDA_R2T2_ALLOW_SETTER";
+   ENV_ALLOW_FACT    : constant String := "ACLIDA_R2T2_ALLOW_FACTORY";
+   ENV_SENS_VAR      : constant String := "ACLIDA_R2T2_SENS_VAR";
+   ENV_SENS_OPT      : constant String := "ACLIDA_R2T2_SENS_OPT";
+   ENV_SENS_ROT      : constant String := "ACLIDA_R2T2_SENS_ROT";
+   ENV_SENS_FLAG     : constant String := "ACLIDA_R2T2_SENS_FLAG";
+   ENV_SENS_FLAG_ROT : constant String := "ACLIDA_R2T2_SENS_FLAG_ROT";
+   ENV_SENS_CON      : constant String := "ACLIDA_R2T2_SENS_CON";
+   ENV_SENS_CON2     : constant String := "ACLIDA_R2T2_SENS_CON2";
+   ENV_SENS_DUMP     : constant String := "ACLIDA_R2T2_SENS_DUMP";
+   SECRET_OK         : constant String := "54321";
+   SECRET_BAD        : constant String := "ACLIDA_R2T2_SECRET_BAD";
+   ENV_REQ           : constant String := "ACLIDA_R2T2_REQ";
+   ENV_OPT           : constant String := "ACLIDA_R2T2_OPT";
+   ENV_STAND         : constant String := "ACLIDA_R2T2_STAND";
+   ENV_TOK           : constant String := "ACLIDA_R2T2_TOK";
+   ENV_SENS_HELP     : constant String := "ACLIDA_R2T2_SENS_HELP";
+   ENV_HIDDEN        : constant String := "ACLIDA_R2T2_HIDDEN";
+   ENV_SENS_VAL      : constant String := "ACLIDA_R2T2_SENS_VAL";
+   ENV_SENS_ANN      : constant String := "ACLIDA_R2T2_SENS_ANN";
+   ENV_SENS_DEP      : constant String := "ACLIDA_R2T2_SENS_DEP";
 
    --  Library-level spy: the command handler records what it reads from the
    --  standalone env entity through the captured handle during Run.
@@ -1566,6 +1568,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    procedure Test_Sensitive_Option_Help_Masks_All_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Non_Sensitive_Option_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Sensitive_Option_Without_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    overriding
    function Name (T : Statement_Coverage_Test) return AUnit.Message_String is
@@ -2254,7 +2257,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  (name, description, placeholder, required/optional status, [sensitive]);
    --  allowed values, a delimiter annotation and deprecation must not render.
    procedure Test_Sensitive_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.24
+      --@covers llr_17_env.24 llr_17_env.34
       pragma Unreferenced (T);
       App               : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Secret_Enum       : constant Args.Argument_Access :=
@@ -2517,7 +2520,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  the [sensitive] marker; default, allowed values, delimiter, deprecation
    --  and repeatable are all suppressed.
    procedure Test_Sensitive_Option_Help_Masks_All_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.24
+      --@covers llr_17_env.34
       pragma Unreferenced (T);
       App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
@@ -2579,7 +2582,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  llr_17_env.24 (A55): the same option without the sensitive marker keeps
    --  every annotation -- non-sensitive help is unchanged.
    procedure Test_Non_Sensitive_Option_Help_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.24
+      --@covers llr_17_env.34
       pragma Unreferenced (T);
       App          : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Allowed      : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
@@ -2633,7 +2636,7 @@ package body Aclida_Typed_Env_Vars_Tests is
    --  environment variable; a sensitive option with no env binding is not in
    --  scope and keeps its annotations (and has no [sensitive] marker).
    procedure Test_Sensitive_Option_Without_Env_Unchanged (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      --@covers llr_17_env.24
+      --@covers llr_17_env.34
       pragma Unreferenced (T);
       App     : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
       Allowed : Str_Args.Value_Vector := Str_Args.Value_Vectors.Empty_Vector;
@@ -2664,6 +2667,56 @@ package body Aclida_Typed_Env_Vars_Tests is
             "llr_17_env.24: an option with no env binding SHALL NOT carry the sensitive marker: " & Text);
       end;
    end Test_Sensitive_Option_Without_Env_Unchanged;
+
+   --  llr_17_env.34 (A55/A56): a sensitive flag bound to an env variable shows
+   --  only its name, description and required/optional status (a flag has no
+   --  value placeholder), plus the [sensitive] marker; deprecation, the
+   --  visible default and repeatable are suppressed.
+   procedure Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      --@covers llr_17_env.34
+      pragma Unreferenced (T);
+      App    : constant RC.Root_Command_Access := RC.New_Root_Command (Name => +"app");
+      Force  : constant Args.Flag_Access :=
+        Args.New_Flag
+          (Long_Name           => +"force",
+           Description         => +"Force secret",
+           Default_Value       => True,
+           Is_Deprecated       => True,
+           Deprecation_Message => +"FLAG-DEPRECATION-MARKER");
+      Rotate : constant Args.Flag_Access :=
+        Args.New_Flag (Long_Name => +"rotate-force", Description => +"Rotating force", Occurrences => Args.Repeatable);
+   begin
+      Args.Set_Env_Name (Force.all, +ENV_SENS_FLAG);
+      Args.Set_Sensitive (Force.all, True);
+      Args.Set_Env_Name (Rotate.all, +ENV_SENS_FLAG_ROT);
+      Args.Set_Sensitive (Rotate.all, True);
+      RC.Add_Flag (App, Force);
+      RC.Add_Flag (App, Rotate);
+      declare
+         Text : constant String := To_UTF_8 (RC.Generate_Help (App, Width => 120));
+      begin
+         --  A flag renders no <PLACEHOLDER> and, in this renderer, no explicit
+         --  required/optional annotation: it is an optional --[no-] switch.
+         Assert (Has (Text, "--[no-]force"), "llr_17_env.34: the flag name SHALL be shown: " & Text);
+         Assert (Has (Text, "Force secret"), "llr_17_env.34: the description SHALL be shown: " & Text);
+         Assert
+           (not Has (Text, "<FORCE"),
+            "llr_17_env.34: a flag has no value placeholder, so none SHALL be shown: " & Text);
+         Assert (Has (Text, ", sensitive]"), "llr_17_env.34: the sensitive marker SHALL be shown: " & Text);
+         Assert
+           (not Has (Text, "DEPRECATED"),
+            "llr_17_env.34: deprecation SHALL NOT be shown for a sensitive flag: " & Text);
+         Assert
+           (not Has (Text, "FLAG-DEPRECATION-MARKER"),
+            "llr_17_env.34: the deprecation message SHALL NOT be shown: " & Text);
+         Assert
+           (not Has (Text, "[default:"),
+            "llr_17_env.34: a flag default SHALL NOT be shown for a sensitive flag: " & Text);
+         Assert
+           (not Has (Text, "(repeatable)"),
+            "llr_17_env.34: the repeatable annotation SHALL NOT be shown for a sensitive flag: " & Text);
+      end;
+   end Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations;
 
    overriding
    procedure Register_Tests (T : in out Statement_Coverage_Test) is
@@ -2768,6 +2821,10 @@ package body Aclida_Typed_Env_Vars_Tests is
         (T,
          (Test_Sensitive_Option_Without_Env_Unchanged'Access,
           AUnit.Format ("Sensitive option without env binding keeps its help (FUNC-ENV-011)")));
+      AUnit.Test_Cases.Add_Routine
+        (T,
+         (Test_Sensitive_Flag_Help_Masks_Non_Identity_Annotations'Access,
+          AUnit.Format ("Sensitive env-bound flag help masks every non-identity annotation (FUNC-ENV-011)")));
    end Register_Tests;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
