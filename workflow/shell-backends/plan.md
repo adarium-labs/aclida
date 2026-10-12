@@ -11,10 +11,7 @@ integrated, full gate green). All tasks run in this worktree
   built-ins keep detection order then registration order, Q5 IR acceptedValues from the
   registry, Q6 llr_20_shell.32 back to approved, Q7 byte-identity incl. listing / detection, Q8
   registry-aware Abstract_Argument selector, Q9 registration before the first Run only) APPROVED
-- [x] llr — worker-passed (`7be1ef7`; llr_20_shell.32 split + llr_20_shell.39-49, llr_20_shell.34
-  registry-driven; `gmake validate-reqs` 0 errors + the one pre-existing W-RS3 on llr_1_cmd.17;
-  trace-check lists .32 and .39-.49 uncovered/dangling until test-generation/ads) — human LLR
-  gate next
+- [x] llr — oracle-passed — human LLR gate 2026-10-12 (A63) approved, .40 reworded
 - [ ] plan — todo
 - [ ] ads — todo
 - [ ] test-generation — todo

@@ -1090,21 +1090,21 @@ description:
 
   40:
     text: |-
-      If a removal is requested for a built-in shell backend, then the
-      framework shall reject the removal and leave that backend registered on
-      the root command.
+      The framework shall provide no operation that removes or replaces a shell
+      backend registered on a root command.
     parent_req:
       - hlr_7_cli_shell.3
-    verification: test
+    verification:
+      - method: review
+        justification: "absence of API: inspecting the public surface of Aclida.CLI.Commands.Root_Command and Aclida.CLI.Completion.Shells.Registry shows no removal or replacement operation, which no test can execute"
     implemented_by:
-      - Aclida.CLI.Commands.Root_Command.Remove_Shell_Backend
-      - Aclida.CLI.Completion.Shells.Registry.Remove
-      - Aclida.CLI.Completion.Shells.Builtins
+      - Aclida.CLI.Commands.Root_Command
+      - Aclida.CLI.Completion.Shells.Registry
     meta:
       legacy: [FUNC-SHELL-009]
       priority: could
       status: approved
-      decision: "split: the permanence of the built-in backends is an independent policy behaviour"
+      decision: "split: the absence of a removal or replacement operation is an independent policy behaviour. A63 (human LLR gate): no removal operation (design Q1)"
 
   41:
     text: |-

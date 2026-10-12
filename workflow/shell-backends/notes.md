@@ -54,7 +54,7 @@ nine ★ recommendations. ADR-0038 status flipped to accepted.
 * New statements, all `parent_req: hlr_7_cli_shell.3`, `verification: test`, `approved`,
   `legacy: [FUNC-SHELL-009]`:
   * `.39` built-ins pre-registered in order Bash, Zsh, Fish, PowerShell (Q1)
-  * `.40` built-in removal rejected, built-ins permanent (Q1)
+  * `.40` no operation removes or replaces a registered backend (Q1; review-verified, A63)
   * `.41` built-ins byte-identical — scripts, formatted output, install paths, listing and
     detection order/results (Q7)
   * `.42` per-root registry + `Register_Shell_Backend`, non-owning handles, registration order,
